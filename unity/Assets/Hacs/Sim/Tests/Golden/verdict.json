@@ -442,7 +442,7 @@
         "fight": "mounted",
         "record": "b2-frames/mounted/frame488.world.json.gz",
         "frame": 488,
-        "sha": "b9c65718795890b5b5e7ba6d25d160ae8427b33eebafd59eccd71b352040e3a8",
+        "sha": "bf326b089141a94c092c73e88e86cf2474ceae75e2f8e9c4c6f1bf488fe1f585",
         "hash": "f04f6a9a"
       },
       {
@@ -450,16 +450,16 @@
         "fight": "mounted",
         "record": "b2-frames/mounted/frame675.world.json.gz",
         "frame": 675,
-        "sha": "dfdb7b76a4080e5fce4abc8940bd2e9afc68361e4fd1fc4a4704e1bf0a1cc742",
-        "hash": "b318c028"
+        "sha": "af81afef7161a8c80ee6cc30a331c73af1005ec7a1ea69831b6b3ae5c2de089b",
+        "hash": "e7cf13fa"
       },
       {
         "kind": "frame",
         "fight": "mounted",
         "record": "b2-frames/mounted/frame900.world.json.gz",
         "frame": 900,
-        "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104",
-        "hash": "840619cf"
+        "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046",
+        "hash": "93cf382f"
       },
       {
         "kind": "frame",
@@ -514,7 +514,7 @@
         "fight": "sarhu60",
         "record": "b2-frames/sarhu60/frame779.world.json.gz",
         "frame": 779,
-        "sha": "843bab7613f80189eeec89350714f501fc28f621428808788c310a06f377c029",
+        "sha": "b5889d18c5d7d9592380c06e48cf36d5f0342ccd9d3b6cd70ca653dca22759f3",
         "hash": "c2b60c1e"
       },
       {
@@ -522,16 +522,16 @@
         "fight": "sarhu60",
         "record": "b2-frames/sarhu60/frame913.world.json.gz",
         "frame": 913,
-        "sha": "e77ef960b29a5e02796602ab4817c909729c301212bf6953954e9566d25da56a",
-        "hash": "01db338b"
+        "sha": "b89ceb697641d4a742e0d9d12d8c188f2c3642358412a962b086bdf6c5fa4b17",
+        "hash": "5b7b6046"
       },
       {
         "kind": "frame",
         "fight": "sarhu60",
         "record": "b2-frames/sarhu60/frame1200.world.json.gz",
         "frame": 1200,
-        "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da",
-        "hash": "feee276c"
+        "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d",
+        "hash": "ab0eb3e1"
       },
       {
         "kind": "frame",
@@ -866,8 +866,8 @@
         "record": "c7-4b/scenario-wokou/step820/246-before-lodged.json",
         "fight": "scenario-wokou",
         "step": 820,
-        "sha": "227d66d6e003660fd7616c054973c585ead5d966e42e3e3f88829a070fd0bf80",
-        "hash": "866e01ed"
+        "sha": "f16179150ff1767281cb0f80ff3653c18a6c0b18b96cd8afb9f005f0eafaf3d5",
+        "hash": "343c4833"
       },
       {
         "kind": "probe",
@@ -3813,21 +3813,21 @@
         "at": "last",
         "sequence": "judge",
         "record": "b2-frames/mounted/frame900.world.json.gz",
-        "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104",
+        "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046",
         "steps": [
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": false,
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3835,8 +3835,8 @@
             "a": [
               "red"
             ],
-            "r": "0.426870983091197 3fdb51daabff3c60",
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "r": "0.4266714801009523 3fdb4e95e54ad92b",
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3844,8 +3844,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.4268709830911971 bfdb51daabff3c62",
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "r": "-0.4266714801009523 bfdb4e95e54ad92b",
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3854,7 +3854,7 @@
               "red"
             ],
             "r": false,
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3863,7 +3863,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3872,7 +3872,7 @@
               "red"
             ],
             "r": false,
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3881,7 +3881,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "fa1b499b4f9574f1a8759b9069ccfada251b1170b7c11366015cfc0cdd170104"
+            "sha": "358cef12f60eed7e7c044e6caa67ef07fa5c11b8823a42124998f9476b537046"
           },
           {
             "op": "call",
@@ -3907,21 +3907,21 @@
                 ]
               ]
             },
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": false,
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3929,8 +3929,8 @@
             "a": [
               "red"
             ],
-            "r": "0.426870983091197 3fdb51daabff3c60",
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "r": "0.4266714801009523 3fdb4e95e54ad92b",
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3938,8 +3938,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.4268709830911971 bfdb51daabff3c62",
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "r": "-0.4266714801009523 bfdb4e95e54ad92b",
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3948,7 +3948,7 @@
               "red"
             ],
             "r": false,
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3957,7 +3957,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3966,7 +3966,7 @@
               "red"
             ],
             "r": false,
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "call",
@@ -3975,7 +3975,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "2fa136d6c1eee78f824871a9fcfe65e22190e57e69aef4b69f4472921930e6da"
+            "sha": "65e6cf766e7562fccb49a909c5b77c1e0644e14c1bc9aa4fb60c5b2bfea2738a"
           },
           {
             "op": "time",
@@ -4005,21 +4005,21 @@
                 ]
               ]
             },
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": false,
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4027,8 +4027,8 @@
             "a": [
               "red"
             ],
-            "r": "0.39226210747389934 3fd91ad286c3de2a",
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "r": "0.39206260448365465 3fd9178dc00f7af5",
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4036,8 +4036,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.3922621074738994 bfd91ad286c3de2b",
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "r": "-0.3920626044836546 bfd9178dc00f7af4",
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4046,7 +4046,7 @@
               "red"
             ],
             "r": false,
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4055,7 +4055,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4064,7 +4064,7 @@
               "red"
             ],
             "r": false,
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "call",
@@ -4073,7 +4073,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "18093343ca0e32490f2c417798bf82d555201e82aca4cbcf144f8b4b6dfa7373"
+            "sha": "2f55bcfdc8dc82401ce24f4480f86ca32d0695569bd8e6e0b516bc53a2d3882d"
           },
           {
             "op": "time",
@@ -4103,21 +4103,21 @@
                 ]
               ]
             },
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": false,
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4125,8 +4125,8 @@
             "a": [
               "red"
             ],
-            "r": "0.32037618296409753 3fd4810b1b0fe10e",
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "r": "0.3201766799738529 3fd47dc6545b7dda",
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4134,8 +4134,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.32037618296409764 bfd4810b1b0fe110",
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "r": "-0.3201766799738528 bfd47dc6545b7dd8",
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4144,7 +4144,7 @@
               "red"
             ],
             "r": false,
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4153,7 +4153,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4162,7 +4162,7 @@
               "red"
             ],
             "r": false,
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4171,7 +4171,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
@@ -4197,14 +4197,14 @@
                 ]
               ]
             },
-            "sha": "975c9207c8976c10d267742f1119cf4f0e26972b29b55ce64a8c32fcd3090643"
+            "sha": "a7315f4e28ccb215c8192fa6c7365ff0367d65c21013d5ade121816e4d2682bc"
           },
           {
             "op": "call",
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "fda1dcca40233495aa3b740f4561c7cfe2377bc6d7a89b91779a955c504f8f4e"
+            "sha": "147245cfe533fe8ba8bbf2fa9f01027df7b293b99a25fc3523efa08eb4e157de"
           },
           {
             "op": "time",
@@ -4215,21 +4215,21 @@
             "fn": "chaseOver",
             "a": [],
             "r": true,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": false,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4237,8 +4237,8 @@
             "a": [
               "red"
             ],
-            "r": "0.30054945979891934 3fd33c33cd2aad44",
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "r": "0.3003499568086747 3fd338ef06764a10",
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4246,8 +4246,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.3005494597989194 bfd33c33cd2aad45",
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "r": "-0.3003499568086746 bfd338ef06764a0e",
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4256,7 +4256,7 @@
               "red"
             ],
             "r": false,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4265,7 +4265,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4274,7 +4274,7 @@
               "red"
             ],
             "r": false,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           },
           {
             "op": "call",
@@ -4283,7 +4283,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "f6efd0c0d091bf22ee1cf8d9300775788832e550e22f3b0303781c97c975789c"
+            "sha": "d7872e973edd62fba5d25d81e32c8601c0ffc002b8d9fd365a17c9fe1d796249"
           }
         ]
       },
@@ -6687,21 +6687,21 @@
         "at": "last",
         "sequence": "judge",
         "record": "b2-frames/sarhu60/frame1200.world.json.gz",
-        "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da",
+        "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d",
         "steps": [
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6709,8 +6709,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.345143923184642 bff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "-2.010075216329664 c00014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6718,8 +6718,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.345143923184642 3ff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "2.010075216329664 400014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6728,7 +6728,7 @@
               "red"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6737,7 +6737,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6746,7 +6746,7 @@
               "red"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -6755,28 +6755,28 @@
               "blue"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6784,8 +6784,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.345143923184642 bff585b5a267dbd9",
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "r": "-2.010075216329664 c00014a250a51698",
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6793,8 +6793,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.345143923184642 3ff585b5a267dbd9",
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "r": "2.010075216329664 400014a250a51698",
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6803,7 +6803,7 @@
               "red"
             ],
             "r": false,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6812,7 +6812,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6821,7 +6821,7 @@
               "red"
             ],
             "r": true,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "call",
@@ -6830,7 +6830,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "time",
@@ -6841,21 +6841,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6863,8 +6863,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.3171183168596403 bff512eaa7fdfedb",
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "r": "-1.9224204106422054 bffec23be78df048",
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6872,8 +6872,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.3171183168596403 3ff512eaa7fdfedb",
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "r": "1.9224204106422054 3ffec23be78df048",
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6882,7 +6882,7 @@
               "red"
             ],
             "r": false,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6891,7 +6891,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6900,7 +6900,7 @@
               "red"
             ],
             "r": true,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "call",
@@ -6909,7 +6909,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "e3374e885620f82d020e952378c933196f47350edaaac6c292dd027568c79199"
+            "sha": "561b71e9d3e23cf7ed390ec864fb258eca6919f4db8364e44dd50297f2f4ca80"
           },
           {
             "op": "time",
@@ -6920,21 +6920,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6942,8 +6942,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.2493145437908009 bff3fd313f3ffa78",
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "r": "-1.7234230639905546 bffb932410102f4c",
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6951,8 +6951,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.2493145437908009 3ff3fd313f3ffa78",
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "r": "1.7234230639905546 3ffb932410102f4c",
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6961,7 +6961,7 @@
               "red"
             ],
             "r": false,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6970,7 +6970,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6979,7 +6979,7 @@
               "red"
             ],
             "r": true,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
@@ -6988,21 +6988,21 @@
               "blue"
             ],
             "r": true,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
             "fn": "concludeBattle",
             "a": [],
             "r": null,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "call",
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "4a2d48a6f023948d091ef487819ff6707aab970cbb33c684e1dcafcb1f781fa5"
+            "sha": "c1852544434711cde0f85f89fc80af029fbee0a8cf9cfe0f6aa3e48ac98992c2"
           },
           {
             "op": "time",
@@ -7013,21 +7013,21 @@
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7035,8 +7035,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.2278786550145355 bff3a56416abe700",
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "r": "-1.663679736113443 bffa9e6ea49a009b",
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7044,8 +7044,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.2278786550145353 3ff3a56416abe6ff",
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "r": "1.663679736113443 3ffa9e6ea49a009b",
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7054,7 +7054,7 @@
               "red"
             ],
             "r": false,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7063,7 +7063,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7072,7 +7072,7 @@
               "red"
             ],
             "r": true,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           },
           {
             "op": "call",
@@ -7081,7 +7081,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "ddea7cdefec22fb10448703268972c87fb87dd16bf93994a96079ee541e270d5"
+            "sha": "541dee7126a04690ac5a395c9b29a951133e7c95c5d128b76112ec4c74ac21c6"
           }
         ]
       },
@@ -7091,21 +7091,21 @@
         "at": "last",
         "sequence": "limit",
         "record": "b2-frames/sarhu60/frame1200.world.json.gz",
-        "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da",
+        "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d",
         "steps": [
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7113,8 +7113,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.345143923184642 bff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "-2.010075216329664 c00014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7122,8 +7122,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.345143923184642 3ff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "2.010075216329664 400014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7132,7 +7132,7 @@
               "red"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7141,7 +7141,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7150,7 +7150,7 @@
               "red"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7159,14 +7159,14 @@
               "blue"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "time",
@@ -7196,21 +7196,21 @@
                 ]
               ]
             },
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7218,8 +7218,8 @@
             "a": [
               "red"
             ],
-            "r": "-0.9494027067505342 bfee6181c907470c",
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "r": "-0.9668776366404062 bfeef0a95e93568e",
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7227,8 +7227,8 @@
             "a": [
               "blue"
             ],
-            "r": "0.949402706750534 3fee6181c907470a",
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "r": "0.9668776366404059 3feef0a95e93568c",
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7237,7 +7237,7 @@
               "red"
             ],
             "r": false,
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7246,7 +7246,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7255,7 +7255,7 @@
               "red"
             ],
             "r": true,
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
@@ -7264,14 +7264,14 @@
               "blue"
             ],
             "r": true,
-            "sha": "1505576131041a81ec73a5db0df5d91991c242fb4db6b240694586418f055f2a"
+            "sha": "08b954b43c1bf0c7ecf577ba54b899c584fff6d13d1ec98ed966e26cb02f6241"
           },
           {
             "op": "call",
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "6bc8560b9b0f5c85ff55765a1712467e03292dbd56e3ed827ff1560c15e902e3"
+            "sha": "5b68d3a1ebadd769cd4c407d289b5b18dfe3163d38ef4393e7cac324d1364957"
           },
           {
             "op": "time",
@@ -7282,7 +7282,7 @@
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "a5bef71db19aa83dafe2b702abbdfc45f0aa322dc32419c1364fe77d6183f308"
+            "sha": "00345add64d94c830fb7560fb346b808d6050ccef1e63ace8d1fa8865d422cb0"
           },
           {
             "op": "time",
@@ -7293,7 +7293,7 @@
             "fn": "chaseOver",
             "a": [],
             "r": true,
-            "sha": "3aed62726e00e018889605db84c2e969bcb09e273c3824ee719962bda623afe8"
+            "sha": "72506b4632f99a883744bbe1a9c677070b096e539d9a80d15a1dc4233c55f202"
           }
         ]
       },
@@ -7303,21 +7303,21 @@
         "at": "last",
         "sequence": "conclude",
         "record": "b2-frames/sarhu60/frame1200.world.json.gz",
-        "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da",
+        "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d",
         "steps": [
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7325,8 +7325,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.345143923184642 bff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "-2.010075216329664 c00014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7334,8 +7334,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.345143923184642 3ff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "2.010075216329664 400014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7344,7 +7344,7 @@
               "red"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7353,7 +7353,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7362,7 +7362,7 @@
               "red"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7371,21 +7371,21 @@
               "blue"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "concludeBattle",
             "a": [],
             "r": null,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "state",
@@ -7408,6 +7408,10 @@
               ],
               [
                 37,
+                "out"
+              ],
+              [
+                38,
                 "out"
               ],
               [
@@ -7501,7 +7505,7 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "c0093b83d704ec5f96555fc37b13f012c1ebeeedd6bf6757123052816e650df5"
+            "sha": "4be5bbc67bad55a6375d7077f904f875116af53b0e5597e228406a69214e5553"
           },
           {
             "op": "time",
@@ -7512,21 +7516,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7534,8 +7538,8 @@
             "a": [
               "red"
             ],
-            "r": "0.6467848802095981 3fe4b27634818522",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "r": "0.034667057767727605 3fa1bfe16eb8cc30",
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7543,8 +7547,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.646784880209598 bfe4b27634818521",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "r": "-0.034667057767727605 bfa1bfe16eb8cc30",
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7553,7 +7557,7 @@
               "red"
             ],
             "r": false,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7562,7 +7566,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7571,7 +7575,7 @@
               "red"
             ],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7580,7 +7584,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -7610,21 +7614,21 @@
                 ]
               ]
             },
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7632,8 +7636,8 @@
             "a": [
               "red"
             ],
-            "r": "0.6467848802095981 3fe4b27634818522",
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "r": "0.034667057767727605 3fa1bfe16eb8cc30",
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7641,8 +7645,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.646784880209598 bfe4b27634818521",
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "r": "-0.034667057767727605 bfa1bfe16eb8cc30",
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7651,7 +7655,7 @@
               "red"
             ],
             "r": false,
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7660,7 +7664,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7669,7 +7673,7 @@
               "red"
             ],
             "r": true,
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7678,7 +7682,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           },
           {
             "op": "call",
@@ -7708,7 +7712,7 @@
                 ]
               ]
             },
-            "sha": "724a7e72b0b21badd6924f4d42d8d1a43eacae557de3b7148c29e3761bdc1407"
+            "sha": "75704c952b43b9f6cb056c78ff0c74ac22f080254ff6ebf6ba6c8867b8cf0143"
           }
         ]
       },
@@ -7718,21 +7722,21 @@
         "at": "last",
         "sequence": "rout",
         "record": "b2-frames/sarhu60/frame1200.world.json.gz",
-        "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da",
+        "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d",
         "steps": [
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "600 4082c00000000000",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7740,8 +7744,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.345143923184642 bff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "-2.010075216329664 c00014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7749,8 +7753,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.345143923184642 3ff585b5a267dbd9",
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "r": "2.010075216329664 400014a250a51698",
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7759,7 +7763,7 @@
               "red"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7768,7 +7772,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7777,7 +7781,7 @@
               "red"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
@@ -7786,14 +7790,14 @@
               "blue"
             ],
             "r": true,
-            "sha": "aee6333bffdf8511918dcb978164afed8dcd8123a527e47ca2c123280f1b09da"
+            "sha": "492637d960f9f043a162f3d2e8cf194a9e861b08b225adbf213123ee0084b25d"
           },
           {
             "op": "call",
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "09d499f8e244ae4c2abc821da3a1cf909fc894edf7fd7f4e9882d84c3e03a339"
+            "sha": "0a5bcd0a121c57fe20a2ea85793c987d440586989c44d33660fed03f46569e20"
           },
           {
             "op": "state",
@@ -7804,6 +7808,14 @@
               ],
               [
                 10,
+                "out"
+              ],
+              [
+                11,
+                "out"
+              ],
+              [
+                12,
                 "out"
               ],
               [
@@ -7821,14 +7833,6 @@
               [
                 24,
                 "out"
-              ],
-              [
-                25,
-                "out"
-              ],
-              [
-                26,
-                "out"
               ]
             ]
           },
@@ -7837,21 +7841,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7859,8 +7863,8 @@
             "a": [
               "red"
             ],
-            "r": "-2.010351326421745 c000153313839ce9",
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "r": "-2.7038540738493655 c005a17e3ea2b714",
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7868,8 +7872,8 @@
             "a": [
               "blue"
             ],
-            "r": "2.010351326421745 4000153313839ce9",
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "r": "2.7038540738493655 4005a17e3ea2b714",
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7878,7 +7882,7 @@
               "red"
             ],
             "r": false,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7887,7 +7891,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7896,7 +7900,7 @@
               "red"
             ],
             "r": true,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "call",
@@ -7905,7 +7909,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "ef3623a7bb05f5702afb9983f379afd4962e30e4a8b94a456b3a4687e895aac4"
+            "sha": "e24f0e61f9e06e62318a579acc3cf32ca23d9a50187523682fbca1704c1030f7"
           },
           {
             "op": "state",
@@ -7916,6 +7920,14 @@
               ],
               [
                 10,
+                "up"
+              ],
+              [
+                11,
+                "up"
+              ],
+              [
+                12,
                 "up"
               ],
               [
@@ -7933,20 +7945,16 @@
               [
                 24,
                 "up"
-              ],
-              [
-                25,
-                "up"
-              ],
-              [
-                26,
-                "up"
               ]
             ]
           },
           {
             "op": "state",
             "men": [
+              [
+                39,
+                "out"
+              ],
               [
                 40,
                 "out"
@@ -8034,21 +8042,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8056,8 +8064,8 @@
             "a": [
               "red"
             ],
-            "r": "-0.23123963311257745 bfcd9942a2e0f7b0",
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "r": "-0.8245766539523536 bfea62ee9438a7ac",
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8065,8 +8073,8 @@
             "a": [
               "blue"
             ],
-            "r": "0.2312396331125775 3fcd9942a2e0f7b2",
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "r": "0.8245766539523536 3fea62ee9438a7ac",
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8075,7 +8083,7 @@
               "red"
             ],
             "r": false,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8084,7 +8092,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8093,7 +8101,7 @@
               "red"
             ],
             "r": true,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "call",
@@ -8102,11 +8110,15 @@
               "blue"
             ],
             "r": true,
-            "sha": "e983d8cf95ed5e034cdad665168b26a8684b0eb4a0ade6e96ffd5aa2746617fa"
+            "sha": "a3d48ff6799823367bcf08b58d799434e19952602a9f1bf2cabd8cc34e04ae9b"
           },
           {
             "op": "state",
             "men": [
+              [
+                39,
+                "up"
+              ],
               [
                 40,
                 "up"
@@ -8210,6 +8222,10 @@
               ],
               [
                 37,
+                "out"
+              ],
+              [
+                38,
                 "out"
               ],
               [
@@ -8303,7 +8319,7 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "c0093b83d704ec5f96555fc37b13f012c1ebeeedd6bf6757123052816e650df5"
+            "sha": "4be5bbc67bad55a6375d7077f904f875116af53b0e5597e228406a69214e5553"
           },
           {
             "op": "time",
@@ -8314,21 +8330,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8336,8 +8352,8 @@
             "a": [
               "red"
             ],
-            "r": "0.6467848802095981 3fe4b27634818522",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "r": "0.034667057767727605 3fa1bfe16eb8cc30",
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8345,8 +8361,8 @@
             "a": [
               "blue"
             ],
-            "r": "-0.646784880209598 bfe4b27634818521",
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "r": "-0.034667057767727605 bfa1bfe16eb8cc30",
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8355,7 +8371,7 @@
               "red"
             ],
             "r": false,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8364,7 +8380,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8373,7 +8389,7 @@
               "red"
             ],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "call",
@@ -8382,7 +8398,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "8dcfc05582977d45ea29cdacae99a5c98f353912d444e39157ecb04aefaeda19"
+            "sha": "edec8cb18b4337bb64bfc0eec93e068c1cf213d284201dd30ce036203f87e4e3"
           },
           {
             "op": "state",
@@ -8405,6 +8421,10 @@
               ],
               [
                 37,
+                "up"
+              ],
+              [
+                38,
                 "up"
               ],
               [
@@ -8502,21 +8522,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8524,8 +8544,8 @@
             "a": [
               "red"
             ],
-            "r": "-1.312479428603654 bff4ffea6de8684a",
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "r": "-1.9082490046534828 bffe88301bb9c7b9",
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8533,8 +8553,8 @@
             "a": [
               "blue"
             ],
-            "r": "1.3124794286036539 3ff4ffea6de86849",
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "r": "1.908249004653483 3ffe88301bb9c7ba",
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8543,7 +8563,7 @@
               "red"
             ],
             "r": false,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8552,7 +8572,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8561,7 +8581,7 @@
               "red"
             ],
             "r": true,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "call",
@@ -8570,7 +8590,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "49833b64c33058d8059430d4301eea3411d663d600a0885ef1df0b6be553039a"
+            "sha": "e050e1d580036cf39898d1404aa8395882075175d2b91ccb80d1d87e575e0d5c"
           },
           {
             "op": "state",
@@ -8600,6 +8620,10 @@
                 "out"
               ],
               [
+                12,
+                "out"
+              ],
+              [
                 13,
                 "out"
               ],
@@ -8612,10 +8636,6 @@
                 "out"
               ],
               [
-                17,
-                "out"
-              ],
-              [
                 23,
                 "out"
               ],
@@ -8624,11 +8644,7 @@
                 "out"
               ],
               [
-                25,
-                "out"
-              ],
-              [
-                26,
+                27,
                 "out"
               ]
             ]
@@ -8638,7 +8654,7 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "fae19b088de074bd5b34380de737cd8154997ce0b884a01d4c910592ed4dc1b7"
+            "sha": "9dd241635a25dd9d170b0620b011cb8c94e5333126f648aafb7d3d95d119117a"
           },
           {
             "op": "time",
@@ -8649,21 +8665,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8671,8 +8687,8 @@
             "a": [
               "red"
             ],
-            "r": "-2.5792386644271836 c004a247e1825908",
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "r": "-3.0929376736450083 c008be561b66f91a",
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8680,8 +8696,8 @@
             "a": [
               "blue"
             ],
-            "r": "2.5792386644271836 4004a247e1825908",
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "r": "3.0929376736450087 4008be561b66f91b",
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8690,7 +8706,7 @@
               "red"
             ],
             "r": false,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8699,7 +8715,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8708,7 +8724,7 @@
               "red"
             ],
             "r": true,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "call",
@@ -8717,7 +8733,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "c87623fee6ac1060b12ee8b4480c9c809b821dece149c1d6c92e60faad14739f"
+            "sha": "4b0197dbfe37826163f8035aed9611da9a789c2f7a5979b974bec752fe5be127"
           },
           {
             "op": "time",
@@ -8728,21 +8744,21 @@
             "fn": "judgeBattle",
             "a": [],
             "r": null,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8750,8 +8766,8 @@
             "a": [
               "red"
             ],
-            "r": "-2.5138096017396387 c0041c48355ebd82",
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "r": "-2.9077465966348606 c0074310a5ccd0f5",
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8759,8 +8775,8 @@
             "a": [
               "blue"
             ],
-            "r": "2.513809601739639 40041c48355ebd83",
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "r": "2.907746596634861 40074310a5ccd0f6",
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8769,7 +8785,7 @@
               "red"
             ],
             "r": false,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8778,7 +8794,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8787,7 +8803,7 @@
               "red"
             ],
             "r": true,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
@@ -8796,14 +8812,14 @@
               "blue"
             ],
             "r": true,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "call",
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "9b6f200f91a1d23a94525a1b50846e590b8d0a7db180373d32574867ae9ad2de"
+            "sha": "aa2dc3d5346580cec47a5194d6c494d23123fbcc11b5ea0c4bf4c15beb490db0"
           },
           {
             "op": "time",
@@ -8814,7 +8830,7 @@
             "fn": "chaseOver",
             "a": [],
             "r": false,
-            "sha": "5b925b89d3c54fde8595f8191855a571a04e0672b10a562b9fd43e96210f788a"
+            "sha": "fc833d09ce04ce14a42279d3e9cf4a5099002e5284b04870e064e1674fc2d15b"
           },
           {
             "op": "call",
@@ -8844,21 +8860,21 @@
                 ]
               ]
             },
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
             "fn": "isBattle",
             "a": [],
             "r": true,
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
             "fn": "battleTimeLimit",
             "a": [],
             "r": "320.00000000000017 4074000000000003",
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8866,8 +8882,8 @@
             "a": [
               "red"
             ],
-            "r": "-2.493469202281129 c003f29ffb2b0b96",
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "r": "-2.852670326347168 c006d244d1ef7225",
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8875,8 +8891,8 @@
             "a": [
               "blue"
             ],
-            "r": "2.49346920228113 4003f29ffb2b0b98",
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "r": "2.8526703263471687 4006d244d1ef7226",
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8885,7 +8901,7 @@
               "red"
             ],
             "r": false,
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8894,7 +8910,7 @@
               "blue"
             ],
             "r": false,
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8903,7 +8919,7 @@
               "red"
             ],
             "r": true,
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           },
           {
             "op": "call",
@@ -8912,7 +8928,7 @@
               "blue"
             ],
             "r": true,
-            "sha": "30f0a14a76bdce6fecd5af0bac7b8bd712c51d10c4662b4fcccb49bf48ac9234"
+            "sha": "01d097afbbd957f1337edc44306cc361fa6713761a0cea4c2450967910872504"
           }
         ]
       },
