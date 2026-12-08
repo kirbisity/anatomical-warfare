@@ -184,13 +184,23 @@ namespace Hacs.Sim.AI
             if (threats.Count > 0)
             {
                 ride.Away = true;
+                ride.JsSet("away");
                 ride.AwayUntil = world.Time + spec.Away;
+                ride.JsSet("awayUntil");
             }
-            else if (ride.Away == true && world.Time >= N(ride.AwayUntil) && ThreatsTo(world, fighter, spec.Wary.Horse + spec.Clear, spec.Wary.Foot + spec.Clear, spec.Closing).Count == 0) ride.Away = false;
+            else if (ride.Away == true && world.Time >= N(ride.AwayUntil) && ThreatsTo(world, fighter, spec.Wary.Horse + spec.Clear, spec.Wary.Foot + spec.Clear, spec.Closing).Count == 0)
+            {
+                ride.Away = false;
+                ride.JsSet("away");
+            }
             if (ride.Away == true)
             {
                 // Off at the gallop, away from what is coming (the last way he had, once it is behind him and he has not yet the room to turn).
-                if (threats.Count > 0) ride.AwayHeading = AwayFrom(d, world, fighter, threats);
+                if (threats.Count > 0)
+                {
+                    ride.AwayHeading = AwayFrom(d, world, fighter, threats);
+                    ride.JsSet("awayHeading");
+                }
                 setGoal(ride.AwayHeading ?? horse.Yaw, horse.Paces.Gallop, double.PositiveInfinity);
             }
             else
@@ -246,7 +256,9 @@ namespace Hacs.Sim.AI
                 fighter.Cooldown = gun.Between[0] + world.Rng.Next() * gun.Between[1];
                 fighter.JsSet("cooldown");
                 ride.ShotAt = world.Time;
+                ride.JsSet("shotAt");
                 ride.Nearest = nearest;
+                ride.JsSet("nearest");
             }
         }
 

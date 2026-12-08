@@ -133,6 +133,12 @@ namespace Hacs.Sim.Engine
     // history: a C# null on a key the row lacks wrote no key where the source has `contactSince: null`.
     public sealed partial class Pod : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 
+    // FIX-M16 (B5's finding 1): a rider's state (fighter.ride: riding.js:638/:651/:906 `{ phase: 'charge' }`, then drawPass' plan and
+    // holdUntil, keepPatience's made, since, passes, and the keys a pass adds: flank, pick, stand, rollAt, away, awayUntil, awayHeading,
+    // shotAt, nearest), whose keys come in the order the fight's history adds them and hold null where the source writes null
+    // (riding.js:285, :304 `ride.flank = null`, :546, :694 `ride.pick = null`): a C# null on a key the row lacks wrote no key.
+    public sealed partial class Ride : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+
     // A5a: MOVES' entries and the objects in them (MoveSpec, MovePlace, MoveMass, MoveFits, MoveCouched: Hacs.Sim's, so declared IJsKeyLogged
     // where gen-moves.mjs generates them, MovesTypes.g.cs OWN_KEYS, not here): each holds some of its class's keys (MOVES.lunge 19 of 66), and a
     // world holds them by reference (punch.spec), so a record writes them with their own keys; the reader logs the data's.

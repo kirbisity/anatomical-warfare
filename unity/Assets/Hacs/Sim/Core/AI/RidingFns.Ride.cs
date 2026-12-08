@@ -225,16 +225,28 @@ namespace Hacs.Sim.AI
             if (ride != null)
             {
                 // His move for the pass, drawn by his style's weights (not whichever comes into its moment first), made when its moment comes.
-                if (ride.Pick == null) ride.Pick = WeightedPick(usable, world.Rng);
+                if (ride.Pick == null)
+                {
+                    ride.Pick = WeightedPick(usable, world.Rng);
+                    ride.JsSet("pick");
+                }
                 // Close and slow (a mêlée, not a pass): a move that cannot be made from here is not waited for; he draws again from those that can.
-                if (!Has(choices, ride.Pick) && V3.Length(V3.Sub(theirs, mine)) <= riding.Passing && choices.Count > 0) ride.Pick = WeightedPick(choices, world.Rng);
+                if (!Has(choices, ride.Pick) && V3.Length(V3.Sub(theirs, mine)) <= riding.Passing && choices.Count > 0)
+                {
+                    ride.Pick = WeightedPick(choices, world.Rng);
+                    ride.JsSet("pick");
+                }
                 move = !Has(choices, ride.Pick) ? null : ride.Pick;
             }
             else move = WeightedPick(choices, world.Rng);
             if (string.IsNullOrEmpty(move)) return false;
             MoveSpec made = MoveOf(t, move);
             if (!IntentFns.ThrowPunch(world, fighter, move, zoneOf(made))) return false;
-            if (ride != null) ride.Pick = null;
+            if (ride != null)
+            {
+                ride.Pick = null;
+                ride.JsSet("pick");
+            }
             double[] miss = fighter.Punch.Miss ?? new double[] { 0, 0, 0 };
             if (fighter.Mount != null)
             {
@@ -386,12 +398,15 @@ namespace Hacs.Sim.AI
                 if (opponent.Mount != null && world.Time >= (ride.RollAt ?? 0))
                 {
                     ride.Stand = world.Rng.Next() < riding.Melee.Standing;
+                    ride.JsSet("stand");
                     ride.RollAt = world.Time + riding.Melee.Reroll;
+                    ride.JsSet("rollAt");
                 }
                 bool stand = opponent.Mount != null && ride.Stand == true && V3.Length(theirs) < riding.Melee.Still;
                 if (stand || JsMath.Hypot(mark[0] - shoulder[0], mark[1] - shoulder[1], mark[2] - shoulder[2]) <= reach * riding.ReachShare) SetGoal(JsMath.Atan2(-along[0], -along[2]), 0);
                 else SetGoal(gap > 0.3 ? HeadingOf(aim[0], aim[1]) : opponent.Mount?.Yaw ?? horse.Yaw, Js.Max(riding.Melee.Slowest * Js.Min(1, gap), Js.Min(horse.Paces.Canter, V3.Length(theirs) + riding.Melee.CloseIn * gap)), gap);
                 ride.Phase = "charge";
+                ride.JsSet("phase");
             }
             else if (ride.Phase == "charge")
             {
@@ -406,8 +421,11 @@ namespace Hacs.Sim.AI
                 if (ahead < -0.1 || distance < 1)
                 {
                     ride.Phase = "past";
+                    ride.JsSet("phase");
                     ride.Pick = null;
+                    ride.JsSet("pick");
                     ride.Passes = N(ride.Passes) + 1;
+                    ride.JsSet("passes");
                 }
             }
             else if (ride.Phase == "past")
@@ -418,6 +436,7 @@ namespace Hacs.Sim.AI
                 if (distance > mount.WheelAt || horse.Goal.Heading != horse.Yaw)
                 {
                     ride.Phase = "wheel";
+                    ride.JsSet("phase");
                     DrawPass(d, world, ride, world.Time);
                 }
             }
@@ -425,6 +444,7 @@ namespace Hacs.Sim.AI
             {
                 // A lancer whose man is too near to bring the point round on (inside the circle his horse wheels on): on, straight, for room.
                 ride.Phase = "past";
+                ride.JsSet("phase");
                 SetGoal(horse.Yaw, horse.Paces.Gallop);
             }
             else
@@ -434,7 +454,11 @@ namespace Hacs.Sim.AI
                 double[] round = RoundOwnFoot(d, world, fighter, me, target);
                 double turning = round != null ? HeadingOf(round[0] - me[0], round[2] - me[2]) : JsMath.Atan2(-along[2], along[0]) - ride.Plan.Side * (ahead < 0 ? riding.Noise.Wheel : 0);
                 SetGoal(turning, mount.TurnSpeed, round != null ? JsMath.Hypot(round[0] - me[0], round[2] - me[2]) : distance);
-                if (ahead > JsMath.Cos(0.45) && world.Time >= ride.HoldUntil) ride.Phase = "charge";
+                if (ahead > JsMath.Cos(0.45) && world.Time >= ride.HoldUntil)
+                {
+                    ride.Phase = "charge";
+                    ride.JsSet("phase");
+                }
             }
             if (fighter.Punch != null) SteerBlow(d, world, fighter, opponent);
             if (fighter.Punch != null || fighter.Cooldown > 0) return true;
@@ -454,6 +478,7 @@ namespace Hacs.Sim.AI
         {
             if (fighter.Ride != null) return;
             fighter.Ride = new Ride { Phase = "charge" };
+            fighter.Ride.JsKeysFrom("phase");   // (the literal's keys: Ride is key-logged, FIX-M16)
             fighter.JsSet("ride");
         }
 

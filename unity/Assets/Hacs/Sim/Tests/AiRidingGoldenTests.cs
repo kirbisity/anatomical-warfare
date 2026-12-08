@@ -41,19 +41,14 @@ namespace Hacs.Sim.Tests
         };
 
         /// <summary>
-        /// The rows whose save differs from the source's record after only by a key the source writes null on a ride (`fighter.ride`), "fn fight #n",
-        /// and that key: Ride is not key-logged (Engine/JsKeyLog.cs lists the E4b classes; Ride is not one), so a C# null on a key the object did
-        /// not have saves no key where the JS has `key: null` (riding.js:285, :304 roundOwnFoot `ride.flank = null`, C8b part 1's port; :694 ride
-        /// `ride.pick = null`). Each was diffed against the source's record after (HACS_RIDING_AFTER_DIR): that key is the only difference.
-        /// Inconclusive while the save differs; a listed row whose save is the source's fails until it is taken off. The fix is A5a-null's
-        /// mechanism (findings/b5.md): Ride an IJsKeyLogged class, its writes logged.
+        /// The rows whose save differs from the source's record after only by a key the codec cannot write as the source does, "fn fight #n", and
+        /// that key. Inconclusive while the save differs; a listed row whose save is the source's fails until it is taken off. Empty since
+        /// FIX-M16 made Ride key-logged (Engine/JsKeyLog.cs) with its writes logged: B5's four rows (`ride.flank = null`, riding.js:285 and :304
+        /// roundOwnFoot, on riders:knight:saladin #0, ride:knight #0, ride:threeEyed #132; `ride.pick = null`, :694, on riders:knight:saladin #306)
+        /// save as the source's.
         /// </summary>
         private static readonly Dictionary<string, string> KeyLogGap = new Dictionary<string, string>
         {
-            { "ride riders:knight:saladin #0", "ride.flank (riding.js:285)" },
-            { "ride riders:knight:saladin #306", "ride.pick (riding.js:694)" },
-            { "ride ride:knight #0", "ride.flank (riding.js:285)" },
-            { "ride ride:threeEyed #132", "ride.flank (riding.js:304)" },
         };
 
         /// <summary>The rows whose record the codec cannot load on this base, "fn fight #n", and the census key the load stops at (D19).</summary>
@@ -171,7 +166,7 @@ namespace Hacs.Sim.Tests
             if (KeyLogGap.TryGetValue(row, out string gap))
             {
                 Assert.That(Sha256(saved), Is.Not.EqualTo(want), row + " saves as the source's now: take it off KeyLogGap");
-                Assert.Inconclusive("the save differs by a null on a ride the codec cannot write (Ride has no key log): " + gap);
+                Assert.Inconclusive("the save differs by a key the codec cannot write as the source does: " + gap);
                 return;
             }
             if (Sha256(saved) != want)

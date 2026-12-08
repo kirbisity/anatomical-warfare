@@ -143,22 +143,31 @@ namespace Hacs.Sim.AI
             double[] offset = { place[0] - me[0], place[1] - me[1] };
             double distance = JsMath.Hypot(offset[0], offset[1]);
             fighter.Running = false;
+            fighter.JsSet("running");
             if (distance < spec.Arrive)
             {
                 fighter.GoTo = null;
+                fighter.JsSet("goTo");
                 fighter.Move = 0;
+                fighter.JsSet("move");
                 fighter.Strafe = 0;
+                fighter.JsSet("strafe");
                 return;
             }
             if (distance > spec.TurnFrom || opponent == null)
             {
                 fighter.GoTo = new[] { place[0], 0, place[1] };
+                fighter.JsSet("goTo");
                 fighter.Move = 1;
+                fighter.JsSet("move");
                 fighter.Strafe = 0;
+                fighter.JsSet("strafe");
                 fighter.Running = distance > spec.RunFrom;
+                fighter.JsSet("running");
                 return;
             }
             fighter.GoTo = null;
+            fighter.JsSet("goTo");
             double[] him = CommandAt(opponent);
             double[] line = { him[0] - me[0], him[1] - me[1] };
             double length = JsMath.Hypot(line[0], line[1]);
@@ -166,7 +175,9 @@ namespace Hacs.Sim.AI
             double[] forward = { line[0] / length, line[1] / length };
             double[] left = { -forward[1], forward[0] };
             fighter.Move = Js.Max(-1, Js.Min(1, (offset[0] * forward[0] + offset[1] * forward[1]) / spec.Steer));
+            fighter.JsSet("move");
             fighter.Strafe = Js.Max(-1, Js.Min(1, (offset[0] * left[0] + offset[1] * left[1]) / spec.Steer));
+            fighter.JsSet("strafe");
         }
     }
 }
