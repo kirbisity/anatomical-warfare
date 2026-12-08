@@ -1106,6 +1106,40 @@ export function corpus(S, only = null) {
       S.advance(world, (spec.duration ?? 1) + 1.6);
     },
   });
+  // test/evade.test.js:13-24 facing('samurai') and :52-57 'a duck takes the head down under a cut': a level cut at the played man's head and
+  // his step out under it (physics.js:4757 startEvade's event: `how` the kind, `from` the striker's id), then :38-42 facing('samurai', 3),
+  // stepped out of nothing (`from: null`).
+  const facing = (gap = 1.45, seed = 1) => {
+    const world = S.createWorld([structuredClone(PRESETS.samurai), { ...structuredClone(PRESETS.samurai), style: 'katana' }], { seed, arena: { halfX: 10, halfZ: 10 } });
+    const [striker, man] = world.fighters;
+    man.player = true;
+    S.advance(world, 0.4, () => {});
+    S.placeFighter(striker, -gap / 2, 0);
+    S.placeFighter(man, gap / 2, 0);
+    striker.yaw = 0;
+    man.yaw = Math.PI;
+    S.advance(world, 0.2, () => {});
+    return world;
+  };
+  fights.push({
+    key: 'evade:duck',
+    make: () => facing(),
+    drive: (world) => {
+      const [striker, man] = world.fighters;
+      S.throwPunch(world, striker, 'yokogiri', 'head');
+      S.startEvade(world, man);
+      S.advance(world, 0.2, () => {});
+    },
+  });
+  fights.push({
+    key: 'evade:aside',
+    make: () => facing(3),
+    drive: (world) => {
+      const man = world.fighters[1];
+      S.startEvade(world, man);
+      S.advance(world, S.WORLD.evade.seconds.aside, () => {});
+    },
+  });
   return only ? fights.filter((fight) => fight.key === only) : fights;
 }
 
