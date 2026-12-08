@@ -60,5 +60,35 @@ namespace Hacs.Sim.Tests.Frames
             Assert.That(FaceCensusGap.OrderGiven(null, null, out _, out _), Is.False);
             Assert.That(FaceCensusGap.CommandArm(null), Is.Null);
         }
+
+        /// <summary>
+        /// The orders the face reads (B2-3, the stand-ins swapped): the census's world.commands, world.groupCommands and fighter.commandArm through
+        /// the contract (IBoutView.Orders, IFighterView.CommandArm), as command.js orderOver and faceexpr.js orderGiven read them. No replay's chosen
+        /// frame has an order in the face's reach, so EXPR's bytes cannot tell; a world of orders made here does.
+        /// </summary>
+        [Test]
+        public void TheOrdersAreReadThroughTheContract()
+        {
+            var world = new World { Commands = new Hacs.Sim.Foundation.OrderedMap<string, Command>(), GroupCommands = new Hacs.Sim.Foundation.OrderedMap<string, GroupCommand>() };
+            world.Commands["red"] = new Command { Kind = "hold", By = 3, Serial = 4, Since = 1.5 };
+            world.Commands["blue"] = new Command { Kind = "advance", By = 5, Serial = 2, Since = 0.5 };
+            world.GroupCommands["red"] = new GroupCommand
+            {
+                Foot = new Command { Kind = "charge", By = 3, Serial = 6, Since = 2.5 }, Horse = new Command { Kind = "wheel", By = 7, Serial = 9, Since = 3 },
+            };
+            IBoutView bout = world;
+            // command.js orderOver: the arm's order over the side's; the side's for an arm without one, and for 'all'; null for none
+            Assert.That(FaceCensusGap.OrderOverKind(bout, "red", "foot"), Is.EqualTo("charge"));
+            Assert.That(FaceCensusGap.OrderOverKind(bout, "red", "shot"), Is.EqualTo("hold"));
+            Assert.That(FaceCensusGap.OrderOverKind(bout, "red", "all"), Is.EqualTo("hold"));
+            Assert.That(FaceCensusGap.OrderOverKind(new World(), "red", "foot"), Is.Null);
+            // faceexpr.js orderGiven: his side's order if he gave it, an arm's he gave of a higher serial over it (the horse's is another man's)
+            Assert.That(FaceCensusGap.OrderGiven(bout, new Fighter { Id = 3, Corner = "red" }, out double serial, out double since), Is.True);
+            Assert.That(new[] { serial, since }, Is.EqualTo(new[] { 6, 2.5 }));
+            Assert.That(FaceCensusGap.OrderGiven(bout, new Fighter { Id = 5, Corner = "blue" }, out serial, out since), Is.True);
+            Assert.That(new[] { serial, since }, Is.EqualTo(new[] { 2, 0.5 }));
+            Assert.That(FaceCensusGap.OrderGiven(bout, new Fighter { Id = 4, Corner = "red" }, out _, out _), Is.False);
+            Assert.That(FaceCensusGap.CommandArm(new Fighter { CommandArm = "horse" }), Is.EqualTo("horse"));
+        }
     }
 }
