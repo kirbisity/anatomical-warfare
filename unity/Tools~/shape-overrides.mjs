@@ -37,6 +37,8 @@ export const NAMES = {
   // AUD-b (6d139a35) declares `partial class Sound : IJsKeyLogged` (Engine/JsKeyLog.cs; Physics/SoundLog.Writers.cs): named here, else the
   // generator reserves the name for the hand-written partial and gives world.sounds[] another (CENSUS-3: the base's check, World.Fields.g.cs).
   'world.sounds[]': 'Sound',
+  // FieldWorks.cs's stand-in `Hurdle` reserved the name when CENSUS-3's census generated, and the committed readers say HorseHurdle.
+  'world.horses[].hurdle': 'HorseHurdle',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',
