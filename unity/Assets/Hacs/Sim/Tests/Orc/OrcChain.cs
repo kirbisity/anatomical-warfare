@@ -226,6 +226,9 @@ namespace Hacs.Sim.Tests.Orc
                             codec = new SnapshotCodec(_tables);
                             world = codec.LoadProbe(Read(fightDir, to.Think));
                             Hacs.Sim.Physics.Ladders.SeedLoaded(world);
+                            // (W2a: a first record whose world has already stepped is not the fight's first: the staff smash's is 18 thinks
+                            // and steps in, replay.mjs:163-175, so its engine state is the set-up's, which no Carried record holds.)
+                            if (world.Steps != null) fromFirst = false;
                         }
                         catch (Exception e)
                         {
