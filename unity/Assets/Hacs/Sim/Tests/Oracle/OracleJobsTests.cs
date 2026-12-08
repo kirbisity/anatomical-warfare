@@ -3,7 +3,8 @@
 // baseline's own). OracleRunner fights and compares; these rows hold the core to the C#'s committed measure of all 1,056
 // (unity/oracle/csharp-37c54d48-s32.json, written by the CLI: `dotnet run -c Release --project unity/dotnet-sim/oracle -- --json <file>`):
 //
-// - the gate's sample (each matrix cell and each pair at seeds 1 and 2, each staff cell at seed 1: 66 jobs): a job is exact, or it is not
+// - the gate's sample (each matrix cell and each pair at seeds 1 and 2, each staff cell at seed 1, and the job a helmet comes off soonest
+//   in, where ORACLE-CS found the core's one stop: 67 jobs): a job is exact, or it is not
 //   and is what the measure holds for it (then the row is ignored, named as known with its stop or its first differing second: never a
 //   pass); a job whose outcome is not the measure's fails, whichever way it moved (the measure is written again when the core is mended);
 // - the whole 1,056 on four threads, explicit (minutes): every job's outcome the measure's line.
@@ -66,7 +67,7 @@ namespace Hacs.Sim.Tests.Oracle
             for (int i = 0; i < Corpus.Jobs.Count; i++) all.Add(Corpus.Jobs[i].Cell);
             Assert.That(Corpus.Jobs.Count, Is.EqualTo(1056), "the duel and reference jobs at 32 seeds: matrix 768, pairs 224, staff 64");
             Assert.That(cells.Count, Is.EqualTo(all.Count), "every cell has a job in the sample");
-            Assert.That(sample.Count, Is.EqualTo(24 * 2 + 7 * 2 + 4));
+            Assert.That(sample.Count, Is.EqualTo(24 * 2 + 7 * 2 + 4 + 1), "and the helmet job");
             Assert.That(Measure.Count, Is.EqualTo(Corpus.Jobs.Count), "the measure holds every job");
         }
 

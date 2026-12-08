@@ -137,15 +137,21 @@ namespace Hacs.Sim.Tests.Oracle
 
         /// <summary>
         /// The sample the gate fights (OracleJobsTests): each matrix cell and each pair at seeds 1 and 2 (the row's man in each corner), each
-        /// staff cell at seed 1.
+        /// staff cell at seed 1; and <see cref="HelmetJob"/>.
         /// </summary>
         public List<OracleJob> Sample()
         {
             var sample = new List<OracleJob>();
             for (int i = 0; i < Jobs.Count; i++)
-                if (Jobs[i].Seed == 1 || (Jobs[i].Seed == 2 && Jobs[i].Type != "staff")) sample.Add(Jobs[i]);
+                if (Jobs[i].Seed == 1 || (Jobs[i].Seed == 2 && Jobs[i].Type != "staff") || Jobs[i].Id == HelmetJob) sample.Add(Jobs[i]);
             return sample;
         }
+
+        /// <summary>
+        /// The job a helmet is knocked off soonest in (step 55 of 180; physics.js:7817 knockHelmetOff), which no job at seeds 1 and 2 reaches:
+        /// in the sample so the gate fights that moment (ORACLE-CS found the core stopped there: Props.KnockHelmetOff).
+        /// </summary>
+        public const string HelmetJob = "matrix/katana/footman/24";
     }
 
     /// <summary>A fight's record as the oracle keeps it: an object's keys in order, each a number, a string, null or an object of the same.</summary>
@@ -723,8 +729,10 @@ namespace Hacs.Sim.Tests.Oracle
         }
 
         /// <summary>
-        /// One job's outcome as a line of JSON: `{ id, outcome, first, outEqual, steps, end, reason, site, out }` (what the C# made of the job:
-        /// nothing of the machine or the day in it, so two runs of one core give the same line).
+        /// One job's outcome as a line of JSON: `{ id, outcome, first, outEqual, steps, end, reason, out }` (what the C# made of the job:
+        /// nothing of the machine, the day or the build in it, so two runs of one core give the same line). A thrown job's site is not in
+        /// it: it is read off the stack, whose frames differ between a Debug and a Release build (a placeholder's one-line method is
+        /// inlined in one and not the other); the reason names the source's line, and the table and <see cref="Line"/> give the site.
         /// </summary>
         public static string JsonLine(OracleResult r)
         {
@@ -732,7 +740,7 @@ namespace Hacs.Sim.Tests.Oracle
                 .Append(",\"first\":").Append(r.First.ToString(CultureInfo.InvariantCulture)).Append(",\"outEqual\":").Append(r.Out != null && r.OutEqual ? "true" : "false")
                 .Append(",\"steps\":").Append(r.Steps == null ? "null" : r.Steps.Value.ToString(CultureInfo.InvariantCulture))
                 .Append(",\"end\":").Append(r.End == null ? "null" : JsJson.Quoted(r.End))
-                .Append(",\"reason\":").Append(r.Reason == null ? "null" : JsJson.Quoted(r.Reason)).Append(",\"site\":").Append(r.Site == null ? "null" : JsJson.Quoted(r.Site))
+                .Append(",\"reason\":").Append(r.Reason == null ? "null" : JsJson.Quoted(r.Reason))
                 .Append(",\"out\":").Append(r.Out == null ? "null" : r.Out.Json()).Append('}').ToString();
         }
 
