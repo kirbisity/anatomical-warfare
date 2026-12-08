@@ -479,8 +479,8 @@ namespace Hacs.Sim.Physics
             return set * Js.Max(0.2, defender.MotorScale) * Overdraft.FatigueScale(world.Tables.Config, defender.Stamina);
         }
 
-        // physics.js:3126 BLOCKS (C7.3b's constant).
-        private static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
+        // physics.js:3126 BLOCKS (C7.3b's constant): the one table, Wounding's and control's too (B1b).
+        internal static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
 
         /// <summary>
         /// physics.js:9532 parryGives: a blade put in a blow's way as a guard: the blade where it was met (`bladeMass`, kg) and the arms

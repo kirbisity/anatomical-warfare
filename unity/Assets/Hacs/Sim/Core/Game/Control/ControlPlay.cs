@@ -46,28 +46,4 @@ namespace Hacs.Game.Control
             return keys;
         }
     }
-
-    /// <summary>A held weapon's spec as moves.js reads it (moveRange): the AI's adapter (AiFns.World.cs MoveWeaponOf, private there).</summary>
-    internal sealed class ControlMoveWeapon : IMoveWeapon
-    {
-        private readonly WeaponSpec _spec;
-        public ControlMoveWeapon(WeaponSpec spec) { _spec = spec; }
-        public bool Ranged => _spec.Ranged == true;
-        public double? StrikeFrom => _spec.StrikeFrom;
-        public double? Reach => _spec.Reach;
-        public double? Length => _spec.Length;
-        public bool HasHalfSword => _spec.HalfSword != null;
-        public double? HalfSwordAlong => _spec.HalfSword?.Along;
-
-        public static IMoveWeapon Of(WeaponSpec spec) => spec == null ? null : new ControlMoveWeapon(spec);
-    }
-
-    /// <summary>A Fighter as moves.js's IMoveFighter (pointRoomOf): the AI's adapter (AiFns.Feet.Cadence.cs MoveFighterOf, private there).</summary>
-    internal sealed class ControlMoveFighter : IMoveFighter
-    {
-        private readonly Fighter _fighter;
-        public ControlMoveFighter(Fighter fighter) { _fighter = fighter; }
-        public IMoveBody Body => _fighter.Body;
-        public IMoveWeapon HeldWeapon => _fighter.Weapon != null && _fighter.Weapon.Held ? new ControlMoveWeapon(_fighter.Weapon.Spec) : null;
-    }
 }

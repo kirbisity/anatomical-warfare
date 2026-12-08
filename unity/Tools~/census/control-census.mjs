@@ -98,6 +98,8 @@ for (const name of readdirSync(CS).filter((f) => f.endsWith('.cs')).sort()) {
   const text = readFileSync(join(CS, name), 'utf8');
   for (const line of text.split(/\r?\n/)) if (/^\s*\/\/ ---- /.test(line)) headers.push({ line, name });
   for (const m of text.matchAll(/\/\/\/ <summary>(\w+)\.js ([A-Z_]+)\.<\/summary>/g)) generated.set(`src/${m[1]}.js:${m[2]}`, name);
+  // (A table generated through a tables module that stands its code in, as weaponarts-tables.mjs does ARTS': `unity/Tools~/<file>-tables.mjs NAME.`)
+  for (const m of text.matchAll(/\/\/\/ <summary>unity\/Tools~\/(\w+)-tables\.mjs ([A-Z_]+)\.<\/summary>/g)) generated.set(`src/${m[1]}.js:${m[2]}`, name);
 }
 function csOf(file, d) {
   const base = file.replace('src/', '').replace('.', '\\.');

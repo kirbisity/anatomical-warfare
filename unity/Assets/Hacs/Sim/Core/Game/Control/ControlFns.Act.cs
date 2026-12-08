@@ -1,7 +1,7 @@
 // src/control.js's defence, actions and the step (slice B1b), line for line: the evasion (evasionFor) and the guard (defend); the special
 // actions (horseAction, holder, looseNearby, kitStandNear, contextAction, doAction, goClinch, goPickUp); crawling (playerCrawl, toggleCrawl,
-// crawlReady, steepUnder); and directFighter, the man played as his orders say, each step. physics.js BLOCKS is private in the core
-// (Physics/Contacts.Blows.cs, Wounds.Impacts.cs): Blocks here is its copy.
+// crawlReady, steepUnder); and directFighter, the man played as his orders say, each step. physics.js BLOCKS is the core's one table
+// (Physics/Contacts.Blows.cs Contacts.Blocks, internal), read here.
 // Census gaps (the world has no field, so the source's branch cannot be met in C#): world.kitStands (the yard's harness: kitStandNear is
 // null), debris.offered (a weapon laid out to be taken: never), world.roam.
 using System;
@@ -24,9 +24,6 @@ namespace Hacs.Game.Control
 
     public static partial class ControlFns
     {
-        /// <summary>physics.js:3126 BLOCKS.has(name): 'guard', 'weaponBlock', 'shieldBlock' (the core's is private).</summary>
-        internal static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
-
         // ---- control.js:1203 evasionFor -----------------------------------------------------------------------------------------------------
 
         /// <summary>The evasion a tap of the guard makes: from the man striking at him (no block), else a slip or a step back.</summary>
@@ -44,11 +41,11 @@ namespace Hacs.Game.Control
             if (striker != null)
             {
                 DefenceChoice choice = AiFns.ChooseDefence(d, world, fighter, striker, style, striker.Punch, world.Rng);
-                if (!Blocks(choice.Name)) return new Evasion { Name = choice.Name, Side = choice.Side, From = striker.Id };
+                if (!Contacts.Blocks(choice.Name)) return new Evasion { Name = choice.Name, Side = choice.Side, From = striker.Id };
                 var others = new List<string>();
                 if (style.Defences != null)
                     foreach (KeyValuePair<string, double> entry in style.Defences) // js-filter Object.keys
-                        if (!Blocks(entry.Key) && t.Moves.Defences.ContainsKey(entry.Key)) others.Add(entry.Key);
+                        if (!Contacts.Blocks(entry.Key) && t.Moves.Defences.ContainsKey(entry.Key)) others.Add(entry.Key);
                 string name = others.Contains("slip") && striker.Punch.Zone == "head" ? "slip" : others.Contains("stepBack") ? "stepBack" : others.Count > 0 ? others[0] : "stepBack";
                 return new Evasion { Name = name, Side = choice.Side, From = striker.Id };
             }
@@ -499,7 +496,7 @@ namespace Hacs.Game.Control
             // A blow asked for is made in the run: he runs on into it.
             if (fighter.RunMode == true)
             {
-                if (Blocks(fighter.Defence?.Name)) fighter.Defence = null;
+                if (Contacts.Blocks(fighter.Defence?.Name)) fighter.Defence = null;
                 ContinueCombo(k, world, fighter);
                 Attack(k, world, fighter, orders, opponent);
                 return;

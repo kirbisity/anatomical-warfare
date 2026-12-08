@@ -85,7 +85,7 @@ namespace Hacs.Game.Control
         private static bool KeepsRoom(ControlTables c, World world, Fighter fighter, ControlOrders orders, Fighter man)
         {
             ControlSpacing spec = c.Control.Spacing;
-            double? inside = man != null ? world.Tables.Moves.PointRoomOf(new ControlMoveFighter(fighter), new ControlMoveFighter(man)) : null;
+            double? inside = man != null ? world.Tables.Moves.PointRoomOf(new AiFns.MoveFighterOf(fighter), new AiFns.MoveFighterOf(man)) : null;
             bool able = inside != null && man.State == "up" && IntentFns.Hostile(man, fighter)
                 && fighter.Punch == null && fighter.Mount == null && fighter.Crawling != true && fighter.Clinch == null && fighter.State == "up";
             if (!able)

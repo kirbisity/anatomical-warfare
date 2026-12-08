@@ -46,6 +46,9 @@ namespace Hacs.Game.Control
 
         private static WeaponSpec HeldSpec(Fighter fighter) => fighter.Weapon?.Held ?? false ? fighter.Weapon.Spec : null;
 
+        // A weapon spec as moves.js reads it (moveRange): the AI's adapter (AiFns.MoveWeaponOf), or none.
+        private static IMoveWeapon MoveWeaponOf(WeaponSpec spec) => spec == null ? null : new AiFns.MoveWeaponOf(spec);
+
         // ---- control.js:699 chooseAttack ----------------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -145,7 +148,7 @@ namespace Hacs.Game.Control
                 }
                 if (spec.Kind != "strike" || (spec.Reach == "weapon" && held == null) || (spec.Bash == true && fighter.Shield == null) || LimbLost(t, fighter, spec)) continue;
                 // A gun or bow is aimed at the body or the head; the lines low and close mean nothing to it.
-                double reach = Moves.MoveRange(spec, fighter.Body, ControlMoveWeapon.Of(held)) + headRadius;
+                double reach = Moves.MoveRange(spec, fighter.Body, MoveWeaponOf(held)) + headRadius;
                 bool reaches = distance <= reach + (spec.Step ?? 0) * 0.12;
                 double score = JsMath.Sqrt(weight);
                 score *= Includes(spec.Zones, zone) ? 1 : zone == "legs" ? 0.15 : 0.35;
@@ -226,7 +229,11 @@ namespace Hacs.Game.Control
             if (man == null) return false;
             // Heard the moment it is asked: the parry's ring (soundEvent 'clash' { at, speed, a, b, mass, deflect, byPlayer, big, energy }), once.
             if (orders.Execute == null && fighter.Player == true && world.Ear != null)
-                throw SoundLog.CensusStop("control.js:893 soundEvent 'clash' (the execution asked for, EXECUTION_ASKED_JOULES)", "a, b, deflect, byPlayer, big");
+                SoundLog.SoundEvent(world, "clash", Fighters.Point(fighter.X, P.RHand), SoundLog.Data(new Sound
+                {
+                    Speed = 6, A = "blade", B = "blade", Mass = fighter.Weapon?.Spec?.Mass ?? 1, Deflect = true, ByPlayer = JsValue.Of(true), Big = JsValue.Of(false),
+                    Energy = ExecutionAskedJoules,
+                }, "at", "speed", "a", "b", "mass", "deflect", "byPlayer", "big", "energy"));
             orders.Execute = new ControlExecute { Target = (int)man.Id, At = world.Time };
             orders.Requests.Clear();
             return true;
@@ -382,7 +389,7 @@ namespace Hacs.Game.Control
 
         /// <summary>The reach of a pad move at his man (m, hips to hips): the move's range, his head, a lunge's step (`step` false: in a run, the run is the step).</summary>
         private static double PadReach(ControlTables c, Fighter fighter, MoveSpec spec, bool step = true) =>
-            Moves.MoveRange(spec, fighter.Body, ControlMoveWeapon.Of(HeldSpec(fighter))) + fighter.Body.Lengths.HeadRadius + (step ? (spec.Step ?? 0) * c.Control.PadStepReach : 0);
+            Moves.MoveRange(spec, fighter.Body, MoveWeaponOf(HeldSpec(fighter))) + fighter.Body.Lengths.HeadRadius + (step ? (spec.Step ?? 0) * c.Control.PadStepReach : 0);
 
         // ---- control.js:1079 runStrikeWaits -------------------------------------------------------------------------------------------------
 

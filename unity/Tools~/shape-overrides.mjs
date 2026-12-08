@@ -244,10 +244,13 @@ export const PLACE_TYPES = {
   'world.artillery.balls[].passed': { type: 'OrderedSet<JsValue>', why: 'physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`' },
   // E4c: the census types these two now (a LowStrikeState, a TendingState: A6's lowstrike:kneeling and level:bandage). Each stays the JsValue
   // E4a gave it, its object made as the class (`any`, [JsAny]), because ported lines of other slices read it as a JsValue: retyped with them.
-  'world.fighters[].lowStrike': { type: 'JsValue', any: ['LowStrikeState'], why: 'lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:612 (A8b-1: A2Pending.StoopShift(fighter, JsValue)) reads the JsValue' },
+  'world.fighters[].lowStrike': { type: 'JsValue', any: ['LowStrikeState'], why: 'lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:647 strokeTargets (B1b: its stoop through IntentFns.StoopShift) and Intent.Poses.cs LowStrikeOf read the JsValue' },
   // E4c: a low blow's stroke (lowstrike.js:274 `fighter.punch.low = true`): the census sees a bool now; Roots.cs:139 (A8b-1's) reads the JsValue.
   'world.fighters[].punch.low': { type: 'JsValue', why: 'lowstrike.js:274 `fighter.punch.low = true` (else undefined); Roots.cs:139 `JsValueRead.Truthy(punch.Low)` reads the JsValue E4a gave it' },
   'world.fighters[].tending': { type: 'JsValue', any: ['TendingState'], why: 'levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1\'s IJumpFighter seam read the JsValue' },
+  // B1b-2: a tap's order (control:tap) holds no combination (`chosen.combo` null for a quick blow); the source says what a combo holds. No
+  // source test asks one (strength 'combo'), so the census saw null only:
+  'world.fighters[].orderCombo': { type: 'List<string>', why: 'control.js:1017, :1062, :1121 the rest of a combination: comboAfter\'s move names (:770), or null; :1149 shifted as each is thrown' },
 };
 
 /**

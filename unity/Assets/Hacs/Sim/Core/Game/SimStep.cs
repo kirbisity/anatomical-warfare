@@ -209,7 +209,7 @@ namespace Hacs.Game
             if (command.Mode == "tutorial") throw new NotPortedException("sim.js:251 the tutorial's hooks yardPartner and yardStep (the page's)");
             // Last Stand Squad (lastgate.js stepLastGate).
             if (world.LastGate != null) throw new NotPortedException("sim.js:260 lastgate.js stepLastGate (the Last Gate)");
-            Think.ThinkAll(k.Ai, world, dt, still);
+            Hacs.Sim.AI.Think.ThinkAll(k.Ai, world, dt, still);
             if (played == null) return;
             // A story scene: he is the scene's (its hook poses him), not the player's.
             if (command.Scene) throw new NotPortedException("sim.js:271 a story scene's hook (the page's)");
