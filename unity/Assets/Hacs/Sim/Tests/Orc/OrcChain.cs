@@ -11,6 +11,13 @@
 //
 // What this is not yet: A12 starts from C#'s own world 0 (Sim.CreateWorld) and ends at the verdict; here world 0 is the JS's record.
 //
+// A dense index (orc.mjs --dense, A12's W2b: `dense` holds every step's worldHash after the think and after the step, the full records at
+// step 1, every 10th step, the last and each step with an event): every step a leg runs is compared by worldHash at both halves too, and a
+// leg stops at the first that differs (`think.hash` or `step.hash` at that step), so it names the step and half, not only its end; the
+// pair's records are one more recording (`orc.mjs --dense --fight F --steps k-1,k --out <the corpus>`). And the fight is run once more
+// alone (Alone): from its first record to its last step, never reloaded, compared by worldHash at every step's two halves only, the first
+// step and half where C#'s hash parts from the JS's (records' null-against-undefined and key-order differences move no hash).
+//
 // The CLI: `dotnet run -c Release --project unity/dotnet-sim/orc -- --chain --corpus <dir> [--fight <name>] [--table <md>]`: the corpus's
 // replay fights (index.json's driver), or the one named.
 using System;
@@ -48,6 +55,29 @@ namespace Hacs.Sim.Tests.Orc
         public int EngineLeftOut;
         public string HashExpected;
         public string HashGot;
+        /// <summary>With a dense index: the worldHashes compared at its steps' two halves (the last one compared is the first that differs).</summary>
+        public int HashesCompared;
+        public double Ms;
+    }
+
+    /// <summary>A dense fight run alone: C# from its first record to its last step, never reloaded, compared by worldHash at every half.</summary>
+    public sealed class OrcChainAlone
+    {
+        public string Fight;
+        /// <summary>The dense index's steps, and the full records among them.</summary>
+        public int Steps;
+        public int Records;
+        /// <summary>The first record's step (the run's start), and the last step whose two hashes were both the JS's.</summary>
+        public int From;
+        public int Ran;
+        /// <summary>Where it parted from the JS (0: never): the step, `think` or `step` (the half), the hashes; or the stop's outcome.</summary>
+        public int At;
+        public string Half;
+        public string Expected;
+        public string Got;
+        public OrcOutcome Outcome;
+        public string Reason;
+        public string Site;
         public double Ms;
     }
 
@@ -81,10 +111,38 @@ namespace Hacs.Sim.Tests.Orc
             return index.Has("driver") && !index["driver"].IsNull ? index["driver"].Text() : null;
         }
 
-        private static List<Recorded> Index(string fightDir, out string fight)
+        /// <summary>A dense index's lines: per step (1-based) the JS's worldHash after the think (half 0) and after the step (half 1).</summary>
+        private sealed class Dense
+        {
+            public readonly List<string> Think = new List<string>();
+            public readonly List<string> Step = new List<string>();
+
+            public int Count => Think.Count;
+
+            /// <summary>The hash of step <paramref name="step"/>'s half, or null past the index's last step.</summary>
+            public string Hash(int step, int half) => step >= 1 && step <= Think.Count ? (half == 0 ? Think : Step)[step - 1] : null;
+
+            public static Dense Of(DataNode index)
+            {
+                if (!index.Has("dense") || index["dense"].IsNull) return null;
+                var dense = new Dense();
+                IReadOnlyList<DataNode> lines = index["dense"].Items;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    if (lines[i]["step"].Int() != i + 1) throw new InvalidDataException("orc chain: the dense index's line " + i + " is step " + lines[i]["step"].Int() + ", not " + (i + 1));
+                    IReadOnlyList<DataNode> hash = lines[i]["hash"].Items;
+                    dense.Think.Add(hash[0].Text());
+                    dense.Step.Add(hash[1].Text());
+                }
+                return dense;
+            }
+        }
+
+        private static List<Recorded> Index(string fightDir, out string fight, out Dense dense)
         {
             DataNode index = Data.Parse(File.ReadAllText(Path.Combine(fightDir, "index.json")), "index.json");
             fight = index["fight"].Text();
+            dense = Dense.Of(index);
             var steps = new List<Recorded>();
             IReadOnlyList<DataNode> list = index["steps"].Items;
             for (int i = 0; i < list.Count; i++)
@@ -141,7 +199,7 @@ namespace Hacs.Sim.Tests.Orc
         /// <summary>A fight's legs, in order. A fight whose steps have no think record (its driver thinks inside the source) has none.</summary>
         public List<OrcChainLeg> Run(string fightDir, Action<OrcChainLeg> each = null)
         {
-            List<Recorded> steps = Index(fightDir, out string fight);
+            List<Recorded> steps = Index(fightDir, out string fight, out Dense dense);
             var legs = new List<OrcChainLeg>();
             World world = null;
             SnapshotCodec codec = null;
@@ -177,7 +235,7 @@ namespace Hacs.Sim.Tests.Orc
                     }
                 }
                 leg.FromFirst = fromFirst;
-                if (world != null && !Leg(fightDir, fight, world, codec, leg, to)) world = null;
+                if (world != null && !Leg(fightDir, fight, world, codec, leg, to, dense)) world = null;
                 leg.Ms = clock.Elapsed.TotalMilliseconds;
                 legs.Add(leg);
                 each?.Invoke(leg);
@@ -185,8 +243,11 @@ namespace Hacs.Sim.Tests.Orc
             return legs;
         }
 
-        /// <summary>The leg's steps run on <paramref name="world"/>; true when it ended equal to the JS, so the world may be handed on.</summary>
-        private bool Leg(string fightDir, string fight, World world, SnapshotCodec codec, OrcChainLeg leg, Recorded to)
+        /// <summary>
+        /// The leg's steps run on <paramref name="world"/>; true when it ended equal to the JS, so the world may be handed on. With a dense
+        /// index each step's two halves are compared by worldHash too (a recorded step's record first: it names what differs).
+        /// </summary>
+        private bool Leg(string fightDir, string fight, World world, SnapshotCodec codec, OrcChainLeg leg, Recorded to, Dense dense)
         {
             var saver = new EndSaver(codec);
             for (int k = leg.From; k <= to.Step; k++)
@@ -209,11 +270,16 @@ namespace Hacs.Sim.Tests.Orc
                             return false;
                         }
                     }
+                    if (!HashHolds(leg, dense, k, 0, world)) return false;
                     where = "step";
                     saver.Save = recorded;
                     saver.Saved = null;
                     Stepping.Step(world, to.Dt, saver);
-                    if (!recorded) continue;
+                    if (!recorded)
+                    {
+                        if (!HashHolds(leg, dense, k, 1, world)) return false;
+                        continue;
+                    }
                     SnapshotDoc saved = saver.Saved ?? throw new InvalidOperationException("orc: the step returned without its after:step:end");
                     leg.HashGot = Hacs.Game.WorldHash.Of(world);
                     AddStepDifferences(leg, new SnapshotDiff { Relative = 0 }.Compare(Read(fightDir, to.After), saved, leg.FromFirst ? _limit : ScratchLimit));
@@ -227,6 +293,8 @@ namespace Hacs.Sim.Tests.Orc
                         leg.Where = "hash";
                         leg.Reason = "worldHash: expected " + leg.HashExpected + ", got " + leg.HashGot;
                     }
+                    // (The dense line's hash after the step is the record's, compared just now: counted, not compared twice.)
+                    if (dense != null && dense.Hash(k, 1) != null) leg.HashesCompared += 1;
                     return leg.Outcome == OrcOutcome.Equal;
                 }
                 catch (NotPortedException e)
@@ -241,6 +309,127 @@ namespace Hacs.Sim.Tests.Orc
                 }
             }
             return true;
+        }
+
+        /// <summary>
+        /// With a dense index: C#'s worldHash at step <paramref name="k"/>'s half (0 after the think, 1 after the step) against the JS's; false,
+        /// and the leg differs there (`think.hash` or `step.hash`), when they part. True with no dense index or past its last step.
+        /// </summary>
+        private static bool HashHolds(OrcChainLeg leg, Dense dense, int k, int half, World world)
+        {
+            string expected = dense?.Hash(k, half);
+            if (expected == null) return true;
+            leg.HashesCompared += 1;
+            string got = Hacs.Game.WorldHash.Of(world);
+            if (got == expected) return true;
+            leg.Outcome = OrcOutcome.Differs;
+            leg.Where = half == 0 ? "think.hash" : "step.hash";
+            leg.At = k;
+            leg.Reason = "worldHash after the " + (half == 0 ? "think" : "step") + ": expected " + expected + ", got " + got;
+            return false;
+        }
+
+        /// <summary>
+        /// A dense fight alone: loaded from its first record's think.json, thought and stepped to the index's last step with no record loaded
+        /// again, compared by worldHash at every step's two halves (no record: the legs compare those), stopped at the first that differs or
+        /// at a stop. Null for a fight with no dense index.
+        /// </summary>
+        public OrcChainAlone Alone(string fightDir)
+        {
+            List<Recorded> steps = Index(fightDir, out string fight, out Dense dense);
+            if (dense == null) return null;
+            var clock = Stopwatch.StartNew();
+            var alone = new OrcChainAlone { Fight = fight, Steps = dense.Count, Records = steps.Count, Outcome = OrcOutcome.Equal };
+            if (steps.Count == 0 || steps[0].Think == null)
+            {
+                alone.Outcome = OrcOutcome.Unloadable;
+                alone.Reason = "no first record with a think.json";
+                return alone;
+            }
+            alone.From = steps[0].Step;
+            alone.Ran = alone.From - 1;
+            World world;
+            SnapshotCodec codec = new SnapshotCodec(_tables);
+            try
+            {
+                world = codec.LoadProbe(Read(fightDir, steps[0].Think));
+                Hacs.Sim.Physics.Ladders.SeedLoaded(world);
+            }
+            catch (Exception e)
+            {
+                alone.Outcome = OrcOutcome.Unloadable;
+                alone.Reason = e.GetType().Name + ": " + e.Message;
+                alone.Site = OrcRunner.SiteOf(e);
+                return alone;
+            }
+            var saver = new EndSaver(codec);
+            double dt = steps[0].Dt;
+            for (int k = alone.From; k <= dense.Count; k++)
+            {
+                string where = "think";
+                try
+                {
+                    Hacs.Sim.AI.Think.ThinkAll(_ai, world, dt, Still(fight, world));
+                    if (!AloneHolds(alone, dense, k, 0, world)) break;
+                    where = "step";
+                    Stepping.Step(world, dt, saver);
+                    if (!AloneHolds(alone, dense, k, 1, world)) break;
+                    alone.Ran = k;
+                }
+                catch (NotPortedException e)
+                {
+                    AloneStops(alone, OrcOutcome.Stopped, k, where == "step" ? "step." + saver.Phase : where, e.Message, OrcRunner.SiteOf(e));
+                    break;
+                }
+                catch (Exception e)
+                {
+                    AloneStops(alone, OrcOutcome.Threw, k, where == "step" ? "step." + saver.Phase : where, e.GetType().Name + ": " + e.Message, OrcRunner.SiteOf(e));
+                    break;
+                }
+            }
+            alone.Ms = clock.Elapsed.TotalMilliseconds;
+            return alone;
+        }
+
+        private static bool AloneHolds(OrcChainAlone alone, Dense dense, int k, int half, World world)
+        {
+            string got = Hacs.Game.WorldHash.Of(world);
+            string expected = dense.Hash(k, half);
+            if (got == expected) return true;
+            alone.Outcome = OrcOutcome.Differs;
+            alone.At = k;
+            alone.Half = half == 0 ? "think" : "step";
+            alone.Expected = expected;
+            alone.Got = got;
+            return false;
+        }
+
+        private static void AloneStops(OrcChainAlone alone, OrcOutcome outcome, int k, string half, string reason, string site)
+        {
+            alone.Outcome = outcome;
+            alone.At = k;
+            alone.Half = half;
+            alone.Reason = reason;
+            alone.Site = site;
+        }
+
+        /// <summary>One line for the console: how far a dense fight ran alone.</summary>
+        public static string Line(OrcChainAlone alone) =>
+            "alone " + alone.Fight + " " + alone.From.ToString(CultureInfo.InvariantCulture) + ".." + alone.Steps.ToString(CultureInfo.InvariantCulture) + " " + AloneWhat(alone)
+                + " (" + alone.Ms.ToString("0", CultureInfo.InvariantCulture) + " ms)";
+
+        private static string AloneWhat(OrcChainAlone alone)
+        {
+            string ran = "ran to " + alone.Ran.ToString(CultureInfo.InvariantCulture);
+            switch (alone.Outcome)
+            {
+                case OrcOutcome.Equal: return "equal at every half: " + ran;
+                case OrcOutcome.Differs:
+                    return alone.Half + ".hash@" + alone.At.ToString(CultureInfo.InvariantCulture) + ": worldHash after the " + alone.Half + ": expected " + alone.Expected + ", got " + alone.Got + "; " + ran;
+                default:
+                    return alone.Outcome.ToString().ToLowerInvariant() + " " + alone.Half + "@" + alone.At.ToString(CultureInfo.InvariantCulture) + ": " + alone.Reason
+                        + (alone.Site != null ? " @ " + alone.Site : "") + "; " + ran;
+            }
         }
 
         /// <summary>How many differences a resumed leg's step is read for, before the engine's are left out.</summary>
@@ -280,15 +469,35 @@ namespace Hacs.Sim.Tests.Orc
 
         private static string What(OrcChainLeg leg) =>
             leg.Outcome == OrcOutcome.Equal ? "" : leg.Where + "@" + leg.At.ToString(CultureInfo.InvariantCulture) + ": "
-                + (leg.Differences.Count > 0 ? leg.Differences[0].ToString() : leg.Reason + (leg.Site != null ? " @ " + leg.Site : ""));
+                + (leg.Differences.Count > 0 ? Told(leg.Differences[0]) : leg.Reason + (leg.Site != null ? " @ " + leg.Site : ""));
+
+        /// <summary>
+        /// A difference as a line tells it: a key order from where the two orders part (the key there, the one before it, and five more on
+        /// each side), so a cell cut at 260 characters still names it; any other as SnapshotDifference says it.
+        /// </summary>
+        private static string Told(SnapshotDifference d)
+        {
+            if (!d.Path.EndsWith(" (key order)", StringComparison.Ordinal)) return d.ToString();
+            string[] expected = d.Expected.Split(','), got = d.Actual.Split(',');
+            int at = 0;
+            while (at < expected.Length && at < got.Length && expected[at] == got[at]) at++;
+            return d.Path + ": parts at key " + at.ToString(CultureInfo.InvariantCulture) + " (after " + (at > 0 ? expected[at - 1] : "none") + "): expected "
+                + From(expected, at) + ", got " + From(got, at);
+        }
+
+        private static string From(string[] keys, int at) =>
+            at >= keys.Length ? "(the end)" : string.Join(",", keys, at, Math.Min(6, keys.Length - at)) + (at + 6 < keys.Length ? ",..." : "");
 
         /// <summary>One line per leg, for the console.</summary>
         public static string Line(OrcChainLeg leg) =>
             "chain " + leg.Fight + " " + leg.From.ToString(CultureInfo.InvariantCulture) + ".." + leg.To.ToString(CultureInfo.InvariantCulture) + (leg.Chained ? " chained " : " resumed ")
                 + leg.Outcome.ToString().ToLowerInvariant() + " " + Cell(What(leg)) + (leg.EngineLeftOut > 0 ? " [engine: " + leg.EngineLeftOut.ToString(CultureInfo.InvariantCulture) + " left out]" : "") + " (" + leg.Ms.ToString("0", CultureInfo.InvariantCulture) + " ms)";
 
-        /// <summary>The table: per fight, how far the chain ran from its first record, its legs by outcome, and each leg that is not equal.</summary>
-        public static string Table(string corpusDir, List<OrcChainLeg> legs)
+        /// <summary>
+        /// The table: per fight, how far the chain ran from its first record, its legs by outcome, and each leg that is not equal; with dense
+        /// fights (<paramref name="alone"/>), per fight the first step and half that differs, among the legs and alone.
+        /// </summary>
+        public static string Table(string corpusDir, List<OrcChainLeg> legs, List<OrcChainAlone> alone = null)
         {
             var md = new StringBuilder();
             md.Append("# ORC's chain: a fight thought and stepped in C# from one JS record\n\n");
@@ -329,7 +538,45 @@ namespace Hacs.Sim.Tests.Orc
                     .Append(count.ToString(CultureInfo.InvariantCulture)).Append(" | ").Append(equal.ToString(CultureInfo.InvariantCulture)).Append(" | ")
                     .Append((count - equal).ToString(CultureInfo.InvariantCulture)).Append(" | ").Append(longest.ToString(CultureInfo.InvariantCulture)).Append(" |\n");
             }
+            if (alone != null && alone.Count > 0) md.Append(DenseTable(legs, alone));
             if (bad.Length > 0) md.Append("\n## The legs that are not equal\n\n| Fight | Steps | World | Outcome | First difference or stop |\n|---|---|---|---|---|\n").Append(bad);
+            return md.ToString();
+        }
+
+        /// <summary>The dense fights' section: per fight its steps and records, the hashes its legs compared, its first difference, alone's.</summary>
+        private static string DenseTable(List<OrcChainLeg> legs, List<OrcChainAlone> alone)
+        {
+            var md = new StringBuilder();
+            md.Append("\n## Every step (dense index)\n\n")
+                .Append("A dense fight's index holds the JS's worldHash after the think and after the step at every step (`orc.mjs --dense`), its full records at ")
+                .Append("step 1, every 10th step, the last and each step with an event. Its legs compare both halves of every step they run, and stop at the first ")
+                .Append("that differs (`think.hash`, `step.hash`); `First difference` is the fight's first leg not equal, `First hash difference` its first leg ")
+                .Append("stopped by a hash (a leg resumed after a difference starts again from the JS's record). `Alone`: the fight from its first record to its last ")
+                .Append("step in C# with no record loaded again, compared by worldHash at both halves of every step (no record: a null against undefined or a key's ")
+                .Append("order moves no hash), to the first half that differs. A step's records on demand: `node unity/Tools~/live/orc.mjs --dense --fight <fight> ")
+                .Append("--steps <k-1>,<k> --out <this corpus>`, then the chain again.\n\n")
+                .Append("| Fight | Steps | Records | Hashes compared by the legs | First difference | First hash difference | Alone: first hash difference | Alone ran to |\n")
+                .Append("|---|---:|---:|---:|---|---|---|---:|\n");
+            for (int i = 0; i < alone.Count; i++)
+            {
+                OrcChainAlone a = alone[i];
+                int compared = 0;
+                OrcChainLeg first = null, firstHash = null;
+                for (int l = 0; l < legs.Count; l++)
+                {
+                    if (legs[l].Fight != a.Fight) continue;
+                    compared += legs[l].HashesCompared;
+                    if (legs[l].Outcome == OrcOutcome.Equal) continue;
+                    if (first == null) first = legs[l];
+                    if (firstHash == null && legs[l].Where != null && legs[l].Where.EndsWith(".hash", StringComparison.Ordinal)) firstHash = legs[l];
+                }
+                md.Append("| ").Append(a.Fight).Append(" | ").Append(a.Steps.ToString(CultureInfo.InvariantCulture)).Append(" | ").Append(a.Records.ToString(CultureInfo.InvariantCulture))
+                    .Append(" | ").Append(compared.ToString(CultureInfo.InvariantCulture)).Append(" of ").Append((a.Steps * 2).ToString(CultureInfo.InvariantCulture))
+                    .Append(" | ").Append(first == null ? "none" : Cell(What(first)))
+                    .Append(" | ").Append(firstHash == null ? "none" : Cell(What(firstHash)))
+                    .Append(" | ").Append(a.Outcome == OrcOutcome.Equal ? "none" : Cell(AloneWhat(a)))
+                    .Append(" | ").Append(a.Ran.ToString(CultureInfo.InvariantCulture)).Append(" |\n");
+            }
             return md.ToString();
         }
 
@@ -340,6 +587,7 @@ namespace Hacs.Sim.Tests.Orc
             var fights = new List<string>(Directory.GetDirectories(corpus));
             fights.Sort(StringComparer.Ordinal);
             var legs = new List<OrcChainLeg>();
+            var alone = new List<OrcChainAlone>();
             for (int i = 0; i < fights.Count; i++)
             {
                 if (!File.Exists(Path.Combine(fights[i], "index.json"))) continue;
@@ -348,8 +596,13 @@ namespace Hacs.Sim.Tests.Orc
                 // chained only when asked for by name.)
                 if (only == null && Driver(fights[i]) != "replay") continue;
                 legs.AddRange(runner.Run(fights[i], leg => Console.WriteLine(Line(leg))));
+                // (A dense fight: alone too.)
+                OrcChainAlone one = runner.Alone(fights[i]);
+                if (one == null) continue;
+                Console.WriteLine(Line(one));
+                alone.Add(one);
             }
-            if (table != null) File.WriteAllText(table, Table(corpus, legs));
+            if (table != null) File.WriteAllText(table, Table(corpus, legs, alone));
             int equal = 0;
             for (int i = 0; i < legs.Count; i++) if (legs[i].Outcome == OrcOutcome.Equal) equal += 1;
             Console.WriteLine("chain: " + legs.Count + " legs: " + equal + " equal, " + (legs.Count - equal) + " not");
