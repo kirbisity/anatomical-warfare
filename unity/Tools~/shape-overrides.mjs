@@ -40,6 +40,9 @@ export const NAMES = {
   // AUD-b (6d139a35) declares `partial class Sound : IJsKeyLogged` (Engine/JsKeyLog.cs; Physics/SoundLog.Writers.cs): named here, else the
   // generator reserves the name for the hand-written partial and gives world.sounds[] another (CENSUS-3: the base's check, World.Fields.g.cs).
   'world.sounds[]': 'Sound',
+  // B2-3 (15c259e4) declares `partial class Command : IOrderView` (Engine/Views.cs): named here, else the generator reserves the name and calls
+  // world.commands<> WorldCommand (CORE-FIX-1: the base's `--census census-3/census.json` was out of date by this one name).
+  'world.commands<>': 'Command',
   // FieldWorks.cs's stand-in `Hurdle` reserved the name when CENSUS-3's census generated, and the committed readers say HorseHurdle.
   'world.horses[].hurdle': 'HorseHurdle',
   'world.fighters[].body': 'BodyModel',
@@ -208,6 +211,9 @@ export const OWNED_ELSEWHERE = {
   'world.fighters[].body.gear.mounted': { like: 'OutfitSpec.mounted', generator: 'gen-outfits.mjs', why: 'outfits.js:4521 `spec.mounted ?? null`' },
   'world.fighters[].body.gear.quiver': { like: 'OutfitSpec.quiver', generator: 'gen-outfits.mjs', why: 'outfits.js:4528 `spec.quiver ?? null`' },
   'world.fighters[].body.gear.assist': { like: 'OutfitSpec.assist', generator: 'gen-outfits.mjs', why: 'outfits.js:4535 `spec.assist ?? null`' },
+  // CORE-FIX-1: a helmet knocked off carries the look of it, a copy of the worn look's head (one JS kind with OUTFITS' design heads: the
+  // table's class, its keys in the look's order; needs/a8b1.md, ruling 6).
+  'world.props[].head': { type: 'OutfitDesignHead', generator: 'gen-outfits.mjs', why: 'physics.js:7833 knockHelmetOff `head: { ...head }`, :7826 `outfitOf(inputs).look.head`' },
   // E2: one type for the terrain kind, C3a's, which memo.groundPlans is keyed by (EngineState.cs); world.groundFields<>.plan.terrain is the same object.
   'world.arena.terrain': { type: 'TerrainData', generator: 'Physics/Terrain.cs (C3a)', why: 'physics/terrain.js:184 createTerrain; groundplan.js:73 keys its plans by it' },
   // E4a: a horse's breed is the table's own object (mounted.js:121, :136 createHorse `spec: breed`, horses.js breedOf): a HORSES row or a

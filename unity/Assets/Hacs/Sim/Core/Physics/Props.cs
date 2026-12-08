@@ -2,6 +2,7 @@
 // tumble and settle; moveProps is the step's Props phase (:5225). knockOff runs in the Aftermath (Balance.cs); knockHelmetOff and
 // cutOffHeadgear are called by the contacts (C7.4). Calls into other slices' code go through RootsFeetPlaceholders until the lead joins them.
 using System.Collections.Generic;
+using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -102,23 +103,85 @@ namespace Hacs.Sim.Physics
             hit.HelmetSlip = slip.Energy / slip.Joules;
             if (slip.Energy < slip.Joules) return;
             BodyModel body = fighter.Body;
-            // (The worn look's head, a copy of it, and the helmet's name: outfits.js on the body's inputs.)
-            Head head = RootsFeetPlaceholders.OutfitHead(world, body);
-            string name = (Outfits.HelmetNameOf(world.Tables, world.Memo, body.Inputs) ?? "helmet").ToLowerInvariant();
+            BodyInputs inputs = body.Inputs;
+            OutfitDesignHead head = Outfits.OutfitOf(world.Tables, world.Memo, inputs).Look.Head;
+            string name = (Outfits.HelmetNameOf(world.Tables, world.Memo, inputs) ?? "helmet").ToLowerInvariant();
+            // `{ ...inputs, outfit: { ...inputs.outfit, bareHead: true } }`: new objects, `bareHead` last in the outfit unless it was a key there.
+            BodyOutfit outfit = inputs.Outfit != null ? BodyOutfit.JsWith(inputs.Outfit, ("bareHead", (bool?)true)) : BodyOutfit.JsLiteral(("bareHead", (bool?)true));
+            BodyInputs bare = BodyInputs.JsWith(inputs, ("outfit", outfit));
+            GearTraits now = Outfits.GearTraits(world.Tables, world.Tables.Moves, world.Memo, bare);
             body.HeadEffectiveMass -= body.Gear.Helmet.Mass;
-            // (The inputs made `outfit.bareHead` and the gear's head traits taken from them: outfits.js gearTraits.)
-            RootsFeetPlaceholders.BareHead(world, body);
+            body.Gear = BareHeadedGear(body.Gear, now);
+            body.Inputs = bare;
             fighter.HelmetOff = new HelmetOff { Time = world.Time, Hold = slip.Hold, Name = name };
             fighter.DamageVersion += 1;
             var prop = new Prop
             {
-                Kind = "helmet", Owner = fighter.Id, Attached = true, Head = head, Radius = HelmetPropRadius, X = RootsFeetPlaceholders.Point(fighter.X, P.Head),
+                // (`head: { ...head }`: a copy, its keys in the look's order; `{ ...null }` is `{}`.)
+                Kind = "helmet", Owner = fighter.Id, Attached = true, Head = head != null ? OutfitDesignHead.JsWith(head) : OutfitDesignHead.JsLiteral(),
+                Radius = HelmetPropRadius, X = RootsFeetPlaceholders.Point(fighter.X, P.Head),
                 V = new double[] { 0, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Turn = new double[] { 0, 0, 0 }, Resting = false,
             };
             (world.Props ?? (world.Props = new List<Prop>())).Add(prop);
             hit.Effects.Add(name + " knocked off");
             LaunchProp(world, fighter, prop, hit, hit.HeadDeltaV, name + " knocked off", new Told { Item = name, Icon = HelmetIcon, Hold = slip.Hold });
         }
+
+        /// <summary>
+        /// knockHelmetOff's `body.gear = { ...body.gear, protection, helmet, helmetHold: null, sight, headBulk, helmFace, gaps }` (:7829): a new object,
+        /// every key in its place (the census' order, GearTraits' fields), the seven of them the bare-headed kit's (`now`, gearTraits of the bare
+        /// inputs), the rest the old gear's values, its objects shared. The spread does not carry `coverCache` (not enumerable, :1119), so the
+        /// copy's CoverCache starts empty. Whatever else holds the old gear (`fighter.wading.gear`) keeps it, as in the source.
+        /// (Every field, written out: PropsHelmetTests.TheBareHeadedGearKeepsEveryOtherKey fails on a field this list lacks.)
+        /// </summary>
+        public static GearTraits BareHeadedGear(GearTraits gear, GearTraits now) => new GearTraits
+        {
+            Foot = gear.Foot,
+            Accel = gear.Accel,
+            Swing = gear.Swing,
+            Balance = gear.Balance,
+            HeelLift = gear.HeelLift,
+            Kick = gear.Kick,
+            ExtraMass = gear.ExtraMass,
+            CarriedShare = gear.CarriedShare,
+            Protection = now.Protection,
+            Metal = gear.Metal,
+            Under = gear.Under,
+            Deflects = gear.Deflects,
+            HandCover = gear.HandCover,
+            FootCover = gear.FootCover,
+            Cover = gear.Cover,
+            HeadLocked = gear.HeadLocked,
+            SkillFactor = gear.SkillFactor,
+            Poise = gear.Poise,
+            Courage = gear.Courage,
+            Frenzy = gear.Frenzy,
+            Machine = gear.Machine,
+            Drill = gear.Drill,
+            CutProof = gear.CutProof,
+            Fireproof = gear.Fireproof,
+            Sight = now.Sight,
+            Gaps = now.Gaps,
+            HeadBulk = now.HeadBulk,
+            Helmet = now.Helmet,
+            HelmetHold = null,
+            Breastplate = gear.Breastplate,
+            HelmFace = now.HelmFace,
+            Sidearm = gear.Sidearm,
+            Saddle = gear.Saddle,
+            Throwable = gear.Throwable,
+            Pistol = gear.Pistol,
+            Mounted = gear.Mounted,
+            Unarmed = gear.Unarmed,
+            Bolted = gear.Bolted,
+            Spare = gear.Spare,
+            Quiver = gear.Quiver,
+            EndlessAmmo = gear.EndlessAmmo,
+            DamageDealt = gear.DamageDealt,
+            Assist = gear.Assist,
+            LimbsCarry = gear.LimbsCarry,
+            FistBones = gear.FistBones,
+        };
 
         /// <summary>launchProp(world, fighter, prop, event, headDeltaV, effect, told = null) (:7844): a prop leaves the head, along the blow (or simply dropped), spinning.</summary>
         private static void LaunchProp(World world, Fighter fighter, Prop prop, SimEvent hit, double? headDeltaV, string effect, Told told = null)

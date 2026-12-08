@@ -419,7 +419,7 @@ namespace Hacs.Sim.Engine
         public string Kind;
         public double Owner;
         public bool Attached;
-        [Js(Optional = true)] public Head Head;
+        [Js(Optional = true)] public OutfitDesignHead Head;
         [Js(Optional = true)] public double? Radius;
         public double[] X;
         public double[] V;
@@ -1061,34 +1061,6 @@ namespace Hacs.Sim.Engine
         public double HalfWidth;
         public double Height;
         public double Wall;
-    }
-
-    /// <summary>world.props[].head: 13 keys.</summary>
-    [JsKeys("kind,color,gold,coif,aventail,lace,tassel,design,brim,tall,hood,finish,hoodStuff")]
-    [JsKeyOrders("",
-        "", "kind,color,gold",
-        "", "kind,color,tassel,design,finish",
-        "", "kind,color,tassel,hood,design,finish",
-        "", "kind,color,design,brim,tall,coif",
-        "", "kind,design,color,gold,coif,hoodStuff",
-        "", "kind,color",
-        "", "kind,color,gold,coif,aventail,lace,tassel",
-        "", "kind,color,design,brim")]
-    public sealed partial class Head
-    {
-        public string Kind;
-        public string Color;
-        [Js(Optional = true)] public string Gold;
-        [Js(Optional = true)] public JsValue Coif;
-        [Js(Optional = true)] public string Aventail;
-        [Js(Optional = true)] public string Lace;
-        [Js(Optional = true)] public string Tassel;
-        [Js(Optional = true)] public string Design;
-        [Js(Optional = true)] public double? Brim;
-        [Js(Optional = true)] public bool? Tall;
-        [Js(Optional = true)] public string Hood;
-        [Js(Optional = true)] public string Finish;
-        [Js(Optional = true)] public string HoodStuff;
     }
 
     /// <summary>world.props[].sleeping: 1 keys.</summary>

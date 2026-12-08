@@ -495,7 +495,6 @@ namespace Hacs.Sim.Engine
     public sealed partial class Defence
     {
         public string Name;
-        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public string Kind;
         public double T;
         public double Seconds;

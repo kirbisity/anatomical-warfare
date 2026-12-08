@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world.events[]: 131 keys.</summary>
-    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,strikerDeltaV,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand")]
+    /// <summary>world.events[]: 132 keys.</summary>
+    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,strikerDeltaV,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand,how")]
     [JsKeyOrders("kind",
         "abandoned", "time,kind,fighter,defender,effects",
         "accessory", "time,kind,fighter,item,icon,effects",
@@ -82,6 +82,7 @@ namespace Hacs.Sim.Engine
         "diveRoll", "time,kind,fighter,speed,effects",
         "diveRollUp", "time,kind,fighter,travelled,seconds,slam,effects",
         "drew", "time,kind,fighter,weapon,effects",
+        "evade", "time,kind,fighter,how,from:n,effects",
         "execution", "time,kind,fighter,attacker,mode,region,effects",
         "executionBlow", "time,kind,fighter,attacker,effects",
         "executionThrust", "time,kind,fighter,attacker,effects",
@@ -304,7 +305,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Harmed;
         [Js(Optional = true, Undefined = true)] public bool? Fell;
         [Js(Optional = true)] public double? AimedAt;
-        [Js(Optional = true)] public double[] From;
+        [Js(Optional = true)] public JsValue From;
         [Js(Optional = true)] public double[] To;
         [Js(Optional = true)] public string Region;
         [Js(Optional = true)] public bool? Bounced;
@@ -347,6 +348,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public string Mechanism;
         [Js(Optional = true)] public string State;
         [Js(Optional = true)] public double? Stand;
+        [Js(Optional = true)] public string How;
     }
 
     /// <summary>world.events[].lodged: 3 keys.</summary>

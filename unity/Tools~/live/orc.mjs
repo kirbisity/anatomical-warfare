@@ -314,6 +314,37 @@ const COVER_FIGHTS = {
       },
     };
   },
+  // CORE-FIX-1: the oracle's job matrix/katana/footman/24, beside the staff smash: tools/oracle.js runJob's matrix job (:135-142), simcases.js
+  // kitDuel of MATRIX.body in the footman's kit, the katana's man against the reference long sword (seed 24, even: the katana's man blue), fought
+  // as the oracle fights it (whole seconds of advance, both men thinking, until boutWinner or MATRIX.seconds). Its step 55 is where the first
+  // helmet of the oracle's jobs comes off (physics.js:7817 knockHelmetOff): recorded around it, the C# step is held to the record whole.
+  'oracle-katana-footman-24': async (S) => {
+    const { MATRIX } = S.oracle;
+    const job = { weapon: 'katana', armour: 'footman', seed: 24 };
+    return {
+      driver: 'cover',
+      cut: true,
+      length: MATRIX.seconds * 60,
+      make: () => {
+        S.TABLE_DUEL.enabled = false;
+        const mine = { style: job.weapon, outfit: job.armour };
+        const theirs = { style: MATRIX.foe, outfit: job.armour };
+        const meRed = job.seed % 2 === 1;
+        return S.cases.kitDuel(meRed ? mine : theirs, meRed ? theirs : mine, job.seed, MATRIX.body);
+      },
+      drive: (world, recorder) => {
+        const think = (current, dt) => {
+          recorder.think(current);
+          S.thinkAll(current, dt);
+        };
+        try {
+          for (let second = 0; second < MATRIX.seconds && !S.boutWinner(world); second += 1) S.advance(world, 1, think);
+        } catch (error) {
+          if (error !== CUT) throw error;
+        }
+      },
+    };
+  },
 };
 
 /** The fights also recorded through the sidecar (livesim.mjs, its named fights), as `live-<fight>`. */
