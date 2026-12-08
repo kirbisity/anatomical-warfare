@@ -450,7 +450,7 @@ namespace Hacs.Sim.AI
         /// A WeaponSpec as moves.js's IMoveWeapon (the fields moveRange reads), read through: the seam's note says WeaponSpec implements it (C6a),
         /// which it does not yet (findings). One per headReach call with a weapon in hand.
         /// </summary>
-        private sealed class MoveWeaponOf : IMoveWeapon
+        internal sealed class MoveWeaponOf : IMoveWeapon
         {
             private readonly WeaponSpec _spec;
             public MoveWeaponOf(WeaponSpec spec) { _spec = spec; }

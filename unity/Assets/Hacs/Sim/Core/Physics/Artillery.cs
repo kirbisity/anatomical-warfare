@@ -685,7 +685,7 @@ namespace Hacs.Sim.Physics
             };
             var ev = new SimEvent
             {
-                Time = world.Time, Kind = "shot", Attacker = gunner.Id, Defender = victim.Id, Weapon = piece.Kind, Gun = JsValue.True, Load = ball.Kind, From = (double[])ball.X.Clone(), To = at,
+                Time = world.Time, Kind = "shot", Attacker = gunner.Id, Defender = victim.Id, Weapon = piece.Kind, Gun = JsValue.True, Load = ball.Kind, From = JsValue.OfObject((double[])ball.X.Clone()), To = at,
                 Target = JsValue.Of(key), Point = at, Normal = V3.Scale(V3.Normalize(ball.V), -1), Harm = 0, Energy = joules, Deposited = loss.Left, ArmourTook = armour, Path = body.Path,
                 Kept = left / Js.Max(1e-9, joules), Effects = new List<string>(),
             };

@@ -20,7 +20,8 @@ namespace Hacs.Sim.Tests
         /// <summary>A generated type, a key it binds today (so a renamed type cannot pass by binding nothing), and the stand-in keys.</summary>
         private static (Type type, string path, string known, string[] standIns, string swap)[] Kinds() => new[]
         {
-            (typeof(Clinch), "world.fighters[].clinch", "locked", new[] { "art" }, "Grappling.cs HoldClinch (clinch.art)"),
+            // (clinch.art: the census' since B1b-2's arts:judo and arts:grapple; Grappling.cs HoldClinch reads the field.)
+            (typeof(Clinch), "world.fighters[].clinch", "locked", new string[0], "Grappling.cs HoldClinch"),
             (typeof(BodyModel), "world.fighters[].body", "gear", new[] { "quadruped" }, "DiveRoll.cs WantsDiveRoll (body.quadruped)"),
             (typeof(BodyInputs), "world.fighters[].body.inputs", "name", new[] { "wader" }, "Afflictions.cs Wader"),
         };

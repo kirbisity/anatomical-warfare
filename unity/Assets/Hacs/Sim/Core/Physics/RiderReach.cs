@@ -48,12 +48,25 @@ namespace Hacs.Sim.Physics
             return debris;
         }
 
-        /// <summary>layWeapon(world, kind, at, { offered, height, yaw }) (physics.js:2787): a weapon laid on the floor by no one. Its debris has
-        /// `owner: null`, which Debris (Owner a number: the census never saw one laid) cannot hold: a census gap (needs/a2.md).</summary>
+        /// <summary>layWeapon(world, kind, at, { offered, height, yaw }) (physics.js:2787): a weapon laid on the floor by no one (`owner: null`;
+        /// `offered`, one laid out to be taken: true, else undefined), at [x, z] on the floor there, turned to `yaw`.</summary>
         public static Debris LayWeapon(World world, string kind, double[] at, bool offered = false, double height = 0.25, double yaw = 0)
         {
-            throw A2Pending.CensusGap("debris.owner null (and debris.offered) of a weapon laid by no one", "physics.js:2790 layWeapon");
+            WeaponSpec spec = world.Tables.Weapons.Weapons[kind];
+            double floor = world.Arena?.Terrain != null ? Terrain.FloorAt(world.Arena.Terrain, at[0], at[1], 5) : 0;
+            var debris = new Debris
+            {
+                Id = world.Debris.Count, Kind = "weapon", Weapon = kind, Owner = null, X = new[] { at[0], (Finite(floor) ? floor : 0) + height, at[1] },
+                V = new double[] { 0, 0, 0 }, Q = WeaponPose.QuatFromTo(new double[] { 0, 1, 0 }, new[] { JsMath.Cos(yaw), 0, -JsMath.Sin(yaw) }), Spin = new double[] { 0, 0, 0 },
+                Radius = N(spec.Radius) * 1.6, Axis = new double[] { 0, 1, 0 }, Half = (N(spec.Length) + N(spec.Handle)) / 2, Resting = false,
+                Offered = offered ? true : (bool?)null,
+            };
+            world.Debris.Add(debris);
+            return debris;
         }
+
+        // Number.isFinite.
+        private static bool Finite(double x) => !double.IsNaN(x) && !double.IsInfinity(x);
 
         /// <summary>nearestOpponent(world, fighter) (physics.js:2835): the nearest man hostile to him still in the fight (the crowd grid's in a
         /// step; else a walk over everyone), or null.</summary>

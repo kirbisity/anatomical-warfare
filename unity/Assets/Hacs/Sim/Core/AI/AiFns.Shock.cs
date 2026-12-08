@@ -143,9 +143,11 @@ namespace Hacs.Sim.AI
                 if (share > 0 && victim != null) fallen.Add(new Fallen { Victim = victim, Share = share, Killer = JsObj.At(world.Fighters, e.Attacker ?? double.NaN) });
                 // A man hit by a missile (an arrow, a ball, a gun's shot), each man once a look: his comrades round him shaken (VOLLEY_SHOCK).
                 if ((e.Kind == "shot" || e.Kind == "arrow") && e.Defender != null && JsObj.At(world.Fighters, e.Defender.Value) != null) hit.Add(e.Defender.Value);
-                if (e.Kind != "shot" || e.From == null || fired.Contains(FiredKey(e))) continue;
+                if (e.Kind != "shot" || !JsValueRead.Truthy(e.From) || fired.Contains(FiredKey(e))) continue;
                 fired.Add(FiredKey(e));
-                blasts.Add(new Blast { X = e.From[0], Z = e.From[2], Shooter = JsObj.At(world.Fighters, e.Attacker ?? double.NaN) });
+                // (event.from: a shot's muzzle point, double[] by its [JsAny]; an evade's is the striker's id: SimEvent.From is a JsValue.)
+                double[] from = (double[])e.From.Object;
+                blasts.Add(new Blast { X = from[0], Z = from[2], Shooter = JsObj.At(world.Fighters, e.Attacker ?? double.NaN) });
             }
             world.ShockCursor = events.Count;
             world.JsSet("shockCursor");

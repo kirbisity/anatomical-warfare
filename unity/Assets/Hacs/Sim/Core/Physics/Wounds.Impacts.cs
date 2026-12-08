@@ -15,8 +15,8 @@ namespace Hacs.Sim.Physics
     {
         // (physics.js:111 BLOCKING is Arms.Blocking since A8b-2: its copy here is dropped.)
 
-        /// <summary>physics.js:3126 BLOCKS: the blocks he holds.</summary>
-        private static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
+        /// <summary>physics.js:3126 BLOCKS: the blocks he holds (Contacts.Blocks, the one table).</summary>
+        private static bool Blocks(string name) => Contacts.Blocks(name);
 
         /// <summary>physics.js:113 RECOIL[limb] for a side, `RECOIL.Hand` for any other limb (the callers' `?? RECOIL.Hand`).</summary>
         private static List<double[]> Recoil(Tables t, string limb, string side)

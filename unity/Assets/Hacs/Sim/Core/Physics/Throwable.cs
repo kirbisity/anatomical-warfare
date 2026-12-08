@@ -355,7 +355,7 @@ namespace Hacs.Sim.Physics
                 };
                 var wound = new SimEvent
                 {
-                    Time = world.Time, Kind = "fragment", Attacker = owner?.Id, Defender = hit.Fighter.Id, Weapon = "frag", From = burst, To = hit.Point, Target = JsValue.Of(hit.Target),
+                    Time = world.Time, Kind = "fragment", Attacker = owner?.Id, Defender = hit.Fighter.Id, Weapon = "frag", From = JsValue.OfObject(burst), To = hit.Point, Target = JsValue.Of(hit.Target),
                     Point = hit.Point, Normal = V3.Scale(direction, -1), Harm = 0, Effects = new List<string>(),
                 };
                 world.Events.Add(wound);

@@ -19,7 +19,7 @@ namespace Hacs.Sim.AI
         private static double? PointRoomOf(Tables t, Fighter fighter, Fighter man) => t.Moves.PointRoomOf(new MoveFighterOf(fighter), new MoveFighterOf(man));
 
         /// <summary>A Fighter as moves.js's IMoveFighter (its body; `weapon.spec` when held), read through: Fighter does not implement it yet (findings).</summary>
-        private sealed class MoveFighterOf : IMoveFighter
+        internal sealed class MoveFighterOf : IMoveFighter
         {
             private readonly Fighter _fighter;
             public MoveFighterOf(Fighter fighter) { _fighter = fighter; }
