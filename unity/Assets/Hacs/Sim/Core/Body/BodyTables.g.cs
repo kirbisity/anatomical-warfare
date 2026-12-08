@@ -1499,6 +1499,7 @@ namespace Hacs.Sim.Body
         [Js("pod", Optional = true)] public string Pod;
         [Js("facialHair", Optional = true)] public string FacialHair;
         [Js("relentless", Optional = true)] public bool? Relentless;
+        [Js("merciless", Optional = true)] public bool? Merciless;
         [Js("helmetOffOnDeath", Optional = true)] public bool? HelmetOffOnDeath;
         [Js("temperament", Optional = true)] public BodyInputsTemperament Temperament;
         [Js("makes", Optional = true)] public TableMap<string> Makes;
@@ -1550,6 +1551,7 @@ namespace Hacs.Sim.Body
                     case "pod": Pod = v.IsNull ? null : v.Text(); break;
                     case "facialHair": FacialHair = v.IsNull ? null : v.Text(); break;
                     case "relentless": Relentless = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "merciless": Merciless = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "temperament": Temperament = global::Hacs.Sim.Body.BodyInputsTemperament.Read(v, links); break;
                     case "makes": Makes = TableMap<string>.Read(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
@@ -1600,6 +1602,7 @@ namespace Hacs.Sim.Body
             Pod = b.Has("pod") ? b.Pod : a.Pod;
             FacialHair = b.Has("facialHair") ? b.FacialHair : a.FacialHair;
             Relentless = b.Has("relentless") ? b.Relentless : a.Relentless;
+            Merciless = b.Has("merciless") ? b.Merciless : a.Merciless;
             HelmetOffOnDeath = b.Has("helmetOffOnDeath") ? b.HelmetOffOnDeath : a.HelmetOffOnDeath;
             Temperament = b.Has("temperament") ? b.Temperament : a.Temperament;
             Makes = b.Has("makes") ? b.Makes : a.Makes;
@@ -1663,6 +1666,7 @@ namespace Hacs.Sim.Body
             Pod = a.Pod;
             FacialHair = a.FacialHair;
             Relentless = a.Relentless;
+            Merciless = a.Merciless;
             HelmetOffOnDeath = a.HelmetOffOnDeath;
             Temperament = a.Temperament;
             Makes = a.Makes;
@@ -1707,6 +1711,7 @@ namespace Hacs.Sim.Body
                     case "pod": Pod = u ? default : (string)v; break;
                     case "facialHair": FacialHair = u ? default : (string)v; break;
                     case "relentless": Relentless = u ? default : (bool?)v; break;
+                    case "merciless": Merciless = u ? default : (bool?)v; break;
                     case "helmetOffOnDeath": HelmetOffOnDeath = u ? default : (bool?)v; break;
                     case "temperament": Temperament = u ? default : (BodyInputsTemperament)v; break;
                     case "makes": Makes = u ? default : (TableMap<string>)v; break;
@@ -1754,6 +1759,7 @@ namespace Hacs.Sim.Body
                 case "pod":
                 case "facialHair":
                 case "relentless":
+                case "merciless":
                 case "helmetOffOnDeath":
                 case "temperament":
                 case "makes":
@@ -1804,6 +1810,7 @@ namespace Hacs.Sim.Body
                 case "pod": return Pod;
                 case "facialHair": return FacialHair;
                 case "relentless": return Relentless;
+                case "merciless": return Merciless;
                 case "helmetOffOnDeath": return HelmetOffOnDeath;
                 case "temperament": return Temperament;
                 case "makes": return Makes;
@@ -1862,6 +1869,7 @@ namespace Hacs.Sim.Body
                 case "pod": Pod = default; break;
                 case "facialHair": FacialHair = default; break;
                 case "relentless": Relentless = default; break;
+                case "merciless": Merciless = default; break;
                 case "helmetOffOnDeath": HelmetOffOnDeath = default; break;
                 case "temperament": Temperament = default; break;
                 case "makes": Makes = default; break;

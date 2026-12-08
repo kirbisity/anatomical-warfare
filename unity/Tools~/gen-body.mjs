@@ -56,9 +56,11 @@ await generateModule({
     //   `makes` his own make by weapon kind (cast.js:1149 orderMan `makes: { matchlock: 'plumbLine' }`; physics.js:393-394 weaponMakeFor
     //     reads `inputs.makes?.[kind]`): a dictionary (`maps`), a TableMap of make keys, as a table record holds one (ArchitectureTests
     //     TableRecordsHoldArraysNotLists); no code writes into it, and the codec makes one from an object row (D13).
+    // SRC-MOVE-4 (night-r2 515af919): `merciless` he takes no one alive (levelmode/presets.js demonOdachi and torchSamurai; ai.js:3967
+    //   merciless reads it): held by hand ahead of the census by SRC-MOVE-3 (Core/Body/BodyInputs.Merciless.cs), declared here as `relentless` is.
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
-      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
+      aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, merciless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
       makes: { matchlock: 'make' },
     },
     // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.
