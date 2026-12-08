@@ -5,7 +5,7 @@
 //
 // World 0: against the fixture's world 0 (its recorded createWorld call made again, World0Args, with the recorder process's engine state and
 // memos), saved at Carried and compared exactly. Equal but for what createSim writes that the replay's createWorld does not (world.largeBattle,
-// sim.js:88) and the memos (D7: a fresh process's against the recorder's warmed ones, which the motion does not read); anything else fails.
+// sim.js:88; world.simQuality, sim.js:91, seen since A5a-null-2 logs its first write) and the memos (D7: a fresh process's against the recorder's warmed ones, which the motion does not read); anything else fails.
 // Then the fight from createSim's world 0: the driver's step (replay.mjs:154: thinkAll then step at 1/60 s), both worldHashes at every step
 // against the fixture's, to the last, and the verdict there (world.over, world.verdict, boutWinner).
 using System;
@@ -30,11 +30,12 @@ namespace Hacs.Sim.Tests.Orc
         /// <summary>The two duels livesim.mjs NAMED holds (FlagshipDuels.Named).</summary>
         private static IEnumerable<string> Duels() => new[] { "duel-sengoku", "duel-colosseum" };
 
-        /// <summary>A world-0 difference told apart: under the memos, world.largeBattle, or anything else.</summary>
+        /// <summary>A world-0 difference told apart: under the memos, world.largeBattle, world.simQuality, or anything else.</summary>
         private static string KindOf(SnapshotDifference difference)
         {
             if (difference.Path.StartsWith("memo.", StringComparison.Ordinal) || difference.Path.StartsWith("tables(memo.", StringComparison.Ordinal)) return "memo";
-            return difference.Path == "world.largeBattle" ? "largeBattle" : "other";
+            if (difference.Path == "world.largeBattle") return "largeBattle";
+            return difference.Path == "world.simQuality" ? "simQuality" : "other";
         }
 
         [TestCaseSource(nameof(Duels))]
@@ -44,7 +45,7 @@ namespace Hacs.Sim.Tests.Orc
             World replay = World0Args.Make(T, dir, 0, out SnapshotCodec replayCodec);
             World made = OrcFights.Flagship(T, fight);
             List<SnapshotDifference> all = new SnapshotDiff { Relative = 0 }.Compare(replayCodec.SaveProbe(replay, Lifetime.Carried), new SnapshotCodec(T).SaveProbe(made, Lifetime.Carried), 100000);
-            int memo = 0, largeBattle = 0;
+            int memo = 0, largeBattle = 0, simQuality = 0;
             var other = new StringBuilder();
             int others = 0;
             for (int i = 0; i < all.Count; i++)
@@ -53,16 +54,19 @@ namespace Hacs.Sim.Tests.Orc
                 {
                     case "memo": memo += 1; break;
                     case "largeBattle": largeBattle += 1; break;
+                    case "simQuality": simQuality += 1; break;
                     default:
                         if (others < 16) other.Append(OrcChainRunner.Told(all[i])).Append("; ");
                         others += 1;
                         break;
                 }
             }
-            TestContext.Progress.WriteLine(fight + " world 0 by createSim against the fixture's: " + all.Count + " differences, " + memo + " under memo., " + largeBattle + " world.largeBattle, " + others + " other");
-            Assert.That(others, Is.EqualTo(0), fight + ": world 0 differs beyond the memos and world.largeBattle: " + other);
+            TestContext.Progress.WriteLine(fight + " world 0 by createSim against the fixture's: " + all.Count + " differences, " + memo + " under memo., " + largeBattle + " world.largeBattle, " + simQuality + " world.simQuality, " + others + " other");
+            Assert.That(others, Is.EqualTo(0), fight + ": world 0 differs beyond the memos, world.largeBattle and world.simQuality: " + other);
             Assert.That(largeBattle, Is.EqualTo(1), fight + ": createSim writes world.largeBattle (sim.js:88), which the replay's createWorld does not");
             Assert.That(made.LargeBattle, Is.False, fight + ": a sandbox duel is no large battle (no level)");
+            Assert.That(simQuality, Is.EqualTo(1), fight + ": createSim writes world.simQuality (sim.js:91), which the replay's createWorld does not");
+            Assert.That(made.SimQuality, Is.EqualTo("high"), fight + ": livesim.mjs NAMED gives no simQuality, so createSim's 'high' (sim.js:91)");
         }
 
         [TestCaseSource(nameof(Duels))]
