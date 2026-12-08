@@ -157,6 +157,20 @@ const SESSIONS = {
       [7.2, 'w', 1.0], [8.4, 'f', 0.05], [9.2, 'f', 0.05], [10.0, 'f', 0.05]],
     at: [[7.8, (ctx) => ({ orders: { holds: [pelvisOf(ctx.foe())] } })], [10.6, (ctx) => ({ orders: { holds: [pelvisOf(ctx.foe())] } })]],
   },
+  // test/execute.test.js:150-179 'through a real big deflect': the guard up at the last moment of his cut (the test's 0.06 s before a cut that
+  // lands 0.26 s after it is thrown: within WORLD.deflect.big's share of the window), the striker broken open, one tap (a request) and the
+  // execution carried out (finisher.js:781 `struck` once its point is home).
+  'sengoku-execute': {
+    fight: 'duel-sengoku', seed: 8, player: 0, seconds: 24,
+    keys: [[0.3, 'w', 1.2], [1.5, 'tab', 0.08]],
+    // (The test's guard is held from 0.2 s of a cut whose extendUntil is 0.36 till the deflect: here from that share of his blow's own, and let
+    // go once no blow of his is coming at me.)
+    repeat: [
+      ['guard', (ctx) => { const p = ctx.foe()?.punch; return !ctx.orders.guard && p && p.target === ctx.me().id && p.t >= (p.spec.extendUntil ?? 0.36) * (0.2 / 0.36) && p.t < (p.spec.extendUntil ?? 0.36); }, () => ({ keys: [{ key: 't', down: true }] }), 0.05],
+      ['release', (ctx) => { const p = ctx.foe()?.punch; return ctx.orders.guard && !(p && p.target === ctx.me().id); }, () => ({ keys: [{ key: 't', down: false }] }), 0.05],
+      ['execute', (ctx) => Boolean(finisher.executionOffered(ctx.world, ctx.me(), { locked: ctx.orders.lock })), request({ line: 'high' }), 1.0],
+    ],
+  },
   // Watch and Play switched mid-bout (the page's segmented modes): watched from 3 s, played again from 5 s.
   'sengoku-watch-play': {
     fight: 'duel-sengoku', seed: 8, player: 0, seconds: 8,

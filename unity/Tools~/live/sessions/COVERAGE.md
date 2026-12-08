@@ -4,23 +4,23 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 
 | function | sessions | calls |
 |---|---|---:|
-| control.js:newOrders | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 11 |
-| control.js:keyStick | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9515 |
-| control.js:stickPace | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 1519 |
+| control.js:newOrders | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 12 |
+| control.js:keyStick | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 10955 |
+| control.js:stickPace | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 1555 |
 | control.js:runShare | sengoku-crawl-jump, sengoku-walk-run | 223 |
 | control.js:keyThrottle | ported, unverified | 0 |
 | control.js:walkPace | ported, unverified | 0 |
-| control.js:holdDistance | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 4007 |
-| control.js:foeNear | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 4196 |
-| control.js:facesFoe | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8695 |
+| control.js:holdDistance | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 4369 |
+| control.js:foeNear | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 4995 |
+| control.js:facesFoe | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9856 |
 | control.js:dropsAhead | ported, unverified | 0 |
 | control.js:cannotRun | sengoku-crawl-jump, sengoku-walk-run | 223 |
 | control.js:breakRun | ported, unverified | 0 |
-| control.js:runStep | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8436 |
-| control.js:windedLatch | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8436 |
+| control.js:runStep | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9597 |
+| control.js:windedLatch | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9597 |
 | control.js:payRun | sengoku-crawl-jump, sengoku-walk-run | 223 |
-| control.js:keepsRoom | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 6883 |
-| control.js:steer | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8436 |
+| control.js:keepsRoom | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 7262 |
+| control.js:steer | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9597 |
 | control.js:ridesRing | ported, unverified | 0 |
 | control.js:circleStick | ported, unverified | 0 |
 | control.js:rideStick | ported, unverified | 0 |
@@ -44,22 +44,22 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 | control.js:lockCandidate | ported, unverified | 0 |
 | control.js:reachBetween | colosseum-retiarius, sengoku-requests | 101 |
 | control.js:finishOnAttack | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 39 |
-| control.js:askExecution | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 164 |
-| control.js:carryOutExecution | ported, unverified | 0 |
+| control.js:askExecution | colosseum-murmillo, colosseum-retiarius, sengoku-clinch, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 171 |
+| control.js:carryOutExecution | sengoku-execute | 117 |
 | control.js:lowOnAttack | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 36 |
 | control.js:swingAt | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-samurai | 25 |
 | control.js:chargeOrder | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 38 |
-| control.js:autoCharge | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8443 |
-| control.js:attack | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8443 |
+| control.js:autoCharge | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9604 |
+| control.js:attack | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9604 |
 | control.js:padReach | sengoku-requests | 1 |
 | control.js:runStrikeWaits | sengoku-requests | 1 |
 | control.js:padAttack | sengoku-requests | 1 |
 | control.js:closingBy | sengoku-requests | 1 |
-| control.js:continueCombo | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8443 |
+| control.js:continueCombo | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9604 |
 | control.js:pressHeld | colosseum-murmillo, sengoku-clinch, sengoku-requests | 4 |
-| control.js:goPin | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8518 |
+| control.js:goPin | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9679 |
 | control.js:evasionFor | ported, unverified | 0 |
-| control.js:defend | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8220 |
+| control.js:defend | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9381 |
 | control.js:horseAction | ported, unverified | 0 |
 | control.js:holder | colosseum-murmillo, sengoku-samurai | 4 |
 | control.js:looseNearby | colosseum-murmillo, sengoku-samurai | 4 |
@@ -71,9 +71,9 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 | control.js:crawlReady | ported, unverified | 0 |
 | control.js:steepUnder | sengoku-crawl-jump | 149 |
 | control.js:doAction | colosseum-murmillo, sengoku-samurai | 4 |
-| control.js:goClinch | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8443 |
+| control.js:goClinch | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9604 |
 | control.js:goPickUp | colosseum-murmillo | 75 |
-| control.js:directFighter | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9515 |
+| control.js:directFighter | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 10955 |
 | lowstrike.js:groundUnder | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 43 |
 | lowstrike.js:stanceOf | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 46 |
 | lowstrike.js:standingShoulder | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 46 |
@@ -93,7 +93,7 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 | weaponarts.js:armourClass | colosseum-murmillo, sengoku-deflect | 9 |
 | weaponarts.js:artSituation | colosseum-murmillo, sengoku-deflect | 3 |
 | weaponarts.js:chooseArt | colosseum-murmillo, sengoku-deflect | 3 |
-| weaponarts.js:artOf | colosseum-murmillo, sengoku-autopilot-down, sengoku-clinch, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 2096 |
+| weaponarts.js:artOf | colosseum-murmillo, sengoku-autopilot-down, sengoku-clinch, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai | 3475 |
 | weaponarts.js:artPrimed | colosseum-murmillo, sengoku-deflect | 6 |
 | weaponarts.js:artBlocked | colosseum-murmillo, sengoku-deflect | 6 |
 | weaponarts.js:artReady | colosseum-murmillo, sengoku-deflect | 3 |
@@ -101,16 +101,16 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 | weaponarts.js:artIntoAir | ported, unverified | 0 |
 | weaponarts.js:artLabel | ported, unverified | 0 |
 | weaponarts.js:startArt | colosseum-murmillo, sengoku-deflect | 3 |
-| weaponarts.js:feelAdrenaline | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 8761 |
+| weaponarts.js:feelAdrenaline | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 10201 |
 | runsteer.js:wantedBend | ported, unverified | 0 |
 | runsteer.js:menBend | ported, unverified | 0 |
 | runsteer.js:stairLine | ported, unverified | 0 |
 | runsteer.js:stairBend | ported, unverified | 0 |
 | runsteer.js:runSteer | ported, unverified | 0 |
-| sim.js:newCommand | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 11 |
+| sim.js:newCommand | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 12 |
 | sim.js:walkAbout | sengoku-walk-run | 151 |
 | sim.js:walkMode | sengoku-walk-run | 2 |
-| sim.js:thinkStep | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 9787 |
+| sim.js:thinkStep | colosseum-murmillo, colosseum-retiarius, sengoku-autopilot-down, sengoku-clinch, sengoku-crawl-jump, sengoku-deflect, sengoku-execute, sengoku-lock-strikes, sengoku-requests, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 11227 |
 | sim.js:stepSim | ported, unverified | 0 |
 | sim.js:applyAction | colosseum-murmillo, colosseum-retiarius, sengoku-crawl-jump, sengoku-lock-strikes, sengoku-samurai, sengoku-walk-run, sengoku-watch-play | 35 |
 
@@ -123,4 +123,4 @@ Made by `node --import ./unity/Tools~/live/count-register.mjs unity/Tools~/live/
 | swing | colosseum-murmillo, colosseum-retiarius, sengoku-lock-strikes, sengoku-samurai | 25 |
 | walking | sengoku-walk-run | 2 |
 
-80 of 109 functions reached by 11 sessions.
+81 of 109 functions reached by 12 sessions.
