@@ -41,8 +41,8 @@
    },
    {
     "fight": "sarhu60",
-    "worldHash": "feee276c",
-    "snapshot": "efa9c16f70f920b8e58415a8c7162fa037ed09205c77e006354c93d65be74bf1"
+    "worldHash": "ab0eb3e1",
+    "snapshot": "ff352d4e6e02cea3755e865554f9acb05a52bcd1708809cc95644ced8e869e01"
    },
    {
     "fight": "orders-wokou",
@@ -56,8 +56,8 @@
    },
    {
     "fight": "pods-pavia",
-    "worldHash": "79991bdf",
-    "snapshot": "6d31c725ca40fa7f32c310acd637290d711e183a13ad609e302e76a589ce5cb6"
+    "worldHash": "eb3869f5",
+    "snapshot": "ff62125243951414a4a2e8c4f9aedce57d436c80a3d3668def0f6b76abda5e8f"
    }
   ],
   "calls": [
