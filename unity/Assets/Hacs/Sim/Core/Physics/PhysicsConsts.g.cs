@@ -3,9 +3,9 @@ namespace Hacs.Sim.Physics
 {
     public static partial class Contacts
     {
-        /// <summary>physics.js:8361 REACH_MARGIN: m, what a defender can be pushed in one substep's contacts, and more (IntentFns reads it too).</summary>
+        /// <summary>physics.js:8386 REACH_MARGIN: m, what a defender can be pushed in one substep's contacts, and more (IntentFns reads it too).</summary>
         internal const double ReachMargin = 0.1;
-        /// <summary>physics.js:8605 UNDER_LEG_EASE: m/s, the most a small body against a leg is eased out at.</summary>
+        /// <summary>physics.js:8630 UNDER_LEG_EASE: m/s, the most a small body against a leg is eased out at.</summary>
         private const double UnderLegEase = 1.5;
     }
 
@@ -65,7 +65,7 @@ namespace Hacs.Sim.Physics
 
     public static partial class Props
     {
-        /// <summary>physics.js:7841 HELMET_PROP_RADIUS: how high a helmet's middle stands off the floor it lies on (m).</summary>
+        /// <summary>physics.js:7866 HELMET_PROP_RADIUS: how high a helmet's middle stands off the floor it lies on (m).</summary>
         private const double HelmetPropRadius = 0.05;
     }
 
@@ -85,7 +85,7 @@ namespace Hacs.Sim.Physics
 
     public static partial class Wounding
     {
-        /// <summary>physics.js:11344 CLATTER_FROM: a dropped weapon meeting the floor slower than this (m/s) makes no clatter.</summary>
+        /// <summary>physics.js:11422 CLATTER_FROM: a dropped weapon meeting the floor slower than this (m/s) makes no clatter.</summary>
         private const double ClatterFrom = 1.2;
     }
 
