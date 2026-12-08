@@ -296,12 +296,10 @@ namespace Hacs.Sim.Tests
             bool made = Physics.IntentFns.ThrowPunch(world, man, a["type"].Text(), a["zone"].IsNull ? null : a["zone"].Text(), a["heavy"].Bool(), place, a["riposte"].Bool(), Bits(a["coil"].Text()),
                 a["gap"].Bool(), a["man"].IsNull ? null : world.Fighters[(int)a["man"].Number()]);
             Assert.That(made, Is.EqualTo(record["made"].Bool()), "throwPunch returned");
-            Assert.Multiple(() =>
-            {
-                Assert.That(Hex(man.Stamina), Is.EqualTo(Hex(Bits(record["stamina"]["after"].Text()))), "stamina after");
-                if (made) Assert.That(Hex(man.Punch.Drain), Is.EqualTo(Hex(Bits(record["drain"].Text()))), "punch.drain");
-                Assert.That(world.Rng.State, Is.EqualTo((uint)record["rng"]["after"].Number()), "rng.state after");
-            });
+            // (one after another, not in Assert.Multiple: Unity's NUnit, com.unity.ext.nunit 2.1.0, is NUnit 3.5 and has none)
+            Assert.That(Hex(man.Stamina), Is.EqualTo(Hex(Bits(record["stamina"]["after"].Text()))), "stamina after");
+            if (made) Assert.That(Hex(man.Punch.Drain), Is.EqualTo(Hex(Bits(record["drain"].Text()))), "punch.drain");
+            Assert.That(world.Rng.State, Is.EqualTo((uint)record["rng"]["after"].Number()), "rng.state after");
         }
 
         /// <summary>
