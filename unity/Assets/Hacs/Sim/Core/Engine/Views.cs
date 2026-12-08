@@ -1,5 +1,5 @@
-// RACE's implementation of the engine contract's views (Engine/BoutViews.cs, ENGINE-ARCHITECTURE.md 9.2): World, Fighter, Segment, Weapon,
-// Shield and Horse implement them by explicit members over the census's own fields, in partial classes (no copy, no new state, nothing a
+// RACE's implementation of the engine contract's views (Engine/BoutViews.cs, ArmsViews.cs, OrderViews.cs; ENGINE-ARCHITECTURE.md 9.2): World,
+// Fighter, Segment, Weapon, Command, Shield and Horse implement them by explicit members over the census's own fields, in partial classes (no copy, no new state, nothing a
 // golden or a snapshot reads; BodyModel's is Core/Body/BodyModel.Views.cs, where BodyModel is declared). The two adapters are what a man wears
 // (WornView: the outfit functions' answer) and his mood (MoodView: the facts his face reads), made when asked, from the world's tables. The
 // contract names no engine type; this file is the engine's side.
@@ -10,7 +10,7 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Engine
 {
-    public sealed partial class World : IBoutView, IArenaView
+    public sealed partial class World : IBoutView, IArenaView, IOrdersView
     {
         double IBoutView.Time => Time;
         IArenaView IBoutView.Arena => this;
@@ -54,6 +54,31 @@ namespace Hacs.Sim.Engine
         }
 
         IMoodView IBoutView.MoodOf(IFighterView man) => new MoodView(Tables, (Fighter)man);
+
+        IOrdersView IBoutView.Orders => this;
+
+        IOrderView IOrdersView.OfSide(string side) => Commands != null && Commands.TryGetValue(side, out Command order) ? order : null;
+
+        IOrderView IOrdersView.OfArm(string side, string arm)
+        {
+            if (GroupCommands == null || !GroupCommands.TryGetValue(side, out GroupCommand arms) || arms == null) return null;
+            return arm == "foot" ? arms.Foot : arm == "shot" ? arms.Shot : arm == "horse" ? arms.Horse : null;
+        }
+
+        /// <summary>
+        /// A side's arms' orders in the census's key order (foot, shot, horse: GroupCommand's fields; the source walks the object's own, the order
+        /// the arms were first ordered in). orderGiven, the one reader, keeps the one of highest serial, and serials are the world's count, one an
+        /// order (command.js giveOrder, becomeCharge): the order walked does not change what it finds.
+        /// </summary>
+        IReadOnlyList<IOrderView> IOrdersView.OfArms(string side)
+        {
+            var orders = new List<IOrderView>(3);
+            if (GroupCommands == null || !GroupCommands.TryGetValue(side, out GroupCommand arms) || arms == null) return orders;
+            if (arms.Foot != null) orders.Add(arms.Foot);
+            if (arms.Shot != null) orders.Add(arms.Shot);
+            if (arms.Horse != null) orders.Add(arms.Horse);
+            return orders;
+        }
 
         /// <summary>A man's mood (the facts his face reads: IMoodView), read from him and the world's tables when asked.</summary>
         private sealed class MoodView : IMoodView
@@ -119,6 +144,7 @@ namespace Hacs.Sim.Engine
         double IFighterView.Stamina => Stamina;
         IReadOnlyList<double> IFighterView.Velocities => V;
         IReadOnlyList<double> IFighterView.HitAt => HitAt;
+        string IFighterView.CommandArm => CommandArm;
         double? IFighterView.BloodLost => BloodLost;
         IEnumerable<string> IFighterView.BrokenBones => Broken;
     }
@@ -131,7 +157,7 @@ namespace Hacs.Sim.Engine
         double IRigSegmentView.Fat => Tissue.Fat;
     }
 
-    public sealed partial class Weapon : IHeldView
+    public sealed partial class Weapon : IHeldView, IWieldView
     {
         string IHeldView.Kind => Kind;
         string IHeldView.Colour => Colour;
@@ -142,6 +168,30 @@ namespace Hacs.Sim.Engine
         double? IHeldView.Length => Spec?.Length;
         double? IHeldView.Handle => Spec?.Handle;
         double? IHeldView.Radius => Spec?.Radius;
+        IWieldView IHeldView.Wield => this;
+
+        IReadOnlyList<double> IWieldView.Spin => Spin;
+        IReadOnlyList<double> IWieldView.Facing => Facing;
+        bool IWieldView.Bow => Spec?.Bow == true;
+        bool IWieldView.EdgeUp => Spec?.EdgeUp == true;
+        bool IWieldView.EdgeLeads => Spec?.EdgeLeads == true;
+
+        HeldGrip? IWieldView.Grip
+        {
+            get
+            {
+                GripDrawingResult grip = PoleGrip.GripDrawing(this);
+                return grip == null ? (HeldGrip?)null : new HeldGrip { Flipped = grip.Flipped, Shift = grip.Shift };
+            }
+        }
+    }
+
+    public sealed partial class Command : IOrderView
+    {
+        string IOrderView.Kind => Kind;
+        int? IOrderView.By => By.HasValue ? (int)By.Value : (int?)null; // (an id the census holds as a number: whole)
+        double IOrderView.Serial => Serial;
+        double IOrderView.Since => Since;
     }
 
     public sealed partial class Shield : IShieldView

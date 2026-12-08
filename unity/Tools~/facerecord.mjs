@@ -88,8 +88,9 @@ export async function faceRecordSource(load) {
  * Which headgear kinds leave the hair showing (wardrobe.js buildHeadgear's `hidesHair`, true unless its case says `hidesHair = false`):
  * read out of the source's text, case by case (every such statement is at the case's own level, none under a condition). Running
  * buildHeadgear itself would say the same, but the China helmets' builders want a canvas, and others geometry, threelite does not have.
+ * (Exported for gen-facecast.mjs, which writes it as the C# producer's table.)
  */
-function hairShowingKinds() {
+export function hairShowingKinds() {
   const lines = readFileSync(join(ROOT, 'src', 'wardrobe.js'), 'utf8').split(/\r?\n/);
   const from = lines.findIndex((line) => line.startsWith('export function buildHeadgear('));
   const shows = new Set();

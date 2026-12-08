@@ -3,7 +3,9 @@
 // Core/Game/Frames). Presentation code reads these interfaces, never `Fighter`, `World` or `Horse`. This file is the contract alone: interfaces and
 // plain types naming no engine type but `SimEvent` (K2's), so K1 moves it into the contract's own module (Core/Contract, Hacs.Sim.Contract: the
 // map's D1) unchanged. RACE's implementations are Engine/Views.cs; the producer stays in Hacs.Game (it carries HACS's viewer format, its drama
-// and its hit-feel constants, which the contract must not know). Tests/ContractArchitectureTests.cs holds both lines.
+// and its hit-feel constants, which the contract must not know). Tests/ContractArchitectureTests.cs holds both lines. The views a member here
+// names may live in files of their own beside this one (ArmsViews.cs: how a weapon is held; OrderViews.cs: the orders): the contract is this file
+// and the files of the views it reaches.
 //
 // The rules a member keeps (the engine director's review 1, F2 and F3):
 // - one view per sub-object (the arena, the rig, what is worn), never its fields flattened onto IFighterView;
@@ -35,6 +37,9 @@ namespace Hacs.Sim.Engine
         IWornView WornBy(IFighterView man);
         /// <summary>What his face shows of what is happening to him: the facts it reads (his blood up, fear, a charge, blows and harm, his breath).</summary>
         IMoodView MoodOf(IFighterView man);
+
+        /// <summary>The orders the sides are under (world.commands, world.groupCommands: OrderViews.cs).</summary>
+        IOrdersView Orders { get; }
     }
 
     /// <summary>The floor: its half extents (m), whether it is a roped ring, and the place's key (world.place; null for none).</summary>
@@ -81,6 +86,8 @@ namespace Hacs.Sim.Engine
         IReadOnlyList<double> Velocities { get; }
         /// <summary>When each particle was last hit, s (fighter.hitAt, P's order), read-only.</summary>
         IReadOnlyList<double> HitAt { get; }
+        /// <summary>The arm of his side he is commanded in ('foot', 'shot', 'horse': fighter.commandArm, command.js groupOf), or null.</summary>
+        string CommandArm { get; }
 
         // ---- RACE's optional facts (absent: null) ----
         /// <summary>The share of his blood lost (fighter.bloodLost), or null.</summary>
@@ -198,6 +205,8 @@ namespace Hacs.Sim.Engine
         double? Handle { get; }
         /// <summary>The blade's radius (m), or null (weapon.spec.radius).</summary>
         double? Radius { get; }
+        /// <summary>How it is turned and gripped in the hand (ArmsViews.cs).</summary>
+        IWieldView Wield { get; }
     }
 
     /// <summary>A shield on the arm (fighter.shield).</summary>

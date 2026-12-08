@@ -4,9 +4,9 @@
 // Purely what is drawn: nothing here touches the fight, and its draws are the face's own hash (expressionHash), never the simulation's.
 // The page's constants these read are held here, typed (faceexpr.js FACE_EXPRESSION's parts, exprrecord.mjs FACE, ai.js AI.panic.perKnockdown:
 // hurtShare's); the harness carries the JS's own beside every fight and Sim/Tests/Frames compares them.
-// Read as the source's absent value (the census never holds them: unity/Docs~/lead/needs/b2.md): world.commands and world.groupCommands
-// (command.js orderOver and faceexpr.js orderGiven: an order over his side or his arm, an order he gave), fighter.commandArm, and the voices
-// the page's sound engine notes (faceexpr.js noteVoice: none in a recording, which has no sound engine).
+// The orders (world.commands and world.groupCommands: command.js orderOver and faceexpr.js orderGiven, an order over his side or his arm, an
+// order he gave; fighter.commandArm) are read through the contract (IBoutView.Orders, IFighterView.CommandArm: FaceCensusGap). Read as the
+// source's absent value: the voices the page's sound engine notes (faceexpr.js noteVoice: none in a recording, which has no sound engine).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -58,22 +58,46 @@ namespace Hacs.Game.Frames
         public double Damage;
     }
 
-    /// <summary>The census's absent keys the face reads (unity/Docs~/lead/needs/b2.md; Sim/Tests/Frames/FrameCensusTests fires when the census gains one).</summary>
+    /// <summary>
+    /// The orders the face reads, which the census lacked until CENSUS-3c (world.commands, world.groupCommands, fighter.commandArm) and the producer
+    /// stood in for with the source's absent values; read now through the contract (IBoutView.Orders, IFighterView.CommandArm: B2-3, the tripwire's
+    /// end). The names stay the stand-ins' (Sim/Tests/Frames/FrameCensusTests reads them on a world without orders, as it reads EventCensusGap.Big).
+    /// </summary>
     public static class FaceCensusGap
     {
-        /// <summary>command.js orderOver(world, corner, arm)?.kind: world.groupCommands and world.commands are never in the census: null.</summary>
-        public static string OrderOverKind(IBoutView bout, string corner, string arm) => null;
+        /// <summary>command.js orderOver(world, corner, arm)?.kind: the arm's order (none for 'all'), else the side's; null for none (or no bout).</summary>
+        public static string OrderOverKind(IBoutView bout, string corner, string arm)
+        {
+            if (bout == null) return null;
+            IOrderView order = (arm == "all" ? null : bout.Orders.OfArm(corner, arm)) ?? bout.Orders.OfSide(corner);
+            return order?.Kind;
+        }
 
-        /// <summary>faceexpr.js orderGiven(world, fighter): an order he gave (world.commands, world.groupCommands): never in the census, null.</summary>
+        /// <summary>
+        /// faceexpr.js orderGiven(world, fighter): the order he gave, his side's whole or an arm's of a higher serial, the arms walked as the source
+        /// walks them (IOrdersView.OfArms); false for none (or no bout).
+        /// </summary>
         public static bool OrderGiven(IBoutView bout, IFighterView man, out double serial, out double since)
         {
             serial = 0;
             since = 0;
-            return false;
+            if (bout == null) return false;
+            IOrderView found = null;
+            IOrderView own = bout.Orders.OfSide(man.Side);
+            if (own != null && own.By == man.Id) found = own;
+            IReadOnlyList<IOrderView> arms = bout.Orders.OfArms(man.Side);
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (arms[i].By == man.Id && (found == null || arms[i].Serial > found.Serial)) found = arms[i];
+            }
+            if (found == null) return false;
+            serial = found.Serial;
+            since = found.Since;
+            return true;
         }
 
-        /// <summary>fighter.commandArm (command.js groupOf sets it): never in the census, undefined.</summary>
-        public static string CommandArm(IFighterView man) => null;
+        /// <summary>fighter.commandArm (command.js groupOf sets it): null for undefined (or no man).</summary>
+        public static string CommandArm(IFighterView man) => man?.CommandArm;
     }
 
     public static class HrplFace

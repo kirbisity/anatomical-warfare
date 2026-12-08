@@ -19,9 +19,9 @@ namespace Hacs.Sim.Tests.Frames
             // (`big`: SimEvent's since E4c, read by EventCensusGap.Big: TheStandInsReadTheSourcesAbsentValue below.)
             (typeof(SimEvent), "world.events[]", "kind", new[] { "trunk" }, "Game/Frames/HrplEvents.cs EventCensusGap.Trunk"),
             (typeof(Horse), "world.horses[]", "breed", new[] { "caparison" }, "Game/Frames/HrplRecords.cs MountCensusGap.Caparison"),
-            // (part 2: the face's, EXPR's: command.js orderOver and faceexpr.js orderGiven read the side's and the arms' orders, chargeShare his arm)
-            (typeof(World), "world", "time", new[] { "commands", "groupCommands" }, "Game/Frames/HrplFace.cs FaceCensusGap.OrderOverKind, .OrderGiven"),
-            (typeof(Fighter), "world.fighters[]", "id", new[] { "commandArm" }, "Game/Frames/HrplFace.cs FaceCensusGap.CommandArm"),
+            // (part 2, the face's, EXPR's: world.commands and world.groupCommands (command.js orderOver, faceexpr.js orderGiven) and fighter.commandArm
+            // (chargeShare's arm) are World's and Fighter's since CENSUS-3c, read by FaceCensusGap through the contract since B2-3:
+            // TheStandInsReadTheSourcesAbsentValue below reads them on a world without orders.)
         };
 
         private static HashSet<string> KeysOf(Type type)
