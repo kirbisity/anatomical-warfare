@@ -50,7 +50,13 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.nausea`.</summary>
         private static NauseaState NauseaStateOf(Fighter fighter) => fighter.Nausea;
 
-        private static NauseaState SetNausea(Fighter fighter, NauseaState value) => fighter.Nausea = value;
+        /// <summary>`fighter.nausea ??= { ... }` (:179): the key joins Object.keys at its first write.</summary>
+        private static NauseaState SetNausea(Fighter fighter, NauseaState value)
+        {
+            fighter.Nausea = value;
+            fighter.JsSet("nausea");
+            return value;
+        }
 
         /// <summary>`fighter.stench`, `fighter.steeped` (set by levelmode/level.js).</summary>
         private static double? Stench(Fighter fighter) => fighter.Stench;
@@ -258,6 +264,7 @@ namespace Hacs.Sim.Physics
                 // (On frozen ground the ceiling is all of him; back on his feet, what he took there is kept.)
                 cold.Harm = Js.Max(cold.Harm, Js.Min(ground != null && ground.Frozen ? AfflictCold.GroundHarmMost : AfflictCold.HarmMost, cold.Harm + rate * dt));
                 fighter.ColdHarm = cold.Harm;
+                fighter.JsSet("coldHarm");
             }
         }
 

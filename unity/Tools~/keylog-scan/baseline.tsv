@@ -1,22 +1,17 @@
 site	class	field	key	kind	rhs	method	cites	code	verdict
-AI/AiFns.Generals.cs:132	World	Generals	generals	first write	value	KeepGenerals	ai.js:1243 (@-24)	world.Generals = new OrderedMap<string, General>(jsObjectKeys: true)	A5a-null-2 part 1 logs it
-AI/AiFns.Generals.cs:162	General	Threat	threat	nullish, no log	null	KeepGenerals	ai.js:1243 (@-54)	entry.Threat = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+AI/AiFns.Generals.cs:166	General	Threat	threat	nullish, no log	null	KeepGenerals	ai.js:1243 (@-58)	entry.Threat = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 AI/AiFns.Loop.cs:39	Headcount	Thinking	thinking	nullish, no log	null	RecountHead	ai.js:946 (@-8)	headcount.Thinking = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 AI/AiFns.Sides.cs:78	Standard	Kind	kind	nullish, no log	null	KeepLeaders	ai.js:1150 (@-47)	standard.Kind = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 AI/AiFns.Sides.cs:292	Fighter	Hidden	hidden	first write	value	SpringAmbush	ai.js:3484 (@-36)	hidden[h].Hidden = false	no first write: each man in the list holds hidden true (ai.js:3487 filter)
 AI/AiFns.World.cs:759	Fighter	GuardSince	guardSince	first write	value	TimedBeat	ai.js:5254 (@-17)	fighter.GuardSince = world.Time	no first write: guardUp is true here (ai.js:5259), and noteGuard wrote guardSince with it (deflect.js:32-33)
-AI/FearMapFns.World.cs:31	World	FearMap	fearMap	first write	value	KeepFearMap	fearmap.js:19 (@-7)	world.FearMap = new WorldFearMap { At = world.Time, Count = world.Fighters.Count, Map = MakeFearMap(d, world, spec, strengthOf, inFight) }	A5a-null-2 part 1 logs it
 AI/FinisherFns.Start.cs:400	Finisher	ThrustAt	thrustAt	nullish, no log	null	UpdateFinisher		state.ThrustAt = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 AI/FinisherFns.Start.cs:401	Finisher	Punch	punch	nullish, no log	null	UpdateFinisher		state.Punch = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Game/SimSetup.cs:57	World	LargeBattle	largeBattle	first write	value??	CreateSim	sim.js:87 (@-1)	world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world))	A5a-null-2 part 1 logs it
 Gear/Outfits.Traits.cs:235	GearTraits	Helmet	helmet	nullish, no log	cond(value|cond(value|value??))	GearTraits		traits.Helmet = bare ? memo.Outfits.NoHelmet : helm != null ? helm.Helmet : ownHelm ?? memo.Outfits.NoHelmet	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Gear/Outfits.Traits.cs:236	GearTraits	HelmetHold	helmetHold	nullish, no log	cond(null|value)	GearTraits		traits.HelmetHold = bare ? null : helm != null ? HelmetHoldOf(t, helm.Spec, helm.Helmet, helm.Head) : HelmetHoldOf(t, spec, ownHelm ?? memo.Outfits.NoHelmet, look.Head)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Gear/Outfits.Traits.cs:242	GearTraits	Sidearm	sidearm	nullish, no log	cond(value|value??)	GearTraits		traits.Sidearm = JsObj.At(t.Loadout.KitArms, kind) != null ? weapons.Second : inputs.Sidearm ?? spec.Sidearm	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Gear/Outfits.Traits.cs:248	GearTraits	Pistol	pistol	nullish, no log	cond(value|null)	GearTraits		traits.Pistol = inputs.Pistol.Kind == JsKind.String ? inputs.Pistol.Text : null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Afflictions.cs:53	Fighter	Nausea	nausea	first write	value	SetNausea	afflictions.js:31 (@-9)	fighter.Nausea = value	A5a-null-2 part 1 logs it
-Physics/Afflictions.cs:120	NauseaState	NextHeave	nextHeave	nullish, no log	null	StepNausea	afflictions.js:174 (@-29)	state.NextHeave = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Afflictions.cs:124	NauseaState	NextHeave	nextHeave	nullish, no log	??=	StepNausea	afflictions.js:174 (@-33)	state.NextHeave ??= world.Time + HeaveInterval(world, state)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Afflictions.cs:260	Fighter	ColdHarm	coldHarm	first write	value	StepCold	physics.js:5106 (@-33)	fighter.ColdHarm = cold.Harm	A5a-null-2 part 1 logs it
+Physics/Afflictions.cs:126	NauseaState	NextHeave	nextHeave	nullish, no log	null	StepNausea	afflictions.js:174 (@-29)	state.NextHeave = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Afflictions.cs:130	NauseaState	NextHeave	nextHeave	nullish, no log	??=	StepNausea	afflictions.js:174 (@-33)	state.NextHeave ??= world.Time + HeaveInterval(world, state)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Arms.Hands.cs:295	Debris	Taken	taken	first write	value	UpdatePickup	physics.js:919 (@-20)	debris.Taken = true	part 2: a debris piece's (pickup)
 Physics/Artillery.cs:364	GunPiece	Mark	mark	nullish, no log	null	GunServe	physics.js:5230 (@-59)	piece.Mark = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/BeltPistol.cs:178	Intent	LHand	lHand	first write	value	PistolPose		intent.LHand = place	part 2: the guns' (pistolPose)
@@ -39,26 +34,13 @@ Physics/DiveRoll.cs:752	DiveRollState	Targets	targets	nullish, no log	null	Updat
 Physics/Feet.cs:100	Foot	Step	step	nullish, no log	null	UpdateFeet		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Feet.cs:164	Foot	Step	step	nullish, no log	null	UpdateFeet		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Feet.cs:643	Foot	Step	step	nullish, no log	null	GroundStance		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Feet.cs:677	Fighter	AirSince	airSince	first write	value	TrackAir		fighter.AirSince = time	A5a-null-2 part 1 logs it
-Physics/Feet.cs:678	Fighter	AirEnd	airEnd	first write	value	TrackAir		fighter.AirEnd = time	A5a-null-2 part 1 logs it
-Physics/Feet.cs:680	Fighter	AirWas	airWas	first write	value	TrackAir		fighter.AirWas = fighter.Air == true	A5a-null-2 part 1 logs it
-Physics/Feet.cs:871	Foot	Floor	floor	nullish, no log	null	EndJump	physics.js:4757 (@-46)	fighter.Feet.L.Floor = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Feet.cs:872	Foot	Floor	floor	nullish, no log	null	EndJump	physics.js:4757 (@-47)	fighter.Feet.R.Floor = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Feet.cs:921	Foot	Step	step	nullish, no log	null	JumpStance		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Feet.cs:1184	Foot	Step	step	nullish, no log	null	SettleOnLedge		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/FieldWorks.cs:684	Fighter	Wading	wading	first write	value	MireHoldLegs		fighter.Wading = new Wading { Gear = gear, Base = new Base { Foot = gear.Foot, Accel = gear.Accel }, Set = null, Drag = held, Act = 1, Mud = true }	A5a-null-2 part 1 logs it
-Physics/FieldWorks.cs:819	Fighter	AlongWall	alongWall	first write	value	StepOnWorks		fighter.AlongWall = new AlongWall { Wall = wall, Way = way }	A5a-null-2 part 1 logs it
-Physics/FieldWorks.cs:1047	Fighter	Breathless	breathless	first write	value	SetBreathless		fighter.Breathless = value	A5a-null-2 part 1 logs it
-Physics/Flame.cs:566	Horse	LastHitBy	lastHitBy	first write	value	IgniteHorse		horse.LastHitBy = by	A5a-null-2 part 1 logs it
-Physics/Flame.cs:856	World	Flame	flame	first write	value	SetFlame	flame.js:122 (@-3)	world.Flame = flame	A5a-null-2 part 1 logs it
-Physics/Flame.cs:882	Fighter	HeatC	heatC	first write	value	SetHeatC	flame.js:583 (@-3)	fighter.HeatC = heatC	A5a-null-2 part 1 logs it
-Physics/Flame.cs:898	Fighter	SuitSpent	suitSpent	first write	value	SetSuitSpent	flame.js:519 (@-3)	fighter.SuitSpent = spent	A5a-null-2 part 1 logs it
-Physics/Flame.cs:914	Horse	HeatC	heatC	first write	value	SetHorseHeatC	flame.js:603 (@-3)	horse.HeatC = heatC	A5a-null-2 part 1 logs it
+Physics/Feet.cs:877	Foot	Floor	floor	nullish, no log	null	EndJump	physics.js:4757 (@-46)	fighter.Feet.L.Floor = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Feet.cs:878	Foot	Floor	floor	nullish, no log	null	EndJump	physics.js:4757 (@-47)	fighter.Feet.R.Floor = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Feet.cs:927	Foot	Step	step	nullish, no log	null	JumpStance		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Feet.cs:1190	Foot	Step	step	nullish, no log	null	SettleOnLedge		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Grappling.cs:158	Clinch	Locked	locked	nullish, no log	??=	HoldClinch	grappling.js:42 (@-35)	fighter.Clinch.Locked ??= new OrderedMap<string, bool>(true)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Grappling.cs:244	Pin	BiteAt	biteAt	nullish, no log	??=	BiteWhileHolding	grappling.js:130 (@-5)	hold.BiteAt ??= world.Time + (spec.First ?? double.NaN)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Grappling.cs:255	Clinch	BiteAt	biteAt	nullish, no log	??=	BiteWhileHolding	grappling.js:130 (@-5)	hold.BiteAt ??= world.Time + (spec.First ?? double.NaN)	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/GroundPlan.cs:260	World	GroundFields	groundFields	first write	value	PlanSideField		world.GroundFields = new OrderedMap<string, GroundField>(true)	A5a-null-2 part 1 logs it
-Physics/GroundPlan.cs:363	Fighter	GroundWay	groundWay	first write	value	WayOnFoot		fighter.GroundWay = new GroundWay { Goal = to, At = at, Since = world.Time, Until = world.Time + GroundPlanSpec.Keep }	A5a-null-2 part 1 logs it
 Physics/Hands.cs:223	Punch	With	with	nullish, no log	null	ReleaseWeapon	physics.js:669 (@-57)	fighter.Punch.With = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Intent.Keys.cs:65	Stance	Stagger	stagger	first write	value	StanceWith	setpoint.js:129 (@-8)	copy.Stagger = stance.Stagger	part 2: a spread copy built by assignment (setpoint.js:129 `{ ...stance, crouch, lean, blade, guardHeight, weight }`: the stance's log copied, then the five keys); bracePose runs only for a man bracing against a horse (setpoint.js keepBraces), not in a foot duel
 Physics/Intent.Keys.cs:66	Stance	Even	even	first write	value	StanceWith	setpoint.js:129 (@-9)	copy.Even = stance.Even	part 2: a spread copy built by assignment (setpoint.js:129 `{ ...stance, crouch, lean, blade, guardHeight, weight }`: the stance's log copied, then the five keys); bracePose runs only for a man bracing against a horse (setpoint.js keepBraces), not in a foot duel
@@ -101,36 +83,28 @@ Physics/Intent.cs:470	Intent	Twist	twist	first write	value	StatesPose	physics.js
 Physics/Intent.cs:523	Intent	HeadOffset	headOffset	first write	value	StatesPose		intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { -0.02 * H, -slip.Down * H, (fighter.SlipSide ?? 1) * slip.Across * H })	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
 Physics/IntentDeflect.cs:42	Fighter	GuardUp	guardUp	first write	value	NoteGuard	deflect.js:29 (@-15)	fighter.GuardUp = false	no first write: the branch reads guardUp true (deflect.js:35)
 Physics/IntentDisplay.cs:54	Intent	Lean	lean	first write	value	DisplayPose	display.js:56 (@-9)	intent.Lean = N(intent.Lean) - ChestOut	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Ladders.cs:66	Fighter	LadderQueue	ladderQueue	first write	value	SetLadderQueue	ladders.js:43 (@-53)	fighter.LadderQueue = queue	A5a-null-2 part 1 logs it
-Physics/Ladders.cs:353	Intent	Twist	twist	first write	value	LadderPose		intent.Twist = 0	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Ladders.cs:356	Intent	Lean	lean	first write	value	LadderPose		intent.Lean = LaddersSpec.Lean * LaddersSpec.Climb.Trunk - (intent.Stance != null ? intent.Stance.Lean : world.Tables.Pose.Pose.ForwardLean)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Ladders.cs:367	Intent	GuardTight	guardTight	first write	value	LadderPose		intent.GuardTight = false	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Ladders.cs:371	Intent	BladeDir	bladeDir	first write	value	LadderPose		intent.BladeDir = up	part 2: a pose beyond the foot duel (ladders (physics.js:3644 ladderPose)): a key the literal lacks
-Physics/Ladders.cs:372	Intent	OffBladeDir	offBladeDir	first write	value	LadderPose		intent.OffBladeDir = up	part 2: a pose beyond the foot duel (ladders (physics.js:3644 ladderPose)): a key the literal lacks
-Physics/Ladders.cs:517	Foot	Step	step	nullish, no log	null	SetFootOnRung		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Ladders.cs:829	LadderQueue	Lane	lane	nullish, no log	null	LadderJoin		queued.Lane = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Ladders.cs:357	Intent	Twist	twist	first write	value	LadderPose		intent.Twist = 0	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Ladders.cs:360	Intent	Lean	lean	first write	value	LadderPose		intent.Lean = LaddersSpec.Lean * LaddersSpec.Climb.Trunk - (intent.Stance != null ? intent.Stance.Lean : world.Tables.Pose.Pose.ForwardLean)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Ladders.cs:371	Intent	GuardTight	guardTight	first write	value	LadderPose		intent.GuardTight = false	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Ladders.cs:375	Intent	BladeDir	bladeDir	first write	value	LadderPose		intent.BladeDir = up	part 2: a pose beyond the foot duel (ladders (physics.js:3644 ladderPose)): a key the literal lacks
+Physics/Ladders.cs:376	Intent	OffBladeDir	offBladeDir	first write	value	LadderPose		intent.OffBladeDir = up	part 2: a pose beyond the foot duel (ladders (physics.js:3644 ladderPose)): a key the literal lacks
+Physics/Ladders.cs:521	Foot	Step	step	nullish, no log	null	SetFootOnRung		foot.Step = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
+Physics/Ladders.cs:833	LadderQueue	Lane	lane	nullish, no log	null	LadderJoin		queued.Lane = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/Lodge.cs:162	SimEvent	Lodged	lodged	first write	value	LodgeBlade	lodge.js:156 (@-39)	hit.Event.Lodged = new Lodged { Depth = went.Depth, Bone = went.Bone > 0 || pinched, Hold = hold }	part 2: an event built by assignment
-Physics/Lodge.cs:185	Debris	Stuck	stuck	first write	value	LodgeBlade	physics.js:519 (@-6)	piece.Stuck = stuck	A5a-null-2 part 1 logs it
-Physics/Lodge.cs:189	World	Lodging	lodging	first write	value	LodgeBlade	physics.js:519 (@-10)	world.Lodging = true	A5a-null-2 part 1 logs it
 Physics/Mounted.Blows.cs:258	SimEvent	Pushed	pushed	first write	value	HitHorse		evt.Pushed = felt > 0 ? Jolt(world, horse, V3.Scale(normal, -felt), "brought down by the blows") : 0	part 2: an event built by assignment
 Physics/Mounted.Blows.cs:304	Horse	LastHitBy	lastHitBy	first write	value	HarmHorse		horse.LastHitBy = attacker.Id	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.Blows.cs:323	Horse	Lame	lame	first write	value	HarmHorse		horse.Lame = true	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.Blows.cs:396	Horse	Side	side	first write	value	BringDown	mounted.js:1607 (@-34)	horse.Side = world.Rng.Next() < 0.5 ? 1 : -1	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.Blows.cs:398	Horse	Dead	dead	first write	value	BringDown	mounted.js:1607 (@-36)	horse.Dead = reason != "founders in the mud" && (horse.Lame != true || reason != "goes down on a broken leg")	part 2: the riders' (a horse's keys: its other first writes are the riders')
-Physics/Mounted.Crash.cs:106	Fighter	JoltLost	joltLost	first write	value	Jolt	mounted.js:1712 (@-60)	rider.JoltLost = lostNow	A5a-null-2 part 1 logs it
-Physics/Mounted.Crash.cs:534	SimEvent	Fell	fell	first write	value	RideDown		evt.Fell = true	part 2: an event built by assignment
-Physics/Mounted.Crash.cs:540	Fighter	TrampledAt	trampledAt	first write	value	RideDown		man.TrampledAt = world.Time	A5a-null-2 part 1 logs it
-Physics/Mounted.Crash.cs:545	SimEvent	Dv	dv	first write	value	RideDown		crash.Dv = size	part 2: an event built by assignment
-Physics/Mounted.Crash.cs:617	Fighter	TrampledAt	trampledAt	first write	value	TrodOn		man.TrampledAt = world.Time	A5a-null-2 part 1 logs it
-Physics/Mounted.Crash.cs:646	Horse	StartledUntil	startledUntil	first write	value	StartleHorses		horse.StartledUntil = Js.Max(horse.StartledUntil ?? double.NegativeInfinity, world.Time + spec.Seconds * (1 - distance / near))	part 2: the riders' (a horse's keys: its other first writes are the riders')
-Physics/Mounted.Crash.cs:692	Horse	Hedge	hedge	first write	value	HedgeBalk		horse.Hedge = new Hedge { At = world.Time, Speed = speed }	part 2: the riders' (a horse's keys: its other first writes are the riders')
+Physics/Mounted.Crash.cs:535	SimEvent	Fell	fell	first write	value	RideDown		evt.Fell = true	part 2: an event built by assignment
+Physics/Mounted.Crash.cs:547	SimEvent	Dv	dv	first write	value	RideDown		crash.Dv = size	part 2: an event built by assignment
+Physics/Mounted.Crash.cs:649	Horse	StartledUntil	startledUntil	first write	value	StartleHorses		horse.StartledUntil = Js.Max(horse.StartledUntil ?? double.NegativeInfinity, world.Time + spec.Seconds * (1 - distance / near))	part 2: the riders' (a horse's keys: its other first writes are the riders')
+Physics/Mounted.Crash.cs:695	Horse	Hedge	hedge	first write	value	HedgeBalk		horse.Hedge = new Hedge { At = world.Time, Speed = speed }	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.Seat.cs:452	Horse	ChargeHeading	chargeHeading	first write	value	ChargeLine		horse.ChargeHeading = heading	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.Seat.cs:459	Horse	ChargeHeading	chargeHeading	first write	value	ChargeLine		horse.ChargeHeading = held + off * Js.Min(1, dt / settle)	part 2: the riders' (a horse's keys: its other first writes are the riders')
-Physics/Mounted.Seat.cs:478	Fighter	JoltLost	joltLost	first write	value	KeepSeat		fighter.JoltLost = Scaled(lost, decay)	A5a-null-2 part 1 logs it
-Physics/Mounted.Seat.cs:567	Fighter	JoltLost	joltLost	first write	value	Unhorse		fighter.JoltLost = new double[] { 0, 0, 0 }	A5a-null-2 part 1 logs it
-Physics/Mounted.Seat.cs:578	Horse	BoltUntil	boltUntil	first write	value	Unhorse		horse.BoltUntil = world.Time + cfg.Mount.Horse.BoltSeconds	part 2: the riders' (a horse's keys: its other first writes are the riders')
-Physics/Mounted.Seat.cs:618	Horse	BoltUntil	boltUntil	first write	value	Dismount		horse.BoltUntil = world.Time	part 2: the riders' (a horse's keys: its other first writes are the riders')
-Physics/Mounted.Seat.cs:656	Horse	BoltUntil	boltUntil	first write	value	MountHorse		horse.BoltUntil = -1	part 2: the riders' (a horse's keys: its other first writes are the riders')
+Physics/Mounted.Seat.cs:580	Horse	BoltUntil	boltUntil	first write	value	Unhorse		horse.BoltUntil = world.Time + cfg.Mount.Horse.BoltSeconds	part 2: the riders' (a horse's keys: its other first writes are the riders')
+Physics/Mounted.Seat.cs:620	Horse	BoltUntil	boltUntil	first write	value	Dismount		horse.BoltUntil = world.Time	part 2: the riders' (a horse's keys: its other first writes are the riders')
+Physics/Mounted.Seat.cs:658	Horse	BoltUntil	boltUntil	first write	value	MountHorse		horse.BoltUntil = -1	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.cs:193	Horse	YawWant	yawWant	first write	value	PlaceMounted		horse.YawWant = 0	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.cs:194	Horse	Bank	bank	first write	value	PlaceMounted		horse.Bank = 0	part 2: the riders' (a horse's keys: its other first writes are the riders')
 Physics/Mounted.cs:195	Horse	BankRate	bankRate	first write	value	PlaceMounted		horse.BankRate = 0	part 2: the riders' (a horse's keys: its other first writes are the riders')
@@ -160,23 +134,20 @@ Physics/Ranged.cs:271	Horse	StartledUntil	startledUntil	first write	value	Missil
 Physics/Ranged.cs:275	Horse	Lame	lame	first write	value	MissileInHorse		horse.Lame = true	part 2: Ranged.cs
 Physics/Ranged.cs:332	Intent	LHand	lHand	first write	value	SetHand		intent.LHand = value	part 2: Ranged.cs
 Physics/Ranged.cs:333	Intent	RHand	rHand	first write	value	SetHand		intent.RHand = value	part 2: Ranged.cs
-Physics/Ranged.cs:430	Fighter	Supplied	supplied	first write	value	ResupplyInLine	ranged.js:439 (@-61)	fighter.Supplied = (fighter.Supplied ?? 0) + 1	A5a-null-2 part 1 logs it
-Physics/Ranged.cs:792	World	UnderFire	underFire	first write	value	ArrowHit		world.UnderFire = new OrderedMap<string, double>(true)	A5a-null-2 part 1 logs it
-Physics/Ranged.cs:797	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
-Physics/Ranged.cs:823	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
-Physics/Ranged.cs:848	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
-Physics/Ranged.cs:873	SimEvent	Harm	harm	first write	value	ArrowHit		@event.Harm = harm	part 2: an event built by assignment
-Physics/Ranged.cs:874	SimEvent	Region	region	first write	value	ArrowHit		@event.Region = region	part 2: an event built by assignment
-Physics/Ranged.cs:875	SimEvent	Pierce	pierce	first write	value	ArrowHit		@event.Pierce = harm * 60	part 2: an event built by assignment
-Physics/Ranged.cs:1378	World	UnderFire	underFire	first write	value	BulletHit		world.UnderFire = new OrderedMap<string, double>(true)	A5a-null-2 part 1 logs it
-Physics/Ranged.cs:1398	SimEvent	Harm	harm	first write	value	BulletHit		@event.Harm = 0	part 2: an event built by assignment
-Physics/Ranged.cs:1399	SimEvent	Armour	armour	first write	value	BulletHit		@event.Armour = 1	part 2: an event built by assignment
-Physics/Ranged.cs:1400	SimEvent	Region	region	first write	value	BulletHit		@event.Region = region	part 2: an event built by assignment
-Physics/Ranged.cs:1401	SimEvent	Plate	plate	first write	value	BulletHit		@event.Plate = kind	part 2: an event built by assignment
-Physics/Ranged.cs:1424	SimEvent	Harm	harm	first write	value	BulletHit		@event.Harm = harm	part 2: an event built by assignment
-Physics/Ranged.cs:1425	SimEvent	Armour	armour	first write	value	BulletHit		@event.Armour = armour	part 2: an event built by assignment
-Physics/Ranged.cs:1426	SimEvent	Region	region	first write	value	BulletHit		@event.Region = region	part 2: an event built by assignment
-Physics/Ranged.cs:1427	SimEvent	Plate	plate	first write	cond(value|null)	BulletHit		@event.Plate = armour > 0 && plated && (shot == null || armour >= gun.PlatedHolds) ? kind : null	part 2: an event built by assignment
+Physics/Ranged.cs:803	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
+Physics/Ranged.cs:829	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
+Physics/Ranged.cs:854	SimEvent	Bounced	bounced	first write	value	ArrowHit		@event.Bounced = true	part 2: an event built by assignment
+Physics/Ranged.cs:879	SimEvent	Harm	harm	first write	value	ArrowHit		@event.Harm = harm	part 2: an event built by assignment
+Physics/Ranged.cs:880	SimEvent	Region	region	first write	value	ArrowHit		@event.Region = region	part 2: an event built by assignment
+Physics/Ranged.cs:881	SimEvent	Pierce	pierce	first write	value	ArrowHit		@event.Pierce = harm * 60	part 2: an event built by assignment
+Physics/Ranged.cs:1409	SimEvent	Harm	harm	first write	value	BulletHit		@event.Harm = 0	part 2: an event built by assignment
+Physics/Ranged.cs:1410	SimEvent	Armour	armour	first write	value	BulletHit		@event.Armour = 1	part 2: an event built by assignment
+Physics/Ranged.cs:1411	SimEvent	Region	region	first write	value	BulletHit		@event.Region = region	part 2: an event built by assignment
+Physics/Ranged.cs:1412	SimEvent	Plate	plate	first write	value	BulletHit		@event.Plate = kind	part 2: an event built by assignment
+Physics/Ranged.cs:1435	SimEvent	Harm	harm	first write	value	BulletHit		@event.Harm = harm	part 2: an event built by assignment
+Physics/Ranged.cs:1436	SimEvent	Armour	armour	first write	value	BulletHit		@event.Armour = armour	part 2: an event built by assignment
+Physics/Ranged.cs:1437	SimEvent	Region	region	first write	value	BulletHit		@event.Region = region	part 2: an event built by assignment
+Physics/Ranged.cs:1438	SimEvent	Plate	plate	first write	cond(value|null)	BulletHit		@event.Plate = armour > 0 && plated && (shot == null || armour >= gun.PlatedHolds) ? kind : null	part 2: an event built by assignment
 Physics/Rising.cs:598	Rise	Best	best	nullish, no log	null	Next	rising.js:419 (@-19)	rise.Best = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/SoundLog.Writers.cs:177	Sound	Energy	energy	first write	value	SoundVoice	log.js:214 (@-17)	data.Energy = more.Energy	part 2: a sound record built by assignment
 Physics/SoundLog.Writers.cs:178	Sound	Covering	covering	first write	value	SoundVoice	log.js:214 (@-18)	data.Covering = more.Covering	part 2: a sound record built by assignment
@@ -187,30 +158,19 @@ Physics/StepOver.cs:334	Crossing	SeenAt	seenAt	nullish, no log	null	Recall		foun
 Physics/StepOver.cs:336	Crossing	Told	told	nullish, no log	null	Recall		found.Told = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/StepOver.cs:337	Crossing	Failed	failed	nullish, no log	null	Recall		found.Failed = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
 Physics/StepOver.cs:338	Crossing	Reach	reach	nullish, no log	null	Recall		found.Reach = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Suppression.cs:158	World	UnderFire	underFire	first write	value	FeelNearMiss		world.UnderFire = new OrderedMap<string, double>(true)	A5a-null-2 part 1 logs it
-Physics/Suppression.cs:163	World	NearMisses	nearMisses	first write	value	FeelNearMiss		world.NearMisses = new NearMisses { Flinches = 0, Seconds = 0 }	A5a-null-2 part 1 logs it
-Physics/Suppression.cs:199	Intent	Dip	dip	first write	value	FlinchPose		intent.Dip = U(intent.Dip) + t.Shot.NearMiss.Pose.Dip * share	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Suppression.cs:200	Intent	Lean	lean	first write	value	FlinchPose		intent.Lean = U(intent.Lean) + t.Shot.NearMiss.Pose.Lean * share	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/TableDuel.cs:203	Fighter	TableStrength	tableStrength	first write	value	FightingStrength	ai.js:1111 (@-51)	fighter.TableStrength = new TableStrength { Style = style, Value = value }	A5a-null-2 part 1 logs it
-Physics/TableDuel.cs:325	Fighter	FaceFoe	faceFoe	first write	value	KeepTable	tableduel.js:203 (@-34)	fighter.FaceFoe = true	A5a-null-2 part 1 logs it
-Physics/TableDuel.cs:336	Fighter	TableStruck	tableStruck	first write	value	KeepTable	tableduel.js:203 (@-45)	loser.TableStruck = true	A5a-null-2 part 1 logs it
-Physics/TableDuel.cs:338	World	TableDowned	tableDowned	first write	value	KeepTable	tableduel.js:203 (@-47)	world.TableDowned = new OrderedMap<string, double>(jsObjectKeys: true)	A5a-null-2 part 1 logs it
-Physics/TableDuel.cs:353	Fighter	TableDuel	tableDuel	first write	value	JoinTable	tableduel.js:203 (@-62)	fighter.TableDuel = new TableDuel { Foe = foe.Id, Since = world.Time, CheckAt = world.Time + table.Recheck }	A5a-null-2 part 1 logs it
-Physics/TableDuel.cs:402	World	InFull	inFull	first write	value	KeptInFull		world.InFull = kept	A5a-null-2 part 1 logs it
-Physics/Throwable.cs:158	World	Thrown	thrown	first write	value	LetGo		world.Thrown = new List<Thrown>()	A5a-null-2 part 1 logs it
-Physics/Throwable.cs:205	World	Thrown	thrown	first write	value	FlyThrown	physics.js:5229 (@-42)	world.Thrown = new List<Thrown>()	no first write: world.thrown's length is read on the line (throwable.js:181)
-Physics/Throwable.cs:457	Intent	LHand	lHand	first write	value	ThrowPose		intent.LHand = place	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
-Physics/Throwable.cs:458	Intent	RHand	rHand	first write	value	ThrowPose		intent.RHand = place	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
-Physics/Throwable.cs:463	Intent	Twist	twist	first write	value	ThrowPose		intent.Twist = U(intent.Twist) + side * (fromTwist + (keys.ThrowTwists[index] - fromTwist) * ease)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Throwable.cs:464	Intent	Lean	lean	first write	value	ThrowPose		intent.Lean = U(intent.Lean) + (fromLean + (keys.ThrowLeans[index] - fromLean) * ease)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
-Physics/Throwable.cs:465	Intent	TwoHanded	twoHanded	first write	value	ThrowPose		intent.TwoHanded = false	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
+Physics/Suppression.cs:209	Intent	Dip	dip	first write	value	FlinchPose		intent.Dip = U(intent.Dip) + t.Shot.NearMiss.Pose.Dip * share	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Suppression.cs:210	Intent	Lean	lean	first write	value	FlinchPose		intent.Lean = U(intent.Lean) + t.Shot.NearMiss.Pose.Lean * share	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Throwable.cs:211	World	Thrown	thrown	first write	value	FlyThrown	physics.js:5229 (@-42)	world.Thrown = new List<Thrown>()	no first write: world.thrown's length is read on the line (throwable.js:181)
+Physics/Throwable.cs:463	Intent	LHand	lHand	first write	value	ThrowPose		intent.LHand = place	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
+Physics/Throwable.cs:464	Intent	RHand	rHand	first write	value	ThrowPose		intent.RHand = place	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
+Physics/Throwable.cs:469	Intent	Twist	twist	first write	value	ThrowPose		intent.Twist = U(intent.Twist) + side * (fromTwist + (keys.ThrowTwists[index] - fromTwist) * ease)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Throwable.cs:470	Intent	Lean	lean	first write	value	ThrowPose		intent.Lean = U(intent.Lean) + (fromLean + (keys.ThrowLeans[index] - fromLean) * ease)	no first write: updateIntent's literal holds the key (physics.js:3356; Intent.cs JsKeysFrom) and this runs on that intent (physics.js:3356-3677)
+Physics/Throwable.cs:471	Intent	TwoHanded	twoHanded	first write	value	ThrowPose		intent.TwoHanded = false	part 2: a pose beyond the foot duel (throwing (physics.js:3623 throwPose)): a key the literal lacks
 Physics/Timers.cs:274	Fighter	BrokenOpen	brokenOpen	first write	value	UpdateTimers		fighter.BrokenOpen = Js.Max(0, fighter.BrokenOpen.Value - dt)	no first write: under brokenOpen > 0 (physics.js:6396)
-Physics/WalkField.cs:383	World	WalkFields	walkFields	first write	value	WalkFieldOf	physics.js:3982 (@-75)	world.WalkFields = new OrderedMap<string, WalkField>(true)	A5a-null-2 part 1 logs it
 Physics/WeaponIntent.cs:316	Stance	Stagger	stagger	first write	value	BlendStance	physics.js:1508 (@-15)	blended.Stagger = Ease(from.Stagger, true, to.Stagger.Value, share)	B1b-2's file (listed for B1b-2, not edited here)
 Physics/WeaponIntent.cs:317	Stance	Even	even	first write	value	BlendStance	physics.js:1508 (@-16)	blended.Even = Ease(from.Even, false, to.Even.Value, share)	B1b-2's file (listed for B1b-2, not edited here)
 Physics/WeaponIntent.cs:318	Stance	Weight	weight	first write	value	BlendStance	physics.js:1508 (@-17)	blended.Weight = Ease(from.Weight, false, to.Weight.Value, share)	B1b-2's file (listed for B1b-2, not edited here)
 Physics/WeaponIntent.cs:763	Paired	Target	target	nullish, no log	null	PairedGun	physics.js:1850 (@-14)	gun.Target = null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/WeaponPose.cs:69	Weapon	GripAlong	gripAlong	first write	value	UpdateWeapon	physics.js:1907 (@-37)	weapon.GripAlong = wanted	A5a-null-2 part 1 logs it
 Physics/Whip.cs:280	SimEvent	Transferred	transferred	first write	value	LashHit		@event.Transferred = tipKg * speed * spec.Impact	part 2: an event built by assignment
 Physics/Worlds.cs:1035	Drill	Charge	charge	first write	value	SpreadDrill	formation.js:322 (@-27)	drill.Charge = kit.Charge	C9m's file (Worlds.cs createSim content: not edited here)
 Physics/Worlds.cs:1036	Drill	Testudo	testudo	first write	value	SpreadDrill	formation.js:322 (@-28)	drill.Testudo = kit.Testudo	C9m's file (Worlds.cs createSim content: not edited here)
@@ -232,5 +192,4 @@ Physics/Wounds.Impacts.cs:393	SimEvent	Depth	depth	first write	value	RegisterWea
 Physics/Wounds.Impacts.cs:400	SimEvent	Bleeds	bleeds	first write	value	RegisterWeaponImpact		simEvent.Bleeds = true	B1b-2's file (listed for B1b-2, not edited here)
 Physics/Wounds.Impacts.cs:429	SimEvent	Bleeds	bleeds	first write	value	RegisterWeaponImpact		simEvent.Bleeds = true	B1b-2's file (listed for B1b-2, not edited here)
 Physics/Wounds.Impacts.cs:462	Punch	Through	through	nullish, no log	cond(value|null)	RegisterWeaponImpact		punch.Through = through ? new Through { Id = defender.Id, Keep = JsMath.Sqrt(Js.Min(1, Js.Max(0, cleaving - needs) / Js.Max(1e-6, edgeFull))) * (onThrough ? punch.Through.Keep : 1), Past = StumpOf(joint.Joint) != null ? joint.Side + StumpOf(joint.Joint) : null, Clear = joint.Along.HasValue || joint.Joint == "neck", } : null	part 2: a nullish write on a class with no key log (a class made IJsKeyLogged renames a generated class: CENSUS-3)
-Physics/Wounds.Injury.cs:25	Fighter	ExecutableUntil	executableUntil	first write	value	ThrowDownOpen	physics.js:11543 (@-5)	fighter.ExecutableUntil = world.Time + world.Tables.Config.World.Deflect.Big.Open	A5a-null-2 part 1 logs it
-Physics/Wounds.Injury.cs:420	SimEvent	Knockout	knockout	first write	value	KnockOut	physics.js:11885 (@-18)	simEvent.Knockout = true	part 2: an event built by assignment
+Physics/Wounds.Injury.cs:424	SimEvent	Knockout	knockout	first write	value	KnockOut	physics.js:11885 (@-18)	simEvent.Knockout = true	part 2: an event built by assignment

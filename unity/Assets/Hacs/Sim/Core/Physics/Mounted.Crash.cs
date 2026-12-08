@@ -104,6 +104,7 @@ namespace Hacs.Sim.Physics
                 var lostNow = new double[lost.Length];
                 for (int axis = 0; axis < lost.Length; axis++) lostNow[axis] = lost[axis] - delta[axis];
                 rider.JoltLost = lostNow;
+                rider.JsSet("joltLost");
             }
             if (horse.State == "up" && horse.Shock > spec.Fall) BringDown(world, horse, reason);
             return size;
@@ -538,6 +539,7 @@ namespace Hacs.Sim.Physics
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5)
                 {
                     man.TrampledAt = world.Time;
+                    man.JsSet("trampledAt");
                     world.Events.Add(evt);
                 }
             }
@@ -615,6 +617,7 @@ namespace Hacs.Sim.Physics
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5 || tread.Flattened)
                 {
                     man.TrampledAt = world.Time;
+                    man.JsSet("trampledAt");
                     var effects = new List<string> { crawling == true ? "trodden by a hoof on his knees" : "trodden by a hoof" };
                     if (tread.Flattened) effects.Add("knocked flat");
                     if (tread.Harm != null) effects.AddRange(tread.Harm.Effects);

@@ -380,7 +380,11 @@ namespace Hacs.Sim.Physics
         /// <summary>walkFieldOf (:301): this world's field of `corner`'s men on this grid, made again when WALKFIELD.every old (or the grid changed).</summary>
         private static WalkField WalkFieldOf(World world, Grid grid, string corner)
         {
-            if (world.WalkFields == null) world.WalkFields = new OrderedMap<string, WalkField>(true);
+            if (world.WalkFields == null)
+            {
+                world.WalkFields = new OrderedMap<string, WalkField>(true);
+                world.JsSet("walkFields");
+            }
             world.WalkFields.TryGetValue(corner, out WalkField field);
             if (field == null || !ReferenceEquals(field.Grid, grid))
             {

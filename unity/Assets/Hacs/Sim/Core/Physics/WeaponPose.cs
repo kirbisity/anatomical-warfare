@@ -66,7 +66,11 @@ namespace Hacs.Sim.Physics
                     double from = V3.Length(V3.Sub(SolverPending.Point(fighter.X, off), place));
                     if ((weapon.GripAlong ?? Weapons.OffHandAlong(spec)) != wanted) twoHands = from < W.HalfGrip.Retake;
                     else if (weapon.Half == true) twoHands = from < N(spec.Spacing) * 2.5;
-                    if (twoHands) weapon.GripAlong = wanted;
+                    if (twoHands)
+                    {
+                        weapon.GripAlong = wanted;
+                        weapon.JsSet("gripAlong");
+                    }
                 }
             }
             double[] want = bladeDir != null && able ? Yaw.Rotate(bladeDir, fighter.Yaw) : previous;
