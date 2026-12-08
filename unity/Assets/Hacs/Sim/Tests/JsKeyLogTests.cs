@@ -197,6 +197,16 @@ namespace Hacs.Sim.Tests
             return keys;
         }
 
+        /// <summary>The keys of <paramref name="logged"/>'s key log that hold undefined, in order (null where it has no log).</summary>
+        private static string[] LogUndefinedKeys(object logged)
+        {
+            JsKeyLog log = ((IJsKeyLogged)logged).KeyLog;
+            if (log == null) return null;
+            var keys = new List<string>();
+            for (int i = 0; i < log.Count; i++) if (log.UndefinedAt(i)) keys.Add(log.KeyAt(i));
+            return keys.ToArray();
+        }
+
         private static string[] DataKeys(DataNode node)
         {
             var keys = new List<string>();
@@ -204,28 +214,42 @@ namespace Hacs.Sim.Tests
             return keys.ToArray();
         }
 
+        private static string[] Texts(DataNode list)
+        {
+            var texts = new string[list.Count];
+            for (int i = 0; i < texts.Length; i++) texts[i] = list[i].Text();
+            return texts;
+        }
+
         /// <summary>
         /// A5a: a world holds MOVES' entries themselves (physics.js:2946 throwPunch: `punch.spec` is MOVES[type]), and a record writes each with
         /// its own keys in its own order (MOVES.lunge: 19 of MoveSpec's 66). gen-moves' reader logs them (OWN_KEYS), so every entry of the
-        /// data, and every object in it a record writes (mass, from, to, fits, couched), holds its data's keys; a copy (`{ ...move }`) holds its
-        /// own log, and `{ ...move, ...change }` adds change's new keys last.
+        /// tables, and every object in it a record writes (mass, from, to, fits, couched), holds the source's own keys, those holding undefined
+        /// among them (D37: Tests/Golden/moves-keys.json, gen-moves' from the live module: the mirrored moves' `to` and `mid`, moves.js:410,
+        /// which moves.json drops); a copy (`{ ...move }`) holds its own log, and `{ ...move, ...change }` adds change's new keys last.
         /// </summary>
         [Test]
-        public void AMoveOfTheTablesHoldsItsDataKeysAndACopyItsOwnLog()
+        public void AMoveOfTheTablesHoldsTheSourcesKeysAndACopyItsOwnLog()
         {
             DataNode tables = Data.Parse(SimFiles.Read("Data", "moves.json"), "moves.json")["tables"];
+            DataNode source = SimFiles.Golden("moves-keys")["MOVES"];
             Moves moves = Moves.Load(tables);
+            Assert.That(DataKeys(source), Is.EqualTo(DataKeys(tables["MOVES"])), "the source's MOVES are the data's, in their order");
             int checkedObjects = 0;
             foreach (KeyValuePair<string, DataNode> entry in tables["MOVES"].Members) // js-for-of
             {
                 MoveSpec move = moves.All[entry.Key];
-                Assert.That(LogKeys(move), Is.EqualTo(DataKeys(entry.Value)), "MOVES." + entry.Key);
+                DataNode sourceEntry = source[entry.Key];
+                Assert.That(LogKeys(move), Is.EqualTo(Texts(sourceEntry["keys"])), "MOVES." + entry.Key);
+                Assert.That(LogUndefinedKeys(move), Is.EqualTo(Texts(sourceEntry["undefined"])), "MOVES." + entry.Key + ": the keys holding undefined");
                 var inner = new (string Key, object Held)[] { ("mass", move.Mass), ("from", move.From), ("to", move.To), ("fits", move.Fits), ("couched", move.Couched) };
                 foreach ((string key, object held) in inner) // js-for-of
                 {
                     Assert.That(held != null, Is.EqualTo(entry.Value.Has(key)), "MOVES." + entry.Key + "." + key + " present as in the data");
                     if (held == null) continue;
-                    Assert.That(LogKeys(held), Is.EqualTo(DataKeys(entry.Value[key])), "MOVES." + entry.Key + "." + key);
+                    DataNode sourceObject = sourceEntry["objects"][key];
+                    Assert.That(LogKeys(held), Is.EqualTo(Texts(sourceObject["keys"])), "MOVES." + entry.Key + "." + key);
+                    Assert.That(LogUndefinedKeys(held), Is.EqualTo(Texts(sourceObject["undefined"])), "MOVES." + entry.Key + "." + key + ": the keys holding undefined");
                     checkedObjects++;
                 }
             }

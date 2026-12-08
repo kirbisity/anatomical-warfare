@@ -1,5 +1,6 @@
 // Writes the C# record types of src/moves.js (Assets/Hacs/Sim/Core/MovesTypes.g.cs) and its two small tables the data export does not carry
-// (MovesTapData.g.cs: POINT_ROOM and TAP_SIDES, from the live module). Node 22: node unity/Tools~/gen-moves.mjs
+// (MovesTapData.g.cs: POINT_ROOM and TAP_SIDES, from the live module), and the source's own keys of MOVES' entries, which a test holds their
+// key logs to (Tests/Golden/moves-keys.json, D37: the live module's, undefined ones too). Node 22: node unity/Tools~/gen-moves.mjs
 //
 // No number or key is typed here: the shapes are the census of Assets/Hacs/Sim/Data/moves.json (tools/exportdata.js's tables of src/moves.js,
 // with -0 kept), the values are read from the data at run time. Rules of the mapping:
@@ -478,5 +479,23 @@ namespace Hacs.Sim
     }
 }
 `);
+
+// ---- the source's own keys of MOVES (D37), from the live module: each entry's Object.keys and each object's in an entry (mass, from, to,
+// fits, couched), in that order, with the keys holding undefined (`undefined`), which moves.json drops (the mirrored moves' `to`, `mid`,
+// `counterArm`: moves.js:410). Tests/Golden/moves-keys.json, what Tests/JsKeyLogTests.cs holds a MOVES entry's key log to: the source's,
+// never the C#'s own (KeysAsTheSource above writes the log; this file is the expectation).
+const isPlainObject = (v) => isPlainShared(v) && !Array.isArray(v);
+const ownKeysOf = (object) => {
+  const keys = Object.keys(object);
+  return { keys, undefined: keys.filter((key) => object[key] === undefined) };
+};
+const moveKeyLines = Object.keys(moves.MOVES).map((name) => {
+  const move = moves.MOVES[name];
+  const objects = Object.fromEntries(Object.keys(move).filter((key) => isPlainObject(move[key])).map((key) => [key, ownKeysOf(move[key])]));
+  return `   ${JSON.stringify(name)}: ${JSON.stringify({ ...ownKeysOf(move), objects })}`;
+});
+const movesKeysOf = 'src/moves.js MOVES, the live module: each entry\'s own keys in Object.keys order, and each object\'s in an entry; `undefined`: the keys holding undefined, which moves.json drops';
+const movesKeys = `{\n "version": 1,\n "source": "unity/Tools~/gen-moves.mjs",\n "of": ${JSON.stringify(movesKeysOf)},\n "tables": {\n  "MOVES": {\n${moveKeyLines.join(',\n')}\n  }\n }\n}\n`;
+if (!writeGeneratedFile(join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Golden', 'moves-keys.json'), movesKeys, { generator: 'gen-moves.mjs', label: 'Tests/Golden/moves-keys.json' })) stale = true;
 if (stale) process.exit(1);
 console.log(`gen-moves: ${classes.size} classes${check ? ' (check: up to date)' : ''}`);

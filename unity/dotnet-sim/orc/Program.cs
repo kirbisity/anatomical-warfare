@@ -7,6 +7,9 @@
 //   dotnet run -c Release --project unity/dotnet-sim/orc -- --chain --corpus <dir> [--table <md>] [--fight <name>]   a fight thought and stepped
 //   in C# from its first record, compared at every recorded step (Sim/Tests/Orc/OrcChain.cs); on a dense corpus (unity/Tools~/live/orc.mjs
 //   --dense) every step's worldHash after the think and after the step too, and each fight alone from its first record
+//   dotnet run -c Release --project unity/dotnet-sim/orc -- --whole --corpus <dense dir> [--table <md>] [--fight <name>]   A12: each dense fight
+//   from C#'s own world 0 (Sim.CreateWorld of its recorded createWorld call, the set-up in C#; the flagship duels by FlagshipDuels too) to
+//   its verdict (Sim/Tests/Orc/OrcFights.cs)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -37,6 +40,8 @@ namespace Hacs.Sim.Tests.Orc
             if (Array.IndexOf(args, "--think") >= 0) return ThinkParityRunner.Main(args, Tables.Load(name => SimFiles.Read("Data", name)), corpus, only, Argument(args, "--table"));
             // (W1 round 2: a fight chained from its first record, Sim/Tests/Orc/OrcChain.cs)
             if (Array.IndexOf(args, "--chain") >= 0) return OrcChainRunner.Main(Tables.Load(name => SimFiles.Read("Data", name)), corpus, only, Argument(args, "--table"));
+            // (A12, W2c: each dense fight whole from C#'s world 0 to its verdict, Sim/Tests/Orc/OrcFights.cs)
+            if (Array.IndexOf(args, "--whole") >= 0) return OrcWhole.Main(corpus, only, Argument(args, "--table"));
             var options = new OrcOptions { Walk = Array.IndexOf(args, "--no-walk") < 0 };
             Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
             var runner = new OrcRunner(tables, options);
