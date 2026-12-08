@@ -27,9 +27,12 @@ namespace Hacs.Sim.Tests
         /// so pinned exactly, with no margin; one 48-byte array a substep more (345,600 B) fails it. A ratchet: lowered when a slice removes
         /// allocations, never raised but by the lead's ruling. Raised once, by the lead's ruling, to 190,834,688 B (+536 B over 900 steps) on
         /// cand-m26 (2026-12-08): CENSUS-3c's census fields (world.events[] gained mechanism and state, other census classes their keys) make
-        /// objects the substep path allocates larger, the same objects in the same number; the fight's every step hash unchanged.
+        /// objects the substep path allocates larger, the same objects in the same number; the fight's every step hash unchanged. Raised a second
+        /// time, by the lead's ruling, to 190,836,296 B (+1,608 B) on cand-m32 (B1b-2): SimEvent's census fields how, stand and from (a JsValue)
+        /// make one SimEvent 1,600 B against 1,552 (+48) and Debris' owner and offered 312 against 288 (+24), measured by `new T()` on both trees;
+        /// 33 x 48 + 1 x 24 = 1,608, as m26's was 33 x 16 + 8; WholeFightTests and the dense corpus hash-equal at every step.
         /// </summary>
-        private const long Ceiling = 190834688;
+        private const long Ceiling = 190836296;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe
