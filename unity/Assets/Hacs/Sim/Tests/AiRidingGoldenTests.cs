@@ -95,8 +95,8 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// D19's tripwires: the keys this lane reads as absent (DoctrineFns.Ride.cs, RidingFns.*.cs: needs/b5.md) are on no census type. The day
-        /// one is (gen-shape), this fails: wire the reader and the write to the field, and take its line off here.
+        /// D19's tripwires, flipped by CENSUS-3: the keys this lane read as absent (DoctrineFns.Ride.cs, RidingFns.*.cs: needs/b5.md) are on the
+        /// census types now (its fights: train:resupply, pods:alpha, pods:gamma; punch.dodgeSeen ADDED), and the readers and writes are wired.
         /// </summary>
         [TestCase(typeof(Fighter), "resupplied")]
         [TestCase(typeof(Fighter), "refilling")]
@@ -106,11 +106,11 @@ namespace Hacs.Sim.Tests
         [TestCase(typeof(Pod), "charges")]
         [TestCase(typeof(Pod), "lastCharge")]
         [TestCase(typeof(Pod), "side")]
-        public void AStandInKeyIsStillOffTheCensus(Type type, string key)
+        public void AStandInKeyIsTheCensusNow(Type type, string key)
         {
             var keys = (JsKeysAttribute)type.GetCustomAttribute(typeof(JsKeysAttribute));
             Assert.That(keys, Is.Not.Null, type.Name + " has no census key list");
-            Assert.That(keys.Keys.Split(','), Does.Not.Contain(key), type.Name + "." + key + " is on the census now: wire it (needs/b5.md)");
+            Assert.That(keys.Keys.Split(','), Does.Contain(key), type.Name + "." + key + ": the census binds it (CENSUS-3), its reader reads it (needs/b5.md)");
         }
 
         [TestCaseSource(nameof(Calls))]

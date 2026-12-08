@@ -271,7 +271,12 @@ namespace Hacs.Sim.Physics
             // Heard: the blow on the horse (on its barding, or its hide), and an edge or a point in it makes it scream.
             if (Ear(world))
             {
-                Sound("mounted.js:1538 hitHorse: soundEvent 'hit' { at, energy, impulse, striker, covering, part, braced, who, by, horse }", "horse");
+                string striker = mix.Cut + mix.Pierce <= mix.Blunt ? "blunt" : mix.Pierce > mix.Cut ? "point" : "blade";
+                string covering = (double.IsNaN(protection.Blunt) ? 0 : protection.Blunt) > 0 ? JsObj.At(t.Horses.Barding, horse.Barding)?.Covering ?? horse.Barding : "flesh";
+                SoundLog.SoundEvent(world, "hit", contactPoint, SoundLog.Data(new Sound
+                {
+                    Energy = energy, Impulse = impulse, Striker = striker, Covering = covering, Part = capsule.Key, Braced = false, Who = -1, By = attacker.Id, Horse = horse.Id,
+                }, "at", "energy", "impulse", "striker", "covering", "part", "braced", "who", "by", "horse"));
                 if (cut + pierce > 0.5) HorseCry(world, horse, "neigh");
             }
             return true;

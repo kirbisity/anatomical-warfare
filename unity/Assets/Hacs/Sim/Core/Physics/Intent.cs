@@ -234,7 +234,7 @@ namespace Hacs.Sim.Physics
                 intent.GuardTight = true;
             }
             // Told to hold his fire with a shot already drawn or levelled: he lets the bow down or the gun fall from his shoulder, unfired.
-            if (fighter.Punch != null && fighter.Punch.Spec.Path == "aim" && fighter.Punch.Fired != true && JsValueRead.Truthy(fighter.HoldFire) && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
+            if (fighter.Punch != null && fighter.Punch.Spec.Path == "aim" && fighter.Punch.Fired != true && fighter.HoldFire == true && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
             if (fighter.Punch != null && fighter.Punch.Load > 0)
             {
                 // Loading a heavy attack: sit down on the legs, turn away from it.
@@ -287,7 +287,11 @@ namespace Hacs.Sim.Physics
             if (punch.Drawn != true && punch.Spec.Path == "aim" && held != null && held.Spec.Bow == true && held.Spent != true)
             {
                 punch.Drawn = true;
-                if (world.Ear != null) SoundEvent(world, "draw");
+                if (world.Ear != null)
+                    SoundLog.SoundEvent(world, "draw", SoundLog.ParticleAt(fighter, Fighters.ParticleIndex(world.Tables, held.Main + "Hand")), SoundLog.Data(new Sound
+                    {
+                        Seconds = N(punch.Quick == true ? punch.Spec.QuickFireAt : punch.Spec.FireAt) / Js.Max(0.2, pace * (fighter.Wading?.Act ?? 1)), Who = fighter.Id,
+                    }, "at", "seconds", "who"));
             }
             // (Waist-deep in sludge: slower, a little. Levelmode/level.js wadeGear; nothing in a battle.)
             punch.T += (punch.T < N(punch.Spec.Windup) || punch.T > N(punch.Spec.ExtendUntil) ? dt / heavy : dt) * pace * (fighter.Wading?.Act ?? 1);

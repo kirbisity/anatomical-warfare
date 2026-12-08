@@ -88,8 +88,8 @@ namespace Hacs.Sim.Physics
 
         // ---- audio/log.js, audio/surface.js: called only under `world.ear` (CensusGap.Ear) ----
         // (audio/log.js:30 soundEvent, :192 soundHit, :204 soundWound and :214 soundVoice are AUD-b's SoundLog writers, each literal a SoundLog.Data:
-        // Ranged's loosing, arrow hits and stabs, Throwable's blast, Whip's lash. Ranged's matchlock shot (`weapon`) and Suppression's whizz
-        // (`closest`) hold a key Sound has no field for: census stops there (SoundLog.CensusStop). :105 coveringAt and :129 shieldCovering are AUD-a's.)
+        // Ranged's loosing, arrow hits and stabs, Throwable's blast, Whip's lash, Ranged's matchlock shot (`weapon`) and Suppression's whizz
+        // (`closest`). :105 coveringAt and :129 shieldCovering are AUD-a's.)
         // (audio/surface.js:130 surfaceAt is SURF's Surface.SurfaceAt since A8b-2: Afflictions' cold ground and Ranged's arrow in the ground call it.)
     }
 

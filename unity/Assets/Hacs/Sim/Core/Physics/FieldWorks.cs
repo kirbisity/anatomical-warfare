@@ -46,14 +46,6 @@ namespace Hacs.Sim.Physics
         }
     }
 
-    /// <summary>A horse's `hurdle` (fieldworks.js:998 `{ distance, height }`): the census never saw one (Horse.Hurdle is a JsValue); this is its kind.</summary>
-    [JsKeys("distance,height")]
-    public sealed class Hurdle
-    {
-        public double Distance;
-        public double Height;
-    }
-
     /// <summary>What a stake's point does to a horse (fieldworks.js:1149 `{ blunt, cut, pierce }`), handed to mounted.js harmHorse.</summary>
     public sealed class WorksHarm
     {
@@ -1184,16 +1176,16 @@ namespace Hacs.Sim.Physics
         /// <summary>`horse.lift`.</summary>
         private static double? HorseLift(Horse horse) => horse.Lift;
 
-        /// <summary>`horse.hurdle`, of the kind horseBalks writes.</summary>
-        public static Hurdle HurdleOf(Horse horse) => horse.Hurdle.IsNullish ? null : horse.Hurdle.Object as Hurdle ?? throw FieldJs.Census("world.horses[].hurdle");
+        /// <summary>`horse.hurdle` (fieldworks.js:998 `{ distance, height }`: the census' HorseHurdle since CENSUS-3's dog:hurdle), or null.</summary>
+        public static HorseHurdle HurdleOf(Horse horse) => horse.Hurdle;
 
         /// <summary>horseBalks' `hurdle(distance, height)`: the nearest jumpable thing ahead.</summary>
         private static void OfferHurdle(Horse horse, double distance, double height)
         {
-            Hurdle hurdle = HurdleOf(horse);
+            HorseHurdle hurdle = HurdleOf(horse);
             if (hurdle == null || distance < hurdle.Distance)
             {
-                horse.Hurdle = JsValue.OfObject(new Hurdle { Distance = distance, Height = height });
+                horse.Hurdle = new HorseHurdle { Distance = distance, Height = height };
                 horse.JsSet("hurdle");
             }
         }
@@ -1202,7 +1194,7 @@ namespace Hacs.Sim.Physics
         public static double HorseBalks(World world, Horse horse)
         {
             GridWorks works = WorksOf(world.Memo, world.Arena);
-            horse.Hurdle = JsValue.Null;
+            horse.Hurdle = null;
             horse.JsSet("hurdle");
             if (works == null || horse.State != FighterStates.Up) return double.PositiveInfinity;
             // (In the air, it is over whatever it jumped.)

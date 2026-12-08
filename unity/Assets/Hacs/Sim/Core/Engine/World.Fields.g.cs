@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 92 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,detailShare,chaseQuietSince")]
+    /// <summary>world: 94 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,detailShare,chaseQuietSince")]
     public sealed partial class World
     {
         public double Time;
@@ -52,7 +52,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public Crossings Crossings;
         [Js(Optional = true)] public bool? Lodging;
         [Js(Optional = true)] public bool? LargeBattle;
-        [Js(Optional = true)] public double? Perceiver;
+        [Js(Optional = true, Undefined = true)] public double? Perceiver;
         [Js(Optional = true)] public WorldFearMap FearMap;
         [Js(Optional = true)] public OrderedMap<string, General> Generals;
         [Js(Optional = true)] public OrderedSet<double> InFull;
@@ -82,7 +82,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedSet<double> KeepFull;
         [Js(Optional = true)] public View View;
         [Js(Optional = true)] public Ear Ear;
-        [Js(Optional = true)] public List<Sound> Sounds;
+        [Js(Optional = true, Undefined = true)] public List<Sound> Sounds;
         [Js(Optional = true)] public double? SoundsCount;
         [Js(Optional = true)] public string SimQuality;
         [Js(Optional = true)] public bool? BattleMode;
@@ -100,6 +100,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedMap<string, bool> FinalChargeAuto;
         [Js(Optional = true)] public VerdictPending VerdictPending;
         [Js(Optional = true)] public Verdict Verdict;
+        [Js(Optional = true)] public OrderedMap<string, bool> HoldFire;
+        [Js(Optional = true)] public OrderedMap<string, FinalCharge> FinalCharge;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? DetailShare;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
@@ -248,8 +250,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Torches;
     }
 
-    /// <summary>world.stage: 13 keys.</summary>
-    [JsKeys("def,active,mechanisms,steps,aware,civiliansHarmed,rout,escape,lurk,solidKey,held,seals,level")]
+    /// <summary>world.stage: 14 keys.</summary>
+    [JsKeys("def,active,mechanisms,steps,aware,civiliansHarmed,rout,escape,lurk,solidKey,held,seals,level,ghost")]
     public sealed partial class Stage
     {
         public Def Def;
@@ -265,6 +267,7 @@ namespace Hacs.Sim.Engine
         public List<Held> Held;
         public List<Seal> Seals;
         public Level Level;
+        [Js(Optional = true)] public bool? Ghost;
     }
 
     /// <summary>world.view: 4 keys.</summary>
@@ -367,6 +370,7 @@ namespace Hacs.Sim.Engine
         "", "soft",
         "", "ditches",
         "", "walls,placeDraws,breach",
+        "", "walls",
         "", "ditches,walls,ladders",
         "", "walls,ground",
         "", "walls,soft,ground",
@@ -405,8 +409,8 @@ namespace Hacs.Sim.Engine
         public double Edge;
     }
 
-    /// <summary>world.props[]: 10 keys.</summary>
-    [JsKeys("kind,owner,attached,head,radius,x,v,spin,turn,resting")]
+    /// <summary>world.props[]: 11 keys.</summary>
+    [JsKeys("kind,owner,attached,head,radius,x,v,spin,turn,resting,sleeping")]
     public sealed partial class Prop
     {
         public string Kind;
@@ -419,10 +423,11 @@ namespace Hacs.Sim.Engine
         public double[] Spin;
         public double[] Turn;
         public bool Resting;
+        [Js(Optional = true)] public Sleeping Sleeping;
     }
 
-    /// <summary>world.debris[]: 32 keys.</summary>
-    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg")]
+    /// <summary>world.debris[]: 33 keys.</summary>
+    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg,sleeping")]
     [JsKeyOrders("",
         "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
         "", "id,kind,wood,owner,x,v,q,spin,radius,axis,half,resting",
@@ -434,6 +439,7 @@ namespace Hacs.Sim.Engine
         "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting",
         "", "id,kind,horse,breed,leg,owner,x,v,q,spin,radius,axis,half,resting",
         "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,sleeping",
         "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting,taken",
         "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck,taken")]
     public sealed partial class Debris
@@ -473,6 +479,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Horse;
         [Js(Optional = true)] public string Breed;
         [Js(Optional = true)] public string Leg;
+        [Js(Optional = true)] public DebrisSleeping Sleeping;
     }
 
     /// <summary>world.arrows[]: 17 keys.</summary>
@@ -571,7 +578,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? BoltUntil;
         [Js(Optional = true)] public bool? Lame;
         [Js(Optional = true)] public double? StartledUntil;
-        [Js(Optional = true)] public JsValue Hurdle;
+        [Js(Optional = true)] public HorseHurdle Hurdle;
         [Js(Optional = true)] public Kick Kick;
         [Js(Optional = true)] public Air Air;
         [Js(Optional = true)] public double? Lift;
@@ -580,7 +587,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public OrderedMap<string, double> SeveredDebris;
         [Js(Optional = true)] public HorseBurning Burning;
         [Js(Optional = true)] public double? HeatC;
-        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? Clearance;
     }
 
@@ -884,16 +890,30 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public List<Water> Waters;
     }
 
-    /// <summary>world.sounds[]: 31 keys.</summary>
-    [JsKeys("type,t,kind,strength,size,mass,who,sex,age,x,y,z,speed,kit,surface,depth,armour,heels,shoe,foot,length,head,reach,energy,impulse,striker,covering,part,braced,by,severity")]
+    /// <summary>world.sounds[]: 48 keys.</summary>
+    [JsKeys("type,t,kind,strength,size,mass,who,sex,age,x,y,z,speed,kit,surface,depth,armour,heels,shoe,foot,length,head,reach,energy,impulse,striker,covering,part,braced,by,severity,a,b,slide,deflect,byPlayer,big,gait,horse,leg,bard,rider,seconds,weapon,closest,chained,state,id")]
     [JsKeyOrders("",
         "", "type,t,speed,mass:u,kit,surface,depth,armour,heels,shoe,who,foot,x,y,z",
         "", "type,t,speed,length,mass:u,head,reach,who,x,y,z",
+        "", "type,t,seconds,who,x,y,z",
+        "", "type,t,kind,gait,speed,surface,mass:u,horse,leg,bard:n,rider:n,x,y,z",
         "", "type,t,energy,impulse,striker,covering,part,braced,who,by,mass:u,x,y,z",
         "", "type,t,kind,strength,size,mass:u,who,sex,age,energy,covering,x,y,z",
+        "", "type,t,speed,length,mass:u,head,who,x,y,z",
+        "", "type,t,kind,who,x,y,z",
         "", "type,t,kind,strength,size,mass:u,who,sex,age,x,y,z",
+        "", "type,t,speed,covering,who,x,y,z",
+        "", "type,t,speed,a,b,slide,mass:u,deflect:u,byPlayer:u,big:u,energy,x,y,z",
+        "", "type,t,speed,mass:u,x,y,z",
         "", "type,t,kind,severity,who,x,y,z",
-        "", "type,t,mass:u,speed,surface,armour,who,x,y,z")]
+        "", "type,t,kind,weapon,who,x,y,z",
+        "", "type,t,mass:u,speed,surface,armour,who,x,y,z",
+        "", "type,t,energy,impulse,striker,covering,part,braced,who,by,horse,x,y,z",
+        "", "type,t,kind,gait,speed,surface,mass:u,horse,x,y,z",
+        "", "type,t,energy,impulse,striker,covering,part,braced,who,by,mass:u,chained,x,y,z",
+        "", "type,t,kind,strength,size,mass:u,who,sex,age,striker,x,y,z",
+        "", "type,t,kind,state,strength,id,x,y,z",
+        "", "type,t,speed,closest,who,x,y,z")]
     public sealed partial class Sound
     {
         [Js("type")] public string TypeValue;
@@ -902,7 +922,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? Strength;
         [Js(Optional = true)] public double? Size;
         [Js(Optional = true, Undefined = true)] public double? Mass;
-        public double Who;
+        [Js(Optional = true)] public double? Who;
         [Js(Optional = true)] public string Sex;
         [Js(Optional = true)] public double? Age;
         public double X;
@@ -927,26 +947,55 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Braced;
         [Js(Optional = true)] public double? By;
         [Js(Optional = true)] public double? Severity;
+        [Js(Optional = true)] public string A;
+        [Js(Optional = true)] public string B;
+        [Js(Optional = true)] public bool? Slide;
+        [Js(Optional = true, Undefined = true)] public bool? Deflect;
+        [Js(Optional = true, Undefined = true)] public JsValue ByPlayer;
+        [Js(Optional = true, Undefined = true)] public JsValue Big;
+        [Js(Optional = true)] public string Gait;
+        [Js(Optional = true)] public double? Horse;
+        [Js(Optional = true)] public string Leg;
+        [Js(Optional = true)] public string Bard;
+        [Js(Optional = true)] public string Rider;
+        [Js(Optional = true)] public double? Seconds;
+        [Js(Optional = true)] public string Weapon;
+        [Js(Optional = true)] public double? Closest;
+        [Js(Optional = true)] public bool? Chained;
+        [Js(Optional = true)] public string State;
+        [Js(Optional = true)] public string Id;
     }
 
-    /// <summary>world.commands&lt;&gt; (also world.commands.red): 7 keys.</summary>
-    [JsKeys("kind,by,at,dir,since,serial,group")]
+    /// <summary>world.commands&lt;&gt; (also world.commands.red, world.groupCommands.red.foot, world.groupCommands.red.shot): 17 keys.</summary>
+    [JsKeys("kind,final,by,giver,at,dir,since,serial,group,base,offset,heading,anchor,places,shootWithin,engage,leash")]
     public sealed partial class Command
     {
         public string Kind;
-        public double By;
+        [Js(Optional = true)] public bool? Final;
+        public double? By;
+        [Js(Optional = true)] public JsValue Giver;
         public double[] At;
         public double[] Dir;
         public double Since;
         public double Serial;
         public string Group;
+        [Js(Optional = true)] public OrderedMap<string, double[]> Base;
+        [Js(Optional = true)] public double[] Offset;
+        [Js(Optional = true)] public double[] Heading;
+        [Js(Optional = true)] public double[] Anchor;
+        [Js(Optional = true)] public OrderedMap<string, double[]> Places;
+        [Js(Optional = true)] public double? ShootWithin;
+        [Js(Optional = true)] public double? Engage;
+        [Js(Optional = true)] public double? Leash;
     }
 
-    /// <summary>world.groupCommands&lt;&gt; (also world.groupCommands.red): 1 keys.</summary>
-    [JsKeys("foot")]
+    /// <summary>world.groupCommands&lt;&gt; (also world.groupCommands.red): 3 keys.</summary>
+    [JsKeys("foot,shot,horse")]
     public sealed partial class GroupCommand
     {
-        [Js(Optional = true)] public GroupCommandFoot Foot;
+        [Js(Optional = true)] public Command Foot;
+        [Js(Optional = true)] public Command Shot;
+        [Js(Optional = true)] public Command Horse;
     }
 
     /// <summary>world.lastGate.kills: 3 keys.</summary>
@@ -965,6 +1014,16 @@ namespace Hacs.Sim.Engine
         public double Awake;
         public double Rebels;
         public double Rung;
+    }
+
+    /// <summary>world.finalCharge&lt;&gt; (also world.finalCharge.red): 4 keys.</summary>
+    [JsKeys("at,by,auto,serial")]
+    public sealed partial class FinalCharge
+    {
+        public double At;
+        public JsValue By = JsValue.Null;
+        public bool Auto;
+        public double Serial;
     }
 
     /// <summary>world.arena.works.breach (also world.fighters[].arena.works.breach): 5 keys.</summary>
@@ -1016,6 +1075,13 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public string HoodStuff;
     }
 
+    /// <summary>world.props[].sleeping: 1 keys.</summary>
+    [JsKeys("resting")]
+    public sealed partial class Sleeping
+    {
+        public bool Resting;
+    }
+
     /// <summary>world.debris[].wear (also world.fighters[].weapon.wear, world.fighters[].shield.wear, world.fighters[].offWeapon.wear): 15 keys.</summary>
     [JsKeys("build,edge,blade,bladeStrength,bladeCapacity,bladeBuckle,bladeBow,shaftStrength,shaftBend,shaftAcross,chop,chopCapacity,hacked,blows,capacity")]
     public sealed partial class Wear
@@ -1051,6 +1117,13 @@ namespace Hacs.Sim.Engine
         public double[] Exit;
         public double Sunk;
         public double Back;
+    }
+
+    /// <summary>world.debris[].sleeping: 1 keys.</summary>
+    [JsKeys("resting")]
+    public sealed partial class DebrisSleeping
+    {
+        public bool Resting;
     }
 
     /// <summary>world.arrows[].projectile (also world.artillery.balls[].projectile): 5 keys.</summary>
@@ -1116,6 +1189,14 @@ namespace Hacs.Sim.Engine
     {
         public double At;
         public double Speed;
+    }
+
+    /// <summary>world.horses[].hurdle (also world.fighters[].mount.hurdle): 2 keys.</summary>
+    [JsKeys("distance,height")]
+    public sealed partial class HorseHurdle
+    {
+        public double Distance;
+        public double Height;
     }
 
     /// <summary>world.horses[].kick (also world.fighters[].mount.kick): 4 keys.</summary>
@@ -1621,19 +1702,6 @@ namespace Hacs.Sim.Engine
         public double Risen;
     }
 
-    /// <summary>world.groupCommands&lt;&gt;.foot (also world.groupCommands.red.foot): 7 keys.</summary>
-    [JsKeys("kind,by,at,dir,since,serial,group")]
-    public sealed partial class GroupCommandFoot
-    {
-        public string Kind;
-        public double By;
-        public double[] At;
-        public double[] Dir;
-        public double Since;
-        public double Serial;
-        public string Group;
-    }
-
     /// <summary>world.lastGate.pool[]: 1 keys.</summary>
     [JsKeys("id")]
     public sealed partial class Pool
@@ -1842,14 +1910,14 @@ namespace Hacs.Sim.Engine
     [JsKeyOrders("",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,rest,light,rear",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,light,rear",
-        "", "id,name,bounds,vision,rest,spawns",
-        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders",
-        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,rest",
-        "", "id,name,vision,bounds,terrain,portals,spawns,items,rest,levers,gates,ladders",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,activeOnly,filth,rest,light,rear",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,activeOnly,light,rear",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,interior,light",
         "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,decor,seals,interior,light,rear",
+        "", "id,name,bounds,vision,rest,spawns",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders",
+        "", "id,name,bounds,terrain,portals,spawns,items,levers,gates,ladders,rest",
+        "", "id,name,vision,bounds,terrain,portals,spawns,items,rest,levers,gates,ladders",
         "", "id,name,bounds,vision,spawns",
         "", "id,name,bounds,vision,terrain,spawns")]
     public sealed partial class Section
@@ -2063,8 +2131,8 @@ namespace Hacs.Sim.Engine
         public double Spare;
     }
 
-    /// <summary>world.stage.aware.minds[]: 36 keys.</summary>
-    [JsKeys("id,kind,state,since,post,facing,patrol,refuge,alarm,vision,ambush,follows,lurk,kneel,mourn,torment,beats,nextAt,leg,step,pauseUntil,next,lastSeen,seenAt,trail,go,slept,set,winded,threatAt,threat,fled,chase,tracking,looking,heading")]
+    /// <summary>world.stage.aware.minds[]: 38 keys.</summary>
+    [JsKeys("id,kind,state,since,post,facing,patrol,refuge,alarm,vision,ambush,follows,lurk,kneel,mourn,torment,beats,nextAt,leg,step,pauseUntil,next,lastSeen,seenAt,trail,go,slept,set,winded,threatAt,threat,fled,chase,tracking,looking,heading,victim,left")]
     public sealed partial class Mind
     {
         public double Id;
@@ -2103,6 +2171,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Tracking;
         [Js(Optional = true)] public Looking Looking;
         [Js(Optional = true)] public double? Heading;
+        [Js(Optional = true)] public double? Victim;
+        [Js(Optional = true)] public double? Left;
     }
 
     /// <summary>world.stage.aware.clashes[]: 5 keys.</summary>
@@ -2671,12 +2741,12 @@ namespace Hacs.Sim.Engine
     [JsKeyOrders("",
         "", "id,at,state,states,look",
         "", "id,at,state,states,look,opensFrom,label",
-        "", "id,at,state,key,frees,label,states",
-        "", "id,at,state,opensFrom,label,states",
-        "", "id,at,state,states",
         "", "id,at,state,heldBy,look,states",
         "", "id,at,state,states,look,opensFrom,key,frees,label,lockedText",
-        "", "id,at,state,states,look,opensFrom,key,label,lockedText")]
+        "", "id,at,state,states,look,opensFrom,key,label,lockedText",
+        "", "id,at,state,key,frees,label,states",
+        "", "id,at,state,opensFrom,label,states",
+        "", "id,at,state,states")]
     public sealed partial class Gate
     {
         public string Id;

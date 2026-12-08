@@ -50,7 +50,7 @@ namespace Hacs.Sim.Physics
             // On a ladder his hands are on its rungs: he strikes only from its head (physics/ladders.js).
             if (fighter.Climbing != null && fighter.Climbing.Top != true) return false;
             // (Told to hold his fire, or the fight's first seconds: no arrow, bolt or ball loosed; the man played is his own master.)
-            if (spec?.Path == "aim" && (JsValueRead.Truthy(fighter.HoldFire) || world.Time < (world.OpeningHoldUntil ?? 0)) && fighter.Player != true) return false;
+            if (spec?.Path == "aim" && (fighter.HoldFire == true || world.Time < (world.OpeningHoldUntil ?? 0)) && fighter.Player != true) return false;
             // Flinching from a near miss (physics/suppression.js): no blow begun and no shot, until it passes.
             if (fighter.Flinch > 0 && fighter.Player != true) return false;
             if (spec == null || spec.Kind != "strike" || (target == null && at == null) || fighter.Punch != null || fighter.Committed > 0 || fighter.Throwing != null || fighter.Pistolling != null

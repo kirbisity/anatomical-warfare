@@ -276,7 +276,7 @@ namespace Hacs.Sim.AI
             }
             // His side's last charge (finalcharge.js): for its first seconds no fear, and the broken still on the field turn and go in with the
             // rest; then it comes back, a share of it at a time (finalChargeNerve).
-            double lastCharge = FinalChargeFns.FinalChargeNerve(world, fighter.Corner);
+            double lastCharge = FinalChargeFns.FinalChargeNerve(d, world, fighter.Corner);
             if (lastCharge == 0 && fighter.Fled != true)
             {
                 fighter.Fear = 0;

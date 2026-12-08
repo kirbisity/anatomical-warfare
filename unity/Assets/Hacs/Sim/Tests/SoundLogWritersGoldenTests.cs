@@ -17,9 +17,8 @@ namespace Hacs.Sim.Tests
     /// Tests/Golden/soundlog-writers.json), on committed B2 frames the golden's replays reach (sha256 of the same text). Each site's rows are
     /// replayed in order on the loaded record: every call's result EXACT (f64 by bits; readSounds' events by their ring slot) and the whole probe
     /// record after it (the world with world.sounds and soundsCount, and engine.audiolog: fellAt, swings, punchesHeard) by sha256. A record
-    /// that differs is EXACT BUT THE RING'S HOLES when, with the C#-made ring's nulls written undefined (the JS's `new Array(4096)` holes), it
-    /// is the JS's byte for byte: the census' World.Sounds is not [Js(Undefined = true)] (finding: shape-overrides UNDEFINED['world.sounds']),
-    /// so a C#-made ring's holes save null; nothing else is let through.
+    /// that differs fails: since CENSUS-3 the census' World.Sounds writes a C#-made ring's holes undefined, as the JS's `new Array(4096)` does
+    /// (shape-overrides UNDEFINED 'world.sounds'), so the leniency AUD-b kept for them is gone.
     /// </summary>
     public class SoundLogWritersGoldenTests
     {
@@ -119,29 +118,17 @@ namespace Hacs.Sim.Tests
 
         private sealed class Tally
         {
-            public readonly OrderedMap<string, int[]> ByFunction = new OrderedMap<string, int[]>(); // exact, holes, failed
+            public readonly OrderedMap<string, int[]> ByFunction = new OrderedMap<string, int[]>(); // exact, failed
             public readonly OrderedMap<string, int> ByReturn = new OrderedMap<string, int>();
             public readonly List<string> Failures = new List<string>();
 
             public void Add(string fn, string ret, int kind)
             {
-                if (!ByFunction.TryGetValue(fn, out int[] counts)) ByFunction[fn] = counts = new int[3];
+                if (!ByFunction.TryGetValue(fn, out int[] counts)) ByFunction[fn] = counts = new int[2];
                 counts[kind] += 1;
                 string label = fn + ":" + ret;
                 ByReturn[label] = (ByReturn.TryGetValue(label, out int n) ? n : 0) + 1;
             }
-        }
-
-        /// <summary>The record with the C#-made ring's holes (nulls) written undefined, as the JS's `new Array(4096)` writes them.</summary>
-        private static string WithHoles(SnapshotDoc doc)
-        {
-            SnapshotRow root = doc.Rows[doc.Root];
-            SnapshotRow world = doc.Rows[root.Values[root.Keys.IndexOf("world")].Row];
-            int at = world.Keys.IndexOf("sounds");
-            if (at < 0 || world.Values[at].Kind != SnapshotValueKind.Ref) return doc.ToJson();
-            SnapshotRow ring = doc.Rows[world.Values[at].Row];
-            for (int i = 0; i < ring.Values.Count; i++) if (ring.Values[i].Kind == SnapshotValueKind.Null) ring.Values[i] = SnapshotValue.Undefined;
-            return doc.ToJson();
         }
 
         private static void Site(DataNode site, Tally tally)
@@ -151,7 +138,6 @@ namespace Hacs.Sim.Tests
             Assert.That(Sha256(text), Is.EqualTo(site["sha"].Text()), file + ": not the record the golden was made on (rerun soundlog-writers.mjs)");
             var codec = new SnapshotCodec(T);
             World world = codec.LoadProbe(SnapshotDoc.Parse(text));
-            bool ringMadeHere = world.Sounds == null;
             var kept = new Dictionary<Weapon, double[]>();
             DataNode rows = site["rows"];
             for (int r = 0; r < rows.Count; r++)
@@ -209,15 +195,11 @@ namespace Hacs.Sim.Tests
                 {
                     SnapshotDoc doc = codec.SaveProbe(world, Lifetime.Carried);
                     string want = row["sha"].Text();
-                    if (Sha256(doc.ToJson()) != want)
-                    {
-                        if (ringMadeHere && Sha256(WithHoles(doc)) == want) kind = 1;
-                        else failed = "the record after it is not the JS's (sha256)";
-                    }
+                    if (Sha256(doc.ToJson()) != want) failed = "the record after it is not the JS's (sha256)";
                 }
                 if (failed != null)
                 {
-                    kind = 2;
+                    kind = 1;
                     tally.Failures.Add(where + " " + fn + " (" + ret + "): " + failed);
                 }
                 tally.Add(fn, ret, kind);
@@ -303,19 +285,18 @@ namespace Hacs.Sim.Tests
                 Site(sites[s], tally);
             }
             var report = new StringBuilder();
-            int exact = 0, holes = 0, failed = 0;
+            int exact = 0, failed = 0;
             foreach (KeyValuePair<string, int[]> entry in tally.ByFunction)
             {
-                report.Append(entry.Key + ": exact " + entry.Value[0] + ", exact but the ring's holes " + entry.Value[1] + ", failed " + entry.Value[2] + "\n");
+                report.Append(entry.Key + ": exact " + entry.Value[0] + ", failed " + entry.Value[1] + "\n");
                 exact += entry.Value[0];
-                holes += entry.Value[1];
-                failed += entry.Value[2];
+                failed += entry.Value[1];
             }
             foreach (KeyValuePair<string, int> entry in tally.ByReturn) report.Append("  " + entry.Key + " " + entry.Value + "\n");
-            report.Append("calls " + calls + ": exact " + exact + ", exact but the ring's holes " + holes + ", failed " + failed + "\n");
+            report.Append("calls " + calls + ": exact " + exact + ", failed " + failed + "\n");
             TestContext.WriteLine(report.ToString());
             Assert.That(tally.Failures, Is.Empty, report + string.Join("\n", tally.Failures));
-            Assert.That(exact + holes, Is.EqualTo(calls), "every call replayed");
+            Assert.That(exact, Is.EqualTo(calls), "every call replayed, exact");
         }
 
         [Test]

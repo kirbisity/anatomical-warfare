@@ -126,7 +126,12 @@ namespace Hacs.Sim.Physics
                 Reel(world, attacker, energy, deflect);
                 if (big) ThrowDownOpen(world, attacker, deflect);
                 world.Events.Add(deflect);
-                if (RootsFeetPlaceholders.Ear(world)) throw SoundLog.CensusStop("physics.js:10484 soundEvent 'clash' { at, speed, a, b, mass, deflect, byPlayer, big }", "a, b, deflect, byPlayer, big");
+                if (RootsFeetPlaceholders.Ear(world))
+                    SoundLog.SoundEvent(world, "clash", closest.OnFirst, SoundLog.Data(new Sound
+                    {
+                        Speed = goingIn, A = "blade", B = SoundLog.WeaponPart(world.Tables, world.Memo, weapon, distance), Mass = Js.Max(wspec.Mass ?? 1, defender.Weapon.Spec.Mass ?? 1),
+                        Deflect = true, ByPlayer = JsValue.Of(defender.Player == true), Big = JsValue.Of(big), Energy = energy,
+                    }, "at", "speed", "a", "b", "mass", "deflect", "byPlayer", "big", "energy"));
                 return false;
             }
             // The haft: round wood, no edge and no point; the pommel: all blunt. (A war hammer swung beak first: the weapon's `beak` mix.)

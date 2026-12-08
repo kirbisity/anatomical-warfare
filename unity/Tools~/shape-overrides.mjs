@@ -151,8 +151,7 @@ export const ADDED_KEY_ORDERS = {
     throwFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:357']],
     sprawl: [['time,kind,attacker,defender,effects', 'physics/grappling.js:432']],
     takedownFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:439']],
-    quiverEmpty: [['time,kind,fighter,weapon,effects', 'physics/ranged.js:486 (the kind `quiverEmpty` for a bow, else `ammoEmpty`)']],
-    resupplied: [['time,kind,fighter,effects', 'physics/ranged.js:500; riding.js:996']],
+    // (quiverEmpty and resupplied: the census' since CENSUS-3's train:resupply.)
     hangfire: [['time,kind,fighter,effects', 'physics/ranged.js:1118']],
     fragment: [['time,kind,attacker:u,defender,weapon,from,to,target,point,normal,harm,effects', 'physics/throwable.js:289 (`attacker: owner?.id`)']],
     smothered: [['time,kind,fighter,attacker,point,effects', 'physics/fieldworks.js:903']],
@@ -290,9 +289,7 @@ export const ADDED = {
     aiUnpinned: { type: 'double?', why: 'ai.js:2859 pressOn `fighter.aiUnpinned = world.time` (a relentless man stepping out from a wall: needs/c8d.md; no source test drives one there)' },
     cannotWield: { type: 'string', why: 'physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)' },
   },
-  'world.horses[]': {
-    clearance: { type: 'double?', why: 'physics/mounted.js:401 stepHorse `horse.clearance = mountJumpLead(...)` (a robot dog in works)' },
-  },
+  // (world.horses[].clearance: the census' since CENSUS-3's dog:hurdle.)
   // CENSUS-3: a blow wound up at a robot dog early enough for it to dodge. No source test reaches robotJumps' dodge, and 36 plain fights of a
   // Go2 or a Spot against six armed presets (seeds 1-3, 900 steps; 2123 steps of a blow wound up at the dog) never set it (findings/census-3.md).
   'world.fighters[].punch': {
@@ -325,13 +322,7 @@ export const ADDED = {
     murk: { type: 'string', why: 'lastgate.js:464 `murk: \'puddle\'` (the view\'s), spread by fieldworks.js:286' },
     bare: { type: 'bool?', why: 'lastgate.js:464 `bare: true` (the view\'s), spread by fieldworks.js:286' },
   },
-  // E4c: a kneel the census saw only as lowstrike.test.js:36 sets it (`{ share: 1 }`); a level's lurk and its kneeling prisoners write the rest
-  // (physics.js:3894 kneelPose reads `kneel.lean ?? 0` and `kneel.hands`).
-  'world.fighters[].kneel': {
-    lean: { type: 'double?', after: 'share', why: 'levelmode/awareness.js:345 `fighter.kneel = { share: 1, lean: mind.lurk.lean }`, :1331 `{ share: 1, lean: kneel.lean ?? 0.35, ... }`' },
-    hands: { type: 'double[][]', after: 'lean', why: 'levelmode/awareness.js:1331 `...(hands ? { hands } : {})`: two points, before his face or at the rings' },
-    chained: { type: 'bool?', after: 'hands', why: 'levelmode/awareness.js:1331 `...(chained ? { chained } : {})` (his shackles heard)' },
-  },
+  // (world.fighters[].kneel's lean, hands and chained: the census' since CENSUS-3's heard:whipping, its kneeling prisoners.)
   'world.fighters[].beltPistol': {
     restUntil: { type: 'double?', why: 'physics/beltpistol.js:142 `fighter.beltPistol.restUntil = world.time + BELT_PISTOL.rest` (a drawn pistol put back unfired; :60 reads `restUntil ?? 0`)' },
   },
@@ -449,6 +440,11 @@ export const MERGE = [
   ['world.arrows[].projectile', 'world.artillery.balls[].projectile'],
   // jump.js jumpOf's result: a jump's model (physics.js:4695) and a dive roll's capacity.jump (diveroll.js:297).
   ['world.fighters[].jump.model', 'world.fighters[].diveRoll.model.capacity.jump'],
+  // CENSUS-3 (the lead's ruling): an order, command.js:335 giveOrder's one literal, the side's (`world.commands[corner]`) or an arm's
+  // (`world.groupCommands[corner][group]`: the foot, the shot, the horse); commandOf (:964) reads either as the order over a man.
+  ['world.commands.red', 'world.groupCommands.red.foot'],
+  ['world.commands.red', 'world.groupCommands.red.shot'],
+  ['world.commands.red', 'world.groupCommands.red.horse'],
 ];
 
 /**

@@ -41,7 +41,7 @@ namespace Hacs.Sim.Tests
             // keys). Since A6b binds BodyInputs.pod (MRG-B1), pistol-beta's records load; since B5 ports podOf (podNow, doctrine.js:172) its pod rows run
             // (betaFallsBack, which takes its pod as `state`, ran already), and pods-pavia's are refused at the next key, BodyInputs.doctrine
             // (AiStandInTests' tripwire). Since F5's census (world.commands, fighter.order, fighter.commandArm) and B5's orders past orderFor,
-            // orders-wokou's rows run; the record of its To me (rally) is refused at the order's places, a key no census type holds (needs/b5.md).
+            // orders-wokou's rows run, and since CENSUS-3 (the order's places, Command) its To me (rally) too.
             { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
@@ -54,11 +54,8 @@ namespace Hacs.Sim.Tests
             { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "goToPlace orders-wokou #1447", "load: snapshot: world.commands.red.places" },
             { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
             { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "obeyOrder orders-wokou #3585", "load: snapshot: world.commands.red.places" },
-            { "placeFor orders-wokou #1447", "load: snapshot: world.commands.red.places" },
         };
 
         private static string Sha256(string text)
@@ -172,8 +169,9 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// DoctrineFns.Move.cs reads the pod's `spot` and `retargetAt` as absent and stops where it writes them, and stops where
-        /// it makes a volley fresh (rank null, no count: DoctrineVolley's doubles). Each assertion fails the day the census types the key.
+        /// DoctrineFns.Move.cs reads the pod's `spot` as absent and stops where it writes it, and stops where it makes a volley fresh (rank
+        /// null, no count: DoctrineVolley's doubles). Each of those assertions fails the day the census types the key. The pod's `retargetAt`
+        /// is the census' (CENSUS-3, pods:gamma): DoctrineFns.DoctrineFocus reads and writes it.
         /// </summary>
         [Test]
         public void TheCensusHasNoneOfTheKeysTheOrdersStandInForOrStopAt()
@@ -183,35 +181,30 @@ namespace Hacs.Sim.Tests
             HashSet<string> pod = KeysOf(typeof(Pod));
             Assert.That(pod, Does.Contain("phase"), "Pod no longer binds fighter.pod.phase: point this test at the type that does");
             Assert.That(pod, Does.Not.Contain("spot"), "fighter.pod.spot is now Pod's: read and write it in DoctrineFns.Move.cs (PodSpotOf, SetPodKey)");
-            Assert.That(pod, Does.Not.Contain("retargetAt"), "fighter.pod.retargetAt is now Pod's: read and write it in DoctrineFns.DoctrineFocus (PodRetargetAtOf, SetPodKey)");
+            Assert.That(pod, Does.Contain("retargetAt"), "fighter.pod.retargetAt: Pod binds it (CENSUS-3), DoctrineFns.DoctrineFocus reads and writes it (PodRetargetAtOf, SetPodRetargetAt)");
             Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double)),
                 "DoctrineVolley.rank can now hold null: make the volley fresh in DoctrineFns.DoctrineHoldsFire (doctrine.js:713)");
         }
 
         /// <summary>
-        /// CommandFns.Orders.cs reads an order's keys the census never saw as absent (FinalOf, OffsetOf, EngageOf, LeashOf, ShootWithinOf; an
-        /// arm's order over the shot or the horse) and throws at `places` (placeFor). Each assertion fails the day the census types the key.
+        /// The order's keys CommandFns.Orders.cs once read as absent are the census' (CENSUS-3's order fights): FinalOf, OffsetOf, EngageOf, LeashOf,
+        /// ShootWithinOf read them, marchPlace (command.js:815) `base` and `anchor`, placeFor `places`; and an arm's order over the shot or the
+        /// horse is one class with the side's (command.js giveOrder's one literal: shape-overrides MERGE), which CommandFns.CommandOf reads.
         /// </summary>
         [Test]
-        public void TheOrderKeysTheCensusNeverSawAreStillOff()
+        public void TheOrderKeysAreTheCensusNow()
         {
-            foreach (Type type in new[] { typeof(Command), typeof(GroupCommandFoot) })
-            {
-                HashSet<string> keys = KeysOf(type);
-                Assert.That(keys, Does.Contain("kind"), type.Name + " no longer binds the order's kind: point this test at the type that does");
-                Assert.That(keys, Does.Not.Contain("final"), type.Name + ".final is now bound: read it in CommandFns.FinalOf (orderFor, inTheWay, obeyOrder)");
-                Assert.That(keys, Does.Not.Contain("offset"), type.Name + ".offset is now bound: read it in CommandFns.OffsetOf and write marchPlace (command.js:815)");
-                Assert.That(keys, Does.Not.Contain("base"), type.Name + ".base is now bound: write orderFor's `joined` and marchPlace (command.js:957, :818)");
-                Assert.That(keys, Does.Not.Contain("anchor"), type.Name + ".anchor is now bound: write marchPlace (command.js:816) and keepOrders' anchor");
-                Assert.That(keys, Does.Not.Contain("places"), type.Name + ".places is now bound: read it in CommandFns.PlaceFor (command.js:1116-1120)");
-                Assert.That(keys, Does.Not.Contain("engage"), type.Name + ".engage is now bound: read it in CommandFns.EngageOf (obeyOrder)");
-                Assert.That(keys, Does.Not.Contain("leash"), type.Name + ".leash is now bound: read it in CommandFns.LeashOf (obeyOrder)");
-                Assert.That(keys, Does.Not.Contain("shootWithin"), type.Name + ".shootWithin is now bound: read it in CommandFns.ShootWithinOf (obeyOrder)");
-            }
+            HashSet<string> keys = KeysOf(typeof(Command));
+            Assert.That(keys, Does.Contain("kind"), "Command no longer binds the order's kind: point this test at the type that does");
+            foreach (string key in new[] { "final", "offset", "base", "anchor", "places", "engage", "leash", "shootWithin" })
+                Assert.That(keys, Does.Contain(key), "Command." + key + ": the census binds it (CENSUS-3), CommandFns.Orders.cs reads it");
             HashSet<string> arms = KeysOf(typeof(GroupCommand));
-            Assert.That(arms, Does.Contain("foot"), "GroupCommand no longer binds the foot's order: point this test at the type that does");
-            Assert.That(arms, Does.Not.Contain("shot"), "GroupCommand.shot is now bound: read it in CommandFns.CommandOf");
-            Assert.That(arms, Does.Not.Contain("horse"), "GroupCommand.horse is now bound: read it in CommandFns.CommandOf");
+            foreach (string arm in new[] { "foot", "shot", "horse" })
+            {
+                Assert.That(arms, Does.Contain(arm), "GroupCommand." + arm + ": the census binds it (CENSUS-3), CommandFns.CommandOf reads it");
+                Assert.That(typeof(GroupCommand).GetField(char.ToUpperInvariant(arm[0]) + arm.Substring(1)).FieldType, Is.EqualTo(typeof(Command)),
+                    "an arm's order is the side's kind, Command (shape-overrides MERGE)");
+            }
         }
 
         // ---- the call ---------------------------------------------------------------------------------------------------------------------------
@@ -293,10 +286,27 @@ namespace Hacs.Sim.Tests
                     case "since": given.Since = Num(value); break;
                     case "serial": given.Serial = Num(value); break;
                     case "group": given.Group = value.Text(); break;
-                    default: throw new NotPortedException("ai-orders golden: the order holds " + pair[0].Text() + ", a key the census never saw");
+                    case "final": given.Final = value.IsNull || IsUndefined(value) ? (bool?)null : value.Bool(); break;
+                    case "offset": given.Offset = value.IsNull || IsUndefined(value) ? null : Vector(value); break;
+                    case "anchor": given.Anchor = value.IsNull || IsUndefined(value) ? null : Vector(value); break;
+                    case "base": given.Base = Places(value); break;
+                    case "places": given.Places = Places(value); break;
+                    case "engage": given.Engage = value.IsNull || IsUndefined(value) ? (double?)null : Num(value); break;
+                    case "leash": given.Leash = value.IsNull || IsUndefined(value) ? (double?)null : Num(value); break;
+                    case "shootWithin": given.ShootWithin = value.IsNull || IsUndefined(value) ? (double?)null : Num(value); break;
+                    default: throw new NotPortedException("ai-orders golden: the order holds " + pair[0].Text() + ", a key OrderGiven does not read");
                 }
             }
             return given;
+        }
+
+        /// <summary>An order's `base` or `places` (`{ id: [x, z] }`, the golden's `{o: [[key, value], ...]}`).</summary>
+        private static OrderedMap<string, double[]> Places(DataNode node)
+        {
+            if (node.IsNull || IsUndefined(node)) return null;
+            var places = new OrderedMap<string, double[]>();
+            foreach (DataNode pair in node["o"].Items) places[pair[0].Text()] = Vector(pair[1]);
+            return places;
         }
 
         /// <summary>A STYLES entry by its tag `{style: key}`.</summary>

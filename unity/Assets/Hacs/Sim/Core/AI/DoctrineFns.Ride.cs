@@ -53,10 +53,18 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// doctrine.js:176 worthOf(world, fighter): what a man's kit is worth to a charge (armycost.js kitLevel, kept once as `fighter.docWorth`),
-        /// the enemy general's twice. kitLevel is the content's measure and `docWorth` a key the census never saw: it waits.
+        /// the enemy general's twice. kitLevel is the content's measure, which the world does not keep: a man not yet worth anything (`docWorth`
+        /// unset) waits on it; one whose worth is kept is read.
         /// </summary>
-        public static double WorthOf(World world, Fighter fighter) =>
-            throw new NotPortedException("doctrine.js:177 worthOf: armycost.js kitLevel (the content's, WorldOptions.KitLevel: not kept on the world) and fighter.docWorth (census)");
+        public static double WorthOf(World world, Fighter fighter)
+        {
+            if (fighter.DocWorth == null)
+                throw new NotPortedException("doctrine.js:177 worthOf: armycost.js kitLevel (the content's, WorldOptions.KitLevel: not kept on the world)");
+            double? general = null;
+            if (world.Generals != null && fighter.Corner != null && world.Generals.TryGetValue(fighter.Corner, out General entry) && entry != null) general = entry.Id;
+            if (general == null && world.Commanders != null && fighter.Corner != null && world.Commanders.TryGetValue(fighter.Corner, out double? commander)) general = commander;
+            return fighter.DocWorth.Value * (general == fighter.Id ? 2 : 1);
+        }
 
         /// <summary>doctrine.js:308 alphaHome(world, fighter, picture): a reserve rider's place: the side's reserve, the riders of his pod spread across it.</summary>
         public static double[] AlphaHome(AiData d, World world, Fighter fighter, Doctrine picture)
@@ -185,11 +193,11 @@ namespace Hacs.Sim.AI
 
         // ---- the pod's keys the census never saw (D19) ----------------------------------------------------------------------------------
 
-        /// <summary>`state.closeSince`: a key Pod does not declare (census), read as absent (D19).</summary>
-        internal static double? PodCloseSinceOf(Pod state) => null;
+        /// <summary>`state.closeSince`: since when an enemy has been close (null: none).</summary>
+        internal static double? PodCloseSinceOf(Pod state) => state.CloseSince.Kind == JsKind.Number ? state.CloseSince.Number : (double?)null;
 
-        /// <summary>`state.lastCharge`: a key Pod does not declare (census), read as absent (D19).</summary>
-        internal static double? PodLastChargeOf(Pod state) => null;
+        /// <summary>`state.lastCharge`: when the pod last charged (absent: never).</summary>
+        internal static double? PodLastChargeOf(Pod state) => state.LastCharge;
 
         // ---- doctrine.js:516 doctrineRide -----------------------------------------------------------------------------------------------
 
@@ -230,7 +238,7 @@ namespace Hacs.Sim.AI
                 Fighter target = PodTargetOf(world, state);
                 if (target == null || !DocUp(target))
                 {
-                    SetCloseSince("doctrine.js:541 doctrineRide", null);
+                    SetCloseSince(state, null);
                     RideTo(world, fighter, home, horse.Paces?.Canter ?? 6, picture.Foe);
                     return true;
                 }
@@ -238,16 +246,16 @@ namespace Hacs.Sim.AI
                 {
                     state.Phase = "charge";
                     state.Since = world.Time;
-                    SetCloseSince("doctrine.js:548 doctrineRide", null);
+                    SetCloseSince(state, null);
                 }
                 bool close = NearestFoe(world, fighter) < spec.Close;
-                SetCloseSince("doctrine.js:551 doctrineRide", close ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
+                SetCloseSince(state, close ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
                 double? closeSince = PodCloseSinceOf(state);
                 if ((closeSince != null && world.Time - closeSince.Value > spec.Stuck) || world.Time - state.Since > spec.Longest)
                 {
                     state.Phase = "withdraw";
                     state.Since = world.Time;
-                    SetCloseSince("doctrine.js:555 doctrineRide", null);
+                    SetCloseSince(state, null);
                     fighter.Ride = null;
                     fighter.JsSet("ride");
                     RideTo(world, fighter, home, horse.Paces?.Gallop ?? 10, picture.Foe);
@@ -259,8 +267,12 @@ namespace Hacs.Sim.AI
             return false;
         }
 
-        /// <summary>`state.closeSince = value` (null included): a key Pod cannot hold (D19); the write throws.</summary>
-        private static void SetCloseSince(string site, double? value) => SetPodKey(site, "closeSince");
+        /// <summary>`state.closeSince = value` (null included).</summary>
+        private static void SetCloseSince(Pod state, double? value)
+        {
+            state.CloseSince = value.HasValue ? JsValue.Of(value.Value) : JsValue.Null;
+            state.JsSet("closeSince");
+        }
 
         // ---- doctrine.js:565 alphaRide, :620 gammaRide ---------------------------------------------------------------------------------
 
@@ -274,7 +286,7 @@ namespace Hacs.Sim.AI
             {
                 state.Phase = phase;
                 state.Since = world.Time;
-                SetCloseSince("doctrine.js:572 alphaRide", null);
+                SetCloseSince(state, null);
             }
             if (state.Phase == "reserve")
             {
@@ -286,9 +298,11 @@ namespace Hacs.Sim.AI
                 if (prize != null)
                 {
                     ToPhase("charge");
-                    state.Target = JsValue.Of(prize.Id);
-                    SetPodKey("doctrine.js:582 alphaRide", "charges");      // (state.charges = (state.charges ?? 0) + 1)
-                    SetPodKey("doctrine.js:583 alphaRide", "lastCharge");   // (state.lastCharge = world.time)
+                    state.Target = prize.Id;
+                    state.Charges = (state.Charges ?? 0) + 1;
+                    state.JsSet("charges");
+                    state.LastCharge = world.Time;
+                    state.JsSet("lastCharge");
                     fighter.Ride = null;
                     fighter.JsSet("ride");
                     fighter.Focus = prize.Id;
@@ -305,14 +319,14 @@ namespace Hacs.Sim.AI
             {
                 Fighter target = PodTargetOf(world, state);
                 bool close = NearestFoe(world, fighter) < spec.Close;
-                SetCloseSince("doctrine.js:595 alphaRide", close ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
+                SetCloseSince(state, close ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
                 bool through = fighter.Ride?.Phase == "past" || fighter.Ride?.Phase == "wheel";
                 double? closeSince = PodCloseSinceOf(state);
                 bool stuck = closeSince != null && world.Time - closeSince.Value > spec.Stuck;
                 if (target == null || !DocUp(target) || through || stuck || world.Time - state.Since > spec.Longest)
                 {
                     ToPhase("withdraw");
-                    state.Target = JsValue.Null;
+                    state.Target = null;
                     fighter.Ride = null;
                     fighter.JsSet("ride");
                 }
@@ -351,7 +365,8 @@ namespace Hacs.Sim.AI
                 }
                 state.Phase = "flank";
                 state.Since = world.Time;
-                SetPodKey("doctrine.js:632 gammaRide", "side");   // (state.side = undefined)
+                state.Side = null;
+                state.JsSetUndefined("side");
             }
             if (target == null || !DocUp(target))
             {
@@ -365,7 +380,11 @@ namespace Hacs.Sim.AI
                 // Out on the flank he is on (of the enemy's middle, across the way to him), and past his target.
                 double[] across = { -picture.Axis[1], picture.Axis[0] };
                 double side = Js.Or(Js.Sign((me[0] - picture.Foe[0]) * across[0] + (me[1] - picture.Foe[1]) * across[1]), fighter.Id % 2 != 0 ? 1 : -1);
-                if (PodSideOf(state) == null) SetPodKey("doctrine.js:645 gammaRide", "side");   // (state.side ??= side)
+                if (PodSideOf(state) == null)
+                {
+                    state.Side = side;
+                    state.JsSet("side");
+                }
                 double held = PodSideOf(state) ?? side;
                 double[] point = { there[0] + across[0] * held * spec.Wide + picture.Axis[0] * spec.Deep, there[1] + across[1] * held * spec.Wide + picture.Axis[1] * spec.Deep };
                 if (DocApart(me, there) < spec.StrikeFrom || DocApart(me, point) < spec.TurnIn || world.Time - state.Since > spec.Longest)
@@ -384,13 +403,13 @@ namespace Hacs.Sim.AI
             }
             // In among his foot (not his prey) `stuck` s: out, back to the reserve.
             bool footClose = FootNear(world, fighter, target, spec.Close);
-            SetCloseSince("doctrine.js:658 gammaRide", footClose ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
+            SetCloseSince(state, footClose ? PodCloseSinceOf(state) ?? world.Time : (double?)null);
             double? closeSince = PodCloseSinceOf(state);
             if (closeSince != null && world.Time - closeSince.Value > spec.Stuck)
             {
                 state.Phase = "withdraw";
                 state.Since = world.Time;
-                SetCloseSince("doctrine.js:662 gammaRide", null);
+                SetCloseSince(state, null);
                 fighter.Ride = null;
                 fighter.JsSet("ride");
                 world.Events?.Add(new SimEvent { Time = world.Time, Kind = "podWithdraw", Fighter = fighter.Id, Effects = new List<string>() });
@@ -401,7 +420,7 @@ namespace Hacs.Sim.AI
             return true;
         }
 
-        /// <summary>`state.side`: a key Pod does not declare (census), read as absent (D19).</summary>
-        internal static double? PodSideOf(Pod state) => null;
+        /// <summary>`state.side`: the flank he took (+1 / -1; undefined back at the reserve).</summary>
+        internal static double? PodSideOf(Pod state) => state.Side;
     }
 }

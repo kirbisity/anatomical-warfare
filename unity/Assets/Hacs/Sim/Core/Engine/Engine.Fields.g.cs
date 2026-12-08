@@ -50,9 +50,9 @@ namespace Hacs.Sim.Engine
     [JsKeys("stroke,peak,at,sent")]
     public sealed partial class Swing
     {
-        public JsValue Stroke = JsValue.Null;
+        public Punch Stroke;
         public double Peak;
-        public JsValue At = JsValue.Null;
+        public double[] At;
         public bool Sent;
     }
 

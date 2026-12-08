@@ -7,11 +7,11 @@
 // An event is the census' Sound (Engine/World.Fields.g.cs). The source builds it as `{ type, t, ...data, x, y, z }` and deletes `at`, so its
 // keys are its data literal's, in the literal's order: the event carries them in its key log (Engine/JsKeyLog.cs, E4b's), and a key the
 // literal holds as undefined (a hit's `mass` for a fist) is logged so. A data literal is a Sound whose log lists its keys (Data); the
-// writers here make theirs. A literal with a key Sound has no field for (a clash's `a`, a horse's `gait`, a hit's `chained`) cannot be
-// made: its writer throws a census stop naming the key (no census fight heard one), never a made-up event.
+// writers here make theirs, and the physics' own sound sites theirs (a clash's `a`, a horse's `gait`, a hit's `chained`: the census'
+// since CENSUS-3's heard fights).
 //
 // The ring: `world.sounds ??= new Array(SOUND_RING)` is 4096 holes, made on the first event. A C#-made ring's holes are nulls, which the
-// census' World.Sounds (not [Js(Undefined = true)]) writes null where the JS writes undefined (finding: shape-overrides UNDEFINED).
+// census' World.Sounds writes undefined, as the JS does (shape-overrides UNDEFINED 'world.sounds', CENSUS-3).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -52,13 +52,6 @@ namespace Hacs.Sim.Physics
             ((IJsKeyLogged)data).KeyLog = log;
             return data;
         }
-
-        /// <summary>
-        /// A sound the source logs whose literal holds a key Sound has no field for (`keys`, at `site`): a census stop under `world.ear`, never a
-        /// made-up event. No census fight heard one (a6, w1r2 findings: a clash's a, b, slide; a horse's gait; a draw's seconds ...).
-        /// </summary>
-        public static NotPortedException CensusStop(string site, string keys) =>
-            new NotPortedException("census: world.sounds[] `" + keys + "` (" + site + ") has no field of Sound: no census fight hears one");
 
         /// <summary>
         /// soundEvent(world, type, data) (log.js:30): record a sound event at `at` (data.at: a point; every caller gives one, so the port takes it
@@ -129,7 +122,7 @@ namespace Hacs.Sim.Physics
         /// soundHit(world, struck, by, part, at, { energy, impulse, striker, covering = null, braced = false, deltaV = 0 }) (log.js:192): a blow landed
         /// on `struck`'s `part` at `at`, by `by` (or null), with the energy it spent (J) and its impulse (N s); `covering` what it met if not what he
         /// wears there (a shield's face). `deltaV` (m/s) above nothing, and he not out, he grunts with it. A weapon's blow carries the weapon's mass.
-        /// A prisoner chained where he kneels (`kneel.chained`) adds `chained: true`, which Sound has no field for: a census stop.
+        /// A prisoner chained where he kneels (`kneel.chained`) adds `chained: true`.
         /// </summary>
         public static void SoundHit(World world, Fighter struck, Fighter by, string part, double[] at, double energy, double impulse, string striker,
             string covering = null, bool braced = false, double deltaV = 0)
@@ -139,12 +132,14 @@ namespace Hacs.Sim.Physics
             double? mass = IsWeaponStriker(striker) ? by?.Weapon?.Spec?.Mass : null;
             string met = covering ?? CoveringAt(world.Tables, world.Memo, struck, part);
             // (`chained`: a prisoner chained up where he kneels: his shackles rattle under the blow.)
-            if (struck.Kneel?.Chained == true)
-                throw new NotPortedException("census: world.sounds[] `chained` (audio/log.js:198 soundHit on a man chained where he kneels) has no field of Sound: no census fight hears one");
+            bool chained = struck.Kneel?.Chained == true;
+            var keys = new List<string> { "at", "energy", "impulse", "striker", "covering", "part", "braced", "who", "by", mass.HasValue ? "mass" : "mass:u" };
+            if (chained) keys.Add("chained");
             SoundEvent(world, "hit", at, Data(new Sound
             {
                 Energy = energy, Impulse = impulse, Striker = striker, Covering = met, Part = part, Braced = braced, Who = struck.Id, By = by != null ? by.Id : -1, Mass = mass,
-            }, "at", "energy", "impulse", "striker", "covering", "part", "braced", "who", "by", mass.HasValue ? "mass" : "mass:u"));
+                Chained = chained ? true : (bool?)null,
+            }, keys.ToArray()));
             // (The blow's energy and what it met go with his voice: the pain of it to him is the cry director's, audio/cries.js.)
             if (deltaV > 0 && struck.State != "out")
                 SoundVoice(world, struck, "struck", Js.Min(1, deltaV / StruckFull), Data(new Sound { Energy = energy, Covering = met }, "energy", "covering"));

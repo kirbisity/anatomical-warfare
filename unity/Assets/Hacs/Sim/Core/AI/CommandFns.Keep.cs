@@ -17,11 +17,11 @@ namespace Hacs.Sim.AI
         /// <summary>Whether `world.commands` holds an order (Command): with none, or no key, there is nothing to keep or obey.</summary>
         internal static bool CommandsOf(World world) => world.Commands != null && world.Commands.Count > 0;
 
-        /// <summary>Whether `world.groupCommands` holds an order (an arm's, GroupCommand): with none, or no key, nothing to keep or obey.</summary>
+        /// <summary>Whether `world.groupCommands` holds an order (an arm's: the foot's, the shot's or the horse's): with none, or no key, nothing to keep or obey.</summary>
         internal static bool GroupCommandsOf(World world)
         {
             if (world.GroupCommands == null) return false;
-            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value?.Foot != null) return true; // js-for-of (Object.values: a copy, read only)
+            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value != null && (arms.Value.Foot != null || arms.Value.Shot != null || arms.Value.Horse != null)) return true; // js-for-of (Object.values: a copy, read only)
             return false;
         }
 

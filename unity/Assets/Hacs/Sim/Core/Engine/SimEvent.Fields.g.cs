@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world.events[]: 128 keys.</summary>
-    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,strikerDeltaV,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big")]
+    /// <summary>world.events[]: 130 keys.</summary>
+    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,strikerDeltaV,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state")]
     [JsKeyOrders("kind",
         "abandoned", "time,kind,fighter,defender,effects",
         "accessory", "time,kind,fighter,item,icon,effects",
@@ -82,6 +82,7 @@ namespace Hacs.Sim.Engine
         "diveRollUp", "time,kind,fighter,travelled,seconds,slam,effects",
         "drew", "time,kind,fighter,weapon,effects",
         "fell", "time,kind,fighter,onOneFoot,effects",
+        "finalCharge", "time,kind,corner,fighter:n,effects",
         "finisher", "time,kind,attacker,defender,effects",
         "finisherAborted", "time,kind,attacker,defender,effects",
         "fled", "time,kind,fighter,effects",
@@ -124,9 +125,9 @@ namespace Hacs.Sim.Engine
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,helmetSlip,gap,opened,square,bleeds,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,square,bleeds,knockout,transferred",
         "landed", "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,harmDeltaV,strikerDeltaV,transferred",
+        "landed", "time,kind,attacker,defender,weapon,mode,punch,target,speed,impulse,force,headDeltaV,harm,cut,energy,point,normal,effects,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,square,sectionJ,section,bleeds,transferred",
         "landed", "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,strikerDeltaV,transferred",
-        "landed", "time,kind,attacker,defender,weapon,mode,punch,target,speed,impulse,force,headDeltaV,harm,cut,energy,point,normal,effects,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,helmetSlip,square,bleeds,knockout,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,helmetSlip,gap,opened,square,bleeds,knockout,transferred",
         "landed", "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,harmDeltaV,helmetSlip,transferred",
@@ -138,14 +139,14 @@ namespace Hacs.Sim.Engine
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,gap,opened,square,sectionJ,section,bleeds,depth,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,bleeds,transferred,lodged",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,knockout,square,bleeds,transferred",
-        "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,gap,opened,square,bleeds,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,knockout,helmetSlip,square,bleeds,transferred",
+        "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,gap,opened,square,bleeds,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,sectionJ,section,bleeds,transferred,lodged",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,gap,opened,square,bleeds,depth,transferred",
+        "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,sectionJ,section,bleeds,depth,transferred,lodged",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,sectionJ,section,bleeds,severed,transferred",
         "landed", "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,harmDeltaV,helmetSlip,strikerDeltaV,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,helmetSlip,gap,opened,square,sectionJ,section,bleeds,knockout,transferred",
-        "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,sectionJ,section,bleeds,depth,transferred,lodged",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,harmDeltaV,square,sectionJ,section,bleeds,knockout,transferred",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,bleeds,depth,transferred,lodged",
         "landed", "time,kind,attacker,defender,weapon,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,square,bleeds,transferred,knockout",
@@ -153,6 +154,7 @@ namespace Hacs.Sim.Engine
         "legSevered", "time,kind,horse,rider,fighter,attacker:u,leg,point,debris,effects",
         "lodged", "time,kind,fighter,defender,weapon,target,point,depth,hold,effects",
         "loosed", "time,kind,attacker,effects",
+        "mechanism", "time,kind,mechanism,state,effects",
         "misfire", "time,kind,fighter,effects",
         "nearMiss", "time,kind,fighter,attacker,seconds,strength,normal,point,speed,effects",
         "netCast", "time,kind,fighter,effects",
@@ -167,6 +169,8 @@ namespace Hacs.Sim.Engine
         "pinBroken", "time,kind,fighter,effects",
         "pinned", "time,kind,fighter,attacker,effects",
         "pinning", "time,kind,attacker,defender,effects",
+        "podCharge", "time,kind,fighter,target,effects",
+        "podWithdraw", "time,kind,fighter,effects",
         "quiverEmpty", "time,kind,fighter,weapon,effects",
         "rage", "time,kind,fighter,target,effects",
         "rally", "time,kind,fighter,effects",
@@ -333,6 +337,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Assisted;
         [Js(Optional = true)] public string Leg;
         [Js(Optional = true)] public bool? Big;
+        [Js(Optional = true)] public string Mechanism;
+        [Js(Optional = true)] public string State;
     }
 
     /// <summary>world.events[].lodged: 3 keys.</summary>

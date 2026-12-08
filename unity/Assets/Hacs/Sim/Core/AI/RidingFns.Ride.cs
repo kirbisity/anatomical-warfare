@@ -485,8 +485,8 @@ namespace Hacs.Sim.AI
         /// <summary>`world.trains?.[corner]`: his side's train, or null.</summary>
         private static Train TrainOf(World world, string corner) => world.Trains != null && world.Trains.TryGetValue(corner, out Train train) ? train : null;
 
-        /// <summary>`fighter.resupplied`: a key the census never saw (Fighter declares none), read as absent (D19, needs/b5.md).</summary>
-        internal static double? ResuppliedOf(Fighter fighter) => null;
+        /// <summary>`fighter.resupplied`: the fresh quivers he has had from the train (absent: none).</summary>
+        internal static double? ResuppliedOf(Fighter fighter) => fighter.Resupplied;
 
         // ---- riding.js:746 robotJumps -------------------------------------------------------------------------------------------------------
 
@@ -499,15 +499,29 @@ namespace Hacs.Sim.AI
             MountJumpModel model = Mounted.MountJumpOf(world, horse);
             DogJump dogJump = world.Tables.RobotDogs.DogJump;
             // Over what is in its way: from where it is off and rising by the time it gets there (at a run, it keeps its run and pushes up; slower, it leaps).
-            JsValue hurdle = horse.Hurdle;
-            if (hurdle != null && !hurdle.IsNullish) throw Census("riding.js:753 robotJumps", "horse.hurdle (an object: the census saw none)");
+            HorseHurdle hurdle = horse.Hurdle;
+            if (hurdle != null && hurdle.Distance <= Mounted.MountJumpLead(world, horse))
+            {
+                Mounted.MountJump(world, horse, System.Math.Abs(horse.Speed) > model.V * System.Math.Cos(dogJump.Angle.Leap) ? "up" : "leap", horse.Yaw);
+                return;
+            }
             // A blow wound up at it, by a man near enough to land it: aside and away (once a blow, by a chance).
             Punch blow = opponent.Punch;
             // (Only if it can be off the ground before the blow comes: its crouch and push take a moment, standing there.)
             double offIn = dogJump.Crouch + (2 * model.Stroke) / Js.Max(0.1, model.V);
             if (blow != null && blow.Spec.Path != "aim" && blow.Target == fighter.Id && (blow.Spec.Windup ?? 0) - blow.T > offIn && PunchDodgeSeenOf(blow) != fighter.Id)
             {
-                throw Census("riding.js:763 robotJumps", "fighter.punch.dodgeSeen");
+                blow.DodgeSeen = fighter.Id;
+                WeaponSpec weapon = opponent.Weapon != null && opponent.Weapon.Held ? opponent.Weapon.Spec : null;
+                double reach = (weapon != null && weapon.Ranged != true ? (weapon.Length ?? double.NaN) : 0) + opponent.Body.Lengths.UpperArm + opponent.Body.Lengths.ForearmToFist + spec.DodgeReach;
+                if (distance < reach && world.Rng.Next() < spec.Dodge)
+                {
+                    // Off his line: away from him and to one side (the side it is already turned to), at the dodge's angle.
+                    double away = HeadingOf(-along[0], -along[2]);
+                    double side = Js.Or(Js.Sign(System.Math.Sin(horse.Yaw - away)), 1);
+                    Mounted.MountJump(world, horse, "aside", away + side * (System.Math.PI / 3));
+                    return;
+                }
             }
             // Its body its only weapon (no blow in its style): in its charge, at him from a leap's reach off.
             bool unarmed = (style.Attacks == null || style.Attacks.Count == 0) && style.Ranged == null;
@@ -516,8 +530,8 @@ namespace Hacs.Sim.AI
                 Mounted.MountJump(world, horse, "leap", HeadingOf(along[0], along[2]));
         }
 
-        /// <summary>`blow.dodgeSeen`: a key the census never saw (Punch declares none), read as absent (D19, needs/b5.md).</summary>
-        internal static double? PunchDodgeSeenOf(Punch blow) => null;
+        /// <summary>`blow.dodgeSeen`: the robot dog that has seen this blow coming (once a blow, it dodges).</summary>
+        internal static double? PunchDodgeSeenOf(Punch blow) => blow.DodgeSeen;
 
         // ---- riding.js:1000 couchLance ------------------------------------------------------------------------------------------------------
 
