@@ -412997,6 +412997,9 @@
         "WARRIORS",
         "LEVEL_PRESETS"
       ],
+      "merciless": [
+        "LEVEL_PRESETS"
+      ],
       "mounted": [
         "PRESETS",
         "WARRIORS"
