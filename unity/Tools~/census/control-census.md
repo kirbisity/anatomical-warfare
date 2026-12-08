@@ -1,6 +1,6 @@
 # Player control's list: the four control files, declaration by declaration
 
-Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Control). Verdict: "free", everything it reaches through the four files is ported in the core; "step", free but it reaches the step (perform, throwPunch); otherwise what it waits on. C#: the file of the port (its `// ---- file.js:line name` header), a generated table, a placeholder (its header names NotPortedException: it throws with the owner's name), or not ported.
+Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Control; lowstrike.js's in Core/AI/LowStrikeFns.cs). Verdict: "free", everything it reaches through the four files is ported in the core; "step", free but it reaches the step (perform, throwPunch); otherwise what it waits on. C#: the file of the port (its `// ---- file.js:line name` header), a generated table, a placeholder (its header names NotPortedException: it throws with the owner's name), or not ported.
 
 ## src/runsteer.js
 
@@ -103,7 +103,7 @@ Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Co
 
 | line | name | kind | references | verdict | C# |
 |---|---|---|---|---|---|
-| 19 | PARTS | table | P, vec, point | free | LowStrikeFns.Play.cs |
+| 19 | PARTS | table | P, vec, point | free | LowStrikeFns.cs |
 | 26 | groundUnder | function | P | free | LowStrikeFns.cs |
 | 31 | stanceOf | function | STYLES, POSE | free | LowStrikeFns.cs |
 | 37 | standingShoulder | function | stanceOf() | free | LowStrikeFns.cs |
@@ -112,14 +112,14 @@ Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Co
 | 74 | usable | function | P, MOVES, strikeReachOf() | free | LowStrikeFns.cs |
 | 87 | downward | function | - | free | LowStrikeFns.cs |
 | 98 | lowMove | function | MOVES, STYLES, WORLD, usable(), downward() | free | LowStrikeFns.cs |
-| 109 | nearestPart | function | P, point, WORLD, PARTS() | free | LowStrikeFns.Play.cs |
+| 109 | nearestPart | function | P, point, WORLD, PARTS() | free | LowStrikeFns.cs |
 | 129 | stoopNeeded | function | stoopShift, standingShoulder(), strikeReachOf(), clearOfPoint() | free | LowStrikeFns.cs |
 | 147 | clearOfPoint | function | WORLD | free | LowStrikeFns.cs |
-| 157 | standingOff | function | vec, stoopShift, WORLD, strikeReachOf() | free | LowStrikeFns.Play.cs |
-| 183 | lowTarget | function | P, hostile, WORLD, lowMan() | free | LowStrikeFns.Play.cs |
-| 201 | startLowStrike | function | MOVES, PARTS(), lowMove(), nearestPart() | free | LowStrikeFns.Play.cs |
-| 211 | endLowStrike | function | - | free | LowStrikeFns.Play.cs |
-| 223 | updateLowStrike | function | P, MOVES, vec, hostile, point, throwPunch, WORLD, stepTowards, PARTS(), groundUnder(), lowMan(), stoopNeeded(), standingOff(), endLowStrike() | step (throwPunch) | LowStrikeFns.Play.cs |
+| 157 | standingOff | function | vec, stoopShift, WORLD, strikeReachOf() | free | LowStrikeFns.cs |
+| 183 | lowTarget | function | P, hostile, WORLD, lowMan() | free | LowStrikeFns.cs |
+| 201 | startLowStrike | function | MOVES, PARTS(), lowMove(), nearestPart() | free | LowStrikeFns.cs |
+| 211 | endLowStrike | function | - | free | LowStrikeFns.cs |
+| 223 | updateLowStrike | function | P, MOVES, vec, hostile, point, throwPunch, WORLD, stepTowards, PARTS(), groundUnder(), lowMan(), stoopNeeded(), standingOff(), endLowStrike() | step (throwPunch) | LowStrikeFns.cs |
 
 ## src/weaponarts.js
 

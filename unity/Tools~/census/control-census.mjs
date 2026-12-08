@@ -2,7 +2,7 @@
 // Each top-level declaration of the four control files (runsteer.js, control.js, lowstrike.js, weaponarts.js): what it references (imports
 // and the four files' own declarations), whether each import is ported in C# (STATUS below, from greps of unity/Assets/Hacs/Sim/Core), the
 // verdict ("free": all it reaches is ported; "step": free, but it reaches the step, perform or throwPunch; else what it waits on), and where
-// the declaration itself is in C# (a `// ---- <file>:<line> <name>` header in Core/Game/Control/*.cs; a generated table of *Tables.g.cs;
+// the declaration itself is in C# (a `// ---- <file>:<line> <name>` header in Core/Game/Control/*.cs or Core/AI/LowStrikeFns.cs; a generated table of *Tables.g.cs;
 // else "not ported"; a header naming NotPortedException is a placeholder). --check: the file on disk is what the source and the C# make now.
 // (B1a's scratchpad census.mjs at 3700cdf5, made a tool at c59476fb: the finisher, the sound log and BLOCKS were ported since.)
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -92,10 +92,13 @@ function stepCalls(file, name, seen = new Set()) {
 }
 // Where each declaration is in C#: the `// ---- file.js:line name` headers of the control port, and the generated tables' summaries.
 const CS = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Game', 'Control');
+// (lowstrike.js's port is the core's since D38a: at night-r2 515af919 src/ai.js imports it, so it is Core/AI/LowStrikeFns.cs.)
+const AI = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'AI');
+const PORTS = [...readdirSync(CS).filter((f) => f.endsWith('.cs')).sort().map((name) => [CS, name]), [AI, 'LowStrikeFns.cs']];
 const headers = [];
 const generated = new Map();
-for (const name of readdirSync(CS).filter((f) => f.endsWith('.cs')).sort()) {
-  const text = readFileSync(join(CS, name), 'utf8');
+for (const [dir, name] of PORTS) {
+  const text = readFileSync(join(dir, name), 'utf8');
   for (const line of text.split(/\r?\n/)) if (/^\s*\/\/ ---- /.test(line)) headers.push({ line, name });
   for (const m of text.matchAll(/\/\/\/ <summary>(\w+)\.js ([A-Z_]+)\.<\/summary>/g)) generated.set(`src/${m[1]}.js:${m[2]}`, name);
   // (A table generated through a tables module that stands its code in, as weaponarts-tables.mjs does ARTS': `unity/Tools~/<file>-tables.mjs NAME.`)
@@ -110,7 +113,7 @@ function csOf(file, d) {
   return table ? `${table} (generated)` : 'not ported';
 }
 let md = '# Player control\'s list: the four control files, declaration by declaration\n\n'
-  + 'Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Control). Verdict: "free", everything it reaches through the '
+  + 'Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Control; lowstrike.js\'s in Core/AI/LowStrikeFns.cs). Verdict: "free", everything it reaches through the '
   + 'four files is ported in the core; "step", free but it reaches the step (perform, throwPunch); otherwise what it waits on. C#: the file of '
   + 'the port (its `// ---- file.js:line name` header), a generated table, a placeholder (its header names NotPortedException: it throws with '
   + 'the owner\'s name), or not ported.\n';
