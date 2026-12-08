@@ -17,13 +17,13 @@
   "inert": [
    {
     "fight": "riders:knight:saladin",
-    "worldHash": "464e97f8",
-    "snapshot": "ec0f09d8039ad896264cbe3fe91df5389d0a547d7fd946c706ff44cd67479473"
+    "worldHash": "b8bcc7e5",
+    "snapshot": "b833a06a14d0e822b3a290d1bf4465a5c94f2ac875f1291e4112af58d2e1bb37"
    },
    {
     "fight": "ride:knight",
-    "worldHash": "659ff2cb",
-    "snapshot": "c1e0ff7f22d58596ba95dd677381c9ff7d6786025a10a452df918d580a0e8f57"
+    "worldHash": "52f6773d",
+    "snapshot": "9932fad557abee0118e889c2d4c81bb1c3f3c8cbef54cfc88bcdbba3986e3744"
    },
    {
     "fight": "ride:kheshig",
@@ -52,13 +52,13 @@
    },
    {
     "fight": "ride:dogVision60",
-    "worldHash": "44caadc0",
-    "snapshot": "79933a97d88cbfc269438b38f3b2e8f34179f45e75a88baafd835ad668d29212"
+    "worldHash": "6599bf30",
+    "snapshot": "72fb3de4b3f151dfde20319907a7c654219d3d3288c0b10fb1f1c3993c05306e"
    },
    {
     "fight": "battle:sarhu60",
-    "worldHash": "f720380b",
-    "snapshot": "9f23e48085b017bcd046a35e80d1f9eda569a9362d1efb126fdb020359840474"
+    "worldHash": "bb6d0764",
+    "snapshot": "ad779a4e4ad8eb819b4a2a319db526d005a567b33a0ef99cd9cac77bf16562be"
    },
    {
     "fight": "pistol:beta:knight",
@@ -1962,7 +1962,7 @@
     "fn": "standToRider",
     "n": 0,
     "step": 823,
-    "record": "battle_sarhu60/b253eafe5aa2b8a3.json.gz",
+    "record": "battle_sarhu60/3591b0afb125c074.json.gz",
     "args": [
      {
       "w": 0
@@ -1983,7 +1983,7 @@
      3406710785
     ],
     "result": true,
-    "after": "cfb31b29aeeff722dfc034f8fe8f445ad2342f888d054d465187e856f5fdd706",
+    "after": "6042f76c3b7e86472a9e8113758dfa704a07f5e75d5fcb697e48ea34042b226f",
     "inThink": true
    },
    {
@@ -1991,7 +1991,7 @@
     "fn": "standToRider",
     "n": 1,
     "step": 829,
-    "record": "battle_sarhu60/2ecf5ea25c5c0825.json.gz",
+    "record": "battle_sarhu60/e463a2f99d4a45aa.json.gz",
     "args": [
      {
       "w": 0
@@ -2012,7 +2012,7 @@
      3135793397
     ],
     "result": true,
-    "after": "41926cf775c03c2ef1b69064e3e1832c23aa69186703b2c3a556573ab262b7fd",
+    "after": "81d1d4567ec116d4a52b01d41049f4211594a74ba3eb2c9151846a17c4562ca4",
     "inThink": true
    },
    {
@@ -2020,7 +2020,7 @@
     "fn": "standToRider",
     "n": 3,
     "step": 844,
-    "record": "battle_sarhu60/019112550653fab6.json.gz",
+    "record": "battle_sarhu60/0a79ac5eae72093e.json.gz",
     "args": [
      {
       "w": 0
@@ -2041,51 +2041,7 @@
      754816508
     ],
     "result": true,
-    "after": "05af692b7c7a2da50cd3b84dde71782dfa4d001edce71ff93e01c6caddeab06d",
-    "inThink": true
-   },
-   {
-    "fight": "battle:sarhu60",
-    "fn": "contactTime",
-    "n": 27,
-    "step": 1385,
-    "record": "battle_sarhu60/2dc3492f5057b571.json.gz",
-    "args": [
-     {
-      "f": 1
-     },
-     {
-      "move": "jab"
-     }
-    ],
-    "rng": [
-     1374761000,
-     1374761000
-    ],
-    "result": "0.2 3fc999999999999a",
-    "after": "same",
-    "inThink": true
-   },
-   {
-    "fight": "battle:sarhu60",
-    "fn": "contactTime",
-    "n": 28,
-    "step": 1385,
-    "record": "battle_sarhu60/2dc3492f5057b571.json.gz",
-    "args": [
-     {
-      "f": 1
-     },
-     {
-      "move": "hook"
-     }
-    ],
-    "rng": [
-     1374761000,
-     1374761000
-    ],
-    "result": "0.3 3fd3333333333333",
-    "after": "same",
+    "after": "4f2f5205c9f277f0c03c34d35cf13b4ebc3475fe249c59313dd16cac31daf837",
     "inThink": true
    },
    {
