@@ -55,7 +55,7 @@
 //                                                                                             and no hashing at all (exit 1 if any differs)
 //
 // Module API (importable alone, after the hooks are registered; C8's think parity builds on it):
-//   orcRecorder(S, { dir, fight, steps, walk, cut, driver, dense, every, keep }) -> { arm(world), think(world), step, log, done() }
+//   orcRecorder(S, { dir, fight, steps, walk, cut, driver, dense, every }) -> { arm(world), think(world), step, log, done() }
 //                                                                                             S: hrpl.mjs loadSource()
 //   liveOrc(S) -> (probe, world, key) => recorder | null      (livesim's hook)
 //   chooseSteps(log, { every, most }), CORPUS, CUT
@@ -67,7 +67,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -84,8 +84,7 @@ export const CUT = Symbol('orc: the last step asked for is done');
  * The recorder. `S`: the source (hrpl.mjs loadSource); `dir`: where `<fight>/` goes; `steps`: the steps to write (none: only count and log
  * events, the scout); `walk`: every step-level boundary too; `cut`: throw CUT after the last step's end. Arm it with the fight's world;
  * `think(world)` before each think; `done()` writes index.json and lets the probe go. `dense`: every step's line in index.json's `dense`
- * (`every`: the spacing its records were chosen by, kept in the index); `keep`: `<fight>/` is not made afresh, and a dense index already
- * there is merged with this run's (its steps' lines checked equal: the same fight).
+ * (`every`: the spacing its records were chosen by, kept in the index).
  */
 export async function orcRecorder(S, options) {
   return recorderOf(await orcContext(S), options);
@@ -99,14 +98,14 @@ async function orcContext(S) {
   return { S, probeRoot, withTables, FIELDS: readProbeFields(), PATHS: await tablePaths() };
 }
 
-function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, fight, steps = [], walk = false, cut = false, driver = 'replay', dt = 1 / 60, dense = false, every = null, keep = false }) {
+function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, fight, steps = [], walk = false, cut = false, driver = 'replay', dt = 1 / 60, dense = false, every = null }) {
   const wanted = new Set(steps);
   // (`walk`: true for every step written, or a list of the steps whose every boundary is written: a battle's records are large)
   const walked = walk === true ? wanted : new Set(walk || []);
   const last = steps.length ? Math.max(...steps) : Infinity;
   const record = (world, level, locals) => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, level, locals, FIELDS), PATHS)));
   const fightDir = dir ? join(dir, fight) : null;
-  if (fightDir && !keep) rmSync(fightDir, { recursive: true, force: true });
+  if (fightDir) rmSync(fightDir, { recursive: true, force: true });
   const log = [];
   const index = [];
   // (dense: a line per step; `thinking` the events' count as the step's think began, read by think())
@@ -186,7 +185,7 @@ function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, f
     done() {
       globalThis.__hacsProbe = undefined;
       const made = { version: 1, fight, driver, dt, walk, steps: index, ...(dense ? { every, dense: lines } : {}) };
-      if (fightDir) writeFileSync(join(fightDir, 'index.json'), indexText(keep ? mergedIndex(fightDir, made) : made));
+      if (fightDir) writeFileSync(join(fightDir, 'index.json'), indexText(made));
       return { log, index, dense: dense ? lines : null };
     },
   };
@@ -204,18 +203,16 @@ function indexText(made) {
 const walkedSteps = (walk, steps) => (walk === true ? steps.map((entry) => entry.step) : walk || []);
 
 /**
- * A run's index merged into the dense index already in `fightDir` (a pair recorded on demand): every step this run made must have the
- * kept index's line (its hashes, events, kinds, verdict), or it was not the same fight (thrown, nothing written). The steps recorded are
- * the union (this run's entry where both have one), the walk too; the kept `dense` lines, the whole fight's, stay.
+ * A run's dense index (`made`, a pair recorded on demand) merged into the one kept in `file`: every step both have must have the same
+ * line (its hashes, events, kinds, verdict), or it was not the same fight (thrown); this run's lines past the kept ones extend them. The
+ * steps recorded are the union (this run's entry where both have one), the walk too.
  */
-function mergedIndex(fightDir, made) {
-  const file = join(fightDir, 'index.json');
-  if (!existsSync(file)) return made;
-  const kept = JSON.parse(readFileSync(file, 'utf8'));
+function mergedIndex(kept, made, file) {
   if (!kept.dense || !made.dense) throw new Error(`orc: ${file} is not a dense index, or this run is not dense: nothing to merge into`);
+  const dense = [...kept.dense];
   for (const line of made.dense) {
-    const was = kept.dense[line.step - 1];
-    if (JSON.stringify(was) !== JSON.stringify(line)) throw new Error(`orc: step ${line.step} ran otherwise than ${file} has it (${JSON.stringify(was)}, now ${JSON.stringify(line)}): not the same fight`);
+    if (line.step === dense.length + 1) dense.push(line);
+    else if (JSON.stringify(dense[line.step - 1]) !== JSON.stringify(line)) throw new Error(`orc: step ${line.step} ran otherwise than ${file} has it (${JSON.stringify(dense[line.step - 1])}, now ${JSON.stringify(line)}): not the same fight`);
   }
   const steps = new Map(kept.steps.map((entry) => [entry.step, entry]));
   // (a step kept walked keeps its walked entry against one recorded now unwalked: denseOnDemand asks for no such step)
@@ -223,7 +220,7 @@ function mergedIndex(fightDir, made) {
   const madeWalked = new Set(walkedSteps(made.walk, made.steps));
   for (const entry of made.steps) if (madeWalked.has(entry.step) || !keptWalked.has(entry.step)) steps.set(entry.step, entry);
   const walk = [...new Set([...keptWalked, ...madeWalked])].sort((a, b) => a - b);
-  return { ...kept, walk: walk.length ? walk : false, steps: [...steps.values()].sort((a, b) => a.step - b.step) };
+  return { ...kept, walk: walk.length ? walk : false, steps: [...steps.values()].sort((a, b) => a.step - b.step), dense };
 }
 
 /**
@@ -408,12 +405,12 @@ async function source() {
 }
 
 /** Record (or with no steps, scout) one fight in this process; `dense` (a replay fight): every step's line too, returned and in the index. */
-async function runOne({ fight, steps, out, walk, dense = false, every = null, keep = false }) {
+async function runOne({ fight, steps, out, walk, dense = false, every = null }) {
   const S = await source();
   const setup = await fightOf(S, fight);
   if (dense && setup.driver !== 'replay') throw new Error(`orc --dense: ${fight} is not a replay fight (its driver: ${setup.driver})`);
   const world = setup.make();
-  const recorder = await orcRecorder(S, { dir: out, fight, steps, walk, cut: setup.cut && steps.length > 0, driver: setup.driver, dense, every, keep });
+  const recorder = await orcRecorder(S, { dir: out, fight, steps, walk, cut: setup.cut && steps.length > 0, driver: setup.driver, dense, every });
   recorder.arm(world);
   const reach = REACH[fight];
   const reached = [];
@@ -561,9 +558,10 @@ function denseCorpus({ out, fights, every }) {
 }
 
 /**
- * A pair (or any steps) on demand: their records added to the dense `out/fight` (the walk too with --walk), the run checked against its
- * index line by line (mergedIndex throws if the fight ran otherwise), DIR/corpus.json's entry updated. A step the index has walked is not
- * recorded again unwalked.
+ * A pair (or any steps) on demand: recorded densely into a scratch folder, its lines checked against the dense index kept in `out/fight`
+ * (mergedIndex throws if the fight ran otherwise, before anything is copied), then its steps' folders put in place of any kept for them,
+ * the index merged, DIR/corpus.json's entry updated. With no index kept, the pair's own dense index (to its last step). A step the index
+ * has walked is not recorded again unwalked.
  */
 async function denseOnDemand({ fight, steps, out, walk }) {
   const file = join(out, fight, 'index.json');
@@ -571,7 +569,22 @@ async function denseOnDemand({ fight, steps, out, walk }) {
   const keptWalked = new Set(kept ? walkedSteps(kept.walk, kept.steps) : []);
   const asked = walk ? steps : steps.filter((step) => !keptWalked.has(step));
   if (!asked.length) return { fight, recorded: 0, note: `${steps.join(',')} already walked in ${file}` };
-  const result = await runOne({ fight, steps: asked, out, walk: walk ? asked : false, dense: true, every: kept?.every ?? DENSE_EVERY, keep: true });
+  const scratch = mkdtempSync(join(tmpdir(), 'orc-pair-'));
+  let result;
+  try {
+    result = await runOne({ fight, steps: asked, out: scratch, walk: walk ? asked : false, dense: true, every: kept?.every ?? DENSE_EVERY });
+    const made = JSON.parse(readFileSync(join(scratch, fight, 'index.json'), 'utf8'));
+    const index = kept ? mergedIndex(kept, made, file) : made;
+    mkdirSync(join(out, fight), { recursive: true });
+    // (a step's kept folder replaced whole: walked now and not before, its old after-end record would be left beside the walk's)
+    for (const step of asked) {
+      rmSync(join(out, fight, `step${step}`), { recursive: true, force: true });
+      cpSync(join(scratch, fight, `step${step}`), join(out, fight, `step${step}`), { recursive: true });
+    }
+    writeFileSync(file, indexText(index));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
   const index = JSON.parse(readFileSync(file, 'utf8'));
   if (existsSync(join(out, 'corpus.json'))) {
     const corpus = JSON.parse(readFileSync(join(out, 'corpus.json'), 'utf8'));

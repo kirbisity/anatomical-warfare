@@ -469,7 +469,24 @@ namespace Hacs.Sim.Tests.Orc
 
         private static string What(OrcChainLeg leg) =>
             leg.Outcome == OrcOutcome.Equal ? "" : leg.Where + "@" + leg.At.ToString(CultureInfo.InvariantCulture) + ": "
-                + (leg.Differences.Count > 0 ? leg.Differences[0].ToString() : leg.Reason + (leg.Site != null ? " @ " + leg.Site : ""));
+                + (leg.Differences.Count > 0 ? Told(leg.Differences[0]) : leg.Reason + (leg.Site != null ? " @ " + leg.Site : ""));
+
+        /// <summary>
+        /// A difference as a line tells it: a key order from where the two orders part (the key there, the one before it, and five more on
+        /// each side), so a cell cut at 260 characters still names it; any other as SnapshotDifference says it.
+        /// </summary>
+        private static string Told(SnapshotDifference d)
+        {
+            if (!d.Path.EndsWith(" (key order)", StringComparison.Ordinal)) return d.ToString();
+            string[] expected = d.Expected.Split(','), got = d.Actual.Split(',');
+            int at = 0;
+            while (at < expected.Length && at < got.Length && expected[at] == got[at]) at++;
+            return d.Path + ": parts at key " + at.ToString(CultureInfo.InvariantCulture) + " (after " + (at > 0 ? expected[at - 1] : "none") + "): expected "
+                + From(expected, at) + ", got " + From(got, at);
+        }
+
+        private static string From(string[] keys, int at) =>
+            at >= keys.Length ? "(the end)" : string.Join(",", keys, at, Math.Min(6, keys.Length - at)) + (at + 6 < keys.Length ? ",..." : "");
 
         /// <summary>One line per leg, for the console.</summary>
         public static string Line(OrcChainLeg leg) =>
