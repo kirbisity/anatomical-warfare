@@ -70,7 +70,7 @@ namespace Hacs.Game.Control
         public MoveSpec Spec;
     }
 
-    public static class ControlFns
+    public static partial class ControlFns
     {
         private static MoveSpec MoveOf(Tables t, string name) => name != null && t.Moves.All.TryGetValue(name, out MoveSpec spec) ? spec : null;
 
@@ -488,7 +488,7 @@ namespace Hacs.Game.Control
         }
 
         /// <summary>protectionAt's guard as the gaps read it (its numbers and its stuff), as the AI's reading (AiFns.Blade.Defence.cs GuardRead).</summary>
-        private static WoundGuard GuardRead(GuardOver guard) =>
+        internal static WoundGuard GuardRead(GuardOver guard) =>
             new WoundGuard { Blunt = guard.Blunt, Cut = guard.Cut, Pierce = guard.Pierce, Deflects = guard.Deflects, Worn = guard.Worn, Bites = guard.Bites, Stuff = guard.Stuff };
 
         // ---- control.js:819 airAhead --------------------------------------------------------------------------------------------------------

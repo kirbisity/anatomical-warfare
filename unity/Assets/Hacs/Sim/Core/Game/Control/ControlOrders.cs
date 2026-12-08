@@ -57,6 +57,13 @@ namespace Hacs.Game.Control
         public double At;
     }
 
+    /// <summary>`orders.autoCharged` (control.js:998): the man a blow was last readied at by autoCharge, `{ at, target }`.</summary>
+    public sealed class ControlAutoCharged
+    {
+        public double At;
+        public int Target;
+    }
+
     /// <summary>
     /// control.js:167 newOrders()'s object: `{ lock: null, stick: null, keyStick: null, guard: false, jump: false, requests: [], runBroken: false,
     /// winded: false, runSteer: { bend: 0 }, charge: null, charged: null, spacing: false, artAskedUntil: 0, circle: null, execute: null }`.
@@ -79,5 +86,45 @@ namespace Hacs.Game.Control
         public double ArtAskedUntil;
         public ControlCircle Circle;
         public ControlExecute Execute;
+
+        // The keys the page lays on the orders beyond newOrders' (B1b): null where the orders do not have the key (undefined), as the source's
+        // `orders.actions ?? []` and `orders.evasions?.length ?? 0` read them.
+        /// <summary>`orders.actions`: the special actions asked for (ACTIONS' names: 'finish', 'art', 'swapWeapon' ...), done in directFighter.</summary>
+        public List<string> Actions;
+        /// <summary>`orders.evasions`: one entry per evasion asked for (a guard tapped); only their count is read.</summary>
+        public List<double> Evasions;
+        /// <summary>`orders.holds`: the places a press was held at ([x, y, z]), each pressHeld in directFighter.</summary>
+        public List<double[]> Holds;
+        /// <summary>`orders.stepOut`: step out asked for (E), the whole-body evasion; null where never asked.</summary>
+        public bool? StepOut;
+        /// <summary>`orders.autoCharged`: autoCharge's last man; null where none.</summary>
+        public ControlAutoCharged AutoCharged;
+    }
+
+    /// <summary>`fighter.orderPin` (control.js:1162): the man a press held is to hold down, `{ target, until }`.</summary>
+    public sealed class ControlPinOrder
+    {
+        public double Target;
+        public double Until;
+    }
+
+    /// <summary>
+    /// The keys control.js lays on a fighter that the engine's Fighter has no field for (its census was made from fights nobody played):
+    /// `orderCombo`, `orderComboZone`, `orderComboAt`, `orderAt` (control.js attack, padAttack, continueCombo), `orderPickup` (doAction,
+    /// goPickUp) and `offerWrestle` (main.js's yard lesson, read by contextAction). Only control.js reads them; finisher.js:462 writes
+    /// `orderPickup = null` (FinisherPending.ClearOrderPickup does nothing in C#: findings/b1b.md). Kept beside the orders by
+    /// <see cref="ControlPlay"/>, a man's own; the engine never sees them, as it never reads them.
+    /// </summary>
+    public sealed class ControlFighterKeys
+    {
+        /// <summary>The rest of a combination (null where none; undefined until first set reads the same).</summary>
+        public List<string> OrderCombo;
+        public string OrderComboZone;
+        public double[] OrderComboAt;
+        /// <summary>When the last order was thrown (null: undefined, `?? -Infinity`).</summary>
+        public double? OrderAt;
+        /// <summary>The debris id to pick up (null: none, or undefined).</summary>
+        public double? OrderPickup;
+        public bool OfferWrestle;
     }
 }

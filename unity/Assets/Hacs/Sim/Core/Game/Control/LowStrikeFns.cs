@@ -23,7 +23,7 @@ namespace Hacs.Game.Control
         public double Length = double.NaN;
     }
 
-    public static class LowStrikeFns
+    public static partial class LowStrikeFns
     {
         private static MoveSpec MoveOf(Tables t, string name) => name != null && t.Moves.All.TryGetValue(name, out MoveSpec spec) ? spec : null;
 

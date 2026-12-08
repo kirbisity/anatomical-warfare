@@ -1,0 +1,512 @@
+// src/control.js's defence, actions and the step (slice B1b), line for line: the evasion (evasionFor) and the guard (defend); the special
+// actions (horseAction, holder, looseNearby, kitStandNear, contextAction, doAction, goClinch, goPickUp); crawling (playerCrawl, toggleCrawl,
+// crawlReady, steepUnder); and directFighter, the man played as his orders say, each step. physics.js BLOCKS is private in the core
+// (Physics/Contacts.Blows.cs, Wounds.Impacts.cs): Blocks here is its copy.
+// Census gaps (the world has no field, so the source's branch cannot be met in C#): world.kitStands (the yard's harness: kitStandNear is
+// null), debris.offered (a weapon laid out to be taken: never), world.roam.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using Hacs.Sim.AI;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Game.Control
+{
+    /// <summary>control.js:1203 evasionFor's `{ name, side, from }`.</summary>
+    public sealed class Evasion
+    {
+        public string Name;
+        public double Side;
+        public double? From;
+    }
+
+    public static partial class ControlFns
+    {
+        /// <summary>physics.js:3126 BLOCKS.has(name): 'guard', 'weaponBlock', 'shieldBlock' (the core's is private).</summary>
+        internal static bool Blocks(string name) => name == "guard" || name == "weaponBlock" || name == "shieldBlock";
+
+        // ---- control.js:1203 evasionFor -----------------------------------------------------------------------------------------------------
+
+        /// <summary>The evasion a tap of the guard makes: from the man striking at him (no block), else a slip or a step back.</summary>
+        public static Evasion EvasionFor(AiData d, World world, Fighter fighter)
+        {
+            Tables t = world.Tables;
+            StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            Fighter striker = null;
+            foreach (Fighter other in world.Fighters) // js-find
+                if (other.Corner != fighter.Corner && other.Punch?.Target == fighter.Id)
+                {
+                    striker = other;
+                    break;
+                }
+            if (striker != null)
+            {
+                DefenceChoice choice = AiFns.ChooseDefence(d, world, fighter, striker, style, striker.Punch, world.Rng);
+                if (!Blocks(choice.Name)) return new Evasion { Name = choice.Name, Side = choice.Side, From = striker.Id };
+                var others = new List<string>();
+                if (style.Defences != null)
+                    foreach (KeyValuePair<string, double> entry in style.Defences) // js-filter Object.keys
+                        if (!Blocks(entry.Key) && t.Moves.Defences.ContainsKey(entry.Key)) others.Add(entry.Key);
+                string name = others.Contains("slip") && striker.Punch.Zone == "head" ? "slip" : others.Contains("stepBack") ? "stepBack" : others.Count > 0 ? others[0] : "stepBack";
+                return new Evasion { Name = name, Side = choice.Side, From = striker.Id };
+            }
+            bool slip = style?.Defences != null && style.Defences.TryGetValue("slip", out double slipWeight) && slipWeight != 0 && !double.IsNaN(slipWeight);
+            string alone = slip && !(fighter.Weapon?.Held ?? false) ? "slip" : "stepBack";
+            return new Evasion { Name = alone, Side = world.Rng.Next() < 0.5 ? 1 : -1, From = null };
+        }
+
+        // ---- control.js:1216 defend ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>The guard held (what it costs is physics.js's), the evasions asked for, and step out.</summary>
+        private static void Defend(ControlPlay k, World world, Fighter fighter, ControlOrders orders)
+        {
+            if (fighter.State != "up") return;
+            // (What it costs, held and per blow on it: physics.js, as anyone's guard.)
+            fighter.GuardHeld = orders.Guard;
+            if (orders.Guard)
+            {
+                Fighter striker = null;
+                foreach (Fighter other in world.Fighters) // js-find
+                    if (other.Corner != fighter.Corner && other.Punch?.Target == fighter.Id)
+                    {
+                        striker = other;
+                        break;
+                    }
+                IntentFns.HoldGuard(world, fighter, striker);
+            }
+            if (orders.Evasions != null)
+                foreach (double request in orders.Evasions) // js-for-of
+                {
+                    // (Carried on by a stroke that met nothing, he cannot: physics.js overswing.)
+                    if (fighter.Committed > 0) break;
+                    Evasion evasion = EvasionFor(k.Ai, world, fighter);
+                    if (fighter.Punch == null) IntentFns.Perform(world, fighter, evasion.Name, evasion.Side, evasion.From);
+                    else if (evasion.Name == "stepBack") fighter.Punch = null;
+                }
+            orders.Evasions = new List<double>();
+            // Step out (its button, E): the whole-body evasion (physics.js startEvade).
+            if (orders.StepOut == true)
+            {
+                orders.StepOut = false;
+                Feet.StartEvade(world, fighter);
+            }
+        }
+
+        // ---- control.js:1267 horseAction ----------------------------------------------------------------------------------------------------
+
+        /// <summary>The horse's button: 'dismount' when he can get down, 'mount' with a horse to get up on; else null.</summary>
+        public static string HorseAction(World world, Fighter fighter)
+        {
+            if (fighter == null) return null;
+            if (fighter.Mount != null) return Mounted.DismountReady(world.Tables, fighter) ? "dismount" : null;
+            return Mounted.HorseToMount(world, fighter) != null ? "mount" : null;
+        }
+
+        // ---- control.js:1274 holder ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>The man (in the fight) who holds him in a clinch, or null.</summary>
+        private static Fighter Holder(World world, Fighter fighter)
+        {
+            foreach (Fighter other in world.Fighters) // js-find
+                if (other.Clinch != null && other.Clinch.Target == fighter.Id && IntentFns.InFight(other)) return other;
+            return null;
+        }
+
+        // ---- control.js:1279 looseNearby ----------------------------------------------------------------------------------------------------
+
+        /// <summary>A weapon (better than his, or any with his hands empty) or a shield he wants, lying within reach; null if none.</summary>
+        private static Debris LooseNearby(ControlTables c, World world, Fighter fighter)
+        {
+            Tables t = world.Tables;
+            // An empty hand wants any weapon; a hand with a lesser one a deadlier one (WEAPONS threat).
+            Weapon held = (fighter.Weapon?.Held ?? false) && fighter.Weapon.Spec.Mounted != true ? fighter.Weapon : null;
+            bool WantsWeapon(string kind) => !(fighter.Weapon?.Held ?? false) || (held != null && ((kind != null ? t.Weapons.Weapons[kind]?.Threat : null) ?? 0) > (held.Spec.Threat ?? 0));
+            // (One laid out to be taken, physics.js layWeapon's `offered`: Debris has no such field, so none is.)
+            bool Wanted(Debris debris) => WantsWeapon(debris.Weapon);
+            bool wantsShield = !string.IsNullOrEmpty(Arms.StyleOf(t, fighter.Style)?.Shield) && fighter.Shield == null;
+            double[] at = Pelvis(fighter);
+            Debris best = null;
+            double bestDistance = c.Control.PickupFrom;
+            if (world.Debris != null)
+                foreach (Debris debris in world.Debris) // js-for-of
+                {
+                    if (debris.Taken == true || !debris.Resting) continue;
+                    if (debris.Kind == "weapon")
+                    {
+                        WeaponSpec spec = debris.Weapon != null ? t.Weapons.Weapons[debris.Weapon] : null;
+                        if (!Wanted(debris) || !string.IsNullOrEmpty(spec?.Flag) || !HandlingFns.HandlingOf(t.Handling, fighter.Body, HandlingSpec.Of(spec)).CanHold) continue;
+                    }
+                    else if (debris.Kind != "shield" || !wantsShield) continue;
+                    double distance = JsMath.Hypot(debris.X[0] - at[0], debris.X[2] - at[2]);
+                    if (distance < bestDistance)
+                    {
+                        best = debris;
+                        bestDistance = distance;
+                    }
+                }
+            return best;
+        }
+
+        // ---- control.js:1310 kitStandNear ---------------------------------------------------------------------------------------------------
+
+        /// <summary>A harness laid out on its frame within reach (the training yard's): world.kitStands has no field of World (census), so none.</summary>
+        public static object KitStandNear(World world, Fighter fighter) => null;
+
+        // ---- control.js:1320 contextAction --------------------------------------------------------------------------------------------------
+
+        /// <summary>The special button's action now (ACTIONS' names), or null.</summary>
+        public static string ContextAction(ControlPlay k, World world, Fighter fighter)
+        {
+            if (fighter == null || fighter.State != "up" || fighter.Netted != null) return null;
+            // On his knees: nothing here (the Crawl button, Stand while he crawls, is the one way down and up: playerCrawl).
+            if (fighter.Crawling == true) return null;
+            ControlTables c = k.C;
+            Tables t = world.Tables;
+            // A man broken open before him by his big deflect: his to execute, before anything else (finisher.js executionOffered).
+            if (FinisherFns.ExecutionOffered(k.Ai, world, fighter, new ExecutionOfferedOptions { Locked = fighter.Focus }) != null) return "finish";
+            StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            if (fighter.Clinch != null) return style?.Throws != null || style?.ClinchDrive == true ? "throw" : "disengage";
+            if (Holder(world, fighter) != null) return "disengage";
+            // A man helpless on the floor within reach and none on his feet on him: the finisher (finisher.js).
+            if (FinisherFns.FinishTarget(k.Ai, world, fighter, new FinishTargetOptions { Locked = fighter.Focus }) != null) return "finish";
+            Weapon weapon = fighter.Weapon?.Held ?? false ? fighter.Weapon : null;
+            // Set for horse: up out of it is the button's one action until he is.
+            if (SetPoint.BraceWanted(fighter)) return "unbrace";
+            Fighter opponent = Arms.OpponentFor(world, fighter);
+            double distance = opponent != null ? V3.Length(V3.Sub(Pelvis(opponent), Pelvis(fighter))) : double.PositiveInfinity;
+            if (weapon != null && weapon.Spec.Ranged == true && weapon.Spent != true)
+            {
+                bool sidearm = !string.IsNullOrEmpty(fighter.Body.Gear.Sidearm) && fighter.SidearmDrawn != true;
+                if (sidearm && distance < (style?.Ranged?.Close ?? 1.5) + 0.5) return "drawSidearm";
+                if (weapon.Spec.Shot != null && !weapon.Loaded) return fighter.Reloading == true ? null : "reload";
+                return "fire";
+            }
+            // A lesson that asks him to let his weapon fall and fight bare-handed (the yard's brawl: `offerWrestle`), with a man before him.
+            if (k.Keys(fighter).OfferWrestle && weapon != null && weapon.Spec.Mounted != true && opponent?.State == "up" && distance < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + c.Control.WrestleWithin) return "wrestle";
+            // (A harness laid out to put on is the lesson in hand: before a weapon lying near.)
+            if (KitStandNear(world, fighter) != null) return "putOn";
+            // A spear or pike that sets for horse (physics/setpoint.js): where a shooter has Fire.
+            if (SetPoint.CanSetForHorse(fighter)) return "brace";
+            if (LooseNearby(c, world, fighter) != null) return "pickUp";
+            // His weapon in hand doing little against the armour of the man before him (ai.js bestHarmThrough): let it fall and wrestle him.
+            if (weapon != null && weapon.Spec.Mounted != true && opponent?.State == "up" && distance < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + c.Control.WrestleWithin && AiFns.BestHarmThrough(k.Ai, t, fighter, opponent) < c.Control.WrestleBelow) return "wrestle";
+            // Within striking range: pressed, he steps in to take hold (goClinch).
+            if (ClinchMove(t, style) != null && opponent?.State == "up" && distance < HoldDistance(c, t, fighter, opponent) + c.Control.ClinchFrom) return "clinch";
+            return null;
+        }
+
+        // ---- control.js:1362 playerCrawl ----------------------------------------------------------------------------------------------------
+
+        /// <summary>Down on his knees by his own choice (`on`), or up from them in stages. True if it was done.</summary>
+        public static bool PlayerCrawl(World world, Fighter fighter, bool on)
+        {
+            if (fighter == null || fighter.State != "up" || fighter.Netted != null || fighter.Mount != null || fighter.Jump != null) return false;
+            if (on)
+            {
+                if (fighter.Crawling == true) return false;
+                fighter.CrawlChosen = true;
+                // (His own choice: what is in his hands he keeps.)
+                return IntentFns.StartCrawl(world, fighter, "goes down on his knees", keep: true);
+            }
+            if (fighter.Crawling != true || IntentFns.LegBroken(world, fighter)) return false;
+            // Up from his knees in stages, as his legs can lift him (physics/rising.js). Legs that will not bear him now leave him on his knees.
+            if (!Timers.RetryFromKnees(world, fighter)) return false;
+            var stand = new SimEvent { Time = world.Time, Kind = "stand", Fighter = fighter.Id, Effects = new List<string> { "gets up off his knees" } };
+            stand.JsKeysFrom("time", "kind", "fighter", "effects");
+            world.Events.Add(stand);
+            return true;
+        }
+
+        // ---- control.js:1382 toggleCrawl ----------------------------------------------------------------------------------------------------
+
+        /// <summary>The Crawl button: alight, drop and roll; crawling, up; else down (refused while locked on).</summary>
+        public static bool ToggleCrawl(World world, Fighter fighter, ControlOrders orders)
+        {
+            if (fighter == null) return false;
+            // Alight, down is to drop and roll (physics/flame.js dropAndRoll): the floor, or the snow, smothering what burns on him.
+            if (fighter.Burning != null && Flame.DropAndRoll(world, fighter)) return true;
+            if (fighter.Crawling == true) return PlayerCrawl(world, fighter, false);
+            if (orders != null && orders.Lock != null) return false;
+            return PlayerCrawl(world, fighter, true);
+        }
+
+        // ---- control.js:1392 crawlReady -----------------------------------------------------------------------------------------------------
+
+        /// <summary>Whether the Crawl button does anything now.</summary>
+        public static bool CrawlReady(World world, Fighter fighter, ControlOrders orders)
+        {
+            if (fighter == null || fighter.State != "up" || fighter.Netted != null || fighter.Mount != null || fighter.Jump != null) return false;
+            if (fighter.Burning != null && !fighter.Burning.Rolling) return true;
+            if (fighter.Crawling == true) return !IntentFns.LegBroken(world, fighter);
+            return orders == null || orders.Lock == null;
+        }
+
+        // ---- control.js:1403 steepUnder -----------------------------------------------------------------------------------------------------
+
+        /// <summary>Whether the floor where he goes is a stair, a steep ramp or a ladder (CONTROL.crawlSteep over CONTROL.crawlLook).</summary>
+        private static bool SteepUnder(ControlTables c, World world, Fighter fighter)
+        {
+            TerrainData terrain = world.Arena?.Terrain;
+            if (terrain == null) return false;
+            double[] pelvis = Pelvis(fighter);
+            double x = pelvis[0], y = pelvis[1], z = pelvis[2];
+            double here = Terrain.FloorAt(terrain, x, z, y);
+            if (here == double.NegativeInfinity) return false;
+            double speed = JsMath.Hypot(fighter.RootVelocity[0], fighter.RootVelocity[1]);
+            double[] way = speed > 0.05 ? new[] { fighter.RootVelocity[0] / speed, fighter.RootVelocity[1] / speed } : new[] { JsMath.Cos(fighter.Yaw), -JsMath.Sin(fighter.Yaw) };
+            double look = c.Control.CrawlLook;
+            foreach (double reach in new[] { look * 0.5, look }) // js-for-of
+            {
+                double ahead = Terrain.FloorAt(terrain, x + way[0] * reach, z + way[1] * reach, y + world.Tables.Config.World.Terrain.StepUp);
+                if (ahead > double.NegativeInfinity && Math.Abs(ahead - here) / reach > c.Control.CrawlSteep) return true;
+            }
+            return false;
+        }
+
+        // ---- control.js:1420 doAction -------------------------------------------------------------------------------------------------------
+
+        /// <summary>A special action done: the art, the sidearm, the horse, or (when it is the button's now) the context's. True if done.</summary>
+        public static bool DoAction(ControlPlay k, World world, Fighter fighter, string name)
+        {
+            ControlTables c = k.C;
+            // His weapon's art has its own button, apart from the special one: made whenever it is charged (weaponarts.js).
+            if (name == "art") return fighter != null && WeaponArtsFns.StartArt(k.Arts, k.Ai, world, fighter);
+            if (name == "swapWeapon") return fighter != null && Hands.SwapSidearm(world, fighter);
+            if (name == "dismount") return fighter != null && Mounted.Dismount(world, fighter);
+            if (name == "mount") return fighter != null && Mounted.MountHorse(world, fighter);
+            if (fighter == null || name != ContextAction(k, world, fighter)) return false;
+            Tables t = world.Tables;
+            StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            Fighter opponent = Arms.OpponentFor(world, fighter);
+            if (name == "throw")
+            {
+                Fighter target = world.Fighters[(int)fighter.Clinch.Target];
+                OrderedMap<string, bool> hold = fighter.Clinch.Locked;
+                bool l = hold != null && hold.TryGetValue("l", out bool left) && left;
+                bool r = hold != null && hold.TryGetValue("r", out bool right) && right;
+                if (!(l && r) || target.State != "up") return false;
+                Grappling.ThrowFromHold(world, fighter, target);
+                return true;
+            }
+            if (name == "disengage")
+            {
+                if (fighter.Clinch != null) fighter.Clinch = null;
+                Fighter other = Holder(world, fighter);
+                if (other != null)
+                {
+                    // His grip against mine: the stronger my hands, the more of his hold I break.
+                    double Grip(Fighter who) => who.Body.StrikeForce[P.LHand] + who.Body.StrikeForce[P.RHand];
+                    double share = Grip(fighter) / (Grip(fighter) + Grip(other));
+                    other.Clinch.Duration = Js.Max(other.Clinch.T, other.Clinch.Duration - c.Control.BreakHold * share * other.Clinch.Duration);
+                }
+                IntentFns.Perform(world, fighter, "stepBack");
+                return true;
+            }
+            if (name == "reload")
+            {
+                if (fighter.Punch != null) return false;
+                fighter.Reloading = true;
+                return true;
+            }
+            if (name == "fire")
+            {
+                string move = style?.Ranged?.Move;
+                if (move == null && style?.Attacks != null)
+                    foreach (KeyValuePair<string, double> entry in style.Attacks) // js-find
+                        if (MoveOf(t, entry.Key)?.Path == "aim")
+                        {
+                            move = entry.Key;
+                            break;
+                        }
+                return !string.IsNullOrEmpty(move) && IntentFns.ThrowPunch(world, fighter, move, "body");
+            }
+            if (name == "wrestle") return Hands.GoToGrips(world, fighter);
+            if (name == "brace" || name == "unbrace") return SetPoint.AskBrace(fighter, name == "brace");
+            if (name == "drawSidearm")
+            {
+                // The bow slung, not let fall (swapSidearm); one he cannot sling (a stake, a spent weapon) is let fall.
+                if (Hands.SwapSidearm(world, fighter)) return true;
+                Arms.DropWeapon(world, fighter, "dropped");
+                return true;
+            }
+            if (name == "pickUp")
+            {
+                ControlFighterKeys keys = k.Keys(fighter);
+                keys.OrderPickup = LooseNearby(c, world, fighter)?.Id;
+                return keys.OrderPickup != null;
+            }
+            if (name == "putOn")
+            {
+                // The harness is his (main.js dresses him in it): world.kitStands has no field (census), so there is no stand to take.
+                if (KitStandNear(world, fighter) == null) return false;
+                throw new NotPortedException("control.js:1470 putOn: world.kitStands (the training yard's harness, b3)");
+            }
+            if (name == "clinch")
+            {
+                fighter.OrderClinchUntil = world.Time + c.Control.ClinchSeconds;
+                return true;
+            }
+            if (name == "finish")
+            {
+                Fighter prey = FinisherFns.FinishTarget(k.Ai, world, fighter, new FinishTargetOptions { Locked = fighter.Focus });
+                return prey != null && fighter.Punch == null && FinisherFns.StartFinisher(k.Ai, world, fighter, prey);
+            }
+            return false;
+        }
+
+        // ---- control.js:1489 goClinch -------------------------------------------------------------------------------------------------------
+
+        /// <summary>The clinch asked for (doAction 'clinch'): in at his man until he takes hold or the order runs out. True while it holds him.</summary>
+        private static bool GoClinch(World world, Fighter fighter, Fighter opponent)
+        {
+            if (!(fighter.OrderClinchUntil > world.Time) || fighter.Clinch != null || opponent == null)
+            {
+                fighter.OrderClinchUntil = 0;
+                return false;
+            }
+            if (IntentFns.Perform(world, fighter, ClinchMove(world.Tables, Arms.StyleOf(world.Tables, fighter.Style))))
+            {
+                fighter.OrderClinchUntil = 0;
+                return false;
+            }
+            fighter.GoTo = null;
+            fighter.Strafe = 0;
+            fighter.Move = 1;
+            return true;
+        }
+
+        // ---- control.js:1505 goPickUp -------------------------------------------------------------------------------------------------------
+
+        /// <summary>Going to the weapon or shield asked for (doAction 'pickUp'), then the stoop for it. True while it holds him.</summary>
+        private static bool GoPickUp(ControlPlay k, World world, Fighter fighter)
+        {
+            ControlFighterKeys keys = k.Keys(fighter);
+            double id = keys.OrderPickup.Value;
+            Debris debris = world.Debris != null && id >= 0 && id < world.Debris.Count && id == Math.Floor(id) ? world.Debris[(int)id] : null;
+            if (debris == null || debris.Taken == true || fighter.Pickup != null)
+            {
+                if (fighter.Pickup == null) keys.OrderPickup = null;
+                return fighter.Pickup != null;
+            }
+            double[] at = Pelvis(fighter);
+            double distance = JsMath.Hypot(debris.X[0] - at[0], debris.X[2] - at[2]);
+            fighter.Strafe = 0;
+            if (distance > k.Ai.Ai.Ai.Pickup.StoopAt)
+            {
+                fighter.GoTo = debris.X;
+                fighter.Move = Js.Min(1, 0.5 + distance);
+                return true;
+            }
+            fighter.Move = 0;
+            // (In a stage, what he holds of that kind is let fall for it: looting a body. A lesser weapon in hand is put away for it.)
+            Hands.StartPickup(world, fighter, debris, world.Stage != null || (fighter.Weapon?.Held ?? false));
+            keys.OrderPickup = null;
+            return true;
+        }
+
+        // ---- control.js:1533 directFighter --------------------------------------------------------------------------------------------------
+
+        /// <summary>The man played, each step, as his orders say: the finisher or the low blow that holds him, the lock, the jump, his actions and presses, his footwork, his guard and his attacks.</summary>
+        public static void DirectFighter(ControlPlay k, World world, Fighter fighter, ControlOrders orders, double dt)
+        {
+            if (fighter == null || fighter.State == "out") return;
+            ControlTables c = k.C;
+            Tables t = world.Tables;
+            // The man whose mind this is is the player: he has the stamina overdraft (physics/overdraft.js), nobody else does.
+            fighter.Player = true;
+            // His adrenaline: the fight's surges, danger near, and the fade (weaponarts.js; an AI man's is ai.js's).
+            WeaponArtsFns.FeelAdrenaline(k.Arts, k.Ai, world, fighter, dt);
+            // Down on his knees over a man, a dagger going in: that holds him until it is done or he is struck (finisher.js).
+            if (fighter.Finisher != null && FinisherFns.UpdateFinisher(k.Ai, world, fighter, dt))
+            {
+                orders.Requests.Clear();
+                orders.Actions = new List<string>();
+                return;
+            }
+            // The execution asked for in a big deflect's window, begun the moment his body lets him (carryOutExecution), and run from here.
+            if (orders.Requests.Count > 0 && orders.Execute == null) AskExecution(k, world, fighter, orders);
+            if (orders.Execute != null && CarryOutExecution(k, world, fighter, orders) && FinisherFns.UpdateFinisher(k.Ai, world, fighter, dt))
+            {
+                orders.Actions = new List<string>();
+                return;
+            }
+            // Bent to a man low before him, the blow going down to him: that holds him until it is made (lowstrike.js).
+            if (JsTruth.Of(fighter.LowStrike) && LowStrikeFns.UpdateLowStrike(k.Ai, world, fighter, dt))
+            {
+                orders.Actions = new List<string>();
+                return;
+            }
+            // The man locked on is the man he fights; a lock on a man out of the fight lets go.
+            Fighter locked = orders.Lock != null ? (orders.Lock.Value >= 0 && orders.Lock.Value < world.Fighters.Count ? world.Fighters[orders.Lock.Value] : null) : null;
+            if (locked != null && !IntentFns.InFight(locked)) orders.Lock = null;
+            // Locked on while crawling by his own choice: he gets up to fight (the staged rise).
+            if (orders.Lock != null && fighter.Crawling == true && fighter.CrawlChosen == true) PlayerCrawl(world, fighter, false);
+            // On his knees on a stair, a steep ramp or a ladder: he gets up to climb it (a man does not crawl up a ladder).
+            if (fighter.Crawling == true && fighter.CrawlChosen == true && SteepUnder(c, world, fighter)) PlayerCrawl(world, fighter, false);
+            // Jump asked (the Jump button, Space): he jumps if his body can (physics/jump.js).
+            if (orders.Jump)
+            {
+                orders.Jump = false;
+                Feet.StartJump(world, fighter);
+            }
+            // A charge ordered on horseback (chargeOrder) ends with any movement asked for, or with him off his horse or down.
+            if (orders.Charge != null)
+            {
+                ControlStickInput held = orders.Stick ?? orders.KeyStick;
+                if (fighter.Mount == null || fighter.State != "up" || (orders.Charge.Reins && held != null && held.Amount >= c.Control.Stick.DeadZone))
+                    throw new NotPortedException("control.js:1564 a charge ended (orders.charged: a mounted player's charge, B5, b2)");
+            }
+            fighter.Focus = orders.Lock ?? (orders.Charge != null ? orders.Charge.Target : (double?)null);
+            // Locked on a man who is no enemy (a civilian, a team-mate): he is still the man he fights, for his blows and his facing.
+            fighter.FocusAny = locked != null && orders.Lock != null && !IntentFns.Hostile(locked, fighter);
+            fighter.FaceFoe = FacesFoe(c, world, fighter, orders);
+            fighter.RunMode = false;
+            fighter.WalkSpeed = null;
+            fighter.GuardHeld = false;
+            Fighter opponent = Arms.OpponentFor(world, fighter);
+            // A gun is kept up on the man locked on.
+            StyleSpec style = Arms.StyleOf(t, fighter.Style);
+            fighter.AimAt = orders.Lock != null && style?.Ranged != null && (fighter.Weapon?.Held ?? false) && fighter.Weapon.Spent != true ? orders.Lock : (double?)null;
+            if (fighter.State != "up" || fighter.Pain != null)
+            {
+                fighter.Move = 0;
+                fighter.Strafe = 0;
+                return;
+            }
+            if (orders.Actions != null)
+                foreach (string action in orders.Actions) // js-for-of
+                {
+                    // The art asked for (its button, or P): kept asked a moment (ARTS.askedFor) and made as soon as he is free; winded, not.
+                    if (action == "art") orders.ArtAskedUntil = WeaponArtsFns.ArtBlocked(k.Arts, t, fighter) == "winded" ? 0 : world.Time + k.Arts.AskedFor;
+                    // (Finish him, with a man broken open before him: the execution, as an attack asked for is.)
+                    else if (!(action == "finish" && AskExecution(k, world, fighter, orders))) DoAction(k, world, fighter, action);
+                }
+            orders.Actions = new List<string>();
+            if (orders.ArtAskedUntil > world.Time && WeaponArtsFns.StartArt(k.Arts, k.Ai, world, fighter)) orders.ArtAskedUntil = 0;
+            if (orders.Holds != null)
+                foreach (double[] press in orders.Holds) PressHeld(k, world, fighter, press, orders); // js-for-of
+            orders.Holds = new List<double[]>();
+            if (GoPin(k, world, fighter)) return;
+            if (k.Keys(fighter).OrderPickup != null && GoPickUp(k, world, fighter)) return;
+            // Charging (chargeOrder): the horse is ridden at his man by the charge, not the stick; over, the reins are the player's.
+            if (!(orders.Charge != null && orders.Charge.Reins) && !GoClinch(world, fighter, opponent)) Steer(k, world, fighter, orders, opponent, dt);
+            // Ridden into an enemy at a gallop or a canter of his own steering: the blow is readied for him at the man before him (autoCharge).
+            if (orders.Charge == null) AutoCharge(c, world, fighter, orders);
+            if (orders.Charge != null) throw new NotPortedException("control.js:1609 riding.js chargeAt (a mounted player's charge: B5, b2)");
+            // Running, nothing is guarded, and a block he held when it began comes down (the guard asked for ends the run first: runStep).
+            // A blow asked for is made in the run: he runs on into it.
+            if (fighter.RunMode == true)
+            {
+                if (Blocks(fighter.Defence?.Name)) fighter.Defence = null;
+                ContinueCombo(k, world, fighter);
+                Attack(k, world, fighter, orders, opponent);
+                return;
+            }
+            Defend(k, world, fighter, orders);
+            ContinueCombo(k, world, fighter);
+            Attack(k, world, fighter, orders, opponent);
+        }
+    }
+}
