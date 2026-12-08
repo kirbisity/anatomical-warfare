@@ -404,6 +404,34 @@ const COVER_FIGHTS = {
       },
     };
   },
+  // SRC-MOVE-4 (the director's P6 case): the checked low kick that breaks the checker's leg (bluntConsequences :9472 `breaks`, then
+  // breakJoint :9485 inside the blocked blow, and guardBeaten's push on him), which neither the test nor any corpus fight reaches (REACH.md
+  // P6.checkedBreaks 0). The set-up above with the kicker the heavy man and the checker of low fracture: an old woman (PRESETS.light, small
+  // frame, 155 cm, 85, little exercise and food: fracture.shank 1,004 against the light man's 6,915). Scouted (src-move-4/p6-scout.mjs):
+  // checked, and her left hip breaks.
+  'styles-lowkick-checked-breaks': async (S) => {
+    const { PRESETS } = await import('../../../src/body.js');
+    const { perform, placeFighter, throwPunch } = await import('../../../src/physics.js');
+    const oldWoman = { ...PRESETS.light, name: 'Old woman', sex: 'female', frame: 'small', heightCm: 155, age: 85, exercise: 0.05, calories: 1100 };
+    return {
+      driver: 'cover',
+      cut: false,
+      length: 48,
+      make: () => {
+        const world = S.createWorld([{ ...PRESETS.heavy, style: 'muayThai' }, oldWoman], { seed: 4 });
+        placeFighter(world.fighters[0], -0.45);
+        placeFighter(world.fighters[1], 0.45);
+        S.advance(world, 0.6);
+        const [kicker, target] = world.fighters;
+        perform(world, target, 'check');
+        if (!throwPunch(world, kicker, 'lowKick', 'legs')) throw new Error('orc styles-lowkick-checked-breaks: the low kick was not thrown');
+        return world;
+      },
+      drive: (world, recorder, steps) => {
+        for (let index = 0; index < steps; index += 1) S.step(world, 1 / 60);
+      },
+    };
+  },
   // SRC-MOVE-3: a merciless man over a man down (ai.js cutDown :3977 and its startLowStrike, decide's updateLowStrike :4749, night-r2), which
   // no corpus fight reaches (REACH.md A3, A4): test/merciless.test.js overFallen (:22-47) as the test has it, its cases :58-80 (overFallen).
   'merciless-cutdown': overFallen('demonOdachi'),
