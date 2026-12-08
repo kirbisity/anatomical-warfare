@@ -52,13 +52,13 @@
    },
    {
     "fight": "mirror:gorilla",
-    "worldHash": "f976a290",
-    "snapshot": "098e97d5998d3e11b58b11446acfea788f22ede7b642785c9b2d562c92d641a5"
+    "worldHash": "a607237f",
+    "snapshot": "bbe1ec0b0adfacced652207222cd05e7e102b15d9d9b1456e48f2d4b12c556b9"
    },
    {
     "fight": "pair:gorilla:humanoid",
-    "worldHash": "214afe6f",
-    "snapshot": "ba6fa44f3d0e51fb5c8819e2fd493b8add1ba7054c8f04d6869d79545e07f255"
+    "worldHash": "fd96ed4b",
+    "snapshot": "a55a4926f4d34edcf9ea146046a3be7360db0305b495dc5be9d6bc15326d9014"
    },
    {
     "fight": "mirror:dogVision60",
@@ -77,18 +77,18 @@
    },
    {
     "fight": "battle:sarhu60",
-    "worldHash": "f720380b",
-    "snapshot": "9f23e48085b017bcd046a35e80d1f9eda569a9362d1efb126fdb020359840474"
+    "worldHash": "bb6d0764",
+    "snapshot": "ad779a4e4ad8eb819b4a2a319db526d005a567b33a0ef99cd9cac77bf16562be"
    },
    {
     "fight": "scenario:nagashino",
-    "worldHash": "002d9a81",
-    "snapshot": "e1195c869af926b9fc13db24f25a25f4281615639fb4a57f7857289bb5dd51f4"
+    "worldHash": "3e26a982",
+    "snapshot": "379c09108091b141292e6b4be00172206eac79906a35d67c83ef7b112f700920"
    },
    {
     "fight": "scenario:agincourt",
-    "worldHash": "21d134f6",
-    "snapshot": "04eee9ccad831bf108d5e88d34b7fe57b9bf9fd113f0a2bf70ee77a3645bceb2"
+    "worldHash": "f36b9946",
+    "snapshot": "c3e0c85f62898ed1eef176b626d2a3e7e3a7308e9db0fc28ef0fde45e6b3e8c1"
    },
    {
     "fight": "custom:100",
@@ -1103,24 +1103,24 @@
    {
     "fight": "mirror:gorilla",
     "fn": "switchArms",
-    "n": 144,
-    "step": 520,
-    "record": "mirror_gorilla/8fd101ad6792995a.json.gz",
+    "n": 259,
+    "step": 570,
+    "record": "mirror_gorilla/19934da29c729dd7.json.gz",
     "args": [
      {
       "w": 0
      },
      {
-      "f": 0
+      "f": 1
      },
      {
       "style": "gorilla"
      },
-     "0.5504439527111712 3fe19d3ca2e59d4b"
+     "0.5355973641410539 3fe1239d1559e87c"
     ],
     "rng": [
-     3448579136,
-     3448579136
+     1650649320,
+     1650649320
     ],
     "result": false,
     "after": "same",
@@ -1717,7 +1717,7 @@
     "fn": "shotFouled",
     "n": 500,
     "step": 799,
-    "record": "battle_sarhu60/53a753771a23639f.json.gz",
+    "record": "battle_sarhu60/6366bfe1664478fa.json.gz",
     "args": [
      {
       "w": 0
@@ -1737,7 +1737,7 @@
      338448035
     ],
     "result": "crowd",
-    "after": "17c3bdaaff7b8b67223d90fb6e594d81f27da49b953f0b9af91a87fb7753d9a3",
+    "after": "4260a7115d86c037f4428828a49b5e8f2926203964de91f818ff88af76441e44",
     "inThink": true
    },
    {
