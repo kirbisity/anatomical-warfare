@@ -31,6 +31,12 @@ export const NAMES = {
   // C8f (c6343b1a) declares `partial class Finisher` (Engine/Finisher.cs, SpareCall): named here, else FighterFinisher (A11c: the base's
   // `--census --check` was out of date by this one name).
   'world.fighters[].finisher': 'Finisher',
+  // A5a-null declares `partial class Pod : IJsKeyLogged` (Engine/JsKeyLog.cs; AI/DoctrineFns.Move.cs PodOrNew): named here, else FighterPod
+  // (CENSUS-3: the base's `--census a11c/census.json --check` was out of date by this one name, FIX-M16's finding 6).
+  'world.fighters[].pod': 'Pod',
+  // AUD-b (6d139a35) declares `partial class Sound : IJsKeyLogged` (Engine/JsKeyLog.cs; Physics/SoundLog.Writers.cs): named here, else the
+  // generator reserves the name for the hand-written partial and gives world.sounds[] another (CENSUS-3: the base's check, World.Fields.g.cs).
+  'world.sounds[]': 'Sound',
   'world.fighters[].body': 'BodyModel',
   // gearTraits' result (outfits.js:4442): the state's (C6b.2 ports gearTraits to make one); the table objects it holds are OWNED_ELSEWHERE.
   'world.fighters[].body.gear': 'GearTraits',
