@@ -1,8 +1,8 @@
 {
  "version": 1,
  "generator": "unity/Tools~/census-byref.mjs",
- "fights": 417,
- "walks": 336243,
+ "fights": 419,
+ "walks": 336287,
  "tableModules": [
   "weapons.js",
   "loadout.js",
@@ -45,7 +45,7 @@
    "module": "moves.js",
    "source": true,
    "registered": true,
-   "fights": 411,
+   "fights": 412,
    "nodes": 798,
    "exports": [
     {
@@ -53,7 +53,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 396,
+     "fights": 397,
      "nodes": [
       {
        "path": "moves.js:MOVES.jab",
@@ -2969,11 +2969,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec",
@@ -3007,11 +3007,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.from",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.from",
@@ -3045,11 +3045,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.from.hand",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from.hand",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.from.hand",
@@ -3083,11 +3083,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.from.dir",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from.dir",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.from.dir",
@@ -3121,11 +3121,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.mid",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.mid",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.mid",
@@ -3159,11 +3159,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.to",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.to",
@@ -3197,11 +3197,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.to.hand",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to.hand",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.to.hand",
@@ -3235,11 +3235,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.to.dir",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to.dir",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.to.dir",
@@ -3273,11 +3273,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.mass",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.mass",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.mass",
@@ -3311,11 +3311,11 @@
       },
       {
        "path": "moves.js:MOVES.yokogiri.zones",
-       "fights": 24,
+       "fights": 25,
        "held": [
         {
          "at": "world.fighters[].punch.spec.zones",
-         "fights": 23
+         "fights": 24
         },
         {
          "at": "world.fighters[].seenPunch.spec.zones",
@@ -23187,7 +23187,7 @@
    "module": "outfits.js",
    "source": true,
    "registered": true,
-   "fights": 417,
+   "fights": 419,
    "nodes": 343,
    "exports": [
     {
@@ -23195,7 +23195,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 395,
+     "fights": 397,
      "nodes": [
       {
        "path": "outfits.js:HAND_COVERS.bare",
@@ -23217,11 +23217,11 @@
       },
       {
        "path": "outfits.js:HAND_COVERS.tekko",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].body.gear.handCover",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.handCover",
@@ -23240,7 +23240,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 398,
+     "fights": 400,
      "nodes": [
       {
        "path": "outfits.js:FOOT_COVERS.bare",
@@ -23298,11 +23298,11 @@
       },
       {
        "path": "outfits.js:FOOT_COVERS.kogake",
-       "fights": 51,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].body.gear.footCover",
-         "fights": 51
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.footCover",
@@ -23335,7 +23335,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 347,
+     "fights": 349,
      "nodes": [
       {
        "path": "outfits.js:OUTFITS.swat.protection.bullet",
@@ -24023,11 +24023,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.samurai.protection.regions.limb",
-       "fights": 29,
+       "fights": 31,
        "held": [
         {
          "at": "world.fighters[].body.gear.protection.regions.limb",
-         "fights": 29
+         "fights": 31
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.protection.regions.limb",
@@ -24041,11 +24041,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.samurai.gaps",
-       "fights": 26,
+       "fights": 28,
        "held": [
         {
          "at": "world.fighters[].body.gear.gaps",
-         "fights": 26
+         "fights": 28
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.gaps",
@@ -26840,7 +26840,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 286,
+     "fights": 288,
      "nodes": [
       {
        "path": "outfits.js:HELMETS.riotHelmet",
@@ -26888,11 +26888,11 @@
       },
       {
        "path": "outfits.js:HELMETS.kabuto",
-       "fights": 45,
+       "fights": 47,
        "held": [
         {
          "at": "world.fighters[].body.gear.helmet",
-         "fights": 45
+         "fights": 47
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.helmet",
@@ -27499,7 +27499,7 @@
    "module": "physics/config.js",
    "source": true,
    "registered": true,
-   "fights": 417,
+   "fights": 419,
    "nodes": 31,
    "exports": [
     {
@@ -27507,15 +27507,15 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 417,
+     "fights": 419,
      "nodes": [
       {
        "path": "physics/config.js:WORLD.heat.climates.temperate",
-       "fights": 373,
+       "fights": 375,
        "held": [
         {
          "at": "world.climate",
-         "fights": 373
+         "fights": 375
         }
        ]
       },
@@ -27827,7 +27827,7 @@
    "module": "weapons.js",
    "source": true,
    "registered": true,
-   "fights": 381,
+   "fights": 383,
    "nodes": 577,
    "exports": [
     {
@@ -28721,7 +28721,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 381,
+     "fights": 383,
      "nodes": [
       {
        "path": "weapons.js:WEAPONS.baton",
@@ -29133,11 +29133,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana",
-       "fights": 45,
+       "fights": 47,
        "held": [
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 45
+         "fights": 47
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.spec",
@@ -29159,11 +29159,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm",
@@ -29185,11 +29185,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm.swing",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.swing",
@@ -29207,11 +29207,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm.thrust",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.thrust",
@@ -29229,11 +29229,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.wrist",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.wrist",
@@ -29255,11 +29255,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.crossGuard",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard",
@@ -29281,11 +29281,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.crossGuard.tsuba",
-       "fights": 53,
+       "fights": 55,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard.tsuba",
-         "fights": 53
+         "fights": 55
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard.tsuba",
@@ -153848,6 +153848,37 @@
     "outfits.js:HAND_COVERS",
     "outfits.js:OUTFITS",
     "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "evade:duck",
+   "men": 2,
+   "steps": 11,
+   "walks": 13,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:MOVES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:HELMETS",
+    "outfits.js:OUTFITS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "evade:aside",
+   "men": 2,
+   "steps": 29,
+   "walks": 31,
+   "exportNodes": 34184,
+   "held": [
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:HELMETS",
+    "outfits.js:OUTFITS",
     "physics/config.js:WORLD",
     "weapons.js:WEAPONS"
    ]
