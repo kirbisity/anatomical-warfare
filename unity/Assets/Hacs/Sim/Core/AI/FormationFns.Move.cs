@@ -1,7 +1,7 @@
 // src/formation.js's two moves of the think's preamble (slice C8b6, A10): moveFormations (formation.js:212), each formation once a step, and
 // moveWings (:577), the held wings of horse released; line for line in the source's order, over FormationFns.World.cs's helpers. A wing's
-// `byOrder` (fighter.wing.byOrder, set by command.js orderHorse) is a key the census never saw: read as absent (D19, FormationFns.WingByOrderOf;
-// AiStandInTests is its tripwire), so world.groupCommands, another, is never reached here.
+// `byOrder` (fighter.wing.byOrder, set by command.js orderHorse) and the horse's order (world.groupCommands[corner].horse) are the census'
+// since CENSUS-3 (charge:final, orders:arms).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -111,8 +111,8 @@ namespace Hacs.Sim.AI
 
         // ---- formation.js:577 moveWings --------------------------------------------------------------------------------------------------
 
-        /// <summary>`fighter.wing.byOrder` (command.js orderHorse): a key the census never saw, read as absent: undefined (D19, AiStandInTests).</summary>
-        internal static bool WingByOrderOf(Wing wing) => false;
+        /// <summary>`fighter.wing.byOrder` (command.js orderHorse): truthy.</summary>
+        internal static bool WingByOrderOf(Wing wing) => wing.ByOrder == true;
 
         /// <summary>
         /// formation.js:577 moveWings: every WINGS `reviewEvery` s, the held riders released when the foot lines have closed (to WINGS release
@@ -162,9 +162,14 @@ namespace Hacs.Sim.AI
                 }
                 bool struck = false;
                 for (int i = 0; i < fighter.HitAt.Length && !struck; i++) struck = fighter.HitAt[i] > world.Time - 1;
-                // Reined in by his general's Hold (command.js horseHeld): only an enemy upon him lets him go. (byOrder absent: never.)
-                if (WingByOrderOf(fighter.Wing))
-                    throw new NotPortedException("formation.js:604 moveWings reads world.groupCommands, which has no field (census: never seen; needs/c8b6.md)");
+                // Reined in by his general's Hold (command.js horseHeld): only an enemy upon him lets him go.
+                GroupCommand arms = null;
+                if (WingByOrderOf(fighter.Wing) && world.GroupCommands != null && fighter.Corner != null) world.GroupCommands.TryGetValue(fighter.Corner, out arms);
+                if (WingByOrderOf(fighter.Wing) && arms?.Horse?.Kind == "hold")
+                {
+                    if (near || struck) fighter.Wing.Held = false;
+                    continue;
+                }
                 if (closed || late || near || struck) fighter.Wing.Held = false;
             }
         }

@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world.fighters[]: 363 keys.</summary>
-    [JsKeys("id,corner,body,x,v,prev,invMass,radius,constraints,root,rootVelocity,yaw,move,intent,desired,targets,feet,hitAt,life,state,motorScale,stun,stagger,staggerFor,dazed,dazedFor,downTimer,stamina,bank,concussion,knockdowns,injuries,mixed,footStyle,style,punch,cooldown,guardHigh,slip,defence,rush,clinch,legDamage,damage,damageVersion,broken,limp,knock,stats,contacts,shield,weapon,offWeapon,arena,slot,formation,inFront,wing,shieldPose,shieldOpen,strafe,running,aimAt,focus,goTo,nearestFoe,committed,holdFire,heldAnnounced,pinClock,hurt,hurtFor,weave,carry,detail,unposedAt,poseVelocity,poseOverlapAt,capsuleCache,limitStep,reachBound,crashDv,underStyle,runsUnder,stillFor,outFor,atLimits,strain,trauma,traumaDue,lastHitBy,lastWoundedBy,bleed,bloodLost,gunshot,swappedAt,relievedAt,lean,burning,flameFright,loosed,reloading,pickup,pin,finisher,lowStrike,focusAny,rise,triedRise,riseBudget,restAt,restFor,temperament,seenPunch,reactAt,reacted,stowed,sidearmDrawn,saddleDrawn,bladeMet,severed,severedCapsules,stumbleUntil,pendingArm,vessels,maimShock,maimShockAt,maimFeltAt,cutParts,limbCuts,trunkCut,halves,fractured,groundFight,diedAt,mixFor,slipSide,crawling,crawlPhase,crawlTurn,wornStandard,panicked,panics,goneAt,calmFor,shakyUntil,steadyUntil,paired,couched,net,netted,caught,holding,fellIn,aiOwed,aiEventCursor,aiPickupFor,aiConfidence,adrenaline,fear,artEventCursor,artCharged,throwable,throwing,beltPistol,pistolling,gunCrew,exposure,climbing,ladderPost,rally,aiRetargetAt,aiCombo,aiComboStep,aiComboZone,aiStrategy,aiStrategyFor,aiStrategySince,aiPressure,aiCadence,aiBreather,aiLastGap,aiLastHit,aiBurst,aiRoom,aiGuardSeen,aiPunished,aiFelt,aiDealt,aiCrawlAge,aiCrawlTo,aiEscapeAge,aiEscape,arrows,rounds,holdingShot,aiFleeing,aiFleeSince,aiCharge,mount,quad,display,displayAt,rideYaw,lift,carrier,faceAt,handsDown,pain,cuts,ease,dormant,air,landedAt,spawn,jump,jumpReadyAt,jumpBody,jumpLandedAt,landBruise,crossing,crossed,crossingOwed,tending,worn,unawareUntil,player,overdraw,underFireAt,faintDue,fainted,blackout,faintGrace,suppressed,suppressedAt,flinch,flinchFor,volleyShock,volleyShockAt,riseTries,floored,crawlWeak,crawlRetryAt,wobble,helmetOff,recoilUntil,press,groundSlope,hesitant,contactAt,rage,crawlChosen,runMode,runPose,runSlope,turn,yawWas,gaitBody,gaitAlong,gaitAccel,gaitCarry,walkSpeed,gaitWanted,gaitRun,gaitRunShare,gaitSway,gaitList,gaitHead,gaitLanded,guardHeld,guardUntil,guardLinger,blowRead,windDebt,heat,limbCache,aiStrength,aiWorth,unperceived,ghost,fieldFear,poseOwed,cold,poseFar,waitsFor,blowAt,armourWear,aiBeat,guardUp,guardSince,guardFresh,guardDownAt,aiBind,halfSword,roundedLast,aiStop,diveRollShapes,aiGive,mired,proxyFrom,proxyDirs,proxyAt,proxyEvery,clearMarkKept,waitingAt,focusKeptUntil,seated,joltLost,startle,ride,braceThreat,braceAim,braceCharged,brace,tableDuel,faceFoe,trampledAt,spared,yielded,tableStrength,tableStruck,leaning,fled,rallies,aiStandUntil,wading,alongWall,breathless,diveRoll,groundWay,airWas,airSince,airEnd,hidden,ladderQueue,pod,mountedSince,walking,screaming,driven,orderPin,orderClinchUntil,buried,stench,steeped,carriesLight,nausea,guardRing,guardOf,guardIndex,commandArm,guardWay,order,seared,brokenOpen,executableUntil,kneel,coldHarm,supplied,heatC,suitSpent,aiUnpinned,cannotWield")]
+    /// <summary>world.fighters[]: 366 keys.</summary>
+    [JsKeys("id,corner,body,x,v,prev,invMass,radius,constraints,root,rootVelocity,yaw,move,intent,desired,targets,feet,hitAt,life,state,motorScale,stun,stagger,staggerFor,dazed,dazedFor,downTimer,stamina,bank,concussion,knockdowns,injuries,mixed,footStyle,style,punch,cooldown,guardHigh,slip,defence,rush,clinch,legDamage,damage,damageVersion,broken,limp,knock,stats,contacts,shield,weapon,offWeapon,arena,slot,formation,inFront,wing,shieldPose,shieldOpen,strafe,running,aimAt,focus,goTo,nearestFoe,committed,holdFire,heldAnnounced,pinClock,hurt,hurtFor,weave,carry,detail,unposedAt,poseVelocity,poseOverlapAt,capsuleCache,limitStep,reachBound,crashDv,underStyle,runsUnder,stillFor,outFor,atLimits,strain,trauma,traumaDue,lastHitBy,lastWoundedBy,bleed,bloodLost,gunshot,swappedAt,relievedAt,lean,burning,flameFright,loosed,reloading,pickup,pin,finisher,lowStrike,focusAny,rise,triedRise,riseBudget,restAt,restFor,temperament,seenPunch,reactAt,reacted,stowed,sidearmDrawn,saddleDrawn,bladeMet,severed,severedCapsules,stumbleUntil,pendingArm,vessels,maimShock,maimShockAt,maimFeltAt,cutParts,limbCuts,trunkCut,halves,fractured,groundFight,diedAt,mixFor,slipSide,crawling,crawlPhase,crawlTurn,wornStandard,panicked,panics,goneAt,calmFor,shakyUntil,steadyUntil,paired,couched,net,netted,caught,holding,fellIn,aiOwed,aiEventCursor,aiPickupFor,aiConfidence,adrenaline,fear,artEventCursor,artCharged,throwable,throwing,beltPistol,pistolling,gunCrew,exposure,climbing,ladderPost,rally,aiRetargetAt,aiCombo,aiComboStep,aiComboZone,aiStrategy,aiStrategyFor,aiStrategySince,aiPressure,aiCadence,aiBreather,aiLastGap,aiLastHit,aiBurst,aiRoom,aiGuardSeen,aiPunished,aiFelt,aiDealt,aiCrawlAge,aiCrawlTo,aiEscapeAge,aiEscape,arrows,rounds,holdingShot,aiFleeing,aiFleeSince,aiCharge,mount,quad,display,displayAt,rideYaw,lift,carrier,faceAt,handsDown,pain,cuts,ease,dormant,air,landedAt,spawn,jump,jumpReadyAt,jumpBody,jumpLandedAt,landBruise,crossing,crossed,crossingOwed,tending,worn,unawareUntil,player,overdraw,underFireAt,faintDue,fainted,blackout,faintGrace,suppressed,suppressedAt,flinch,flinchFor,volleyShock,volleyShockAt,riseTries,floored,crawlWeak,crawlRetryAt,wobble,helmetOff,recoilUntil,press,groundSlope,hesitant,contactAt,rage,crawlChosen,runMode,runPose,runSlope,turn,yawWas,gaitBody,gaitAlong,gaitAccel,gaitCarry,walkSpeed,gaitWanted,gaitRun,gaitRunShare,gaitSway,gaitList,gaitHead,gaitLanded,guardHeld,guardUntil,guardLinger,blowRead,windDebt,heat,limbCache,aiStrength,aiWorth,unperceived,ghost,fieldFear,poseOwed,cold,poseFar,waitsFor,blowAt,armourWear,aiBeat,guardUp,guardSince,guardFresh,guardDownAt,aiBind,halfSword,roundedLast,aiStop,diveRollShapes,aiGive,mired,proxyFrom,proxyDirs,proxyAt,proxyEvery,clearMarkKept,waitingAt,focusKeptUntil,seated,joltLost,startle,ride,braceThreat,braceAim,braceCharged,brace,tableDuel,faceFoe,trampledAt,spared,yielded,tableStrength,tableStruck,leaning,fled,rallies,aiStandUntil,wading,alongWall,breathless,diveRoll,groundWay,airWas,airSince,airEnd,hidden,ladderQueue,pod,mountedSince,walking,screaming,driven,orderPin,orderClinchUntil,buried,stench,steeped,carriesLight,nausea,guardRing,guardOf,guardIndex,commandArm,guardWay,order,seared,brokenOpen,executableUntil,kneel,refilling,resupplied,docWorth,coldHarm,supplied,heatC,suitSpent,aiUnpinned,cannotWield")]
     public sealed partial class Fighter
     {
         public int Id;
@@ -77,7 +77,7 @@ namespace Hacs.Sim.Engine
         public double[] GoTo;
         [Js(Undefined = true)] public double? NearestFoe;
         [Js(Undefined = true)] public double? Committed;
-        [Js(Undefined = true)] public JsValue HoldFire;
+        [Js(Undefined = true)] public bool? HoldFire;
         [Js(Undefined = true)] public bool? HeldAnnounced;
         [Js(Undefined = true)] public double? PinClock;
         [Js(Undefined = true)] public double? Hurt;
@@ -367,6 +367,9 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? BrokenOpen;
         [Js(Optional = true)] public double? ExecutableUntil;
         [Js(Optional = true)] public KneelState Kneel;
+        [Js(Optional = true)] public double? Refilling;
+        [Js(Optional = true)] public double? Resupplied;
+        [Js(Optional = true)] public double? DocWorth;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? ColdHarm;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
@@ -434,8 +437,8 @@ namespace Hacs.Sim.Engine
         public double FeintOffset;
     }
 
-    /// <summary>world.fighters[].punch (also world.fighters[].seenPunch, world.fighters[].aiPunished): 39 keys.</summary>
-    [JsKeys("type,spec,zone,t,age,aim,target,landed,peakSpeed,limb,heavy,load,planted,at,miss,edgeTilt,wander,riposte,finisher,with,burst,drove,stopped,through,driven,fired,drawn,hits,line,quick,rideOffset,low,rangeOff,weak,beaten,coil,drain,haftHits,watchedFrom")]
+    /// <summary>world.fighters[].punch (also world.fighters[].seenPunch, world.fighters[].aiPunished): 40 keys.</summary>
+    [JsKeys("type,spec,zone,t,age,aim,target,landed,peakSpeed,limb,heavy,load,planted,at,miss,edgeTilt,wander,riposte,finisher,with,burst,drove,stopped,through,driven,fired,drawn,hits,line,quick,rideOffset,low,rangeOff,weak,beaten,coil,drain,haftHits,watchedFrom,dodgeSeen")]
     public sealed partial class Punch
     {
         [Js("type")] public string TypeValue;
@@ -477,6 +480,8 @@ namespace Hacs.Sim.Engine
         public double Drain;
         [Js(Optional = true)] public OrderedSet<double> HaftHits;
         [Js(Optional = true)] public double? WatchedFrom;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? DodgeSeen;
     }
 
     /// <summary>world.fighters[].defence (also world.fighters[].press.others[].defence): 7 keys.</summary>
@@ -596,12 +601,16 @@ namespace Hacs.Sim.Engine
         public double Across;
     }
 
-    /// <summary>world.fighters[].wing: 2 keys.</summary>
-    [JsKeys("held,side")]
+    /// <summary>world.fighters[].wing: 3 keys.</summary>
+    [JsKeys("held,side,byOrder")]
+    [JsKeyOrders("",
+        "", "held,side",
+        "", "side,held,byOrder")]
     public sealed partial class Wing
     {
         public bool Held;
         public double Side;
+        [Js(Optional = true)] public bool? ByOrder;
     }
 
     /// <summary>world.fighters[].capsuleCache: 6 keys.</summary>
@@ -1420,16 +1429,21 @@ namespace Hacs.Sim.Engine
         public string Cover;
     }
 
-    /// <summary>world.fighters[].pod: 6 keys.</summary>
-    [JsKeys("phase,since,target,filed,contactSince,backUntil")]
+    /// <summary>world.fighters[].pod: 11 keys.</summary>
+    [JsKeys("phase,since,target,filed,contactSince,backUntil,retargetAt,closeSince,charges,lastCharge,side")]
     public sealed partial class Pod
     {
         public string Phase;
         public double Since;
-        public JsValue Target = JsValue.Null;
+        public double? Target;
         [Js(Optional = true)] public bool? Filed;
         [Js(Optional = true)] public double? ContactSince;
         [Js(Optional = true)] public double? BackUntil;
+        [Js(Optional = true)] public double? RetargetAt;
+        [Js(Optional = true)] public JsValue CloseSince;
+        [Js(Optional = true)] public double? Charges;
+        [Js(Optional = true)] public double? LastCharge;
+        [Js(Optional = true)] public double? Side;
     }
 
     /// <summary>world.fighters[].carriesLight: 2 keys.</summary>
@@ -1469,11 +1483,8 @@ namespace Hacs.Sim.Engine
     public sealed partial class KneelState
     {
         public double Share;
-        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? Lean;
-        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
-        [Js(Optional = true)] public double[][] Hands;
-        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public List<double[]> Hands;
         [Js(Optional = true)] public bool? Chained;
     }
 

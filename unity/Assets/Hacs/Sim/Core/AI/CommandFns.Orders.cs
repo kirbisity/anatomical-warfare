@@ -2,12 +2,10 @@
 // (command.js:941) with commandOf (:964), hearsOrders (:274) and groupOf (:208); inTheWay (:1019), orderedFocus (:1034), obeyOrder (:1076),
 // orderKeepsPlace (:1108), placeFor (:1114) and shootFromPlace (:1160), line for line in the source's order. withinReach (:1014) and goToPlace
 // (:1130) are C8b part 1's (CommandFns.World.cs).
-// The order is a side's (world.commands, Command) or an arm's (world.groupCommands, GroupCommandFoot): the census holds each with the same
-// seven keys (kind, by, at, dir, since, serial, group), read alike through OrderGiven; his record of it is fighter.order (Order). The keys an
-// order holds that the census never saw are read as absent through named stand-ins (D19; needs/b5.md; tripwires
-// AiOrdersGoldenTests.TheOrderKeysTheCensusNeverSawAreStillOff): `final` (the last charge), `offset` (a march: so marchPlace, :815, is
-// never reached), `engage`, `leash`, `shootWithin` (standingHold's), and an arm's order over the shot or the horse. `places` (Formation, the
-// shapes, To me) is read by placeFor only, which throws NotPorted there: the source would read it, and no census type holds it.
+// The order is a side's (world.commands) or an arm's (world.groupCommands: the foot's, the shot's, the horse's): one kind, command.js giveOrder's
+// literal (Command, the census' MERGE), read through OrderGiven; his record of it is fighter.order (Order). Its keys past the seven are the
+// census' since CENSUS-3: `final` (the last charge), `offset`, `base` and `anchor` (a march: marchPlace, :815), `places` (Formation, the
+// shapes, To me: placeFor), `engage`, `leash`, `shootWithin` (standingHold's).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -16,46 +14,55 @@ using Hacs.Sim.Physics;
 namespace Hacs.Sim.AI
 {
     /// <summary>
-    /// An order standing (command.js giveOrder's entry): a side's (world.commands, <see cref="Command"/>) or an arm's (world.groupCommands,
-    /// <see cref="GroupCommandFoot"/>), the census's seven keys read alike. A view: nothing that reads an order here writes it.
+    /// An order standing (command.js giveOrder's entry): a side's (world.commands) or an arm's (world.groupCommands), one <see cref="Command"/>,
+    /// its keys read alike. A view: nothing that reads an order here writes it.
     /// </summary>
     public sealed class OrderGiven
     {
         public string Kind;
-        public double By;
+        public bool? Final;
+        public double? By;
         public double[] At;
         public double[] Dir;
         public double Since;
         public double Serial;
         public string Group;
+        public OrderedMap<string, double[]> Base;
+        public double[] Offset;
+        public double[] Anchor;
+        public OrderedMap<string, double[]> Places;
+        public double? Engage;
+        public double? Leash;
+        public double? ShootWithin;
 
         public static OrderGiven Of(Command c) =>
-            c == null ? null : new OrderGiven { Kind = c.Kind, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group };
-
-        public static OrderGiven Of(GroupCommandFoot c) =>
-            c == null ? null : new OrderGiven { Kind = c.Kind, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group };
+            c == null ? null : new OrderGiven
+            {
+                Kind = c.Kind, Final = c.Final, By = c.By, At = c.At, Dir = c.Dir, Since = c.Since, Serial = c.Serial, Group = c.Group, Base = c.Base, Offset = c.Offset,
+                Anchor = c.Anchor, Places = c.Places, Engage = c.Engage, Leash = c.Leash, ShootWithin = c.ShootWithin,
+            };
     }
 
     public static partial class CommandFns
     {
         private static double N(double? x) => x ?? double.NaN;
 
-        // ---- the order's keys the census never saw (D19): read as absent ------------------------------------------------------------------
+        // ---- the order's keys past the seven (CENSUS-3: the census' since its order fights) -----------------------------------------------
 
-        /// <summary>command.final (giveFinalCharge: the last charge): a key the census never saw, read as absent (falsy).</summary>
-        private static bool FinalOf(OrderGiven command) => false;
+        /// <summary>command.final (giveFinalCharge: the last charge): truthy.</summary>
+        private static bool FinalOf(OrderGiven command) => command.Final == true;
 
-        /// <summary>command.offset (startMarch: Advance, Fall back): a key the census never saw, read as absent (no march).</summary>
-        private static double[] OffsetOf(OrderGiven command) => null;
+        /// <summary>command.offset (startMarch: Advance, Fall back, To me keeping the formation): the march so far, or absent (null).</summary>
+        private static double[] OffsetOf(OrderGiven command) => command.Offset;
 
-        /// <summary>command.engage (standingHold): a key the census never saw, read as absent.</summary>
-        private static double? EngageOf(OrderGiven command) => null;
+        /// <summary>command.engage (standingHold): m, or null / absent.</summary>
+        private static double? EngageOf(OrderGiven command) => command.Engage;
 
-        /// <summary>command.leash (standingHold): a key the census never saw, read as absent.</summary>
-        private static double? LeashOf(OrderGiven command) => null;
+        /// <summary>command.leash (standingHold): m, or null / absent.</summary>
+        private static double? LeashOf(OrderGiven command) => command.Leash;
 
-        /// <summary>command.shootWithin (standingHold): a key the census never saw, read as absent.</summary>
-        private static double? ShootWithinOf(OrderGiven command) => null;
+        /// <summary>command.shootWithin (standingHold): m, or null / absent.</summary>
+        private static double? ShootWithinOf(OrderGiven command) => command.ShootWithin;
 
         // ---- command.js:208 groupOf, :274 hearsOrders, :964 commandOf -----------------------------------------------------------------
 
@@ -85,8 +92,7 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// command.js:964 commandOf: the order over his arm (its own, else his side's), whether or not he hears it. groupOf is asked (and his
-        /// commandArm set) only where world.groupCommands holds his side (the source's `?.` chain). The census's arms hold the foot only: an arm's
-        /// order over the shot or the horse is read as absent (D19).
+        /// commandArm set) only where world.groupCommands holds his side (the source's `?.` chain).
         /// </summary>
         private static OrderGiven CommandOf(World world, Fighter fighter)
         {
@@ -94,7 +100,7 @@ namespace Hacs.Sim.AI
             if (world.GroupCommands != null && fighter.Corner != null && world.GroupCommands.TryGetValue(fighter.Corner, out GroupCommand arms) && arms != null)
             {
                 string group = GroupOf(fighter);
-                own = group == "foot" ? OrderGiven.Of(arms.Foot) : null;
+                own = OrderGiven.Of(group == "foot" ? arms.Foot : group == "shot" ? arms.Shot : group == "horse" ? arms.Horse : null);
             }
             if (own != null) return own;
             return world.Commands != null && fighter.Corner != null && world.Commands.TryGetValue(fighter.Corner, out Command side) ? OrderGiven.Of(side) : null;
@@ -127,9 +133,10 @@ namespace Hacs.Sim.AI
                     Target = null,
                     RetargetAt = double.NegativeInfinity,
                     Halted = false,
-                    // (On the march, a man who was in no state to hear when it was given: his place less the march so far. `command.offset`
-                    // reads absent (OffsetOf), so `offset && ...` is falsy: null.)
-                    Joined = JsValue.Null,
+                    // On the march, a man who was in no state to hear when it was given: his place where he stands now, less the march so far.
+                    Joined = OffsetOf(command) != null && PlaceIn(command.Base, fighter) == null
+                        ? JsValue.OfObject(new List<JsValue> { JsValue.Of(CommandAt(fighter)[0] - command.Offset[0]), JsValue.Of(CommandAt(fighter)[1] - command.Offset[1]) })
+                        : JsValue.Null,
                 };
                 fighter.JsSet("order");
             }
@@ -259,15 +266,46 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// command.js:1114 placeFor(world, command, fighter): his place under the order (x, z): on the march his place in its shape moved on
-        /// (no march is read: `offset` is absent); his place in the formation or a shape, or his ring's place round the giver (To me): the
-        /// order's `places`, which no census type holds (NotPorted); else his own ground, where the order found him.
+        /// (marchPlace); his place in the formation or a shape, or his ring's place round the giver (To me): the order's `places`; else his own
+        /// ground, where the order found him.
         /// </summary>
         public static double[] PlaceFor(AiData d, World world, OrderGiven command, Fighter fighter)
         {
-            if (OffsetOf(command) != null) throw new NotPortedException("command.js:1115 placeFor: marchPlace (:815), command.offset and command.base, keys the census never saw");
-            if (command.Kind == "form" || System.Array.IndexOf(d.Command.OrderShapes, command.Kind) >= 0 || command.Kind == "rally")
-                throw new NotPortedException("command.js:1116 placeFor: command.places (" + command.Kind + "), a key the census never saw (needs/b5.md)");
+            if (OffsetOf(command) != null) return MarchPlace(world, command, fighter);
+            if (command.Kind == "form" || System.Array.IndexOf(d.Command.OrderShapes, command.Kind) >= 0) return PlaceIn(command.Places, fighter);
+            if (command.Kind == "rally")
+            {
+                double[] offset = PlaceIn(command.Places, fighter);
+                if (offset == null) return null;
+                double[] centre = CommandAt(world.Fighters[(int)command.By.Value]);
+                return new[] { centre[0] + offset[0], centre[1] + offset[1] };
+            }
             return fighter.Order.Spot;
+        }
+
+        /// <summary>`places[fighter.id]`: a place by his id (undefined: null).</summary>
+        private static double[] PlaceIn(OrderedMap<string, double[]> places, Fighter fighter) =>
+            places.TryGetValue(Js.NumberToString(fighter.Id), out double[] place) ? place : null;
+
+        /// <summary>`fighter.order.joined`: where he joined the march in its shape ([x, z]), or null.</summary>
+        private static double[] JoinedOf(Order record)
+        {
+            if (!(record.Joined.Object is List<JsValue> joined)) return null;
+            var place = new double[joined.Count];
+            for (int i = 0; i < joined.Count; i++) place[i] = joined[i].Number;
+            return place;
+        }
+
+        /// <summary>
+        /// command.js:815 marchPlace(world, command, fighter): his place on the march (x, z): his slot where the order moves his formation's
+        /// anchor, else his place in its shape (`base`, or where he joined it) moved by its offset.
+        /// </summary>
+        private static double[] MarchPlace(World world, OrderGiven command, Fighter fighter)
+        {
+            Formation formation = command.Anchor != null && fighter.Slot != null ? FormationNamed(world, fighter.Formation) : null;
+            if (formation != null && System.Array.IndexOf(formation.Members, fighter.Id) >= 0) return FormationFns.SlotAt(formation, fighter.Slot);
+            double[] start = PlaceIn(command.Base, fighter) ?? (fighter.Order?.Serial == command.Serial ? JoinedOf(fighter.Order) : null);
+            return start != null ? new[] { start[0] + command.Offset[0], start[1] + command.Offset[1] } : null;
         }
 
         // ---- command.js:1160 shootFromPlace ----------------------------------------------------------------------------------------------

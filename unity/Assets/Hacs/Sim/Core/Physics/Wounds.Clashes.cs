@@ -237,7 +237,16 @@ namespace Hacs.Sim.Physics
             // Heard: how fast they met, what of each, and whether a point was turned along the blade (a scrape). (The man played's deflect.)
             Fighter deflectedBy = deflected ? parried.Parrier : null;
             bool big = deflectedBy != null && WoundsPending.BigDeflect(world, deflectedBy, world.Time);
-            if (RootsFeetPlaceholders.Ear(world)) throw SoundLog.CensusStop("physics.js:11292 soundEvent 'clash' { at, speed, a, b, slide, mass, deflect, byPlayer, big, energy }", "a, b, slide, deflect, byPlayer, big");
+            if (RootsFeetPlaceholders.Ear(world))
+            {
+                bool byPlayer = deflectedBy?.Player == true;
+                SoundLog.SoundEvent(world, "clash", met, SoundLog.Data(new Sound
+                {
+                    Speed = System.Math.Abs(closing), A = SoundLog.WeaponPart(world.Tables, world.Memo, a, one.Along), B = SoundLog.WeaponPart(world.Tables, world.Memo, b, two.Along),
+                    Slide = bind && closing < blades.ClashSpeed, Mass = Js.Max(a.Spec.Mass ?? 1, b.Spec.Mass ?? 1), Deflect = deflected ? true : (bool?)null,
+                    ByPlayer = byPlayer ? JsValue.True : JsValue.Undefined, Big = big ? JsValue.True : JsValue.Undefined, Energy = energy,
+                }, "at", "speed", "a", "b", "slide", "mass", deflected ? "deflect" : "deflect:u", byPlayer ? "byPlayer" : "byPlayer:u", big ? "big" : "big:u", "energy"));
+            }
             if (beats)
             {
                 if (parried.Parrier.Defence != null && (Blocks(parried.Parrier.Defence.Name) || parried.Parrier.Defence.Name == "parry")) { parried.Parrier.Defence = null; parried.Parrier.JsSet("defence"); }

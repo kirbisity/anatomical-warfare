@@ -282,12 +282,26 @@ namespace Hacs.Sim.AI
             }
             if (there.Distance > spec.Resupply.Radius)
             {
-                // (fighter.refilling = 0)
-                throw Census("riding.js:983 resupply", "fighter.refilling");
+                fighter.Refilling = 0;
+                fighter.JsSet("refilling");
+                // (The last stretch at a trot straight in: the train stands near the floor's end, where a rider would otherwise be turned back off it.)
+                if (there.Distance > spec.Resupply.Near) setGoal(there.Heading, horse.Paces.Gallop, double.PositiveInfinity);
+                else GoalOf(horse, there.Heading, horse.Paces.Trot);
+                return;
             }
             setGoal(horse.Yaw, 0, double.PositiveInfinity);
-            // (fighter.refilling = (fighter.refilling ?? 0) + dt)
-            throw Census("riding.js:990 resupply", "fighter.refilling");
+            fighter.Refilling = (fighter.Refilling ?? 0) + dt;
+            fighter.JsSet("refilling");
+            if (fighter.Refilling < spec.Resupply.Seconds) return;
+            fighter.Refilling = 0;
+            fighter.JsSet("refilling");
+            fighter.Arrows = Ranged.AmmoCarried(fighter);
+            fighter.JsSet("arrows");
+            fighter.Resupplied = (fighter.Resupplied ?? 0) + 1;
+            fighter.JsSet("resupplied");
+            fighter.Weapon.Spent = false;
+            fighter.Weapon.JsSet("spent");
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "resupplied", Fighter = fighter.Id, Effects = new List<string> { "a fresh quiver from the train" } });
         }
     }
 }

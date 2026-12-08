@@ -1449,12 +1449,9 @@ namespace Hacs.Sim.Physics
             Felt();
         }
 
-        /// <summary>
-        /// ranged.js:1140 soundEvent(world, 'shot', { at, kind: 'matchlock', weapon: weapon.kind, who }), under `world.ear` only: a census stop, not
-        /// a placeholder (audio/log.js:30 soundEvent is SoundLog.SoundEvent, but Sound has no `weapon`), as Artillery's report.
-        /// </summary>
+        /// <summary>ranged.js:1140 soundEvent(world, 'shot', { at, kind: 'matchlock', weapon: weapon.kind, who }), under `world.ear` only (SoundLog.SoundEvent).</summary>
         private static void ShotSound(World world, double[] at, string kind, string weapon, double who) =>
-            throw SoundLog.CensusStop("ranged.js:1140 soundEvent 'shot' { at, kind, weapon, who }", "weapon");
+            SoundLog.SoundEvent(world, "shot", at, SoundLog.Data(new Sound { Kind = kind, Weapon = weapon, Who = who }, "at", "kind", "weapon", "who"));
     }
 
     /// <summary>firstHit's result: `{ fighter, target: 'shield', s, point }` or `{ fighter, capsule, target, throat, s, point, offAxis, along }`.</summary>

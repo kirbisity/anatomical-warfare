@@ -5,7 +5,8 @@
 // that does not fight by pods, as the source does, and stops at podNow for one that does. The rest is written against the census' types:
 // the side's picture (world.doctrine[corner]: Doctrine), his pod's state (fighter.pod: Pod), the volleys (world.doctrineVolley: DoctrineVolley).
 // What the census never saw is read as absent and throws where written (D19, needs/c8k.md; the tripwire in AiOrdersGoldenTests): the pod's
-// `spot` and `retargetAt`, a volley made fresh ({ opened: -Infinity, rank: null }, no count: DoctrineVolley's doubles cannot hold it).
+// `spot`, a volley made fresh ({ opened: -Infinity, rank: null }, no count: DoctrineVolley's doubles cannot hold it). The pod's `retargetAt`
+// is the census' since CENSUS-3 (pods:gamma).
 // podOf (:136), gammaPrey (:398) and lancerPrey (:361) are B5's (DoctrineFns.Ride.cs; the placeholders swapped).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -30,14 +31,14 @@ namespace Hacs.Sim.AI
         private static Fighter ManAt(World world, double id) => id >= 0 && id < world.Fighters.Count && id == System.Math.Floor(id) ? world.Fighters[(int)id] : null;
 
         /// <summary>`state.target === null ? null : world.fighters[state.target]`.</summary>
-        private static Fighter PodTargetOf(World world, Pod state) => state.Target.Kind == JsKind.Null ? null : ManAt(world, state.Target.Number);
+        private static Fighter PodTargetOf(World world, Pod state) => state.Target == null ? null : ManAt(world, state.Target.Value);
 
         /// <summary>`fighter.pod ??= { phase, since: world.time, target: null }`.</summary>
         private static Pod PodOrNew(World world, Fighter fighter, string phase)
         {
             if (fighter.Pod == null)
             {
-                fighter.Pod = new Pod { Phase = phase, Since = world.Time, Target = JsValue.Null };
+                fighter.Pod = new Pod { Phase = phase, Since = world.Time, Target = null };
                 fighter.Pod.JsKeysFrom("phase", "since", "target"); // doctrine.js:437 the literal's keys (Pod is key-logged: A5a-null)
                 fighter.JsSet("pod");
             }
@@ -49,10 +50,17 @@ namespace Hacs.Sim.AI
         /// <summary>`state.spot`: a key Pod does not declare (census), read as absent (D19).</summary>
         internal static double[] PodSpotOf(Pod state) => null;
 
-        /// <summary>`state.retargetAt`: a key Pod does not declare (census), read as absent (D19).</summary>
-        internal static double? PodRetargetAtOf(Pod state) => null;
+        /// <summary>`state.retargetAt`: when a gamma or a lancer next picks his man afresh (absent: now).</summary>
+        internal static double? PodRetargetAtOf(Pod state) => state.RetargetAt;
 
-        /// <summary>`state.spot = value` / `state.retargetAt = value`: a key Pod cannot hold.</summary>
+        /// <summary>`state.retargetAt = value`.</summary>
+        private static void SetPodRetargetAt(Pod state, double value)
+        {
+            state.RetargetAt = value;
+            state.JsSet("retargetAt");
+        }
+
+        /// <summary>`state.spot = value`: a key Pod cannot hold.</summary>
         private static void SetPodKey(string site, string key) =>
             throw new NotPortedException(site + ": fighter.pod." + key + ", a key the census never saw (needs/c8k.md)");
 
@@ -105,7 +113,7 @@ namespace Hacs.Sim.AI
                 if (target == null || !DocUp(target) || world.Time >= (PodRetargetAtOf(state) ?? 0))
                 {
                     Fighter prey = GammaPrey(d, world, fighter, picture);
-                    SetPodKey("doctrine.js:449 doctrineFocus", "retargetAt");   // (state.retargetAt = world.time + DOCTRINE.pods.gamma.retarget)
+                    SetPodRetargetAt(state, world.Time + pods.Gamma.Retarget);
                     if (prey != null && prey != target)
                     {
                         // A fresh prey far off: round his flank again; near, straight at him.
@@ -116,9 +124,9 @@ namespace Hacs.Sim.AI
                         }
                         fighter.Ride = null;
                         fighter.JsSet("ride");
-                        state.Target = JsValue.Of(prey.Id);
+                        state.Target = prey.Id;
                     }
-                    if (prey == null) state.Target = JsValue.Null;
+                    if (prey == null) state.Target = null;
                     target = prey;
                 }
                 if (target != null)
@@ -134,15 +142,15 @@ namespace Hacs.Sim.AI
                 if (target == null || !DocUp(target) || world.Time >= (PodRetargetAtOf(state) ?? 0))
                 {
                     Fighter prey = LancerPrey(d, world, fighter);
-                    SetPodKey("doctrine.js:472 doctrineFocus", "retargetAt");   // (state.retargetAt = world.time + DOCTRINE.pods.epsilonHorse.retarget)
+                    SetPodRetargetAt(state, world.Time + pods.EpsilonHorse.Retarget);
                     // (Kept while he still stands and is still the dearest: a fresh pick only when he is down or another is dearer.)
                     if (prey != null && prey != target)
                     {
                         fighter.Ride = null;
                         fighter.JsSet("ride");
-                        state.Target = JsValue.Of(prey.Id);
+                        state.Target = prey.Id;
                     }
-                    if (prey == null) state.Target = JsValue.Null;
+                    if (prey == null) state.Target = null;
                     target = prey;
                 }
                 if (target != null)

@@ -445,7 +445,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineFocus",
    "signatures": [
-    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:84]"
+    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:92]"
    ],
    "calls": 1,
    "passed": 0,
@@ -476,7 +476,7 @@
    "ported": true,
    "cs": "CommandFns.OrderedFocus",
    "signatures": [
-    "CommandFns.OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) [AI/CommandFns.Orders.cs:156]"
+    "CommandFns.OrderedFocus(AiData d, World world, Fighter fighter, Fighter chosen) [AI/CommandFns.Orders.cs:163]"
    ],
    "calls": 1,
    "passed": 0,
@@ -630,7 +630,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineRide",
    "signatures": [
-    "DoctrineFns.DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) [AI/DoctrineFns.Ride.cs:200]"
+    "DoctrineFns.DoctrineRide(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, DoctrineRideOptions options) [AI/DoctrineFns.Ride.cs:208]"
    ],
    "calls": 1,
    "passed": 0,
@@ -898,7 +898,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineMove",
    "signatures": [
-    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:191]"
+    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:199]"
    ],
    "calls": 1,
    "passed": 0,
@@ -913,7 +913,7 @@
    "ported": true,
    "cs": "CommandFns.ObeyOrder",
    "signatures": [
-    "CommandFns.ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/CommandFns.Orders.cs:210]"
+    "CommandFns.ObeyOrder(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt) [AI/CommandFns.Orders.cs:217]"
    ],
    "calls": 1,
    "passed": 0,

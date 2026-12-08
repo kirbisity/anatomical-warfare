@@ -58,10 +58,10 @@ namespace Hacs.Sim.Physics
                 }
                 else if (lowest < ground)
                 {
-                    // A weapon coming down hard on the floor clatters (each bounce while it still falls fast). (world.ear: never on a
-                    // world the census saw, RootsFeetPlaceholders.Ear: so no sound event is made.)
+                    // A weapon coming down hard on the floor clatters (each bounce while it still falls fast).
                     if (RootsFeetPlaceholders.Ear(world) && piece.Kind == "weapon" && piece.V[1] < -ClatterFrom)
-                        throw SoundLog.CensusStop("physics.js:11380 soundEvent 'clatter' { at, speed, mass }: no `who`, which Sound always writes", "who (absent)");
+                        SoundLog.SoundEvent(world, "clatter", new[] { piece.X[0], piece.X[1], piece.X[2] },
+                            SoundLog.Data(new Sound { Speed = -piece.V[1], Mass = ClatterMass(world.Tables, piece) }, "at", "speed", "mass"));
                     piece.X[1] += ground - lowest;
                     piece.V = new[] { piece.V[0] * spec.Slide, System.Math.Abs(piece.V[1]) * spec.Restitution, piece.V[2] * spec.Slide };
                     piece.Spin = V3.Scale(piece.Spin, spec.Slide);
@@ -82,6 +82,10 @@ namespace Hacs.Sim.Physics
         }
 
         // `for (const [index, limit, far] of [[0, ...], [2, ...]])`: the arena's walls along x and z.
+        /// <summary>`WEAPONS[piece.weapon]?.mass ?? 1`: the fallen weapon's mass (kg) for its clatter.</summary>
+        private static double ClatterMass(Tables t, Debris piece) =>
+            piece.Weapon != null && t.Weapons.Weapons.TryGetValue(piece.Weapon, out WeaponSpec spec) && spec != null ? spec.Mass ?? 1 : 1;
+
         private static void Bounds(Debris piece, int index, double limit, double far, double restitution)
         {
             if (piece.X[index] > far || piece.X[index] < -limit)

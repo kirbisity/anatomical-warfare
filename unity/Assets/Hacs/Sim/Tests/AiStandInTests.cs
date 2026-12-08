@@ -41,13 +41,13 @@ namespace Hacs.Sim.Tests
             Assert.That(fighters, Does.Contain("corner"), "Fighter no longer binds world.fighters[].corner: point this test at the type that does");
             Assert.That(fighters, Does.Not.Contain("inputs"), "world.fighters[].inputs is now Fighter's: read it in DoctrineFns.FighterInputsOf (doctrine.js:158)");
             Assert.That(KeysOf(typeof(Wing)), Does.Contain("held"), "Wing no longer binds world.fighters[].wing.held: point this test at the type that does");
-            Assert.That(KeysOf(typeof(Wing)), Does.Not.Contain("byOrder"), "world.fighters[].wing.byOrder is now Wing's: read it in FormationFns.WingByOrderOf (formation.js:604 moveWings)");
+            Assert.That(KeysOf(typeof(Wing)), Does.Contain("byOrder"), "world.fighters[].wing.byOrder: Wing binds it (CENSUS-3), FormationFns.WingByOrderOf reads it (formation.js:604 moveWings)");
             Assert.That(KeysOf(typeof(Drill)), Does.Contain("advance"), "Drill no longer binds world.formations[].drill.advance: point this test at the type that does");
             Assert.That(KeysOf(typeof(Drill)), Does.Not.Contain("sidearm"), "world.formations[].drill.sidearm is now Drill's: read it in AiFns.DrillSidearmOf (ai.js:1502 drawAfterVolley) and port its rest");
             // (C8j: the tripwire turned round. The think's headcount lives in world.Engine.Ai.Headcount with ai.js:942's four keys: A6's
             // generated fields, Engine.Fields.g.cs, since C8j's temporary Engine/Headcount.cs went at A6's merge.)
             Assert.That(KeysOf(typeof(Headcount)), Is.EquivalentTo(new[] { "world", "counts", "was", "thinking" }), "engine.ai.headcount holds countHeads' literal (ai.js:942): Think.ThinkEachMan, AiFns.RecountHead and AiFns.StandingOf read these four");
-            Assert.That(world, Does.Not.Contain("finalCharge"), "world.finalCharge is now World's: read it in FinalChargeFns.FinalChargeNerve (finalcharge.js:58) and port its lines 61-64");
+            Assert.That(world, Does.Contain("finalCharge"), "world.finalCharge: World binds it (CENSUS-3), FinalChargeFns.FinalChargeNerve reads it (finalcharge.js:58)");
             HashSet<string> standards = KeysOf(typeof(Standard));
             Assert.That(standards, Does.Contain("leader"), "Standard no longer binds world.standards[].leader: point this test at the type that does");
             HashSet<string> inputs = KeysOf(typeof(BodyInputs));
