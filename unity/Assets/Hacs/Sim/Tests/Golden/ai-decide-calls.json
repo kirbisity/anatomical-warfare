@@ -1331,7 +1331,7 @@
    "ported": true,
    "cs": "AiFns.MakeRoom",
    "signatures": [
-    "AiFns.MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:341]"
+    "AiFns.MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:342]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1347,7 +1347,7 @@
    "ported": true,
    "cs": "AiFns.PressOn",
    "signatures": [
-    "AiFns.PressOn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:317]"
+    "AiFns.PressOn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:318]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1844,7 +1844,7 @@
    "ported": true,
    "cs": "AiFns.PlantNearPoint",
    "signatures": [
-    "AiFns.PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:362]"
+    "AiFns.PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:363]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1861,7 +1861,7 @@
    "ported": true,
    "cs": "AiFns.NextGap",
    "signatures": [
-    "AiFns.NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) [AI/AiFns.Feet.Cadence.cs:372]"
+    "AiFns.NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) [AI/AiFns.Feet.Cadence.cs:373]"
    ],
    "calls": 2,
    "passed": 0,
