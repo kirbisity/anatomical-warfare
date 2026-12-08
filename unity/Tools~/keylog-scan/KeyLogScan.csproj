@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A5a-null-2: the key-log scan (Program.cs says what it lists and why). `dotnet run -c Release -project "unity/Tools~/keylog-scan" - -check`
+       (double dashes). Roslyn is the SDK's own (the compiler the build runs: <sdk>\Roslyn\bincore, MSBuildBinPath being the SDK's folder
+       under the dotnet CLI; RoslynTargetsPath is set only in the SDK's targets, after this file's properties), so the tool needs no package.
+       A tool, not a test project: dotnet-sim's compile list does not reach Tools~, and Unity ignores a folder ending in ~. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>KeyLogScan</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RoslynBin Condition="'$(RoslynBin)' == ''">$(MSBuildBinPath)\Roslyn\bincore</RoslynBin>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis"><HintPath>$(RoslynBin)\Microsoft.CodeAnalysis.dll</HintPath></Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp"><HintPath>$(RoslynBin)\Microsoft.CodeAnalysis.CSharp.dll</HintPath></Reference>
+  </ItemGroup>
+
+</Project>

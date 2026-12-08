@@ -371,6 +371,37 @@
               "corner": "blue",
               "name": "One-Eyed Dragon"
             }
+          ],
+          "keys": [
+            "time",
+            "fighters",
+            "events",
+            "rng",
+            "random",
+            "over",
+            "pendingImpulses",
+            "lastDt",
+            "arena",
+            "props",
+            "debris",
+            "arrows",
+            "clashing",
+            "rules",
+            "standards",
+            "horses",
+            "climate",
+            "place",
+            "screened",
+            "armed",
+            "formations",
+            "discipline",
+            "quarter",
+            "artillery",
+            "siegeLadders",
+            "timeLimit",
+            "startPlaces",
+            "largeBattle",
+            "simQuality"
           ]
         }
       },
@@ -548,6 +579,37 @@
               "corner": "blue",
               "name": "Retiarius"
             }
+          ],
+          "keys": [
+            "time",
+            "fighters",
+            "events",
+            "rng",
+            "random",
+            "over",
+            "pendingImpulses",
+            "lastDt",
+            "arena",
+            "props",
+            "debris",
+            "arrows",
+            "clashing",
+            "rules",
+            "standards",
+            "horses",
+            "climate",
+            "place",
+            "screened",
+            "armed",
+            "formations",
+            "discipline",
+            "quarter",
+            "artillery",
+            "siegeLadders",
+            "timeLimit",
+            "startPlaces",
+            "largeBattle",
+            "simQuality"
           ]
         }
       }

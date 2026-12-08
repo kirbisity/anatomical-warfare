@@ -563,7 +563,11 @@ namespace Hacs.Sim.Physics
             HorseBurning burning = HorseBurningOf(horse);
             if (burning == null) SetHorseBurning(horse, burning = new HorseBurning { Fuel = 0, Heat = 0, Since = world.Time });
             burning.Fuel += fuel;
-            if (by != null) horse.LastHitBy = by;
+            if (by != null)
+            {
+                horse.LastHitBy = by;
+                horse.JsSet("lastHitBy"); // flame.js:496 (a first write: the key goes last, before the heatC a machine's heat adds after it)
+            }
         }
 
         /// <summary>The share of the heat that reaches him: plate over most of him keeps much of it off (:500; private in the source, public for its golden).</summary>
@@ -853,7 +857,11 @@ namespace Hacs.Sim.Physics
         /// <summary>`world.flame` (flame.js:122).</summary>
         public static FlameState FlameOf(World world) => world.Flame;
 
-        private static void SetFlame(World world, FlameState flame) => world.Flame = flame;
+        private static void SetFlame(World world, FlameState flame)
+        {
+            world.Flame = flame;
+            world.JsSet("flame");
+        }
 
         /// <summary>`fighter.burning`: his fire, or absent.</summary>
         public static ManBurning BurningOf(Fighter fighter) => fighter.Burning;
@@ -879,7 +887,11 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.heatC` (flame.js:583).</summary>
         private static double? HeatCOf(Fighter fighter) => fighter.HeatC;
 
-        private static void SetHeatC(Fighter fighter, double heatC) => fighter.HeatC = heatC;
+        private static void SetHeatC(Fighter fighter, double heatC)
+        {
+            fighter.HeatC = heatC;
+            fighter.JsSet("heatC");
+        }
 
         /// <summary>`fighter.carriesLight` (flame.js:407).</summary>
         private static CarriedLight CarriesLightOf(Fighter fighter) => fighter.CarriesLight;
@@ -895,7 +907,11 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.suitSpent` (flame.js:519).</summary>
         private static double? SuitSpentOf(Fighter fighter) => fighter.SuitSpent;
 
-        private static void SetSuitSpent(Fighter fighter, double spent) => fighter.SuitSpent = spent;
+        private static void SetSuitSpent(Fighter fighter, double spent)
+        {
+            fighter.SuitSpent = spent;
+            fighter.JsSet("suitSpent");
+        }
 
         /// <summary>`horse.burning` (flame.js:494), or absent.</summary>
         private static HorseBurning HorseBurningOf(Horse horse) => horse.Burning;
@@ -911,7 +927,11 @@ namespace Hacs.Sim.Physics
         /// <summary>`horse.heatC` (flame.js:603).</summary>
         private static double? HorseHeatCOf(Horse horse) => horse.HeatC;
 
-        private static void SetHorseHeatC(Horse horse, double heatC) => horse.HeatC = heatC;
+        private static void SetHorseHeatC(Horse horse, double heatC)
+        {
+            horse.HeatC = heatC;
+            horse.JsSet("heatC");
+        }
 
         /// <summary>`horse.spec?.machine` (flame.js:286, :601): a robot dog's (RobotDogs' `machine`); a horse breed has none.</summary>
         private static bool HorseMachine(Horse horse) => (horse.Spec as RobotDog)?.Machine == true;

@@ -155,7 +155,13 @@ namespace Hacs.Sim.Physics
                 velocity = LobVelocity(t, from, to);
             }
             else velocity = V3.Scale(ShotPending.Point(fighter.V, handIndex), 0.5);
-            List<Thrown> thrown = world.Thrown ?? (world.Thrown = new List<Thrown>());
+            // throwable.js:145 `world.thrown ??= []` (a first write: the key goes last).
+            if (world.Thrown == null)
+            {
+                world.Thrown = new List<Thrown>();
+                world.JsSet("thrown");
+            }
+            List<Thrown> thrown = world.Thrown;
             thrown.Add(new Thrown { Id = thrown.Count, Kind = throwing.Kind, Owner = fighter.Id, X = from, V = velocity, FuseAt = throwing.Lit + spec.Fuse, Resting = false, Done = false });
             world.Events.Add(new SimEvent { Time = world.Time, Kind = "thrown", Fighter = fighter.Id, Throwable = throwing.Kind, Effects = new List<string> { mark != null ? "throws a " + spec.Name : "drops a live " + spec.Name } });
         }

@@ -681,7 +681,11 @@ namespace Hacs.Sim.Physics
             Wading wading = fighter.Wading;
             if (held != null)
             {
-                if (wading == null) wading = fighter.Wading = new Wading { Gear = gear, Base = new Base { Foot = gear.Foot, Accel = gear.Accel }, Set = null, Drag = held, Act = 1, Mud = true };
+                if (wading == null)
+                {
+                    wading = fighter.Wading = new Wading { Gear = gear, Base = new Base { Foot = gear.Foot, Accel = gear.Accel }, Set = null, Drag = held, Act = 1, Mud = true };
+                    fighter.JsSet("wading");
+                }
                 else if (wading.Set != null && (gear.Foot != wading.Set.Foot || gear.Accel != wading.Set.Accel)) wading.Base = new Base { Foot = gear.Foot, Accel = gear.Accel };
                 gear.Foot = wading.Base.Foot * held.Foot;
                 gear.Accel = wading.Base.Accel * held.Accel;
@@ -817,6 +821,7 @@ namespace Hacs.Sim.Physics
                 double? kept = fighter.AlongWall != null && ReferenceEquals(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
                 double way = kept ?? (t < wall.Length / 2 ? -1 : 1);
                 fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
+                fighter.JsSet("alongWall");
                 // (Nor back the other way along it: what his step had that way is given up as he nears it.)
                 double back = vx * wall.U[0] + vz * wall.U[1];
                 if (back * way < 0)
@@ -1043,8 +1048,12 @@ namespace Hacs.Sim.Physics
         /// <summary>`fighter.breathless` (:893).</summary>
         private static double? BreathlessOf(Fighter fighter) => fighter.Breathless;
 
-        /// <summary>A write of `fighter.breathless`.</summary>
-        private static void SetBreathless(Fighter fighter, double value) => fighter.Breathless = value;
+        /// <summary>A write of `fighter.breathless` (:893, :898, :901: the key joins Object.keys at its first).</summary>
+        private static void SetBreathless(Fighter fighter, double value)
+        {
+            fighter.Breathless = value;
+            fighter.JsSet("breathless");
+        }
 
         /// <summary>smotherStep (:884): a man down who cannot breathe: his breathless seconds mount; past `seconds` he is out.</summary>
         private static void SmotherStep(World world, GridWorks works, double dt)

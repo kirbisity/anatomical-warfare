@@ -674,10 +674,16 @@ namespace Hacs.Sim.Physics
         {
             if (fighter.Air == true)
             {
-                if (fighter.AirWas != true) fighter.AirSince = time;
+                if (fighter.AirWas != true)
+                {
+                    fighter.AirSince = time;
+                    fighter.JsSet("airSince");
+                }
                 fighter.AirEnd = time;
+                fighter.JsSet("airEnd");
             }
             fighter.AirWas = fighter.Air == true;
+            fighter.JsSet("airWas");
         }
 
         // ---- Jumping (physics/jump.js: the body's numbers; WORLD.jump) ----
