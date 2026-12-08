@@ -1,8 +1,8 @@
 {
  "version": 1,
  "generator": "unity/Tools~/census-byref.mjs",
- "fights": 408,
- "walks": 334400,
+ "fights": 417,
+ "walks": 336243,
  "tableModules": [
   "weapons.js",
   "loadout.js",
@@ -45,15 +45,15 @@
    "module": "moves.js",
    "source": true,
    "registered": true,
-   "fights": 402,
-   "nodes": 785,
+   "fights": 411,
+   "nodes": 798,
    "exports": [
     {
      "export": "moves.js:MOVES",
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 392,
+     "fights": 396,
      "nodes": [
       {
        "path": "moves.js:MOVES.jab",
@@ -875,15 +875,15 @@
       },
       {
        "path": "moves.js:MOVES.tsuppariL",
-       "fights": 5,
+       "fights": 6,
        "held": [
         {
-         "at": "world.fighters[].seenPunch.spec",
+         "at": "world.fighters[].punch.spec",
          "fights": 4
         },
         {
-         "at": "world.fighters[].punch.spec",
-         "fights": 3
+         "at": "world.fighters[].seenPunch.spec",
+         "fights": 4
         },
         {
          "at": "world.fighters[].aiPunished.spec",
@@ -901,15 +901,15 @@
       },
       {
        "path": "moves.js:MOVES.tsuppariL.mass",
-       "fights": 5,
+       "fights": 6,
        "held": [
         {
-         "at": "world.fighters[].seenPunch.spec.mass",
+         "at": "world.fighters[].punch.spec.mass",
          "fights": 4
         },
         {
-         "at": "world.fighters[].punch.spec.mass",
-         "fights": 3
+         "at": "world.fighters[].seenPunch.spec.mass",
+         "fights": 4
         },
         {
          "at": "world.fighters[].aiPunished.spec.mass",
@@ -923,15 +923,15 @@
       },
       {
        "path": "moves.js:MOVES.tsuppariL.zones",
-       "fights": 5,
+       "fights": 6,
        "held": [
         {
-         "at": "world.fighters[].seenPunch.spec.zones",
+         "at": "world.fighters[].punch.spec.zones",
          "fights": 4
         },
         {
-         "at": "world.fighters[].punch.spec.zones",
-         "fights": 3
+         "at": "world.fighters[].seenPunch.spec.zones",
+         "fights": 4
         },
         {
          "at": "world.fighters[].aiPunished.spec.zones",
@@ -2045,11 +2045,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].seenPunch.spec",
@@ -2095,11 +2095,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.from",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.from",
@@ -2141,11 +2141,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.from.hand",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from.hand",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.from.hand",
@@ -2187,11 +2187,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.from.dir",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.from.dir",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.from.dir",
@@ -2233,11 +2233,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.mid",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.mid",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.mid",
@@ -2279,11 +2279,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.to",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.to",
@@ -2325,11 +2325,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.to.hand",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to.hand",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.to.hand",
@@ -2371,11 +2371,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.to.dir",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.to.dir",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.to.dir",
@@ -2417,11 +2417,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.mass",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.mass",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.mass",
@@ -2463,11 +2463,11 @@
       },
       {
        "path": "moves.js:MOVES.kesagiri.zones",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].punch.spec.zones",
-         "fights": 27
+         "fights": 28
         },
         {
          "at": "world.fighters[].seenPunch.spec.zones",
@@ -3653,11 +3653,11 @@
       },
       {
        "path": "moves.js:MOVES.tsuki",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].punch.spec",
-         "fights": 30
+         "fights": 31
         },
         {
          "at": "world.fighters[].seenPunch.spec",
@@ -3711,7 +3711,7 @@
       },
       {
        "path": "moves.js:MOVES.tsuki.from",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].seenPunch.spec.from",
@@ -3719,7 +3719,7 @@
         },
         {
          "at": "world.fighters[].punch.spec.from",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].waitsFor.punch.spec.from",
@@ -3765,7 +3765,7 @@
       },
       {
        "path": "moves.js:MOVES.tsuki.from.hand",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].seenPunch.spec.from.hand",
@@ -3773,7 +3773,7 @@
         },
         {
          "at": "world.fighters[].punch.spec.from.hand",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].waitsFor.punch.spec.from.hand",
@@ -3819,7 +3819,7 @@
       },
       {
        "path": "moves.js:MOVES.tsuki.from.dir",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].seenPunch.spec.from.dir",
@@ -3827,7 +3827,7 @@
         },
         {
          "at": "world.fighters[].punch.spec.from.dir",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].waitsFor.punch.spec.from.dir",
@@ -3873,7 +3873,7 @@
       },
       {
        "path": "moves.js:MOVES.tsuki.mass",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].seenPunch.spec.mass",
@@ -3881,7 +3881,7 @@
         },
         {
          "at": "world.fighters[].punch.spec.mass",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].waitsFor.punch.spec.mass",
@@ -3927,7 +3927,7 @@
       },
       {
        "path": "moves.js:MOVES.tsuki.zones",
-       "fights": 31,
+       "fights": 32,
        "held": [
         {
          "at": "world.fighters[].seenPunch.spec.zones",
@@ -3935,7 +3935,7 @@
         },
         {
          "at": "world.fighters[].punch.spec.zones",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].waitsFor.punch.spec.zones",
@@ -9325,6 +9325,90 @@
         },
         {
          "at": "world.fighters[].weapon.gripStroke.spec.zones",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding.from",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec.from",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec.from",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding.from.hand",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec.from.hand",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec.from.hand",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding.from.dir",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec.from.dir",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec.from.dir",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding.mass",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec.mass",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec.mass",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.executeStanding.zones",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].finisher.punch.spec.zones",
+         "fights": 1
+        },
+        {
+         "at": "world.fighters[].punch.spec.zones",
          "fights": 1
         }
        ]
@@ -18941,6 +19025,76 @@
        ]
       },
       {
+       "path": "moves.js:MOVES.artGrapple.hands",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].clinch.hands",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab.from",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec.from",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab.from.hand",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec.from.hand",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab.from.dir",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec.from.dir",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab.mass",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec.mass",
+         "fights": 1
+        }
+       ]
+      },
+      {
+       "path": "moves.js:MOVES.artGrappleStab.zones",
+       "fights": 1,
+       "held": [
+        {
+         "at": "world.fighters[].punch.spec.zones",
+         "fights": 1
+        }
+       ]
+      },
+      {
        "path": "moves.js:MOVES.collarTie.hands",
        "fights": 1,
        "held": [
@@ -21763,25 +21917,25 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 318,
+     "fights": 327,
      "nodes": [
       {
        "path": "moves.js:STYLES.boxing.stance",
-       "fights": 22,
+       "fights": 23,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 22
+         "fights": 23
         }
        ]
       },
       {
        "path": "moves.js:STYLES.kickboxing.stance",
-       "fights": 44,
+       "fights": 47,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 44
+         "fights": 47
         },
         {
          "at": "world.fighters[].press.others[].intent.stance",
@@ -21801,11 +21955,11 @@
       },
       {
        "path": "moves.js:STYLES.muayThai.stance",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 28
+         "fights": 29
         }
        ]
       },
@@ -21861,15 +22015,15 @@
       },
       {
        "path": "moves.js:STYLES.longsword.stance",
-       "fights": 64,
+       "fights": 66,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 64
+         "fights": 66
         },
         {
          "at": "world.fighters[].press.others[].intent.stance",
-         "fights": 1
+         "fights": 2
         },
         {
          "at": "world.fighters[].press.others[].press.others[].intent.stance",
@@ -21879,11 +22033,11 @@
       },
       {
        "path": "moves.js:STYLES.katana.stance",
-       "fights": 15,
+       "fights": 19,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 15
+         "fights": 19
         }
        ]
       },
@@ -22011,11 +22165,11 @@
       },
       {
        "path": "moves.js:STYLES.yumi.stance",
-       "fights": 2,
+       "fights": 3,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 2
+         "fights": 3
         }
        ]
       },
@@ -22189,21 +22343,21 @@
       },
       {
        "path": "moves.js:STYLES.judo.stance",
-       "fights": 2,
+       "fights": 3,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 2
+         "fights": 3
         }
        ]
       },
       {
        "path": "moves.js:STYLES.staff.stance",
-       "fights": 15,
+       "fights": 18,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 15
+         "fights": 18
         }
        ]
       },
@@ -22367,11 +22521,11 @@
       },
       {
        "path": "moves.js:STYLES.dagger.stance",
-       "fights": 20,
+       "fights": 23,
        "held": [
         {
          "at": "world.fighters[].intent.stance",
-         "fights": 20
+         "fights": 23
         }
        ]
       },
@@ -22551,7 +22705,7 @@
    "module": "outfitsets.js",
    "source": true,
    "registered": true,
-   "fights": 93,
+   "fights": 98,
    "nodes": 38,
    "exports": [
     {
@@ -22559,15 +22713,15 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 93,
+     "fights": 98,
      "nodes": [
       {
        "path": "outfitsets.js:OUTFIT_SETS.knight[0].patch.helmet",
-       "fights": 49,
+       "fights": 54,
        "held": [
         {
          "at": "world.fighters[].body.gear.helmet",
-         "fights": 49
+         "fights": 54
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.helmet",
@@ -22575,7 +22729,7 @@
         },
         {
          "at": "world.fighters[].press.others[].body.gear.helmet",
-         "fights": 3
+         "fights": 4
         }
        ]
       },
@@ -23033,7 +23187,7 @@
    "module": "outfits.js",
    "source": true,
    "registered": true,
-   "fights": 408,
+   "fights": 417,
    "nodes": 343,
    "exports": [
     {
@@ -23041,15 +23195,15 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 386,
+     "fights": 395,
      "nodes": [
       {
        "path": "outfits.js:HAND_COVERS.bare",
-       "fights": 362,
+       "fights": 371,
        "held": [
         {
          "at": "world.fighters[].body.gear.handCover",
-         "fights": 362
+         "fights": 371
         },
         {
          "at": "world.fighters[].press.others[].body.gear.handCover",
@@ -23063,11 +23217,11 @@
       },
       {
        "path": "outfits.js:HAND_COVERS.tekko",
-       "fights": 52,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].body.gear.handCover",
-         "fights": 52
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.handCover",
@@ -23086,15 +23240,15 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 389,
+     "fights": 398,
      "nodes": [
       {
        "path": "outfits.js:FOOT_COVERS.bare",
-       "fights": 275,
+       "fights": 279,
        "held": [
         {
          "at": "world.fighters[].body.gear.footCover",
-         "fights": 275
+         "fights": 279
         },
         {
          "at": "world.fighters[].press.others[].body.gear.footCover",
@@ -23108,11 +23262,11 @@
       },
       {
        "path": "outfits.js:FOOT_COVERS.turnshoe",
-       "fights": 116,
+       "fights": 122,
        "held": [
         {
          "at": "world.fighters[].body.gear.footCover",
-         "fights": 116
+         "fights": 122
         },
         {
          "at": "world.fighters[].press.others[].body.gear.footCover",
@@ -23144,11 +23298,11 @@
       },
       {
        "path": "outfits.js:FOOT_COVERS.kogake",
-       "fights": 50,
+       "fights": 51,
        "held": [
         {
          "at": "world.fighters[].body.gear.footCover",
-         "fights": 50
+         "fights": 51
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.footCover",
@@ -23181,7 +23335,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 341,
+     "fights": 347,
      "nodes": [
       {
        "path": "outfits.js:OUTFITS.swat.protection.bullet",
@@ -23425,11 +23579,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.knight.gaps",
-       "fights": 49,
+       "fights": 54,
        "held": [
         {
          "at": "world.fighters[].body.gear.gaps",
-         "fights": 49
+         "fights": 54
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.gaps",
@@ -23437,7 +23591,7 @@
         },
         {
          "at": "world.fighters[].press.others[].body.gear.gaps",
-         "fights": 4
+         "fights": 5
         },
         {
          "at": "world.fighters[].press.others[].press.others[].body.gear.gaps",
@@ -23447,11 +23601,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.knight.gaps.mail",
-       "fights": 49,
+       "fights": 54,
        "held": [
         {
          "at": "world.fighters[].body.gear.gaps.mail",
-         "fights": 49
+         "fights": 54
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.gaps.mail",
@@ -23459,7 +23613,7 @@
         },
         {
          "at": "world.fighters[].press.others[].body.gear.gaps.mail",
-         "fights": 1
+         "fights": 2
         }
        ]
       },
@@ -23869,11 +24023,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.samurai.protection.regions.limb",
-       "fights": 28,
+       "fights": 29,
        "held": [
         {
          "at": "world.fighters[].body.gear.protection.regions.limb",
-         "fights": 28
+         "fights": 29
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.protection.regions.limb",
@@ -23887,11 +24041,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.samurai.gaps",
-       "fights": 25,
+       "fights": 26,
        "held": [
         {
          "at": "world.fighters[].body.gear.gaps",
-         "fights": 25
+         "fights": 26
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.gaps",
@@ -26205,11 +26359,11 @@
       },
       {
        "path": "outfits.js:OUTFITS.ronin.protection.bullet",
-       "fights": 13,
+       "fights": 16,
        "held": [
         {
          "at": "world.fighters[].body.gear.protection.bullet",
-         "fights": 13
+         "fights": 16
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.protection.bullet",
@@ -26686,7 +26840,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 285,
+     "fights": 286,
      "nodes": [
       {
        "path": "outfits.js:HELMETS.riotHelmet",
@@ -26734,11 +26888,11 @@
       },
       {
        "path": "outfits.js:HELMETS.kabuto",
-       "fights": 44,
+       "fights": 45,
        "held": [
         {
          "at": "world.fighters[].body.gear.helmet",
-         "fights": 44
+         "fights": 45
         },
         {
          "at": "world.fighters[].aiBeat.striker.body.gear.helmet",
@@ -27345,7 +27499,7 @@
    "module": "physics/config.js",
    "source": true,
    "registered": true,
-   "fights": 408,
+   "fights": 417,
    "nodes": 31,
    "exports": [
     {
@@ -27353,15 +27507,15 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 408,
+     "fights": 417,
      "nodes": [
       {
        "path": "physics/config.js:WORLD.heat.climates.temperate",
-       "fights": 364,
+       "fights": 373,
        "held": [
         {
          "at": "world.climate",
-         "fights": 364
+         "fights": 373
         }
        ]
       },
@@ -27673,7 +27827,7 @@
    "module": "weapons.js",
    "source": true,
    "registered": true,
-   "fights": 374,
+   "fights": 381,
    "nodes": 577,
    "exports": [
     {
@@ -28567,7 +28721,7 @@
      "isConst": true,
      "plain": true,
      "kind": "object",
-     "fights": 374,
+     "fights": 381,
      "nodes": [
       {
        "path": "weapons.js:WEAPONS.baton",
@@ -28625,11 +28779,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec",
@@ -28641,7 +28795,7 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec",
-         "fights": 8
+         "fights": 9
         },
         {
          "at": "world.fighters[].weapon.saddled.spec",
@@ -28655,11 +28809,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword.harm",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm",
@@ -28671,7 +28825,7 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.harm",
-         "fights": 5
+         "fights": 6
         },
         {
          "at": "world.fighters[].weapon.saddled.spec.harm",
@@ -28681,11 +28835,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword.harm.swing",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.swing",
@@ -28697,17 +28851,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.harm.swing",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.harm.thrust",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.thrust",
@@ -28719,17 +28873,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.harm.thrust",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.wrist",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.wrist",
@@ -28741,7 +28895,7 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.wrist",
-         "fights": 5
+         "fights": 6
         },
         {
          "at": "world.fighters[].weapon.saddled.spec.wrist",
@@ -28751,11 +28905,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword.crossGuard",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard",
@@ -28767,7 +28921,7 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.crossGuard",
-         "fights": 5
+         "fights": 6
         },
         {
          "at": "world.fighters[].weapon.saddled.spec.crossGuard",
@@ -28777,11 +28931,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword.crossGuard.cross",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard.cross",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard.cross",
@@ -28793,17 +28947,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.crossGuard.cross",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword",
@@ -28815,7 +28969,7 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword",
-         "fights": 5
+         "fights": 6
         },
         {
          "at": "world.fighters[].weapon.saddled.spec.halfSword",
@@ -28825,11 +28979,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.guard",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.guard",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.guard",
@@ -28841,17 +28995,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.guard",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.guard.hand",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.guard.hand",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.guard.hand",
@@ -28863,17 +29017,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.guard.hand",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.guard.dir",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.guard.dir",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.guard.dir",
@@ -28885,17 +29039,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.guard.dir",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.low",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.low",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.low",
@@ -28907,17 +29061,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.low",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.low.guard",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.low.guard",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.low.guard",
@@ -28929,17 +29083,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.low.guard",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.low.guard.hand",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.low.guard.hand",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.low.guard.hand",
@@ -28951,17 +29105,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.low.guard.hand",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.longsword.halfSword.low.guard.dir",
-       "fights": 71,
+       "fights": 73,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.halfSword.low.guard.dir",
-         "fights": 71
+         "fights": 73
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.halfSword.low.guard.dir",
@@ -28973,17 +29127,17 @@
         },
         {
          "at": "world.fighters[].press.others[].weapon.spec.halfSword.low.guard.dir",
-         "fights": 5
+         "fights": 6
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.katana",
-       "fights": 40,
+       "fights": 45,
        "held": [
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 40
+         "fights": 45
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.spec",
@@ -29005,11 +29159,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm",
@@ -29031,11 +29185,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm.swing",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.swing",
@@ -29053,11 +29207,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.harm.thrust",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.thrust",
@@ -29075,11 +29229,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.wrist",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.wrist",
@@ -29101,11 +29255,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.crossGuard",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard",
@@ -29127,11 +29281,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.katana.crossGuard.tsuba",
-       "fights": 48,
+       "fights": 53,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.crossGuard.tsuba",
-         "fights": 48
+         "fights": 53
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard.tsuba",
@@ -32259,19 +32413,19 @@
       },
       {
        "path": "weapons.js:WEAPONS.staff",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.gripBase",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].weapon.spec.gripOf",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 16
+         "fights": 19
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.gripBase",
@@ -32293,15 +32447,15 @@
       },
       {
        "path": "weapons.js:WEAPONS.staff.build",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.build",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].weapon.spec.gripOf.build",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.spec.build",
@@ -32319,15 +32473,15 @@
       },
       {
        "path": "weapons.js:WEAPONS.staff.harm",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.gripOf.harm",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.spec.harm",
@@ -32345,35 +32499,35 @@
       },
       {
        "path": "weapons.js:WEAPONS.staff.harm.swing",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 17
+         "fights": 20
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.staff.harm.thrust",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 17
+         "fights": 20
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.staff.wrist",
-       "fights": 17,
+       "fights": 20,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.gripOf.wrist",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 17
+         "fights": 20
         },
         {
          "at": "world.fighters[].finisher.keep.weapon.spec.wrist",
@@ -33801,11 +33955,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec",
@@ -33815,11 +33969,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi.harm",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm",
@@ -33829,11 +33983,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi.harm.swing",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.swing",
@@ -33843,11 +33997,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi.harm.thrust",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.harm.thrust",
@@ -33857,11 +34011,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi.wrist",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.wrist",
@@ -33871,11 +34025,11 @@
       },
       {
        "path": "weapons.js:WEAPONS.yumi.cast",
-       "fights": 13,
+       "fights": 14,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.cast",
-         "fights": 13
+         "fights": 14
         },
         {
          "at": "world.fighters[].aiBeat.striker.weapon.spec.cast",
@@ -34139,51 +34293,51 @@
       },
       {
        "path": "weapons.js:WEAPONS.dagger",
-       "fights": 35,
+       "fights": 38,
        "held": [
         {
          "at": "world.fighters[].weapon.spec",
-         "fights": 35
+         "fights": 38
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.dagger.harm",
-       "fights": 35,
+       "fights": 38,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm",
-         "fights": 35
+         "fights": 38
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.dagger.harm.thrust",
-       "fights": 35,
+       "fights": 38,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.thrust",
-         "fights": 35
+         "fights": 38
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.dagger.harm.swing",
-       "fights": 35,
+       "fights": 38,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.harm.swing",
-         "fights": 35
+         "fights": 38
         }
        ]
       },
       {
        "path": "weapons.js:WEAPONS.dagger.wrist",
-       "fights": 35,
+       "fights": 38,
        "held": [
         {
          "at": "world.fighters[].weapon.spec.wrist",
-         "fights": 35
+         "fights": 38
         }
        ]
       },
@@ -153555,6 +153709,146 @@
     "weapons.js:NIAOCHONG",
     "weapons.js:NIAOQIANG",
     "weapons.js:PLUMB_ARQUEBUS",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "control:tap",
+   "men": 2,
+   "steps": 91,
+   "walks": 93,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:MOVES",
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:HELMETS",
+    "outfits.js:OUTFITS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "control:pin",
+   "men": 2,
+   "steps": 360,
+   "walks": 362,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:MOVES",
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "physics/config.js:WORLD"
+   ]
+  },
+  {
+   "fight": "control:sidearm",
+   "men": 2,
+   "steps": 107,
+   "walks": 109,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:OUTFITS",
+    "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "yard:bow",
+   "men": 2,
+   "steps": 239,
+   "walks": 241,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:OUTFITS",
+    "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "yard:harness",
+   "men": 2,
+   "steps": 11,
+   "walks": 13,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:OUTFITS",
+    "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "yard:wrestle",
+   "men": 2,
+   "steps": 17,
+   "walks": 19,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:OUTFITS",
+    "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "execute:lodged",
+   "men": 2,
+   "steps": 721,
+   "walks": 723,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:MOVES",
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "physics/config.js:WORLD",
+    "weapons.js:WEAPONS"
+   ]
+  },
+  {
+   "fight": "arts:judo",
+   "men": 2,
+   "steps": 4,
+   "walks": 6,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "physics/config.js:WORLD"
+   ]
+  },
+  {
+   "fight": "arts:grapple",
+   "men": 2,
+   "steps": 275,
+   "walks": 277,
+   "exportNodes": 34184,
+   "held": [
+    "moves.js:MOVES",
+    "moves.js:STYLES",
+    "outfits.js:FOOT_COVERS",
+    "outfits.js:HAND_COVERS",
+    "outfits.js:OUTFITS",
+    "outfitsets.js:OUTFIT_SETS",
+    "physics/config.js:WORLD",
     "weapons.js:WEAPONS"
    ]
   },
