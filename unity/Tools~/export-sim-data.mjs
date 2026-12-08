@@ -6,12 +6,15 @@
 // Proof on every run, or it throws: with the additions off, this encoder's text for every file equals tools/exportdata.js run as it is (patched only to run on Windows)
 // byte for byte; with them on, the only differences are those spots, which are printed.
 // manifest.json is the reference run's (its hashes are of the plain text). If data/ is behind the source, that is reported (the Sim data follows the source). A rerun is byte-identical; Sim/Data files not made are removed.
+// SRC-MOVE-4: each file is written as every generator writes (genfile.mjs): in the line endings the working file has (the index keeps LF; a
+// core.autocrlf checkout has CRLF), so a rerun that changes nothing leaves git clean (SRC-MOVE-2's finding: 23 files modified by LF alone).
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeGeneratedFile } from './genfile.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const source = join(root, 'data');
@@ -96,10 +99,10 @@ for (const [module, names] of Object.entries(TABLES)) {
   const found = [];
   differences(tables(false), tables(true), file, found);
   spots.push(...found);
-  writeFileSync(join(out, file), text(true), { encoding: 'utf8' });
+  writeGeneratedFile(join(out, file), text(true), { generator: 'export-sim-data.mjs' });
   written.push(file);
 }
-writeFileSync(join(out, 'manifest.json'), readFileSync(join(scratch, 'manifest.json'), 'utf8'), { encoding: 'utf8' });
+writeGeneratedFile(join(out, 'manifest.json'), readFileSync(join(scratch, 'manifest.json'), 'utf8'), { generator: 'export-sim-data.mjs' });
 written.push('manifest.json');
 for (const name of readdirSync(out).filter((n) => n.endsWith('.json'))) if (!written.includes(name)) rmSync(join(out, name));
 const stale = written.filter((name) => lf(readFileSync(join(scratch, name), 'utf8')) !== lf(readFileSync(join(source, name), 'utf8')));
