@@ -292,6 +292,7 @@ namespace Hacs.Sim.Tests
         // ---- the tests ---------------------------------------------------------------------------------------------------------------------------
 
         [Test]
+        [Timeout(3600000)]   // (Unity's Mono took 588 s at f212e1ee, every value exact (A12 W2d); the framework's default stops a test at 180 s)
         public void EveryWriterCallIsTheJsOnRealWorlds()
         {
             var tally = new Tally();
