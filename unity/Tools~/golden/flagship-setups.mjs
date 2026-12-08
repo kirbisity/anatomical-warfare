@@ -8,7 +8,8 @@
 //   - `setups`: tools/livesim.mjs NAMED's two setups (its lines 53-74, the same expressions: tools/simcases.js WARRIOR, structuredClone), each
 //     with the level createSim fights (src/sim.js simLevel), what createSim hands createWorld (sim.js:78-80's own expressions on the live
 //     level and PLACE_ARENAS: the floor as a reference to its table entry, and its values), and the world the live createSim makes: its
-//     place, largeBattle, simQuality, rules, its floor's size and whether its floor is the table's object, and its men's corners and names.
+//     place, largeBattle, simQuality, rules, its floor's size and whether its floor is the table's object, its men's corners and names, and
+//     its keys in Object.keys order (A5a-null-2: createSim adds largeBattle and simQuality last, sim.js:88, :91).
 //
 // Encoding: a number is {"n":"<JS text> <bits hex>"} (run.mjs f64); a string itself; true/false; null; undefined {"u":0}; an array a JSON
 // array; an object {"o":{...}} in Object.keys order; an object handed out by reference {"=":"<table path>"}.
@@ -97,6 +98,7 @@ const setups = Object.entries(NAMED).map(([fight, make]) => {
       arenaHalf: [enc(world.arena.halfX), enc(world.arena.halfZ)],
       arenaIsTheTables: world.arena === arena,
       men: world.fighters.map((fighter) => ({ corner: fighter.corner, name: fighter.body?.inputs?.name ?? null })),
+      keys: Object.keys(world),
     },
   };
 });
