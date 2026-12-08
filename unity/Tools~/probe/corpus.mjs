@@ -22,6 +22,9 @@
 // CENSUS-3 added the sounds no fight heard (a clash, a horse, a bow drawn, a report, a ball's crack, a weapon's clatter, a chained man's
 // hit and his shackles), a horse archer refilled at the train, a pod's charge and flank, a robot dog's hurdle, and the orders' keys (the
 // march, an arm's order, a shape, the last charge, a standing Hold): each the source's own test's setup and drive.
+// B1b-2 added the keys player control writes (findings/b1b.md): a tap's order (orderAt, orderComboZone, orderComboAt), a pin's (orderPin), a pick-up's
+// (orderPickup), the yard's bow laid out (debris.offered), harness (world.kitStands) and wrestle (offerWrestle), an execution's blow home
+// (finisher.struck) and an art's hold (clinch.art): each the source's own test's setup and drive.
 // A fight is { key, make() -> world, drive(world) }; each runs in a process of its own in the census (gen-shape.mjs), as the oracle forks one
 // per fight.
 
@@ -68,6 +71,11 @@ export async function loadSource() {
       armourroster: await import('../../../src/armourroster.js'),
       testbench: await import('../../../src/testbench.js'),
       dunnottar: await import('../../../src/levelmode/stages/dunnottar.js'),
+    },
+    // B1b-2: the setups of the fights for player control's keys.
+    b1b: {
+      deflect: await import('../../../src/physics/deflect.js'),
+      moves: await import('../../../src/moves.js'),
     },
   };
 }
@@ -897,6 +905,239 @@ export function corpus(S, only = null) {
         command.held = held;
         S.sim.stepSim(world, command, orders);
       }
+    },
+  });
+
+  // ---- B1b-2: the keys player control writes that no fight above reaches (findings/b1b.md), each fight the source's own test's setup and
+  // drive (control.js, weaponarts.js and the finisher an execution starts) ----
+  const PB = S.body.P;
+  /** test/control.test.js:10-19 played's and test/yardkit-control.test.js:14-22 yard's step: the AI thinks for blue (or nobody), the orders drive red. */
+  const playedBy = (world, thinkers) => {
+    const orders = S.control.newOrders();
+    const step = (seconds) => S.advance(world, seconds, (current, dt) => {
+      S.thinkAll(current, dt, new Set(thinkers));
+      S.control.directFighter(current, current.fighters[0], orders, dt);
+    });
+    return { orders, step };
+  };
+  const bout = (red, blue, { distance = 2.5, seed: boutSeed = 1 } = {}) => S.createWorld([{ inputs: structuredClone(red), corner: 'red' }, { inputs: structuredClone(blue), corner: 'blue' }], { seed: boutSeed, distance });
+  // test/control.test.js:107-125 'a tap always strikes': a samurai played (both still), a tap at the air off his side, then at the man's head
+  // (control.js:1062-1065 attack: `orderCombo`, `orderComboZone`, `orderComboAt`, `orderAt`).
+  fights.push({
+    key: 'control:tap',
+    make: () => bout(PRESETS.samurai, PRESETS.light),
+    drive: (world) => {
+      const { orders, step } = playedBy(world, [0, 1]);
+      const [me, him] = world.fighters;
+      const hips = S.point(me.x, PB.pelvis);
+      orders.requests.push({ point: [hips[0], 1.3, hips[2] + 1], strength: 'quick', at: world.time });
+      step(1 / 60);
+      step(0.5);
+      step(1);
+      orders.requests.push({ point: S.point(him.x, PB.head), strength: 'quick', at: world.time });
+      step(1 / 60);
+    },
+  });
+  // test/control.test.js:127-143 'press and hold': a sumo wrestler played (both still), locked on, a press held at the man (a shove); the man
+  // put on the floor and a press held at him: held down (control.js:1161 pressHeld `orderPin`, :1180 goPin).
+  fights.push({
+    key: 'control:pin',
+    make: () => bout(Object.values(PRESETS).find((entry) => entry.style === 'sumo'), PRESETS.light),
+    drive: (world) => {
+      const { orders, step } = playedBy(world, [0, 1]);
+      const him = world.fighters[1];
+      orders.lock = him.id;
+      step(3);
+      orders.holds = [S.point(him.x, PB.pelvis)];
+      step(1 / 60);
+      step(1);
+      him.state = 'down';
+      him.motorScale = 0;
+      him.downTimer = 10;
+      orders.holds = [S.point(him.x, PB.pelvis)];
+      step(2);
+    },
+  });
+  // test/control.test.js:186-199 (the special button's last case): a knight's sword let fall, his dagger drawn, his sword offered and taken up
+  // again (control.js:1465 doAction 'pickUp' `orderPickup`, :1508/:1522 goPickUp's null).
+  fights.push({
+    key: 'control:sidearm',
+    make: () => bout(PRESETS.knight, PRESETS.light, { distance: 4 }),
+    drive: (world) => {
+      const { step } = playedBy(world, [0, 1]);
+      const me = world.fighters[0];
+      S.dropWeapon(world, me, 'dropped', [0.5, 0, 0]);
+      let offered = null;
+      for (let tick = 0; tick < 40 && offered !== 'pickUp'; tick += 1) {
+        step(0.1);
+        offered = S.control.contextAction(world, me);
+      }
+      S.control.doAction(world, me, 'pickUp');
+      for (let tick = 0; tick < 40 && me.weapon?.kind === 'dagger'; tick += 1) step(0.1);
+    },
+  });
+  // test/yardkit-control.test.js:11-12 the trainee and his partner, :14-22 yard (seed 3, both still, red played).
+  const trainee = { ...PRESETS.ronin, style: 'katana', accessories: [] };
+  const partner = { ...PRESETS.knight, style: 'staff' };
+  const yardOf = (distance = 4) => S.createWorld([{ inputs: structuredClone(trainee), corner: 'red' }, { inputs: structuredClone(partner), corner: 'blue' }], { seed: 3, distance });
+  // test/yardkit-control.test.js:34-43 (its lit yard): a bow laid out to be taken (physics.js:2793 layWeapon `offered`), taken up.
+  fights.push({
+    key: 'yard:bow',
+    make: () => yardOf(),
+    drive: (world) => {
+      const { step } = playedBy(world, [0, 1]);
+      const me = world.fighters[0];
+      const here = S.point(me.x, PB.pelvis);
+      S.layWeapon(world, 'yumi', [here[0] + 0.5, here[2] + 0.3], { offered: true });
+      step(1);
+      S.control.contextAction(world, me);
+      S.control.doAction(world, me, 'pickUp');
+      step(3);
+      S.control.contextAction(world, me);
+    },
+  });
+  // test/yardkit-control.test.js:46-58: a harness on its frame (`world.kitStands`, control.js:1312 kitStandNear), too far, then within reach:
+  // put on (control.js doAction 'putOn': `taken`, the event).
+  fights.push({
+    key: 'yard:harness',
+    make: () => yardOf(),
+    drive: (world) => {
+      const { step } = playedBy(world, [0, 1]);
+      const me = world.fighters[0];
+      const at = S.point(me.x, PB.pelvis);
+      world.kitStands = [{ id: 0, x: [at[0] + 6, 0, at[2]], taken: false }];
+      step(0.2);
+      S.control.contextAction(world, me);
+      world.kitStands[0].x = [at[0] + 0.6, 0, at[2]];
+      S.control.contextAction(world, me);
+      S.control.doAction(world, me, 'putOn');
+      S.control.contextAction(world, me);
+      S.control.doAction(world, me, 'putOn');
+    },
+  });
+  // test/yardkit-control.test.js:60-68: the brawl's offer (control.js:1344 `offerWrestle`): Wrestle up close, his weapon let fall.
+  fights.push({
+    key: 'yard:wrestle',
+    make: () => yardOf(1.4),
+    drive: (world) => {
+      const { step } = playedBy(world, [0, 1]);
+      const me = world.fighters[0];
+      step(0.3);
+      me.offerWrestle = true;
+      S.control.contextAction(world, me);
+      S.control.doAction(world, me, 'wrestle');
+    },
+  });
+  // test/execute.test.js:22-49 opened('dagger', 'none') and :193-215 (the dagger, the player): a contender with a dagger played, a katana man
+  // broken open by a big deflect (deflect.js breakOpen), one tap, the execution carried out (finisher.js:781 `struck`), its point left in the
+  // man and Pick up drawing it out again (`orderPickup`).
+  fights.push({
+    key: 'execute:lodged',
+    make: () => {
+      const world = S.createWorld([{ inputs: { ...structuredClone(PRESETS.contender), style: 'dagger' }, corner: 'red' }, { inputs: { ...structuredClone(PRESETS.contender), style: 'katana' }, corner: 'blue' }], { seed: 1 });
+      world.armed = true;
+      const [me, him] = world.fighters;
+      me.player = true;
+      S.placeFighter(me, -1.1 / 2, 0);
+      S.placeFighter(him, 1.1 / 2, 0);
+      const still = new Set(world.fighters.map((man) => man.id));
+      S.advance(world, 0.4, (w, dt) => S.thinkAll(w, dt, still), 1 / 120);
+      S.b1b.deflect.breakOpen(world, him, { effects: [] });
+      him.executableUntil = world.time + S.WORLD.deflect.big.open;
+      return world;
+    },
+    drive: (world) => {
+      const [me, him] = world.fighters;
+      const orders = S.control.newOrders();
+      const idle = new Set(world.fighters.filter((man) => man !== him).map((man) => man.id));
+      const step = (seconds) => S.advance(world, seconds, (w, dt) => {
+        S.thinkAll(w, dt, idle);
+        S.control.directFighter(w, me, orders, dt);
+      }, 1 / 120);
+      orders.requests.push({ move: S.control.attackLayout(me.style)[0]?.move, zone: 'head', strength: 'quick', at: world.time });
+      for (let t = 0; t < 3; t += 1 / 60) step(1 / 60);
+      const left = world.debris.find((piece) => piece.stuck && piece.weapon === 'dagger');
+      for (const piece of world.debris) if (piece !== left) piece.taken = true;
+      S.control.doAction(world, me, 'pickUp');
+      step(3);
+    },
+  });
+  // test/situational-arts.test.js:12-21 scene('judo', 'boxing', 0.55) and :112-121: the judoka's art pressed, a hold taken for the throw
+  // (weaponarts.js:298 `clinch.art`), and the throw once he has hold (grappling.js:40-46).
+  fights.push({
+    key: 'arts:judo',
+    make: () => {
+      const world = S.createWorld([{ ...PRESETS.contender, style: 'judo' }, { ...PRESETS.contender, style: 'boxing' }], { seed: 1 });
+      const [me, him] = world.fighters;
+      S.placeFighter(me, 0, 0);
+      S.placeFighter(him, 0.55, 0);
+      S.advance(world, 0.5);
+      me.yaw = 0;
+      return world;
+    },
+    drive: (world) => {
+      const [me, him] = world.fighters;
+      const orders = S.control.newOrders();
+      me.adrenaline = 0.9;
+      orders.actions = ['art'];
+      S.advance(world, 1 / 60, (current, dt) => S.control.directFighter(current, me, orders, dt));
+      orders.actions = [];
+      for (let frame = 0; frame < 120 && him.state === 'up'; frame += 1) S.advance(world, 1 / 60, (current, dt) => S.control.directFighter(current, me, orders, dt));
+    },
+  });
+  // test/situational-arts.test.js:127-132 'situational art artGrapple (dagger): it lands', its first try (tools/situational-arts.js:89 CASES and
+  // :51 artSurvey: distance 0.5, seed 1; :10-28 artAt): the dagger's hold on a knight taken for the stab (`clinch.art` with `then` and `zone`),
+  // and the stab once he has hold (grappling.js:47).
+  fights.push({
+    key: 'arts:grapple',
+    make: () => {
+      const world = S.createWorld([{ ...PRESETS.contender, style: 'dagger' }, { ...PRESETS.contender, style: 'longsword', outfit: { kind: 'knight', design: 0 } }], { seed: 1 });
+      const [attacker, target] = world.fighters;
+      S.placeFighter(attacker, -0.5 / 2, 0);
+      S.placeFighter(target, 0.5 / 2, 0);
+      S.advance(world, 0.8);
+      return world;
+    },
+    drive: (world) => {
+      const attacker = world.fighters[0];
+      const spec = S.b1b.moves.MOVES.artGrapple;
+      world.events.length = 0;
+      if (S.throwPunch(world, attacker, 'artGrapple')) attacker.clinch.art = { throw: Boolean(spec.throw), then: spec.then ?? null, zone: 'throat' };
+      S.advance(world, (spec.duration ?? 1) + 1.6);
+    },
+  });
+  // test/evade.test.js:13-24 facing('samurai') and :52-57 'a duck takes the head down under a cut': a level cut at the played man's head and
+  // his step out under it (physics.js:4757 startEvade's event: `how` the kind, `from` the striker's id), then :38-42 facing('samurai', 3),
+  // stepped out of nothing (`from: null`).
+  const facing = (gap = 1.45, seed = 1) => {
+    const world = S.createWorld([structuredClone(PRESETS.samurai), { ...structuredClone(PRESETS.samurai), style: 'katana' }], { seed, arena: { halfX: 10, halfZ: 10 } });
+    const [striker, man] = world.fighters;
+    man.player = true;
+    S.advance(world, 0.4, () => {});
+    S.placeFighter(striker, -gap / 2, 0);
+    S.placeFighter(man, gap / 2, 0);
+    striker.yaw = 0;
+    man.yaw = Math.PI;
+    S.advance(world, 0.2, () => {});
+    return world;
+  };
+  fights.push({
+    key: 'evade:duck',
+    make: () => facing(),
+    drive: (world) => {
+      const [striker, man] = world.fighters;
+      S.throwPunch(world, striker, 'yokogiri', 'head');
+      S.startEvade(world, man);
+      S.advance(world, 0.2, () => {});
+    },
+  });
+  fights.push({
+    key: 'evade:aside',
+    make: () => facing(3),
+    drive: (world) => {
+      const man = world.fighters[1];
+      S.startEvade(world, man);
+      S.advance(world, S.WORLD.evade.seconds.aside, () => {});
     },
   });
   return only ? fights.filter((fight) => fight.key === only) : fights;

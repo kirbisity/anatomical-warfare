@@ -68,7 +68,7 @@ namespace Hacs.Sim.AI
                         for (int i = 0; i < world.Debris.Count; i++)
                         {
                             Debris debris = world.Debris[i];
-                            if (debris.Weapon == standard.Kind && debris.Taken != true && JsObj.At(world.Fighters, debris.Owner)?.Corner == corner)
+                            if (debris.Weapon == standard.Kind && debris.Taken != true && (debris.Owner != null ? JsObj.At(world.Fighters, debris.Owner.Value) : null)?.Corner == corner)
                             {
                                 lying = debris;
                                 break;

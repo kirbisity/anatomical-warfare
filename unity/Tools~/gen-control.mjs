@@ -23,6 +23,21 @@ await generateModule({
   renames: { 'ControlTable.keys': 'KeyRamp' },
 });
 
+// (Slice B1b: weaponarts.js ARTS, through weaponarts-tables.mjs, which stands each situational choice's code in as `zoned`. Its dictionaries:
+// labels by an art's name (weaponarts.js:281 `ARTS.labels[name]`), choices by his family's art (:206 `ARTS.choices[own]`).)
+await generateModule({
+  generator: 'gen-control.mjs',
+  module: 'unity/Tools~/weaponarts-tables.mjs',
+  moduleClass: 'WeaponArtsTables',
+  namespace: 'Hacs.Game.Control',
+  usings: ['Hacs.Sim'],
+  out: 'Game/Control/WeaponArtsTables.g.cs',
+  dataFile: null,
+  summary: 'The table of src/weaponarts.js (immutable after Load): ARTS, its situational choices\' code ported by hand (WeaponArtsFns).',
+  maps: ['ArtsTable.labels', 'ArtsTable.choices'],
+  names: { 'ArtsTable.choices.*[]': 'ArtChoice' },
+});
+
 await generateModule({
   generator: 'gen-control.mjs',
   module: 'src/runsteer.js',

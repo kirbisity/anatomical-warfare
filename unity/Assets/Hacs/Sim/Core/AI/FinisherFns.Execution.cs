@@ -227,14 +227,15 @@ namespace Hacs.Sim.AI
             fighter.JsSet("pickup");
             fighter.LowStrike = JsValue.Null;
             fighter.JsSet("lowStrike");
-            FinisherPending.ClearOrderPickup(fighter);
+            fighter.OrderPickup = null;
+            fighter.JsSet("orderPickup");
             fighter.GuardHeld = false;
             fighter.JsSet("guardHeld");
             var entry = new Entry { Region = blow.Entry.Region, Key = blow.Entry.Key, Move = blow.Move, Zone = blow.Entry.Zone, Gap = blow.Entry.Gap };
             fighter.Finisher = new Finisher
             {
                 Asked = true, Execution = true, Standing = true, Target = target.Id, Entry = entry, Mode = blow.Mode, Keep = keep, Phase = "approach", T = 0,
-                Started = world.Time, Kneeling = 0, ThrustAt = null, Tries = 0, Shoulder = null, Plan = null, Place = new Place(),
+                Started = world.Time, Kneeling = 0, ThrustAt = null, Tries = 0, Shoulder = null, Plan = null, Place = NoPlace(),
             };
             // (A Finisher made here is saved with every key its type declares in that order, `spare` and `lastAim` null among them, where the
             // source's literal has neither until updateFinisher adds `lastAim`: Finisher has no key log. The census never saw an execution's state.)

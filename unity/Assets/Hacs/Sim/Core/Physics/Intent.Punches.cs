@@ -356,6 +356,7 @@ namespace Hacs.Sim.Physics
                 if (distance > fighter.Body.Reach * w.Clinch.Range) return false;
                 double share = Grip(t, fighter) / (Grip(t, fighter) + Grip(t, target));
                 fighter.Clinch = new Clinch { Target = target.Id, T = 0, Duration = N(spec.Duration) * (0.5 + share), Hands = spec.Hands != null ? new List<string>(spec.Hands) : new List<string> { "l", "r" } };
+                fighter.Clinch.JsKeysFrom("target", "t", "duration", "hands"); // physics.js:3294 the literal
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "clinch", Attacker = fighter.Id, Defender = target.Id, Effects = new List<string>() });
             }
             else return false;

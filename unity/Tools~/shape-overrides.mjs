@@ -34,6 +34,9 @@ export const NAMES = {
   // A5a-null declares `partial class Pod : IJsKeyLogged` (Engine/JsKeyLog.cs; AI/DoctrineFns.Move.cs PodOrNew): named here, else FighterPod
   // (CENSUS-3: the base's `--census a11c/census.json --check` was out of date by this one name, FIX-M16's finding 6).
   'world.fighters[].pod': 'Pod',
+  // B1b-2 declares `partial class Place : IJsKeyLogged` (Engine/JsKeyLog.cs; AI/FinisherFns.Start.cs AlongPlace, NoPlace): named here, else
+  // FinisherPlace.
+  'world.fighters[].finisher.place': 'Place',
   // AUD-b (6d139a35) declares `partial class Sound : IJsKeyLogged` (Engine/JsKeyLog.cs; Physics/SoundLog.Writers.cs): named here, else the
   // generator reserves the name for the hand-written partial and gives world.sounds[] another (CENSUS-3: the base's check, World.Fields.g.cs).
   'world.sounds[]': 'Sound',
@@ -250,10 +253,16 @@ export const PLACE_TYPES = {
   'world.artillery.balls[].passed': { type: 'OrderedSet<JsValue>', why: 'physics/artillery.js:497 `ball.passed.add(victim.id)`, :527 `ball.passed.add(`h${hit.horse.id}`)`' },
   // E4c: the census types these two now (a LowStrikeState, a TendingState: A6's lowstrike:kneeling and level:bandage). Each stays the JsValue
   // E4a gave it, its object made as the class (`any`, [JsAny]), because ported lines of other slices read it as a JsValue: retyped with them.
-  'world.fighters[].lowStrike': { type: 'JsValue', any: ['LowStrikeState'], why: 'lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:612 (A8b-1: A2Pending.StoopShift(fighter, JsValue)) reads the JsValue' },
+  'world.fighters[].lowStrike': { type: 'JsValue', any: ['LowStrikeState'], why: 'lowstrike.js:206 `fighter.lowStrike = { target, move, ... }`, :212 and finisher.js:461 `= null`; WeaponIntent.cs:647 strokeTargets (B1b: its stoop through IntentFns.StoopShift) and Intent.Poses.cs LowStrikeOf read the JsValue' },
   // E4c: a low blow's stroke (lowstrike.js:274 `fighter.punch.low = true`): the census sees a bool now; Roots.cs:139 (A8b-1's) reads the JsValue.
   'world.fighters[].punch.low': { type: 'JsValue', why: 'lowstrike.js:274 `fighter.punch.low = true` (else undefined); Roots.cs:139 `JsValueRead.Truthy(punch.Low)` reads the JsValue E4a gave it' },
   'world.fighters[].tending': { type: 'JsValue', any: ['TendingState'], why: 'levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1\'s IJumpFighter seam read the JsValue' },
+  // B1b-2 round 2: an event's `from` is mixed since the evade fights: a shot's or a fragment's point (ranged.js:1218/:1270, artillery.js,
+  // throwable.js:289), an evade's striker id or null (physics.js:4757). Its arrays are points: the codec makes them double[] as the C# writes them.
+  'world.events[].from': { type: 'JsValue', any: ['double[]'], why: 'physics.js:4757 an evade\'s `from: striker?.id ?? null` beside the shots\' muzzle point; ai.js:3580 keepShock reads `event.from[0]`, `[2]`' },
+  // B1b-2: a tap's order (control:tap) holds no combination (`chosen.combo` null for a quick blow); the source says what a combo holds. No
+  // source test asks one (strength 'combo'), so the census saw null only:
+  'world.fighters[].orderCombo': { type: 'List<string>', why: 'control.js:1017, :1062, :1121 the rest of a combination: comboAfter\'s move names (:770), or null; :1149 shifted as each is thrown' },
 };
 
 /**
@@ -310,9 +319,7 @@ export const ADDED = {
     carried: { type: 'double?', why: 'physics/diveroll.js:647 `model.carried = Math.max(model.carried ?? 0, model.v[0])`' },
     hurt: { type: 'bool?', why: 'physics/diveroll.js:675 `model.hurt = true`' },
   },
-  'world.fighters[].defence': {
-    kind: { type: 'string', after: 'name', why: 'physics.js:4751 an evade\'s `{ name: \'evade\', kind, t, seconds, side, from, cover }` (C7.3a; no corpus man evades)' },
-  },
+  // (world.fighters[].defence.kind, physics.js:4751 an evade's: the census' since B1b-2's evade:duck and evade:aside.)
   'world.fighters[].intent': {
     rElbow: { type: 'double[]', after: 'lElbow', why: 'physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 "any of lHand, rHand, lElbow, rElbow, ...": a right elbow strike (C6b.3)' },
   },
@@ -342,6 +349,8 @@ export const ADDED = {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
     // E4c (A11a): the verdict's one number battle:general (30 s, no side collapsed) does not reach: chaseOver runs only after a verdict.
     chaseQuietSince: { type: 'double?', why: 'battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict)' },
+    // B1b-2: the arm a side's orders go to (no source test chooses one; clearOrders, the Watch/Play switch, writes it empty).
+    orderGroups: { type: 'OrderedMap<string, string>', why: 'command.js:236-237 chooseGroup `world.orderGroups ??= {}; world.orderGroups[by.corner] = next` (an arm\'s name by corner), :689 clearOrders `world.orderGroups = {}`; :227 reads `world?.orderGroups?.[by?.corner] ?? \'all\'`' },
   },
   // E4c (C8b): a standard's bearer lost (no corpus fight's leader falls with no general to take the standard).
   'world.standards<>': {
@@ -355,14 +364,8 @@ export const ADDED = {
     was: { type: 'byte[]', present: true, why: 'ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted' },
     thinking: { type: 'Fighter', present: true, why: 'ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead)' },
   },
-  // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
-  'world.fighters[].finisher': {
-    mode: { type: 'string', after: 'entry', why: 'finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it)' },
-    tries: { type: 'double?', after: 'thrustAt', why: 'finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`' },
-  },
-  'world.fighters[].punch.finisher': {
-    zone: { type: 'string', why: 'finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give' },
-  },
+  // C7.4b (wounds): a man cut in two, a hung piece of armour falling, no corpus fight reaches. (A standing execution's finisher.mode, .tries and
+  // punch.finisher.zone: the census' since B1b-2's execute:lodged.)
   'world.fighters[].severed[]': {
     trunk: { type: 'bool?', why: 'physics.js:10067 severTrunk `{ joint, side: \'\', trunk: true }`' },
   },

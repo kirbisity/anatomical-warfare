@@ -249,19 +249,19 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// D19's tripwires (unity/Docs~/lead/needs/c8f.md): `fighter.orderPickup` and `fighter.finisher.struck` are stood in for by FinisherPending
-        /// (written as nothing, read as absent, the write NotPorted) because the census never saw them; the day a field binds one, this fails, naming
-        /// the stand-in to swap for the field.
+        /// D19's tripwires (unity/Docs~/lead/needs/c8f.md), flipped by B1b-2 as they asked: `fighter.orderPickup` and `fighter.finisher.struck` were
+        /// stood in for by FinisherPending until the census saw them (control:sidearm, yard:bow, execute:lodged); FinisherFns.StartExecution
+        /// (finisher.js:462) writes the field and UpdateFinisher (:772, :780-781) reads and writes the other. This fails if a field goes again.
         /// </summary>
         [Test]
-        public void TheCensusHasNoOrderPickupNorStruck()
+        public void TheCensusHasOrderPickupAndStruck()
         {
             HashSet<string> fighter = KeysOf(typeof(Fighter));
             HashSet<string> finisher = KeysOf(typeof(Finisher));
             Assert.That(fighter, Does.Contain("finisher"), "Fighter no longer binds world.fighters[].finisher: point this test at the type that does");
             Assert.That(finisher, Does.Contain("thrustAt"), "Finisher no longer binds the finisher's thrustAt: point this test at the type that does");
-            Assert.That(fighter, Does.Not.Contain("orderPickup"), "world.fighters[].orderPickup is now Fighter's: write it in FinisherFns.StartExecution (finisher.js:462) in place of FinisherPending.ClearOrderPickup");
-            Assert.That(finisher, Does.Not.Contain("struck"), "world.fighters[].finisher.struck is now Finisher's: read and write it in FinisherFns.UpdateFinisher (finisher.js:772, :780-781) in place of FinisherPending.Struck and SetStruck");
+            Assert.That(fighter, Does.Contain("orderPickup"), "world.fighters[].orderPickup is no field of Fighter: FinisherFns.StartExecution (finisher.js:462) writes it");
+            Assert.That(finisher, Does.Contain("struck"), "world.fighters[].finisher.struck is no field of Finisher: FinisherFns.UpdateFinisher (finisher.js:772, :780-781) reads and writes it");
         }
 
         private static HashSet<string> KeysOf(Type type)

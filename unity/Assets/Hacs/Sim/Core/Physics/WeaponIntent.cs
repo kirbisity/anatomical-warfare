@@ -644,7 +644,7 @@ namespace Hacs.Sim.Physics
         public static HandDir StrokeTargets(World world, Fighter fighter, Weapon weapon, Punch stroke)
         {
             double t = stroke.Load > 0 ? 0 : Js.Max(0, stroke.T);
-            double[] low = fighter.Mount == null && JsTruth.Of(stroke.Low) && JsTruth.Of(fighter.LowStrike) ? A2Pending.StoopShift(fighter, fighter.LowStrike) : null;
+            double[] low = fighter.Mount == null && JsTruth.Of(stroke.Low) && JsTruth.Of(fighter.LowStrike) ? IntentFns.StoopShift(world, fighter, ((LowStrikeState)fighter.LowStrike.Object).Stoop) : null;
             double[] shift = fighter.Mount != null && stroke.Spec.Couched == null ? fighter.Seated?.Reach?.Shift : low;
             if ((fighter.Mount != null || JsTruth.Of(stroke.Low)) && stroke.Spec.Mode != "thrust") return PitchedSwing(world, fighter, weapon, stroke, t, shift);
             HandDir target = Weapons.BladeTargets(world.Memo.Weapons, stroke.Spec, t, shift != null ? V3.Sub(stroke.Aim, shift) : stroke.Aim, fighter.Body, weapon.Spec);

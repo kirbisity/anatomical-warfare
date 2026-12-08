@@ -1287,7 +1287,7 @@ namespace Hacs.Sim.Physics
             double woundAt = JsMath.Pow(atWound?.Speed ?? projectile.Velocity, 2) / JsMath.Pow(projectile.Velocity, 2);
             void ShotEvent(double[] to, JsValue target, double[] at, string effect) => world.Events.Add(new SimEvent
             {
-                Time = world.Time, Kind = "shot", Attacker = fighter.Id, Weapon = weapon.Kind, AimedAt = aimedAt, From = muzzle, Normal = V3.Scale(flight, -1), Harm = 0,
+                Time = world.Time, Kind = "shot", Attacker = fighter.Id, Weapon = weapon.Kind, AimedAt = aimedAt, From = JsValue.OfObject(muzzle), Normal = V3.Scale(flight, -1), Harm = 0,
                 To = to, Target = target, Point = at, Effects = new List<string> { effect },
             });
             // The share of its muzzle energy a screen it has come through left it.
@@ -1353,7 +1353,7 @@ namespace Hacs.Sim.Physics
                 double share = Js.Min(1, Kept(manHit.S));
                 var @event = new SimEvent
                 {
-                    Time = world.Time, Kind = "shot", Attacker = fighter.Id, Defender = manHit.Fighter.Id, Weapon = weapon.Kind, AimedAt = aimedAt, From = muzzle, To = manHit.Point,
+                    Time = world.Time, Kind = "shot", Attacker = fighter.Id, Defender = manHit.Fighter.Id, Weapon = weapon.Kind, AimedAt = aimedAt, From = JsValue.OfObject(muzzle), To = manHit.Point,
                     Target = JsValue.Of(manHit.Target), Point = manHit.Point, Normal = V3.Scale(flight, -1), Harm = 0, Effects = new List<string>(), Energy = energy * share,
                 };
                 world.Events.Add(@event);
