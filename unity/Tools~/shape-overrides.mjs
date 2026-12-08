@@ -310,9 +310,7 @@ export const ADDED = {
     carried: { type: 'double?', why: 'physics/diveroll.js:647 `model.carried = Math.max(model.carried ?? 0, model.v[0])`' },
     hurt: { type: 'bool?', why: 'physics/diveroll.js:675 `model.hurt = true`' },
   },
-  'world.fighters[].defence': {
-    kind: { type: 'string', after: 'name', why: 'physics.js:4751 an evade\'s `{ name: \'evade\', kind, t, seconds, side, from, cover }` (C7.3a; no corpus man evades)' },
-  },
+  // (world.fighters[].defence.kind, physics.js:4751 an evade's: the census' since B1b-2's evade:duck and evade:aside.)
   'world.fighters[].intent': {
     rElbow: { type: 'double[]', after: 'lElbow', why: 'physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 "any of lHand, rHand, lElbow, rElbow, ...": a right elbow strike (C6b.3)' },
   },
