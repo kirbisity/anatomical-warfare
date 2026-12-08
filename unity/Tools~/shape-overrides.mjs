@@ -34,6 +34,9 @@ export const NAMES = {
   // A5a-null declares `partial class Pod : IJsKeyLogged` (Engine/JsKeyLog.cs; AI/DoctrineFns.Move.cs PodOrNew): named here, else FighterPod
   // (CENSUS-3: the base's `--census a11c/census.json --check` was out of date by this one name, FIX-M16's finding 6).
   'world.fighters[].pod': 'Pod',
+  // B1b-2 declares `partial class Place : IJsKeyLogged` (Engine/JsKeyLog.cs; AI/FinisherFns.Start.cs AlongPlace, NoPlace): named here, else
+  // FinisherPlace.
+  'world.fighters[].finisher.place': 'Place',
   // AUD-b (6d139a35) declares `partial class Sound : IJsKeyLogged` (Engine/JsKeyLog.cs; Physics/SoundLog.Writers.cs): named here, else the
   // generator reserves the name for the hand-written partial and gives world.sounds[] another (CENSUS-3: the base's check, World.Fields.g.cs).
   'world.sounds[]': 'Sound',
@@ -339,6 +342,8 @@ export const ADDED = {
     detailShare: { type: 'double?', why: 'sim.js:204 thinkStep `world.detailShare = ...` (a big battle\'s detail share, or the command\'s: C7.5e tableduel.js:85)' },
     // E4c (A11a): the verdict's one number battle:general (30 s, no side collapsed) does not reach: chaseOver runs only after a verdict.
     chaseQuietSince: { type: 'double?', why: 'battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict)' },
+    // B1b-2: the arm a side's orders go to (no source test chooses one; clearOrders, the Watch/Play switch, writes it empty).
+    orderGroups: { type: 'OrderedMap<string, string>', why: 'command.js:236-237 chooseGroup `world.orderGroups ??= {}; world.orderGroups[by.corner] = next` (an arm\'s name by corner), :689 clearOrders `world.orderGroups = {}`; :227 reads `world?.orderGroups?.[by?.corner] ?? \'all\'`' },
   },
   // E4c (C8b): a standard's bearer lost (no corpus fight's leader falls with no general to take the standard).
   'world.standards<>': {
@@ -352,14 +357,8 @@ export const ADDED = {
     was: { type: 'byte[]', present: true, why: 'ai.js:937 `new Uint8Array(world.fighters.length)`, 1 by id for a man counted' },
     thinking: { type: 'Fighter', present: true, why: 'ai.js:942 `thinking: null`, then the man thinking now (ai.js recountHead)' },
   },
-  // C7.4b (wounds): a standing execution, a man cut in two, a hung piece of armour falling, no corpus fight reaches.
-  'world.fighters[].finisher': {
-    mode: { type: 'string', after: 'entry', why: 'finisher.js:464 startExecution `{ ..., entry, mode: blow.mode, keep, ... }` (lodge.js:94 reads it)' },
-    tries: { type: 'double?', after: 'thrustAt', why: 'finisher.js:464 startExecution `thrustAt: null, tries: 0, shoulder: null`' },
-  },
-  'world.fighters[].punch.finisher': {
-    zone: { type: 'string', why: 'finisher.js:631 executionProfile `{ ...FINISHER.profile, zone }` (physics.js:10525 reads it); :632 writes `gap, zone, blunt, lean, depth`, which this declaration order does not give' },
-  },
+  // C7.4b (wounds): a man cut in two, a hung piece of armour falling, no corpus fight reaches. (A standing execution's finisher.mode, .tries and
+  // punch.finisher.zone: the census' since B1b-2's execute:lodged.)
   'world.fighters[].severed[]': {
     trunk: { type: 'bool?', why: 'physics.js:10067 severTrunk `{ joint, side: \'\', trunk: true }`' },
   },

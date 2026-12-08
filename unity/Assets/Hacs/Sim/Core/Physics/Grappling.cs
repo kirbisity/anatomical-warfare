@@ -1,8 +1,8 @@
 // src/physics/grappling.js (slice C7.5a): the clinch (hands held to the neck, driven, thrown from the hold), holding a man down on the
 // floor, and the shot at the legs. Three substep phases are this module's (physics.js:5156-5158, Stepping's Clinches, Shoots and Pins):
 // holdClinch, shootStep, holdPin. Functions that take no world in the source take the Tables first (ENGINE-DESIGN 1.2). Calls into
-// other slices' code: DownUpPlaceholders. Keys the census never saw (needs/c7-5a.md): `clinch.art` (weaponarts.js:298),
-// `clinch.biteAt` (:133), `rush.shoot` (physics.js:3283), `world.ear`: read as undefined, a write throws.
+// other slices' code: DownUpPlaceholders. Keys the census never saw (needs/c7-5a.md): `clinch.biteAt` (:133), `rush.shoot`
+// (physics.js:3283), `world.ear`: read as undefined, a write throws. (`clinch.art`, weaponarts.js:298, is the census' since B1b-2.)
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -97,9 +97,6 @@ namespace Hacs.Sim.Physics
             return Js.Max(spec.Least, Js.Min(spec.Most, 1 + spec.Leverage * GrappleOver(t, fighter, other)));
         }
 
-        /// <summary>`fighter.clinch.art` (weaponarts.js:298): no field (E4a's census has none), undefined in every state.</summary>
-        private static JsValue ClinchArt(Clinch clinch) => JsValue.Undefined;
-
         /// <summary>`locked?.[side]` (true, or undefined: a hand not yet locked).</summary>
         private static bool Locked(OrderedMap<string, bool> locked, string side) => locked != null && locked.TryGetValue(side, out bool held) && held;
 
@@ -117,10 +114,19 @@ namespace Hacs.Sim.Physics
             Fighter target = world.Fighters[(int)fighter.Clinch.Target];
             StyleSpec style = StyleOf(t, fighter);
             // A weapon art taken from the hold (`clinch.art`, weaponarts.js): once his hands have hold of him, the throw it was taken for
-            // or the blow. (No state holds the key; its first step is a write of it.)
-            JsValue art = ClinchArt(fighter.Clinch);
-            if (JsTruth.Of(art) && target.State == "up" && AllLocked(fighter.Clinch))
-                throw CensusGap("fighter.clinch.art", "grappling.js:42 holdClinch");
+            // (judo's over the shoulder, else over the hip) or the blow (`then`: the dagger's point put in while the free hand holds him).
+            var art = fighter.Clinch.Art;
+            if (art != null && target.State == "up" && AllLocked(fighter.Clinch))
+            {
+                fighter.Clinch.Art = null;
+                if (art.Throw)
+                {
+                    if (style?.ShoulderThrow != null) ShoulderThrow(world, fighter, target);
+                    else ThrowFromHold(world, fighter, target);
+                    return;
+                }
+                if (art.Then != null) ThrowPunch(world, fighter, art.Then, art.Zone ?? t.Moves.All[art.Then].Zones[0]);
+            }
             // Holding him, a body with the jaws for it bites (biteOf).
             if (AnyLocked(fighter.Clinch.Locked)) BiteWhileHolding(world, fighter, target, fighter.Clinch);
             // Holding him by the collar and the sleeve, a judoka turns in for the throw over his shoulder (`shoulderThrow`).

@@ -22,7 +22,7 @@
 // CENSUS-3 added the sounds no fight heard (a clash, a horse, a bow drawn, a report, a ball's crack, a weapon's clatter, a chained man's
 // hit and his shackles), a horse archer refilled at the train, a pod's charge and flank, a robot dog's hurdle, and the orders' keys (the
 // march, an arm's order, a shape, the last charge, a standing Hold): each the source's own test's setup and drive.
-// B1b-2 added the keys player control writes (findings/b1b.md): a tap's order (orderAt, orderComboZone, orderComboAt), a pick-up's
+// B1b-2 added the keys player control writes (findings/b1b.md): a tap's order (orderAt, orderComboZone, orderComboAt), a pin's (orderPin), a pick-up's
 // (orderPickup), the yard's bow laid out (debris.offered), harness (world.kitStands) and wrestle (offerWrestle), an execution's blow home
 // (finisher.struck) and an art's hold (clinch.art): each the source's own test's setup and drive.
 // A fight is { key, make() -> world, drive(world) }; each runs in a process of its own in the census (gen-shape.mjs), as the oracle forks one
@@ -936,6 +936,26 @@ export function corpus(S, only = null) {
       step(1);
       orders.requests.push({ point: S.point(him.x, PB.head), strength: 'quick', at: world.time });
       step(1 / 60);
+    },
+  });
+  // test/control.test.js:127-143 'press and hold': a sumo wrestler played (both still), locked on, a press held at the man (a shove); the man
+  // put on the floor and a press held at him: held down (control.js:1161 pressHeld `orderPin`, :1180 goPin).
+  fights.push({
+    key: 'control:pin',
+    make: () => bout(Object.values(PRESETS).find((entry) => entry.style === 'sumo'), PRESETS.light),
+    drive: (world) => {
+      const { orders, step } = playedBy(world, [0, 1]);
+      const him = world.fighters[1];
+      orders.lock = him.id;
+      step(3);
+      orders.holds = [S.point(him.x, PB.pelvis)];
+      step(1 / 60);
+      step(1);
+      him.state = 'down';
+      him.motorScale = 0;
+      him.downTimer = 10;
+      orders.holds = [S.point(him.x, PB.pelvis)];
+      step(2);
     },
   });
   // test/control.test.js:186-199 (the special button's last case): a knight's sword let fall, his dagger drawn, his sword offered and taken up

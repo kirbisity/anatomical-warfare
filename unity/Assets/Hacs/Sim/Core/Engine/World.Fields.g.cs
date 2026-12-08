@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 94 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,detailShare,chaseQuietSince")]
+    /// <summary>world: 96 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups")]
     public sealed partial class World
     {
         public double Time;
@@ -102,10 +102,13 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public Verdict Verdict;
         [Js(Optional = true)] public OrderedMap<string, bool> HoldFire;
         [Js(Optional = true)] public OrderedMap<string, FinalCharge> FinalCharge;
+        [Js(Optional = true)] public List<KitStand> KitStands;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? DetailShare;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public double? ChaseQuietSince;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public OrderedMap<string, string> OrderGroups;
     }
 
     /// <summary>world.arena (also world.fighters[].arena): 12 keys.</summary>
@@ -426,22 +429,24 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public Sleeping Sleeping;
     }
 
-    /// <summary>world.debris[]: 33 keys.</summary>
-    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg,sleeping")]
+    /// <summary>world.debris[]: 34 keys.</summary>
+    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg,sleeping,offered")]
     [JsKeyOrders("",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,wood,owner,x,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,shield,owner,x,plate,wear:u,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,owner,joint,side,x,v,q,spin,radius,axis,half,cut,origin,resting",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,taken",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck",
-        "", "id,kind,shield,owner,x,plate,wear:u,v,q,spin,radius,axis,half,resting,taken",
-        "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,horse,breed,leg,owner,x,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,v,q,spin,radius,axis,half,resting",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,sleeping",
-        "", "id,kind,weapon,owner,colour:u,x,v,q,spin,radius,axis,half,resting,taken",
-        "", "id,kind,weapon,owner,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck,taken")]
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,wood,owner:n,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,shield,owner:n,x,plate,wear:u,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,owner:n,joint,side,x,v,q,spin,radius,axis,half,cut,origin,resting",
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck",
+        "", "id,kind,shield,owner:n,x,plate,wear:u,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner:n,colour:u,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,horse,breed,leg,owner:n,x,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,v,q,spin,radius,axis,half,resting",
+        "", "id,kind,weapon,owner:n,x,v,q,spin,radius,axis,half,resting,offered",
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,sleeping",
+        "", "id,kind,weapon,owner:n,colour:u,x,v,q,spin,radius,axis,half,resting,taken",
+        "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting,stuck,taken",
+        "", "id,kind,weapon,owner:n,x,v,q,spin,radius,axis,half,resting,offered,taken")]
     public sealed partial class Debris
     {
         public double Id;
@@ -451,7 +456,7 @@ namespace Hacs.Sim.Engine
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js(Optional = true)] public string Construction;
         [Js(Optional = true)] public string Weapon;
-        public double Owner;
+        public double? Owner;
         public double[] X;
         [Js(Optional = true)] public bool? Loaded;
         [Js(Optional = true, Undefined = true)] public double? Charges;
@@ -480,6 +485,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public string Breed;
         [Js(Optional = true)] public string Leg;
         [Js(Optional = true)] public DebrisSleeping Sleeping;
+        [Js(Optional = true)] public bool? Offered;
     }
 
     /// <summary>world.arrows[]: 17 keys.</summary>
@@ -1024,6 +1030,16 @@ namespace Hacs.Sim.Engine
         public JsValue By = JsValue.Null;
         public bool Auto;
         public double Serial;
+    }
+
+    /// <summary>world.kitStands[]: 4 keys.</summary>
+    [JsKeys("id,x,taken,wearer")]
+    public sealed partial class KitStand
+    {
+        public double Id;
+        public double[] X;
+        public bool Taken;
+        [Js(Optional = true)] public double? Wearer;
     }
 
     /// <summary>world.arena.works.breach (also world.fighters[].arena.works.breach): 5 keys.</summary>

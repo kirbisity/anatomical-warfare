@@ -125,7 +125,7 @@ Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Co
 
 | line | name | kind | references | verdict | C# |
 |---|---|---|---|---|---|
-| 39 | ARTS | table | - | free | not ported |
+| 39 | ARTS | table | - | free | WeaponArtsTables.g.cs (generated) |
 | 138 | armourClass | function | protectionAt, rigidAt, ARTS() | free | WeaponArtsFns.cs |
 | 151 | artSituation | function | halfSwordPays, P, STYLES, point, reachOf, WORLD, yawRotate, ARTS(), armourClass() | free | WeaponArtsFns.cs |
 | 198 | chooseArt | function | ARTS(), artSituation(), artOf(), artTarget() | free | WeaponArtsFns.cs |
@@ -146,4 +146,4 @@ Made by control-census.mjs (this folder) from src/ and the C# port (Core/Game/Co
 | src/runsteer.js | 9 | 9 | 0 | 0 | 0 |
 | src/control.js | 78 | 76 | 2 | 0 | 5 |
 | src/lowstrike.js | 17 | 17 | 0 | 0 | 0 |
-| src/weaponarts.js | 13 | 12 | 0 | 1 | 0 |
+| src/weaponarts.js | 13 | 13 | 0 | 0 | 0 |

@@ -1,14 +1,9 @@
 // What player control carries besides the orders (slice B1b): its tables (control.js CONTROL and the rest, runsteer.js RUN_STEER,
-// weaponarts.js ARTS), the AI's (ai.js AI, finisher.js FINISHER, which control.js reads), and the keys control.js lays on a fighter that the
-// engine's Fighter has no field for (ControlFighterKeys, a man's own, by his id). The host keeps one beside the orders for a bout (sim.js's
-// page keeps the orders; the fighters keep the rest in the source), so a bout's played state is the world, the orders and this.
+// weaponarts.js ARTS) and the AI's (ai.js AI, finisher.js FINISHER, which control.js reads). The keys control.js lays on a fighter are
+// Fighter's fields (the census' since B1b-2), so a bout's played state is the world and the orders; this holds no state of a bout.
 using System;
-using System.Collections.Generic;
 using Hacs.Sim;
 using Hacs.Sim.AI;
-using Hacs.Sim.Body;
-using Hacs.Sim.Engine;
-using Hacs.Sim.Foundation;
 
 namespace Hacs.Game.Control
 {
@@ -18,7 +13,6 @@ namespace Hacs.Game.Control
         public readonly RunSteerTable RunSteer;
         public readonly ArtsTable Arts;
         public readonly AiData Ai;
-        private readonly Dictionary<double, ControlFighterKeys> _men = new Dictionary<double, ControlFighterKeys>();
 
         public ControlPlay(ControlTables c, RunSteerTable runSteer, ArtsTable arts, AiData ai)
         {
@@ -32,18 +26,7 @@ namespace Hacs.Game.Control
         public static ControlPlay Load(Func<string, string> readData, AiData ai) =>
             new ControlPlay(ControlTables.Load(readData), RunSteerTables.Load(readData).RunSteer, WeaponArtsTables.Load(readData).Arts, ai);
 
-        /// <summary>A fresh bout's: the same tables, no man's keys yet.</summary>
+        /// <summary>A fresh bout's: the same tables (none of this is a bout's state, so it is the same object's worth).</summary>
         public ControlPlay Fresh() => new ControlPlay(C, RunSteer, Arts, Ai);
-
-        /// <summary>The control keys of this man (made empty, as undefined keys read, the first time).</summary>
-        public ControlFighterKeys Keys(Fighter fighter)
-        {
-            if (!_men.TryGetValue(fighter.Id, out ControlFighterKeys keys))
-            {
-                keys = new ControlFighterKeys();
-                _men[fighter.Id] = keys;
-            }
-            return keys;
-        }
     }
 }

@@ -149,6 +149,14 @@ const SESSIONS = {
       ['execute', (ctx) => Boolean(finisher.executionOffered(ctx.world, ctx.me(), { locked: ctx.orders.lock })), request({ line: 'high' }), 1.0],
     ],
   },
+  // In close on the samurai, locked on, the special action of each moment pressed again and again (F): the clinch when it is offered, then
+  // what the hold offers (a throw); a press held on him (a shove, or the pin once he is down).
+  'sengoku-clinch': {
+    fight: 'duel-sengoku', seed: 8, player: 0, seconds: 12,
+    keys: [[0.3, 'w', 3.2], [1.4, 'tab', 0.08], [3.0, 'f', 0.05], [3.6, 'f', 0.05], [4.2, 'f', 0.05], [4.8, 'f', 0.05], [5.6, 'f', 0.05], [6.4, 'f', 0.05],
+      [7.2, 'w', 1.0], [8.4, 'f', 0.05], [9.2, 'f', 0.05], [10.0, 'f', 0.05]],
+    at: [[7.8, (ctx) => ({ orders: { holds: [pelvisOf(ctx.foe())] } })], [10.6, (ctx) => ({ orders: { holds: [pelvisOf(ctx.foe())] } })]],
+  },
   // Watch and Play switched mid-bout (the page's segmented modes): watched from 3 s, played again from 5 s.
   'sengoku-watch-play': {
     fight: 'duel-sengoku', seed: 8, player: 0, seconds: 8,
@@ -215,7 +223,7 @@ function rehearse(session) {
   };
   const pad = createPad({ world, orders, player: () => command.player, act });
   const random = mulberry(session.tickSeed ?? 11);
-  const keys = session.keys.flatMap(([t, key, held]) => [{ key, down: true, t }, { key, down: false, t: t + held }]).sort((a, b) => a.t - b.t);
+  const keys = (session.keys ?? []).flatMap(([t, key, held]) => [{ key, down: true, t }, { key, down: false, t: t + held }]).sort((a, b) => a.t - b.t);
   const once = new Set();
   const at = {};
   const last = {};
@@ -254,7 +262,9 @@ function rehearse(session) {
     ticks.push({ dt, realNow: clock, json });
     // livesim.mjs tick: the command, the orders, the actions, then the keys form, then the steps and the verdict.
     if (json.command) Object.assign(command, commandPatch(json.command));
-    if (json.orders) for (const key of Object.keys(json.orders)) orders[key] = json.orders[key];
+    // (A copy, as the sidecar parses its own from the tick's JSON: the step's control shifts requests off the orders, which must not
+    // reach the tick kept for the file.)
+    if (json.orders) for (const key of Object.keys(json.orders)) orders[key] = structuredClone(json.orders[key]);
     for (const action of json.actions ?? []) act(action);
     if (json.play !== undefined) pad.mode((id) => { command.player = id; }, json.play?.player ?? null);
     if (json.view) pad.setView(json.view);

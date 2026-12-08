@@ -268,13 +268,16 @@ namespace Hacs.Game
                 case "stop":
                     world.Fighters[action.Fighter].Move = 0;
                     return null;
-                // A side's orders (command.js giveOrder, giveFireOrder, giveFinalCharge, chooseGroup, clearOrders).
+                // A side's orders (command.js giveOrder, giveFireOrder, giveFinalCharge, chooseGroup).
                 case "order":
                 case "fire":
                 case "finalCharge":
                 case "group":
-                case "clearOrders":
                     throw new NotPortedException("sim.js:316 SIM_ACTIONS." + action.Kind + ": command.js (a side's orders: B5)");
+                // Orders given while playing taken back (watching again: command.js clearOrders, B1b's by the lead's ruling).
+                case "clearOrders":
+                    CommandFns.ClearOrders(world);
+                    return null;
                 // Level mode: a bandage or a tonic, the thing at hand, waking at the last rest (levelmode/level.js).
                 case "item":
                 case "interact":

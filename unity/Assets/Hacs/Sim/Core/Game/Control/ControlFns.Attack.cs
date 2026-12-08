@@ -318,7 +318,6 @@ namespace Hacs.Game.Control
         {
             ControlTables c = k.C;
             Tables t = world.Tables;
-            ControlFighterKeys keys = k.Keys(fighter);
             List<ControlRequest> requests = orders.Requests;
             while (requests.Count > 0 && world.Time - requests[0].At > (requests[0].Readied == true ? c.Control.RunStrike.WaitSeconds : c.Control.BufferSeconds)) requests.RemoveAt(0);
             ControlRequest request = requests.Count > 0 ? requests[0] : null;
@@ -326,12 +325,12 @@ namespace Hacs.Game.Control
             // A man broken open before him by his big deflect: the attack is the execution, whatever he is doing (askExecution).
             if (AskExecution(k, world, fighter, orders)) return;
             // A second tap while the first is still going: the rest of a combination after it.
-            if (request.Strength == "combo" && fighter.Punch != null && world.Time - (keys.OrderAt ?? double.NegativeInfinity) < c.Control.ComboWithin)
+            if (request.Strength == "combo" && fighter.Punch != null && world.Time - (fighter.OrderAt ?? double.NegativeInfinity) < c.Control.ComboWithin)
             {
                 StyleSpec style = Arms.StyleOf(t, fighter.Style);
-                keys.OrderCombo = new List<string>(ComboAfter(style, fighter.Punch.TypeValue, new List<ScoredAttack>()) ?? new[] { fighter.Punch.TypeValue });
-                keys.OrderComboZone = fighter.Punch.Zone;
-                keys.OrderComboAt = request.Point;
+                fighter.OrderCombo = new List<string>(ComboAfter(style, fighter.Punch.TypeValue, new List<ScoredAttack>()) ?? new[] { fighter.Punch.TypeValue });
+                fighter.OrderComboZone = fighter.Punch.Zone;
+                fighter.OrderComboAt = request.Point;
                 requests.RemoveAt(0);
                 return;
             }
@@ -378,10 +377,10 @@ namespace Hacs.Game.Control
             bool thrown = spec.Kind == "strike" ? IntentFns.ThrowPunch(world, fighter, chosen.Move, chosen.Zone, heavy: chosen.Heavy, at: at) : IntentFns.ThrowPunch(world, fighter, chosen.Move);
             if (thrown)
             {
-                keys.OrderCombo = chosen.Combo != null ? new List<string>(chosen.Combo) : null;
-                keys.OrderComboZone = chosen.Zone;
-                keys.OrderComboAt = at;
-                keys.OrderAt = world.Time;
+                fighter.OrderCombo = chosen.Combo != null ? new List<string>(chosen.Combo) : null;
+                fighter.OrderComboZone = chosen.Zone;
+                fighter.OrderComboAt = at;
+                fighter.OrderAt = world.Time;
             }
         }
 
@@ -444,11 +443,10 @@ namespace Hacs.Game.Control
             bool thrown = spec.Kind == "strike" ? IntentFns.ThrowPunch(world, fighter, request.Move, request.Zone, at: at, coil: coil) : IntentFns.ThrowPunch(world, fighter, request.Move);
             if (thrown)
             {
-                ControlFighterKeys keys = k.Keys(fighter);
-                keys.OrderCombo = combo != null ? new List<string>(combo) : null;
-                keys.OrderComboZone = request.Zone;
-                keys.OrderComboAt = at;
-                keys.OrderAt = world.Time;
+                fighter.OrderCombo = combo != null ? new List<string>(combo) : null;
+                fighter.OrderComboZone = request.Zone;
+                fighter.OrderComboAt = at;
+                fighter.OrderAt = world.Time;
             }
         }
 
@@ -476,11 +474,10 @@ namespace Hacs.Game.Control
         /// <summary>The next strike of a combination, as soon as the last one is back.</summary>
         private static void ContinueCombo(ControlPlay k, World world, Fighter fighter)
         {
-            ControlFighterKeys keys = k.Keys(fighter);
-            if (keys.OrderCombo == null || keys.OrderCombo.Count == 0 || fighter.Punch != null || fighter.State != "up") return;
-            string next = keys.OrderCombo[0];
-            keys.OrderCombo.RemoveAt(0);
-            if (!IntentFns.ThrowPunch(world, fighter, next, keys.OrderComboZone, at: keys.OrderComboAt)) keys.OrderCombo = null;
+            if (fighter.OrderCombo == null || fighter.OrderCombo.Count == 0 || fighter.Punch != null || fighter.State != "up") return;
+            string next = fighter.OrderCombo[0];
+            fighter.OrderCombo.RemoveAt(0);
+            if (!IntentFns.ThrowPunch(world, fighter, next, fighter.OrderComboZone, at: fighter.OrderComboAt)) fighter.OrderCombo = null;
         }
 
         // ---- control.js:1156 pressHeld ------------------------------------------------------------------------------------------------------
@@ -501,7 +498,7 @@ namespace Hacs.Game.Control
                 }
             if (down != null && world.Rules?.NoPins != true)
             {
-                fighter.OrderPin = JsValue.OfObject(new ControlPinOrder { Target = down.Id, Until = world.Time + c.Control.PinSeconds });
+                fighter.OrderPin = new OrderPin { Target = down.Id, Until = world.Time + c.Control.PinSeconds };
                 return;
             }
             if (fighter.Punch != null || fighter.State != "up") return;
@@ -534,12 +531,11 @@ namespace Hacs.Game.Control
                 fighter.Strafe = 0;
                 return true;
             }
-            ControlPinOrder order = fighter.OrderPin.IsNullish ? null : fighter.OrderPin.Object as ControlPinOrder;
-            if (!fighter.OrderPin.IsNullish && order == null) throw new InvalidOperationException("control.js:1180 fighter.orderPin holds something not control's { target, until }");
+            OrderPin order = fighter.OrderPin;
             Fighter target = order != null && order.Target >= 0 && order.Target < world.Fighters.Count ? world.Fighters[(int)order.Target] : null;
             if (target == null || world.Time > order.Until || (target.State != "down" && target.State != "rising"))
             {
-                fighter.OrderPin = JsValue.Null;
+                fighter.OrderPin = null;
                 return false;
             }
             double[] chest = V3.Lerp(Pelvis(target), Fighters.Point(target.X, P.Neck), 0.6);
@@ -555,7 +551,7 @@ namespace Hacs.Game.Control
             }
             fighter.Move = 0;
             fighter.Focus = target.Id;
-            if (IntentFns.Perform(world, fighter, "pin")) fighter.OrderPin = JsValue.Null;
+            if (IntentFns.Perform(world, fighter, "pin")) fighter.OrderPin = null;
             return true;
         }
     }

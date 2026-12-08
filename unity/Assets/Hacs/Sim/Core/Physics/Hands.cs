@@ -448,8 +448,10 @@ namespace Hacs.Sim.Physics
             }
             fighter.SidearmDrawn = false;
             fighter.JsSet("sidearmDrawn");
-            // (`{ time, kind: 'sheathed', fighter, weapon, effects }`: a kind the census never saw, so its key order is unknown to the codec.)
-            throw A2Pending.CensusGap("world.events[] kind 'sheathed' (its key order)", "physics.js:916 putAway");
+            // (The census' since B1b-2's control:sidearm: its key order is the codec's.)
+            var sheathed = new SimEvent { Time = world.Time, Kind = "sheathed", Fighter = fighter.Id, Weapon = weapon.Kind, Effects = new List<string> { "sheathes the " + weapon.Spec.Label.ToLowerInvariant() } };
+            sheathed.JsKeysFrom("time", "kind", "fighter", "weapon", "effects");
+            world.Events.Add(sheathed);
         }
     }
 }

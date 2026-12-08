@@ -101,30 +101,6 @@ namespace Hacs.Game.Control
         public ControlAutoCharged AutoCharged;
     }
 
-    /// <summary>`fighter.orderPin` (control.js:1162): the man a press held is to hold down, `{ target, until }`.</summary>
-    public sealed class ControlPinOrder
-    {
-        public double Target;
-        public double Until;
-    }
-
-    /// <summary>
-    /// The keys control.js lays on a fighter that the engine's Fighter has no field for (its census was made from fights nobody played):
-    /// `orderCombo`, `orderComboZone`, `orderComboAt`, `orderAt` (control.js attack, padAttack, continueCombo), `orderPickup` (doAction,
-    /// goPickUp) and `offerWrestle` (main.js's yard lesson, read by contextAction). Only control.js reads them; finisher.js:462 writes
-    /// `orderPickup = null` (FinisherPending.ClearOrderPickup does nothing in C#: findings/b1b.md). Kept beside the orders by
-    /// <see cref="ControlPlay"/>, a man's own; the engine never sees them, as it never reads them.
-    /// </summary>
-    public sealed class ControlFighterKeys
-    {
-        /// <summary>The rest of a combination (null where none; undefined until first set reads the same).</summary>
-        public List<string> OrderCombo;
-        public string OrderComboZone;
-        public double[] OrderComboAt;
-        /// <summary>When the last order was thrown (null: undefined, `?? -Infinity`).</summary>
-        public double? OrderAt;
-        /// <summary>The debris id to pick up (null: none, or undefined).</summary>
-        public double? OrderPickup;
-        public bool OfferWrestle;
-    }
+    // (The keys control.js lays on a fighter, orderPin, orderCombo, orderComboZone, orderComboAt, orderAt, orderPickup and offerWrestle, are the
+    // census' since B1b-2: Fighter's fields, read and written there.)
 }

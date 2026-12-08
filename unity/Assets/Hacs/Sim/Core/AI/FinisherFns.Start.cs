@@ -215,12 +215,28 @@ namespace Hacs.Sim.AI
             fighter.Finisher = new Finisher
             {
                 Asked = asked, Execution = false, Standing = false, Target = target.Id, Spare = spare != null ? JsFunction.Held : null, Entry = entry, Keep = keep,
-                Phase = "approach", T = 0, Started = world.Time, Kneeling = 0, ThrustAt = null, Shoulder = plan?.Shoulder, Plan = plan, Place = new Place { Along = plan?.Along },
+                Phase = "approach", T = 0, Started = world.Time, Kneeling = 0, ThrustAt = null, Shoulder = plan?.Shoulder, Plan = plan, Place = plan != null ? AlongPlace(plan.Along) : NoPlace(),
             };
             fighter.Finisher.SpareCall = spare;
             fighter.JsSet("finisher");
             LogFinisher(world, fighter, "finisher", target, new List<string> { "draws the " + fighter.Weapon.Spec.Label.ToLowerInvariant() + " to finish him" });
             return true;
+        }
+
+        /// <summary>The literal `{ along }` (finisher.js:598, :612): its one key, there whether or not it holds null.</summary>
+        internal static Place AlongPlace(double? along)
+        {
+            var place = new Place { Along = along };
+            place.JsKeysFrom("along");
+            return place;
+        }
+
+        /// <summary>The literal `{}` (finisher.js:598 with no plan, :464 startExecution): no key.</summary>
+        internal static Place NoPlace()
+        {
+            var place = new Place();
+            place.JsKeysFrom();
+            return place;
         }
 
         // ---- finisher.js:608 settleAim, :636 lineClear --------------------------------------------------------------------------------------
@@ -241,7 +257,7 @@ namespace Hacs.Sim.AI
                 state.Entry = round.Entry;
                 state.Shoulder = round.Shoulder;
                 state.Plan = round;
-                state.Place = new Place { Along = round.Along };
+                state.Place = AlongPlace(round.Along);
                 return true;
             }
             if (plan == null) return false;
@@ -394,7 +410,7 @@ namespace Hacs.Sim.AI
                 else if (Truthy(state.ThrustAt) && fighter.Punch != state.Punch)
                 {
                     // An execution's blow met his arm, or was turned: the next at once, while he is still open (FINISHER.execute `tries`).
-                    if (state.Standing && !FinisherPending.Struck(state) && (state.Tries ?? double.NaN) + 1 < spec.Execute.Tries && target.State == "up" && target.BrokenOpen > 0)
+                    if (state.Standing && state.Struck != true && (state.Tries ?? double.NaN) + 1 < spec.Execute.Tries && target.State == "up" && target.BrokenOpen > 0)
                     {
                         state.Tries = (state.Tries ?? double.NaN) + 1;
                         state.ThrustAt = null;
@@ -407,9 +423,9 @@ namespace Hacs.Sim.AI
                     state.T = 0;
                 }
                 // An execution's blow home in his head or body (not met on his arm): the camera's jolt (drama.js DRAMA.executionBlow).
-                if (state.Execution && !FinisherPending.Struck(state) && Truthy(state.ThrustAt) && HomeSince(world, fighter, target, state.ThrustAt.Value))
+                if (state.Execution && state.Struck != true && Truthy(state.ThrustAt) && HomeSince(world, fighter, target, state.ThrustAt.Value))
                 {
-                    FinisherPending.SetStruck(state);
+                    state.Struck = true;
                     var blow = new SimEvent { Time = world.Time, Kind = "executionBlow", Fighter = target.Id, Attacker = fighter.Id, Effects = new List<string> { "executed at the " + state.Entry.Region } };
                     blow.JsKeysFrom("time", "kind", "fighter", "attacker", "effects");
                     world.Events.Add(blow);

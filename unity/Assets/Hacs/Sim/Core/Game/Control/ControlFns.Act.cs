@@ -2,8 +2,7 @@
 // actions (horseAction, holder, looseNearby, kitStandNear, contextAction, doAction, goClinch, goPickUp); crawling (playerCrawl, toggleCrawl,
 // crawlReady, steepUnder); and directFighter, the man played as his orders say, each step. physics.js BLOCKS is the core's one table
 // (Physics/Contacts.Blows.cs Contacts.Blocks, internal), read here.
-// Census gaps (the world has no field, so the source's branch cannot be met in C#): world.kitStands (the yard's harness: kitStandNear is
-// null), debris.offered (a weapon laid out to be taken: never), world.roam.
+// Census gaps (the world has no field, so the source's branch cannot be met in C#): world.roam (a story place).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -120,8 +119,8 @@ namespace Hacs.Game.Control
             // An empty hand wants any weapon; a hand with a lesser one a deadlier one (WEAPONS threat).
             Weapon held = (fighter.Weapon?.Held ?? false) && fighter.Weapon.Spec.Mounted != true ? fighter.Weapon : null;
             bool WantsWeapon(string kind) => !(fighter.Weapon?.Held ?? false) || (held != null && ((kind != null ? t.Weapons.Weapons[kind]?.Threat : null) ?? 0) > (held.Spec.Threat ?? 0));
-            // (One laid out to be taken, physics.js layWeapon's `offered`: Debris has no such field, so none is.)
-            bool Wanted(Debris debris) => WantsWeapon(debris.Weapon);
+            // (One laid out to be taken, the yard's bow, physics.js layWeapon: wanted whatever is in his hands; he puts that down for it.)
+            bool Wanted(Debris debris) => debris.Offered == true ? !(held != null && held.Kind == debris.Weapon) : WantsWeapon(debris.Weapon);
             bool wantsShield = !string.IsNullOrEmpty(Arms.StyleOf(t, fighter.Style)?.Shield) && fighter.Shield == null;
             double[] at = Pelvis(fighter);
             Debris best = null;
@@ -148,8 +147,18 @@ namespace Hacs.Game.Control
 
         // ---- control.js:1310 kitStandNear ---------------------------------------------------------------------------------------------------
 
-        /// <summary>A harness laid out on its frame within reach (the training yard's): world.kitStands has no field of World (census), so none.</summary>
-        public static object KitStandNear(World world, Fighter fighter) => null;
+        /// <summary>A harness laid out to be put on (`world.kitStands`, the training yard's samurai armour on its frame) within his reach, or null.</summary>
+        public static KitStand KitStandNear(ControlTables c, World world, Fighter fighter)
+        {
+            double[] at = Pelvis(fighter);
+            if (world.KitStands != null)
+                foreach (KitStand stand in world.KitStands) // js-for-of
+                {
+                    if (stand.Taken == true) continue;
+                    if (JsMath.Hypot(stand.X[0] - at[0], stand.X[2] - at[2]) < c.Control.PickupFrom) return stand;
+                }
+            return null;
+        }
 
         // ---- control.js:1320 contextAction --------------------------------------------------------------------------------------------------
 
@@ -181,9 +190,9 @@ namespace Hacs.Game.Control
                 return "fire";
             }
             // A lesson that asks him to let his weapon fall and fight bare-handed (the yard's brawl: `offerWrestle`), with a man before him.
-            if (k.Keys(fighter).OfferWrestle && weapon != null && weapon.Spec.Mounted != true && opponent?.State == "up" && distance < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + c.Control.WrestleWithin) return "wrestle";
+            if (fighter.OfferWrestle == true && weapon != null && weapon.Spec.Mounted != true && opponent?.State == "up" && distance < Wounding.ReachOf(fighter) + Wounding.ReachOf(opponent) + c.Control.WrestleWithin) return "wrestle";
             // (A harness laid out to put on is the lesson in hand: before a weapon lying near.)
-            if (KitStandNear(world, fighter) != null) return "putOn";
+            if (KitStandNear(c, world, fighter) != null) return "putOn";
             // A spear or pike that sets for horse (physics/setpoint.js): where a shooter has Fire.
             if (SetPoint.CanSetForHorse(fighter)) return "brace";
             if (LooseNearby(c, world, fighter) != null) return "pickUp";
@@ -330,15 +339,20 @@ namespace Hacs.Game.Control
             }
             if (name == "pickUp")
             {
-                ControlFighterKeys keys = k.Keys(fighter);
-                keys.OrderPickup = LooseNearby(c, world, fighter)?.Id;
-                return keys.OrderPickup != null;
+                fighter.OrderPickup = LooseNearby(c, world, fighter)?.Id;
+                return fighter.OrderPickup != null;
             }
             if (name == "putOn")
             {
-                // The harness is his (main.js dresses him in it): world.kitStands has no field (census), so there is no stand to take.
-                if (KitStandNear(world, fighter) == null) return false;
-                throw new NotPortedException("control.js:1470 putOn: world.kitStands (the training yard's harness, b3)");
+                // The harness is his: the page dresses him in it (main.js, the yard: his body made over in it, his swords with it).
+                KitStand stand = KitStandNear(c, world, fighter);
+                if (stand == null) return false;
+                stand.Taken = true;
+                stand.Wearer = fighter.Id;
+                var put = new SimEvent { Time = world.Time, Kind = "putOn", Fighter = fighter.Id, Stand = stand.Id, Effects = new List<string> { "puts on the harness" } };
+                put.JsKeysFrom("time", "kind", "fighter", "stand", "effects");
+                world.Events.Add(put);
+                return true;
             }
             if (name == "clinch")
             {
@@ -379,12 +393,11 @@ namespace Hacs.Game.Control
         /// <summary>Going to the weapon or shield asked for (doAction 'pickUp'), then the stoop for it. True while it holds him.</summary>
         private static bool GoPickUp(ControlPlay k, World world, Fighter fighter)
         {
-            ControlFighterKeys keys = k.Keys(fighter);
-            double id = keys.OrderPickup.Value;
+            double id = fighter.OrderPickup.Value;
             Debris debris = world.Debris != null && id >= 0 && id < world.Debris.Count && id == Math.Floor(id) ? world.Debris[(int)id] : null;
             if (debris == null || debris.Taken == true || fighter.Pickup != null)
             {
-                if (fighter.Pickup == null) keys.OrderPickup = null;
+                if (fighter.Pickup == null) fighter.OrderPickup = null;
                 return fighter.Pickup != null;
             }
             double[] at = Pelvis(fighter);
@@ -399,7 +412,7 @@ namespace Hacs.Game.Control
             fighter.Move = 0;
             // (In a stage, what he holds of that kind is let fall for it: looting a body. A lesser weapon in hand is put away for it.)
             Hands.StartPickup(world, fighter, debris, world.Stage != null || (fighter.Weapon?.Held ?? false));
-            keys.OrderPickup = null;
+            fighter.OrderPickup = null;
             return true;
         }
 
@@ -486,7 +499,7 @@ namespace Hacs.Game.Control
                 foreach (double[] press in orders.Holds) PressHeld(k, world, fighter, press, orders); // js-for-of
             orders.Holds = new List<double[]>();
             if (GoPin(k, world, fighter)) return;
-            if (k.Keys(fighter).OrderPickup != null && GoPickUp(k, world, fighter)) return;
+            if (fighter.OrderPickup != null && GoPickUp(k, world, fighter)) return;
             // Charging (chargeOrder): the horse is ridden at his man by the charge, not the stick; over, the reins are the player's.
             if (!(orders.Charge != null && orders.Charge.Reins) && !GoClinch(world, fighter, opponent)) Steer(k, world, fighter, orders, opponent, dt);
             // Ridden into an enemy at a gallop or a canter of his own steering: the blow is readied for him at the man before him (autoCharge).

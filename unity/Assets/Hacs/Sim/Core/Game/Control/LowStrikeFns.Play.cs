@@ -16,8 +16,11 @@ namespace Hacs.Game.Control
     {
         // ---- lowstrike.js:19 PARTS ----------------------------------------------------------------------------------------------------------
 
-        /// <summary>PARTS' names in the source's key order (head, chest, belly): nearestPart walks them in it.</summary>
-        private static readonly string[] PartNames = { "head", "chest", "belly" };
+        /// <summary>PARTS' names in the source's key order (head, chest, belly): nearestPart walks them in it. (A count and a name by index: game
+        /// code holds no static array, EngineArchitectureTests.)</summary>
+        private const int PartCount = 3;
+
+        private static string PartName(int index) => index == 0 ? "head" : index == 1 ? "chest" : "belly";
 
         /// <summary>PARTS[name].zone: the zone each part is for the blow.</summary>
         public static string PartZone(string name)
@@ -57,8 +60,9 @@ namespace Hacs.Game.Control
             double[] hips = Fighters.Point(fighter.X, P.Pelvis);
             string best = null;
             double bestApart = double.PositiveInfinity;
-            foreach (string name in PartNames) // js-for-of
+            for (int index = 0; index < PartCount; index++) // js-for-of
             {
+                string name = PartName(index);
                 double[] at = PartAt(name, man);
                 double apart = JsMath.Hypot(at[0] - hips[0], at[2] - hips[2]) + (name == "head" ? headFurther : 0);
                 if (apart < bestApart)

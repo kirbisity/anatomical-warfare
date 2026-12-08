@@ -1,8 +1,8 @@
 // src/weaponarts.js's functions (slice B1b), line for line: a fighter's weapon art, when it is charged, which the moment asks for, and the art
 // made (startArt), and the player's adrenaline (feelAdrenaline). ARTS is WeaponArtsTables (gen-control.mjs, through weaponarts-tables.mjs);
 // its situational choices' code (`when`, `zone`) is ChoiceHolds and ChoiceZone here, by family and art, in the source's order.
-// Census gaps met here (findings/b1b.md): fighter.clinch.art has no field of Clinch (an art's hold, startArt :300, read by artBlocked :240 and
-// by grappling.js), so a clinch art throws where it would be written; the 'mortal' sound is SoundLog's.
+// fighter.clinch.art (an art's hold, startArt :298, read by artBlocked :241 and by grappling.js) is the census' since B1b-2; the 'mortal' sound
+// is SoundLog's.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -159,7 +159,7 @@ namespace Hacs.Game.Control
         }
 
         /// <summary>The (family, art, zoned) choices ChoiceHolds and ChoiceZone port, in the source's order: the list the table's must equal.</summary>
-        public static readonly string[] PortedChoices =
+        public static string[] PortedChoices() => new[]
         {
             "artPommel artHalfSword", "artPommel artMordhau", "artIai artTsuki", "artIai artKesagiri", "artDrawCut artBackhand", "artDrawCut artWristCut",
             "artSpear artButt", "artSpear artLegSweep", "artWheel artCleave", "artCrush artBeak", "artCrush artHook zoned", "artCrushClub artHook zoned",
@@ -224,9 +224,8 @@ namespace Hacs.Game.Control
             string name = ArtOf(t, fighter);
             if (name == null || !ArtPrimed(arts, t, fighter)) return "none";
             // (Locked with him, a thrower's art is his throw from the hold: not kept from him.)
-            // (`!fighter.clinch.art`: Clinch has no `art` field (census), so a hold is never an art's here: findings/b1b.md.)
             StyleSpec style = Arms.StyleOf(t, fighter.Style);
-            bool throwing = fighter.Clinch != null && (style?.Throws != null || style?.ShoulderThrow != null);
+            bool throwing = fighter.Clinch != null && (style?.Throws != null || style?.ShoulderThrow != null) && fighter.Clinch.Art == null;
             // (His blade held in a body, physics/lodge.js: busy until it is out.)
             if (fighter.State != "up" || fighter.Punch != null || fighter.Crawling == true || fighter.Netted != null || fighter.Pain != null || (fighter.Clinch != null && !throwing) || fighter.Rush != null) return "busy";
             return null;
@@ -294,11 +293,13 @@ namespace Hacs.Game.Control
             {
                 bool holding = man != null && fighter.Clinch != null && fighter.Clinch.Target == man.Id;
                 if (man == null || (!holding && !IntentFns.Perform(world, fighter, name))) return false;
-                // `fighter.clinch.art = { throw, then, zone }`: Clinch has no `art` field (no census fight made an art's hold), and grappling.js reads it.
-                throw new NotPortedException("weaponarts.js:300 fighter.clinch.art = { throw, then, zone }: Clinch has no `art` field (census; grappling.js reads it): CORE-FIX");
+                fighter.Clinch.Art = new Art { Throw = spec.Throw == true, Then = spec.Then, Zone = zone };
             }
-            if (!IntentFns.ThrowPunch(world, fighter, name, zone ?? spec.Zones[0], at: man != null ? null : ArtIntoAir(world, fighter))) return false;
-            if (spec.TrueEdge == true) fighter.Punch.EdgeTilt = 0;
+            else
+            {
+                if (!IntentFns.ThrowPunch(world, fighter, name, zone ?? spec.Zones[0], at: man != null ? null : ArtIntoAir(world, fighter))) return false;
+                if (spec.TrueEdge == true) fighter.Punch.EdgeTilt = 0;
+            }
             fighter.ArtCharged = false;
             fighter.Adrenaline = Js.Max(0, (fighter.Adrenaline ?? 0) - arts.Spend);
             var made = new SimEvent { Time = world.Time, Kind = "art", Attacker = fighter.Id, Defender = man?.Id, Punch = name, Effects = new List<string> { arts.Labels.TryGetValue(name, out string label) ? label : name } };
