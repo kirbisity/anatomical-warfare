@@ -12,11 +12,17 @@ using Hacs.Sim.Tests.Orc;
 
 namespace Hacs.Sim.Bench
 {
-    /// <summary>Where the battles the bench does not run stop (StepBench `battle`'s output on c59476fb, PB0).</summary>
+    /// <summary>
+    /// The battles roadmap 5.1's P0 names, and why they are not among the timed fights (PB0, on c59476fb). PLAN-b1 section 2 had them stop in the
+    /// think; on c59476fb sarhu60 does not stop: StepBench `battle` ran its 1200 steps from C#'s world 0 with every hash the JS's (why it no
+    /// longer stops was not looked into). What keeps it out of the committed bench is its fixture, not the core.
+    /// </summary>
     internal static class StopSites
     {
-        public const string Sarhu60 = "TO MEASURE";
-        public const string Sarhu600 = "TO MEASURE";
+        public const string Sarhu60 = "no stop: `battle --world0` ran its 1200 steps from C#'s world 0, every hash the JS's (world 0 from a scratch recording, "
+            + "orc.mjs --fight sarhu60 --steps 1,1200 --dense-record; no committed fixture, so not a timed row: `battle --time` times it)";
+        public const string Sarhu600 = "not made: no recorder writes its world 0 (orc.mjs and replay.mjs's fights hold no sarhu600; replay.mjs --men 600 makes it "
+            + "with no createWorld record), so whether it stops is not measured";
     }
 
     /// <summary>One fight of the whole-fight bench as the committed fixture holds it (Tests/Probes~/a12-whole/&lt;fight&gt;/hashes.json).</summary>
@@ -76,8 +82,8 @@ namespace Hacs.Sim.Bench
         public static readonly string[] Five = { "duel-sengoku", "duel-colosseum", "duel-field", "2v2", "staff" };
 
         /// <summary>
-        /// The battles roadmap 5.1's P0 names, not run (PLAN-b1 section 2): no C# makes their world 0 (replay.mjs sarhu60 is tools/simcases.js
-        /// scaledBattle, which no fixture records), and their think stops where this says.
+        /// The battles roadmap 5.1's P0 names, not among the timed rows (PLAN-b1 section 2): no committed fixture holds their world 0
+        /// (replay.mjs sarhu60 is tools/simcases.js scaledBattle); <see cref="StopSites"/> says what is known of each.
         /// </summary>
         public static readonly string[][] NotRun =
         {
@@ -292,6 +298,40 @@ namespace Hacs.Sim.Bench
                 return 0;
             }
             Console.WriteLine(name + " (" + world.Fighters.Count + " men): ran " + steps + " steps without a stop (" + Math.Min(steps, hashes.Count) + " steps' hashes checked equal)");
+            if (Array.IndexOf(args, "--time") < 0) return 0;
+            // (--time: the bench's own warm-ups and median over the same world 0, its last hash checked where the index has it)
+            var think = new double[Runs];
+            var step = new double[Runs];
+            for (int run = -Warmups; run < Runs; run++)
+            {
+                world = OrcFights.Made(tables, ai, name, dir, out SnapshotCodec _);
+                lastRed = null;
+                foreach (Fighter f in world.Fighters) if (f.Corner == "red") lastRed = f;
+                world.Perceiver = lastRed?.Id;
+                still = OrcFights.Still(name, world);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                long thinkTicks = 0, stepTicks = 0;
+                for (k = 0; k < steps; k++)
+                {
+                    long a = Stopwatch.GetTimestamp();
+                    Hacs.Sim.AI.Think.ThinkAll(ai, world, 1.0 / 60, still);
+                    long b = Stopwatch.GetTimestamp();
+                    Stepping.Step(world, 1.0 / 60);
+                    long c = Stopwatch.GetTimestamp();
+                    thinkTicks += b - a;
+                    stepTicks += c - b;
+                }
+                if (steps <= hashes.Count && Hacs.Game.WorldHash.Of(world) != hashes[steps - 1][1]) { Console.WriteLine(name + ": run " + run + ": the last hash differs; no time"); return 1; }
+                if (run < 0) continue;
+                think[run] = Ms(thinkTicks) / steps;
+                step[run] = Ms(stepTicks) / steps;
+            }
+            Array.Sort(think);
+            Array.Sort(step);
+            Console.WriteLine(name + "\tmen " + world.Fighters.Count + "\tsteps " + steps + "\tthink " + F(think[Runs / 2], "0.0000") + " ms (" + F(think[0], "0.0000") + "-" + F(think[Runs - 1], "0.0000")
+                + ")\tstep " + F(step[Runs / 2], "0.0000") + " ms (" + F(step[0], "0.0000") + "-" + F(step[Runs - 1], "0.0000") + ")\tthe last hash " + (steps <= hashes.Count ? "the JS's" : "not checked"));
             return 0;
         }
 

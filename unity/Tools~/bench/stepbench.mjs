@@ -32,10 +32,14 @@ const median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 const S = await loadSource();
 const table = fights(S);
 const only = argument('--fight');
+// --battle F --index FILE: a replay fight with no committed fixture (sarhu60), its last hash from an ORC dense index (orc.mjs --dense-record).
+const battle = argument('--battle');
 const results = [];
-for (const fight of FIVE) {
+for (const fight of battle ? [battle] : FIVE) {
   if (only && fight !== only) continue;
-  const head = JSON.parse(readFileSync(join(FIXTURES, fight, 'hashes.json'), 'utf8'));
+  const head = battle
+    ? (() => { const dense = JSON.parse(readFileSync(argument('--index'), 'utf8')).dense; return { steps: dense.length, dt: DT, hashes: dense.map((line) => line.hash) }; })()
+    : JSON.parse(readFileSync(join(FIXTURES, fight, 'hashes.json'), 'utf8'));
   const { steps, dt } = head;
   if (dt !== DT) throw new Error(`stepbench: ${fight}'s fixture steps at ${dt}, not 1/60`);
   if (table[fight].steps !== steps) throw new Error(`stepbench: replay.mjs runs ${fight} ${table[fight].steps} steps, its fixture ${steps}`);
