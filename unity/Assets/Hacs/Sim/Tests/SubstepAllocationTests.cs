@@ -25,9 +25,11 @@ namespace Hacs.Sim.Tests
         /// The ceiling: duel-sengoku's substep path over its 900 steps (7,200 substeps) on CoreCLR (.NET 10), dotnet-sim's Debug build, counted on
         /// pilot-next c59476fb by PB0 (2026-12-08): 190,834,152 B (26,504 B a substep) in every one of five runs in each of three test processes,
         /// so pinned exactly, with no margin; one 48-byte array a substep more (345,600 B) fails it. A ratchet: lowered when a slice removes
-        /// allocations, never raised but by the lead's ruling.
+        /// allocations, never raised but by the lead's ruling. Raised once, by the lead's ruling, to 190,834,688 B (+536 B over 900 steps) on
+        /// cand-m26 (2026-12-08): CENSUS-3c's census fields (world.events[] gained mechanism and state, other census classes their keys) make
+        /// objects the substep path allocates larger, the same objects in the same number; the fight's every step hash unchanged.
         /// </summary>
-        private const long Ceiling = 190834152;
+        private const long Ceiling = 190834688;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe
