@@ -4,9 +4,9 @@
 // Purely what is drawn: nothing here touches the fight, and its draws are the face's own hash (expressionHash), never the simulation's.
 // The page's constants these read are held here, typed (faceexpr.js FACE_EXPRESSION's parts, exprrecord.mjs FACE, ai.js AI.panic.perKnockdown:
 // hurtShare's); the harness carries the JS's own beside every fight and Sim/Tests/Frames compares them.
-// Read as the source's absent value (the census never holds them: unity/Docs~/lead/needs/b2.md): world.commands and world.groupCommands
-// (command.js orderOver and faceexpr.js orderGiven: an order over his side or his arm, an order he gave), fighter.commandArm, and the voices
-// the page's sound engine notes (faceexpr.js noteVoice: none in a recording, which has no sound engine).
+// The orders (world.commands and world.groupCommands: command.js orderOver and faceexpr.js orderGiven, an order over his side or his arm, an
+// order he gave; fighter.commandArm) are read through the contract (IBoutView.Orders, IFighterView.CommandArm: FaceCensusGap). Read as the
+// source's absent value: the voices the page's sound engine notes (faceexpr.js noteVoice: none in a recording, which has no sound engine).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -58,22 +58,46 @@ namespace Hacs.Game.Frames
         public double Damage;
     }
 
-    /// <summary>The census's absent keys the face reads (unity/Docs~/lead/needs/b2.md; Sim/Tests/Frames/FrameCensusTests fires when the census gains one).</summary>
+    /// <summary>
+    /// The orders the face reads, which the census lacked until CENSUS-3c (world.commands, world.groupCommands, fighter.commandArm) and the producer
+    /// stood in for with the source's absent values; read now through the contract (IBoutView.Orders, IFighterView.CommandArm: B2-3, the tripwire's
+    /// end). The names stay the stand-ins' (Sim/Tests/Frames/FrameCensusTests reads them on a world without orders, as it reads EventCensusGap.Big).
+    /// </summary>
     public static class FaceCensusGap
     {
-        /// <summary>command.js orderOver(world, corner, arm)?.kind: world.groupCommands and world.commands are never in the census: null.</summary>
-        public static string OrderOverKind(IBoutView bout, string corner, string arm) => null;
+        /// <summary>command.js orderOver(world, corner, arm)?.kind: the arm's order (none for 'all'), else the side's; null for none (or no bout).</summary>
+        public static string OrderOverKind(IBoutView bout, string corner, string arm)
+        {
+            if (bout == null) return null;
+            IOrderView order = (arm == "all" ? null : bout.Orders.OfArm(corner, arm)) ?? bout.Orders.OfSide(corner);
+            return order?.Kind;
+        }
 
-        /// <summary>faceexpr.js orderGiven(world, fighter): an order he gave (world.commands, world.groupCommands): never in the census, null.</summary>
+        /// <summary>
+        /// faceexpr.js orderGiven(world, fighter): the order he gave, his side's whole or an arm's of a higher serial, the arms walked as the source
+        /// walks them (IOrdersView.OfArms); false for none (or no bout).
+        /// </summary>
         public static bool OrderGiven(IBoutView bout, IFighterView man, out double serial, out double since)
         {
             serial = 0;
             since = 0;
-            return false;
+            if (bout == null) return false;
+            IOrderView found = null;
+            IOrderView own = bout.Orders.OfSide(man.Side);
+            if (own != null && own.By == man.Id) found = own;
+            IReadOnlyList<IOrderView> arms = bout.Orders.OfArms(man.Side);
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (arms[i].By == man.Id && (found == null || arms[i].Serial > found.Serial)) found = arms[i];
+            }
+            if (found == null) return false;
+            serial = found.Serial;
+            since = found.Since;
+            return true;
         }
 
-        /// <summary>fighter.commandArm (command.js groupOf sets it): never in the census, undefined.</summary>
-        public static string CommandArm(IFighterView man) => null;
+        /// <summary>fighter.commandArm (command.js groupOf sets it): null for undefined (or no man).</summary>
+        public static string CommandArm(IFighterView man) => man?.CommandArm;
     }
 
     public static class HrplFace
@@ -206,9 +230,9 @@ namespace Hacs.Game.Frames
             IMoodView mood = bout.MoodOf(man);
             if (man.Condition != "up" || mood.Panicked || mood.Crawling) return 0;
             if (mood.Rushing || (mood.ChargeUntil.HasValue && bout.Time < mood.ChargeUntil.Value)) return 1;
-            if (!((mood.NearestFoe ?? double.PositiveInfinity) < RunWithin) || mood.Velocities == null) return 0;
-            double vx = mood.Velocities[P.Pelvis * 3];
-            double vz = mood.Velocities[P.Pelvis * 3 + 2];
+            if (!((mood.NearestFoe ?? double.PositiveInfinity) < RunWithin) || man.Velocities == null) return 0;
+            double vx = man.Velocities[P.Pelvis * 3];
+            double vz = man.Velocities[P.Pelvis * 3 + 2];
             double running = Ramp(JsMath.Hypot(vx, vz), RunFrom, RunFull);
             string arm = man.RidingId != null ? "horse" : FaceCensusGap.CommandArm(man) ?? "foot";
             double charging = JsRecord.Number(man.Rig.Inputs, "charging") ?? 1;
@@ -223,7 +247,7 @@ namespace Hacs.Game.Frames
             IMoodView mood = bout.MoodOf(man);
             double adrenaline = Clamp(mood.Adrenaline ?? 0);
             if (man.Condition == "out") return new double[] { 0, 0, 0, 0 };
-            double shock = mood.MaimFear(time);
+            double shock = mood.MaimFear(time) ?? 0;
             double fear = Ramp(mood.Fear ?? 0, FearFrom, FearFull);
             if (mood.Panicked) fear = Js.Max(fear, FearPanicked);
             fear = Clamp(Js.Max(fear, FearShock * shock));
@@ -231,11 +255,11 @@ namespace Hacs.Game.Frames
             double raging = mood.RageUntil.HasValue && time < mood.RageUntil.Value ? 1 : 0;
             double fury = Clamp(Js.Max(Js.Max(charge * (FuryBase + FuryAdrenaline * adrenaline), FuryAlone * adrenaline), FuryRage * raging) * (1 - fear));
             double lastHit = double.NegativeInfinity;
-            IReadOnlyList<double> hitAt = mood.HitAt;
+            IReadOnlyList<double> hitAt = man.HitAt;
             if (hitAt != null) for (int index = 0; index < hitAt.Count; index++) if (hitAt[index] > lastHit) lastHit = hitAt[index];
             double since = time - lastHit;
             double blow = since >= 0 && since < PainSeconds ? 1 - since / PainSeconds : 0;
-            double hurt = Js.Min(1, Js.Max(mood.BodyHarm, PerKnockdown * mood.Knockdowns));
+            double hurt = Js.Min(1, Js.Max(mood.BodyHarm ?? 0, PerKnockdown * mood.Knockdowns));
             double pain = Clamp(Js.Max(Js.Max(blow, PainWounds * hurt), PainShock * shock) * (1 - PainMask * adrenaline));
             HearVoice(state, bout, man);
             double fleeing = mood.ScreamAt.HasValue && time >= mood.ScreamAt.Value && time < mood.ScreamUntil.Value ? VoiceStrengthOf("scream").Value : 0;
@@ -303,24 +327,28 @@ namespace Hacs.Game.Frames
 
         // ---- exprrecord.mjs ----
 
-        /// <summary>exprrecord.mjs rigTargets (face.js update :705-:725, offsets zero; the blink and the gaze left out).</summary>
-        public static HrplRigTargets RigTargets(IBoutView bout, IFighterView man)
+        /// <summary>
+        /// exprrecord.mjs rigTargets (face.js update :705-:725, offsets zero; the blink and the gaze left out). `t`: the game's tables, for the breath's
+        /// quickening in an overdraft (WORLD.overdraft.breath.quicken: the multiplier is the game's, the depth the engine's).
+        /// </summary>
+        public static HrplRigTargets RigTargets(Tables t, IBoutView bout, IFighterView man)
         {
             double time = bout.Time;
             IMoodView mood = bout.MoodOf(man);
-            double sinceHit = time - mood.HitAt[P.Head];
+            double sinceHit = time - man.HitAt[P.Head];
             double wince = sinceHit >= 0 && sinceHit < WinceSeconds ? 1 - sinceHit / WinceSeconds : 0;
             bool out_ = man.Condition == "down" || man.Condition == "out";
             double stunned = mood.Stun > 0 ? 1 : 0;
-            double punching = mood.Punching ? 1 : 0;
-            double panting = Js.Max(0, 0.45 - man.Stamina) * 2 * (0.6 + 0.4 * JsMath.Sin(time * Math.PI * 1.7 * (1 + mood.BreathQuicken)));
+            double punching = man.Move != null ? 1 : 0;
+            double quicken = t.Config.World.Overdraft.Breath.Quicken * (mood.OverdraftDepth ?? 0);
+            double panting = Js.Max(0, 0.45 - man.Stamina) * 2 * (0.6 + 0.4 * JsMath.Sin(time * Math.PI * 1.7 * (1 + quicken)));
             double lid = 0.1 * punching + 0.75 * wince + 0.45 * stunned + 0;
             if (out_) lid = 1;
             double mouth = out_ ? 0.6 : Js.Max(0, Js.Min(1, Js.Min(1, 0.9 * wince + panting + 0.3 * stunned) * (punching != 0 ? 0.2 : 1) + 0));
             double brow = Js.Max(-1, Js.Min(1, Js.Min(1, 0.8 * wince + 0.5 * punching) - 0.6 * stunned + 0));
             bool neck = false;
             foreach (string bone in man.BrokenBones) if (bone == "neck") neck = true; // js-for-of
-            double damage = Js.Min(1, Js.Max(Js.Max(mood.ConcussionShare + mood.Knockdowns * 0.25, mood.HeadDamage ?? 0), neck ? 1 : 0));
+            double damage = Js.Min(1, Js.Max(Js.Max((mood.ConcussionShare ?? 0) + mood.Knockdowns * 0.25, mood.HeadDamage ?? 0), neck ? 1 : 0));
             double flush = Js.Min(1, (1 - man.Stamina) * 0.7 + damage * 0.5 + 0);
             return new HrplRigTargets { Lid = Js.Max(LidWidest, Js.Min(1, lid)), Mouth = mouth, Brow = brow, Flush = flush, Damage = damage };
         }
@@ -330,11 +358,11 @@ namespace Hacs.Game.Frames
         private static double Signed8(double v) => Js.Round(Js.Min(1, Js.Max(-1, v)) * 127);
 
         /// <summary>exprrecord.mjs exprFrame then writeExpr: the state stepped by dt (none at frame 0), its ten weights and the rig's five targets.</summary>
-        public static void WriteFrame(HrplWriter out_, IBoutView bout, HrplFaceState state, int fighter, double dt)
+        public static void WriteFrame(HrplWriter out_, Tables t, IBoutView bout, HrplFaceState state, int fighter, double dt)
         {
             IFighterView man = bout.Men[fighter];
             if (dt > 0) Step(state, bout, man, dt);
-            HrplRigTargets rig = RigTargets(bout, man);
+            HrplRigTargets rig = RigTargets(t, bout, man);
             for (int channel = 0; channel < 10; channel++) out_.U8(Unit8(state.Weights[channel]));
             out_.U8(Unit8(rig.Lid));
             out_.U8(Unit8(rig.Mouth));

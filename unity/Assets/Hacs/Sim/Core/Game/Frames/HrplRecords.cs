@@ -73,9 +73,7 @@ namespace Hacs.Game.Frames
             {
                 // (BASE and CROWD are ported in part: a crowd man's BASE, and every man's colouring, are made; the base records are not)
                 case "BASE": return "unity/Tools~/bodyrecord.mjs baseRecord, a man drawn in full's (loftbody.js buildLoftBody's base parts, basebody.js)";
-                case "FACE": return "unity/Tools~/facerecord.mjs faceRecords, writeFace";
                 case "CROWD": return "unity/Tools~/bodyrecord.mjs baseRecord(crowd), the first man of a crowd colouring's (loftbody.js buildLoftBody's base parts)";
-                case "ARMS": return "unity/Tools~/hrpl.mjs:334 armsChannels (weaponview.js updateArms, rig.js boneFrames, coherentFrames)";
                 default: return null;
             }
         }

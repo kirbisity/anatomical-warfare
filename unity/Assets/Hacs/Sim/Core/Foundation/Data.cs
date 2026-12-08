@@ -90,13 +90,23 @@ namespace Hacs.Sim.Foundation
         /// <summary>The file's root node (<c>version</c>, <c>source</c>, <c>tables</c>); paths in errors start with <paramref name="file"/>. Malformed JSON, a duplicate key or an unknown version throws FormatException.</summary>
         public static DataNode Parse(string text, string file)
         {
+            DataNode root = ParseJson(text, file);
+            if (root["version"].Int() != 1) throw new FormatException(file + " has data format version " + root["version"].Int() + ", expected 1");
+            return root;
+        }
+
+        /// <summary>
+        /// Any JSON text's root node, with no data format to check (a file of the page's own, as the page fetches it: the faces' manifest, B2-3);
+        /// malformed JSON or a duplicate key throws FormatException, as Parse.
+        /// </summary>
+        public static DataNode ParseJson(string text, string file)
+        {
             if (text == null) throw new ArgumentNullException(nameof(text));
             var reader = new Reader(text);
             reader.SkipSpace();
             DataNode root = reader.Value(file);
             reader.SkipSpace();
             if (!reader.End) throw reader.Fail("trailing text");
-            if (root["version"].Int() != 1) throw new FormatException(file + " has data format version " + root["version"].Int() + ", expected 1");
             return root;
         }
 

@@ -20,6 +20,9 @@ namespace Hacs.Sim.Tests.Frames
     public class FrameRecordTests
     {
         private static readonly Tables T = Tables.Load(name => SimFiles.Read("Data", name));
+        /// <summary>The faces' manifest from the pack, as the page fetches it (the repository's assets/faces/manifest.json: PHOTO_FACES.base), read once.</summary>
+        private static readonly Lazy<HrplFaceManifest> Faces = new Lazy<HrplFaceManifest>(() =>
+            HrplFaceManifest.Read(path => File.ReadAllText(Path.Combine(SimFiles.Root, "..", "..", "..", "..", "assets", path))));
 
         private static string Dir(params string[] parts) => Path.Combine(SimFiles.Root, "Tests", "Probes~", "b2-frames", Path.Combine(parts));
 
@@ -45,6 +48,15 @@ namespace Hacs.Sim.Tests.Frames
             public readonly Dictionary<string, Tally> Kinds = new Dictionary<string, Tally>();
             public readonly List<string> Fights = new List<string>();
             public int Frames;
+            /// <summary>ARMS unquantised (B2-3): the matrices compared with the JS's (`arms`, hrpl.mjs's `view.exact`), their largest difference, and where they differ in kind.</summary>
+            public int ArmsMatrices;
+            public double ArmsLargest;
+            public readonly List<string> ArmsOdd = new List<string>();
+            /// <summary>ARMS's state carried (B2-3): the men whose drawing state after a frame was compared with the encoder's before the next, and where it differs.</summary>
+            public int ArmsCarried;
+            public readonly List<string> ArmsCarriedOdd = new List<string>();
+            /// <summary>The JS's IMPACT records over the chosen frames whose flags say a deflect's clash (8): B2's hole, a frame chosen for it (frames.mjs edition 3).</summary>
+            public int DeflectImpacts;
 
             public Tally Of(string kind)
             {
@@ -113,6 +125,85 @@ namespace Hacs.Sim.Tests.Frames
             return state;
         }
 
+        private static double[] ExactVector(DataNode node) => node.IsNull ? null : node.Items.Select(Exact).ToArray();
+
+        /// <summary>A man's arms state as the harness recorded it before a frame (hrpl.mjs armsView's: frames, stale, each slot's edge and edgeAt).</summary>
+        private static HrplArmsState ArmsState(DataNode node)
+        {
+            var state = new HrplArmsState();
+            if (!node["made"].Bool()) return state;
+            state.Stale = node["stale"].Bool();
+            DataNode frames = node["frames"];
+            if (!frames.IsNull)
+            {
+                state.Frames = frames.Items.Select(bone => new HrplBone
+                {
+                    Origin = ExactVector(bone["origin"]), X = ExactVector(bone["x"]), Y = ExactVector(bone["y"]), Z = ExactVector(bone["z"]), End = bone.Has("end") ? ExactVector(bone["end"]) : null,
+                }).ToArray();
+            }
+            foreach ((string key, HrplArmsSlot slot) in new[] { ("main", state.Main), ("off", state.Second) })
+            {
+                DataNode recorded = node[key];
+                if (recorded.IsNull) continue;
+                slot.Edge = ExactVector(recorded["edge"]);
+                slot.EdgeAt = recorded["edgeAt"].IsNull ? (double?)null : Exact(recorded["edgeAt"]);
+            }
+            return state;
+        }
+
+        /// <summary>Where two arms states differ (null: the same, bit for bit): the C#'s after a frame against the encoder's before the next.</summary>
+        private static string ArmsStateDiffers(HrplArmsState made, HrplArmsState recorded)
+        {
+            string Vector(string what, double[] a, double[] b)
+            {
+                if (a == null || b == null) return a == b ? null : what + (a == null ? " is none" : " is not none");
+                if (a.Length != b.Length) return what + " has " + a.Length + " parts, not " + b.Length;
+                for (int i = 0; i < a.Length; i++) if (BitConverter.DoubleToInt64Bits(a[i]) != BitConverter.DoubleToInt64Bits(b[i])) return what + "[" + i + "] is " + a[i].ToString("R") + ", not " + b[i].ToString("R");
+                return null;
+            }
+            if (made.Stale != recorded.Stale) return "stale is " + made.Stale;
+            if ((made.Frames == null) != (recorded.Frames == null)) return "frames " + (made.Frames == null ? "none" : "made");
+            if (made.Frames != null)
+            {
+                if (made.Frames.Length != recorded.Frames.Length) return made.Frames.Length + " frames, not " + recorded.Frames.Length;
+                string[] names = HrplRig.Names();
+                for (int b = 0; b < made.Frames.Length; b++)
+                {
+                    HrplBone m = made.Frames[b], r = recorded.Frames[b];
+                    string odd = Vector(names[b] + ".origin", m.Origin, r.Origin) ?? Vector(names[b] + ".x", m.X, r.X) ?? Vector(names[b] + ".y", m.Y, r.Y) ?? Vector(names[b] + ".z", m.Z, r.Z) ?? Vector(names[b] + ".end", m.End, r.End);
+                    if (odd != null) return odd;
+                }
+            }
+            foreach ((string key, HrplArmsSlot m, HrplArmsSlot r) in new[] { ("main", made.Main, recorded.Main), ("off", made.Second, recorded.Second) })
+            {
+                string odd = Vector(key + ".edge", m.Edge, r.Edge);
+                if (odd != null) return odd;
+                if (m.EdgeAt.HasValue != r.EdgeAt.HasValue || (m.EdgeAt.HasValue && BitConverter.DoubleToInt64Bits(m.EdgeAt.Value) != BitConverter.DoubleToInt64Bits(r.EdgeAt.Value))) return key + ".edgeAt is " + m.EdgeAt + ", not " + r.EdgeAt;
+            }
+            return null;
+        }
+
+        /// <summary>The matrices of a man's arms against the JS's (`arms[i]`: main, off, shield, each 16 elements or null): their largest difference, or why they cannot be compared.</summary>
+        private static void CompareMatrices(Outcomes outcomes, string where, HrplArmsMatrices made, DataNode recorded)
+        {
+            foreach ((string key, double[] matrix) in new[] { ("main", made.Main), ("off", made.Off), ("shield", made.Shield) })
+            {
+                double[] js = ExactVector(recorded[key]);
+                if (js == null || matrix == null)
+                {
+                    if (js != matrix) outcomes.ArmsOdd.Add(where + " " + key + ": " + (js == null ? "the JS drew none" : "the C# drew none"));
+                    continue;
+                }
+                outcomes.ArmsMatrices++;
+                for (int i = 0; i < 16; i++)
+                {
+                    double difference = Math.Abs(matrix[i] - js[i]);
+                    if (double.IsNaN(difference)) { if (!(double.IsNaN(matrix[i]) && double.IsNaN(js[i]))) outcomes.ArmsOdd.Add(where + " " + key + "[" + i + "]: NaN on one side"); }
+                    else if (difference > outcomes.ArmsLargest) outcomes.ArmsLargest = difference;
+                }
+            }
+        }
+
         private static byte[] Slice(byte[] bytes, int at, int length)
         {
             var slice = new byte[length];
@@ -140,6 +231,9 @@ namespace Hacs.Sim.Tests.Frames
                 bool tablesFollow = true;
                 var tableBlocks = new List<DataNode>();
                 byte[] headerAt = null;
+                // (ARMS: each man's drawing state after the last chosen frame, as the C# left it: compared with the encoder's before the next, if it is the next)
+                HrplArmsState[] carried = null;
+                int carriedAfter = -2;
                 foreach (DataNode chosen in doc["chosen"].Items)
                 {
                     int frame = chosen["frame"].Int();
@@ -148,7 +242,7 @@ namespace Hacs.Sim.Tests.Frames
                     IBoutView bout = world;
                     outcomes.Frames++;
                     DataNode stateNode = chosen["state"];
-                    var state = new HrplFrameState { MountOf = mounts };
+                    var state = new HrplFrameState { MountOf = mounts, Arms = stateNode["arms"].Items.Select(ArmsState).ToArray() };
                     foreach (DataNode key in stateNode["weapons"].Items) state.KnownWeapon(key.Text());
                     foreach (DataNode key in stateNode["shields"].Items) state.KnownShield(key.Text());
                     if (tablesFollow && (!tables.WeaponKeys.SequenceEqual(state.WeaponKeys) || !tables.ShieldKeys.SequenceEqual(state.ShieldKeys)))
@@ -218,6 +312,34 @@ namespace Hacs.Sim.Tests.Frames
                             offset += count;
                         }
                     }
+                    // ARMS unquantised and carried: each man's arms drawn from the encoder's state before the frame (a state of its own, apart from the
+                    // bytes' above), the matrices against the JS's (`view.exact`), the state left against the encoder's before the next frame.
+                    if (chosen.Has("arms"))
+                    {
+                        var after = new HrplArmsState[fighters];
+                        for (int i = 0; i < fighters; i++)
+                        {
+                            string man = where + " fighter " + i;
+                            if (carriedAfter == frame - 1)
+                            {
+                                outcomes.ArmsCarried++;
+                                // (the recorded state read afresh: the ARMS bytes above drew from `state.Arms` and moved it on)
+                                string odd = ArmsStateDiffers(carried[i], ArmsState(stateNode["arms"][i]));
+                                if (odd != null) outcomes.ArmsCarriedOdd.Add(man + ": " + odd);
+                            }
+                            after[i] = ArmsState(stateNode["arms"][i]);
+                            try
+                            {
+                                CompareMatrices(outcomes, man, HrplArms.Update(bout, bout.Men[i], after[i]), chosen["arms"][i]);
+                            }
+                            catch (Exception e)
+                            {
+                                outcomes.ArmsOdd.Add(man + ": threw " + e.GetType().Name + ": " + e.Message);
+                            }
+                        }
+                        carried = after;
+                        carriedAfter = frame;
+                    }
                     // EXPR: each man drawn in full, his face's state before the frame (the encoder's, the harness's) stepped by the frame's dt.
                     DataNode expr = bytesNode["expr"];
                     IReadOnlyList<DataNode> faces = stateNode["expr"].Items;
@@ -228,7 +350,7 @@ namespace Hacs.Sim.Tests.Frames
                         outcomes.Compare("EXPR", where + " man " + m, Slice(frameBytes, expr["at"].Int() + HrplFace.Bytes * m, HrplFace.Bytes), () =>
                         {
                             var out_ = new HrplWriter(16);
-                            HrplFace.WriteFrame(out_, bout, FaceState(face), fighter, absolute ? 0 : 1.0 / 60);
+                            HrplFace.WriteFrame(out_, T, bout, FaceState(face), fighter, absolute ? 0 : 1.0 / 60);
                             return out_.Done();
                         });
                     }
@@ -247,6 +369,9 @@ namespace Hacs.Sim.Tests.Frames
                         foreach (HrplEvent e in HrplEvents.Collect(bout, eventState, frameNow)) HrplEvents.WriteEvent(out_, e);
                         return out_.Done();
                     });
+                    // (each IMPACT record 37 bytes: u8 flags, f32 impulse, edge, harm, normal[3], slide[3])
+                    byte[] impactBytes = Convert.FromBase64String(bytesNode["impacts"].Text());
+                    for (int r = 0; r + 37 <= impactBytes.Length; r += 37) if ((impactBytes[r] & 8) != 0) outcomes.DeflectImpacts++;
                     outcomes.Compare("IMPACT", where, Convert.FromBase64String(bytesNode["impacts"].Text()), () =>
                     {
                         var out_ = new HrplWriter(256);
@@ -273,6 +398,7 @@ namespace Hacs.Sim.Tests.Frames
                     double frameCount = doc["frames"].Number();
                     var crowdKeys = new HrplCrowdKeys(T);
                     var templates = new Lazy<int[]>(() => HrplBody.Firsts(bout, crowdKeys, true));
+                    var faceRecords = new Lazy<HrplFaceRecord[]>(() => HrplFaceRecords.Records(T, bout, Faces.Value, crowdKeys));
                     foreach (DataNode block in header["blocks"].Items)
                     {
                         string kind = block["kind"].Text();
@@ -296,6 +422,7 @@ namespace Hacs.Sim.Tests.Frames
                             else if (kind == "OUTFIT") HrplDress.Write(out_, bout, man);
                             else if (kind == "TACK") HrplHeader.WriteTack(out_, bout.Mounts[mounts[who]]);
                             else if (kind == "CROWD") HrplBody.WriteCrowd(out_, bout, crowdKeys, who);
+                            else if (kind == "FACE") HrplFaceRecords.Write(out_, faceRecords.Value[who]);
                             else HrplRecords.Ported(kind);
                             return out_.Done();
                         });
@@ -493,6 +620,8 @@ namespace Hacs.Sim.Tests.Frames
         [TestCase("HORSE")]
         [TestCase("OUTFIT")]
         [TestCase("TACK")]
+        [TestCase("ARMS")]
+        [TestCase("FACE")]
         public void ARecordPortedIsByteEqualEverywhere(string kind)
         {
             Tally t = Run().Of(kind);
@@ -504,16 +633,165 @@ namespace Hacs.Sim.Tests.Frames
 
         /// <summary>
         /// The records ported in part (a crowd man's BASE, every man's colouring): byte-equal wherever they are made, the rest stopped at the
-        /// base record's NotPorted site.
+        /// base record's NotPorted site. The counts are pinned as they stand (the engine director's review 4, section 3, C3): a slip that sent a
+        /// record made today to the NotPorted stop would only move the tally from one column to the other, so the stops may only shrink, and every
+        /// man's record of the kind is met (equal or stopped) on the 76 men of the eight replays.
         /// </summary>
-        [TestCase("BASE")]
-        [TestCase("CROWD")]
-        public void ARecordPortedInPartIsByteEqualWhereItIsMade(string kind)
+        [TestCase("BASE", 58, 18)]
+        [TestCase("CROWD", 18, 58)]
+        public void ARecordPortedInPartIsByteEqualWhereItIsMade(string kind, int equalPinned, int stoppedPinned)
         {
             Tally t = Run().Of(kind);
             TestContext.WriteLine(kind + ": " + t.Equal + " equal, " + t.NotPorted + " not ported (" + t.Site + ")");
             Assert.That(t.Differs + t.Threw, Is.EqualTo(0), string.Join("\n", t.First));
             Assert.That(t.Equal, Is.GreaterThan(0));
+            Assert.That(t.NotPorted, Is.LessThanOrEqualTo(stoppedPinned), kind + ": more records stopped than the " + stoppedPinned + " pinned (a record made before stops now)");
+            Assert.That(t.Equal, Is.GreaterThanOrEqualTo(equalPinned), kind + ": fewer records equal than the " + equalPinned + " pinned");
+            Assert.That(t.Equal + t.NotPorted, Is.EqualTo(equalPinned + stoppedPinned), kind + ": every man's record is met, equal or stopped");
+        }
+
+        /// <summary>
+        /// The kinds with a NotPorted site (HrplRecords.NotPortedSite), pinned (C3's second tripwire, in EngineArchitectureTests' ratchet form): a
+        /// kind new to the list fails, and so does a kind ported and still pinned; and a record stops only at a listed kind's site.
+        /// </summary>
+        [Test]
+        public void TheKindsNotPortedArePinned()
+        {
+            string[] pinned = { "BASE", "CROWD" };
+            Outcomes outcomes = Run();
+            string[] kinds = HrplRecords.Header().Concat(HrplRecords.Frame()).Concat(HrplRecords.Events()).ToArray();
+            string[] listed = kinds.Where(kind => HrplRecords.NotPortedSite(kind) != null).ToArray();
+            Assert.That(listed, Is.EquivalentTo(pinned), "the kinds with a NotPorted site (take a kind ported off the pinned list; never add one)");
+            foreach (string kind in kinds)
+            {
+                Tally t = outcomes.Of(kind);
+                if (t.NotPorted > 0) Assert.That(listed, Does.Contain(kind), kind + " stopped at " + t.Site + " but is not listed as not ported");
+            }
+        }
+
+        /// <summary>A weapon in the hand whose spec names no handle (spec.handle undefined): the rest as the weapon's own.</summary>
+        private sealed class WithoutHandle : IHeldView
+        {
+            private readonly IHeldView _held;
+            public WithoutHandle(IHeldView held) { _held = held; }
+            public string Kind => _held.Kind;
+            public string Colour => _held.Colour;
+            public bool InHand => _held.InHand;
+            public string Hand => _held.Hand;
+            public IReadOnlyList<double> Along => _held.Along;
+            public IReadOnlyList<double> Tip => _held.Tip;
+            public double? Length => _held.Length;
+            public double? Handle => null;
+            public double? Radius => _held.Radius;
+            public IWieldView Wield => _held.Wield;
+        }
+
+        /// <summary>A man as he is, holding `main` in his main hand.</summary>
+        private sealed class Holding : IFighterView
+        {
+            private readonly IFighterView _man;
+            private readonly IHeldView _main;
+            public Holding(IFighterView man, IHeldView main) { _man = man; _main = main; }
+            public int Id => _man.Id;
+            public string Side => _man.Side;
+            public string Condition => _man.Condition;
+            public IReadOnlyList<double> Joints => _man.Joints;
+            public IReadOnlyList<double> Radii => _man.Radii;
+            public IRigView Rig => _man.Rig;
+            public IHeldView MainHeld => _main;
+            public IHeldView OffHeld => _man.OffHeld;
+            public IShieldView ShieldWorn => _man.ShieldWorn;
+            public int? RidingId => _man.RidingId;
+            public string Move => _man.Move;
+            public double? MoveTime => _man.MoveTime;
+            public string Defence => _man.Defence;
+            public double Stamina => _man.Stamina;
+            public IReadOnlyList<double> Velocities => _man.Velocities;
+            public IReadOnlyList<double> HitAt => _man.HitAt;
+            public string CommandArm => _man.CommandArm;
+            public double? BloodLost => _man.BloodLost;
+            public IEnumerable<string> BrokenBones => _man.BrokenBones;
+        }
+
+        /// <summary>A bout as it is, its men those given.</summary>
+        private sealed class WithMen : IBoutView
+        {
+            private readonly IBoutView _bout;
+            private readonly IReadOnlyList<IFighterView> _men;
+            public WithMen(IBoutView bout, IReadOnlyList<IFighterView> men) { _bout = bout; _men = men; }
+            public double Time => _bout.Time;
+            public IArenaView Arena => _bout.Arena;
+            public IReadOnlyList<IFighterView> Men => _men;
+            public IReadOnlyList<IMountView> Mounts => _bout.Mounts;
+            public IReadOnlyList<SimEvent> Events => _bout.Events;
+            public ShieldFace ShieldFaceOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
+            public IWornView WornBy(IFighterView man) => throw new NotSupportedException("not read by HELD");
+            public IMoodView MoodOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
+            public IOrdersView Orders => _bout.Orders;
+        }
+
+        /// <summary>
+        /// HELD of a weapon whose spec names no handle (B2's hole, findings/b2.md; no replay holds one): its tail `spec.handle ?? 0.12` behind the hand
+        /// along it (hrpl.mjs:390), its tip as the weapon's. A weapon of the duel's, with its handle taken away.
+        /// </summary>
+        [Test]
+        public void AHeldWeaponWithoutAHandleHasItsTailTwelveCentimetresBack()
+        {
+            DataNode doc = Data.Parse(Gunzip(Dir("duel", "frames.json.gz")), "duel/frames.json.gz");
+            DataNode chosen = doc["chosen"].Items.First(item => item["frame"].Int() > 2);
+            IBoutView bout = new SnapshotCodec(T).LoadProbe(SnapshotDoc.Parse(Gunzip(Dir("duel", chosen["world"].Text()))));
+            int index = Enumerable.Range(0, bout.Men.Count).First(i => bout.Men[i].MainHeld != null && bout.Men[i].MainHeld.InHand && bout.Men[i].MainHeld.Along != null);
+            IFighterView man = bout.Men[index];
+            Assert.That(man.MainHeld.Handle, Is.Not.Null.And.Not.EqualTo(0.12), "the weapon chosen has a handle of its own, so the test tells the two apart");
+            var men = bout.Men.ToArray();
+            men[index] = new Holding(man, new WithoutHandle(man.MainHeld));
+            var state = new HrplFrameState { MountOf = new int[men.Length] };
+            double[] handled = HrplFrames.Channels(bout, state, index, HrplSection.Held);
+            double[] bare = HrplFrames.Channels(new WithMen(bout, men), state, index, HrplSection.Held);
+            int hand = (man.MainHeld.Hand == "l" ? P.LHand : P.RHand) * 3;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                Assert.That(bare[axis], Is.EqualTo(Js.Round((man.Joints[hand + axis] - man.MainHeld.Along[axis] * 0.12) / HrplFrames.Quantum)), "the tail, axis " + axis);
+                Assert.That(bare[3 + axis], Is.EqualTo(handled[3 + axis]), "the tip, axis " + axis);
+            }
+            Assert.That(bare.Skip(6), Is.EqualTo(handled.Skip(6)), "the off hand's");
+        }
+
+        /// <summary>
+        /// ARMS unquantised (B2-3): the matrices updateArms left, the weapon's, the second's and the shield's, as the C# draws them from the encoder's
+        /// state before each chosen frame, against the JS's (`arms`: hrpl.mjs's golden `view.exact`): drawn alike, and their largest difference 0
+        /// (every transcendental V8's, JsMath).
+        /// </summary>
+        [Test]
+        public void TheArmsMatricesAreTheSourcesUnquantised()
+        {
+            Outcomes outcomes = Run();
+            TestContext.WriteLine(outcomes.ArmsMatrices + " matrices compared, the largest difference " + outcomes.ArmsLargest.ToString("R"));
+            Assert.That(outcomes.ArmsMatrices, Is.GreaterThan(0), "the harness lists no arms (frames.mjs edition 3 records them)");
+            Assert.That(outcomes.ArmsOdd, Is.Empty, "drawn where the JS drew none, or none where it drew");
+            Assert.That(outcomes.ArmsLargest, Is.EqualTo(0), "the largest difference of an element");
+        }
+
+        /// <summary>B2's hole (findings/b2.md): a chosen frame writes a deflected impact (IMPACT's flag 8), so the flag's bytes are compared.</summary>
+        [Test]
+        public void TheChosenFramesHoldADeflectedImpact()
+        {
+            Outcomes outcomes = Run();
+            TestContext.WriteLine(outcomes.DeflectImpacts + " IMPACT records of a deflect's clash (flag 8) over the chosen frames");
+            Assert.That(outcomes.DeflectImpacts, Is.GreaterThan(0), "no chosen frame writes a deflected impact (frames.mjs chooses the first)");
+        }
+
+        /// <summary>
+        /// ARMS's state carried (B2-3): the drawing state the C# leaves after a chosen frame (the bones' frames, stale, each slot's edge and its time)
+        /// is the encoder's before the next frame, bit for bit, wherever the next frame is chosen too.
+        /// </summary>
+        [Test]
+        public void TheArmsStateCarriedIsTheEncoders()
+        {
+            Outcomes outcomes = Run();
+            TestContext.WriteLine(outcomes.ArmsCarried + " men's states carried to the next frame");
+            Assert.That(outcomes.ArmsCarried, Is.GreaterThan(0), "no two chosen frames in a row");
+            Assert.That(outcomes.ArmsCarriedOdd, Is.Empty);
         }
     }
 }

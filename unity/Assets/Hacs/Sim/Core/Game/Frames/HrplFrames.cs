@@ -2,12 +2,13 @@
 // IFighterView: Core/Engine/BoutViews.cs), never from Fighter or World. HRPL v12 is documented at the top of unity/Tools~/replay.mjs.
 //
 // What the encoder keeps between frames is HrplFrameState: the weapon and shield tables' keys (in the order first seen), each fighter's
-// channels as last written (the deltas' base), the horse each fighter was given when the fight was made. A frame is, for each fighter: the
-// head (u8 flags, u8 main, u8 off, the shield's i8 normal[3], i8 up[3], u8 half width, u8 half height) and the channels (particles 45, held
-// 12, shield 3, horse, arms 22), then the EXPR block. Each section is its own function, so the harness (Sim/Tests/Frames) proves each alone.
+// channels as last written (the deltas' base), the horse each fighter was given when the fight was made, and each fighter's arms as last drawn
+// (HrplArmsState: the bones' frames and a polearm's edge, which updateArms keeps on its view). A frame is, for each fighter: the head (u8 flags,
+// u8 main, u8 off, the shield's i8 normal[3], i8 up[3], u8 half width, u8 half height) and the channels (particles 45, held 12, shield 3, horse,
+// arms 22), then the EXPR block. Each section is its own function, so the harness (Sim/Tests/Frames) proves each alone.
 //
-// Ported: the head, the particles, the held weapons, the shield, the horse (hrpl.mjs:374-411, horserecord.mjs horsePose); EXPR is HrplFace.cs.
-// Not yet: the arms (weaponview.js updateArms, rig.js boneFrames), which throw NotPortedException naming their source.
+// Ported: the head, the particles, the held weapons, the shield, the horse (hrpl.mjs:374-411, horserecord.mjs horsePose), the arms (HrplArms.cs:
+// hrpl.mjs armsChannels, weaponview.js updateArms, rig.js boneFrames); EXPR is HrplFace.cs.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -31,6 +32,15 @@ namespace Hacs.Game.Frames
         public int[][] Previous;
         /// <summary>The mount each fighter was given when the fight was made (an index in the bout's mounts; -1 none): who rides is fixed at the start.</summary>
         public int[] MountOf;
+        /// <summary>Each fighter's arms as last drawn (hrpl.mjs armViews, the views updateArms keeps its state on: HrplArms.cs), made when first drawn.</summary>
+        public HrplArmsState[] Arms;
+
+        /// <summary>A fighter's arms state (a fresh one, stale, the first time he is drawn).</summary>
+        public HrplArmsState ArmsOf(int index, int fighters)
+        {
+            Arms = Arms ?? new HrplArmsState[fighters];
+            return Arms[index] = Arms[index] ?? new HrplArmsState();
+        }
 
         /// <summary>A weapon key the encoder had already (its entry made elsewhere).</summary>
         public void KnownWeapon(string key)
@@ -226,8 +236,10 @@ namespace Hacs.Game.Frames
                 }
                 case HrplSection.Horse:
                     return HorseChannels(MountOf(bout, state, index));
+                case HrplSection.Arms:
+                    return HrplArms.Channels(bout, state, index, HrplArms.Update(bout, man, state.ArmsOf(index, bout.Men.Count)));
                 default:
-                    throw new NotPortedException("unity/Tools~/hrpl.mjs:334 armsChannels (weaponview.js updateArms, rig.js boneFrames, coherentFrames)");
+                    throw new ArgumentOutOfRangeException(nameof(section));
             }
         }
 
