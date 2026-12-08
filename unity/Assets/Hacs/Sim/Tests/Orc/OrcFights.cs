@@ -37,6 +37,10 @@ namespace Hacs.Sim.Tests.Orc
         {
             var still = new OrderedSet<double>();
             if (fight == "staff") still.Add(world.Fighters[0].Id);
+            // (SRC-MOVE-3: ORC's cover fights merciless-*, test/merciless.test.js overFallen's `thinkAll(w, dt, new Set([0]))`: the father,
+            // world.fighters[0]. Its driver also keeps him on the floor before each step, `if (me.state !== 'out') me.state = 'down'`, a write
+            // the chain does not make: it changes nothing while he lies down or out, and a chain past a step where it did would differ.)
+            if (fight.StartsWith("merciless-", StringComparison.Ordinal)) still.Add(world.Fighters[0].Id);
             return still;
         }
 

@@ -404,7 +404,74 @@ const COVER_FIGHTS = {
       },
     };
   },
+  // SRC-MOVE-3: a merciless man over a man down (ai.js cutDown :3977 and its startLowStrike, decide's updateLowStrike :4749, night-r2), which
+  // no corpus fight reaches (REACH.md A3, A4): test/merciless.test.js overFallen (:22-47) as the test has it, its cases :58-80 (overFallen).
+  'merciless-cutdown': overFallen('demonOdachi'),
+  'merciless-not': overFallen('demonOdachi', { merciless: false }),
+  'merciless-nopins': overFallen('demonOdachi', { seconds: 4, rules: { noPins: true } }),
+  'merciless-spared': overFallen('demonOdachi', { seconds: 4, spared: true }),
+  'merciless-torch': overFallen('torchSamurai', { seconds: 5 }),
+  // (Not the test's: the two branches its set-up does not take. `cuts` for a man crawling, on his knees and up, not down (ai.js:4910
+  // `opponent.crawling`): the father put on his knees by physics.js startCrawl in place of the floor. And cutDown's rest only if the low
+  // strike began (:3982): the samurai's ōdachi let fall (physics.js dropWeapon) before the father lies down, so no move of his reaches
+  // down and startLowStrike begins none.)
+  'merciless-crawling': overFallen('demonOdachi', { crawl: true }),
+  'merciless-unarmed': overFallen('demonOdachi', { unarmed: true }),
 };
+
+/**
+ * SRC-MOVE-3: test/merciless.test.js overFallen (:22-47) as an ORC cover fight: the father (levelmode/presets.js levelPreset('pyFather'), the
+ * source's own preset function) lying 1.4 m before the samurai `preset` (merciless as the preset says, or as `merciless`), red and blue, seed 2,
+ * world.armed, `rules` the world's, `spared` his quarter; down (downTimer 60, knockdowns 1); then each step kept on the floor unless out, and
+ * advanced 1/60 s with thinkAll leaving him out (`new Set([0])`), as many steps as the test's `for (t = 0; t < seconds; t += STEP)` takes.
+ * `crawl` and `unarmed` are not the test's (COVER_FIGHTS says why).
+ */
+function overFallen(preset, { seconds = 6, merciless, seed = 2, rules, spared = false, crawl = false, unarmed = false } = {}) {
+  let length = 0;
+  for (let t = 0; t < seconds; t += 1 / 60) length += 1;
+  return async (S) => {
+    const { levelPreset } = await import('../../../src/levelmode/presets.js');
+    let me = null;
+    const think = (current, dt) => S.thinkAll(current, dt, new Set([0]));
+    return {
+      driver: 'cover',
+      cut: false,
+      length,
+      make: () => {
+        const samurai = levelPreset(preset);
+        if (merciless !== undefined) samurai.merciless = merciless;
+        const world = S.createWorld([{ inputs: levelPreset('pyFather'), corner: 'red' }, { inputs: samurai, corner: 'blue' }], { seed });
+        world.armed = true;
+        if (rules) world.rules = rules;
+        const [father, him] = world.fighters;
+        me = father;
+        if (spared) {
+          me.yielded = true;
+          me.spared = true;
+        }
+        S.placeFighter(him, me.root[0] + 1.4, me.root[1]);
+        if (unarmed) S.dropWeapon(world, him, 'dropped');
+        if (crawl) {
+          S.startCrawl(world, me, 'crawls');
+          return world;
+        }
+        me.state = 'down';
+        me.downTimer = 60;
+        me.knockdowns = 1;
+        return world;
+      },
+      drive: (world, recorder, steps) => {
+        for (let index = 0; index < steps; index += 1) {
+          if (!crawl && me.state !== 'out') me.state = 'down';
+          S.advance(world, 1 / 60, (current, dt) => {
+            recorder.think(current);
+            think(current, dt);
+          });
+        }
+      },
+    };
+  };
+}
 
 /** The fights also recorded through the sidecar (livesim.mjs, its named fights), as `live-<fight>`. */
 export const LIVE = ['duel-sengoku'];
