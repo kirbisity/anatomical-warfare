@@ -502,7 +502,7 @@ namespace Hacs.Sim.AI
             HorseHurdle hurdle = horse.Hurdle;
             if (hurdle != null && hurdle.Distance <= Mounted.MountJumpLead(world, horse))
             {
-                Mounted.MountJump(world, horse, System.Math.Abs(horse.Speed) > model.V * System.Math.Cos(dogJump.Angle.Leap) ? "up" : "leap", horse.Yaw);
+                Mounted.MountJump(world, horse, System.Math.Abs(horse.Speed) > model.V * JsMath.Cos(dogJump.Angle.Leap) ? "up" : "leap", horse.Yaw);
                 return;
             }
             // A blow wound up at it, by a man near enough to land it: aside and away (once a blow, by a chance).
@@ -518,7 +518,7 @@ namespace Hacs.Sim.AI
                 {
                     // Off his line: away from him and to one side (the side it is already turned to), at the dodge's angle.
                     double away = HeadingOf(-along[0], -along[2]);
-                    double side = Js.Or(Js.Sign(System.Math.Sin(horse.Yaw - away)), 1);
+                    double side = Js.Or(Js.Sign(JsMath.Sin(horse.Yaw - away)), 1);
                     Mounted.MountJump(world, horse, "aside", away + side * (System.Math.PI / 3));
                     return;
                 }
