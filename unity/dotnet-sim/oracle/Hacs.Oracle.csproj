@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- ORACLE-CS's command line: the behaviour oracle's duel and reference jobs fought by the C# core, job by job, against the JS's
-       (unity/oracle/jobs-37c54d48-s32.json): `dotnet run -c Release -project unity/dotnet-sim/oracle - -table <md> -candidate <json>` (double
+       (unity/oracle/jobs-515af919-s32.json): `dotnet run -c Release -project unity/dotnet-sim/oracle - -table <md> -candidate <json>` (double
        dashes). The runner is the test assembly's (Assets/Hacs/Sim/Tests/Oracle/OracleRunner.cs, linked, with OrcRunner.cs for its SiteOf and
        SimFiles.cs); the core is the Hacs.Sim library project (netstandard2.1, as Unity compiles it). Not a test project: `dotnet test
        unity/dotnet-sim` runs the tests, and this folder's sources are not in its compile list. -->

@@ -1,5 +1,5 @@
 // ORACLE-CS's command line: the behaviour oracle's duel and reference jobs (tools/oracle.js MATRIX, PAIRS, STAFF_SMASH) fought by the C#
-// core and compared job by job with the JS's fight of each (unity/oracle/jobs-37c54d48-s32.json, unity/Tools~/oracle-jobs.mjs); the runner is
+// core and compared job by job with the JS's fight of each (unity/oracle/jobs-515af919-s32.json, unity/Tools~/oracle-jobs.mjs); the runner is
 // Sim/Tests/Oracle/OracleRunner.cs.
 //
 //   dotnet run -c Release --project unity/dotnet-sim/oracle -- [--jobs <file>] [--threads 4] [--only <id prefix>] [--sample]

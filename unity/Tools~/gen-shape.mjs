@@ -707,7 +707,7 @@ const shape = {
   version: 1,
   provisional: { types: provisional, owners: {} },
   source: 'unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)',
-  frozen: '37c54d48',
+  frozen: '515af919',
   corpus: ran,
   totals: {
     walks: census.walks,

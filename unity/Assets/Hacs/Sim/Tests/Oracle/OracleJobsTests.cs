@@ -1,7 +1,7 @@
 // ORACLE-CS's rows: the behaviour oracle's duel and reference jobs fought by the C# core, exact against the JS's fight of each
-// (unity/oracle/jobs-37c54d48-s32.json, written by unity/Tools~/oracle-jobs.mjs with --check; every `out` there is the committed oracle
+// (unity/oracle/jobs-515af919-s32.json, written by unity/Tools~/oracle-jobs.mjs with --check; every `out` there is the committed oracle
 // baseline's own). OracleRunner fights and compares; these rows hold the core to the C#'s committed measure of all 1,056
-// (unity/oracle/csharp-37c54d48-s32.json, written by the CLI: `dotnet run -c Release --project unity/dotnet-sim/oracle -- --json <file>`):
+// (unity/oracle/csharp-515af919-s32.json, written by the CLI: `dotnet run -c Release --project unity/dotnet-sim/oracle -- --json <file>`):
 //
 // - the gate's sample (each matrix cell and each pair at seeds 1 and 2, each staff cell at seed 1, and the job a helmet comes off soonest
 //   in, where ORACLE-CS found the core's one stop: 67 jobs): a job is exact, or it is not
@@ -34,7 +34,7 @@ namespace Hacs.Sim.Tests.Oracle
             }
         }
 
-        private static string MeasurePath => Path.Combine(Path.GetDirectoryName(OracleCorpus.DefaultPath), "csharp-37c54d48-s32.json");
+        private static string MeasurePath => Path.Combine(Path.GetDirectoryName(OracleCorpus.DefaultPath), "csharp-515af919-s32.json");
 
         /// <summary>The C#'s committed measure: each job's line (OracleRunner.JsonLine), by its id.</summary>
         private static Dictionary<string, string> Measure
@@ -45,7 +45,7 @@ namespace Hacs.Sim.Tests.Oracle
                 {
                     if (_measure != null) return _measure;
                     var measure = new Dictionary<string, string>();
-                    foreach (DataNode line in Data.Parse(File.ReadAllText(MeasurePath), "csharp-37c54d48-s32.json")["jobs"].Items) // js-for-of
+                    foreach (DataNode line in Data.Parse(File.ReadAllText(MeasurePath), "csharp-515af919-s32.json")["jobs"].Items) // js-for-of
                         measure[line["id"].Text()] = OracleOut.JsonOf(line);
                     return _measure = measure;
                 }
@@ -81,7 +81,7 @@ namespace Hacs.Sim.Tests.Oracle
             string known = Measure[id];
             if (line != known)
                 Assert.Fail(id + ": not what the measure holds for it. Now: " + OracleRunner.Line(result) + ". Line " + line + "; the measure's " + known
-                    + " (when the core is mended, write the measure again: dotnet run -c Release --project unity/dotnet-sim/oracle -- --json unity/oracle/csharp-37c54d48-s32.json)");
+                    + " (when the core is mended, write the measure again: dotnet run -c Release --project unity/dotnet-sim/oracle -- --json unity/oracle/csharp-515af919-s32.json)");
             if (result.Outcome != OracleOutcome.Exact) Assert.Ignore("known, not exact (CORE-FIX's list): " + OracleRunner.Line(result));
         }
 

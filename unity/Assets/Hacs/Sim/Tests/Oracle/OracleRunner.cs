@@ -1,5 +1,5 @@
 // ORACLE-CS: the behaviour oracle's duel and reference fights (tools/oracle.js MATRIX, PAIRS, STAFF_SMASH) fought by the C# core, job by job,
-// against the JS's fight of each (unity/oracle/jobs-37c54d48-s32.json, written by unity/Tools~/oracle-jobs.mjs, whose every `out` is the
+// against the JS's fight of each (unity/oracle/jobs-515af919-s32.json, written by unity/Tools~/oracle-jobs.mjs, whose every `out` is the
 // committed baseline's own record of that job).
 //
 // A job is fought as tools/oracle.js runJob fights it (:117-166): the world by Sim.CreateWorld of the two roster men as tools/simcases.js
@@ -71,8 +71,8 @@ namespace Hacs.Sim.Tests.Oracle
         public readonly List<KeyValuePair<string, Regex>> WoundKinds = new List<KeyValuePair<string, Regex>>();
         public readonly List<OracleJob> Jobs = new List<OracleJob>();
 
-        /// <summary>unity/oracle/jobs-37c54d48-s32.json beside the Unity project's Assets (SimFiles.Root is Assets/Hacs/Sim).</summary>
-        public static string DefaultPath => System.IO.Path.GetFullPath(System.IO.Path.Combine(SimFiles.Root, "..", "..", "..", "oracle", "jobs-37c54d48-s32.json"));
+        /// <summary>unity/oracle/jobs-515af919-s32.json beside the Unity project's Assets (SimFiles.Root is Assets/Hacs/Sim).</summary>
+        public static string DefaultPath => System.IO.Path.GetFullPath(System.IO.Path.Combine(SimFiles.Root, "..", "..", "..", "oracle", "jobs-515af919-s32.json"));
 
         public static OracleCorpus Load(string path = null)
         {
@@ -745,7 +745,7 @@ namespace Hacs.Sim.Tests.Oracle
         }
 
         /// <summary>
-        /// The C#'s measure as a file (unity/oracle/csharp-37c54d48-s32.json, written by the CLI's --json): every job's <see cref="JsonLine"/>,
+        /// The C#'s measure as a file (unity/oracle/csharp-515af919-s32.json, written by the CLI's --json): every job's <see cref="JsonLine"/>,
         /// one a line. OracleJobsTests holds the core to it: a job it calls exact stays exact, and one it does not is named as known.
         /// </summary>
         public static string Json(IReadOnlyList<OracleResult> results)
