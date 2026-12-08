@@ -426,6 +426,7 @@ namespace Hacs.Sim.Tests
         /// only where WritersInconclusive lists it (BRIEF-THINK-COMMON rule 4), and then it must be its site's last call.
         /// </summary>
         [Test]
+        [Timeout(3600000)]   // (Unity's Mono took 646 s at f212e1ee, every value exact (A12 W2d); the framework's default stops a test at 180 s)
         public void WritersOnSevenRealFights()
         {
             DataNode sites = Golden["sites"];

@@ -363,6 +363,7 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        [Timeout(3600000)]   // (Unity's Mono took 728 s at f212e1ee, every value exact (A12 W2d); the framework's default stops a test at 180 s)
         public void VerdictRowsAreExactOrInconclusiveByAListedOwner()
         {
             VerdictTally tally = RunVerdicts();
