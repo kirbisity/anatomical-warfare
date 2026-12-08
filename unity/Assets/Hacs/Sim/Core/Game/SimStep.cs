@@ -169,7 +169,7 @@ namespace Hacs.Game
             if (played != null) players.Add(played.Id);
             // The one you play is simulated in full however big the fight; the men you can see deciding are thought for in full.
             var keepFull = new OrderedSet<double>();
-            foreach (double id in players) keepFull.Add(id);
+            foreach (double id in players) keepFull.Add(id); // js-for-of (sim.js:217 new Set(players): a copy, nothing written during it)
             world.KeepFull = keepFull;
             world.Perceiver = played != null ? played.Id : (double?)null;
             // (A large battle keeps the camera's view with nobody played too: tableduel.js watchPlace.)
@@ -179,9 +179,9 @@ namespace Hacs.Game
                 if ((fighter.Player == true) != players.Contains(fighter.Id)) fighter.Player = players.Contains(fighter.Id);
             // Standing still: no thinking at all (autopilot: the fight AI plays the player's man).
             var still = new OrderedSet<double>();
-            if (!command.Autopilot) foreach (double id in players) still.Add(id);
+            if (!command.Autopilot) foreach (double id in players) still.Add(id); // js-for-of (sim.js:225 new Set(players): a copy)
             // A story scene's figures: held where the scene puts them, posed by it.
-            foreach (double id in command.Held) still.Add(id);
+            foreach (double id in command.Held) still.Add(id); // js-for-of (sim.js:227, over command.held; it writes still)
             // Crawling (the sandbox's look at it): that side down on its knees, still in the fight; the player's man as he chooses.
             string crawlSide = command.StandStill.StartsWith("crawl:", StringComparison.Ordinal) ? command.StandStill.Substring(6) : null;
             foreach (Fighter fighter in world.Fighters) // js-for-of

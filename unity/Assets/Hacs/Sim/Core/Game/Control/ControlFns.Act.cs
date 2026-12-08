@@ -31,7 +31,7 @@ namespace Hacs.Game.Control
             Tables t = world.Tables;
             StyleSpec style = Arms.StyleOf(t, fighter.Style);
             Fighter striker = null;
-            foreach (Fighter other in world.Fighters) // js-find
+            foreach (Fighter other in world.Fighters) // js-for-of (find: the predicate writes nothing)
                 if (other.Corner != fighter.Corner && other.Punch?.Target == fighter.Id)
                 {
                     striker = other;
@@ -43,7 +43,7 @@ namespace Hacs.Game.Control
                 if (!Contacts.Blocks(choice.Name)) return new Evasion { Name = choice.Name, Side = choice.Side, From = striker.Id };
                 var others = new List<string>();
                 if (style.Defences != null)
-                    foreach (KeyValuePair<string, double> entry in style.Defences) // js-filter Object.keys
+                    foreach (KeyValuePair<string, double> entry in style.Defences) // js-for-of (Object.keys(...).filter: a copy)
                         if (!Contacts.Blocks(entry.Key) && t.Moves.Defences.ContainsKey(entry.Key)) others.Add(entry.Key);
                 string name = others.Contains("slip") && striker.Punch.Zone == "head" ? "slip" : others.Contains("stepBack") ? "stepBack" : others.Count > 0 ? others[0] : "stepBack";
                 return new Evasion { Name = name, Side = choice.Side, From = striker.Id };
@@ -64,7 +64,7 @@ namespace Hacs.Game.Control
             if (orders.Guard)
             {
                 Fighter striker = null;
-                foreach (Fighter other in world.Fighters) // js-find
+                foreach (Fighter other in world.Fighters) // js-for-of (find: the predicate writes nothing)
                     if (other.Corner != fighter.Corner && other.Punch?.Target == fighter.Id)
                     {
                         striker = other;
@@ -105,7 +105,7 @@ namespace Hacs.Game.Control
         /// <summary>The man (in the fight) who holds him in a clinch, or null.</summary>
         private static Fighter Holder(World world, Fighter fighter)
         {
-            foreach (Fighter other in world.Fighters) // js-find
+            foreach (Fighter other in world.Fighters) // js-for-of (find: the predicate writes nothing)
                 if (other.Clinch != null && other.Clinch.Target == fighter.Id && IntentFns.InFight(other)) return other;
             return null;
         }
@@ -320,7 +320,7 @@ namespace Hacs.Game.Control
             {
                 string move = style?.Ranged?.Move;
                 if (move == null && style?.Attacks != null)
-                    foreach (KeyValuePair<string, double> entry in style.Attacks) // js-find
+                    foreach (KeyValuePair<string, double> entry in style.Attacks) // js-for-of (find: the predicate writes nothing)
                         if (MoveOf(t, entry.Key)?.Path == "aim")
                         {
                             move = entry.Key;

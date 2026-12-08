@@ -19,7 +19,7 @@ namespace Hacs.Game.Control
         {
             double[] at = Pelvis(fighter);
             List<Mind> minds = world.Stage?.Aware?.Minds;
-            foreach (Fighter other in world.Fighters) // js-some
+            foreach (Fighter other in world.Fighters) // js-for-of (some: the predicate writes nothing)
             {
                 if (!IntentFns.Hostile(other, fighter) || !IntentFns.InFight(other)) continue;
                 if (minds != null)

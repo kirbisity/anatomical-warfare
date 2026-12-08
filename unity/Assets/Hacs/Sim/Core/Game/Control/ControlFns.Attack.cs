@@ -65,7 +65,7 @@ namespace Hacs.Game.Control
             if (tap != null && tap.Off)
             {
                 var swings = new List<string>();
-                foreach (string name in t.Moves.TapAttacks(fighter.Style)) // js-filter
+                foreach (string name in t.Moves.TapAttacks(fighter.Style)) // js-for-of (filter: a copy)
                 {
                     MoveSpec spec = MoveOf(t, name);
                     if (spec?.Kind == "strike" && spec.Mode != "thrust" && spec.Path != "aim" && t.Moves.BlowSide(spec) == tap.Side && !(spec.Reach == "weapon" && !(fighter.Weapon?.Held ?? false)) && !LimbLost(t, fighter, spec)) swings.Add(name);
@@ -81,11 +81,11 @@ namespace Hacs.Game.Control
                     }
                     string tapZone = tap.Over ? "head" : LineZone(line) ?? "body";
                     var scoredTaps = new List<ScoredAttack>();
-                    foreach (string name in swings) scoredTaps.Add(new ScoredAttack { Name = name, Score = JsMath.Sqrt(Weight(name)) * (Includes(MoveOf(t, name).Zones, tapZone) ? 1 : 0.35) }); // js-map
+                    foreach (string name in swings) scoredTaps.Add(new ScoredAttack { Name = name, Score = JsMath.Sqrt(Weight(name)) * (Includes(MoveOf(t, name).Zones, tapZone) ? 1 : 0.35) }); // js-for-of (map: a copy)
                     double bestTap = double.NegativeInfinity;
-                    foreach (ScoredAttack entry in scoredTaps) bestTap = Js.Max(bestTap, entry.Score);
+                    foreach (ScoredAttack entry in scoredTaps) bestTap = Js.Max(bestTap, entry.Score); // js-for-of (control.js:713 Math.max(...map): a copy)
                     var nearTaps = new List<ScoredAttack>();
-                    foreach (ScoredAttack entry in scoredTaps) if (entry.Score >= bestTap * 0.85) nearTaps.Add(entry);
+                    foreach (ScoredAttack entry in scoredTaps) if (entry.Score >= bestTap * 0.85) nearTaps.Add(entry); // js-for-of (control.js:714 filter: a copy)
                     string picked = nearTaps[(int)Math.Floor(world.Rng.Next() * nearTaps.Count)].Name;
                     MoveSpec pickedSpec = MoveOf(t, picked);
                     return new AttackChoice
@@ -109,7 +109,7 @@ namespace Hacs.Game.Control
             var poolWeights = new List<double>();
             OrderedMap<string, double> from = fighter.Clinch != null ? style.ClinchStrikes : style.Attacks;
             if (from != null)
-                foreach (KeyValuePair<string, double> entry in from) // js-spread
+                foreach (KeyValuePair<string, double> entry in from) // js-for-of (spread: a copy)
                 {
                     poolNames.Add(entry.Key);
                     poolWeights.Add(entry.Value);
@@ -161,10 +161,10 @@ namespace Hacs.Game.Control
             }
             if (scored.Count == 0) return null;
             double best = double.NegativeInfinity;
-            foreach (ScoredAttack entry in scored) best = Js.Max(best, entry.Score);
+            foreach (ScoredAttack entry in scored) best = Js.Max(best, entry.Score); // js-for-of (control.js:758 Math.max(...map): a copy)
             // Among the near-best, any: a little variety, as a fighter's own hands would give.
             var near = new List<ScoredAttack>();
-            foreach (ScoredAttack entry in scored) if (entry.Score >= best * 0.85) near.Add(entry);
+            foreach (ScoredAttack entry in scored) if (entry.Score >= best * 0.85) near.Add(entry); // js-for-of (control.js:760 filter: a copy)
             ScoredAttack chosen = near[(int)Math.Floor(world.Rng.Next() * near.Count)];
             MoveSpec chosenSpec = chosen.Spec;
             string aim = chosenSpec.Zones != null ? (Includes(chosenSpec.Zones, zone) ? zone : chosenSpec.Zones[0]) : null;
@@ -490,7 +490,7 @@ namespace Hacs.Game.Control
             // (Held on the fight with a man broken open before him, the press is the execution, as a tap is: askExecution.)
             if (orders != null && AskExecution(k, world, fighter, orders)) return;
             Fighter down = null;
-            foreach (Fighter other in world.Fighters) // js-find
+            foreach (Fighter other in world.Fighters) // js-for-of (find: the predicate writes nothing)
                 if (other.Corner != fighter.Corner && (other.State == "down" || other.State == "rising") && JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]) < c.Control.PinFrom)
                 {
                     down = other;
@@ -508,7 +508,7 @@ namespace Hacs.Game.Control
             if (push == null)
             {
                 if (style?.Attacks != null)
-                    foreach (KeyValuePair<string, double> entry in style.Attacks) // js-find
+                    foreach (KeyValuePair<string, double> entry in style.Attacks) // js-for-of (find: the predicate writes nothing)
                         if (MoveOf(t, entry.Key)?.Push == true)
                         {
                             push = entry.Key;

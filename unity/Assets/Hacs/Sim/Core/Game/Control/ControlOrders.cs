@@ -88,17 +88,18 @@ namespace Hacs.Game.Control
         public ControlExecute Execute;
 
         // The keys the page lays on the orders beyond newOrders' (B1b): null where the orders do not have the key (undefined), as the source's
-        // `orders.actions ?? []` and `orders.evasions?.length ?? 0` read them.
+        // `orders.actions ?? []` and `orders.evasions?.length ?? 0` read them. Properties, not fields: the fields are newOrders' own keys in
+        // its order (ControlGoldenTests.NewOrdersHasTheSourcesKeysInItsOrder), and these are not among them.
         /// <summary>`orders.actions`: the special actions asked for (ACTIONS' names: 'finish', 'art', 'swapWeapon' ...), done in directFighter.</summary>
-        public List<string> Actions;
+        public List<string> Actions { get; set; }
         /// <summary>`orders.evasions`: one entry per evasion asked for (a guard tapped); only their count is read.</summary>
-        public List<double> Evasions;
+        public List<double> Evasions { get; set; }
         /// <summary>`orders.holds`: the places a press was held at ([x, y, z]), each pressHeld in directFighter.</summary>
-        public List<double[]> Holds;
+        public List<double[]> Holds { get; set; }
         /// <summary>`orders.stepOut`: step out asked for (E), the whole-body evasion; null where never asked.</summary>
-        public bool? StepOut;
+        public bool? StepOut { get; set; }
         /// <summary>`orders.autoCharged`: autoCharge's last man; null where none.</summary>
-        public ControlAutoCharged AutoCharged;
+        public ControlAutoCharged AutoCharged { get; set; }
     }
 
     // (The keys control.js lays on a fighter, orderPin, orderCombo, orderComboZone, orderComboAt, orderAt, orderPickup and offerWrestle, are the
