@@ -311,6 +311,7 @@ namespace Hacs.Sim.AI
                 fighter.Strafe = Js.Max(-1, Js.Min(1, sign * offLine));
             }
             fighter.AiGive = new AiGive { Sign = sign, Seen = world.Time };
+            fighter.JsSet("aiGive"); // ai.js:2837 (a first write: the key goes last)
         }
 
         /// <summary>A relentless man's footwork (AI.relentless): never back; pinned at a wall, out along it to the clear side.</summary>

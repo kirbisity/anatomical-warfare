@@ -43,7 +43,8 @@ namespace Hacs.Sim.Physics
         /// <summary>:1711 meeting: whether this pair's contact is a new meeting (one every `crash.cooldown` s), kept in `world.bumps`.</summary>
         private static bool Meeting(World world, string key)
         {
-            OrderedMap<string, double> bumps = world.Bumps ?? (world.Bumps = new OrderedMap<string, double>());
+            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); world.JsSet("bumps"); } // mounted.js:1712 `world.bumps ??= new Map()`
+            OrderedMap<string, double> bumps = world.Bumps;
             double last = bumps.TryGetValue(key, out double at) ? at : double.NegativeInfinity;
             if (world.Time - last < Cfg(world).Crash.Cooldown) return false;
             bumps[key] = world.Time;
