@@ -827,8 +827,9 @@ namespace Hacs.Sim.Physics
                 fighter.JsSet("defence");
                 StartJump(world, fighter, new JumpHop { Crouch = rule.Hop.Crouch, Up = rule.Hop.Up, Away = new[] { away[0], away[2] } });
             }
-            // ({ time, kind: 'evade', fighter, how, from, effects }: the census has no `how` on an event, and its `from` is a point, not an id.)
-            world.Events.Add(RootsFeetPlaceholders.CensusGap<SimEvent>("SimEvent.how", "physics.js:4757 startEvade's evade event"));
+            // physics.js:4757 `{ time, kind: 'evade', fighter, how: kind, from: striker?.id ?? null, effects }` (the census' since B1b-2's evade
+            // fights: `how`, and `from` a JsValue, a shot's point or this id or null).
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "evade", Fighter = fighter.Id, How = kind, From = striker != null ? JsValue.Of(striker.Id) : JsValue.Null, Effects = new List<string> { "steps out (" + kind + ")" } });
             return true;
         }
 

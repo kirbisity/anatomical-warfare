@@ -257,6 +257,9 @@ export const PLACE_TYPES = {
   // E4c: a low blow's stroke (lowstrike.js:274 `fighter.punch.low = true`): the census sees a bool now; Roots.cs:139 (A8b-1's) reads the JsValue.
   'world.fighters[].punch.low': { type: 'JsValue', why: 'lowstrike.js:274 `fighter.punch.low = true` (else undefined); Roots.cs:139 `JsValueRead.Truthy(punch.Low)` reads the JsValue E4a gave it' },
   'world.fighters[].tending': { type: 'JsValue', any: ['TendingState'], why: 'levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1\'s IJumpFighter seam read the JsValue' },
+  // B1b-2 round 2: an event's `from` is mixed since the evade fights: a shot's or a fragment's point (ranged.js:1218/:1270, artillery.js,
+  // throwable.js:289), an evade's striker id or null (physics.js:4757). Its arrays are points: the codec makes them double[] as the C# writes them.
+  'world.events[].from': { type: 'JsValue', any: ['double[]'], why: 'physics.js:4757 an evade\'s `from: striker?.id ?? null` beside the shots\' muzzle point; ai.js:3580 keepShock reads `event.from[0]`, `[2]`' },
   // B1b-2: a tap's order (control:tap) holds no combination (`chosen.combo` null for a quick blow); the source says what a combo holds. No
   // source test asks one (strength 'combo'), so the census saw null only:
   'world.fighters[].orderCombo': { type: 'List<string>', why: 'control.js:1017, :1062, :1121 the rest of a combination: comboAfter\'s move names (:770), or null; :1149 shifted as each is thrown' },

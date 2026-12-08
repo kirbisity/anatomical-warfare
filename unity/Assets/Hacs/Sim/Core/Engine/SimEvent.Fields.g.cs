@@ -305,7 +305,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Harmed;
         [Js(Optional = true, Undefined = true)] public bool? Fell;
         [Js(Optional = true)] public double? AimedAt;
-        [Js(Optional = true)] public JsValue From;
+        [Js(Optional = true), JsAny(typeof(double[]))] public JsValue From;
         [Js(Optional = true)] public double[] To;
         [Js(Optional = true)] public string Region;
         [Js(Optional = true)] public bool? Bounced;

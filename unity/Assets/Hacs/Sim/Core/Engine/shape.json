@@ -2057,7 +2057,7 @@
   "dictionaries": 52,
   "sided": 7,
   "undecided": 65,
-  "mixed": 16,
+  "mixed": 15,
   "nullAndUndefined": 42,
   "unseen": 1,
   "added": 35,
@@ -2791,10 +2791,6 @@
     "seen": "number|string"
    },
    {
-    "path": "world.events[].from",
-    "seen": "null|number(int)|array"
-   },
-   {
     "path": "world.events[].gun",
     "seen": "boolean|string"
    },
@@ -3513,6 +3509,11 @@
     "path": "world.fighters[].tending",
     "type": "JsValue",
     "why": "levelmode/items.js:42 `me.tending = { t: 0, seconds }`, :64, :75, :84 `= undefined`; Quadruped.cs:133 quadWanted and A8b-1's IJumpFighter seam read the JsValue"
+   },
+   {
+    "path": "world.events[].from",
+    "type": "JsValue",
+    "why": "physics.js:4757 an evade's `from: striker?.id ?? null` beside the shots' muzzle point; ai.js:3580 keepShock reads `event.from[0]`, `[2]`"
    },
    {
     "path": "world.fighters[].orderCombo",
