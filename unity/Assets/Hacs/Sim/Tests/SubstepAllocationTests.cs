@@ -1,0 +1,112 @@
+// PB0 (ENGINE-ROADMAP 5.1, P1's first half): the bytes the substep path allocates on duel-sengoku, counted and pinned as a ceiling (a ratchet).
+// The duel is milestone (a)'s, made by the C# from its world 0 (OrcFights.Made, the committed a12-whole fixture) and thought and stepped in C#
+// to its last step, as WholeFightTests runs it; a first run warms it (the JIT's, the statics' and the shared tables' first allocations are not
+// the step's), then five runs from world 0 are counted: GC.GetAllocatedBytesForCurrentThread at the edges of each substep phase (exact on
+// CoreCLR; the probe allocates nothing), and the least of the five is the count. dotnet-sim's `dotnet test` builds Debug, and the JIT does not
+// optimize a Debug assembly (no tiering, no Dynamic PGO, no escape analysis), so there the five are equal and the count is the same process to
+// process. In a Release build the count is lower (tier-1 code puts an array a method keeps to itself on the stack), falls while the tiering
+// settles (hence the least of five) and differs process to process by Dynamic PGO's sampled profiles; it passes under this ceiling, and the
+// ratchet's bite is the Debug count's. Each run's worldHash at the last step is checked against the fixture's, so the count is of the JS's fight.
+// The same count by phase and by site, with the roadmap's suspects: unity/bench (`alloc`, and `sites` in its counting build).
+using System;
+using System.IO;
+using System.Text;
+using Hacs.Sim.AI;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Tests.Orc;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    public class SubstepAllocationTests
+    {
+        /// <summary>
+        /// The ceiling: duel-sengoku's substep path over its 900 steps (7,200 substeps) on CoreCLR (.NET 10), dotnet-sim's Debug build, counted on
+        /// pilot-next c59476fb by PB0 (2026-12-08): 190,834,152 B (26,504 B a substep) in every one of five runs in each of three test processes,
+        /// so pinned exactly, with no margin; one 48-byte array a substep more (345,600 B) fails it. A ratchet: lowered when a slice removes
+        /// allocations, never raised but by the lead's ruling. Raised once, by the lead's ruling, to 190,834,688 B (+536 B over 900 steps) on
+        /// cand-m26 (2026-12-08): CENSUS-3c's census fields (world.events[] gained mechanism and state, other census classes their keys) make
+        /// objects the substep path allocates larger, the same objects in the same number; the fight's every step hash unchanged.
+        /// </summary>
+        private const long Ceiling = 190834688;
+        private const int CountedRuns = 5;
+
+        private sealed class SubstepBytes : IPhaseProbe
+        {
+            public readonly long[] Bytes = new long[Stepping.SubstepPhaseCount];
+            /// <summary>The Substeps step phase whole: the substep phases and the loop between them (physics.js:5124-5194).</summary>
+            public long Path;
+            public long Substeps;
+            private long _at, _pathAt;
+
+            public void Before(World world, StepPhase phase)
+            {
+                if (phase == StepPhase.Substeps) _pathAt = GC.GetAllocatedBytesForCurrentThread();
+            }
+
+            public void After(World world, StepPhase phase)
+            {
+                if (phase == StepPhase.Substeps) Path += GC.GetAllocatedBytesForCurrentThread() - _pathAt;
+            }
+
+            public void Before(World world, SubstepPhase phase, in Substep substep)
+            {
+                if (phase == 0) Substeps += 1;
+                _at = GC.GetAllocatedBytesForCurrentThread();
+            }
+
+            public void After(World world, SubstepPhase phase, in Substep substep) => Bytes[(int)phase] += GC.GetAllocatedBytesForCurrentThread() - _at;
+        }
+
+        [Test]
+        public void TheDuelsSubstepPathAllocatesNoMoreThanItsCeiling()
+        {
+            if (Type.GetType("Mono.Runtime") != null)
+                Assert.Ignore("The ceiling is CoreCLR's count (dotnet-sim): Mono's allocator and class library allocate otherwise, and Unity's Mono has no escape analysis; "
+                    + "its own count is the EditMode bench's (StepBenchEditMode), not pinned yet");
+            const string fight = "duel-sengoku";
+            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+            AiData ai = AiData.Load(name => SimFiles.Read("Data", name));
+            string dir = Path.Combine(SimFiles.Root, "Tests", "Probes~", "a12-whole", fight);
+            DataNode head = Data.Parse(File.ReadAllText(Path.Combine(dir, "hashes.json")), "hashes.json");
+            double dt = head["dt"].Number();
+            int steps = head["steps"].Int();
+            string last = head["hashes"].Items[steps - 1][1].Text();
+
+            Run(tables, ai, fight, dir, dt, steps, null, last);
+            SubstepBytes probe = null;
+            var runs = new StringBuilder();
+            for (int r = 0; r < CountedRuns; r++)
+            {
+                var run = new SubstepBytes();
+                Run(tables, ai, fight, dir, dt, steps, run, last);
+                runs.Append(r == 0 ? "" : ", ").Append(run.Path);
+                if (probe == null || run.Path < probe.Path) probe = run;
+            }
+
+            long total = probe.Path;
+            var phases = new StringBuilder();
+            for (int q = 0; q < Stepping.SubstepPhaseCount; q++)
+                if (probe.Bytes[q] != 0) phases.Append((SubstepPhase)q).Append(' ').Append(probe.Bytes[q] / probe.Substeps).Append(" B, ");
+            string told = fight + "'s substep path allocated " + total + " B over its " + steps + " steps (" + probe.Substeps + " substeps: " + (total / probe.Substeps)
+                + " B a substep; by phase, a substep: " + phases + "the least of " + CountedRuns + " runs: " + runs + "; the ceiling " + Ceiling + " B)";
+            TestContext.Progress.WriteLine(told);
+            Assert.That(total, Is.LessThanOrEqualTo(Ceiling), told + ". The ceiling is a ratchet toward roadmap 5.1 P1's 0 bytes a substep, pinned at PB0's count: "
+                + "an allocation added on the substep path fails it. Take the allocation out (P1: scratch buffers on the world's engine state where the source's "
+                + "object is never kept or compared), or ask the lead; when a slice removes allocations, lower the ceiling to its new count (unity/bench `alloc`).");
+        }
+
+        private static void Run(Tables tables, AiData ai, string fight, string dir, double dt, int steps, IPhaseProbe probe, string last)
+        {
+            World world = OrcFights.Made(tables, ai, fight, dir, out SnapshotCodec _);
+            OrderedSet<double> still = OrcFights.Still(fight, world);
+            for (int k = 0; k < steps; k++)
+            {
+                Hacs.Sim.AI.Think.ThinkAll(ai, world, dt, still);
+                Stepping.Step(world, dt, probe);
+            }
+            Assert.That(Hacs.Game.WorldHash.Of(world), Is.EqualTo(last), fight + ": the worldHash at its last step is not the fixture's, so the count is not of the JS's fight");
+        }
+    }
+}

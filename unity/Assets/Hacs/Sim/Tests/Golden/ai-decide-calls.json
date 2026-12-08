@@ -25,7 +25,7 @@
    "ported": true,
    "cs": "Wounding.ReachOf",
    "signatures": [
-    "Wounding.ReachOf(Fighter fighter) [Physics/Wounds.Injury.cs:165]"
+    "Wounding.ReachOf(Fighter fighter) [Physics/Wounds.Injury.cs:169]"
    ],
    "calls": 7,
    "passed": 0,
@@ -600,7 +600,7 @@
    "ported": true,
    "cs": "Mounted.Dismount",
    "signatures": [
-    "Mounted.Dismount(World world, Fighter fighter) [Physics/Mounted.Seat.cs:609]"
+    "Mounted.Dismount(World world, Fighter fighter) [Physics/Mounted.Seat.cs:611]"
    ],
    "calls": 1,
    "passed": 0,
@@ -615,7 +615,7 @@
    "ported": true,
    "cs": "Mounted.DismountReady",
    "signatures": [
-    "Mounted.DismountReady(Tables t, Fighter fighter) [Physics/Mounted.Seat.cs:602]"
+    "Mounted.DismountReady(Tables t, Fighter fighter) [Physics/Mounted.Seat.cs:604]"
    ],
    "calls": 1,
    "passed": 0,
@@ -741,7 +741,7 @@
    "ported": true,
    "cs": "ThrowableFns.ThrowChoice",
    "signatures": [
-    "ThrowableFns.ThrowChoice(World world, Fighter fighter, double melee) [Physics/Throwable.cs:389]"
+    "ThrowableFns.ThrowChoice(World world, Fighter fighter, double melee) [Physics/Throwable.cs:395]"
    ],
    "calls": 1,
    "passed": 0,
@@ -851,7 +851,7 @@
    "ported": true,
    "cs": "Ladders.RaiseLadder",
    "signatures": [
-    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:689]"
+    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:693]"
    ],
    "calls": 1,
    "passed": 0,
@@ -928,7 +928,7 @@
    "ported": true,
    "cs": "Ladders.LadderApproach",
    "signatures": [
-    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:930]"
+    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:934]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1299,7 +1299,7 @@
    "ported": true,
    "cs": "AiFns.CadenceStep",
    "signatures": [
-    "AiFns.CadenceStep(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double range, bool wary, CadenceRates cadence, double dt, bool pressing = false) [AI/AiFns.Feet.Cadence.cs:114]"
+    "AiFns.CadenceStep(AiData d, World world, Fighter fighter, Fighter opponent, double distance, double range, bool wary, CadenceRates cadence, double dt, bool pressing = false) [AI/AiFns.Feet.Cadence.cs:118]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1331,7 +1331,7 @@
    "ported": true,
    "cs": "AiFns.MakeRoom",
    "signatures": [
-    "AiFns.MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:342]"
+    "AiFns.MakeRoom(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:346]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1347,7 +1347,7 @@
    "ported": true,
    "cs": "AiFns.PressOn",
    "signatures": [
-    "AiFns.PressOn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:318]"
+    "AiFns.PressOn(AiData d, World world, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:322]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1458,7 +1458,7 @@
    "ported": true,
    "cs": "Wounding.GuardOverrun",
    "signatures": [
-    "Wounding.GuardOverrun(World world, Fighter attacker, Fighter defender) [Physics/Wounds.Injury.cs:60]"
+    "Wounding.GuardOverrun(World world, Fighter attacker, Fighter defender) [Physics/Wounds.Injury.cs:64]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1844,7 +1844,7 @@
    "ported": true,
    "cs": "AiFns.PlantNearPoint",
    "signatures": [
-    "AiFns.PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:363]"
+    "AiFns.PlantNearPoint(AiData d, Tables t, Fighter fighter, Fighter opponent) [AI/AiFns.Feet.Cadence.cs:367]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1861,7 +1861,7 @@
    "ported": true,
    "cs": "AiFns.NextGap",
    "signatures": [
-    "AiFns.NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) [AI/AiFns.Feet.Cadence.cs:373]"
+    "AiFns.NextGap(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, CadenceRates cadence) [AI/AiFns.Feet.Cadence.cs:377]"
    ],
    "calls": 2,
    "passed": 0,

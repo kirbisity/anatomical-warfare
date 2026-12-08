@@ -45,9 +45,8 @@ namespace Hacs.Game
         public static World CreateSim(BoutSetup setup, PlaceArenas places, Func<WorldCall, World> createWorld) => CreateSim(setup, SimLevel(setup), places, createWorld);
 
         /// <summary>
-        /// sim.js:77 createSim(setup, level): the bout's world, made by <paramref name="createWorld"/> (physics.js:2321) from <see cref="WorldCallOf"/>.
-        /// sim.js:92 `world.simQuality = setup.simQuality ?? 'high'` has no field to write yet (the census made World's fields from createWorld's
-        /// worlds, and createSim adds this one): <see cref="SimQualityOf"/> is the value, for the engine's World.SimQuality (the lead's seam).
+        /// sim.js:77 createSim(setup, level): the bout's world, made by <paramref name="createWorld"/> (physics.js:2321) from <see cref="WorldCallOf"/>,
+        /// then the two keys createSim adds to it, each last, in the source's order (:88 largeBattle, :91 simQuality: key-logged, A5a-null-2).
         /// </summary>
         public static World CreateSim(BoutSetup setup, IBoutLevel level, PlaceArenas places, Func<WorldCall, World> createWorld)
         {
@@ -55,6 +54,10 @@ namespace Hacs.Game
             // Battle Mode: each side's commander, his bump and his guards (:87 armGenerals, guards of randomarmy.js guardRetainer).
             if (setup.BattleMode) throw new NotPortedException("sim.js:87 battlegeneral.js armGenerals");
             world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world));
+            world.JsSet("largeBattle");
+            // :91 the quality tier the simulation's budget is read by (detailload.js SIM_BUDGET; none: 'high').
+            world.SimQuality = setup.SimQuality ?? "high";
+            world.JsSet("simQuality");
             if (setup.Posts != null) throw new NotPortedException("sim.js:93 standPosts");
             return world;
         }

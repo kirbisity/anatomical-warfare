@@ -257,7 +257,11 @@ namespace Hacs.Sim.Physics
         /// <summary>planSideField (:274): the field of `corner`'s men for this kind of walker, made again when GROUND_PLAN.every old.</summary>
         private static double[] PlanSideField(World world, GroundPlan plan, string corner, int kind)
         {
-            if (world.GroundFields == null) world.GroundFields = new OrderedMap<string, GroundField>(true);
+            if (world.GroundFields == null)
+            {
+                world.GroundFields = new OrderedMap<string, GroundField>(true);
+                world.JsSet("groundFields");
+            }
             string key = corner + ":" + Js.NumberToString(kind);
             world.GroundFields.TryGetValue(key, out GroundField field);
             if (field == null || !ReferenceEquals(field.Plan, plan)) world.GroundFields[key] = field = new GroundField { Plan = plan, Dist = new double[(int)(plan.Nx * plan.Nz)], At = double.NegativeInfinity };
@@ -361,6 +365,7 @@ namespace Hacs.Sim.Physics
                 if (way != null) at = new[] { way[0], goal[1], way[1] };
             }
             fighter.GroundWay = new GroundWay { Goal = to, At = at, Since = world.Time, Until = world.Time + GroundPlanSpec.Keep };
+            fighter.JsSet("groundWay");
             return at;
         }
 

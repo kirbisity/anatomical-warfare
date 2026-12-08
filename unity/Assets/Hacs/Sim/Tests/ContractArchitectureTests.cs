@@ -15,7 +15,8 @@ namespace Hacs.Sim.Tests
     /// engine only through the contract, and the contract names no engine type. Keyed by namespace and assembly, not by file path, so K1's move
     /// of the contract (D1: Core/Contract) and any split of a file leave them standing:
     /// - the engine's types are the Hacs.Sim assembly's types in Hacs.Sim and its namespaces, Foundation's apart (reflection);
-    /// - the contract is the source that declares `interface IBoutView`, and its types are the types declared there;
+    /// - the contract is every source that declares a public `interface I…View` that implements none (BoutViews.cs, and a view added in a file of
+    ///   its own: the arms', a missile's), and its types are the types declared there (the engine director's review 4, section 3, C3);
     /// - the producer is every source file that declares the namespace Hacs.Game.Frames (Core/Game/Frames today).
     /// Each is a ratchet on a listed baseline (EngineArchitectureTests' form): a name new to it fails, and so does a baseline entry no longer
     /// found. (EngineArchitectureTests.cs is other lanes' file; this one is B2's.)
@@ -140,8 +141,36 @@ namespace Hacs.Sim.Tests
             return names;
         }
 
-        /// <summary>The contract: the files that declare `interface IBoutView` (one today, Engine/BoutViews.cs).</summary>
-        private static List<SourceFile> Contract(IEnumerable<SourceFile> files) => files.Where(file => Regex.IsMatch(file.Code, @"\binterface\s+IBoutView\b")).ToList();
+        /// <summary>A view: a public interface named I…View that implements none (RACE's implementations are classes; a view that extended another
+        /// would be a second face of it, not a view of its own).</summary>
+        private static readonly Regex ContractView = new Regex(@"\bpublic\s+interface\s+(I\w*View)\b(?!\s*(?:<[^>]*>\s*)?:)");
+
+        /// <summary>
+        /// The contract: the file that declares `interface IBoutView`, and every file declaring a view (ContractView) that the contract's files name,
+        /// to the closure: Engine/BoutViews.cs, and a second file of views it reaches (the arms', Engine/ArmsViews.cs; a missile's). A view no
+        /// contract file reaches is not the contract's: an engine seam that happens to be named a view (Physics/TableDuel.cs IPerceptionView, the
+        /// table duel's handle on ai.js perceptionOf) stays an engine type, so the producer naming it fails ratchet (i).
+        /// </summary>
+        private static List<SourceFile> Contract(IEnumerable<SourceFile> files)
+        {
+            List<SourceFile> all = files.ToList();
+            var views = new List<(string name, SourceFile file)>();
+            foreach (SourceFile file in all)
+                foreach (Match match in ContractView.Matches(file.Code)) views.Add((match.Groups[1].Value, file));
+            var contract = all.Where(file => Regex.IsMatch(file.Code, @"\binterface\s+IBoutView\b")).ToList();
+            for (bool grew = true; grew;)
+            {
+                grew = false;
+                foreach (var view in views)
+                {
+                    if (contract.Contains(view.file)) continue;
+                    if (!contract.Any(file => Regex.IsMatch(file.Code, @"\b" + view.name + @"\b"))) continue;
+                    contract.Add(view.file);
+                    grew = true;
+                }
+            }
+            return all.Where(contract.Contains).ToList();
+        }
 
         /// <summary>The producer: the files that declare the namespace Hacs.Game.Frames.</summary>
         private static List<SourceFile> Producer(IEnumerable<SourceFile> files) =>
@@ -213,6 +242,19 @@ namespace Hacs.Sim.Tests
                 Assert.That(EngineNames(Lexed("Game/Frames/U.cs", "class U { " + use + " }"), named, own), Is.EqualTo(new[] { "Game/Frames/U.cs|Kind" }), use);
             Assert.That(Producer(new[] { bad, good, Lexed("Game/BoutSetup.cs", "namespace Hacs.Game { }") }).Select(f => f.Relative), Is.EqualTo(new[] { "Game/Frames/X.cs", "Game/Frames/Y.cs" }));
             Assert.That(Contract(new[] { bad, Lexed("Engine/BoutViews.cs", "namespace Hacs.Sim.Engine { public interface IBoutView { } }") }).Select(f => f.Relative), Is.EqualTo(new[] { "Engine/BoutViews.cs" }));
+            // (C3: the contract is IBoutView's file and every file of public views (implementing none) that it reaches, not only the one file)
+            var views = new[]
+            {
+                Lexed("Engine/BoutViews.cs", "namespace Hacs.Sim.Engine { public interface IBoutView { IHeldView H { get; } } public interface IHeldView { IWieldView W { get; } } }"),
+                Lexed("Engine/ArmsViews.cs", "namespace Hacs.Sim.Engine { public interface IWieldView\n { IGripView G { get; } } }"),
+                Lexed("Engine/GripViews.cs", "namespace Hacs.Sim.Engine { public interface IGripView { } }"),
+                Lexed("Engine/Views.cs", "namespace Hacs.Sim.Engine { public sealed partial class World : IBoutView { ISeamView S; } }"),
+                Lexed("Physics/Seam.cs", "namespace Hacs.Sim.Physics { public interface ISeamView { } }"),
+                Lexed("Engine/Wider.cs", "namespace Hacs.Sim.Engine { public interface IWiderView : IBoutView { } }"),
+                Lexed("Engine/Hidden.cs", "namespace Hacs.Sim.Engine { interface IHiddenView { } }"),
+                Lexed("Engine/Said.cs", "namespace Hacs.Sim.Engine { // public interface ISaidView { }\n class Said { string s = \"public interface IStringView { }\"; } }"),
+            };
+            Assert.That(Contract(views).Select(f => f.Relative), Is.EqualTo(new[] { "Engine/BoutViews.cs", "Engine/ArmsViews.cs", "Engine/GripViews.cs" }));
             Assert.That(Ratchet("r", new List<string> { "P", "World" }, new[] { "P", "Tables" }), Does.Contain("World").And.Contain("Tables"));
             Assert.That(Ratchet("r", new List<string> { "P" }, new[] { "P" }), Is.Null);
         }
@@ -226,7 +268,7 @@ namespace Hacs.Sim.Tests
             List<SourceFile> producer = Producer(files);
             List<SourceFile> contract = Contract(files);
             Assert.That(producer, Is.Not.Empty, "no file declares Hacs.Game.Frames");
-            Assert.That(contract, Is.Not.Empty, "no file declares interface IBoutView");
+            Assert.That(contract, Is.Not.Empty, "no file declares a view of the contract");
             // (the contract's types and the producer's own never count: a producer type that shares an engine type's name is its own)
             List<string> found = Found(producer, EngineTypes(typeof(World).Assembly), Declared(contract).Concat(Declared(producer)).ToList());
             TestContext.WriteLine("the producer (" + string.Join(", ", producer.Select(f => f.Relative)) + ") names: " + string.Join(", ", found));
@@ -238,7 +280,7 @@ namespace Hacs.Sim.Tests
         public void Ratchet_TheContractNamesNoEngineType()
         {
             List<SourceFile> contract = Contract(CoreFiles());
-            Assert.That(contract, Is.Not.Empty, "no file declares interface IBoutView");
+            Assert.That(contract.Select(f => f.Relative), Does.Contain("Engine/BoutViews.cs"), "the contract is found where IBoutView is declared");
             List<string> declared = Declared(contract);
             Assert.That(declared, Does.Contain("IFighterView").And.Contain("ShieldFace"), "the contract's types are found where IBoutView is declared");
             List<string> found = Found(contract, EngineTypes(typeof(World).Assembly), declared);

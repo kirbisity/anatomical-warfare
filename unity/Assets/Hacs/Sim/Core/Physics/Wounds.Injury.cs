@@ -22,7 +22,11 @@ namespace Hacs.Sim.Physics
         {
             WoundsPending.BreakOpen(world, fighter, simEvent);
             // On his feet, his head up and his face to the man before him: thrown down, he lay on his face and the point had nowhere to go.
-            if (fighter.State == "up" && fighter.Mount == null) fighter.ExecutableUntil = world.Time + world.Tables.Config.World.Deflect.Big.Open;
+            if (fighter.State == "up" && fighter.Mount == null)
+            {
+                fighter.ExecutableUntil = world.Time + world.Tables.Config.World.Deflect.Big.Open;
+                fighter.JsSet("executableUntil");
+            }
         }
 
         /// <summary>physics.js:11550 reel(world, fighter, energy, event).</summary>

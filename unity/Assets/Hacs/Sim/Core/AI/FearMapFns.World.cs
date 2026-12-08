@@ -29,6 +29,7 @@ namespace Hacs.Sim.AI
             WorldFearMap kept = world.FearMap;
             if (kept != null && world.Time >= kept.At && world.Time - kept.At < d.FearMap.FearMap.Every - 1e-9 && kept.Count == world.Fighters.Count) return kept.Map;
             world.FearMap = new WorldFearMap { At = world.Time, Count = world.Fighters.Count, Map = MakeFearMap(d, world, spec, strengthOf, inFight) };
+            world.JsSet("fearMap");
             return world.FearMap.Map;
         }
 

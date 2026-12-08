@@ -183,10 +183,12 @@ namespace Hacs.Sim.Physics
             if (piece != null && piece.Weapon == weapon.Kind)
             {
                 piece.Stuck = stuck;
+                piece.JsSet("stuck"); // lodge.js:199 (a first write on the dropped piece: the key goes last)
                 piece.V = new double[] { 0, 0, 0 };
                 piece.Spin = new double[] { 0, 0, 0 };
             }
             world.Lodging = true;
+            world.JsSet("lodging");
             world.Events.Add(new SimEvent
             {
                 Time = world.Time, Kind = "abandoned", Fighter = attacker.Id, Defender = defender.Id, Effects = new List<string> { "his blade is held in the wound: he loses it" },

@@ -160,6 +160,14 @@
       {
         "kind": "frame",
         "fight": "duel",
+        "record": "b2-frames/duel/frame833.world.json.gz",
+        "frame": 833,
+        "sha": "858dc1449516f64894a5a4c2dc181c1129cd7dfdc622ff5ffdb1a203dbab6e4b",
+        "hash": "e2159c29"
+      },
+      {
+        "kind": "frame",
+        "fight": "duel",
         "record": "b2-frames/duel/frame900.world.json.gz",
         "frame": 900,
         "sha": "026ab1b56db212c204444840c7f6a2ac1e40e71594f5b7fc56c9bd0bc2c9f6c2",
@@ -336,6 +344,14 @@
       {
         "kind": "frame",
         "fight": "2v2",
+        "record": "b2-frames/2v2/frame666.world.json.gz",
+        "frame": 666,
+        "sha": "0455a24896646b65418fcc631c3dd0dc1042878069c35d1b386e1f3f342446f7",
+        "hash": "0ab10f78"
+      },
+      {
+        "kind": "frame",
+        "fight": "2v2",
         "record": "b2-frames/2v2/frame750.world.json.gz",
         "frame": 750,
         "sha": "2012882e79f3b026f94b0dc3e7166b87b698463e65e470fd3bba7cb4f6dc4197",
@@ -500,6 +516,14 @@
         "frame": 779,
         "sha": "843bab7613f80189eeec89350714f501fc28f621428808788c310a06f377c029",
         "hash": "c2b60c1e"
+      },
+      {
+        "kind": "frame",
+        "fight": "sarhu60",
+        "record": "b2-frames/sarhu60/frame913.world.json.gz",
+        "frame": 913,
+        "sha": "e77ef960b29a5e02796602ab4817c909729c301212bf6953954e9566d25da56a",
+        "hash": "01db338b"
       },
       {
         "kind": "frame",
