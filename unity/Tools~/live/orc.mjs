@@ -413,8 +413,9 @@ const COVER_FIGHTS = {
   'merciless-torch': overFallen('torchSamurai', { seconds: 5 }),
   // (Not the test's: the two branches its set-up does not take. `cuts` for a man crawling, on his knees and up, not down (ai.js:4910
   // `opponent.crawling`): the father put on his knees by physics.js startCrawl in place of the floor. And cutDown's rest only if the low
-  // strike began (:3982): the samurai's ōdachi let fall (physics.js dropWeapon) before the father lies down, so no move of his reaches
-  // down and startLowStrike begins none.)
+  // strike began (:3982): the samurai's ōdachi let fall (physics.js dropWeapon) before the father lies down. Neither reaches its branch, as
+  // scouted at 515af919: the crawling father is spared (sparedOnFloor: quarter for a man crawling off), so cutDown is never called; the
+  // unarmed samurai's low strike still begins each time it is asked for (startLowStrike at steps 1, 105, 187, 344).)
   'merciless-crawling': overFallen('demonOdachi', { crawl: true }),
   'merciless-unarmed': overFallen('demonOdachi', { unarmed: true }),
 };
