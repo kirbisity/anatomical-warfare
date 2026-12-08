@@ -14,7 +14,8 @@
 // and <fight>/index.json: the fight, its driver, dt, and per step its files, events before and after, the new events' kinds, worldHash before
 // and after (sim.js worldHash). A dense recorder (`dense`) adds `every` and `dense`, one line per step of the fight, recorded or not:
 // { step, hash: [after the think, after the step], events: [counts before the think, after it, after the step], kinds (the new events' of
-// both halves), verdict, winner }.
+// both halves), over (world.over), verdict, winner }; and its createWorld calls as World0ParityTests reads them, in <fight>/world0/
+// (probe/world0.mjs: args-k.json, argsrec-k.json, lie-k.json, world0-k.json; A12, W2c: the C# makes the fight's world 0 from them).
 //
 //   node unity/Tools~/live/orc.mjs --fight duel-sengoku --steps 1,2,300 --out DIR [--walk | --walk-steps 1,300]   record one fight (here)
 //   node unity/Tools~/live/orc.mjs --scout --fight duel-sengoku                               its steps and the events of each, as JSON
@@ -68,6 +69,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -162,7 +164,7 @@ function recorderOf({ S, probeRoot, withTables, FIELDS, PATHS }, { dir = null, f
         // (the events the think logged count too: a focus, a style switched, a strategy; before the think is where the step before ended
         // where no think() was called)
         const from = thinking ?? entry.events[0];
-        lines.push({ step, hash: [...entry.hash], events: [from, ...entry.events], kinds: [...new Set(world.events.slice(from).map((event) => event.kind))], verdict: Boolean(world.verdict), winner: S.boutWinner?.(world) ?? null });
+        lines.push({ step, hash: [...entry.hash], events: [from, ...entry.events], kinds: [...new Set(world.events.slice(from).map((event) => event.kind))], over: world.over, verdict: Boolean(world.verdict), winner: S.boutWinner?.(world) ?? null });
         thinking = null;
       }
       entry = null;
@@ -398,19 +400,52 @@ async function fightOf(S, key) {
   };
 }
 
-async function source() {
+/**
+ * The source with the probe hooks; `world0` (a dense run): physics.js createWorld wrapped too (probes-c7-1-hooks.mjs: each call reported to
+ * `globalThis.__hacsWorld0`, a plain call-through with no listener), so its arguments can be recorded.
+ */
+async function source({ world0 = false } = {}) {
   await import('../probe/register.mjs');
+  if (world0) register('../probes-c7-1-hooks.mjs', import.meta.url, { data: { repoRoot: ROOT } });
   const { loadSource } = await import('../hrpl.mjs');
   return loadSource();
 }
 
-/** Record (or with no steps, scout) one fight in this process; `dense` (a replay fight): every step's line too, returned and in the index. */
-async function runOne({ fight, steps, out, walk, dense = false, every = null }) {
-  const S = await source();
+/**
+ * A12 (W2c): the replay fight's createWorld calls as World0ParityTests reads them (probe/world0.mjs: args-k, argsrec-k, lie-k, world0-k), made
+ * while `make` runs, so the C# makes the fight's world 0 itself (Tests/Orc/OrcFights.cs). `files()`: [name, text] of each, in order.
+ */
+async function world0Of(S, fight, make) {
+  const { probeRoot, withTables, FIELDS, PATHS } = await orcContext(S);
+  const { world0Listener } = await import('../probe/world0.mjs');
+  const files = [];
+  const record = (world) => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, 'between', undefined, FIELDS), PATHS)));
+  const { listener } = await world0Listener({ record, label: `unity/Tools~/live/orc.mjs: ${fight}`, write: (name, text) => files.push([name, text]) });
+  globalThis.__hacsWorld0 = listener;
+  try {
+    return { world: make(), files };
+  } finally {
+    globalThis.__hacsWorld0 = undefined;
+  }
+}
+
+/**
+ * Record (or with no steps, scout) one fight in this process; `dense` (a replay fight): every step's line too, returned and in the index,
+ * and (recording) the fight's createWorld calls in `<fight>/world0/` (world0Of). `steps` 'last': the fight's last step alone.
+ */
+export async function runOne({ fight, steps: asked, out, walk, dense = false, every = null }) {
+  const S = await source({ world0: dense });
   const setup = await fightOf(S, fight);
   if (dense && setup.driver !== 'replay') throw new Error(`orc --dense: ${fight} is not a replay fight (its driver: ${setup.driver})`);
-  const world = setup.make();
+  const steps = asked === 'last' ? [setup.length] : asked;
+  const made = dense && out ? await world0Of(S, fight, () => setup.make()) : { world: setup.make(), files: [] };
+  const { world } = made;
   const recorder = await orcRecorder(S, { dir: out, fight, steps, walk, cut: setup.cut && steps.length > 0, driver: setup.driver, dense, every });
+  // (after the recorder, which makes the fight's folder afresh)
+  for (const [name, text] of made.files) {
+    mkdirSync(join(out, fight, 'world0'), { recursive: true });
+    writeFileSync(join(out, fight, 'world0', name), text);
+  }
   recorder.arm(world);
   const reach = REACH[fight];
   const reached = [];
@@ -604,10 +639,11 @@ async function inertDenseRun(fight, mode, out, steps, every) {
   if (mode === 'plain') {
     const { loadSource } = await import('../hrpl.mjs');
     S = await loadSource();
-  } else S = await source();
+  } else S = await source({ world0: true });
   const setup = await fightOf(S, fight);
   if (setup.driver !== 'replay') throw new Error(`orc --inert --dense: ${fight} is not a replay fight`);
-  const world = setup.make();
+  // (dense: its createWorld calls recorded as a dense recording records them, the files kept in memory)
+  const world = mode === 'dense' ? (await world0Of(S, fight, () => setup.make())).world : setup.make();
   let hashes;
   if (mode === 'dense') {
     const recorder = await orcRecorder(S, { dir: out, fight, steps, driver: setup.driver, dense: true, every });

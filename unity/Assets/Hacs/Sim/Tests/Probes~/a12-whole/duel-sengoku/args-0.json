@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: duel-sengoku, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "place"
+  ],
+  "seed": 7,
+  "place": "sengoku",
+  "corners": [
+   "red",
+   "blue"
+  ],
+  "kitLevels": [
+   "61.400000000000006 404eb33333333334",
+   "11.177884615384617 40265b13b13b13b2"
+  ]
+ }
+}
