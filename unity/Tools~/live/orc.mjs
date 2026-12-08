@@ -345,6 +345,65 @@ const COVER_FIGHTS = {
       },
     };
   },
+  // SRC-MOVE-2: landOnFeet's ankle by the load behind the landing (physics.js:7742, night-r2), whose draw no corpus fight takes where the new
+  // test (`speed * landingLoad`) and the old (`speed`) disagree (REACH.md P3.landOnFeet.drawMoved): test/terrain.test.js falls() (:320-347),
+  // its set-up as the test has it (a floor and a ledge slab, lone()'s open arena and createWorld, placeOnFloor on the ledge, then each step
+  // goTo 3 m on and move 1, advance 1/60 with no think), walked off a 2.5 m ledge by the heavy man (117.7 kg), seed 1 (a height the test
+  // does not walk): his first foot lands at 6.33 m/s, under `ankleFrom` (6.8) but 7.93 by the load, so the new rule draws where the old did not.
+  // (The arena's half-widths 60 m, not lone()'s 5,000: the probe snapshot cannot encode the world of a 5 km arena, `RangeError: Invalid array length`.)
+  'terrain-fall-heavy-2.5': async (S) => {
+    const { P, PRESETS } = await import('../../../src/body.js');
+    const { placeOnFloor } = await import('../../../src/physics.js');
+    const { createTerrain, slabOf } = await import('../../../src/physics/terrain.js');
+    const height = 2.5;
+    let fighter = null;
+    return {
+      driver: 'cover',
+      cut: false,
+      length: 60 * 7,
+      make: () => {
+        const terrain = createTerrain([slabOf([0, 0], [80, 40], 0), slabOf([-20, 0], [40, 40], height, { bottom: 0 })], { sea: -30 });
+        const world = S.createWorld([{ inputs: structuredClone(PRESETS.heavy), corner: 'red' }], { seed: 1, arena: { halfX: 60, halfZ: 60, open: true, terrain } });
+        [fighter] = world.fighters;
+        placeOnFloor(fighter, -2, 0, height, 0);
+        fighter.walking = true;
+        return world;
+      },
+      drive: (world, recorder, steps) => {
+        for (let index = 0; index < steps; index += 1) {
+          fighter.goTo = [fighter.x[P.pelvis * 3] + 3, 0, fighter.x[P.pelvis * 3 + 2]];
+          fighter.move = 1;
+          S.step(world, 1 / 60);
+        }
+      },
+    };
+  },
+  // SRC-MOVE-2: a checked low kick (bluntConsequences' check, physics.js:9472 and :9492, whose `breaks` no longer needs `!checked`; kickRebound
+  // against the checking shin, :9384), which no corpus fight but two census mirrors reaches: test/styles.test.js lowKickInto(true) (:87-97) as
+  // the test has it (the contender in muay thai against the light man, seed 4, placed 0.9 m apart, 0.6 s with no think, the light man
+  // checks, the contender throws a low kick at the legs), then 0.8 s with no think.
+  'styles-lowkick-checked': async (S) => {
+    const { PRESETS } = await import('../../../src/body.js');
+    const { perform, placeFighter, throwPunch } = await import('../../../src/physics.js');
+    return {
+      driver: 'cover',
+      cut: false,
+      length: 48,
+      make: () => {
+        const world = S.createWorld([{ ...PRESETS.contender, style: 'muayThai' }, PRESETS.light], { seed: 4 });
+        placeFighter(world.fighters[0], -0.45);
+        placeFighter(world.fighters[1], 0.45);
+        S.advance(world, 0.6);
+        const [kicker, target] = world.fighters;
+        perform(world, target, 'check');
+        if (!throwPunch(world, kicker, 'lowKick', 'legs')) throw new Error('orc styles-lowkick-checked: the low kick was not thrown');
+        return world;
+      },
+      drive: (world, recorder, steps) => {
+        for (let index = 0; index < steps; index += 1) S.step(world, 1 / 60);
+      },
+    };
+  },
 };
 
 /** The fights also recorded through the sidecar (livesim.mjs, its named fights), as `live-<fight>`. */
