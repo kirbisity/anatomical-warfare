@@ -33,6 +33,10 @@
 //       tier: 1,                          // strength of the garrison, for the AI to read (not used here)
 //       post: [x, y, z], facing: yaw,     // where he stands, on the floor at height y
 //       patrol: [[x, z], ...],            // optional: the path he walks when unaware (not used here)
+//       track: { pace, delay, from, behind, loiter, round, outOf, unseen, ahead, passBy },  // optional: a tracker, on the player's prints once
+//                                         // let go (levelmode/awareness.js AWARE.track). His spawn goes in a section awake wherever the player
+//                                         // goes (its bounds holding the whole stage, as the Last Night's town): in any other he sleeps when
+//                                         // the player leaves it, and the prints go on without him
 //       hold: 'horde',                    // optional: held out of the world (dormant whatever is active) until released by name (releaseHeld)
 //       pen: { at: [x, z], size: [w, d] }, // optional: a box his own steps never take him out of, aware or not (physics.js keepToPen): a boss
 //                                         // who keeps to his hall, a gate's men who hold their line; shoved out, he steps back in

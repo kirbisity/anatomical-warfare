@@ -208,17 +208,22 @@ export const LEVEL_PRESETS = {
   // black (outfits.js samuraiTosei's last design: black lacquer, black lacing, black buffalo horns, the menpō in the bowl's
   // black; its red eyes a switch, helmstyle.js `eyes`, dark by default). The kit's own skill, courage and protection; nothing
   // here makes him a monster but his size and what he meets.
+  // Merciless (`merciless`, ai.js merciless; the user's call, 2026-12-04: the sword or the torch, not holding a man down): in
+  // a sacked town the rounds take no one alive, so he never kneels with a knife over a fallen man or holds him down; he cuts him
+  // where he lies, and runs a man who flees down and strikes on the run (levelmode/awareness.js AWARE.mercilessAway). Behaviour
+  // only: his body, his speed and his blows are his own.
   demonOdachi: {
-    name: 'Night patrol samurai', style: 'odachi', sex: 'male', heightCm: 197, frame: 'medium', age: 34, exercise: 0.68, calories: 6370,
+    name: 'Night patrol samurai', style: 'odachi', sex: 'male', heightCm: 197, frame: 'medium', age: 34, exercise: 0.68, calories: 6370, merciless: true,
     outfit: { kind: 'samuraiTosei', design: 9 }, accessories: ['crest'],
     look: { skinTone: 'lightTan', hairStyle: 'topknot', hairColor: '#120d0a', facialHair: 'beard', eyeColor: 'brown' },
   },
   // The same man of the rounds with a torch (the owner's: "some samurai, they are holding a torch light"): demonOdachi's body
   // and black kit, the katana in his right hand and a pitch-pine torch in his left (moves.js torchSword, weapons.js torch) in
   // place of the ōdachi, which wants both hands. His torch lights the ground round him (flameview.js) and sets alight the
-  // clothes its flames touch (physics/flame.js FLAME.torch); nothing else about him is changed.
+  // clothes its flames touch (physics/flame.js FLAME.torch); nothing else about him is changed. Merciless as he is: a man down is
+  // struck with the katana or has the torch thrust into him where he lies (its touch sets him alight, as on his feet).
   torchSamurai: {
-    name: 'Night patrol samurai with a torch', style: 'torchSword', sex: 'male', heightCm: 197, frame: 'medium', age: 34, exercise: 0.68, calories: 6370,
+    name: 'Night patrol samurai with a torch', style: 'torchSword', sex: 'male', heightCm: 197, frame: 'medium', age: 34, exercise: 0.68, calories: 6370, merciless: true,
     outfit: { kind: 'samuraiTosei', design: 9 }, accessories: ['crest'],
     look: { skinTone: 'lightTan', hairStyle: 'topknot', hairColor: '#120d0a', facialHair: 'beard', eyeColor: 'brown' },
   },

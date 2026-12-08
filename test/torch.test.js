@@ -117,7 +117,12 @@ test('alight in the snow: his clothes burn their 4 s on his feet; dropped and ro
     const trunk = [0, 1, 2].map((axis) => (me.x[P.pelvis * 3 + axis] + me.x[P.neck * 3 + axis]) / 2);
     const shift = [0, 1, 2].map((axis) => trunk[axis] - (fire.base[axis] + fire.tip[axis]) / 2);
     for (let index = 0; index < bearer.x.length; index += 3) for (let axis = 0; axis < 3; axis += 1) bearer.x[index + axis] += shift[axis];
+    // (Whether he drops and rolls of himself as he catches is a draw (physics/flame.js catchAlight, FLAME.man.rollShare): held to the run
+    // here, so that the burn on his feet is measured whatever the night's random stream, which every man added to the night moves.)
+    const random = world.random;
+    world.random = () => 1;
     untilAlight(world, me, 3);
+    world.random = random;
     assert.ok(me.burning, 'alight');
     assert.equal(me.state, 'up');
     world.flame.torches = false;

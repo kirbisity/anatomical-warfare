@@ -83,6 +83,12 @@ export const BLUNT = {
   //   (`edge` of the muscle layer over the bone: a little fascia), one from across the forearm's bend meets its belly
   //   (`flat`: most of the muscle lies between it and the bone), by the square of how squarely it came onto the back.
   meets: { cuff: 0.03, fist: 0.005, edge: 0.1, flat: 0.8 },
+  // A kick's or a knee's own flesh where it lands (physics.js kickRebound; the shin's is bluntFlesh's shank): `instep`, m of
+  // skin and tendon over the metatarsals, as the back of the fist's over the metacarpals (`meets.fist`); `sole`, the plantar
+  // fat pad under the metatarsal heads that a teep lands with, ~10-14 mm in the young (ultrasound and MRI series of the
+  // forefoot pad, e.g. Cavanagh et al. 1999 Foot Ankle Int 20: 214; Abouaesha et al. 2001); `kneecap`, the prepatellar
+  // skin and bursa over the patella, a few millimetres (Gray's Anatomy: the patella lies under the skin).
+  rebound: { instep: 0.005, sole: 0.012, kneecap: 0.004 },
 };
 
 /**

@@ -16,7 +16,7 @@ import { reviveFighter } from '../physics.js';
 import { LEVEL_CONFIG } from './config.js';
 import { levelOf, say, feetFloor } from './items.js';
 import { regionContains, resetSeals, updateStage } from './stage.js';
-import { levelResetMinds } from './adapter.js';
+import { levelResetMinds, levelTracksMark, levelTracksRewind } from './adapter.js';
 import { endingRelease, endingRespawn } from './ending.js';
 import { beginAttempt, recordAttempt } from './attempts.js';
 import { comradesOf } from './team.js';
@@ -41,11 +41,14 @@ function sectionAt(stage, at) {
 /** The spawn ids of the comrades who are alive now (down or up, awake or not): the roster a rest records. */
 export const livingComrades = (world) => comradesOf(world).filter((fighter) => fighter.state !== 'out').map((fighter) => fighter.spawn.id);
 
-/** Make the checkpoint: the place, the gear and the items he will wake with, and the comrades alive (whom a death brings back). */
+/**
+ * Make the checkpoint: the place, the gear and the items he will wake with, the comrades alive (whom a death brings back), and what the
+ * trackers have of his prints (`tracks`: a retry goes back to it, awareness.js AWARE.track).
+ */
 export function setCheckpoint(world, { id = null, at, facing, name = null }) {
   const level = levelOf(world);
   const me = world.fighters[0];
-  level.checkpoint = { id, name, at: [...at], facing, section: sectionAt(world.stage.def, at), gear: snapshotGear(me), inventory: { ...level.inventory }, comrades: livingComrades(world) };
+  level.checkpoint = { id, name, at: [...at], facing, section: sectionAt(world.stage.def, at), gear: snapshotGear(me), inventory: { ...level.inventory }, comrades: livingComrades(world), tracks: levelTracksMark(world) };
 }
 
 /** The spawn definitions by id, with the section each stands in: { id: { def, section } }. */
@@ -173,6 +176,8 @@ export function respawnPlayer(world) {
   endingRespawn(world);
   // Where he is decides which sections are awake, before the men are put back.
   updateStage(world, true);
+  // (The prints he left since the checkpoint lead nowhere now: forgotten, and the trackers as they were then, as the men are made new.)
+  levelTracksRewind(world, point.tracks);
   reviveWorld(world);
   beginAttempt(world);
   world.events.push({ time: world.time, kind: 'respawned', fighter: 0, effects: ['wakes at the last rest'] });

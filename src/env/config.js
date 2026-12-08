@@ -99,8 +99,10 @@ export const ENV = {
     // The same over lying snow (new snow throws back eight or nine tenths, approximate): what lights a face in
     // shade on a snowfield. A place may say what it stands on (`ground.albedo` in its description).
     snowBounce: 0.85,
-    // Fighters and props are hazed by the renderer's own fog, which is exponential-squared where the haze here is
-    // exponential: the two are made to agree at this distance (m), about the far side of a fighting floor.
+    // What the open air cannot dress (air.js envDressAll: a line, a sprite, a shader of its own that reads the renderer's
+    // fog, a glow in the display's measure) is hazed by the renderer's own fog, which is exponential-squared where the haze here is exponential: the two
+    // are made to agree at this distance (m), about the far side of a fighting floor. (The fighters and their kit had it
+    // until 2026-12-04: on the Last Night's 16 m a man 15 m off showed a quarter of himself and a wall beside him 7 %.)
     fogMatch: 40,
     // Shade in the air. The light a stretch of air sends the eye is the sun's on that stretch, so air in the shade
     // of a cloud, a crown or a trunk sends less: land under cloud goes dark together with the air before it, and

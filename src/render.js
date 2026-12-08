@@ -77,7 +77,7 @@ import { showWorks, updateWorksView } from './worksview.js';
 import { worksOf } from './physics/fieldworks.js';
 import { buildCanalTown, CANAL_TOWN_LIGHT } from './places/canaltown.js';
 import { PLACE_ENV } from './env/config.js';
-import { envDress } from './env/air.js';
+import { envDress, envDressAll } from './env/air.js';
 import { envFbm, envValueNoise } from './env/noise.js';
 import { wetDress, wetWarm } from './wetview.js';
 import { markDamage } from './markview.js';
@@ -3346,9 +3346,13 @@ function swapSkin(view, fighterView, style, made = null) {
   // As he was drawn: ghosted or not, his ink, his shadow; and as wet (wetview.js).
   setLayer(fighterView, fighterView.layer);
   wetDress(fighterView);
-  // (In the open air the figure shade is laid on what he wears every few frames (env/index.js envUpdate): laid on the new
-  // skin now, before its programs are made, or they were made once without it and again with it a few frames later.)
-  if (view.env?.on && view.env.place === view.place) sweepFigureShade(fighterView.group);
+  // (In the open air the figure shade and the haze are laid on what he wears every few frames (env/index.js envUpdate):
+  // laid on the new skin now, before its programs are made, or they were made once without them and again with them a
+  // few frames later.)
+  if (view.env?.on && view.env.place === view.place) {
+    envDressAll(fighterView.group);
+    sweepFigureShade(fighterView.group);
+  }
   holdSkin(view, fighterView, old, [skin.skinMesh, skin.skinOutline, skin.steelMesh, skin.steelOutline, ...skin.detailMeshes, ...skin.detailOutlines].filter(Boolean));
   return true;
 }
@@ -5020,8 +5024,8 @@ export function selectLooseDraw(view) {
 /**
  * A far batch's materials (crowdbatch.js), made as a crowd man's are (crowdView): the skin's and the steel's, each given the
  * batch's bones first (`patch`), then the wetness and marks a man's take (drawn dry and unmarked: wetview.js wetWarm), so
- * the program is a man's with only the skinning changed. `shade`: the open air's figure shade on them, as the men have it
- * (env/index.js sweeps only what casts a shadow; a batch casts none).
+ * the program is a man's with only the skinning changed. `shade`: the open air's figure shade and haze on them, as the men
+ * have them (env/index.js lays the shade only on what casts a shadow, and a batch casts none), the two together.
  */
 export const CROWD_BATCH_PAINT = {
   make(view, template, patch) {
@@ -5035,7 +5039,10 @@ export const CROWD_BATCH_PAINT = {
   },
   shade(view, materials) {
     if (!view.env?.on || view.env.place !== view.place) return;
-    for (const material of materials) sweepFigureShade({ traverse: (visit) => visit({ isMesh: true, castShadow: true, receiveShadow: false, material }) });
+    for (const material of materials) {
+      envDress(material, { walk: false });
+      sweepFigureShade({ traverse: (visit) => visit({ isMesh: true, castShadow: true, receiveShadow: false, material }) });
+    }
   },
 };
 

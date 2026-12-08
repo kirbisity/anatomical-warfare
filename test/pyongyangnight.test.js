@@ -8,9 +8,10 @@ import { P } from '../src/body.js';
 import { createLevelWorld, levelThink } from '../src/levelmode/level.js';
 import { levelPreset } from '../src/levelmode/presets.js';
 import { checkStage, regionContains, updateStage } from '../src/levelmode/stage.js';
-import { mindState } from '../src/levelmode/awareness.js';
+import { AWARE, mindState, updateAwareness } from '../src/levelmode/awareness.js';
+import { LEVEL_CONFIG } from '../src/levelmode/config.js';
 import { STAGES } from '../src/levelmode/stages.js';
-import { NIGHT_CAST, NIGHT_GAP, NIGHT_GOAL, NIGHT_ROUTE, PYONGYANG_NIGHT } from '../src/levelmode/stages/pyongyang-night.js';
+import { NIGHT_CAST, NIGHT_GAP, NIGHT_GOAL, NIGHT_ROUTE, NIGHT_START, PYONGYANG_NIGHT } from '../src/levelmode/stages/pyongyang-night.js';
 import { advance, placeOnFloor } from '../src/physics.js';
 import { createTerrain, floorAt, rayBlocked } from '../src/physics/terrain.js';
 import { setLangNow, tname } from '../src/i18n/words.js';
@@ -21,6 +22,7 @@ const stage = PYONGYANG_NIGHT;
 const terrain = createTerrain(stage.sections.flatMap((section) => section.terrain ?? []));
 const spawns = stage.sections.flatMap((section) => section.spawns ?? []);
 const guards = spawns.filter((spawn) => spawn.role === 'enemy');
+const rounds = guards.filter((spawn) => !spawn.track);
 const hips = (fighter) => [fighter.x[P.pelvis * 3], fighter.x[P.pelvis * 3 + 2]];
 
 /**
@@ -44,20 +46,31 @@ function walkable(a, b, y) {
   return null;
 }
 
-test('the stage is sound, registered, and has 6 to 8 samurai of the cast walking rounds', () => {
+test('the stage is sound, registered, and has 6 to 8 samurai of the cast walking rounds, and a ninth on the player\'s prints', () => {
   assert.deepEqual(checkStage(stage), []);
   assert.equal(STAGES.pyongyangNight, stage);
-  assert.ok(guards.length >= 6 && guards.length <= 8, `${guards.length} guards`);
-  for (const guard of guards) {
+  assert.ok(rounds.length >= 6 && rounds.length <= 8, `${rounds.length} rounds`);
+  for (const guard of rounds) {
     assert.ok([NIGHT_CAST.samurai, NIGHT_CAST.torch].includes(guard.preset), `${guard.id}: ${guard.preset}`);
     assert.ok(guard.patrol?.length >= 2, `${guard.id} walks a round`);
   }
+  // The tracker (levelmode/awareness.js AWARE.track): the nodachi samurai, no torch, held till he is let go, in the section that is always
+  // awake (the town's: its bounds hold every stretch and the ice), let go once the player is out of the yard he starts in.
+  const trackers = guards.filter((spawn) => spawn.track);
+  assert.equal(trackers.length, 1);
+  const [tracker] = trackers;
+  assert.equal(tracker.preset, NIGHT_CAST.samurai);
+  assert.ok(tracker.hold);
+  assert.ok(stage.sections.find((section) => section.id === 'town').spawns.includes(tracker));
+  assert.ok(regionContains(tracker.track.from, NIGHT_START.at[0], NIGHT_START.at[2]) && !regionContains(tracker.track.from, 24.3, 9.5), 'from the yard, out at its gate');
+  // (He goes and comes only past the night's draw range for a dark man, levelmode/visibility.js drawnThroughHaze: 20.9 m.)
+  assert.ok(tracker.track.unseen.reach > 20.9);
   // (Three rounds carry a torch, one a stretch.)
   const torched = stage.sections.map((section) => (section.spawns ?? []).filter((spawn) => spawn.preset === NIGHT_CAST.torch).length);
   assert.equal(NIGHT_CAST.torch, 'torchSamurai');
   assert.deepEqual(torched, [1, 1, 1, 0]);
   // (Seen, he is run down: the chase, levelmode/awareness.js AWARE.chase.)
-  assert.deepEqual(stage.aware, { sightByStance: { run: 14, walk: 10, still: 5, crawl: 2 }, sprintUnseen: false, chase: true });
+  assert.deepEqual(stage.aware, { sightByStance: { run: 14, walk: 10, still: 5, crawl: 2 }, sprintUnseen: false, chase: true, patrolPace: 1.1 });
   assert.equal(stage.fleeScream, true);
   assert.equal(stage.place, 'pyongyang');
   assert.equal(stage.townWeather.name, 'night');
@@ -71,7 +84,7 @@ test('every post stands on the town\'s floor, and every round and the route are 
   for (const guard of guards) {
     const [x, y, z] = guard.post;
     assert.ok(Math.abs(floorAt(terrain, x, z, y + 0.6) - y) < 0.3, `${guard.id}'s post at ${guard.post} is on ${floorAt(terrain, x, z, y + 0.6)}`);
-    const path = [[x, z], ...guard.patrol];
+    const path = [[x, z], ...(guard.patrol ?? [])];
     let floor = y;
     for (let k = 1; k < path.length; k += 1) {
       const snag = walkable(path[k - 1], path[k], floor);
@@ -104,6 +117,57 @@ function thinking(world, dt) {
   levelThink(world, dt);
   thinkAll(world, dt, new Set([0]));
 }
+
+test('the rounds walk at a man\'s ordinary walk, about 1.1 m/s, pausing at each end as before; a stage that does not ask keeps the footwork\'s', () => {
+  assert.equal(AWARE.patrolPace, null, 'a setting of the stage, not of every stage');
+  // (The player on the far bank, out of everyone's way: the river stretch's rounds walk. Its two straight ones, on the wall's walk and the
+  // ice's edge; the run down to the river is slower, its seven short legs turning down the wall's slope.)
+  const world = createLevelWorld(stage, levelPreset(NIGHT_CAST.father), { seed: stage.seed });
+  const me = world.fighters[0];
+  placeOnFloor(me, 20, 600, floorAt(world.arena.terrain, 20, 600, 3), 0);
+  updateStage(world, true);
+  const walking = world.fighters.filter((fighter) => ['wallwalk', 'iceedge'].includes(fighter.spawn?.id) && !fighter.dormant);
+  assert.equal(walking.length, 2);
+  const went = new Map(walking.map((fighter) => [fighter, { moving: 0, metres: 0, still: 0, at: hips(fighter) }]));
+  for (let t = 0; t < 40; t += 0.1) {
+    advance(world, 0.1, thinking);
+    for (const [fighter, record] of went) {
+      const now = hips(fighter);
+      const step = Math.hypot(now[0] - record.at[0], now[1] - record.at[1]);
+      if (step / 0.1 > 0.2) {
+        record.moving += 0.1;
+        record.metres += step;
+      } else record.still += 0.1;
+      record.at = now;
+    }
+  }
+  for (const [fighter, { moving, metres, still }] of went) {
+    const pace = metres / moving;
+    assert.ok(pace > 0.95 && pace < 1.25, `${fighter.spawn.id} walks ${pace.toFixed(2)} m/s`);
+    assert.ok(still > 2, `${fighter.spawn.id} pauses at the ends (${still.toFixed(1)} s still)`);
+  }
+});
+
+test('the tracker is held while the player is in the yard, and let go a minute after he is out of it', () => {
+  // (The watch alone, stepped: who is let go when. The player held where he is put.)
+  const world = createLevelWorld(stage, levelPreset(NIGHT_CAST.father), { seed: stage.seed });
+  const tracker = world.fighters.find((fighter) => fighter.spawn?.id === 'tracker');
+  const watch = (seconds) => {
+    for (let t = 0; t < seconds - 1e-9; t += 0.1) {
+      world.time += 0.1;
+      updateAwareness(world);
+    }
+  };
+  watch(90);
+  assert.equal(tracker.dormant, true, 'held while he is in the yard');
+  // (Out of the yard and on down the broad street, out of sight of the house's door: he is let go only where the player cannot see it.)
+  placeOnFloor(world.fighters[0], 50, 2, 0, 0);
+  watch(stage.sections.find((section) => section.id === 'town').spawns[0].track.delay - 1);
+  assert.equal(tracker.dormant, true, 'not yet');
+  watch(2);
+  assert.ok(!tracker.dormant, 'let go');
+  assert.equal(mindState(world, tracker.id), 'return', 'to the prints');
+});
 
 test('the same night every time: the rounds walk alike whatever seed the page asks for, the stage\'s own (stage.seed) being its night', () => {
   // (As main.js builds it: createLevelWorld with the page's running seed, which a stage with a night of its own does not take.)

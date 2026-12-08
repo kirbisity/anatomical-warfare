@@ -25,7 +25,7 @@
 /* global THREE */
 
 import { ENV, ENV_PLACE_PLAIN, ENV_WEATHER, PLACE_ENV } from './config.js';
-import { envAirState, envAirToUniforms, envInstallTone, envKeyOf, envSkyAt, envSunWay, envToneExposure, envUniforms } from './air.js';
+import { envAirState, envAirToUniforms, envDressStanding, envInstallTone, envKeyOf, envSkyAt, envSunWay, envToneExposure, envUniforms } from './air.js';
 import { envNoiseAt } from './noise.js';
 import { envBuildSky } from './sky.js';
 import { shadowCacheAlong } from '../shadowcache.js';
@@ -395,8 +395,10 @@ export function envApply({ place, view, spec, group }) {
   const radius = view.env?.on ? view.env.radius : shadow.radius;
   const box = view.env?.on ? view.env.box : ['left', 'right', 'top', 'bottom', 'near', 'far'].map((side) => shadow.camera[side]);
 
-  // What is not drawn by an env shader (fighters, props) is hazed by the renderer's fog: exponential-squared is the
-  // one it has, set to agree with the haze at ENV.air.fogMatch m, about the far side of a floor.
+  // What stands in the place (the men, what they carry and drop) takes the haze as the land does (air.js envDressStanding,
+  // in envUpdate's sweep); what the open air cannot dress (a line, a sprite, a shader of its own that reads the
+  // renderer's fog, a glow in the display's measure) is hazed by the renderer's fog: exponential-squared is the one it
+  // has, set to agree with the haze at ENV.air.fogMatch m, about the far side of a floor.
   const horizon = new THREE.Color(air.horizon[0], air.horizon[1], air.horizon[2]);
   view.scene.background = horizon;
   view.scene.fog = new THREE.FogExp2(horizon.getHex(), Math.sqrt(air.extinction / ENV.air.fogMatch));
@@ -641,7 +643,7 @@ function envCloudShareAt(air, travelX, travelZ, strength, x = 0, y = 0, z = 0) {
 /**
  * The share of the sun on the air before the camera (air.js envAirShare, on the processor): the mean along the
  * first ENV.tone.view m of the way it looks, each stretch by the light it sends the eye. The meter counts the
- * air's light by it, the fighters' fog is coloured by it, and below the high tier it is the whole frame's share.
+ * air's light by it, the renderer's fog is coloured by it, and below the high tier it is the whole frame's share.
  */
 function envAirShareAt(state, eye, look, travelX, travelZ, strength, extinction) {
   const { mapHalf } = ENV.terrain;
@@ -926,17 +928,18 @@ export function envUpdate(view, world, lead = null) {
   u.uEnvHaze.value.set(extinction * state.air.hazeHue[0], extinction * state.air.hazeHue[1], extinction * state.air.hazeHue[2], u.uEnvHaze.value.w);
   u.uEnvRayleigh.value.w = extinction;
   view.scene.fog.density = Math.sqrt(extinction / ENV.air.fogMatch);
-  // Shade in the air before the camera: the light of the fog on what the renderer hazes (fighters, props), the
+  // Shade in the air before the camera: the light of the fog on what the renderer hazes (envDressAll's leavings), the
   // meter's count of the air's light, and the frame's one share where sight lines are not walked.
   // (The cloud's own strength, not the tier's: a tier that draws no cloud shadow on the land still has the frame's
   // one share of shade in the air.)
   const airShare = envAirShareAt(state, eye, envLookWay, wind.x * aloft, wind.z * aloft, cloudStrength, extinction);
   state.airShare = state.tone.airShare = airShare;
   // (Where each line is walked: in the frame's own pass where it can be drawn through passes, which then takes
-  // the shade's light off everything, the fighters' fog with the rest, post.js; else in the materials.)
+  // the shade's light off everything, the renderer's fog with the rest, post.js; else in the materials.)
   const tier = ENV.quality[envChosen.tier];
   state.airWalk = !tier.airShade ? 'none' : tier.post > 0 && envPostAble(view.renderer) ? 'frame' : 'lines';
   u.uEnvShade.value.w = state.airWalk === 'frame' ? 1 : state.airWalk === 'lines' ? -1 : airShare;
+  u.uEnvAirShare.value = airShare;
   // A place's own sun map, where it has one drawn by now (a light's map is made at its first frame; `texture`
   // may be a function to ask each frame).
   const sunMap = state.own?.sunMap;
@@ -957,9 +960,15 @@ export function envUpdate(view, world, lead = null) {
   envCarryFiner(view, state, state.weather.sun < ENV.shadow.nearSun ? null : own.shadowNear === undefined ? ENV.shadow.near : own.shadowNear);
   const shadow = view.lights.sun.shadow;
   shadow.radius = -((shadow.camera.far - shadow.camera.near) * ENV.shadow.sunWidth * ENV.shadow.soften) / ((shadow.camera.right - shadow.camera.left) / shadow.mapSize.x);
-  // The figures take that shadow too (looks/kit.js FIGURE_SHADE), looked up a little off their surfaces.
+  // The figures take that shadow too (looks/kit.js FIGURE_SHADE), looked up a little off their surfaces; and they, and all
+  // else that stands in the place, the haze (air.js envDressStanding: not the places, the one shown dressed as it was built).
+  // Both in one sweep, so a body made since is given one program and not two a few frames apart. (Made before the frame is
+  // drawn: a man added this frame is dressed before he is first drawn, and a place's first frame, envApply, sweeps too.)
   state.figureSweep = ((state.figureSweep ?? 0) + 1) % ENV.shadow.figure.every;
-  if (state.figureSweep === 1 || view.scene.children.length !== state.figureCount) sweepFigureShade(view.scene);
+  if (state.figureSweep === 1 || view.scene.children.length !== state.figureCount) {
+    envDressStanding(view);
+    sweepFigureShade(view.scene);
+  }
   state.figureCount = view.scene.children.length;
   FIGURE_SHADE.value[0] = 1;
   FIGURE_SHADE.value[1] = ENV.shadow.figure.mirror;

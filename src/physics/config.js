@@ -824,11 +824,13 @@ export const WORLD = {
   // a hand or knee with at most `pushShare` of its limb's muscle force (the
   // rest holds the limb's own joints: on hands and knees a man lifts about
   // twice his weight, not the sum of every muscle's); a foot under a
-  // straightening leg with all of it; a hand within `brace` m of the thigh
+  // straightening leg with all of it, aimed at his centre of mass (the hip's
+  // extensors turn it there: rising.js supportLimit); a hand within `brace` m of the thigh
   // of a leg standing on its foot pushes down through it as a hand on the
   // floor. Standing up off the knee his hands press on it until the hips
   // are `braceFrom` of the way up, and come off by `braceTo` (or, past the
-  // stand's time, once the hips have stalled `braceStall` s).
+  // stand's time, once the hips have stalled `braceStall` s that high or
+  // higher; stalled lower, they press on: rising.js handsOff).
   //
   // Strength against weight, stage by stage (rising.js riseForces, riseMargins, stagePace): an arm pushes with `pushShare` of
   // its forearm and upper arm's muscle force, a leg with its hip extensors (half the pelvis's), quadriceps (the knee's) and
@@ -968,7 +970,7 @@ export const WORLD = {
   //   fall: a man landing on his feet (a part of a man on the floor otherwise takes the ordinary
   //     floor impact past `bodyFrom` m/s, times `body`): at `safe` m/s or less it costs nothing (a drop of about a metre);
   //     past it each leg takes `legs` of the speed beyond as leg damage (against legCapacity); from
-  //     `ankleFrom` the ankle may break, surely by `ankleTo`; past `stumble` he cannot stay up; past
+  //     `ankleFrom` the ankle may break, surely by `ankleTo` (a man of WORLD.impact.referenceKg: by the load behind the landing, physics.js landingLoad); past `stumble` he cannot stay up; past
   //     `compressFrom` the spine takes `compress` of the speed beyond as trunk injury (WORLD.damageCapacity);
   //     `together` s: two feet landing within it are one landing; `airMin` s: a landing is hurt only if he was in the air at least this long (a 0.2 m drop; a foot coming down onto a lower tread is a step). Speeds: a drop of 1 m lands at
   //     4.4 m/s, 3 m at 7.7, 6 m at 10.8, 10 m at 14.0. Calibrated in test/terrain.test.js.
@@ -1284,12 +1286,17 @@ export const WORLD = {
   // head (`head` of it, the arms and shoulders breaking part of a fall), the
   // rest as damage to the part (`body` of it), less what armour spreads,
   // less again for dense bone. A hand or elbow landing faster than
-  // `fractureSpeed` × bone density breaks the joint (two bodies meeting: `crash`).
+  // `fractureSpeed` × bone density breaks the joint (two bodies meeting: `crash`),
+  // for a body of `referenceKg` (with all he wears); the landing loads the arm as
+  // the root of the mass behind it, so a lighter body's holds faster and a
+  // heavier one's gives slower (physics.js landingLoad; terrain's ankle too).
+  // `referenceKg` is the man the bone's strength is measured against
+  // (body.js BODY.bone: 1.75 m, a medium frame) at an ordinary build (~BMI 24.5).
   // A hard blow to the trunk (a fall on it, a collision) is injury to it
   // (WORLD.injury), not bleeding: one fall is a bruise; fall after fall, or
   // trampled in a crush, a man can die of it. (It used to bleed inside, as a
   // wound does, and a man in plate battered without a cut bled out.)
-  impact: { minSpeed: 2.2, head: 0.6, body: 1.0, fractureSpeed: 9.5 },
+  impact: { minSpeed: 2.2, head: 0.6, body: 1.0, fractureSpeed: 9.5, referenceKg: 75 },
   // Injury piling up, from blows, falls and collisions alike (in each part's
   // damage capacity, uncapped): the trunk past `trunkFatal` and he dies of
   // his injuries; the head past `headFatal`, the skull breaks; an arm or leg

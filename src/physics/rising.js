@@ -339,8 +339,13 @@ const ARMS = new Set(SIDES.flatMap(([side]) => [P[`${side}Hand`], P[`${side}Elbo
 /**
  * How far his hands have come off his knee standing up: none until the hips
  * are `braceFrom` of the way up, all by `braceTo`; or, past the stand's time,
- * once the hips have stopped coming up for `braceStall` s, over the stand's
- * time again, however high he is (pressing on, they would hold him bent).
+ * once the hips have stopped coming up for `braceStall` s there or higher,
+ * over the stand's time again (pressing on, they would hold him bent).
+ * Stalled lower, his legs are not carrying him yet and his hands press on:
+ * a man too weak to stand on his legs alone keeps pushing on his thighs until
+ * he is up (Gowers' sign: he climbs up his own legs). They came off at any
+ * stall before, and he sank back the surer without them (the night's
+ * daughter, 2026-12-04).
  */
 function handsOff(fighter) {
   const spec = WORLD.rise;
@@ -348,7 +353,7 @@ function handsOff(fighter) {
   const from = rise.from[P.pelvis][1];
   const to = toWorld(fighter, fighter.desired[P.pelvis])[1];
   const up = (pelvisHeight(fighter) - from) / Math.max(1e-6, to - from);
-  const stalled = (rise.t - Math.max(rise.seconds, (rise.gainedAt ?? 0) + spec.braceStall)) / rise.seconds;
+  const stalled = up < spec.braceFrom ? 0 : (rise.t - Math.max(rise.seconds, (rise.gainedAt ?? 0) + spec.braceStall)) / rise.seconds;
   return Math.max(0, Math.min(1, Math.max((up - spec.braceFrom) / (spec.braceTo - spec.braceFrom), stalled)));
 }
 
@@ -489,12 +494,23 @@ export function standWobble(fighter) {
  * a whole is no more than the floor can push back through what touches it.
  * A hand, knee or foot on the floor pushes as hard as its limb can now
  * (riseForces: his own strength, nothing for the weight he carries, nothing
- * through a broken limb), times how nearly its limb stands upright over it;
- * a knee pushes with the hip's share of its leg (`kneeShare`); a hand
- * pressing on the thigh of a leg whose foot is planted pushes down through
- * that leg as it would on the floor; anything else lying on the floor bears
- * its own weight. What the muscles ask beyond that is taken off every part
- * alike, so the pose they hold is kept and the body only sags.
+ * through a broken limb), times how nearly what it pushes stands upright over
+ * it: a hand's shoulder, a knee's hip, a foot's whole body (his centre of
+ * mass, below); a knee pushes with the hip's share of its leg (`kneeShare`); a
+ * hand pressing on the thigh of a leg whose foot is planted pushes down
+ * through that leg as it would on the floor; anything else lying on the floor
+ * bears its own weight. What the muscles ask beyond that is taken off every
+ * part alike, so the pose they hold is kept and the body only sags.
+ * A foot's push is aimed at his centre of mass, not along the leg at the hip:
+ * the leg pushes with the hip's extensors as well as the knee's and the calf's
+ * (riseForces), and the hip's turn the floor's push on the foot towards where
+ * his weight is, as a walker's standing foot is pushed at a point just above
+ * his centre of mass (Maus et al. 2010, the virtual pivot point). Aimed at the
+ * hip, a foot planted ahead of it under a trunk leaned over it lifted only
+ * ~0.75 of its leg's push and the rear toes ~0.6, so that off one knee a man
+ * needed a stand margin (riseMargins) of ~1.3 to come up, and a starved one
+ * whose margin was 1.1-1.3 strained, stalled and sank back (the night's
+ * father and daughter, 2026-12-04); aimed at his centre of mass, 1.1-1.15.
  * `acceleration` holds each particle's (gravity and muscle), and is changed.
  */
 export function supportLimit(fighter, acceleration) {
@@ -503,9 +519,10 @@ export function supportLimit(fighter, acceleration) {
   // (A foot is on the floor while its toes are: the ankle up to `toes` m higher than it stands, its heel lifting as the leg drives.)
   const ankle = fighter.body.lengths.ankle + spec.toes;
   const down = (index) => fighter.x[index * 3 + 1] - (fighter.lift ?? 0) - (FEET.has(index) ? Math.max(ankle, fighter.radius[index] + spec.contact) : fighter.radius[index] + spec.contact) <= 0;
+  const centre = centreOfMass(fighter);
   const pushing = (push, index) => {
     const strength = push.hand ? forces.arm[push.side] : forces.leg[push.side] * (push.standing ? 1 : spec.kneeShare);
-    const root = point(fighter.x, push.root);
+    const root = push.standing ? centre : point(fighter.x, push.root);
     const contact = point(fighter.x, index);
     const reach = vec.length(vec.sub(root, contact));
     return strength * (reach > 1e-6 ? Math.max(0, (root[1] - contact[1]) / reach) : 0);
@@ -529,6 +546,18 @@ export function supportLimit(fighter, acceleration) {
   for (let index = 0; index < COUNT; index += 1) acceleration[index * 3 + 1] -= sag;
 }
 
+/** His centre of mass (all he wears with him). */
+function centreOfMass(fighter) {
+  const at = [0, 0, 0];
+  let mass = 0;
+  for (let index = 0; index < COUNT; index += 1) {
+    const kg = 1 / fighter.invMass[index];
+    mass += kg;
+    for (let axis = 0; axis < 3; axis += 1) at[axis] += fighter.x[index * 3 + axis] * kg;
+  }
+  return vec.scale(at, 1 / mass);
+}
+
 /** Is this hand pressing on the thigh of a leg that stands on its foot (knee up)? */
 function bracedOn(fighter, hand, down) {
   const at = point(fighter.x, hand);
@@ -545,11 +574,12 @@ function bracedOn(fighter, hand, down) {
 
 // What pushes through a part on the floor: the joint it pushes from, the limb
 // whose force it is (riseForces), and whether it is a hand (an arm's push), or
-// a foot under a leg straightening as it stands (all of the leg's force; a
-// knee or an elbow, `kneeShare` of it).
+// a foot under a leg straightening as it stands (all of the leg's force, aimed
+// at his centre of mass, not its hip: supportLimit; a knee or an elbow,
+// `kneeShare` of it).
 const PUSHES = Object.fromEntries(SIDES.flatMap(([side]) => [
   [P[`${side}Hand`], { root: P[`${side}Shoulder`], side, hand: true }],
   [P[`${side}Elbow`], { root: P[`${side}Shoulder`], side, hand: true }],
   [P[`${side}Knee`], { root: P[`${side}Hip`], side }],
-  [P[`${side}Foot`], { root: P[`${side}Hip`], side, standing: true }],
+  [P[`${side}Foot`], { root: null, side, standing: true }],
 ]));

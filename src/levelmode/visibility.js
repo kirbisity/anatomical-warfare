@@ -8,9 +8,13 @@
 //   - `off`: a section outside the view, or too far to be seen through the haze: nothing, and nothing of it is animated.
 // Inside a section, small things (decals, drips, ravens, light shafts) are painted only within a reach, and a chunk of ground whose nearest edge is past the
 // fog's far end is not painted at all (the fog has hidden it). Men are held to the same sight: a man in no painted section, or behind a wall that the line from
-// the eye to his head and to his feet is stopped by, is not posed or drawn (the men who matter are never hidden: the man played, whom he is locked on, anyone close).
+// the eye to his head and to his feet is stopped by, is not posed or drawn (the men who matter are never hidden: the man played, whom he is locked on, anyone close);
+// on a stage that asks (`drawRange`), nor one the open air's haze has taken.
 
-/** The numbers: every one of them in metres or counts. */
+import { P } from '../body.js';
+import { envHazeThrough } from '../env/air.js';
+
+/** The numbers: every one of them in metres or counts, but the haze's shares. */
 export const VISIBILITY = {
   // How many portals deep the sections painted in detail may be from the man's own (a courtyard, the gatehouse beyond it, the passage beyond that).
   hops: 3,
@@ -30,6 +34,18 @@ export const VISIBILITY = {
   menHold: 0.35,
   // The sight lines to a man: heights above his feet (m) tried in turn; one clear line is enough to show him.
   sightHeights: [0.3, 1.0, 1.7],
+  // The draw range through the haze (a stage's `drawRange`: drawnThroughHaze). `share`: a man is not drawn once the haze leaves
+  // less than this share of a dark man's own light at his head, the part of him it takes least (the lead's pick, 2026-12-04;
+  // the eye loses a dark thing against the haze at about 2 %, Koschmieder's threshold, env/config.js `koschmieder`). `litGain`:
+  // a man in a light's full strength (levelmode/awareness.js lightAt 1: a torch-bearer, by his own torch) is 1 + this times as
+  // bright as one in the night's moon and sky alone: worked from the scene's own lights on the Last Night at a torch-bearer's
+  // chest, every way his surface faces taken alike (three r128's lighting: the torch's lamp, the moon, the light probe), 2.8 to
+  // 3.1 times in three runs (2026-12-04). So the haze must take that many times more of him: he is drawn ln(1 + litGain) over
+  // the haze's extinction farther, some 6.5 m on the night, and no farther however many lights he stands in (lightAt stops at 1).
+  // The guards' light reaches 1 in a burning ruin's glow too, where the picture lights a man no more than in the dark (no lamp
+  // there: the same count gave 1.0 at two burning ruins): such a man is drawn up to those 6.5 m past where the haze has hidden
+  // him. He does not pop (the haze leaves him 1 % there); a few men are drawn unseen, and the rule stays the guards' own term.
+  haze: { share: 0.03, litGain: 2 },
 };
 
 // ---- boxes -------------------------------------------------------------------------------------------------
@@ -226,6 +242,37 @@ export function manDrawn({ safe = false, near = false, sectionState = 'detail', 
   if (safe || near) return true;
   if (sectionState !== 'detail') return false;
   return seen;
+}
+
+/**
+ * Whether a man is drawn through the haze (a stage's `drawRange`): `distance` m from the eye at `eyeY` to his head at `y`, `light`
+ * on him 0..1 (levelmode/awareness.js lightAt, as the guards read it); `haze` the open air's now (env/air.js envHazeNow). He is
+ * drawn while the haze leaves him at least `share` of a dark man's own light: his own light is 1 + litGain x light times that,
+ * and the haze takes the same share of any light (env/air.js envHazeThrough). Where he stops being drawn the haze has hidden
+ * him already, so he does not pop in or out; on a clear day that is kilometres off.
+ */
+export function drawnThroughHaze({ distance, eyeY, y, light = 0 }, haze, { share, litGain } = VISIBILITY.haze) {
+  return envHazeThrough(haze, distance, eyeY, y) * (1 + litGain * Math.min(1, Math.max(0, light))) >= share;
+}
+
+/**
+ * The men the haze has taken this frame (a stage's `drawRange`): the ids, into `out` (a Set, emptied first), of each awake man but the
+ * one played whom drawnThroughHaze leaves undrawn, read at his head from the eye ([x, y, z]), with `lightOf(fighter)` the light on
+ * him. Not spared as the men kept from the walls' hiding are (main.js `safe`): that set holds the nearest enemy anywhere on the
+ * stage, the one who should come out of the smoke, and a man the haze has taken is not seen whoever he is. None without a haze
+ * (no open-air place shown: env/air.js envHazeNow) or an eye.
+ */
+export function hazedMen(fighters, eye, haze, lightOf, out = new Set()) {
+  out.clear();
+  if (!haze || !eye) return out;
+  const head = P.head * 3;
+  for (const fighter of fighters) {
+    if (fighter.dormant || fighter.player) continue;
+    const x = fighter.x;
+    const distance = Math.hypot(x[head] - eye[0], x[head + 1] - eye[1], x[head + 2] - eye[2]);
+    if (!drawnThroughHaze({ distance, eyeY: eye[1], y: x[head + 1], light: lightOf(fighter) }, haze)) out.add(fighter.id);
+  }
+  return out;
 }
 
 /** The hold on a man: `held` is { id: seconds left }; returns whether he stays drawn, refreshing the time while he is drawn for a reason, counting it down otherwise. */

@@ -2264,8 +2264,9 @@ function drawWorld(dt, drawIt = true) {
       view.stale = true;
       continue;
     }
-    // Off screen (a crowd man the camera does not see), or behind a wall of the stage from the eye: not posed or counted, and posed afresh the frame he is back.
-    if (world.stage && stageView?.manHidden?.(view.fighter.id)) {
+    // Off screen (a crowd man the camera does not see), behind a wall of the stage from the eye, or past where the haze has taken him (a stage's
+    // `drawRange`: levelmode/terrainview.js): not posed or counted, and posed afresh the frame he is back.
+    if (world.stage && (stageView?.manHidden?.(view.fighter.id) || stageView?.hazed?.has(view.fighter.id))) {
       view.group.visible = false;
       view.stale = true;
       continue;

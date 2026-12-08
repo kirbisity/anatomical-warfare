@@ -3,7 +3,7 @@
 
 import { P } from '../body.js';
 import { LEVEL_CONFIG } from './config.js';
-import { createAwareness, freePrisoner, gatherFollowers, mindState } from './awareness.js';
+import { createAwareness, freePrisoner, gatherFollowers, mindState, tracksMark, tracksRewind } from './awareness.js';
 
 /**
  * Whether an enemy is aware of the player: in the awareness AI's aggro (he has seen him and fights) or search
@@ -41,3 +41,9 @@ export function levelResetMinds(world) {
   world.stage.civiliansHarmed = harmed;
   gatherFollowers(world);
 }
+
+/** What the trackers have of the player's prints now (awareness.js tracksMark), for a checkpoint; null on a stage with none. */
+export const levelTracksMark = (world) => tracksMark(world);
+
+/** A retry from a checkpoint: the prints walked since it are forgotten, the trackers as they were then (awareness.js tracksRewind). */
+export const levelTracksRewind = (world, mark) => tracksRewind(world, mark);

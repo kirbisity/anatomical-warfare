@@ -22,9 +22,11 @@
 // (`seed`), so that a round learnt is a round known.
 //
 // Difficulty, and why. The aim is horror, not a puzzle of the eye: a good run some 15 minutes, a stretch a few minutes of quiet between
-// scares, the patrols judged by their steps more than by sight (the smoke hides a man at 12 to 15 m: PY_NIGHT). So the rounds are long
-// and slow (a walk at the awareness's patrol pace, 0.7 of a walk, with its 2 to 4 s pauses at each end): a samurai on the market street
-// takes over a minute end to end, and the player hears him come and go. Each stretch has one place that cannot be gone round, only
+// scares, the patrols judged by their steps more than by sight (the smoke hides a man at 12 to 15 m: PY_NIGHT). The rounds are long and
+// walked at a man's ordinary walk (1.1 m/s, `aware.patrolPace`, with the 2 to 4 s pauses at each end): a samurai on the market street
+// takes about a minute end to end, and the player hears him come and go. (At the footwork's shuffle they had, 0.45 m/s, a round took four
+// and a half minutes and the night was mostly waiting: the owner's "too slow".) Behind him all the way, from a minute after he leaves the
+// yard, a tracker on his prints (NIGHT_TRACK): the night does not wait for him either. Each stretch has one place that cannot be gone round, only
 // timed (the gate passage, the street's middle, the gap under the wall), and one round that turns a corner into the player's way (the
 // burnt block's round at its corners; the lane rounds where they come out on the market street). The bank is the most open ground and the
 // last: two sentries above it, one at the ice's edge. The ice itself has no guard: its danger is the cold and the open (the far bank is
@@ -142,6 +144,30 @@ export const NIGHT_DECOY = { path: [[40, 4], [50, 4], [70, 3], [86, 2], [110, 2]
 // A hiding place's button: to hide, in both languages (its English alone is the kit's 'Hide', an animal's skin, in the names table).
 const NIGHT_HIDE = { en: 'Hide', zh: '躲藏' };
 
+// The family's yard (x 15.3..30.7, z 10.3..31.7, NIGHT_START): the tracker is let go a while after the player has left it.
+const NIGHT_YARD = { at: [23, 21], size: [15.4, 21.4] };
+
+/**
+ * The tracker (levelmode/awareness.js AWARE.track; the owner's "as the player turns around, a samurai can appear to their back, almost like
+ * a ghost"): one of the patrol at the door, back at the house once the other one's screams have gone off down the street, who finds the
+ * prints in the yard's snow and follows them at a walk through the town, down the bank and over the ice. No
+ * torch (the cast's samurai): his steps give him away, and the haze shows him only as near as it shows any man. He knows where the player
+ * has been, never where he is, and finds him only as any round does; he walks slower than either of the starved walk, so a player who
+ * keeps on keeps his lead, and every wait at a corner for a round to pass spends some of it. Hiding (the Hide button: a rest) sends him off.
+ *   from, delay   let go a minute after the player is out of the yard: the time for a man of the patrol the screams drew off (NIGHT_DECOY:
+ *                 94 m at 4 m/s and the silence after, about half a minute) to walk back to the house and find the prints;
+ *   behind        where the prints go into a hiding place, or after a rest or a retry there, he comes on from it once the player is 40 m
+ *                 on (after a rest, as far on as he was behind, if farther): past twice the smoke's sight (PY_NIGHT, 16 m), so he comes on out
+ *                 of sight and out of hearing, and near enough that a player who stops to wait out a round has him at his back within the
+ *                 minute (44 s at his pace);
+ *   pace          asked of his gait, 1.0 m/s: in his kit his body makes 0.91 of it over the ground (measured on the ice: 1.0 asked, 0.91
+ *                 made), the lead's pick of about 0.9, under the starved walk (the father's 1.01, the daughter's about 0.95, measured);
+ *   unseen        he goes and comes back only where the player cannot see it happen: past 22 m, the night's draw range through the smoke
+ *                 for a dark man (levelmode/visibility.js drawnThroughHaze: 20.9 m; a stride more), 6.5 m more in a fire's full light
+ *                 (27.4 m lit), or out of the line of sight.
+ */
+const NIGHT_TRACK = { from: NIGHT_YARD, delay: 60, behind: 40, pace: 1.0, unseen: { reach: 22, lit: 6.5 } };
+
 const PN_BURNT = {
   id: 'burnt',
   name: 'The burnt quarter',
@@ -216,13 +242,15 @@ const PN_RIVER = {
 
 // Every solid of the place, always under him (its floors and walls are one, whatever stretch he is in: levelmode/stage.js unions the
 // active sections' solids, and this section's bounds hold all of it). Last, so that a stretch is the place a death is put down to.
+// Its one man is the tracker: a man of this section is awake wherever the player is, so he follows him from stretch to stretch and onto
+// the ice. Held out of the world (in the house) until he is let go, at his post at the house's door (the house x 18..25, z 26..30).
 const PN_TOWN = {
   id: 'town',
   name: 'Pyongyang',
   bounds: { at: [0, 255], size: [300, 770] },
   vision: PN_SIGHT,
   terrain: pnSolids(),
-  spawns: [],
+  spawns: [{ ...pnSamurai('tracker', [22, 0, 24.5], PN_NORTH), hold: 'tracker', track: NIGHT_TRACK }],
 };
 
 /**
@@ -271,7 +299,8 @@ export const PYONGYANG_NIGHT = {
   // The watch by the player's stance (levelmode/awareness.js, branch night-mechanics): a samurai facing him makes him out at 14 m
   // running, 10 walking, 5 standing still, 2 crawling (the owner's numbers, the running one the lead's); a sprint is seen as any run is.
   // A samurai who has him in sight runs him down (AWARE.chase: at his own body's run, against a starved man's): seen in the open is death.
-  aware: { sightByStance: { run: 14, walk: 10, still: 5, crawl: 2 }, sprintUnseen: false, chase: true },
+  // The rounds are walked at a man's ordinary walk at night on snow (AWARE.patrolPace, the gait's walk: 1.1 m/s), not the footwork's shuffle.
+  aware: { sightByStance: { run: 14, walk: 10, still: 5, crawl: 2 }, sprintUnseen: false, chase: true, patrolPace: 1.1 },
   // In a burnt house's glow he is seen farther than in the dark (NIGHT_LIGHTS: the stance's distance up to the smoke's, as he is lit).
   lights: NIGHT_LIGHTS,
   // Chased and running, he screams (the night-mechanics' flight scream): his voice the player's sex's.
@@ -288,6 +317,9 @@ export const PYONGYANG_NIGHT = {
   // patch on the snow at the place's foot. At its own height and strength (1.6 m up, 1.1 m across) it was a lit ball
   // hanging in the dark, the brightest thing in the frame beside the coals. By eye: found from 4 or 5 m, not from across a yard.
   markers: { rest: { lift: 0.06, size: 0.9, dim: 0.5 } },
+  // A samurai is not drawn once the smoke has taken him (levelmode/visibility.js drawnThroughHaze, VISIBILITY.haze): he comes out
+  // of it as he nears, and where he is lit, farther; his torch's fire and its light are drawn however far off he is.
+  drawRange: true,
   goal: NIGHT_GOAL,
   decoy: NIGHT_DECOY,
   sections: [PN_BURNT, PN_MARKET, PN_RIVER, PN_TOWN],

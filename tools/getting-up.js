@@ -237,7 +237,8 @@ const vecNorm = (a) => {
 
 /**
  * One man knocked over with nobody near, and how he gets up. `setup(world, fighter)` is called once he is down (an
- * injury, his stamina spent). Per run: whether he stood, the time from starting to rise to standing, the attempts,
+ * injury, his stamina spent). Per run: whether he stood, the time from starting to rise to standing (and from going down
+ * to standing, `fromFall`: the time lying before the first try counted), the attempts,
  * where failed ones sank back, the floor's budget by stage, the seconds spent in each stage (summed over attempts),
  * whether he lay face up when he started, whether a hand pressed on a knee, and whether he ended up crawling.
  */
@@ -249,13 +250,17 @@ export function riseAlone(inputs, seed, seconds = 30, { setup } = {}) {
   const angle = seed * 2.4;
   const shove = fighter.body.masses.reduce((sum, mass) => sum + mass, 0) * 3.5;
   deliverImpulse({ fighter, shares: [[P.neck, 1], [P.lShoulder, 0.5], [P.rShoulder, 0.5], [P.pelvis, 0.3]], direction: [Math.cos(angle), 0.1, Math.sin(angle)], impulse: shove });
-  const out = { fell: false, stood: false, time: null, tries: 0, stalls: {}, budget: {}, stages: {}, faceUp: null, braced: false, crawling: false };
+  const out = { fell: false, stood: false, time: null, fromFall: null, tries: 0, stalls: {}, budget: {}, stages: {}, faceUp: null, braced: false, crawling: false };
   let started = null;
+  let fellAt = null;
   let stage = null;
   let hurt = false;
   for (let elapsed = 0; elapsed < seconds; elapsed += 1 / 60) {
     advance(world, 1 / 60);
-    if (fighter.state === 'down') out.fell = true;
+    if (fighter.state === 'down') {
+      out.fell = true;
+      fellAt ??= elapsed;
+    }
     if (out.fell && !hurt && setup) {
       setup(world, fighter);
       hurt = true;
@@ -275,6 +280,7 @@ export function riseAlone(inputs, seed, seconds = 30, { setup } = {}) {
       if (fighter.state === 'up' && !fighter.crawling) {
         out.stood = true;
         out.time = elapsed - started;
+        out.fromFall = elapsed - fellAt;
         break;
       }
       if (fighter.crawling) out.crawling = true;

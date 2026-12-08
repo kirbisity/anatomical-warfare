@@ -47,7 +47,7 @@ import { bowShotCost, strokeHeft, swingEffort } from './physics/effort.js';
 import { bigDeflect, breakOpen, deflecting, deflectsWith, deflectWindow, guardHold, noteGuard } from './physics/deflect.js';
 import { gatheredPast, guardCatch, guardShelters } from './physics/hilt.js';
 import { jumpBlocked, jumpLanding, jumpOf } from './physics/jump.js';
-import { bendShare, BLUNT, bluntPart, faceThrough, guardGives, guardMeets } from './physics/blunt.js';
+import { bendShare, BLUNT, bluntFlesh, bluntPart, faceThrough, fleshStretch, guardGives, guardMeets } from './physics/blunt.js';
 import { formUp, placeWings, WINGS } from './formation.js';
 import { recordStartPlaces } from './command.js';
 import { handling } from './handling.js';
@@ -7683,10 +7683,33 @@ function groundImpact(world, fighter, index, speed) {
   const bruise = (through * spec.body * scale * (1 - (protectionAt(gear, part).blunt ?? 0))) / bone;
   addDamage(fighter, part, bruise, false);
   const joint = IMPACT_JOINT[name];
-  if (joint && !fighter.broken.has(joint) && speed > spec.fractureSpeed * bone) {
+  if (joint && !fighter.broken.has(joint) && speed > landingBreakSpeed(fighter)) {
     breakJoint(world, fighter, joint);
     world.events.push({ time: world.time, kind: 'impact', fighter: fighter.id, target: part, speed, effects: [`${name.slice(1).toLowerCase()} broken in the fall`], point: point(fighter.x, index) });
   }
+}
+
+/**
+ * How much harder than the reference man's a landing at the same speed loads the limb it comes down on
+ * (WORLD.impact.referenceKg): as the root of the mass behind it. The flesh and joints of a hand or a leg meeting the
+ * floor give like a spring under the body coming down behind them, and a spring stopping a mass m from speed v
+ * peaks at v √(k m) (Chiu & Robinovitch 1998, J Biomech 31: 1169: a fall on the outstretched hand as the body's
+ * effective mass on the arm's stiffness). That effective mass is a share of the body's, the same share for every body, so
+ * the ratio is his mass over the reference's. With all he wears: a harness comes down with him, and its fall is stopped
+ * through the same arm. His bone's strength (body.js boneStrength) is by its section and mineral, not by the weight on it,
+ * so nothing is counted twice. (The landing speed alone was the rule before: a 30 kg starving girl's arm was loaded as
+ * a 75 kg man's, and an elbow broke in 9 of 16 falls from a hard shove and in all 16 from a gentle one: the night's
+ * daughter, 2026-12-04. Now in none; the heaviest, 170-200 kg with their kit, land such falls whole but for the
+ * exoskeleton's 202 kg, 1 in 16 from the hard shove.)
+ */
+function landingLoad(fighter) {
+  return Math.sqrt(fighter.body.massKg / WORLD.impact.referenceKg);
+}
+
+/** The landing speed (m/s) past which a hand or an elbow coming down on the floor breaks the elbow: as his bone, less as the load behind it grows. */
+export function landingBreakSpeed(fighter) {
+  const bone = Math.max(0.4, fighter.body.bone?.impact ?? fighter.body.boneDensity ?? 1);
+  return (WORLD.impact.fractureSpeed * bone) / landingLoad(fighter);
 }
 
 /**
@@ -7716,7 +7739,9 @@ function landOnFeet(world, fighter, index, speed) {
   fighter.legDamage[side] += (spec.legs * through * (1 - (protectionAt(gear, `${side}Shank`).blunt ?? 0))) / bone;
   const effects = ['lands hard'];
   const joint = `${side}Knee`;
-  if (first && speed > spec.ankleFrom && !fighter.broken.has(joint) && world.random() < Math.min(1, (speed - spec.ankleFrom) / (spec.ankleTo - spec.ankleFrom)) / bone) {
+  // (The ankle by the load behind the landing, as an arm's: landingLoad. `ankleFrom` and `ankleTo` are the reference man's speeds.)
+  const loaded = speed * landingLoad(fighter);
+  if (first && loaded > spec.ankleFrom && !fighter.broken.has(joint) && world.random() < Math.min(1, (loaded - spec.ankleFrom) / (spec.ankleTo - spec.ankleFrom)) / bone) {
     breakJoint(world, fighter, joint);
     effects.push('ankle broken in the fall');
   }
@@ -9297,7 +9322,8 @@ function registerImpact(world, attacker, defender, striker, closest, capsule, no
   event.harm = harm;
   // (Pressed into the floor, the part takes the whole impulse: its own speed change is the blow's harm.)
   bluntConsequences(world, attacker, defender, capsule, event, { impulse, struckMass: partMass, peakForce, harm, blocked, checked, rotation: spec.rotation * glance.twist, cuts: spec.cuts, cutForce: spec.limb.endsWith('Hand') ? fists.cutForce : Infinity, side, push: spec.push, face: spec.limb.endsWith('Hand') && !striker.bash ? fists.radius : null, meets });
-  if (!striker.bash) strikerRecoil(attacker, defender, capsule, spec.limb, closing * glance.share, strikeMass, struckMass, event);
+  if (kicking) kickRebound(world, attacker, defender, capsule, spec, closest.s, closing * glance.share, strikeMass, struckMass, peakForce, meets, event);
+  else if (!striker.bash) strikerRecoil(attacker, defender, capsule, spec.limb, closing * glance.share, strikeMass, struckMass, event);
   // (A fist breaks on what is hard: the peak force is already the higher on an elbow or a skull than in a belly, by the flesh
   // over each (bluntPart). It was 0.8 of the hand's load on any blocked blow.)
   if (spec.limb.endsWith('Hand') && !striker.bash && peakForce > attacker.body.fracture.hand * fists.handFracture && !attacker.injuries.some((injury) => injury.kind === 'hand' && injury.side === side)) {
@@ -9339,6 +9365,59 @@ function strikerRecoil(attacker, defender, capsule, limb, closing, strikeMass, s
   const deltaV = excess * spec.share * padded * hard;
   event.strikerDeltaV = deltaV;
   addDamage(attacker, key, deltaV, false);
+}
+
+/**
+ * A kick's or a knee's toll on the leg that throws it (BLUNT.rebound): one rule for a teep into a belly, a roundhouse into an
+ * elbow, a shin into a checking shin or a breastplate. The collision is two soft layers in series between two hard ones: his
+ * own flesh where he lands (the shin's thin skin, the instep's tendons, the sole's fat pad, the kneecap's skin) and what he
+ * meets (the struck part's flesh over its bone, bluntAt's `meets.depth`; none on rigid armour). The same force goes through
+ * both, so each layer is pressed by as much as it gives (compliance, as BLUNT.give has it, by its depth): of the striking
+ * part's stop, his own flesh takes his depth over the two together. A leg is made for, and conditioned by, the stop it
+ * meets in a man's muscle (his own thigh's flesh: the low kick's target, the heavy bag's), and costs nothing there; what he
+ * takes beyond that share (a forearm's edge, a shin, a skull, steel) is his part's hurt, at WORLD.strikerRecoil `share` and
+ * through what his own kit has over the place he lands with (a greave, a boot: protectionAt along the shank). A shin is
+ * bent by the force as a struck one is (bendShare, contactStress, his own fracture load), the struck bone's face pressed into
+ * his flesh and his own: a broken shin only when what it meets is hard, bone or armour (a soft part spares it above). The foot's small bones are loaded through the ankle,
+ * which gives: not bent as a long bone. A man of another size meets more or less mass behind the part (`struckMass`).
+ */
+function kickRebound(world, attacker, defender, capsule, spec, along, closing, strikeMass, struckMass, peakForce, meets, event) {
+  const rule = BLUNT.rebound;
+  const limb = spec.limb;
+  const side = limb[0];
+  const knee = limb.endsWith('Knee');
+  const key = `${side}${knee ? 'Thigh' : 'Shank'}`;
+  const body = attacker.body;
+  // Where on his leg it lands: the foot (from ARMOUR_COVER.footFrom along knee to foot), the sole for a push kick; the shin.
+  const atFoot = !knee && along >= ARMOUR_COVER.footFrom;
+  const own = knee ? rule.kneecap : atFoot ? (spec.push ? rule.sole : rule.instep) : bluntFlesh(body, key);
+  const at = knee ? 1 : Math.min(1, Math.max(0, along));
+  // What he meets: the struck man's flesh there, or nothing that gives where rigid armour covers it.
+  const struckCover = protectionAt(defender.body.gear, capsule.key);
+  const rigid = ARMOUR_COVER.armour.includes(struckCover.stuff) && struckCover.stuff !== 'pad';
+  // (A check meets him with the raised shin and knee, whichever of the leg's capsules the contact found.)
+  const theirs = rigid ? 0 : event.effects.includes('checked') ? bluntFlesh(defender.body, `${capsule.key[0]}Shank`) : meets.depth;
+  const conditioned = bluntFlesh(body, `${side}Thigh`);
+  const share = own / Math.max(1e-6, own + theirs) - own / Math.max(1e-6, own + conditioned);
+  if (share <= 0) return;
+  const stopped = (closing * (1 + WORLD.restitution) * struckMass) / (strikeMass + struckMass);
+  // His own kit where he lands: a greave on the shin, the shoe on the foot.
+  const covered = 1 - (protectionAt(body.gear, `${side}Shank`, knee ? 0 : at).blunt ?? 0);
+  const deltaV = stopped * share * WORLD.strikerRecoil.share * covered;
+  event.strikerDeltaV = deltaV;
+  event.strikerShare = share;
+  addDamage(attacker, key, deltaV, false);
+  // The leg's bruise, as a struck leg's (bluntConsequences): it weakens his kicking and his standing on it.
+  attacker.legDamage[side] += deltaV * bluntPart(body, key).pad;
+  if (atFoot || knee) return;
+  // The shin bent by the force, by the struck man's bone rule: a broad face (as his rule takes a shin's), the peak through
+  // both men's flesh in series (fleshStretch of the two depths together, against the struck flesh's alone that `peakForce` has).
+  const through = fleshStretch(theirs) / fleshStretch(theirs + own);
+  const bending = peakForce * through * covered * bendShare(body, key, null, own);
+  if (bending > body.fracture.Shank && !attacker.broken.has(`${side}Knee`)) {
+    breakJoint(world, attacker, `${side}Knee`, key);
+    event.effects.push(`${body.inputs.name}: shin broken on the kick`);
+  }
 }
 
 /**
@@ -9390,7 +9469,7 @@ function bluntConsequences(world, attacker, defender, capsule, event, { impulse,
   // forearm's, BLUNT.meets.)
   const onHand = part.region === 'hand';
   const bending = joint && !onHand ? boneLoad * bendShare(body, capsule.key, face, part.depth) : 0;
-  const breaks = !checked && joint && body.fracture[bone] && bending > body.fracture[bone] && !defender.broken.has(joint);
+  const breaks = joint && body.fracture[bone] && bending > body.fracture[bone] && !defender.broken.has(joint);
   if (onHand && boneLoad > body.fracture.hand && !defender.injuries.some((injury) => injury.kind === 'hand' && injury.side === capsule.key[0])) {
     defender.injuries.push({ kind: 'hand', side: capsule.key[0], time: world.time });
     event.effects.push(`${body.inputs.name}: broken hand`);
@@ -9410,8 +9489,7 @@ function bluntConsequences(world, attacker, defender, capsule, event, { impulse,
     event.through = through;
     // (What the guard covered on the blow's line: his head, his trunk, or nothing.)
     if (guard) event.covered = guard.behind;
-    // Kicking into a checked shin hurts the kicker's shin.
-    if (checked) attacker.legDamage[side] += ((impulse * 0.5) / attacker.body.limbKg[`${side}Leg`]) * (1 - (protectionAt(attacker.body.gear, `${side}Shank`).blunt ?? 0));
+    // (Kicking into a checked shin hurts the kicker's shin: kickRebound, as any kick into bone.)
     if (guard?.behind && through > 0) guardBeaten(world, attacker, defender, event, guard, impulse * through, push, braced);
     return;
   }
