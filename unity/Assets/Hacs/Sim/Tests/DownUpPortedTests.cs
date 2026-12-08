@@ -1,8 +1,12 @@
 // The source's own tests of slice C7.5a's modules (rising.js, diveroll.js, grappling.js, quadruped.js, afflictions.js), ported with
 // their cases and assertions, where they can run without what is not ported yet. The rest build a world (physics.js createWorld,
 // C7.1) and fight it (advance/step) or run another module, so they wait for those slices:
-//   test/riseandrun.test.js:26, :51, :79, :94, :104 (tools/getting-up.js riseAlone, tools/gait.js runTrial: createWorld, advance);
-//     :71's second half (riseMargins of a knight in harness and out of it: createWorld; riseMargins also reaches limbShares, C7.2).
+//   test/riseandrun.test.js (night-r2 515af919's lines) :27, :102, :130, :145, :155 (tools/getting-up.js riseAlone, tools/gait.js runTrial:
+//     createWorld, advance); :122's second half (riseMargins of a knight in harness and out of it: createWorld; riseMargins also reaches
+//     limbShares, C7.2). night-r2's three: :52 (the starving rise: riseAlone of levelPreset('pyFather') and levelPreset('pyDaughter'),
+//     levelmode/presets.js LEVEL_PRESETS, the owner's fighter codes, which the port does not hold: HacsPack's NoTableYet); :65's daughter
+//     half (her shoved falls, her break speed, her side of "one rule for every body": levelPreset('pyDaughter')), its sumo and average man
+//     below; :93 (riseAlone of levelPreset('demonOdachi') and levelPreset('forger') against the times main 37c54d48 measured).
 //   test/diveroll.test.js:11, :26, :38, :52 (createWorld, advance; diveRollOutlook reaches limbShares, C7.2).
 //   test/pins.test.js:8, :15, :22, :42, :59 (createWorld, fought out).
 //   test/quadruped.test.js:20 (createWorld's bodies: buildBody is not ported), :33, :53 (advance, startDisplay); :74 is apebody.js.
@@ -20,7 +24,7 @@ namespace Hacs.Sim.Tests
         private static readonly Tables T = Hacs.Sim.Engine.Tables.Load(name => SimFiles.Read("Data", name));
 
         /// <summary>
-        /// test/riseandrun.test.js:71 'getting up: each stage is slower the nearer the limbs are to their limit, and armour is weight
+        /// test/riseandrun.test.js:122 'getting up: each stage is slower the nearer the limbs are to their limit, and armour is weight
         /// to lift': its stagePace assertions (the knight's riseMargins wait for createWorld).
         /// </summary>
         [Test]
@@ -28,6 +32,29 @@ namespace Hacs.Sim.Tests
         {
             Assert.That(Rising.StagePace(T, 3), Is.EqualTo(1));
             Assert.That(Rising.StagePace(T, 1.2) > Rising.StagePace(T, 1.4) && Rising.StagePace(T, 1.4) > 1, Is.True);
+        }
+
+        /// <summary>
+        /// test/riseandrun.test.js:65 'a fall breaks an arm by the load behind the landing, not its speed alone: a 30 kg body's elbows hold
+        /// where a heavy man's would give' (night-r2): its sumo and its average man, each made by createWorld([inputs, PRESETS.light],
+        /// { seed: 1 }) (one man a side: whoever leads it, kitLevel picks him): the sumo's break speed (physics.js landingBreakSpeed) under
+        /// three quarters of his bone's alone and over 6 m/s, and the rule one for both, to 1e-9 (the speed over the bone, times the root
+        /// of the mass). The daughter's half waits for levelPreset('pyDaughter') (the header).
+        /// </summary>
+        [Test]
+        public void AFallBreaksAnArmByTheLoadBehindTheLanding()
+        {
+            (double Speed, double Bone, double Kg) BreaksAt(string preset)
+            {
+                var entries = new System.Collections.Generic.List<WorldEntry> { new WorldEntry { Inputs = Hacs.Sim.Body.BodyInputsClone.Of(T.Body.Presets[preset]) }, new WorldEntry { Inputs = Hacs.Sim.Body.BodyInputsClone.Of(T.Body.Presets["light"]) } };
+                Fighter man = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0 }).Fighters[0];
+                return (GroundContact.LandingBreakSpeed(T, man), System.Math.Max(0.4, man.Body.Bone.Impact), man.Body.MassKg.Value);
+            }
+            var sumo = BreaksAt("sumo");
+            var average = BreaksAt("passive");
+            Assert.That(sumo.Speed < T.Config.World.Impact.FractureSpeed * sumo.Bone * 0.75 && sumo.Speed > 6, Is.True, "the sumo's " + sumo.Speed + " m/s");
+            double PerBone((double Speed, double Bone, double Kg) body) => (body.Speed / body.Bone) * System.Math.Sqrt(body.Kg);
+            Assert.That(System.Math.Abs(PerBone(sumo) / PerBone(average) - 1) < 1e-9, Is.True, "one rule for every body (the sumo's and the average man's)");
         }
 
         /// <summary>

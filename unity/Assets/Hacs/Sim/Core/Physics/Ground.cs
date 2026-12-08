@@ -322,15 +322,34 @@ namespace Hacs.Sim.Physics
             double bruise = (through * spec.Body * scale * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, part, "blunt"), 0))) / bone;
             SolverPending.AddDamage(world.Tables, fighter, part, bruise, false);
             string joint = ImpactJoint(name);
-            if (joint != null && !fighter.Broken.Contains(joint) && speed > spec.FractureSpeed * bone)
+            if (joint != null && !fighter.Broken.Contains(joint) && speed > LandingBreakSpeed(t, fighter))
             {
                 Solver.BreakJoint(world, fighter, joint);
                 world.Events.Add(new SimEvent { Time = world.Time, Kind = "impact", Fighter = fighter.Id, Target = JsValue.Of(part), Speed = speed, Effects = new List<string> { name.Substring(1).ToLowerInvariant() + " broken in the fall" }, Point = SolverPending.Point(fighter.X, index) });
             }
         }
 
+        // `fighter.body.massKg` in arithmetic: undefined is NaN.
+        private static double N(double? x) => x ?? double.NaN;
+
         /// <summary>
-        /// physics.js:7697 landOnFeet(world, fighter, index, speed): a fall landed on the feet (terrain only): past `safe` m/s it hurts the
+        /// physics.js:7705 landingLoad(fighter) (night-r2): how much harder than the reference man's (WORLD.impact.referenceKg) a landing at the
+        /// same speed loads the limb it comes down on: as the root of the mass behind it, with all he wears.
+        /// </summary>
+        private static double LandingLoad(Tables t, Fighter fighter) => JsMath.Sqrt(N(fighter.Body.MassKg) / t.Config.World.Impact.ReferenceKg);
+
+        /// <summary>
+        /// physics.js:7710 landingBreakSpeed(fighter) (night-r2, exported): the landing speed (m/s) past which a hand or an elbow coming down on
+        /// the floor breaks the elbow: as his bone, less as the load behind it grows.
+        /// </summary>
+        public static double LandingBreakSpeed(Tables t, Fighter fighter)
+        {
+            double bone = BoneOf(fighter);
+            return (t.Config.World.Impact.FractureSpeed * bone) / LandingLoad(t, fighter);
+        }
+
+        /// <summary>
+        /// physics.js:7720 landOnFeet(world, fighter, index, speed): a fall landed on the feet (terrain only): past `safe` m/s it hurts the
         /// legs, may break an ankle, jars the spine and throws him down (WORLD.terrain.fall). A jump's landing is the jump's.
         /// </summary>
         private static void LandOnFeet(World world, Fighter fighter, int index, double speed)
@@ -358,7 +377,9 @@ namespace Hacs.Sim.Physics
             SetLegDamage(fighter, side, LegDamage(fighter, side) + (spec.Legs * through * (1 - Js.Coalesce(SolverPending.ProtectionOf(world.Tables, gear, side + "Shank", "blunt"), 0))) / bone);
             var effects = new List<string> { "lands hard" };
             string joint = side + "Knee";
-            if (first && speed > spec.AnkleFrom && !fighter.Broken.Contains(joint) && world.Rng.Next() < Js.Min(1, (speed - spec.AnkleFrom) / (spec.AnkleTo - spec.AnkleFrom)) / bone)
+            // (The ankle by the load behind the landing, as an arm's: landingLoad. `ankleFrom` and `ankleTo` are the reference man's speeds.)
+            double loaded = speed * LandingLoad(t, fighter);
+            if (first && loaded > spec.AnkleFrom && !fighter.Broken.Contains(joint) && world.Rng.Next() < Js.Min(1, (loaded - spec.AnkleFrom) / (spec.AnkleTo - spec.AnkleFrom)) / bone)
             {
                 Solver.BreakJoint(world, fighter, joint);
                 effects.Add("ankle broken in the fall");

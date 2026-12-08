@@ -13139,15 +13139,17 @@ namespace Hacs.Sim.Physics
         public double Head;
         public double Body;
         public double FractureSpeed;
+        public double ReferenceKg;
 
         public static CfgWorldImpact Read(DataNode n)
         {
-            if (n.Count != 4) throw new FormatException(n.Path + " has " + n.Count + " keys, expected 4");
+            if (n.Count != 5) throw new FormatException(n.Path + " has " + n.Count + " keys, expected 5");
             var r = new CfgWorldImpact();
             r.MinSpeed = n["minSpeed"].Number();
             r.Head = n["head"].Number();
             r.Body = n["body"].Number();
             r.FractureSpeed = n["fractureSpeed"].Number();
+            r.ReferenceKg = n["referenceKg"].Number();
             return r;
         }
 
@@ -13157,7 +13159,7 @@ namespace Hacs.Sim.Physics
             return c;
         }
 
-        public override string[] Keys() => new[] { "minSpeed", "head", "body", "fractureSpeed" };
+        public override string[] Keys() => new[] { "minSpeed", "head", "body", "fractureSpeed", "referenceKg" };
 
         public override double? Num(string key)
         {
@@ -13167,6 +13169,7 @@ namespace Hacs.Sim.Physics
                 case "head": return Head;
                 case "body": return Body;
                 case "fractureSpeed": return FractureSpeed;
+                case "referenceKg": return ReferenceKg;
                 default: return null;
             }
         }
@@ -13196,6 +13199,10 @@ namespace Hacs.Sim.Physics
                 case "fractureSpeed":
                     if (at + 1 != path.Length) break;
                     FractureSpeed *= k;
+                    return;
+                case "referenceKg":
+                    if (at + 1 != path.Length) break;
+                    ReferenceKg *= k;
                     return;
             }
             throw new ArgumentException(string.Join(".", path) + " is not a number of the table");

@@ -4462,6 +4462,11 @@
         "value": "9.5 4023000000000000"
       },
       {
+        "path": "WORLD.impact.referenceKg",
+        "kind": "num",
+        "value": "75 4052c00000000000"
+      },
+      {
         "path": "WORLD.injury.ribBreath",
         "kind": "num",
         "value": "0.6 3fe3333333333333"
@@ -8155,7 +8160,8 @@
           "minSpeed",
           "head",
           "body",
-          "fractureSpeed"
+          "fractureSpeed",
+          "referenceKg"
         ]
       },
       {

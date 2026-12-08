@@ -453,8 +453,9 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// rising.js:345 handsOff: how far his hands have come off his knee standing up: none until the hips are `braceFrom` of the way up,
-        /// all by `braceTo`; or, past the stand's time, once the hips have stopped coming up for `braceStall` s, over the stand's time again.
+        /// rising.js:350 handsOff: how far his hands have come off his knee standing up: none until the hips are `braceFrom` of the way up,
+        /// all by `braceTo`; or, past the stand's time, once the hips have stopped coming up for `braceStall` s there or higher, over the
+        /// stand's time again. Stalled lower (night-r2), his legs are not carrying him yet and his hands press on.
         /// </summary>
         private static double HandsOff(Tables t, Fighter fighter)
         {
@@ -463,7 +464,7 @@ namespace Hacs.Sim.Physics
             double from = rise.From[P.Pelvis][1];
             double to = ToWorld(fighter, fighter.Desired[P.Pelvis])[1];
             double up = (PelvisHeight(fighter) - from) / Js.Max(1e-6, to - from);
-            double stalled = (rise.T - Js.Max(rise.Seconds, (rise.GainedAt ?? 0) + spec.BraceStall)) / rise.Seconds;
+            double stalled = up < spec.BraceFrom ? 0 : (rise.T - Js.Max(rise.Seconds, (rise.GainedAt ?? 0) + spec.BraceStall)) / rise.Seconds;
             return Js.Max(0, Js.Min(1, Js.Max((up - spec.BraceFrom) / (spec.BraceTo - spec.BraceFrom), stalled)));
         }
 

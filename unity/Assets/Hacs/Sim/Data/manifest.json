@@ -78,8 +78,8 @@
    "tables": [
     "WORLD"
    ],
-   "bytes": 31686,
-   "sha256": "7b64f33f706cfb62",
+   "bytes": 31709,
+   "sha256": "a8698ac25bee8860",
    "nonFinite": 1,
    "omitted": 0,
    "omittedExamples": []

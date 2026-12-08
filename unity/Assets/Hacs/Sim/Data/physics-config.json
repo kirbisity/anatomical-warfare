@@ -1317,7 +1317,8 @@
     "minSpeed": 2.2,
     "head": 0.6,
     "body": 1,
-    "fractureSpeed": 9.5
+    "fractureSpeed": 9.5,
+    "referenceKg": 75
    },
    "injury": {
     "ribBreath": 0.6,

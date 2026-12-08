@@ -71,6 +71,10 @@ namespace Hacs.Sim.Engine
         public readonly double MeetsFist = 0.005;
         public readonly double MeetsEdge = 0.1;
         public readonly double MeetsFlat = 0.8;
+        /// <summary>`rebound` (blunt.js:91): a kick's or a knee's own flesh where it lands (physics.js kickRebound).</summary>
+        public readonly double ReboundInstep = 0.005;
+        public readonly double ReboundSole = 0.012;
+        public readonly double ReboundKneecap = 0.004;
     }
 
     /// <summary>lodge.js:46 LODGE.</summary>

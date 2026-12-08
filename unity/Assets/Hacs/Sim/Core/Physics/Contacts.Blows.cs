@@ -183,7 +183,8 @@ namespace Hacs.Sim.Physics
             // (Pressed into the floor, the part takes the whole impulse: its own speed change is the blow's harm.)
             BluntConsequences(world, attacker, defender, capsule.Key, capsule.Neck == true, simEvent, impulse, partMass, peakForce, harm, blocked, N(spec.Rotation) * glanceTwist, side,
                 checkedKick: checkedKick, cuts: spec.Cuts == true, cutForce: hand ? fists.CutForce : double.PositiveInfinity, push: spec.Push == true, face: hand && !striker.Bash ? fists.Radius : (double?)null, meets: meets);
-            if (!striker.Bash) StrikerRecoil(world, attacker, defender, capsule, spec.Limb, closing * glanceShare, strikeMass, struckMass, simEvent);
+            if (kicking) KickRebound(world, attacker, defender, capsule, spec, closest.S, closing * glanceShare, strikeMass, struckMass, peakForce, meets, simEvent);
+            else if (!striker.Bash) StrikerRecoil(world, attacker, defender, capsule, spec.Limb, closing * glanceShare, strikeMass, struckMass, simEvent);
             // (A fist breaks on what is hard: the peak force is already the higher on an elbow or a skull than in a belly, by the flesh
             // over each (bluntPart). It was 0.8 of the hand's load on any blocked blow.)
             if (hand && !striker.Bash && peakForce > attacker.Body.Fracture.Hand * fists.HandFracture && !HasInjury(attacker, "hand", side))
@@ -262,6 +263,63 @@ namespace Hacs.Sim.Physics
         private static double Stopped(CfgWorld cfg, double closing, double strikeMass, double mass) => (closing * (1 + cfg.Restitution) * mass) / (strikeMass + mass);
 
         /// <summary>
+        /// physics.js:9384 kickRebound (night-r2): a kick's or a knee's toll on the leg that throws it (BLUNT.rebound). His own flesh where he
+        /// lands (the shin's, the instep's, the sole's, the kneecap's) and what he meets (the struck part's flesh, `meets.depth`; none on rigid
+        /// armour; a checking shin's) are two soft layers in series: of the striking part's stop his flesh takes his depth over the two together,
+        /// and what that is beyond the share his own thigh's flesh would take (what a leg is conditioned by) is his part's hurt, at
+        /// WORLD.strikerRecoil `share`, through his own kit there. A shin is bent by the peak force through both men's flesh (bendShare), and
+        /// breaks past his shin's fracture load. `along`: closest.s, knee to foot.
+        /// </summary>
+        private static void KickRebound(World world, Fighter attacker, Fighter defender, CapsuleCacheList capsule, MoveSpec spec, double along, double closing, double strikeMass,
+            double struckMass, double peakForce, BluntMeets meets, SimEvent simEvent)
+        {
+            Tables t = world.Tables;
+            CfgWorld cfg = W(world);
+            BluntTable rule = t.Blunt;
+            string limb = spec.Limb;
+            string side = limb.Substring(0, 1);
+            bool knee = limb.EndsWith("Knee", System.StringComparison.Ordinal);
+            string key = side + (knee ? "Thigh" : "Shank");
+            BodyModel body = attacker.Body;
+            // Where on his leg it lands: the foot (from ARMOUR_COVER.footFrom along knee to foot), the sole for a push kick; the shin.
+            bool atFoot = !knee && along >= t.LeafBody.ArmourCover.FootFrom;
+            double own = knee ? rule.ReboundKneecap : atFoot ? (spec.Push == true ? rule.ReboundSole : rule.ReboundInstep) : Blunt.BluntFlesh(t, body, key);
+            double at = knee ? 1 : Js.Min(1, Js.Max(0, along));
+            // What he meets: the struck man's flesh there, or nothing that gives where rigid armour covers it.
+            GuardOver struckCover = Arms.ProtectionAt(t, defender.Body.Gear, capsule.Key);
+            // (`ARMOUR_COVER.armour.includes(struckCover.stuff)`: an undefined stuff is in no list.)
+            bool rigid = struckCover.Stuff != null && System.Array.IndexOf(t.LeafBody.ArmourCover.Armour, struckCover.Stuff) >= 0 && struckCover.Stuff != "pad";
+            // (A check meets him with the raised shin and knee, whichever of the leg's capsules the contact found.)
+            double theirs = rigid ? 0 : simEvent.Effects.Contains("checked") ? Blunt.BluntFlesh(t, defender.Body, capsule.Key.Substring(0, 1) + "Shank") : meets.Depth;
+            double conditioned = Blunt.BluntFlesh(t, body, side + "Thigh");
+            double share = own / Js.Max(1e-6, own + theirs) - own / Js.Max(1e-6, own + conditioned);
+            if (share <= 0) return;
+            double stopped = (closing * (1 + cfg.Restitution) * struckMass) / (strikeMass + struckMass);
+            // His own kit where he lands: a greave on the shin, the shoe on the foot.
+            double covered = 1 - (Arms.ProtectionAt(t, body.Gear, side + "Shank", knee ? 0 : at).Blunt ?? 0);
+            double deltaV = stopped * share * cfg.StrikerRecoil.Share * covered;
+            simEvent.StrikerDeltaV = deltaV;
+            simEvent.JsSet("strikerDeltaV");
+            // (event.strikerShare: a key no census has seen yet, held by hand in Engine/SimEvent.KickRebound.cs until SRC-MOVE-4's census.)
+            simEvent.StrikerShare = share;
+            simEvent.JsSet("strikerShare");
+            Wounding.AddDamage(t, attacker, key, deltaV, false);
+            // The leg's bruise, as a struck leg's (bluntConsequences): it weakens his kicking and his standing on it.
+            if (side == "l") attacker.LegDamage.L += deltaV * Blunt.BluntPart(world, body, key).Pad;
+            else attacker.LegDamage.R += deltaV * Blunt.BluntPart(world, body, key).Pad;
+            if (atFoot || knee) return;
+            // The shin bent by the force, by the struck man's bone rule: a broad face, the peak through both men's flesh in series
+            // (fleshStretch of the two depths together, against the struck flesh's alone that `peakForce` has).
+            double through = Blunt.FleshStretch(t, theirs) / Blunt.FleshStretch(t, theirs + own);
+            double bending = peakForce * through * covered * Blunt.BendShare(t, body, key, null, own);
+            if (bending > body.Fracture.Shank && !attacker.Broken.Contains(side + "Knee"))
+            {
+                Solver.BreakJoint(world, attacker, side + "Knee", key);
+                simEvent.Effects.Add(body.Inputs.Name + ": shin broken on the kick");
+            }
+        }
+
+        /// <summary>
         /// physics.js:9349 bluntAt: what a blow meets where it lands on this man (physics/blunt.js guardMeets): on a forearm, by where
         /// along it and how it faces the blow; elsewhere the part's own flesh (bluntPart). `normal`: out of the part toward what struck it.
         /// </summary>
@@ -315,7 +373,7 @@ namespace Hacs.Sim.Physics
             // (A blow on the fist or the glove loads the forearm through the wrist, which gives: it bends the hand's bones, BLUNT.meets.)
             bool onHand = part.Region == "hand";
             double bending = joint != null && !onHand ? boneLoad * Blunt.BendShare(world.Tables, body, key, face, part.Depth) : 0;
-            bool breaks = !checkedKick && joint != null && Truthy(FractureOf(body.Fracture, bone)) && bending > FractureOf(body.Fracture, bone) && !defender.Broken.Contains(joint);
+            bool breaks = joint != null && Truthy(FractureOf(body.Fracture, bone)) && bending > FractureOf(body.Fracture, bone) && !defender.Broken.Contains(joint);
             string keySide = key.Substring(0, 1);
             if (onHand && boneLoad > body.Fracture.Hand && !HasInjury(defender, "hand", keySide))
             {
@@ -339,13 +397,7 @@ namespace Hacs.Sim.Physics
                 simEvent.Through = through;
                 // (What the guard covered on the blow's line: his head, his trunk, or nothing.)
                 if (guard != null) simEvent.Covered = guard.Behind;
-                // Kicking into a checked shin hurts the kicker's shin.
-                if (checkedKick)
-                {
-                    double kicked = ((impulse * 0.5) / (side == "l" ? attacker.Body.LimbKg.LLeg : attacker.Body.LimbKg.RLeg)) * (1 - (Arms.ProtectionAt(world.Tables, attacker.Body.Gear, side + "Shank").Blunt ?? 0));
-                    if (side == "l") attacker.LegDamage.L += kicked;
-                    else attacker.LegDamage.R += kicked;
-                }
+                // (Kicking into a checked shin hurts the kicker's shin: kickRebound, as any kick into bone.)
                 if (guard != null && guard.Behind != null && through > 0) GuardBeaten(world, attacker, defender, simEvent, guard, impulse * through, push, braced);
                 return;
             }
