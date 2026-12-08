@@ -129,7 +129,11 @@ namespace Hacs.Sim.AI
                     for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner) men += 1;
                 }
                 if (men < spec.MinSide) continue;
-                if (world.Generals == null) world.Generals = new OrderedMap<string, General>(jsObjectKeys: true);   // (`world.generals ??= {}`)
+                if (world.Generals == null)
+                {
+                    world.Generals = new OrderedMap<string, General>(jsObjectKeys: true);   // (`world.generals ??= {}`)
+                    world.JsSet("generals");
+                }
                 if (!world.Generals.TryGetValue(corner, out General entry) || entry == null)
                 {
                     entry = new General { Id = CommanderOf(world, corner) ?? world.Standards[corner].Leader, FellAt = null, FellWhere = null, Threat = null, Guards = new double[0] };

@@ -84,7 +84,11 @@ namespace Hacs.Sim.AI
                 return false;
             }
             double hesitant = Hesitancy(d, world, fighter, opponent);
-            if (fighter.Hesitant == null) fighter.Hesitant = new Hesitant { Since = world.Time, Stalled = hesitant > 0 && world.Rng.Next() < hesitant };
+            if (fighter.Hesitant == null)
+            {
+                fighter.Hesitant = new Hesitant { Since = world.Time, Stalled = hesitant > 0 && world.Rng.Next() < hesitant };
+                fighter.JsSet("hesitant"); // ai.js:2583 `??=` on the key the fighter's literal holds (physics.js:262 `hesitant: undefined`, or :2579's null): in its place, a value now
+            }
             Hesitant state = fighter.Hesitant;
             if (!state.Stalled) return false;
             double rate = spec.Go * (1 - hesitant) + spec.GoLeast + (LedNear(d, world, fighter) ? spec.Push : 0) + (ComradeWentIn(d, world, fighter) ? spec.Follow * (1 - spec.FollowTimid * hesitant) : 0);

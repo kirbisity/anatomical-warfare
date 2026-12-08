@@ -155,12 +155,22 @@ namespace Hacs.Sim.Physics
             AddVolleyShock(world, fighter, weight);
             // (Shot at: his side is under fire, ai.js reads it, as a hit's.)
             fighter.UnderFireAt = world.Time;
-            (world.UnderFire ?? (world.UnderFire = new OrderedMap<string, double>(true)))[fighter.Corner] = world.Time;
+            if (world.UnderFire == null)
+            {
+                world.UnderFire = new OrderedMap<string, double>(true);
+                world.JsSet("underFire");
+            }
+            world.UnderFire[fighter.Corner] = world.Time;
             double seconds = spec.Most * SuppressedShare(world, fighter);
             if (seconds < spec.Least || seconds <= (fighter.Flinch ?? 0)) return 0;
             fighter.Flinch = seconds;
             fighter.FlinchFor = seconds;
-            NearMisses tally = world.NearMisses ?? (world.NearMisses = new NearMisses { Flinches = 0, Seconds = 0 });
+            if (world.NearMisses == null)
+            {
+                world.NearMisses = new NearMisses { Flinches = 0, Seconds = 0 };
+                world.JsSet("nearMisses");
+            }
+            NearMisses tally = world.NearMisses;
             tally.Flinches += 1;
             tally.Seconds += seconds;
             world.Events.Add(new SimEvent

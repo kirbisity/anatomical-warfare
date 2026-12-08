@@ -73,6 +73,10 @@ namespace Hacs.Sim.Tests
                     case "build": value = nullish ? OutfitsFixture.Scalar(v) : BodyBuild.Read(OutfitsFixture.Plain(v), new TableLinks()); break;
                     case "arms": value = nullish ? OutfitsFixture.Scalar(v) : BodyInputsArms.Read(OutfitsFixture.Plain(v), new TableLinks()); break;
                     case "accessories": value = nullish ? OutfitsFixture.Scalar(v) : Strings(v); break;
+                    // (A weapon's maker by weapon, as BodyInputs reads it: scenarios.js ARMIES' optimal ranks hand `makes: { matchlock: ... }`.)
+                    case "makes": value = nullish ? OutfitsFixture.Scalar(v) : TableMap<string>.Read(OutfitsFixture.Plain(v), new TableLinks(), (e0, l0) => e0.IsNull ? null : e0.Text()); break;
+                    // (BodyInputs holds `pistol` as a JsValue: a weapon key, or null or undefined.)
+                    case "pistol": value = OutfitsFixture.ValueOf(v); break;
                     default:
                         if (!Holds(member.Key))
                         {

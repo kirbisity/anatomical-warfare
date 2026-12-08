@@ -138,11 +138,8 @@ namespace Hacs.Sim.Physics
         // ---- C6b.3 body and pose; outfits on the body's inputs ----
 
         public static double RestArmAngle(Tables t, BodyModel body) => Pose.RestArmAngle(t, body);
-        public static Head OutfitHead(World world, BodyModel body) => No<Head>("outfits.js:3829 outfitOf(inputs).look.head (C6b.3: BodyInputs as IOutfitInputs)");
-        // (helmetNameOf: Outfits.HelmetNameOf over the body's inputs, called by Props itself since A8b-1. The two beside it need types, not a
-        // port: the look's head is the table's OutfitDesignHead where the prop holds the census's Head, and the bare-headed kit is a spread of
-        // BodyInputs and of GearTraits that nothing builds yet: needs/a8b1.md.)
-        public static void BareHead(World world, BodyModel body) => No("physics.js:7826-7830 the bare-headed inputs and outfits.js:4426 gearTraits (C6b.3: BodyInputs as IOutfitInputs)");
+        // (knockHelmetOff's outfitOf(inputs).look.head, helmetNameOf, the bare-headed inputs and gearTraits of them: Outfits over the body's
+        // inputs, called by Props itself since CORE-FIX-1; the prop's head is the table's OutfitDesignHead, gen-shape OWNED_ELSEWHERE.)
 
         // ---- C7.5a down and up: rising, diveroll, grappling, quadruped, afflictions ----
 

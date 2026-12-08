@@ -201,6 +201,7 @@ namespace Hacs.Sim.Physics
             double value = strengths.ByType.TryGetValue((style ?? "undefined") + "|" + (kind ?? "undefined"), out double rated) ? rated
                 : JsMath.Exp(strengths.Centre + (style != null && strengths.OfStyle.TryGetValue(style, out double ofStyle) ? ofStyle : 0) + (kind != null && strengths.OfKind.TryGetValue(kind, out double ofKind) ? ofKind : 0));
             fighter.TableStrength = new TableStrength { Style = style, Value = value };
+            fighter.JsSet("tableStrength");
             return value;
         }
 
@@ -323,6 +324,7 @@ namespace Hacs.Sim.Physics
             fighter.JsSetUndefined("goTo");
             fighter.Focus = foe.Id;
             fighter.FaceFoe = true;
+            fighter.JsSet("faceFoe");
             // Each step the exchange may end: one of the two goes down.
             if (world.Rng.Next() < dt / table.MeanSeconds)
             {
@@ -334,8 +336,13 @@ namespace Hacs.Sim.Physics
                 strike(loser, table.Collapse, winner);
                 // (Going down: no more exchanges for him at the table, his others let go; a pose still, he falls as any man bleeding out.)
                 loser.TableStruck = true;
+                loser.JsSet("tableStruck");
                 // (Counted, for tools/tableduel.js: the men the table put down, by side.)
-                if (world.TableDowned == null) world.TableDowned = new OrderedMap<string, double>(jsObjectKeys: true);
+                if (world.TableDowned == null)
+                {
+                    world.TableDowned = new OrderedMap<string, double>(jsObjectKeys: true);
+                    world.JsSet("tableDowned");
+                }
                 world.TableDowned[loser.Corner] = (world.TableDowned.TryGetValue(loser.Corner, out double downed) ? downed : 0) + 1;
                 LeaveTable(fighter);
                 if (foe.TableDuel?.Foe == fighter.Id) LeaveTable(foe);
@@ -351,6 +358,7 @@ namespace Hacs.Sim.Physics
             Fighter foe = JsObj.At(world.Fighters, fighter.Focus.Value);
             if (foe == null || fighter.TableStruck == true || foe.TableStruck == true || ApartFrom(fighter, Hips(foe)) > table.Reach || !GhostNow(world, fighter) || !GhostNow(world, foe)) return;
             fighter.TableDuel = new TableDuel { Foe = foe.Id, Since = world.Time, CheckAt = world.Time + table.Recheck };
+            fighter.JsSet("tableDuel"); // tableduel.js:252 (new and last, or in the place leaveTable's undefined kept)
         }
 
         // ---- :260 keptInFull -----------------------------------------------------------------------------------------------------------------
@@ -400,6 +408,7 @@ namespace Hacs.Sim.Physics
                 kept.Add(rest[i].Id);
             }
             world.InFull = kept;
+            world.JsSet("inFull");
             return kept;
         }
 

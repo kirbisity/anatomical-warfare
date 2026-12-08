@@ -428,6 +428,7 @@ namespace Hacs.Sim.Physics
             SupplyTable supply = world.Tables.Weapons.Supply;
             if (fighter.Slot == null || fighter.Mount != null || (CensusGap.Supplied(fighter) ?? 0) >= supply.Loads) return false;
             fighter.Supplied = (fighter.Supplied ?? 0) + 1;
+            fighter.JsSet("supplied");
             if (weapon.Spec.Bow == true) fighter.Arrows = carried;
             else fighter.Rounds = carried;
             fighter.Cooldown = Js.Max(fighter.Cooldown, supply.Seconds);
@@ -789,7 +790,12 @@ namespace Hacs.Sim.Physics
             Fighter victim = hit.Fighter;
             // (Shot at: his side is under the arrows, ai.js reads it, the will to close under them.)
             victim.UnderFireAt = world.Time;
-            (world.UnderFire ?? (world.UnderFire = new OrderedMap<string, double>(true)))[victim.Corner] = world.Time;
+            if (world.UnderFire == null)
+            {
+                world.UnderFire = new OrderedMap<string, double>(true);
+                world.JsSet("underFire");
+            }
+            world.UnderFire[victim.Corner] = world.Time;
             var @event = new SimEvent { Time = world.Time, Kind = "arrow", Attacker = shooter.Id, Defender = victim.Id, Point = hit.Point, Normal = V3.Scale(dir, -1), Target = JsValue.Of(hit.Target), Harm = 0, Effects = new List<string>() };
             world.Events.Add(@event);
             if (hit.Target == "shield")
@@ -1375,7 +1381,12 @@ namespace Hacs.Sim.Physics
             Fighter victim = hit.Fighter;
             // (Shot at: his side is under fire, ai.js.)
             victim.UnderFireAt = world.Time;
-            (world.UnderFire ?? (world.UnderFire = new OrderedMap<string, double>(true)))[victim.Corner] = world.Time;
+            if (world.UnderFire == null)
+            {
+                world.UnderFire = new OrderedMap<string, double>(true);
+                world.JsSet("underFire");
+            }
+            world.UnderFire[victim.Corner] = world.Time;
             string key = hit.Capsule.Key;
             string region = hit.Throat ? "head" : Weapons.BulletRegion(key);
             // (His kit as worn: its set's proof where the set has its own, outfitsets.js.)

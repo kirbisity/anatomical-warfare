@@ -63,7 +63,11 @@ namespace Hacs.Sim.Physics
         public static LadderQueue LadderQueueOf(Fighter fighter) => fighter.LadderQueue;
 
         /// <summary>A write of `fighter.ladderQueue` (null: `= null`, ladderLeave).</summary>
-        private static void SetLadderQueue(Fighter fighter, LadderQueue queue) => fighter.LadderQueue = queue;
+        private static void SetLadderQueue(Fighter fighter, LadderQueue queue)
+        {
+            fighter.LadderQueue = queue;
+            fighter.JsSet("ladderQueue");
+        }
 
         /// <summary>`works?.spec.ladders` (story/ground/walls.js).</summary>
         private static List<WorksLadder> WorksLaddersOf(GridWorks works) => works.Spec.Ladders;

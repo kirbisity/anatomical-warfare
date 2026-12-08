@@ -476,6 +476,7 @@ namespace Hacs.Sim.Physics
             // (The speed his horse lost to a crash, as he still has it: he is flung with it if he goes.)
             double[] lost = fighter.JoltLost ?? new double[] { 0, 0, 0 };
             fighter.JoltLost = Scaled(lost, decay);
+            fighter.JsSet("joltLost");
             CfgWorldMountSeat seat = cfg.Mount.Seat;
             // (What his knees held of the speed his horse lost goes with it, not with him.)
             double[] flung = Scaled(lost, 1 - seat.Grip);
@@ -565,6 +566,7 @@ namespace Hacs.Sim.Physics
                     for (int axis = 0; axis <= 2; axis += 2) fighter.V[index * 3 + axis] += lost[axis];
                 }
                 fighter.JoltLost = new double[] { 0, 0, 0 };
+                fighter.JsSet("joltLost");
             }
             fighter.Mount = null;
             fighter.JsSet("mount");
