@@ -35,8 +35,25 @@ namespace Hacs.Sim.Bench
         private const int ConfigReads = 20_000_000;
         private const int ConfigPerturbs = 2000;
 
-        private static int Main()
+        private static int Main(string[] args)
         {
+            // The whole-fight benches (PB0), each a mode of its own; with no mode, the leaf workloads below (run.ps1's).
+            // - steps [--fight F] [--node FILE]: milestone (a)'s fights from world 0, think and step timed apart (StepBench.cs; Node: Tools~/bench/stepbench.mjs)
+            // - alloc [--fight F]: bytes a step and a substep, by phase (StepAllocations.cs)
+            // - sites [--fight F] [--top N]: the same in the counting build (unity/bench/count), by site, the roadmap's suspects, the field writes
+            // - keylog [--writes N]: a field write against a key-logging property (KeyLogWriteBench.cs)
+            if (args.Length > 0)
+            {
+                switch (args[0])
+                {
+                    case "steps": return StepBench.Cli(args);
+                    case "battle": return StepBench.Battle(args);
+                    case "alloc": return StepAllocations.Cli(args, false);
+                    case "sites": return StepAllocations.Cli(args, true);
+                    case "keylog": return KeyLogWriteBench.Cli(args);
+                    default: Console.Error.WriteLine("unknown mode " + args[0] + " (steps, alloc, sites, keylog; none: the leaf workloads)"); return 2;
+                }
+            }
             var keys = new string[1000];
             for (int i = 0; i < keys.Length; i++) keys[i] = "piece|" + i + "|steel|中";
             var texts = new string[Numbers];

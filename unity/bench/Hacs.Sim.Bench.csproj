@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The .NET side of the old-vs-new benchmark: `dotnet run` in unity/bench, Release (Tools~/bench/run.ps1 runs it with the Node side).
-       It references the Hacs.Sim library project (netstandard2.1, the code Unity compiles). One workload per module, as Tools~/bench/bench.mjs. -->
+       It references the Hacs.Sim library project (netstandard2.1, the code Unity compiles). One workload per module, as Tools~/bench/bench.mjs.
+       The whole-fight bench (StepBench.cs, `dotnet run -c Release -project unity/bench - steps`, double dashes) makes milestone (a)'s fights
+       as the tests make them: the test sources it needs are linked here, not copied or moved (the same set unity/dotnet-sim/orc links:
+       OrcFights.cs and what it calls, World0Args.cs, SimFiles.cs), so the bench runs the tests' own code. -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -13,6 +16,7 @@
     <LangVersion>9.0</LangVersion>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +24,16 @@
     <Compile Include="LeafMathsBench.cs" />
     <Compile Include="LeafBodyBench.cs" />
     <Compile Include="BodyTypesBench.cs" />
+    <Compile Include="StepBench.cs" />
+    <Compile Include="StepAllocations.cs" />
+    <Compile Include="KeyLogWriteBench.cs" />
+    <Compile Include="Sites.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Linked\Orc\OrcRunner.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\ThinkParity.cs" Link="Linked\Orc\ThinkParity.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcChain.cs" Link="Linked\Orc\OrcChain.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcFights.cs" Link="Linked\Orc\OrcFights.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\World0Args.cs" Link="Linked\World0Args.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="Linked\SimFiles.cs" />
     <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
   </ItemGroup>
 

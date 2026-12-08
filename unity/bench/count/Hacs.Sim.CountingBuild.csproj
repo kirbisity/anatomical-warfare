@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The counting build of the bench (PB0 items 3 and 4): rewrites a copy of the bench's Hacs.Sim.dll so that every allocation site and every
+       write to a key-logged class's public field calls the bench's counters (unity/bench/Sites.cs), and puts it with a copy of the bench in
+       <bench output>/counting/. Hacs.Sim's sources are not touched; the ordinary build is not changed. See Program.cs. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Sim.CountingBuild</AssemblyName>
+    <RootNamespace>Hacs.Sim.CountingBuild</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+
+</Project>
