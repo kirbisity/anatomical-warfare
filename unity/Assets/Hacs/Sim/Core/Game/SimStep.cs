@@ -140,6 +140,7 @@ namespace Hacs.Game
         public static void WalkMode(World world, Fighter fighter, bool on)
         {
             fighter.Walking = on;
+            fighter.JsSet("walking");
             if (on) return;
             // (Back on guard: the ease a story place's walk gave him is let go: world.roam has no field, so there is none.)
             fighter.GoTo = null;
@@ -158,7 +159,7 @@ namespace Hacs.Game
         public static void ThinkStep(ControlPlay k, World world, SimCommand command, ControlOrders orders, double dt)
         {
             // A big battle's detail share first (detailload.js), or the share the page pins.
-            if (command.DetailShare != null) world.DetailShare = command.DetailShare;
+            if (command.DetailShare != null) { world.DetailShare = command.DetailShare; world.JsSet("detailShare"); }
             else if (TableDuelFns.TableOn(world)) throw new NotPortedException("sim.js:196 detailload.js worldDetailShare (a big battle's detail share: b2)");
             // A level-mode stage (levelmode/stage.js updateStage, level.js levelThink).
             if (world.Stage != null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
@@ -171,9 +172,12 @@ namespace Hacs.Game
             var keepFull = new OrderedSet<double>();
             foreach (double id in players) keepFull.Add(id); // js-for-of (sim.js:217 new Set(players): a copy, nothing written during it)
             world.KeepFull = keepFull;
+            world.JsSet("keepFull");
             world.Perceiver = played != null ? played.Id : (double?)null;
+            world.JsSet("perceiver");
             // (A large battle keeps the camera's view with nobody played too: tableduel.js watchPlace.)
             world.View = played != null || TableDuelFns.TableOn(world) ? command.View : null;
+            world.JsSet("view");
             // The man played has the stamina overdraft (physics/overdraft.js); an AI fighter never does.
             foreach (Fighter fighter in world.Fighters) // js-for-of
                 if ((fighter.Player == true) != players.Contains(fighter.Id)) fighter.Player = players.Contains(fighter.Id);

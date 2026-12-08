@@ -119,6 +119,7 @@ namespace Hacs.Sim.Physics
             if (art != null && target.State == "up" && AllLocked(fighter.Clinch))
             {
                 fighter.Clinch.Art = null;
+                fighter.Clinch.JsSet("art");
                 if (art.Throw)
                 {
                     if (style?.ShoulderThrow != null) ShoulderThrow(world, fighter, target);
@@ -259,6 +260,7 @@ namespace Hacs.Sim.Physics
             BiteSpec spec = BiteOf(world.Tables, fighter);
             if (spec == null) return;
             hold.BiteAt ??= world.Time + (spec.First ?? double.NaN);
+            hold.JsSet("biteAt");
             if (world.Time < hold.BiteAt) return;
             hold.BiteAt = world.Time + (spec.Every ?? double.NaN);
             Bite(world, fighter, target, spec);

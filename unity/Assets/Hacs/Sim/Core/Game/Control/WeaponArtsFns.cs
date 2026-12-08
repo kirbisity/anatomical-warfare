@@ -294,6 +294,7 @@ namespace Hacs.Game.Control
                 bool holding = man != null && fighter.Clinch != null && fighter.Clinch.Target == man.Id;
                 if (man == null || (!holding && !IntentFns.Perform(world, fighter, name))) return false;
                 fighter.Clinch.Art = new Art { Throw = spec.Throw == true, Then = spec.Then, Zone = zone };
+                fighter.Clinch.JsSet("art");
             }
             else
             {

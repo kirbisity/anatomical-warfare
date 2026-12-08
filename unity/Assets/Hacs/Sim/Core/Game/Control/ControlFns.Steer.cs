@@ -167,7 +167,7 @@ namespace Hacs.Game.Control
                 fighter.RunMode = fighter.Running == true && fighter.Mount == null;
                 // (A slower run costs less: in proportion to his speed over his sprint.)
                 if (fighter.RunMode == true) PayRun(c, fighter, dt);
-                if (fighter.RunMode == true) fighter.FaceFoe = locked;
+                if (fighter.RunMode == true) { fighter.FaceFoe = locked; fighter.JsSet("faceFoe"); }
                 return;
             }
             fighter.GoTo = null;

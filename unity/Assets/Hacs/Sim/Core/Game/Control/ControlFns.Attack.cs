@@ -329,8 +329,11 @@ namespace Hacs.Game.Control
             {
                 StyleSpec style = Arms.StyleOf(t, fighter.Style);
                 fighter.OrderCombo = new List<string>(ComboAfter(style, fighter.Punch.TypeValue, new List<ScoredAttack>()) ?? new[] { fighter.Punch.TypeValue });
+                fighter.JsSet("orderCombo");
                 fighter.OrderComboZone = fighter.Punch.Zone;
+                fighter.JsSet("orderComboZone");
                 fighter.OrderComboAt = request.Point;
+                fighter.JsSet("orderComboAt");
                 requests.RemoveAt(0);
                 return;
             }
@@ -378,9 +381,13 @@ namespace Hacs.Game.Control
             if (thrown)
             {
                 fighter.OrderCombo = chosen.Combo != null ? new List<string>(chosen.Combo) : null;
+                fighter.JsSet("orderCombo");
                 fighter.OrderComboZone = chosen.Zone;
+                fighter.JsSet("orderComboZone");
                 fighter.OrderComboAt = at;
+                fighter.JsSet("orderComboAt");
                 fighter.OrderAt = world.Time;
+                fighter.JsSet("orderAt");
             }
         }
 
@@ -444,9 +451,13 @@ namespace Hacs.Game.Control
             if (thrown)
             {
                 fighter.OrderCombo = combo != null ? new List<string>(combo) : null;
+                fighter.JsSet("orderCombo");
                 fighter.OrderComboZone = request.Zone;
+                fighter.JsSet("orderComboZone");
                 fighter.OrderComboAt = at;
+                fighter.JsSet("orderComboAt");
                 fighter.OrderAt = world.Time;
+                fighter.JsSet("orderAt");
             }
         }
 
@@ -477,7 +488,7 @@ namespace Hacs.Game.Control
             if (fighter.OrderCombo == null || fighter.OrderCombo.Count == 0 || fighter.Punch != null || fighter.State != "up") return;
             string next = fighter.OrderCombo[0];
             fighter.OrderCombo.RemoveAt(0);
-            if (!IntentFns.ThrowPunch(world, fighter, next, fighter.OrderComboZone, at: fighter.OrderComboAt)) fighter.OrderCombo = null;
+            if (!IntentFns.ThrowPunch(world, fighter, next, fighter.OrderComboZone, at: fighter.OrderComboAt)) { fighter.OrderCombo = null; fighter.JsSet("orderCombo"); }
         }
 
         // ---- control.js:1156 pressHeld ------------------------------------------------------------------------------------------------------
@@ -499,6 +510,7 @@ namespace Hacs.Game.Control
             if (down != null && world.Rules?.NoPins != true)
             {
                 fighter.OrderPin = new OrderPin { Target = down.Id, Until = world.Time + c.Control.PinSeconds };
+                fighter.JsSet("orderPin");
                 return;
             }
             if (fighter.Punch != null || fighter.State != "up") return;
@@ -536,6 +548,7 @@ namespace Hacs.Game.Control
             if (target == null || world.Time > order.Until || (target.State != "down" && target.State != "rising"))
             {
                 fighter.OrderPin = null;
+                fighter.JsSet("orderPin");
                 return false;
             }
             double[] chest = V3.Lerp(Pelvis(target), Fighters.Point(target.X, P.Neck), 0.6);
@@ -551,7 +564,7 @@ namespace Hacs.Game.Control
             }
             fighter.Move = 0;
             fighter.Focus = target.Id;
-            if (IntentFns.Perform(world, fighter, "pin")) fighter.OrderPin = null;
+            if (IntentFns.Perform(world, fighter, "pin")) { fighter.OrderPin = null; fighter.JsSet("orderPin"); }
             return true;
         }
     }

@@ -143,6 +143,10 @@ namespace Hacs.Sim.Engine
     // :464 startExecution `place: {}`), whose one key is there holding null (a plan with no along) or not there at all (no plan, an execution):
     // since the census saw both (B1b-2's execute:lodged), a C# null on the key wrote no key where the source has `along: null`.
     public sealed partial class Place : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
+    // B1b-2 round 2: a clinch (fighter.clinch: intent.js's `{ target, t, duration, hands }`), whose `art` weaponarts.js:298 adds and
+    // grappling.js:42 sets null (the key kept, null), and whose `biteAt` grappling.js:133 adds (`??=`) in a hold: keys that come with the
+    // fight's history (keylog-scan's row Physics/Grappling.cs `clinch.art = null`: a C# null wrote no key where the source has `art: null`).
+    public sealed partial class Clinch : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set => _keyLog = value; } }
 
     // A5a: MOVES' entries and the objects in them (MoveSpec, MovePlace, MoveMass, MoveFits, MoveCouched: Hacs.Sim's, so declared IJsKeyLogged
     // where gen-moves.mjs generates them, MovesTypes.g.cs OWN_KEYS, not here): each holds some of its class's keys (MOVES.lunge 19 of 66), and a
