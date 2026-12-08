@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 /** src/physics.js at the port's base (probe/hooks.mjs pins the same hash). */
-const PHYSICS_SHA256 = 'f3a76f48515a1ec7987479e030ecc027cfc6545e3f1d70a062c37c08bb2b7ced';
+const PHYSICS_SHA256 = '59bfef18faf257fcfa8250e492f095b073e098be7b08b801f5453af4e2495e23';
 
 /** The wrapped functions (physics.js, slice A2), in source order. */
 export const A2_FUNCTIONS = [

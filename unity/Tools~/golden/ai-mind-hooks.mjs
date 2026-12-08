@@ -11,13 +11,13 @@ import { readFileSync } from 'node:fs';
 
 const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
 
-const AI_SHA256 = '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8';
+const AI_SHA256 = 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05';
 
 /** The functions wrapped (src/ai.js; the line of each head in the frozen source). */
 export const WRAPPED = {
-  confidence: 2321, numbersNerve: 2345, routFear: 3211, sideBeaten: 3225, pastFighting: 3245, companyFear: 3254, exchangeFear: 3298,
-  standingFear: 3316, standingFearNear: 3390, standingFearMapped: 3446, knotEnemy: 3462, nearestFoeAt: 3725, rallyChanceNow: 3756,
-  crawlShare: 3777, rout: 3790, trappedShare: 3822, givesUp: 3848, yieldTo: 3860, fearTarget: 3905, fieldFelt: 3933, feelFear: 3958,
+  confidence: 2336, numbersNerve: 2360, routFear: 3226, sideBeaten: 3240, pastFighting: 3260, companyFear: 3269, exchangeFear: 3313,
+  standingFear: 3331, standingFearNear: 3405, standingFearMapped: 3461, knotEnemy: 3477, nearestFoeAt: 3740, rallyChanceNow: 3771,
+  crawlShare: 3792, rout: 3805, trappedShare: 3837, givesUp: 3863, yieldTo: 3875, fearTarget: 3920, fieldFelt: 3948, feelFear: 4042,
 };
 
 /** The heads that are `const NAME = (` arrows, not function declarations. */

@@ -4,12 +4,12 @@
 // count, world.time, world.over and boutWinner. The C# runner (unity/dotnet-sim/oracle, Sim/Tests/Oracle/OracleRunner.cs) fights the same
 // jobs and is compared with this file job by job: `out` key for key and number for number, the hashes second by second.
 //
-// Its own check: every job's `out` is equal to the `out` the committed baseline holds for that job (unity/oracle/baseline-37c54d48-s32.json,
+// Its own check: every job's `out` is equal to the `out` the committed baseline holds for that job (unity/oracle/baseline-515af919-s32.json,
 // `fights[]`, fought by tools/oracle.js itself at the frozen source), as JSON text; exit 1 if any differs. So what is hashed here is the
 // oracle's fight and not a copy's.
 //
 //   node unity/Tools~/oracle-jobs.mjs [--workers 4]            fights the jobs, checks each `out` against the baseline, writes
-//                                                              unity/oracle/jobs-37c54d48-s32.json
+//                                                              unity/oracle/jobs-515af919-s32.json
 //   node unity/Tools~/oracle-jobs.mjs --check [--workers 4]    fights them again; writes nothing; exit 1 unless the file is what it makes
 //   node unity/Tools~/oracle-jobs.mjs --dense ID [--out FILE]  one job in this process, sim.js worldHash after every think and every step
 //                                                              (the pair of each step, in the order fought), for the C# runner's
@@ -31,8 +31,8 @@ import { writeGeneratedFile } from './genfile.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), '..', '..');
-const BASELINE = 'unity/oracle/baseline-37c54d48-s32.json';
-const OUT = 'unity/oracle/jobs-37c54d48-s32.json';
+const BASELINE = 'unity/oracle/baseline-515af919-s32.json';
+const OUT = 'unity/oracle/jobs-515af919-s32.json';
 const argument = (name, fallback) => {
   const at = process.argv.indexOf(name);
   return at >= 0 ? process.argv[at + 1] : fallback;

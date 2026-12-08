@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 
 const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
 
-const PHYSICS_SHA256 = 'f3a76f48515a1ec7987479e030ecc027cfc6545e3f1d70a062c37c08bb2b7ced';
+const PHYSICS_SHA256 = '59bfef18faf257fcfa8250e492f095b073e098be7b08b801f5453af4e2495e23';
 
 /** The functions wrapped (physics.js; the line of each head in the frozen source). */
 export const WRAPPED = {

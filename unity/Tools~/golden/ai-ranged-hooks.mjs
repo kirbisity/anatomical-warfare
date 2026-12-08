@@ -15,10 +15,10 @@ const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n
 /** The files hooked: each one's frozen sha256, and the functions wrapped in it (the line of each head in the frozen source). */
 export const FILES = {
   'src/ai.js': {
-    sha256: '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8',
+    sha256: 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05',
     wrapped: {
-      switchArms: 4120, castAside: 4133, shotFouled: 4150, effectiveRange: 4182, laneFouled: 4191, clearLane: 4197, leanForLane: 4215,
-      clearMark: 4226, findClearMark: 4248, heldTooLong: 4270, gunfight: 4282, spareTheBurning: 4399,
+      switchArms: 4204, castAside: 4217, shotFouled: 4234, effectiveRange: 4266, laneFouled: 4275, clearLane: 4281, leanForLane: 4299,
+      clearMark: 4310, findClearMark: 4332, heldTooLong: 4354, gunfight: 4366, spareTheBurning: 4483,
     },
   },
   'src/physics/display.js': {

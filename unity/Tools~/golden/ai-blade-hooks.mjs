@@ -13,16 +13,16 @@ const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n
 
 /** The functions wrapped in ai.js (the line of each head in the frozen source). */
 export const WRAPPED = {
-  chooseDefence: 1740, diveUnder: 1762, grappleUnder: 1775, shotCounter: 1789, heaviness: 1811, foeOf: 1882, chooseFocus: 1891,
-  holdWithBrush: 2066, closerAtHand: 2084, strikeFouled: 2143, stopThrust: 5206, keepGuard: 5273, riposte: 5294, harmThrough: 5334,
-  goesToGrips: 5403, bestHarmThrough: 5415, guardWill: 5429, byReading: 5435, waitsOut: 5445, guardWorth: 5481, zoneWeights: 5499,
-  senseArmour: 5516, aimZone: 5540, halfSwordPays: 5561, halfLineClear: 5580, halfMarkWorth: 5596, halfGuardFor: 5605, clashStrength: 5622,
-  keepHalfSword: 5647, aimsForGap: 5683,
+  chooseDefence: 1741, diveUnder: 1763, grappleUnder: 1776, shotCounter: 1790, heaviness: 1812, foeOf: 1897, chooseFocus: 1906,
+  holdWithBrush: 2081, closerAtHand: 2099, strikeFouled: 2158, stopThrust: 5302, keepGuard: 5369, riposte: 5390, harmThrough: 5430,
+  goesToGrips: 5499, bestHarmThrough: 5511, guardWill: 5525, byReading: 5531, waitsOut: 5541, guardWorth: 5577, zoneWeights: 5595,
+  senseArmour: 5612, aimZone: 5636, halfSwordPays: 5657, halfLineClear: 5676, halfMarkWorth: 5692, halfGuardFor: 5701, clashStrength: 5718,
+  keepHalfSword: 5743, aimsForGap: 5779,
 };
 
 /** The files hooked (their sha256 in the frozen source) and the functions wrapped in each (the line of each head). */
 const FILES = {
-  'src/ai.js': { sha256: '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8', wrapped: WRAPPED },
+  'src/ai.js': { sha256: 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05', wrapped: WRAPPED },
   // (The lead's two of no lane, 2026-12-07: decide calls them.)
   'src/movefit.js': { sha256: '312a266ab5166659850ba67c72b96e4e93a8a65ae6a77e0a45f768b4b49ce9c8', wrapped: { fitSense: 29 } },
   'src/parrykeen.js': { sha256: 'f01e073d66ec5221e33c243a38a443af088325afce62d2c35043ae2958f2566a', wrapped: { timedParryAt: 60 } },

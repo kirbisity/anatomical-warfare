@@ -1,6 +1,6 @@
 // Module load hooks for the engine probes (unity/ENGINE-DESIGN.md 4.4): nothing is written to src/. Each hooked module's text is
 // patched in memory as Node loads it, after its content hash (sha256 of the text with LF line ends) is checked against the
-// frozen commit's (37c54d48): a changed file fails the load loudly, so a patch can never land on lines that moved.
+// frozen commit's (515af919 since D38; 37c54d48 before): a changed file fails the load loudly, so a patch can never land on lines that moved.
 //
 // What a patch does:
 // - physics.js: a probe call at every phase boundary of stepWorld (the phases of Stepping.cs, physics.js:5078-5239), and its
@@ -75,7 +75,7 @@ const expose = (module, names) => `\n;(globalThis.__hacsState ??= {})[${JSON.str
 /** Repo path (from the repo root) -> { sha256, edits, exposeAs, names }. */
 export const PATCHES = {
   'src/physics.js': {
-    sha256: 'f3a76f48515a1ec7987479e030ecc027cfc6545e3f1d70a062c37c08bb2b7ced',
+    sha256: '59bfef18faf257fcfa8250e492f095b073e098be7b08b801f5453af4e2495e23',
     edits: STEP_WORLD_EDITS,
     module: 'physics',
     names: ['stepStamp', 'stepEvery', 'posed', 'bodies', 'bodyIndex', 'crowdNeighbours', 'moving', 'movingSpan', 'seenExchanges', 'watchX', 'watchZ', 'watchFar',
@@ -88,7 +88,7 @@ export const PATCHES = {
     names: ['crowdGrids', 'liveCrowdGrid'],
   },
   'src/ai.js': {
-    sha256: '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8',
+    sha256: 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05',
     edits: [],
     module: 'ai',
     names: ['nearGrid', 'sightGrid', 'fieldSeen', 'fieldCorners', 'headcount', 'fieldMap'],

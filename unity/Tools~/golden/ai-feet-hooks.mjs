@@ -11,14 +11,14 @@ import { readFileSync } from 'node:fs';
 
 const textHash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
 
-const AI_SHA256 = '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8';
+const AI_SHA256 = 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05';
 
 /** The functions wrapped (ai.js; the line of each head in the frozen source). */
 export const WRAPPED = {
-  holdRank: 1519, keepWithLeader: 1648, keepWithHisMen: 1678, goForWeapon: 2381, hesitancy: 2522, comingAt: 2556, holdShort: 2572,
-  cadenceStep: 2603, catchBreath: 2721, holdTheRange: 2751, pointGap: 2792, giveGround: 2818, pressOn: 2840, makeRoom: 2867,
-  plantNearPoint: 2921, nextGap: 2932, holdDown: 2951, couchedCharge: 3022, crawlOnBrokenLimb: 3064, keepAway: 4066, runFromFire: 4095,
-  escapePoint: 4418, crawlAway: 4446, groundFight: 4502,
+  holdRank: 1520, keepWithLeader: 1649, keepWithHisMen: 1679, goForWeapon: 2396, hesitancy: 2537, comingAt: 2571, holdShort: 2587,
+  cadenceStep: 2618, catchBreath: 2736, holdTheRange: 2766, pointGap: 2807, giveGround: 2833, pressOn: 2855, makeRoom: 2882,
+  plantNearPoint: 2936, nextGap: 2947, holdDown: 2966, couchedCharge: 3037, crawlOnBrokenLimb: 3079, keepAway: 4150, runFromFire: 4179,
+  escapePoint: 4502, crawlAway: 4530, groundFight: 4586,
 };
 
 let repoRoot = null;

@@ -16,19 +16,22 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
-const AI_SHA256 = '5d143a1994e2bf02218a2263a4b9f7a0d44394e047a6b6ecf85411d54c9d07a8';
+const AI_SHA256 = 'bae8a6bb6e8daf4f743088193a11ccd202f0876ae3fbfc305f56cfc374b7fb05';
 const OUT = join(repo, 'unity/Assets/Hacs/Sim/Tests/Golden/ai-decide-calls.json');
 const CORE = join(repo, 'unity/Assets/Hacs/Sim/Core');
 const OWN = ['AI/DecidePending.cs', 'AI/AiFns.Decide.cs'];
 
-// The five lanes' ranges of ai.js (BRIEF-THINK-COMMON.md), and the ranged block nobody ports before target (a).
+// The five lanes' ranges of ai.js (BRIEF-THINK-COMMON.md), and the ranged block nobody ports before target (a). Lines of 515af919 (D38,
+// SRC-MOVE-1): 37c54d48's ranges moved by the diff's offsets; checksKick (:1829) falls in C8e's first range; the move's own block
+// (merciless, cutDown, strikeHeld, runStrikeMove, strikeOnRun, runStrikeReach: :3959-4027, inserted in C8b6's fourth range) is `move`'s.
 const LANES = [
-  ['C8b6', [[934, 1101], [1297, 1518], [3511, 3717], [3942, 3957], [4543, 4583]]],
-  ['C8c', [[2321, 2364], [3191, 3483], [3718, 3941], [3958, 4065]]],
-  ['C8d', [[1519, 1739], [2381, 2457], [2482, 2982], [3012, 3078], [4066, 4119], [4410, 4542]]],
-  ['C8e', [[1740, 2010], [2056, 2160], [2273, 2287], [5206, 5697]]],
-  ['D1', [[4584, 5205]]],
-  ['ranged', [[4120, 4409]]],
+  ['C8b6', [[935, 1102], [1298, 1519], [3526, 3732], [3957, 3958], [4028, 4041], [4624, 4664]]],
+  ['C8c', [[2336, 2379], [3206, 3498], [3733, 3956], [4042, 4149]]],
+  ['C8d', [[1520, 1740], [2396, 2472], [2497, 2997], [3027, 3093], [4150, 4203], [4494, 4623]]],
+  ['C8e', [[1741, 2025], [2071, 2175], [2288, 2302], [5302, 5793]]],
+  ['D1', [[4665, 5301]]],
+  ['ranged', [[4204, 4493]]],
+  ['move', [[3959, 4027]]],
 ];
 const laneOf = (line) => LANES.find(([, ranges]) => ranges.some(([from, to]) => line >= from && line <= to))?.[0] ?? 'none';
 
@@ -53,6 +56,8 @@ const MODULE_OWNERS = {
   parrykeen: 'unowned',
   physics: 'A2',
   'physics/display': 'C7.3b',
+  // (515af919: decide calls lowstrike.js updateLowStrike; B1b-2 ports it, SRC-MOVE-3 moves it under Core/AI.)
+  lowstrike: 'B1b-2',
 };
 
 // The functions the script reads: the ranges' own four.
