@@ -25,7 +25,7 @@
    "ported": true,
    "cs": "Wounding.ReachOf",
    "signatures": [
-    "Wounding.ReachOf(Fighter fighter) [Physics/Wounds.Injury.cs:163]"
+    "Wounding.ReachOf(Fighter fighter) [Physics/Wounds.Injury.cs:165]"
    ],
    "calls": 7,
    "passed": 0,
@@ -95,7 +95,7 @@
    "ported": true,
    "cs": "IntentFns.CrawlingAway",
    "signatures": [
-    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:393]"
+    "IntentFns.CrawlingAway(Fighter fighter) [Physics/Intent.Poses.cs:427]"
    ],
    "calls": 2,
    "passed": 0,
@@ -128,7 +128,7 @@
    "ported": true,
    "cs": "AiFns.GrantsQuarter",
    "signatures": [
-    "AiFns.GrantsQuarter(AiData d, World world, string captorCorner, Fighter man) [AI/AiFns.World.cs:520]"
+    "AiFns.GrantsQuarter(AiData d, World world, string captorCorner, Fighter man) [AI/AiFns.World.cs:524]"
    ],
    "calls": 1,
    "passed": 0,
@@ -160,7 +160,7 @@
    "ported": true,
    "cs": "AiFns.TimedBeat",
    "signatures": [
-    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:737]"
+    "AiFns.TimedBeat(World world, Fighter fighter) [AI/AiFns.World.cs:745]"
    ],
    "calls": 1,
    "passed": 0,
@@ -242,7 +242,7 @@
    "ported": true,
    "cs": "AiFns.FeelFear",
    "signatures": [
-    "AiFns.FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent = null) [AI/AiFns.Mind.Rout.cs:255]"
+    "AiFns.FeelFear(AiData d, World world, Fighter fighter, double nerve, double dt, Fighter opponent = null) [AI/AiFns.Mind.Rout.cs:257]"
    ],
    "calls": 2,
    "passed": 0,
@@ -323,7 +323,7 @@
    "ported": true,
    "cs": "AiFns.LeaveField",
    "signatures": [
-    "AiFns.LeaveField(World world, Fighter fighter, string how) [AI/AiFns.World.cs:595]"
+    "AiFns.LeaveField(World world, Fighter fighter, string how) [AI/AiFns.World.cs:600]"
    ],
    "calls": 1,
    "passed": 0,
@@ -355,7 +355,7 @@
    "ported": true,
    "cs": "AiFns.StandStill",
    "signatures": [
-    "AiFns.StandStill(Fighter fighter) [AI/AiFns.World.cs:629]"
+    "AiFns.StandStill(Fighter fighter) [AI/AiFns.World.cs:636]"
    ],
    "calls": 1,
    "passed": 0,
@@ -445,7 +445,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineFocus",
    "signatures": [
-    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:83]"
+    "DoctrineFns.DoctrineFocus(AiData d, World world, Fighter fighter, Fighter chosen, DoctrineFocusOptions options = null) [AI/DoctrineFns.Move.cs:84]"
    ],
    "calls": 1,
    "passed": 0,
@@ -508,7 +508,7 @@
    "ported": true,
    "cs": "AiFns.PushCost",
    "signatures": [
-    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:726]"
+    "AiFns.PushCost(Tables t, Fighter fighter, double metres) [AI/AiFns.World.cs:734]"
    ],
    "calls": 1,
    "passed": 0,
@@ -600,7 +600,7 @@
    "ported": true,
    "cs": "Mounted.Dismount",
    "signatures": [
-    "Mounted.Dismount(World world, Fighter fighter) [Physics/Mounted.Seat.cs:593]"
+    "Mounted.Dismount(World world, Fighter fighter) [Physics/Mounted.Seat.cs:609]"
    ],
    "calls": 1,
    "passed": 0,
@@ -615,7 +615,7 @@
    "ported": true,
    "cs": "Mounted.DismountReady",
    "signatures": [
-    "Mounted.DismountReady(Tables t, Fighter fighter) [Physics/Mounted.Seat.cs:586]"
+    "Mounted.DismountReady(Tables t, Fighter fighter) [Physics/Mounted.Seat.cs:602]"
    ],
    "calls": 1,
    "passed": 0,
@@ -663,7 +663,7 @@
    "ported": true,
    "cs": "RidingFns.Ride",
    "signatures": [
-    "RidingFns.Ride(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, RideOptions options) [AI/RidingFns.Ride.cs:292]"
+    "RidingFns.Ride(AiData d, World world, Fighter fighter, Fighter opponent, StyleSpec style, double dt, RideOptions options) [AI/RidingFns.Ride.cs:304]"
    ],
    "calls": 1,
    "passed": 1,
@@ -679,7 +679,7 @@
    "ported": true,
    "cs": "RidingFns.HoldWing",
    "signatures": [
-    "RidingFns.HoldWing(Fighter fighter, double now) [AI/RidingFns.World.cs:151]"
+    "RidingFns.HoldWing(Fighter fighter, double now) [AI/RidingFns.World.cs:168]"
    ],
    "calls": 1,
    "passed": 0,
@@ -695,7 +695,7 @@
    "ported": true,
    "cs": "AiFns.SwitchMix",
    "signatures": [
-    "AiFns.SwitchMix(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.World.cs:349]"
+    "AiFns.SwitchMix(AiData d, World world, Fighter fighter, double dt) [AI/AiFns.World.cs:351]"
    ],
    "calls": 1,
    "passed": 0,
@@ -741,7 +741,7 @@
    "ported": true,
    "cs": "ThrowableFns.ThrowChoice",
    "signatures": [
-    "ThrowableFns.ThrowChoice(World world, Fighter fighter, double melee) [Physics/Throwable.cs:387]"
+    "ThrowableFns.ThrowChoice(World world, Fighter fighter, double melee) [Physics/Throwable.cs:389]"
    ],
    "calls": 1,
    "passed": 0,
@@ -851,7 +851,7 @@
    "ported": true,
    "cs": "Ladders.RaiseLadder",
    "signatures": [
-    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:661]"
+    "Ladders.RaiseLadder(World world, Fighter fighter) [Physics/Ladders.cs:689]"
    ],
    "calls": 1,
    "passed": 0,
@@ -898,7 +898,7 @@
    "ported": true,
    "cs": "DoctrineFns.DoctrineMove",
    "signatures": [
-    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:190]"
+    "DoctrineFns.DoctrineMove(AiData d, World world, Fighter fighter, Fighter opponent) [AI/DoctrineFns.Move.cs:191]"
    ],
    "calls": 1,
    "passed": 0,
@@ -928,7 +928,7 @@
    "ported": true,
    "cs": "Ladders.LadderApproach",
    "signatures": [
-    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:899]"
+    "Ladders.LadderApproach(World world, Fighter fighter, Fighter opponent, bool shoots = false) [Physics/Ladders.cs:930]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1234,7 +1234,7 @@
    "ported": true,
    "cs": "Moves.MoveRange",
    "signatures": [
-    "Moves.MoveRange(MoveSpec move, IMoveBody body, IMoveWeapon weapon = null) [Moves.cs:167]"
+    "Moves.MoveRange(MoveSpec move, IMoveBody body, IMoveWeapon weapon = null) [Moves.cs:169]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1251,7 +1251,7 @@
    "ported": true,
    "cs": "AiFns.Outreached",
    "signatures": [
-    "AiFns.Outreached(AiData d, Fighter fighter, Fighter opponent) [AI/AiFns.World.cs:328]"
+    "AiFns.Outreached(AiData d, Fighter fighter, Fighter opponent) [AI/AiFns.World.cs:330]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1267,7 +1267,7 @@
    "ported": true,
    "cs": "AiFns.CadenceOf",
    "signatures": [
-    "AiFns.CadenceOf(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, double nerve) [AI/AiFns.World.cs:369]"
+    "AiFns.CadenceOf(AiData d, World world, Fighter fighter, StyleSpec style, StrategySpec plan, double nerve) [AI/AiFns.World.cs:372]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1315,7 +1315,7 @@
    "ported": true,
    "cs": "AiFns.ChokeUp",
    "signatures": [
-    "AiFns.ChokeUp(AiData d, Tables t, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.World.cs:474]"
+    "AiFns.ChokeUp(AiData d, Tables t, Fighter fighter, Fighter opponent, double distance) [AI/AiFns.World.cs:477]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1396,7 +1396,7 @@
    "ported": true,
    "cs": "IntentFns.Hostile",
    "signatures": [
-    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:400]"
+    "IntentFns.Hostile(Fighter first, Fighter second) [Physics/Intent.Poses.cs:434]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1458,7 +1458,7 @@
    "ported": true,
    "cs": "Wounding.GuardOverrun",
    "signatures": [
-    "Wounding.GuardOverrun(World world, Fighter attacker, Fighter defender) [Physics/Wounds.Injury.cs:58]"
+    "Wounding.GuardOverrun(World world, Fighter attacker, Fighter defender) [Physics/Wounds.Injury.cs:60]"
    ],
    "calls": 2,
    "passed": 0,
@@ -1539,7 +1539,7 @@
    "ported": true,
    "cs": "AiFns.BreakOff",
    "signatures": [
-    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:753]"
+    "AiFns.BreakOff(AiData d, Fighter fighter, Punch incoming) [AI/AiFns.World.cs:763]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1600,7 +1600,7 @@
    "ported": true,
    "cs": "Brush.BrushScreens",
    "signatures": [
-    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:201]"
+    "Brush.BrushScreens(World world, Fighter fighter, Fighter striker) [Physics/Brush.cs:210]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1925,7 +1925,7 @@
    "ported": true,
    "cs": "Grappling.Shootable",
    "signatures": [
-    "Grappling.Shootable(Tables t, Fighter fighter, Fighter target) [Physics/Grappling.cs:579]"
+    "Grappling.Shootable(Tables t, Fighter fighter, Fighter target) [Physics/Grappling.cs:588]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1940,7 +1940,7 @@
    "ported": true,
    "cs": "IntentFns.LimbGone",
    "signatures": [
-    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:424]"
+    "IntentFns.LimbGone(World world, Fighter fighter, string limb) [Physics/Intent.Poses.cs:458]"
    ],
    "calls": 1,
    "passed": 0,
