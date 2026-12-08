@@ -126,6 +126,9 @@ export const UNDEFINED = {
   'world.fighters[].goTo': 'tableduel.js:228 keepTable writes `fighter.goTo = undefined` (a man held at the table; artillery.js:221 serveGun writes null)',
   // (A map: its field's Undefined is its values' (SnapshotCodec ElementUndefined), so a C#-made map's null entry writes undefined.)
   'world.quarter': 'physics.js:2489 createWorld `quarter: { red: formation.red?.quarter, blue: formation.blue?.quarter }`, undefined for a side with none (needs/c7-1.md)',
+  // (A list: its field's Undefined is its elements' (SnapshotCodec ElementUndefined), as a map's: a C#-made ring's empty slots then write
+  // undefined, as the source's record does. CENSUS-3, AUD-b's finding 1.)
+  'world.sounds': 'audio/log.js:44 `world.sounds ??= new Array(SOUND_RING)`: its holes, the slots no event has filled yet, are undefined',
 };
 
 /**
@@ -254,7 +257,11 @@ export const PLACE_TYPES = {
  * (A6b: the ten body.inputs keys the E4a corpus first reached, the levels' presets, story casts and the order's ranks, are gen-body.mjs's
  * BodyInputs and BodyLook keys now, so none is listed.)
  */
-export const OWNER_GAPS = {};
+export const OWNER_GAPS = {
+  // CENSUS-3: the pods fights (test/doctrine.test.js's battle: randomarmy.js rankMan) stamp the army's doctrine on each man; gen-body's
+  // BodyInputs does not declare it (AiStandInTests' tripwire: DoctrineFns.InputsDoctrineOf reads it when it does).
+  'world.fighters[].body.inputs.doctrine': 'randomarmy.js:133 rankMan `...(doctrine ? { doctrine } : {})` (doctrine.js:145 doctrineOfInputs reads it): gen-body.mjs\'s BodyInputs has no `doctrine`',
+};
 
 /** Generated stand-ins for types other slices own, and their owner (E0 had PunchSpec, BodyInputsRecord; E1 bound them to their owners). */
 export const PROVISIONAL = {};
@@ -285,6 +292,11 @@ export const ADDED = {
   },
   'world.horses[]': {
     clearance: { type: 'double?', why: 'physics/mounted.js:401 stepHorse `horse.clearance = mountJumpLead(...)` (a robot dog in works)' },
+  },
+  // CENSUS-3: a blow wound up at a robot dog early enough for it to dodge. No source test reaches robotJumps' dodge, and 36 plain fights of a
+  // Go2 or a Spot against six armed presets (seeds 1-3, 900 steps; 2123 steps of a blow wound up at the dog) never set it (findings/census-3.md).
+  'world.fighters[].punch': {
+    dodgeSeen: { type: 'double?', why: 'riding.js:763 robotJumps `blow.dodgeSeen = fighter.id` (the dog\'s id: once a blow, it dodges)' },
   },
   // The slices' needs whose source line writes a plain value no corpus fight reaches:
   // The E4a merge: a roll's model keys set late in the roll, which no corpus roll reaches (C7.3a's DiveRoll reads them).

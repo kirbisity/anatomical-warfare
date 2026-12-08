@@ -19,6 +19,9 @@
 //   pistol drawn and fired (test/beltpistol.test.js), a robot dog's leg cut off (test/robodogs.test.js); the first and last heard
 //   (`world.ear`, as the audio engine sets it), so the sound log runs;
 // - the scenario levels fought 1800 steps, not 300 (BATTLE_STEPS: pride's shoot from step 605, a dive roll, jumps).
+// CENSUS-3 added the sounds no fight heard (a clash, a horse, a bow drawn, a report, a ball's crack, a weapon's clatter, a chained man's
+// hit and his shackles), a horse archer refilled at the train, a pod's charge and flank, a robot dog's hurdle, and the orders' keys (the
+// march, an arm's order, a shape, the last charge, a standing Hold): each the source's own test's setup and drive.
 // A fight is { key, make() -> world, drive(world) }; each runs in a process of its own in the census (gen-shape.mjs), as the oracle forks one
 // per fight.
 
@@ -53,6 +56,18 @@ export async function loadSource() {
       stage: await import('../../../src/levelmode/stage.js'),
       items: await import('../../../src/levelmode/items.js'),
       testyard: (await import('../../../src/levelmode/stages/testyard.js')).TESTYARD,
+    },
+    // CENSUS-3: the setups of the fights for the sound log's, the riders' and the orders' keys.
+    census3: {
+      audio: await import('../../../src/audio/log.js'),
+      command: await import('../../../src/command.js'),
+      doctrine: await import('../../../src/doctrine.js'),
+      orders: await import('../../../tools/orders.js'),
+      randomarmy: await import('../../../src/randomarmy.js'),
+      scenarios: await import('../../../src/scenarios.js'),
+      armourroster: await import('../../../src/armourroster.js'),
+      testbench: await import('../../../src/testbench.js'),
+      dunnottar: await import('../../../src/levelmode/stages/dunnottar.js'),
     },
   };
 }
@@ -552,6 +567,336 @@ export function corpus(S, only = null) {
       S.sim.applyAction(world, { kind: 'conclude' }, null);
       E.battleend.judgeBattle(world);
       E.battleend.concludeBattle(world);
+    },
+  });
+
+  // ---- CENSUS-3: the sound log's kinds no fight above heard (AUD-b's census stops), the riders' and the orders' keys (needs/b5.md), each
+  // fight the source's own test's setup and drive ----
+  const C = S.census3;
+  /** test/soundlog.test.js:24-26 listenTo: the ear on a man's head, as the engine puts it each frame. */
+  const listenTo = (world, fighter, radius = 20) => {
+    const P = S.body.P;
+    world.ear = { x: fighter.x[P.head * 3], y: fighter.x[P.head * 3 + 1], z: fighter.x[P.head * 3 + 2], radius };
+  };
+  const duelOf = (red, blue) => S.createWorld([{ inputs: preset(red), corner: 'red' }, { inputs: preset(blue), corner: 'blue' }], { seed: 7 });
+  // test/soundlog.test.js:89-99 'recording changes nothing' (its heard bout): a knight and a samurai, 8 s, the ear on the knight's head: their
+  // blades meet (physics.js:11292 a clash: `a`, `b`, `slide`, `deflect`, `byPlayer`, `big`; :10484 a deflect's), a blow's swing, a fall.
+  fights.push({
+    key: 'heard:blades',
+    make: () => duelOf('knight', 'samurai'),
+    drive: (world) => {
+      for (let k = 0; k < 8 * 60; k += 1) {
+        S.advance(world, 1 / 60, (current, dt) => {
+          listenTo(current, current.fighters[0]);
+          S.thinkAll(current, dt);
+        });
+      }
+    },
+  });
+  // test/soundlog.test.js:141-147 'a rider': a knight on his horse and a yari footman (seed 1, the field 30 by 20), 8 s, the ear on the
+  // footman (60 m): each hoof (mounted.js:792 `gait`, `horse`, `leg`, `bard`, `rider`).
+  fights.push({
+    key: 'heard:rider',
+    make: () => S.createWorld([{ inputs: preset('knight', { mounted: true }), corner: 'red' }, { inputs: preset('yari'), corner: 'blue' }], { seed: 1, arena: { halfX: 30, halfZ: 20 } }),
+    drive: (world) => {
+      S.advance(world, 8, (current, dt) => {
+        listenTo(current, current.fighters[1], 60);
+        S.thinkAll(current, dt);
+      });
+    },
+  });
+  // test/soundlog.test.js:154-167 'a battle (Rhodes, 1522)': the scenario's cast (seed 7) on its beach, heard from the middle (40 m), fought
+  // 10 s, then on in 2 s spells until a man dies aloud, to 30 s: the bows drawn (physics.js:3462 `seconds`), the matchlocks' reports
+  // (ranged.js:1140 `weapon`), the arrows going in, the men falling and their weapons let fall (physics.js:11380 the clatter: no `who`).
+  fights.push({
+    key: 'heard:rhodes',
+    make: () => {
+      const scenario = C.scenarios.SCENARIOS.rhodes;
+      const cast = scenario.cast(S.seededRandom(7));
+      const world = S.createWorld([...cast.red.map((inputs) => ({ inputs, corner: 'red' })), ...cast.blue.map((inputs) => ({ inputs, corner: 'blue' }))], { seed: 7, arena: scenario.arena, formation: scenario.formation });
+      world.place = scenario.scene;
+      return world;
+    },
+    drive: (world) => {
+      const fight = (seconds) => S.advance(world, seconds, (current, dt) => {
+        current.ear = { x: 0, y: 1.6, z: 0, radius: 40 };
+        S.thinkAll(current, dt);
+      });
+      const died = () => C.audio.readSounds(world, 0).events.some((event) => event.type === 'voice' && event.kind === 'death');
+      fight(10);
+      while (world.time < 30 && !died()) fight(2);
+    },
+  });
+  // test/suppression.test.js:17-25 field([0, 0.45]) and :56-63 shoot (seed 1): a matchlock man at x -3 fires his long shot at the man at x 3, the
+  // bystander close beside its line; that bystander the man played (`player`, as deflect:big's) with the ear on his head (soundlog.test.js
+  // listenTo): the ball's crack by his ear (suppression.js:213 the whizz: `closest`), and the report (ranged.js:1140 `weapon`).
+  fights.push({
+    key: 'heard:nearMiss',
+    make: () => {
+      const arquebusier = { ...structuredClone(PRESETS.contender), name: 'Hans Brenner', sex: 'male', style: 'matchlock', outfit: { kind: 'footman', design: 1 }, accessories: [] };
+      const man = (style) => S.body.normaliseInputs({ ...structuredClone(PRESETS.contender), sex: 'male', heightCm: 176, style, outfit: null, accessories: [] });
+      const world = S.createWorld([{ inputs: arquebusier, corner: 'red' }, { inputs: man('unskilled'), corner: 'blue' }, { inputs: man('boxing'), corner: 'blue' }], { seed: 1, arena: { halfX: 12, halfZ: 6 } });
+      S.placeFighter(world.fighters[0], -3, 0);
+      S.placeFighter(world.fighters[1], 3, 0);
+      S.placeFighter(world.fighters[2], 0, 0.45);
+      S.advance(world, 0.5);
+      world.fighters[2].player = true;
+      return world;
+    },
+    drive: (world) => {
+      const bystander = world.fighters[2];
+      world.fighters[0].focus = 1;
+      listenTo(world, bystander);
+      S.throwPunch(world, world.fighters[0], 'fireLong', 'body');
+      S.advance(world, 2.5, (current) => listenTo(current, bystander));
+    },
+  });
+  // test/dunnottarbosses.test.js:28-40, :273-291 'dungeon: the lasher': the Dunnottar level (seed 4), the player put in the vault, the ghost walk,
+  // the ear on the whipped prisoner chained at the wall (30 m), stepped 40 half seconds with the stage, the level and the AI: the lash on a
+  // chained man (log.js:198 `chained`), his shackles (awareness.js:1342 a mech: `state`, `id`).
+  fights.push({
+    key: 'heard:whipping',
+    make: () => {
+      const world = levels.createLevelWorld(C.dunnottar.DUNNOTTAR, levels.levelPreset('forger'), { seed: 4 });
+      S.placeOnFloor(world.fighters[0], 30.5, -20.5, C.dunnottar.DN_Y.vault, 0);
+      E.stage.updateStage(world, true);
+      return world;
+    },
+    drive: (world) => {
+      const P = S.body.P;
+      const victim = world.fighters.find((fighter) => fighter.spawn?.id === 'whipped');
+      world.stage.ghost = true;
+      world.ear = { x: victim.x[P.head * 3], y: victim.x[P.head * 3 + 1], z: victim.x[P.head * 3 + 2], radius: 30 };
+      for (let k = 0; k < 40; k += 1) {
+        S.advance(world, 0.5, (current, dt) => {
+          E.stage.updateStage(current);
+          levels.levelThink(current, dt);
+          S.thinkAll(current, dt, new Set([0]));
+        });
+      }
+    },
+  });
+  // test/horsepeoples.test.js:79-82 field and :126-144 'a counted quiver runs out': a Parthian horse archer (seed 11) with his side's camel train
+  // 6 m from the floor's end, a Roman before him, one arrow left; fought in tenths until he is refilled (riding.js:983-995 resupply:
+  // `refilling`, `resupplied`).
+  fights.push({
+    key: 'train:resupply',
+    make: () => {
+      const random = S.seededRandom(11);
+      const red = [S.cast.lateRomanSoldier(random, 'spathaOval')];
+      const blue = [S.cast.parthianRider(random)];
+      const entries = [...red.map((inputs) => ({ inputs: S.body.normaliseInputs(inputs), corner: 'red' })), ...blue.map((inputs) => ({ inputs: S.body.normaliseInputs(inputs), corner: 'blue' }))];
+      const world = S.createWorld(entries, { seed: 2, arena: { halfX: 50, halfZ: 32 }, formation: { red: { front: 6, spacing: 1.2 }, blue: { front: 30, spacing: 5, train: { back: 6 } } } });
+      world.fighters.find((fighter) => fighter.corner === 'blue').arrows = 1;
+      return world;
+    },
+    drive: (world) => {
+      const archer = world.fighters.find((fighter) => fighter.corner === 'blue');
+      let resupplied = false;
+      let cursor = 0;
+      for (let t = 0; t < 60 && !resupplied && archer.state === 'up'; t += 0.1) {
+        S.advance(world, 0.1, (current, dt) => S.thinkAll(current, dt));
+        for (; cursor < world.events.length; cursor += 1) if (world.events[cursor].fighter === archer.id && world.events[cursor].kind === 'resupplied') resupplied = true;
+      }
+    },
+  });
+  // test/doctrine.test.js:17-25 battle (Kirbisity against the Pavia French) and :67-101 'alpha': the betas locked with the French foot, the alpha
+  // 30 m back, one Swiss far off; fought in tenths until he has charged, broken off and re-formed (doctrine.js:565 alphaRide: the pod's
+  // `closeSince`, `charges`, `lastCharge`; :177 worthOf, the prizes' `docWorth`). The test's own `DOCTRINE.line.hold = false` (its betas
+  // not halted on their spots), put back after as its t.after does.
+  const kirbisity = (ranks, foes, seed) => {
+    const random = S.seededRandom(seed);
+    const { ARMIES } = C.scenarios;
+    const red = ranks.map((rank) => C.randomarmy.rankMan('optimal', rank, ARMIES.optimal.ranks[rank].styles[0], random));
+    const blue = foes.map(([rank, style]) => C.randomarmy.rankMan('france1525', rank, style, random));
+    return S.createWorld([...red.map((inputs) => ({ inputs, corner: 'red' })), ...blue.map((inputs) => ({ inputs, corner: 'blue' }))], { seed, arena: { halfX: 80, halfZ: 40 } });
+  };
+  const sideOf = (world, corner) => world.fighters.filter((fighter) => fighter.corner === corner);
+  const place = (fighter, x, z, yaw = 0) => (fighter.mount ? S.mounted.placeMounted(fighter, x, z, yaw) : S.placeFighter(fighter, x, z));
+  fights.push({
+    key: 'pods:alpha',
+    make: () => {
+      const world = kirbisity(['alpha', 'beta', 'beta', 'beta'], [['swiss', 'halberd'], ['swiss', 'halberd'], ['swiss', 'halberd']], 3);
+      const [alpha, ...betas] = sideOf(world, 'red');
+      const foes = sideOf(world, 'blue');
+      betas.forEach((beta, index) => place(beta, -0.8, index * 1.5 - 1.5));
+      foes.forEach((foe, index) => place(foe, index === 0 ? 60 : 0.8, index * 1.5 - 1.5, Math.PI));
+      place(alpha, -30, 0, 0);
+      foes.forEach((foe, index) => index && place(foe, 40, index * 1.5 - 1.5, Math.PI));
+      return world;
+    },
+    drive: (world) => {
+      const { DOCTRINE } = C.doctrine;
+      const held = DOCTRINE.line.hold;
+      DOCTRINE.line.hold = false;
+      try {
+        const [alpha, ...betas] = sideOf(world, 'red');
+        const foes = sideOf(world, 'blue');
+        S.advance(world, 1, (current, dt) => S.thinkAll(current, dt));
+        foes.forEach((foe, index) => index && place(foe, 0.8, index * 1.5 - 1.5, Math.PI));
+        betas.forEach((beta, index) => place(beta, -0.8, index * 1.5 - 1.5));
+        let brokeAt = null;
+        let homeAt = null;
+        for (let time = 0; time < 60 && homeAt === null; time += 0.1) {
+          S.advance(world, 0.1, (current, dt) => S.thinkAll(current, dt));
+          const phase = alpha.pod?.phase;
+          if (phase === 'withdraw' && brokeAt === null) brokeAt = world.time;
+          if (brokeAt !== null && phase === 'reserve') homeAt = world.time;
+          if (alpha.state !== 'up') break;
+        }
+      } finally {
+        DOCTRINE.line.hold = held;
+      }
+    },
+  });
+  // test/doctrine.test.js:307-342 'gamma': a gamma among a packed body of Swiss, his prey a straggler; ridden by doctrineRide alone (the test's
+  // ride stand-in, half seconds of world time) until he rides out, then home at the reserve and on again (doctrine.js:620 gammaRide: the pod's
+  // `side`, :632 undefined at the reserve, :645 `??=`; `closeSince`).
+  fights.push({
+    key: 'pods:gamma',
+    make: () => {
+      const world = kirbisity(['gamma', 'beta', 'beta'], [['swiss', 'pike'], ['swiss', 'pike'], ['swiss', 'pike'], ['swiss', 'pike'], ['swiss', 'pike']], 6);
+      const [gamma, ...betas] = sideOf(world, 'red');
+      betas.forEach((beta, index) => place(beta, -20, index * 2));
+      const [lone, ...body] = sideOf(world, 'blue');
+      place(gamma, 0, 0);
+      place(lone, 30, -25, Math.PI);
+      body.forEach((man, index) => place(man, 10 + (index % 2), (index >> 1) * 1.5, Math.PI));
+      return world;
+    },
+    drive: (world) => {
+      const D = C.doctrine;
+      const [gamma] = sideOf(world, 'red');
+      const [lone, ...body] = sideOf(world, 'blue');
+      D.keepDoctrine(world);
+      D.doctrineFocus(world, gamma, body[0]);
+      place(gamma, 11, 1);
+      gamma.pod.phase = 'strike';
+      const ride = () => {};
+      for (let step = 0; step < 20; step += 1) {
+        world.time += 0.5;
+        D.doctrineRide(world, gamma, body[0], {}, 0.5, { ride, gunfight: null });
+        if (gamma.pod.phase === 'withdraw') break;
+      }
+      const home = world.doctrine.red.reserve;
+      place(gamma, home[0], home[1]);
+      for (let step = 0; step < 3; step += 1) {
+        world.time += 0.5;
+        D.doctrineRide(world, gamma, lone, {}, 0.5, { ride, gunfight: null });
+      }
+    },
+  });
+  // test/robodogs.test.js:24-39 shift, hold and :154-171 'a robot dog jumps a low wall': a Go2 run at a 0.2 m wooden wall across the floor, a
+  // man far off, 240 steps, jumped as riding.js robotJumps jumps it (fieldworks.js:998 horseBalks: the horse's `hurdle`, an object).
+  fights.push({
+    key: 'dog:hurdle',
+    make: () => {
+      const P = S.body.P;
+      const world = S.createWorld([{ inputs: preset('dogGo2'), corner: 'red' }, { inputs: preset('street'), corner: 'blue' }], { seed: 1, arena: { halfX: 30, halfZ: 30, works: { walls: [{ points: [[0, -10], [0, 10]], height: 0.2, kind: 'wood' }] } } });
+      const [core, man] = world.fighters;
+      S.mounted.placeMounted(core, -6, 0, 0);
+      const dx = 20 - man.x[P.pelvis * 3];
+      const dz = 15 - man.x[P.pelvis * 3 + 2];
+      for (let index = 0; index < man.x.length; index += 3) {
+        man.x[index] += dx;
+        man.prev[index] += dx;
+        man.x[index + 2] += dz;
+        man.prev[index + 2] += dz;
+      }
+      man.root[0] += dx;
+      man.root[1] += dz;
+      core.mount.goal = { heading: 0, speed: 99 };
+      core.mount.goalAt = Infinity;
+      return world;
+    },
+    drive: (world) => {
+      const horse = world.fighters[0].mount;
+      for (let step = 0; step < 240; step += 1) {
+        if (horse.hurdle && horse.hurdle.distance <= S.mounted.mountJumpLead(world, horse) && !horse.air) S.mounted.mountJump(world, horse, { kind: 'up' });
+        S.advance(world, 1 / 60);
+      }
+    },
+  });
+  // test/command.test.js:85-93 'Advance' (tools/orders.js orderBattle, runOrders: the player standing, not thought for): the legion level (seed 1),
+  // Advance to all, 8 s: the march (command.js:767 startMarch: the order's `base`, `offset`, `heading`, `anchor`).
+  fights.push({
+    key: 'orders:advance',
+    make: () => C.orders.orderBattle('legion', 1).world,
+    drive: (world) => {
+      const player = world.fighters.find((fighter) => fighter.corner === 'red');
+      C.command.giveOrder(world, player, 'advance');
+      C.orders.runOrders(world, player, 3);
+      C.orders.runOrders(world, player, 5);
+    },
+  });
+  // test/command.test.js:146-150 'the march by arms' and :274-282 'arms: the horse held': the Catalaunian Plains (seed 1), Advance to the shot
+  // (world.groupCommands' `shot`, the march's keys but no anchor), marched 1 s; Hold to the horse (`horse`), the wing's time gone, 1 s, then
+  // Charge to the horse.
+  fights.push({
+    key: 'orders:arms',
+    make: () => C.orders.orderBattle('catalaunian', 1).world,
+    drive: (world) => {
+      const player = world.fighters.find((fighter) => fighter.corner === 'red');
+      C.command.giveOrder(world, player, 'advance', { group: 'shot' });
+      C.orders.runOrders(world, player, 1);
+      C.command.giveOrder(world, player, 'hold', { group: 'horse' });
+      world.wings.by = 0;
+      C.orders.runOrders(world, player, 1);
+      C.command.giveOrder(world, player, 'charge', { group: 'horse' });
+      C.orders.runOrders(world, player, 1);
+    },
+  });
+  // test/command.test.js:300-307 'Line, Wedge, Square': the wokou level (seed 2), the first shape given toward the enemy, 8 s: each man's place in
+  // it (command.js:345 shapePlaces: the order's `places`).
+  fights.push({
+    key: 'orders:shape',
+    make: () => C.orders.orderBattle('wokou', 2).world,
+    drive: (world) => {
+      const player = world.fighters.find((fighter) => fighter.corner === 'red');
+      C.command.giveOrder(world, player, C.command.ORDER_SHAPES[0], { dir: C.orders.towardEnemy(world, player) });
+      C.orders.runOrders(world, player, 8);
+    },
+  });
+  // test/finalcharge.test.js:91-104 'the last charge takes the archers in': six yumi archers against six samurai (seed 4), the samurai under a
+  // standing Hold (command.js:359: `by` null, `shootWithin`, `engage`, `leash` null), the archers' last charge (:650: `final`, `giver`), 4 s.
+  fights.push({
+    key: 'charge:final',
+    make: () => {
+      const red = Array.from({ length: 6 }, () => ({ inputs: preset('archerYumi'), corner: 'red' }));
+      const blue = Array.from({ length: 6 }, () => ({ inputs: preset('samurai'), corner: 'blue' }));
+      const world = S.createWorld([...red, ...blue], { seed: 4, arena: { halfX: 40, halfZ: 40 } });
+      world.fighters.forEach((fighter, index) => S.placeFighter(fighter, fighter.corner === 'red' ? -16 : 16, (index % 6) * 1.5 - 4));
+      C.command.standingHold(world, 'blue');
+      return world;
+    },
+    drive: (world) => {
+      C.command.giveFinalCharge(world, 'red', { auto: true });
+      S.advance(world, 4, (current, dt) => S.thinkAll(current, dt));
+    },
+  });
+  // test/testbench.test.js:38-58 runBench and :131-142 'the gauntlet fights headless': Test armour's bench for knight/sallet (seed 5), the four
+  // men at their posts under a standing Hold of the gauntlet's own reach (testbench.js GAUNTLET: `shootWithin` 7, `engage` 1.5, `leash` 2.5),
+  // the player set down before the spearman and held, 5 s as sim.js steps it.
+  fights.push({
+    key: 'bench:gauntlet',
+    make: () => {
+      const bench = C.testbench.armourBench(C.armourroster.armourRoster().find((entry) => entry.id === 'knight/sallet'));
+      const entries = [{ inputs: S.body.normaliseInputs(structuredClone(bench.player)), corner: 'red' }, ...bench.opponents.map((inputs) => ({ inputs: S.body.normaliseInputs(structuredClone(inputs)), corner: 'blue' }))];
+      const world = S.sim.createSim({ mode: 'versus', scenario: null, muster: null, entries, seed: 5, place: bench.place, general: null, posts: bench.posts });
+      const post = bench.posts.blue[bench.weapons.indexOf('longSpear')];
+      S.placeFighter(world.fighters.find((fighter) => fighter.corner === 'red'), post[0] - Math.sign(post[0]) * 2.2, post[1]);
+      return world;
+    },
+    drive: (world) => {
+      const orders = S.control.newOrders();
+      const held = [world.fighters.find((fighter) => fighter.corner === 'red').id];
+      for (let index = 0; index < 5 * 60; index += 1) {
+        const command = S.sim.newCommand();
+        command.mode = 'versus';
+        command.standStill = '';
+        command.held = held;
+        S.sim.stepSim(world, command, orders);
+      }
     },
   });
   return only ? fights.filter((fight) => fight.key === only) : fights;
