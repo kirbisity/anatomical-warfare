@@ -73,8 +73,8 @@ const fixed = (value, digits = 2) => (Number.isFinite(value) ? value.toFixed(dig
 // ---- The sidecar, driven -------------------------------------------------------------------------------------------------------------
 
 class Sidecar {
-  constructor() {
-    this.child = spawn(process.execPath, [join(HERE, 'livesim.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] });
+  constructor(flags = []) {
+    this.child = spawn(process.execPath, [join(HERE, 'livesim.mjs'), ...flags], { stdio: ['pipe', 'pipe', 'inherit'] });
     this.queue = [];
     this.waiting = null;
     this.bytesIn = 0;
@@ -528,7 +528,9 @@ async function battleSetup() {
 
 let failed = 0;
 const verdict = (ok, line) => { if (!ok) failed += 1; console.log(`${ok ? 'PASS' : 'FAIL'} ${line}`); };
-const sidecar = new Sidecar();
+// (--session: a file's ticks fought again with the sidecar clock-free (livesim.mjs --clock-free, SRC-MOVE-4), so a check beside a heavy job
+// gives the file's steps; the proofs and the bench keep the budget, whose cuts the bench counts)
+const sidecar = new Sidecar(argument('--session') ? ['--clock-free'] : []);
 const hello = await sidecar.next();
 if (hello.kind !== OUT.hello) throw new Error('live-check: no hello');
 {

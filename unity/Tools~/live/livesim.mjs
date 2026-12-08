@@ -15,6 +15,14 @@
 // One tick in flight: Unity sends the next tick when the last one's status has come back, the seconds between summed into it (simhost.js).
 // Logs go to stderr; stdout is the packets only.
 //
+//   node unity/Tools~/live/livesim.mjs --clock-free   no tick is cut by the wall clock (SRC-MOVE-4): the budget is the tool's, never reached
+//
+// The budget (SIM_WORKER.budgetMs, 45 ms of a tick's stepping) is the played game's guard against a machine that cannot keep up: past it the
+// page drops the time left, so how many steps a tick takes hangs on the machine's speed. A played session's recorder and its --check are a
+// test of the fight, not of the machine (sessions.mjs: "a cut is the machine's, not the session's"; SRC-MOVE-1 saw knight-closes give 749
+// steps for 752 beside a heavy job), so they start the sidecar clock-free: a tick then takes every step it is due, up to
+// SIM_WORKER.mostSteps, which is what an uncut tick takes anyway. Unity's sidecar is started without it: the played game keeps its budget.
+//
 // Play (slice LS4): a tick may carry the player's raw keys and the camera's view instead of a command made by hand ({ keys, view }: the keys
 // form); pad.mjs makes them into the command, the orders and the actions as the page's keyboard does, and a player packet goes back with each
 // status (what the follow camera and the HUD read of the man played).
@@ -37,6 +45,9 @@ const sim = await import('../../../src/sim.js');
 const { newOrders } = await import('../../../src/control.js');
 const { judgeBattle } = await import('../../../src/battleend.js');
 const { SIM_WORKER } = await import('../../../src/simworker.js');
+// (--clock-free: the budget never reached, so no tick is cut by the wall clock; the source's SIM_WORKER is read, never written)
+const CLOCK_FREE = process.argv.includes('--clock-free');
+const budgetMs = () => (CLOCK_FREE ? Infinity : SIM_WORKER.budgetMs);
 const { SIM_HOST } = await import('../../../src/simhost.js');
 const { bloodMl, bleedingFast } = await import('../../../src/maiming.js');
 const { hurtShare, hurtDueShare } = await import('../../../src/ai.js');
@@ -220,8 +231,8 @@ function tick(payload) {
     emitFrame();
     simMs += stepped - before;
     recMs += performance.now() - stepped;
-    // (simworker.js: past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time)
-    if (performance.now() - started > SIM_WORKER.budgetMs) {
+    // (simworker.js: past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time; never with --clock-free)
+    if (performance.now() - started > budgetMs()) {
       steps += 1;
       cut = true;
       bout.accumulator = Math.min(bout.accumulator, sim.SIM_STEP * 0.999);

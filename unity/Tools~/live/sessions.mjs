@@ -16,7 +16,10 @@
 //                                                          often (count-hooks.mjs), and each SIM_ACTIONS kind by the recordings' actions
 //
 // A tick is cut by the sidecar's budget (SIM_WORKER.budgetMs, wall-clock) only past 45 ms: the ticks here hold at most three steps, and a cut
-// tick (its status flag) fails the run, since a cut is the machine's, not the session's.
+// tick (its status flag) fails the run, since a cut is the machine's, not the session's. So the sidecar is started clock-free (livesim.mjs
+// --clock-free, SRC-MOVE-4): it never cuts, and a session written or checked beside a heavy job is the one written on an idle machine. The
+// step-dropping is not what a session means (the rehearsal below takes every step it is due, and a cut never reached a file: --write refused
+// it); a tick still takes at most SIM_WORKER.mostSteps.
 
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -302,7 +305,7 @@ function rehearse(session) {
 
 class Sidecar {
   constructor() {
-    this.child = spawn(process.execPath, [join(HERE, 'livesim.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.child = spawn(process.execPath, [join(HERE, 'livesim.mjs'), '--clock-free'], { stdio: ['pipe', 'pipe', 'inherit'] });
     this.queue = [];
     this.waiting = null;
     const reader = packetReader((kind, payload) => { this.queue.push({ kind, payload: payload.slice() }); this.wake(); });
