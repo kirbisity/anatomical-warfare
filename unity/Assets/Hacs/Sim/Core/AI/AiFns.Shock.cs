@@ -2,7 +2,8 @@
 // shakeComrades (:3605) and recoilFrom (:3638), with the readers beside them in the source, rageTarget (:3675) and shockFear (:3687), and
 // knowsNoFear (:3950) with relentless (:3942). Line for line in the source's order; the draws are the world's generator (world.Rng, world.random
 // in the source), drawn where and as often as the source draws. `inputs.relentless` is BodyInputs.Relentless (A6b), read as the source
-// reads it (AiFns.InputsRelentlessOf; wired by MRG-B1).
+// reads it (AiFns.InputsRelentlessOf; wired by MRG-B1). Beside relentless, night-r2's merciless (ai.js:3967, SRC-MOVE-3), `inputs.merciless`
+// read the same way (AiFns.InputsMercilessOf).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -21,6 +22,21 @@ namespace Hacs.Sim.AI
 
         /// <summary>ai.js:3942 relentless: a relentless man (`inputs.relentless`: a boss), AI.relentless.</summary>
         public static bool Relentless(AiData d, Tables t, Fighter fighter) => fighter.Body.Inputs != null && InputsRelentlessOf(fighter.Body.Inputs);
+
+        // ---- ai.js:3967 merciless (night-r2 515af919, SRC-MOVE-3) ------------------------------------------------------------------------
+
+        /// <summary>
+        /// `inputs.merciless` (BodyInputs.Merciless), read as ai.js:3967 reads it: `Boolean(fighter.body.inputs?.merciless)`. The key is held by
+        /// hand ahead of the census (Core/Body/BodyInputs.Merciless.cs) until SRC-MOVE-4's gen-body declares it.
+        /// </summary>
+        internal static bool InputsMercilessOf(BodyInputs inputs) => inputs.Merciless == true;
+
+        /// <summary>
+        /// ai.js:3967 merciless: a merciless man (`inputs.merciless`: the Last Night's patrols, levelmode/presets.js demonOdachi and torchSamurai):
+        /// he takes no one alive. Never the finisher nor holdDown over a man down: he cuts him where he lies (cutDown), unless the stage spares a
+        /// man on the floor (`noPins`, sparedOnFloor). Behaviour only.
+        /// </summary>
+        public static bool Merciless(AiData d, Tables t, Fighter fighter) => fighter.Body.Inputs != null && InputsMercilessOf(fighter.Body.Inputs);
 
         /// <summary>
         /// ai.js:3950 knowsNoFear: past fear: a machine; a relentless man; a man of a side on its own ground (world.homeGround[corner]); a man in

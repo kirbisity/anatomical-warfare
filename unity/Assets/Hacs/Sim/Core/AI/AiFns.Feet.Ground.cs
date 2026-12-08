@@ -1,6 +1,7 @@
 // Slice C8d (the feet, A10): src/ai.js's man on the ground, line for line in the source's order: crawlOnBrokenLimb (ai.js:3064), crawlAway
 // (:4446), groundFight (:4502). The draws are the world's generator (world.Rng; world.random). physics.js nearestOpponent (A2), and C8e's
-// chooseFocus and C8c's confidence and feelFear, are called through AiFns.FeetPending.cs.
+// chooseFocus and C8c's confidence and feelFear, are called through AiFns.FeetPending.cs. groundFight's loop is night-r2 515af919's (:4614,
+// SRC-MOVE-3): its tests through strikeHeld (AiFns.Merciless.cs).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -99,12 +100,11 @@ namespace Hacs.Sim.AI
             for (int slot = 0; style != null && slot < style.Attacks.Slots; slot++)
             {
                 if (!style.Attacks.TryAt(slot, out string name, out double weight)) continue;
-                MoveSpec spec = t.Moves.All[name];
-                if (spec.Kind != "strike" || !(spec.Limb != null && spec.Limb.EndsWith("Hand", System.StringComparison.Ordinal)) || spec.Path == "aim" || IntentFns.LimbGone(world, fighter, spec.Limb)) continue;
-                Weapon blade = spec.Path == "blade" ? Arms.BladeFor(fighter, spec) : fighter.Weapon;
-                WeaponSpec held = blade != null && blade.Held ? blade.Spec : null;
-                if (spec.Reach == "weapon" && held == null) continue;
-                if (distance <= Moves.MoveRange(spec, fighter.Body, held != null ? new MoveWeaponOf(held) : null) + opponent.Body.Lengths.HeadRadius) choices[name] = weight;
+                // :4615 (His hands only, from his knees.) `MOVES[name]?.limb?.endsWith('Hand') ? strikeHeld(fighter, name) : null` (night-r2 515af919:
+                // the same tests through strikeHeld, AiFns.Merciless.cs, in the same order).
+                string limb = MoveAt(t, name)?.Limb;
+                HeldStrike making = limb != null && limb.EndsWith("Hand", System.StringComparison.Ordinal) ? StrikeHeld(world, fighter, name) : null;
+                if (making != null && distance <= Moves.MoveRange(making.Spec, fighter.Body, making.Held != null ? new MoveWeaponOf(making.Held) : null) + opponent.Body.Lengths.HeadRadius) choices[name] = weight;
             }
             string move = PickWeighted(choices, world.Rng);
             if (move != null && IntentFns.ThrowPunch(world, fighter, move, "legs")) fighter.Cooldown = ai.RestMin + world.Rng.Next() * ai.RestRange;

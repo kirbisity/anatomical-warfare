@@ -1,5 +1,6 @@
 // C8e (the blade, A10): src/ai.js's answers to a blow and the reckoning of what gets through a man's kit: ai.js:1740 chooseDefence (control.js
-// imports it too: public, for B1b), :1762 diveUnder, :1775 grappleUnder, :1789 shotCounter, :1811 heaviness, :5206 stopThrust, :5273 keepGuard,
+// imports it too: public, for B1b), :1762 diveUnder, :1775 grappleUnder, :1789 shotCounter, :1811 heaviness, (night-r2 515af919, SRC-MOVE-3:
+// :1829 checksKick), :5206 stopThrust, :5273 keepGuard,
 // :5294 riposte, :5319 ZONE_PART, :5334 harmThrough, :5403 goesToGrips, :5415 bestHarmThrough (control.js's too), :5426 HAND_BLOCKS, :5445
 // waitsOut, :5481 guardWorth; line for line, in the source's order. `random` is the world's generator (world.random: Rng), drawn as the source
 // draws it. protectionAt is TA8's Arms.ProtectionAt; its guard is read by the gaps (physics/gaps.js) and blowThrough as the source reads it.
@@ -121,6 +122,27 @@ namespace Hacs.Sim.AI
             double weapon = blade != null && blade.Held ? N(blade.Spec.Mass) / spec.HeavyMass : 0;
             double overrun = defender != null ? Wounding.GuardOverrun(world, striker, defender) : 0;
             return Js.Min(1, Js.Max(Js.Max(weapon, incoming.Heavy ? spec.Loaded : 0), overrun));
+        }
+
+        // ---- ai.js:1829 checksKick (night-r2 515af919, SRC-MOVE-3) -----------------------------------------------------------------------
+
+        /// <summary>
+        /// ai.js:1829 checksKick(fighter, style, incoming, reeling, random): whether he checks this kick: a round kick (low or to the body) that a
+        /// lifted lead shin meets, answered by a man whose style trains the check (its weight among his style's defences, against its first
+        /// answer) as often as he reads it (readingOf), the less reeling. The tests in the source's order, so `random` is drawn only past them all:
+        /// not when the weight is 0, the path is not a roundhouse, the zone is neither legs nor body, he holds a weapon or is in a clinch.
+        /// </summary>
+        public static bool ChecksKick(AiData d, Fighter fighter, StyleSpec style, Punch incoming, double reeling, Rng random)
+        {
+            MoveSpec spec = incoming.Spec;
+            // `style.defences?.check ?? 0`
+            double weight = style.Defences != null && style.Defences.TryGetValue("check", out double check) ? check : 0;
+            if (!(weight > 0) || spec.Path != "roundhouse" || !(incoming.Zone == "legs" || incoming.Zone == "body") || fighter.Weapon?.Held == true || fighter.Clinch != null) return false;
+            // `Math.max(...Object.values(style.defences))`: every value in the key order, NaN if any is.
+            double most = double.NegativeInfinity;
+            foreach (KeyValuePair<string, double> entry in style.Defences) most = Js.Max(most, entry.Value); // js-for-of (Object.values: a copy)
+            double trained = weight / most;
+            return random.Next() < Js.Min(0.97, trained * ReadingOf(d, fighter) * reeling);
         }
 
         // ---- ai.js:5206 stopThrust --------------------------------------------------------------------------------------------------------

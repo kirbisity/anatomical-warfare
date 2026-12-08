@@ -206,11 +206,11 @@ namespace Hacs.Sim.Tests
         /// The Inconclusive a row may end in: the NotPortedException's message start, and its owner. Each is BattleEnd's own placeholder; any
         /// other NotPorted, or a C# exception the JS did not throw, fails the row. (A11b swapped stillFighting, strengthOf, pastFighting,
         /// finalChargeMade, finalChargeTradition and boutWinner's inFight for the ports, and A11c the census stand-ins verdict, verdictPending
-        /// and finalChargeAuto for the census's fields: their rows may no longer stop.)
+        /// and finalChargeAuto for the census's fields: their rows may no longer stop; SRC-MOVE-3 swapped canCommand's placeholder for B1b-2's port,
+        /// CommandFns.CanCommand, so a row that reaches it may no longer stop either.)
         /// </summary>
         private static readonly string[][] InconclusiveOwners =
         {
-            new[] { "not ported: " + BattleEnd.CanCommandSite, "A10, command.js" },
             new[] { "not ported: " + BattleEnd.GiveFinalChargeSite, "A10, command.js" },
         };
 
@@ -387,7 +387,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ADuelsPathReachesNoPlaceholder()
         {
-            string[] placeholders = { BattleEnd.CanCommandSite, BattleEnd.GiveFinalChargeSite };
+            string[] placeholders = { BattleEnd.GiveFinalChargeSite };
             DataNode sites = Golden["verdicts"];
             int duels = 0;
             for (int s = 0; s < sites.Count; s++)

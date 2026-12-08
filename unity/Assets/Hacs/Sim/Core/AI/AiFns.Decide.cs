@@ -1,4 +1,7 @@
 // src/ai.js:4584-5205 (slice D1): showOff, sparedOnFloor and `decide`, what a man does this think. (pushCost, :4596, is AiFns.World.cs's.)
+// night-r2 515af919 (D38, SRC-MOVE-3): decide's new lines, cited by their 515af919 lines where they are (the rest keep 37c54d48's citations):
+// the low strike held (:4749, LowStrikeFns.UpdateLowStrike), no finisher for a merciless man (:4758), `cuts` and cutDown, holdDown not for a
+// merciless man (:4907-4917), the check of a round kick (:5102, checksKick).
 // `decide` is one method, as the source is one function: top to bottom in the source's order, every early return where the source has it,
 // every `&&` and `||` chain in its order (a call skipped by short-circuit is a draw not made), the source line in a comment at each block.
 // A callee the base has no port of is called through the seam, `DecidePending.<Name>` (DecidePending.cs), which throws NotPorted: the method
@@ -151,12 +154,16 @@ namespace Hacs.Sim.AI
                 GiveUpGuard(fighter);
                 return;
             }
-            // :4672 An enemy helpless on the floor within his reach, and no enemy on his feet on him: the finisher (finisher.js).
+            // :4749 (night-r2) Bent to a man low before him, his blow going down to him (a merciless man's: cutDown): that holds him until it is
+            // made. (`fighter.lowStrike`: an object or null in the census, LowStrikeState behind a JsValue: truthy when it holds one.)
+            if (!fighter.LowStrike.IsNullish && LowStrikeFns.UpdateLowStrike(d, world, fighter, dt)) return;
+            // :4751 An enemy helpless on the floor within his reach, and no enemy on his feet on him: the finisher (finisher.js). Not a merciless
+            // man: he cuts him where he lies (cutDown).
             if (fighter.Finisher != null)
             {
                 if (FinisherFns.UpdateFinisher(d, world, fighter, dt)) return;
             }
-            else if (world.Rules?.NoPins != true && fighter.Panicked != true)
+            else if (world.Rules?.NoPins != true && fighter.Panicked != true && !Merciless(d, t, fighter))
             {
                 Func<Fighter, bool> spare = (man) => SparedOnFloor(d, world, fighter, man);
                 Fighter prey = FinisherFns.FinishTarget(d, world, fighter, new FinishTargetOptions { Watched = true, Unclaimed = true, Spare = spare });
@@ -333,12 +340,21 @@ namespace Hacs.Sim.AI
             }
             // :4821
             double distance = V3.Length(V3.Sub(Fighters.Point(opponent.X, P.Pelvis), Fighters.Point(fighter.X, P.Pelvis)));
-            // A man down or getting up is not hit. The last man of his side, down, is held down; anyone else is given room.
-            if (opponent.State != "up")
+            // A man down or getting up is not hit. The last man of his side, down, is held down; anyone else is given room. (night-r2 :4907) A
+            // merciless man strikes him where he lies, and a man crawling as well (cutDown): by the man's own posture; never held down; not
+            // where the stage spares a man on the floor (`noPins`, sparedOnFloor), as from the finisher. (The tests in the source's order: none
+            // draws.)
+            bool cuts = Merciless(d, t, fighter) && world.Rules?.NoPins != true && (opponent.State != "up" || opponent.Crawling == true) && !SparedOnFloor(d, world, fighter, opponent);
+            if (opponent.State != "up" || cuts)
             {
                 fighter.AiCombo = null;
                 fighter.JsSet("aiCombo");
-                if (HoldDown(d, world, fighter, opponent)) return;
+                if (cuts)
+                {
+                    CutDown(d, world, fighter, opponent, style, plan, distance);
+                    return;
+                }
+                if (!Merciless(d, t, fighter) && HoldDown(d, world, fighter, opponent)) return;
                 fighter.Move = distance < ai.NeutralDistance && !Relentless(d, t, fighter) ? -0.8 : 0;
                 return;
             }
@@ -598,6 +614,12 @@ namespace Hacs.Sim.AI
                 fighter.JsSet("reacted");
                 // Reeling from a blow, he is slow to cover up. Flinching from a near miss (physics/suppression.js): his guard comes up the less.
                 double reeling = Knocks.StaggerShare(fighter, WORLD.Stagger.Defend) * (1 - t.Shot.NearMiss.Defend * Suppression.FlinchShare(fighter));
+                // :5102 (night-r2) A round kick at his legs or his body, seen in time: a man trained to it lifts his lead shin into its line (the check).
+                if (ChecksKick(d, fighter, style, incoming, reeling, random))
+                {
+                    IntentFns.Perform(world, fighter, "check", from: striker.Id);
+                    return;
+                }
                 // A heavy blow is watched for, and got out of the way of, more than a light one.
                 double heavyBlow = 1 + ai.EvadeHeavy.Defend * Heaviness(d, world, striker, incoming, fighter);
                 // An enemy's wolf-brush between his eyes and the striker: he sees the blow late (physics/brush.js BRUSH.screen).

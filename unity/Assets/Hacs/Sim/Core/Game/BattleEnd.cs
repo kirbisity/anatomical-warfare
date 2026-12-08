@@ -8,8 +8,9 @@
 // (Physics.Wounding.BoutWinner, its inFight IntentFns'); finalcharge.js sidePeople, finalChargeTradition and finalChargeMade, ported at the
 // foot of this file (the rest of finalcharge.js, finalChargeNerve, is the think's: AI/FinalChargeFns.cs).
 // Not ported on this base, and so thrown where reached (NotPortedException naming the site and its owner), never skipped:
-//  - Placeholders (the private functions at the foot of this file): command.js canCommand and giveFinalCharge (reached only by a side of a
-//    people with the last charge's tradition, the Japanese, in contact and all but beaten: no golden site's).
+//  - The placeholder (the private function at the foot of this file): command.js giveFinalCharge (reached only by a side of a people with the
+//    last charge's tradition, the Japanese, in contact and all but beaten: no golden site's). command.js canCommand, a placeholder here until
+//    B1b-2 ported it (Core/AI/CommandFns.Can.cs), is that port since SRC-MOVE-3.
 // And one census stand-in, read absent (nothing to throw: a read): finalcharge.js's world.finalCharge (finalChargeMade's), whose one writer
 // is command.js giveFinalCharge, a placeholder here, so no record holds the key.
 // The world's keys are the census's fields, read as they are and written as the JS writes them, each write a key log entry (a JS object
@@ -319,7 +320,7 @@ namespace Hacs.Game
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
-                if (fighter.Player == true && fighter.Corner == corner && CanCommand(world, fighter)) return false;
+                if (fighter.Player == true && fighter.Corner == corner && CommandFns.CanCommand(d, world, fighter)) return false;
             }
             VerdictPending pending = PendingOf(world);
             // `world.collapseSince?.[corner] != null`
@@ -528,14 +529,12 @@ namespace Hacs.Game
 
         // ---- Placeholders: what this file imports that is not ported on this base (the head of this file) -----------------------------------
 
-        /// <summary>command.js:248 canCommand.</summary>
-        private static bool CanCommand(World world, Fighter fighter) => throw new NotPortedException(CanCommandSite);
+        // (command.js:247 canCommand is the port's, CommandFns.CanCommand (Core/AI/CommandFns.Can.cs, B1b-2): lastChargeDue calls it, SRC-MOVE-3.)
 
         /// <summary>command.js:638 giveFinalCharge(world, corner, { auto }).</summary>
         private static void GiveFinalCharge(World world, string corner, bool auto) => throw new NotPortedException(GiveFinalChargeSite);
 
-        /// <summary>Each placeholder's site and owner, as its NotPortedException names it (VerdictGoldenTests lists its rows by these).</summary>
-        public const string CanCommandSite = "command.js:248 canCommand (A10, command.js: not ported)";
+        /// <summary>The placeholder's site and owner, as its NotPortedException names it (VerdictGoldenTests lists its rows by it).</summary>
         public const string GiveFinalChargeSite = "command.js:638 giveFinalCharge (A10, command.js: not ported)";
     }
 }
