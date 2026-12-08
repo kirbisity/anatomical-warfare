@@ -40,13 +40,13 @@
    },
    {
     "fight": "sarhu60",
-    "worldHash": "feee276c",
-    "snapshot": "efa9c16f70f920b8e58415a8c7162fa037ed09205c77e006354c93d65be74bf1"
+    "worldHash": "ab0eb3e1",
+    "snapshot": "ff352d4e6e02cea3755e865554f9acb05a52bcd1708809cc95644ced8e869e01"
    },
    {
     "fight": "riders",
-    "worldHash": "c2511fde",
-    "snapshot": "c411554b0457bcdff8d484319798cb5ce68dbf7de44fa239518d77dde34f4617"
+    "worldHash": "e84b2dbb",
+    "snapshot": "e3d280c44d2ac1f184f5d89ee016b9e17f72c3347eb41d7dcb4ad28f74b96c25"
    },
    {
     "fight": "douse",
@@ -3800,7 +3800,7 @@
     "fn": "keepWithHisMen",
     "n": 11863,
     "step": 779,
-    "record": "sarhu60/a9159274781535e7.json.gz",
+    "record": "sarhu60/0809667a766ce20c.json.gz",
     "args": [
      {
       "w": 0
@@ -3824,7 +3824,7 @@
     "fn": "crawlAway",
     "n": 0,
     "step": 814,
-    "record": "sarhu60/abb3fd322ebae333.json.gz",
+    "record": "sarhu60/c251af43cb496049.json.gz",
     "args": [
      {
       "w": 0
@@ -3841,7 +3841,7 @@
     "result": {
      "u": 0
     },
-    "after": "cee8b0e1ec2af497e185ffe4c75524dc6e46cdbb9af72cf63e525cde56208f53",
+    "after": "b0d228371aa21fb50f0a7f49fc89fb0b89da90b59873795be575fd3e12a8a877",
     "inThink": true
    },
    {
@@ -3849,7 +3849,7 @@
     "fn": "crawlAway",
     "n": 1,
     "step": 815,
-    "record": "sarhu60/b46ae9236ca8590c.json.gz",
+    "record": "sarhu60/7f06116d2452062e.json.gz",
     "args": [
      {
       "w": 0
@@ -3866,7 +3866,7 @@
     "result": {
      "u": 0
     },
-    "after": "a9e8092cb1df564e65111827298530474d9b4edd50e1f9519112f738acf0c11c",
+    "after": "94167ad9d03a4aaf0052322205c164d0e1d57a02936661b0c76cf9b9ec22a765",
     "inThink": true
    },
    {
@@ -3898,7 +3898,7 @@
     "fn": "keepWithLeader",
     "n": 616,
     "step": 308,
-    "record": "riders/516cdf464273fa66.json.gz",
+    "record": "riders/bc8024f0d74cd29f.json.gz",
     "args": [
      {
       "w": 0
@@ -3921,8 +3921,8 @@
     "fight": "riders",
     "fn": "holdDown",
     "n": 0,
-    "step": 460,
-    "record": "riders/b661d78594b8af58.json.gz",
+    "step": 459,
+    "record": "riders/400aa6125da6226f.json.gz",
     "args": [
      {
       "w": 0
@@ -3939,15 +3939,15 @@
      2391884007
     ],
     "result": true,
-    "after": "5b79ea88d0d90699877248d42ff376f0e497c738fe119214fcda45471c38281b",
+    "after": "96e9346129175ff8e0687e17513cc49ed57f53feae8ba37d04aea8e3df9768b0",
     "inThink": true
    },
    {
     "fight": "riders",
     "fn": "holdDown",
     "n": 1,
-    "step": 461,
-    "record": "riders/1632096628b60fee.json.gz",
+    "step": 460,
+    "record": "riders/3292dbb31082a03f.json.gz",
     "args": [
      {
       "w": 0
