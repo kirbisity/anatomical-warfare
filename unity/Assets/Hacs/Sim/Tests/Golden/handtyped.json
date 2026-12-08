@@ -2182,6 +2182,204 @@
         "pelvis"
       ]
     ],
+    "BLUNT": [
+      [
+        "BLUNT.cover.head.skin",
+        "0.005 3f747ae147ae147b"
+      ],
+      [
+        "BLUNT.cover.head.fat",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "BLUNT.cover.head.muscle",
+        "0 0000000000000000"
+      ],
+      [
+        "BLUNT.cover.trunk.skin",
+        "0.002 3f60624dd2f1a9fc"
+      ],
+      [
+        "BLUNT.cover.trunk.fat",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.cover.trunk.muscle",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BLUNT.cover.upperArm.skin",
+        "0.002 3f60624dd2f1a9fc"
+      ],
+      [
+        "BLUNT.cover.upperArm.fat",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.cover.upperArm.muscle",
+        "0.7 3fe6666666666666"
+      ],
+      [
+        "BLUNT.cover.forearm.skin",
+        "0.002 3f60624dd2f1a9fc"
+      ],
+      [
+        "BLUNT.cover.forearm.fat",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.cover.forearm.muscle",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "BLUNT.cover.thigh.skin",
+        "0.002 3f60624dd2f1a9fc"
+      ],
+      [
+        "BLUNT.cover.thigh.fat",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.cover.thigh.muscle",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.cover.shank.skin",
+        "0.002 3f60624dd2f1a9fc"
+      ],
+      [
+        "BLUNT.cover.shank.fat",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BLUNT.cover.shank.muscle",
+        "0.3 3fd3333333333333"
+      ],
+      [
+        "BLUNT.give",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "BLUNT.muscle",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BLUNT.bony.head",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "BLUNT.bony.trunk",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "BLUNT.bony.upperArm",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.bony.forearm",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.bony.thigh",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.bony.shank",
+        "1 3ff0000000000000"
+      ],
+      [
+        "BLUNT.bend.broad",
+        "0.065 3fb0a3d70a3d70a4"
+      ],
+      [
+        "BLUNT.bend.thigh",
+        "0.43 3fdb851eb851eb85"
+      ],
+      [
+        "BLUNT.toll[0]",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "BLUNT.toll[1]",
+        "4 4010000000000000"
+      ],
+      [
+        "BLUNT.reference.sex",
+        "male"
+      ],
+      [
+        "BLUNT.reference.heightCm",
+        "175 4065e00000000000"
+      ],
+      [
+        "BLUNT.reference.frame",
+        "medium"
+      ],
+      [
+        "BLUNT.reference.age",
+        "27 403b000000000000"
+      ],
+      [
+        "BLUNT.reference.exercise",
+        "0.4 3fd999999999999a"
+      ],
+      [
+        "BLUNT.reference.kg",
+        "75 4052c00000000000"
+      ],
+      [
+        "BLUNT.guard.hold",
+        "1.8 3ffccccccccccccd"
+      ],
+      [
+        "BLUNT.guard.unset",
+        "0.6 3fe3333333333333"
+      ],
+      [
+        "BLUNT.guard.least",
+        "0.04 3fa47ae147ae147b"
+      ],
+      [
+        "BLUNT.guard.upperArm",
+        "0.5 3fe0000000000000"
+      ],
+      [
+        "BLUNT.guard.shown",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "BLUNT.guard.beaten",
+        "0.25 3fd0000000000000"
+      ],
+      [
+        "BLUNT.meets.cuff",
+        "0.03 3f9eb851eb851eb8"
+      ],
+      [
+        "BLUNT.meets.fist",
+        "0.005 3f747ae147ae147b"
+      ],
+      [
+        "BLUNT.meets.edge",
+        "0.1 3fb999999999999a"
+      ],
+      [
+        "BLUNT.meets.flat",
+        "0.8 3fe999999999999a"
+      ],
+      [
+        "BLUNT.rebound.instep",
+        "0.005 3f747ae147ae147b"
+      ],
+      [
+        "BLUNT.rebound.sole",
+        "0.012 3f889374bc6a7efa"
+      ],
+      [
+        "BLUNT.rebound.kneecap",
+        "0.004 3f70624dd2f1a9fc"
+      ]
+    ],
     "absent": [
       [
         "AFFLICT.cold.dress",
@@ -2270,6 +2468,20 @@
       [
         "LIFE.periods",
         "14",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "BLUNT.cover",
+        "hand",
+        {
+          "u": 0
+        }
+      ],
+      [
+        "BLUNT.bony",
+        "hand",
         {
           "u": 0
         }

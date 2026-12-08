@@ -549,5 +549,33 @@ namespace Hacs.Sim.Tests
             leaves.Class(typeof(PoleGrip), "POLE_GRIP");
             leaves.Done();
         }
+
+        // ---- physics/blunt.js BLUNT: still hand-typed (Engine/Tables.Wounds.cs BluntTable) --------------------------------------------------
+
+        /// <summary>
+        /// blunt.js:9 BLUNT against Engine/Tables.Wounds.cs BluntTable (SRC-MOVE-1's finding: no golden held it): its numbers and strings by
+        /// their flattened names (`reference.heightCm` -> ReferenceHeightCm), `cover` and `bony` by kind (the rows in the source's order, none
+        /// more, each kind's record whole; a kind the rows lack is undefined, as bluntFlesh's and bluntPart's `?? ` read it), `toll` by index.
+        /// </summary>
+        [Test]
+        public void BluntIsTheSourcesLeafByLeaf()
+        {
+            var leaves = new Leaves("BLUNT");
+            var blunt = new Hacs.Sim.Engine.BluntTable();
+            Assert.That(leaves.Instance(blunt, "BLUNT", new[] { "BLUNT.cover", "BLUNT.bony", "BLUNT.toll" }), Is.Empty, "BluntTable's numbers and strings no leaf of BLUNT holds");
+            var coverKinds = new List<string>();
+            blunt.Cover.KeysInto(coverKinds);
+            Assert.That(coverKinds, Is.EqualTo(leaves.Keys("BLUNT.cover")), "BluntTable.Cover's kinds: BLUNT.cover's, in order");
+            leaves.Lookup("BLUNT.cover", kind => blunt.Cover.TryGetValue(kind, out Hacs.Sim.Engine.BluntCover cover) ? cover : null, (v, path) => Record(leaves, v, path),
+                (v, e) => Undefined(v, e, "BLUNT.cover (absent)"));
+            var bonyKinds = new List<string>();
+            blunt.Bony.KeysInto(bonyKinds);
+            Assert.That(bonyKinds, Is.EqualTo(leaves.Keys("BLUNT.bony")), "BluntTable.Bony's kinds: BLUNT.bony's, in order");
+            leaves.Lookup("BLUNT.bony", kind => blunt.Bony.TryGetValue(kind, out double bony) ? bony : (object)null, (v, path) => Same(v, leaves.Leaf(path), path),
+                (v, e) => Undefined(v, e, "BLUNT.bony (absent)"));
+            Assert.That(blunt.Toll.Length, Is.EqualTo(leaves.Length("BLUNT.toll")), "BluntTable.Toll: BLUNT.toll's length");
+            for (int i = 0; i < blunt.Toll.Length; i++) Same(blunt.Toll[i], leaves.Leaf("BLUNT.toll[" + i + "]"), "BLUNT.toll[" + i + "]");
+            leaves.Done();
+        }
     }
 }

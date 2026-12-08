@@ -128,5 +128,12 @@ table('CROWD_GRID', (await load('src/crowdgrid.js')).CROWD_GRID);
 // ---- body.js ASSISTED (gen-bodyconsts.mjs): a list of particle names by part ----------------------------------------------------------------
 table('ASSISTED', moduleConst('src/body.js', 'ASSISTED').value);
 
+// ---- physics/blunt.js BLUNT: still hand-typed (Engine/Tables.Wounds.cs BluntTable; SRC-MOVE-1's finding: no golden held it) ----------------
+const { BLUNT } = await load('src/physics/blunt.js');
+table('BLUNT', BLUNT);
+// (bluntFlesh: `BLUNT.cover[kind] ?? BLUNT.cover.trunk`; bluntPart: `BLUNT.bony[kind] ?? 0.5`: a kind the rows lack.)
+absentCase('BLUNT.cover', 'hand', () => BLUNT.cover.hand);
+absentCase('BLUNT.bony', 'hand', () => BLUNT.bony.hand);
+
 out.absent = absent;
 writeGolden('handtyped', out);
