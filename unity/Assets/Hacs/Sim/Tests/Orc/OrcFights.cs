@@ -68,43 +68,12 @@ namespace Hacs.Sim.Tests.Orc
         }
 
         /// <summary>
-        /// A flagship duel by C#'s own createSim: FlagshipDuels.Named's setup (tools/livesim.mjs NAMED), SimSetup.CreateSim with the place's
-        /// floor (PLACE_ARENAS), createWorld given the setup's call. Two things createWorld reads are content the core does not hold yet, and are
-        /// handed in: the place's terrain (env/config.js PLACE_ENV[place], C9b: <paramref name="lie"/>, as lie-0.json records it), and the kit
-        /// level a side's general is picked by (armycost.js kitLevel, C9a), which a side of one man does not need (sidegeneral.js:24: he is
-        /// picked whatever it is), so a duel is made with none and anything else is refused. The engine state and the memos are fresh (a new
-        /// process's).
+        /// A flagship duel by C#'s own createSim from content alone (C9m): Game/FlagshipDuels.cs Create, tools/livesim.mjs NAMED's setup through
+        /// SimSetup.CreateSim with the place's floor (PLACE_ARENAS), the lie of its land (PLACE_ENV, Content/Places/PlaceLieTables) and the kit
+        /// level (armycost.js, Content/Cost/ArmyCost) given to createWorld. The engine state and the memos are fresh (a new process's).
         /// </summary>
-        public static World Flagship(Tables tables, string fight, Func<string, PlaceLie> lie)
-        {
-            Func<string, string> read = name => SimFiles.Read("Data", name);
-            var roster = new Roster(tables, RosterTables.Load(read));
-            BoutSetup setup = FlagshipDuels.Named(roster, fight) ?? throw new ArgumentException("FlagshipDuels holds no " + fight);
-            var places = new PlaceArenas(ArenaSizeTables.Load(read));
-            return SimSetup.CreateSim(setup, places, call =>
-            {
-                int red = 0, blue = 0;
-                var entries = new List<WorldEntry>();
-                for (int i = 0; i < call.Entries.Count; i++)
-                {
-                    entries.Add(new WorldEntry { Inputs = call.Entries[i].Inputs, Corner = call.Entries[i].Corner });
-                    if (call.Entries[i].Corner == "red") red += 1;
-                    if (call.Entries[i].Corner == "blue") blue += 1;
-                }
-                if (red != 1 || blue != 1 || entries.Count != 2) throw new NotPortedException("armycost.js:253 kitLevel (C9a): a side of more than one man");
-                if (call.Formation != null || call.General != null) throw new NotPortedException("createSim's formation or general for " + fight);
-                return Engine.Sim.CreateWorld(tables, entries, new WorldOptions
-                {
-                    Seed = Js.ToUint32(call.Seed ?? 1),
-                    Arena = call.Arena,
-                    Rules = call.Rules,
-                    Place = call.Place,
-                    Climate = call.Climate,
-                    KitLevel = inputs => double.NaN,
-                    PlaceLie = lie,
-                });
-            });
-        }
+        public static World Flagship(Tables tables, string fight) =>
+            FlagshipDuels.Create(tables, name => SimFiles.Read("Data", name), fight) ?? throw new ArgumentException("FlagshipDuels holds no " + fight);
     }
 
     /// <summary>One fight run whole from C#'s world 0: what <see cref="OrcWhole"/> found.</summary>
@@ -181,12 +150,7 @@ namespace Hacs.Sim.Tests.Orc
                     World w = OrcFights.Made(tables, ai, fight, Path.Combine(fightDir, "world0"), out SnapshotCodec c);
                     return (w, c);
                 }
-                string liePath = Path.Combine(fightDir, "world0", "lie-0.json");
-                DataNode lie = Data.Parse(File.ReadAllText(liePath), "lie-0.json")["tables"];
-                PlaceLie entry = World0Args.LieOf(lie["entry"]);
-                string at = lie["place"].Text();
-                World f = OrcFights.Flagship(tables, fight, place => place == at ? entry : throw new InvalidOperationException("createWorld asked the lie of " + place + "; lie-0.json holds " + at));
-                return (f, new SnapshotCodec(tables));
+                return (OrcFights.Flagship(tables, fight), new SnapshotCodec(tables));
             };
             World world;
             SnapshotCodec codec;
@@ -248,7 +212,7 @@ namespace Hacs.Sim.Tests.Orc
             md.Append("# A12: each fight whole, from C#'s world 0 to its verdict\n\n");
             md.Append("Corpus: `").Append(corpus.Replace('\\', '/')).Append("` (`node unity/Tools~/live/orc.mjs --dense --out <dir>`). World 0 by `args`: Sim.CreateWorld of the fight's ")
                 .Append("recorded createWorld call (<fight>/world0/), the staff smash's set-up after it in C# (placed, 0.3 s advanced with the think, cooldown 9, the smash thrown); by ")
-                .Append("`createSim`: Game/FlagshipDuels.cs through Game/SimSetup.cs CreateSim (the place's terrain from lie-0.json and no kit level: content the core does not hold; ")
+                .Append("`createSim`: Game/FlagshipDuels.cs Create through Game/SimSetup.cs CreateSim from content alone (the place's floor, its lie, the kit level; ")
                 .Append("fresh engine state and memos). `World 0`: against step 1's think.json at Carried, exactly. `Chain from world 0`: the last step every leg from world 0 to it is ")
                 .Append("equal (each step's two worldHashes; at each recorded step, after the think at Carried and after:step:end at Relative 0, `engine.` included). `Alone`: from world 0 to ")
                 .Append("the last step by worldHash only. `Verdict`: world.over, world.verdict and boutWinner at the last step against the dense index's. ")
