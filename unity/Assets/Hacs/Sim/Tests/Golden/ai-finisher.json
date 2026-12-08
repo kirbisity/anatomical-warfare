@@ -26,8 +26,8 @@
     "steps": 1820
    },
    "sarhu60": {
-    "hash": "feee276c",
-    "snapshot": "efa9c16f70f920b8e58415a8c7162fa037ed09205c77e006354c93d65be74bf1",
+    "hash": "ab0eb3e1",
+    "snapshot": "ff352d4e6e02cea3755e865554f9acb05a52bcd1708809cc95644ced8e869e01",
     "steps": 1200
    },
    "duel-sengoku": {
@@ -73,23 +73,24 @@
     "endFinisher": 1
    },
    "sarhu60": {
-    "finishTarget": 20391,
-    "engaged": 16523,
-    "claimedNear": 11539,
-    "startFinisher": 1,
-    "planFinisher": 14,
-    "bodyFrame": 45,
-    "regionPoint": 195,
-    "kneelingPlace": 31,
-    "lineIn": 101,
-    "lineFrom": 449,
-    "firstMet": 449,
-    "stopsIn": 426,
-    "nearerShoulder": 30,
-    "updateFinisher": 57,
-    "settleAim": 12,
+    "finishTarget": 21181,
+    "engaged": 17148,
+    "claimedNear": 11813,
+    "startFinisher": 2,
+    "planFinisher": 20,
+    "bodyFrame": 119,
+    "regionPoint": 289,
+    "kneelingPlace": 99,
+    "lineIn": 152,
+    "lineFrom": 704,
+    "firstMet": 704,
+    "stopsIn": 678,
+    "nearerShoulder": 44,
+    "updateFinisher": 98,
+    "settleAim": 16,
     "turned": 34,
-    "endFinisher": 1
+    "endFinisher": 1,
+    "stepTowards": 36
    },
    "duel-sengoku": {
     "finishTarget": 1103,
@@ -211,7 +212,8 @@
      "0|1|1#null|0||",
      "1|1|1#man|0||spare",
      "1|1|1#null|0|drew|spare",
-     "1|1|1#null|0||spare"
+     "1|1|1#null|0||spare",
+     "1|1|1#man|0|drew|spare"
     ],
     "bodyFrame": [
      "-#along,across|0||"
@@ -228,7 +230,8 @@
      "n|s#[3]|0||",
      "0|s#[3]|0||",
      "0.6|s#[3]|0||",
-     "n|n#[3]|0||"
+     "n|n#[3]|0||",
+     "0|n#[3]|0||"
     ],
     "firstMet": [
      "0#key,point,normal|0||"
@@ -239,7 +242,8 @@
      "trunk|-#n|0||",
      "trunk|armpit#n|0||",
      "head|face#n|0||",
-     "head|neck#n|0||"
+     "head|neck#n|0||",
+     "trunk|neck#n|0||"
     ],
     "lineFrom": [
      "gap#stops,zone,key|0||",
@@ -264,7 +268,9 @@
     ],
     "settleAim": [
      "1|0#false|0||",
-     "0|0#false|0||"
+     "0|0#false|0||",
+     "1|0#true|0||",
+     "0|1#false|0||"
     ],
     "updateFinisher": [
      "approach|0|0#true|0||spare|kneel",
@@ -275,13 +281,17 @@
      "thrust|0|1#true|0|||thrust",
      "thrust|0|1#true|0|||withdraw",
      "withdraw|0|1#true|0|||withdraw",
-     "withdraw|0|1#false|0|||none"
+     "withdraw|0|1#false|0|||none",
+     "approach|0|0#true|0||spare|approach"
     ],
     "turned": [
      "-#n|0||"
     ],
     "endFinisher": [
      "done#undefined|0|||none"
+    ],
+    "stepTowards": [
+     "-#undefined|0||"
     ]
    },
    "duel-sengoku": {
@@ -334,32 +344,32 @@
    }
   },
   "returns": [
-   "regionPoint:134 136 1 3",
-   "regionPoint:136 120 1 3",
-   "regionPoint:137 36 1 3",
-   "regionPoint:138 33 1 3",
-   "regionPoint:143 449 6 3",
+   "regionPoint:134 146 1 3",
+   "regionPoint:136 130 1 3",
+   "regionPoint:137 48 1 3",
+   "regionPoint:138 43 1 3",
+   "regionPoint:143 543 6 3",
    "stops:154 0 0 3",
-   "stopsIn:162 576 2 3",
-   "stopsIn:163 235 5 3",
+   "stopsIn:162 806 2 3",
+   "stopsIn:163 257 5 3",
    "firstMet:187 0 0 0",
-   "firstMet:195 840 1 3",
+   "firstMet:195 1095 1 3",
    "firstMet:198 0 0 0",
-   "handFrom:208 184 0 3",
+   "handFrom:208 235 0 3",
    "lineIn:220 20 1 3",
-   "lineIn:224 164 2 3",
-   "lineFrom:231 29 1 3",
-   "lineFrom:236 840 3 3",
-   "planFinisher:272 25 2 3",
-   "nearerShoulder:278 54 2 3",
-   "bodyFrame:286 156 1 3",
+   "lineIn:224 215 2 3",
+   "lineFrom:231 32 1 3",
+   "lineFrom:236 1095 3 3",
+   "planFinisher:272 31 2 3",
+   "nearerShoulder:278 68 2 3",
+   "bodyFrame:286 230 1 3",
    "leastProtected:300 0 0 3",
    "finisherBlade:306 0 0 0",
    "finisherBlade:309 1 0 0",
-   "finisherBlade:310 1 0 0",
-   "canFinish:316 56938 0 0",
-   "helplessOnFloor:322 3550 0 2",
-   "helplessOnFloor:325 160386 0 3",
+   "finisherBlade:310 2 0 0",
+   "canFinish:316 58519 0 0",
+   "helplessOnFloor:322 3177 0 2",
+   "helplessOnFloor:325 161199 0 3",
    "executable:333 0 0 0",
    "executionOffered:341 0 0 0",
    "executionOffered:352 0 0 0",
@@ -374,22 +384,22 @@
    "startExecution:449 0 0 0",
    "startExecution:454 0 0 0",
    "startExecution:467 0 0 0",
-   "within:474 18881 0 0",
-   "engaged:484 24467 2 0",
-   "finishTarget:497 15702 1 0",
-   "finishTarget:511 12775 4 0",
-   "finishTarget:513 28477 5 0",
-   "claimedNear:526 12775 2 0",
-   "kneelingPlace:542 131 4 3",
+   "within:474 18773 0 0",
+   "engaged:484 25092 2 0",
+   "finishTarget:497 16218 1 0",
+   "finishTarget:511 13049 5 0",
+   "finishTarget:513 29267 6 0",
+   "claimedNear:526 13049 2 0",
+   "kneelingPlace:542 199 5 3",
    "standingPlace:558 0 0 0",
    "executeSteps:569 0 0 0",
    "startFinisher:584 0 0 0",
    "startFinisher:585 0 0 0",
    "startFinisher:593 0 0 0",
-   "startFinisher:600 2 1 0",
-   "settleAim:613 0 0 0",
+   "startFinisher:600 3 1 0",
+   "settleAim:613 1 1 0",
    "settleAim:615 0 0 0",
-   "settleAim:619 21 2 0",
+   "settleAim:619 24 3 0",
    "executionProfile:630 0 0 0",
    "executionProfile:631 0 0 0",
    "executionProfile:632 0 0 0",
@@ -397,21 +407,21 @@
    "homeSince:647 0 0 0",
    "homeSince:649 0 0 0",
    "struckSince:657 0 0 0",
-   "struckSince:659 194 0 0",
+   "struckSince:659 235 0 0",
    "brokenOff:676 0 0 0",
    "brokenOff:677 0 0 0",
    "brokenOff:681 0 0 0",
    "brokenOff:682 0 0 0",
    "brokenOff:684 0 0 0",
-   "brokenOff:686 194 0 0",
+   "brokenOff:686 235 0 0",
    "updateFinisher:696 0 0 0",
    "updateFinisher:702 0 0 0",
-   "updateFinisher:722 0 0 0",
-   "updateFinisher:726 69 69 0",
-   "updateFinisher:742 18 16 0",
+   "updateFinisher:722 1 0 0",
+   "updateFinisher:726 105 69 0",
+   "updateFinisher:742 20 16 0",
    "updateFinisher:768 0 0 0",
    "updateFinisher:774 0 0 0",
-   "updateFinisher:784 71 37 0",
+   "updateFinisher:784 73 37 0",
    "updateFinisher:788 34 17 0",
    "updateFinisher:790 2 1 0",
    "turned:816 61 1 0"
@@ -7325,7 +7335,7 @@
     "fn": "finishTarget",
     "n": 12447,
     "step": 814,
-    "record": "sarhu60/9756c869f1e5d2b6.json.gz",
+    "record": "sarhu60/75692143695dc7b6.json.gz",
     "args": [
      {
       "w": 0
@@ -7357,7 +7367,7 @@
      1421202881
     ],
     "result": null,
-    "after": "f279d8694cd7919e439f667ec9afdb065023c71f267ea43190125252d68ee2b1",
+    "after": "97628e5a354a3506c5b102a37b09b75d07a9008257c6e254af945b2a43bb2304",
     "spare": [
      {
       "f": 5,
@@ -7385,7 +7395,7 @@
     "fn": "finishTarget",
     "n": 12474,
     "step": 815,
-    "record": "sarhu60/0b18de8176d7c381.json.gz",
+    "record": "sarhu60/1354db9895d0dfce.json.gz",
     "args": [
      {
       "w": 0
@@ -7417,7 +7427,7 @@
      2301227039
     ],
     "result": null,
-    "after": "659fa1186f220522057ade6c43f1e8c2546dafe90b268a87d7fd00b3a74462dc",
+    "after": "e1a9655910dd092108c3bb54527f5e2a8e4152fc7561c71251918875828ee2d8",
     "spare": [
      {
       "f": 5,
@@ -7435,6 +7445,169 @@
     "returns": [
      "finishTarget:511",
      "finishTarget:513"
+    ],
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "finishTarget",
+    "n": 19197,
+    "step": 1113,
+    "record": "sarhu60/0bf89fdcd5b14cae.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 45
+     },
+     {
+      "o": [
+       [
+        "watched",
+        true
+       ],
+       [
+        "unclaimed",
+        true
+       ],
+       [
+        "spare",
+        {
+         "spare": 0
+        }
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     894779357,
+     2726345170
+    ],
+    "result": {
+     "f": 7
+    },
+    "after": "b0bbe58e09f3bb4fe23bf642bfe7a8b637a377901b2adbdf5bdffaf2c48aefa5",
+    "spare": [
+     {
+      "f": 7,
+      "rng": [
+       894779357,
+       2726345170
+      ],
+      "spared": [
+       {
+        "u": 0
+       },
+       false
+      ],
+      "result": false
+     }
+    ],
+    "returns": [
+     "finishTarget:511",
+     "finishTarget:513"
+    ],
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "kneelingPlace",
+    "n": 46,
+    "step": 1113,
+    "record": "sarhu60/237b25b08b6ca409.json.gz",
+    "args": [
+     {
+      "f": 45
+     },
+     {
+      "f": 7
+     },
+     {
+      "lastAimOf": 45
+     },
+     {
+      "o": [
+       [
+        "along",
+        "0 0000000000000000"
+       ]
+      ]
+     }
+    ],
+    "rng": [
+     2726345170,
+     2726345170
+    ],
+    "result": [
+     "-10.628560376427526 c02541d2aa68a2a6",
+     "1.1323746797636198 3ff21e34e9867397",
+     "9.62260775647559 40233ec671a098e1"
+    ],
+    "after": "same",
+    "spare": [],
+    "returns": [
+     "kneelingPlace:542"
+    ],
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "settleAim",
+    "n": 12,
+    "step": 1174,
+    "record": "sarhu60/5f2b2ed444763459.json.gz",
+    "args": [
+     {
+      "f": 45
+     },
+     {
+      "f": 7
+     },
+     {
+      "finisherOf": 45
+     },
+     true
+    ],
+    "rng": [
+     107172184,
+     107172184
+    ],
+    "result": true,
+    "after": "3c53d57734457c1d20e7fbdceede4441870e35fe17698eaa5fb2cd95e2289b23",
+    "spare": [],
+    "returns": [
+     "settleAim:613"
+    ],
+    "inThink": true
+   },
+   {
+    "fight": "sarhu60",
+    "fn": "settleAim",
+    "n": 13,
+    "step": 1180,
+    "record": "sarhu60/690434d7db939625.json.gz",
+    "args": [
+     {
+      "f": 45
+     },
+     {
+      "f": 7
+     },
+     {
+      "finisherOf": 45
+     },
+     false
+    ],
+    "rng": [
+     2867550752,
+     2867550752
+    ],
+    "result": false,
+    "after": "d492a208cb9763828bad4cf5826ac56a7795f943977bc5b5eb765ab3ca22409b",
+    "spare": [],
+    "returns": [
+     "settleAim:619"
     ],
     "inThink": true
    }
@@ -32656,7 +32829,7 @@
     },
     {
      "step": 814,
-     "record": "sarhu60/6df9d732bc7ae325.json.gz",
+     "record": "sarhu60/11b84e76b5a91e57.json.gz",
      "rng": [
       3820663167,
       3820663167
