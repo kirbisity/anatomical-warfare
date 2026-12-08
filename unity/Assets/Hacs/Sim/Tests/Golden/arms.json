@@ -1211,201 +1211,20 @@
    },
    {
     "fight": "ride-knight",
-    "fn": "strainGrip",
-    "n": 8,
-    "step": 606,
-    "record": "ride-knight/aca99a8094c6d883.json.gz",
-    "args": [
-     {
-      "w": 0
-     },
-     {
-      "f": 1
-     },
-     "0.14938198961478272 3fc31ef2f400e236",
-     [
-      "0 0000000000000000",
-      "0 0000000000000000",
-      "0 0000000000000000"
-     ],
-     {
-      "weapon": 1
-     }
-    ],
-    "rng": [
-     116060592,
-     116060592
-    ],
-    "result": {
-     "u": 0
-    },
-    "after": "c1f9f6e2431174a0d39d23da3992db5aaad6781525383533c4889fd46ff4aae9"
-   },
-   {
-    "fight": "ride-knight",
-    "fn": "wornProtection",
-    "n": 1,
-    "step": 620,
-    "record": "ride-knight/0e04f8de4b862974.json.gz",
-    "args": [
-     {
-      "gear": 1
-     },
-     "head",
-     {
-      "protectionAt": [
-       {
-        "gear": 1
-       },
-       "head",
-       "0 0000000000000000"
-      ]
-     },
-     {
-      "plain": {
-       "o": [
-        [
-         "keep",
-         "1 3ff0000000000000"
-        ],
-        [
-         "gape",
-         "0 0000000000000000"
-        ],
-        [
-         "gone",
-         false
-        ]
-       ]
-      }
-     }
-    ],
-    "rng": [
-     3523427430,
-     3523427430
-    ],
-    "result": {
-     "protectionAt": [
-      {
-       "gear": 1
-      },
-      "head",
-      "0 0000000000000000"
-     ]
-    },
-    "after": "same"
-   },
-   {
-    "fight": "ride-knight",
     "fn": "armourPieceAt",
-    "n": 2,
-    "step": 660,
-    "record": "ride-knight/2cf9c1d74aca5378.json.gz",
-    "args": [
-     {
-      "gear": 1
-     },
-     "trunk",
-     "0.7698792721128301 3fe8a2d9daf2f8f5"
-    ],
-    "rng": [
-     3068262751,
-     3068262751
-    ],
-    "result": {
-     "plain": {
-      "o": [
-       [
-        "from",
-        "0 0000000000000000"
-       ],
-       [
-        "to",
-        "0.96 3feeb851eb851eb8"
-       ],
-       [
-        "material",
-        "armor"
-       ],
-       [
-        "slot",
-        "trunk"
-       ]
-      ]
-     }
-    },
-    "after": "same"
-   },
-   {
-    "fight": "ride-knight",
-    "fn": "wornProtection",
-    "n": 2,
-    "step": 660,
-    "record": "ride-knight/2cf9c1d74aca5378.json.gz",
-    "args": [
-     {
-      "gear": 1
-     },
-     "trunk",
-     {
-      "protectionAt": [
-       {
-        "gear": 1
-       },
-       "trunk",
-       "0.7698792721128301 3fe8a2d9daf2f8f5"
-      ]
-     },
-     {
-      "plain": {
-       "o": [
-        [
-         "keep",
-         "1 3ff0000000000000"
-        ],
-        [
-         "gape",
-         "0 0000000000000000"
-        ],
-        [
-         "gone",
-         false
-        ]
-       ]
-      }
-     }
-    ],
-    "rng": [
-     3068262751,
-     3068262751
-    ],
-    "result": {
-     "protectionAt": [
-      {
-       "gear": 1
-      },
-      "trunk",
-      "0.7698792721128301 3fe8a2d9daf2f8f5"
-     ]
-    },
-    "after": "same"
-   },
-   {
-    "fight": "ride-knight",
-    "fn": "armourPieceAt",
-    "n": 3,
-    "step": 732,
-    "record": "ride-knight/2f34ef8446cae537.json.gz",
+    "n": 0,
+    "step": 562,
+    "record": "ride-knight/ed7008f8b60ec1d0.json.gz",
     "args": [
      {
       "gear": 0
      },
-     "trunk",
-     "0.4449165003847008 3fdc79830ea6988f"
+     "lThigh",
+     "0.04126243050431749 3fa520596b2397a8"
     ],
     "rng": [
-     3733734418,
-     3733734418
+     2154602596,
+     2154602596
     ],
     "result": {
      "plain": {
@@ -1424,7 +1243,7 @@
        ],
        [
         "slot",
-        "trunk"
+        "thigh"
        ]
       ]
      }
@@ -1433,10 +1252,64 @@
    },
    {
     "fight": "ride-knight",
-    "fn": "rearm",
-    "n": 1,
-    "step": 888,
-    "record": "ride-knight/7ad924d14500fce8.json.gz",
+    "fn": "wornProtection",
+    "n": 0,
+    "step": 562,
+    "record": "ride-knight/ed7008f8b60ec1d0.json.gz",
+    "args": [
+     {
+      "gear": 0
+     },
+     "lThigh",
+     {
+      "protectionAt": [
+       {
+        "gear": 0
+       },
+       "lThigh",
+       "0.04126243050431749 3fa520596b2397a8"
+      ]
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "keep",
+         "1 3ff0000000000000"
+        ],
+        [
+         "gape",
+         "0 0000000000000000"
+        ],
+        [
+         "gone",
+         false
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     2154602596,
+     2154602596
+    ],
+    "result": {
+     "protectionAt": [
+      {
+       "gear": 0
+      },
+      "lThigh",
+      "0.04126243050431749 3fa520596b2397a8"
+     ]
+    },
+    "after": "same"
+   },
+   {
+    "fight": "ride-knight",
+    "fn": "strainGrip",
+    "n": 6,
+    "step": 562,
+    "record": "ride-knight/41e6d57769c14898.json.gz",
     "args": [
      {
       "w": 0
@@ -1444,44 +1317,119 @@
      {
       "f": 1
      },
+     "1.171785196200483 3ff2bfa1d579e367",
+     [
+      "0 0000000000000000",
+      "0 0000000000000000",
+      "0 0000000000000000"
+     ],
      {
       "weapon": 1
      }
     ],
     "rng": [
-     826075353,
-     2657641166
+     3986168409,
+     3986168409
     ],
     "result": {
      "u": 0
     },
-    "after": "7b9fd802844c7b4b6fd43b935dcc4682a63511914a83b71dcecb1bce561cee99",
-    "inThink": true
+    "after": "d089d8eea75f21dd6ed0d2d15bc003953bb5440570a6f94c6a60bb5cc6296217"
    },
    {
     "fight": "ride-knight",
-    "fn": "dropWeapon",
+    "fn": "armourPieceAt",
     "n": 1,
-    "step": 888,
-    "record": "ride-knight/056b54f8d00740a1.json.gz",
+    "step": 586,
+    "record": "ride-knight/d157714d3eda246e.json.gz",
     "args": [
      {
-      "w": 0
+      "gear": 0
      },
-     {
-      "f": 1
-     },
-     "dropped"
+     "lUpperArm",
+     "0.6587833493144932 3fe514c0d18e901e"
     ],
     "rng": [
-     2721582363,
-     2657641166
+     1579131823,
+     1579131823
     ],
     "result": {
-     "u": 0
+     "plain": {
+      "o": [
+       [
+        "from",
+        "0 0000000000000000"
+       ],
+       [
+        "to",
+        "1 3ff0000000000000"
+       ],
+       [
+        "material",
+        "steel"
+       ],
+       [
+        "slot",
+        "upperArm"
+       ]
+      ]
+     }
     },
-    "after": "7b9fd802844c7b4b6fd43b935dcc4682a63511914a83b71dcecb1bce561cee99",
-    "inThink": true
+    "after": "same"
+   },
+   {
+    "fight": "ride-knight",
+    "fn": "wornProtection",
+    "n": 2,
+    "step": 672,
+    "record": "ride-knight/ea2a440b33efca3c.json.gz",
+    "args": [
+     {
+      "gear": 1
+     },
+     "trunk",
+     {
+      "protectionAt": [
+       {
+        "gear": 1
+       },
+       "trunk",
+       "0.4259201763969502 3fdb4246b3153683"
+      ]
+     },
+     {
+      "plain": {
+       "o": [
+        [
+         "keep",
+         "1 3ff0000000000000"
+        ],
+        [
+         "gape",
+         "0 0000000000000000"
+        ],
+        [
+         "gone",
+         false
+        ]
+       ]
+      }
+     }
+    ],
+    "rng": [
+     3436757333,
+     3436757333
+    ],
+    "result": {
+     "protectionAt": [
+      {
+       "gear": 1
+      },
+      "trunk",
+      "0.4259201763969502 3fdb4246b3153683"
+     ]
+    },
+    "after": "same"
    },
    {
     "fight": "mirror-ronin",
@@ -1762,6 +1710,58 @@
      "u": 0
     },
     "after": "588278f18208d5ddb6628e62e6fd6cb483591d8e701728f3439bff30443a786d"
+   },
+   {
+    "fight": "ride-tepoztopilli",
+    "fn": "rearm",
+    "n": 1,
+    "step": 549,
+    "record": "ride-tepoztopilli/9040ae610ebc749a.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     {
+      "weapon": 1
+     }
+    ],
+    "rng": [
+     1876108908,
+     3707674721
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "cfcdd62acbc1ba94cc43747c0f2ba023305af6096eddf51d91074ea035b2ee20",
+    "inThink": true
+   },
+   {
+    "fight": "ride-tepoztopilli",
+    "fn": "dropWeapon",
+    "n": 1,
+    "step": 549,
+    "record": "ride-tepoztopilli/daaa3cff70b22544.json.gz",
+    "args": [
+     {
+      "w": 0
+     },
+     {
+      "f": 1
+     },
+     "dropped"
+    ],
+    "rng": [
+     3771615918,
+     3707674721
+    ],
+    "result": {
+     "u": 0
+    },
+    "after": "cfcdd62acbc1ba94cc43747c0f2ba023305af6096eddf51d91074ea035b2ee20",
+    "inThink": true
    },
    {
     "fight": "ride-tepoztopilli",
