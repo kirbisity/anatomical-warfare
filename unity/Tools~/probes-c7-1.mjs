@@ -27,6 +27,7 @@ import { register } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { world0Listener } from './probe/world0.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -54,12 +55,6 @@ const FLAGSHIP = {
 
 const dirOf = (key) => key.replace(/:/g, '-');
 
-const bitsOf = (x) => {
-  const view = new DataView(new ArrayBuffer(8));
-  view.setFloat64(0, x);
-  return `${String(x)} ${view.getBigUint64(0).toString(16).padStart(16, '0')}`;
-};
-
 /** One fight in this process: its createWorld calls written into `dir`. */
 async function recordFight(key, dir) {
   await import('./probe/register.mjs');
@@ -68,43 +63,14 @@ async function recordFight(key, dir) {
   const { tablePaths, withTables } = await import('./probe/identity.mjs');
   const { corpus, loadSource } = await import('./probe/corpus.mjs');
   const S = { ...(await loadSource()), corpus };
-  const { kitLevel } = await import('../../src/armycost.js');
-  const { PLACE_ENV } = await import('../../src/env/config.js');
   const FIELDS = readProbeFields();
   const PATHS = await tablePaths();
   const record = (world) => JSON.stringify(S.snapshotWorld(withTables(probeRoot(world, 'between', undefined, FIELDS), PATHS)));
   const out = join(dir, dirOf(key));
   mkdirSync(out, { recursive: true });
-  let call = 0;
-  globalThis.__hacsWorld0 = (edge, args, made) => {
-    const [fighterInputs, options] = args;
-    const entries = fighterInputs.map((entry) => ({ inputs: entry.inputs ?? entry, corner: entry.corner ?? null }));
-    if (edge === 'before') {
-      const given = options ?? {};
-      const plain = { options: Object.keys(given) };
-      for (const name of ['seed', 'place', 'climate', 'timeLimit', 'general', 'formation', 'artillery']) if (name in given && given[name] !== undefined) plain[name] = given[name];
-      plain.corners = entries.map((entry) => entry.corner);
-      plain.kitLevels = entries.map((entry) => bitsOf(kitLevel(entry.inputs)));
-      const file = { version: 1, source: `unity/Tools~/probes-c7-1.mjs: ${key}, createWorld call ${call}`, tables: plain };
-      writeFileSync(join(out, `args-${call}.json`), `${JSON.stringify(file, null, 1)}\n`);
-      const world = { fighters: entries.map((entry) => ({ body: { inputs: entry.inputs } })) };
-      if (given.arena !== undefined) world.arena = given.arena;
-      if (given.rules !== undefined) world.rules = given.rules;
-      writeFileSync(join(out, `argsrec-${call}.json`), record(world));
-      if (typeof given.place === 'string' && given.place) {
-        // The content createWorld reads for a place (arenaOnItsGround: env/lie.js envLieOf reads PLACE_ENV[place]'s own and terrain).
-        const own = PLACE_ENV[given.place];
-        const terrain = own?.terrain;
-        const layers = terrain?.layers?.map((layer) => ({ from: layer.from ?? null, length: layer.length, height: layer.height, shape: layer.shape ?? null }));
-        const entry = own ? { own: Boolean(own.own), terrain: terrain ? { seed: terrain.seed, layers: layers ?? null } : null } : null;
-        const lie = { version: 1, source: `unity/Tools~/probes-c7-1.mjs: ${key}, createWorld call ${call}`, tables: { place: given.place, entry } };
-        writeFileSync(join(out, `lie-${call}.json`), `${JSON.stringify(lie, null, 1)}\n`);
-      }
-      return;
-    }
-    writeFileSync(join(out, `world0-${call}.json`), record(made));
-    call += 1;
-  };
+  // (probe/world0.mjs: the files of each call, written as it is made)
+  const { listener, calls } = await world0Listener({ record, label: `unity/Tools~/probes-c7-1.mjs: ${key}`, write: (name, text) => writeFileSync(join(out, name), text) });
+  globalThis.__hacsWorld0 = listener;
   if (FLAGSHIP[key]) {
     const [red, blue, seed, place] = FLAGSHIP[key];
     S.sim.createSim({
@@ -123,7 +89,7 @@ async function recordFight(key, dir) {
     }
   }
   globalThis.__hacsWorld0 = undefined;
-  if (call === 0) writeFileSync(join(out, 'none.json'), '{"createWorld":0}\n');
+  if (calls() === 0) writeFileSync(join(out, 'none.json'), '{"createWorld":0}\n');
 }
 
 /** The fights' keys: the fixtures' (their corpus keys), or every corpus fight and the flagship duels. */

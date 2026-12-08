@@ -9,7 +9,8 @@
 // that ends equal hands its world on, never reloaded: the next leg is chained. A leg that differs, stops or throws ends the chain there, and
 // the next leg starts again from the JS's record at its first step (reported as `resumed`), so one defect does not hide the legs after it.
 //
-// What this is not yet: A12 starts from C#'s own world 0 (Sim.CreateWorld) and ends at the verdict; here world 0 is the JS's record.
+// A12 (W2c): from C#'s own world 0 too (Sim.CreateWorld from the fight's recorded createWorld arguments, its set-up run in C#: OrcFights.cs),
+// the legs and the run alone start from it at step 1, and the fight ends at its verdict (OrcWhole); by default world 0 is the JS's record.
 //
 // A dense index (orc.mjs --dense, A12's W2b: `dense` holds every step's worldHash after the think and after the step, the full records at
 // step 1, every 10th step, the last and each step with an event): every step a leg runs is compared by worldHash at both halves too, and a
@@ -79,6 +80,8 @@ namespace Hacs.Sim.Tests.Orc
         public string Reason;
         public string Site;
         public double Ms;
+        /// <summary>The world after the last step it ran (C#'s: the verdict is read from it).</summary>
+        public World World;
     }
 
     public sealed class OrcChainRunner
@@ -161,16 +164,11 @@ namespace Hacs.Sim.Tests.Orc
             return steps;
         }
 
-        /// <summary>
-        /// The men the driver's think leaves out (thinkAll's third argument). The replays think for every man but the staff smash's monk
-        /// (unity/Tools~/replay.mjs:169 `S.thinkAll(current, dt, new Set([monk.id]))`, the monk being world.fighters[0]).
-        /// </summary>
-        private static OrderedSet<double> Still(string fight, World world)
-        {
-            var still = new OrderedSet<double>();
-            if (fight == "staff") still.Add(world.Fighters[0].Id);
-            return still;
-        }
+        /// <summary>The men the driver's think leaves out (thinkAll's third argument): OrcFights.Still.</summary>
+        private static OrderedSet<double> Still(string fight, World world) => OrcFights.Still(fight, world);
+
+        /// <summary>The world the last <see cref="Run(string, World, SnapshotCodec, Action{OrcChainLeg})"/> ended with (null: its last leg did not end equal).</summary>
+        public World Last { get; private set; }
 
         /// <summary>Saves the world at after:step:end, inside the step, when asked to.</summary>
         private sealed class EndSaver : IPhaseProbe
@@ -197,17 +195,25 @@ namespace Hacs.Sim.Tests.Orc
         private SnapshotDoc Read(string dir, string file) => SnapshotDoc.Parse(File.ReadAllText(Path.Combine(dir, file)));
 
         /// <summary>A fight's legs, in order. A fight whose steps have no think record (its driver thinks inside the source) has none.</summary>
-        public List<OrcChainLeg> Run(string fightDir, Action<OrcChainLeg> each = null)
+        public List<OrcChainLeg> Run(string fightDir, Action<OrcChainLeg> each = null) => Run(fightDir, null, null, each);
+
+        /// <summary>
+        /// A fight's legs from <paramref name="start"/>, the fight's world 0 made by C# (saved by <paramref name="startCodec"/>): its first leg runs
+        /// from step 1 to the first recorded step on it, and every leg chained from it is compared whole (`engine.` too). Null: from the first
+        /// record, loaded.
+        /// </summary>
+        public List<OrcChainLeg> Run(string fightDir, World start, SnapshotCodec startCodec, Action<OrcChainLeg> each)
         {
             List<Recorded> steps = Index(fightDir, out string fight, out Dense dense);
             var legs = new List<OrcChainLeg>();
-            World world = null;
-            SnapshotCodec codec = null;
-            bool fromFirst = false;
+            World world = start;
+            SnapshotCodec codec = startCodec;
+            bool fromFirst = start != null;
+            Last = null;
             for (int i = 0; i < steps.Count; i++)
             {
                 Recorded to = steps[i];
-                int from = i == 0 ? to.Step : steps[i - 1].Step + 1;
+                int from = i == 0 ? (start != null ? 1 : to.Step) : steps[i - 1].Step + 1;
                 var leg = new OrcChainLeg { Fight = fight, From = from, To = to.Step, Chained = world != null, HashExpected = to.HashAfter };
                 var clock = Stopwatch.StartNew();
                 if (world == null)
@@ -240,6 +246,7 @@ namespace Hacs.Sim.Tests.Orc
                 legs.Add(leg);
                 each?.Invoke(leg);
             }
+            Last = world;
             return legs;
         }
 
@@ -334,36 +341,42 @@ namespace Hacs.Sim.Tests.Orc
         /// again, compared by worldHash at every step's two halves (no record: the legs compare those), stopped at the first that differs or
         /// at a stop. Null for a fight with no dense index.
         /// </summary>
-        public OrcChainAlone Alone(string fightDir)
+        public OrcChainAlone Alone(string fightDir) => Alone(fightDir, null, null);
+
+        /// <summary>The same from <paramref name="start"/>, the fight's world 0 made by C#, at step 1 (null: from the first record, loaded).</summary>
+        public OrcChainAlone Alone(string fightDir, World start, SnapshotCodec startCodec)
         {
             List<Recorded> steps = Index(fightDir, out string fight, out Dense dense);
             if (dense == null) return null;
             var clock = Stopwatch.StartNew();
             var alone = new OrcChainAlone { Fight = fight, Steps = dense.Count, Records = steps.Count, Outcome = OrcOutcome.Equal };
-            if (steps.Count == 0 || steps[0].Think == null)
+            if (start == null && (steps.Count == 0 || steps[0].Think == null))
             {
                 alone.Outcome = OrcOutcome.Unloadable;
                 alone.Reason = "no first record with a think.json";
                 return alone;
             }
-            alone.From = steps[0].Step;
+            alone.From = start != null ? 1 : steps[0].Step;
             alone.Ran = alone.From - 1;
-            World world;
-            SnapshotCodec codec = new SnapshotCodec(_tables);
-            try
+            World world = start;
+            SnapshotCodec codec = startCodec ?? new SnapshotCodec(_tables);
+            if (world == null)
             {
-                world = codec.LoadProbe(Read(fightDir, steps[0].Think));
-                Hacs.Sim.Physics.Ladders.SeedLoaded(world);
-            }
-            catch (Exception e)
-            {
-                alone.Outcome = OrcOutcome.Unloadable;
-                alone.Reason = e.GetType().Name + ": " + e.Message;
-                alone.Site = OrcRunner.SiteOf(e);
-                return alone;
+                try
+                {
+                    world = codec.LoadProbe(Read(fightDir, steps[0].Think));
+                    Hacs.Sim.Physics.Ladders.SeedLoaded(world);
+                }
+                catch (Exception e)
+                {
+                    alone.Outcome = OrcOutcome.Unloadable;
+                    alone.Reason = e.GetType().Name + ": " + e.Message;
+                    alone.Site = OrcRunner.SiteOf(e);
+                    return alone;
+                }
             }
             var saver = new EndSaver(codec);
-            double dt = steps[0].Dt;
+            double dt = steps.Count > 0 ? steps[0].Dt : 1.0 / 60.0;
             for (int k = alone.From; k <= dense.Count; k++)
             {
                 string where = "think";
@@ -388,6 +401,7 @@ namespace Hacs.Sim.Tests.Orc
                 }
             }
             alone.Ms = clock.Elapsed.TotalMilliseconds;
+            alone.World = world;
             return alone;
         }
 
@@ -475,7 +489,7 @@ namespace Hacs.Sim.Tests.Orc
         /// A difference as a line tells it: a key order from where the two orders part (the key there, the one before it, and five more on
         /// each side), so a cell cut at 260 characters still names it; any other as SnapshotDifference says it.
         /// </summary>
-        private static string Told(SnapshotDifference d)
+        public static string Told(SnapshotDifference d)
         {
             if (!d.Path.EndsWith(" (key order)", StringComparison.Ordinal)) return d.ToString();
             string[] expected = d.Expected.Split(','), got = d.Actual.Split(',');

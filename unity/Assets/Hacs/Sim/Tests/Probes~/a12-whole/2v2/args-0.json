@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: 2v2, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed"
+  ],
+  "seed": 7,
+  "corners": [
+   "red",
+   "red",
+   "blue",
+   "blue"
+  ],
+  "kitLevels": [
+   "61.400000000000006 404eb33333333334",
+   "10.1 4024333333333333",
+   "11.177884615384617 40265b13b13b13b2",
+   "1.2937500000000002 3ff4b33333333334"
+  ]
+ }
+}
