@@ -1997,12 +1997,12 @@
  "totals": {
   "walks": 226564,
   "objectsInTheLargestWalk": 131684,
-  "generatedClasses": 389,
-  "fields": 3240,
+  "generatedClasses": 388,
+  "fields": 3227,
   "dictionaries": 52,
   "sided": 7,
   "undecided": 66,
-  "mixed": 16,
+  "mixed": 15,
   "nullAndUndefined": 42,
   "unseen": 1,
   "added": 38,
@@ -2133,7 +2133,6 @@
    "HandCover": 1,
    "HandStep": 1,
    "Handling": 2,
-   "Head": 1,
    "Hear": 1,
    "Heat": 1,
    "Hedge": 1,
@@ -2156,7 +2155,7 @@
    "Inventory": 1,
    "Items": 1,
    "JsFunction": 6,
-   "JsValue": 57,
+   "JsValue": 56,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2332,6 +2331,7 @@
    "Outfit": 1,
    "OutfitAssist": 1,
    "OutfitDamageDealt": 1,
+   "OutfitDesignHead": 1,
    "OutfitDrill": 1,
    "OutfitFireproof": 1,
    "OutfitGaps": 1,
@@ -2440,16 +2440,16 @@
    "WornStandard": 1,
    "Yielded": 1,
    "bool": 105,
-   "bool?": 197,
+   "bool?": 196,
    "byte[]": 4,
    "double": 1000,
-   "double?": 518,
+   "double?": 517,
    "double[]": 328,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 396
+   "string": 386
   }
  },
  "review": {
@@ -2743,10 +2743,6 @@
    {
     "path": "world.fighters[].punch.hits{}",
     "seen": "number(int)|string"
-   },
-   {
-    "path": "world.props[].head.coif",
-    "seen": "boolean|string"
    },
    {
     "path": "world.arrows[].projectile.curve",
@@ -3589,6 +3585,12 @@
     "why": "outfits.js:4535 `spec.assist ?? null`"
    },
    {
+    "path": "world.props[].head",
+    "owner": "OutfitDesignHead",
+    "generator": "gen-outfits.mjs",
+    "why": "physics.js:7833 knockHelmetOff `head: { ...head }`, :7826 `outfitOf(inputs).look.head`"
+   },
+   {
     "path": "world.arena.terrain",
     "owner": "TerrainData",
     "generator": "Physics/Terrain.cs (C3a)",
@@ -3827,15 +3829,6 @@
     "keySetsInTwoOrders": 0,
     "conflictingPairs": 0,
     "declared": "every order seen, as one (no two disagree)"
-   },
-   {
-    "name": "Head",
-    "path": "world.props[].head",
-    "orders": 8,
-    "keySets": 8,
-    "keySetsInTwoOrders": 0,
-    "conflictingPairs": 1,
-    "declared": "first seen; a new object writes the order of its shape ([JsKeyOrders(\"\"), ...])"
    },
    {
     "name": "ArrowProjectile",
@@ -12839,8 +12832,8 @@
     {
      "key": "head",
      "name": "Head",
-     "type": "Head",
-     "seen": "object:Head|absent"
+     "type": "OutfitDesignHead",
+     "seen": "object:OutfitDesignHead|absent"
     },
     {
      "key": "radius",
@@ -20155,94 +20148,6 @@
      "name": "Wall",
      "type": "double",
      "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Head",
-   "path": "world.props[].head",
-   "labels": [
-    "world.props[].head"
-   ],
-   "instances": 2709,
-   "fields": [
-    {
-     "key": "kind",
-     "name": "Kind",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "color",
-     "name": "Color",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "gold",
-     "name": "Gold",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "coif",
-     "name": "Coif",
-     "type": "JsValue",
-     "seen": "boolean|string|absent"
-    },
-    {
-     "key": "aventail",
-     "name": "Aventail",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "lace",
-     "name": "Lace",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "tassel",
-     "name": "Tassel",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "design",
-     "name": "Design",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "brim",
-     "name": "Brim",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
-     "key": "tall",
-     "name": "Tall",
-     "type": "bool?",
-     "seen": "boolean|absent"
-    },
-    {
-     "key": "hood",
-     "name": "Hood",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "finish",
-     "name": "Finish",
-     "type": "string",
-     "seen": "string|absent"
-    },
-    {
-     "key": "hoodStuff",
-     "name": "HoodStuff",
-     "type": "string",
-     "seen": "string|absent"
     }
    ]
   },
