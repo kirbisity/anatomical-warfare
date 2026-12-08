@@ -504,16 +504,40 @@ namespace Hacs.Sim.Tests.Frames
 
         /// <summary>
         /// The records ported in part (a crowd man's BASE, every man's colouring): byte-equal wherever they are made, the rest stopped at the
-        /// base record's NotPorted site.
+        /// base record's NotPorted site. The counts are pinned as they stand (the engine director's review 4, section 3, C3): a slip that sent a
+        /// record made today to the NotPorted stop would only move the tally from one column to the other, so the stops may only shrink, and every
+        /// man's record of the kind is met (equal or stopped) on the 76 men of the eight replays.
         /// </summary>
-        [TestCase("BASE")]
-        [TestCase("CROWD")]
-        public void ARecordPortedInPartIsByteEqualWhereItIsMade(string kind)
+        [TestCase("BASE", 58, 18)]
+        [TestCase("CROWD", 18, 58)]
+        public void ARecordPortedInPartIsByteEqualWhereItIsMade(string kind, int equalPinned, int stoppedPinned)
         {
             Tally t = Run().Of(kind);
             TestContext.WriteLine(kind + ": " + t.Equal + " equal, " + t.NotPorted + " not ported (" + t.Site + ")");
             Assert.That(t.Differs + t.Threw, Is.EqualTo(0), string.Join("\n", t.First));
             Assert.That(t.Equal, Is.GreaterThan(0));
+            Assert.That(t.NotPorted, Is.LessThanOrEqualTo(stoppedPinned), kind + ": more records stopped than the " + stoppedPinned + " pinned (a record made before stops now)");
+            Assert.That(t.Equal, Is.GreaterThanOrEqualTo(equalPinned), kind + ": fewer records equal than the " + equalPinned + " pinned");
+            Assert.That(t.Equal + t.NotPorted, Is.EqualTo(equalPinned + stoppedPinned), kind + ": every man's record is met, equal or stopped");
+        }
+
+        /// <summary>
+        /// The kinds with a NotPorted site (HrplRecords.NotPortedSite), pinned (C3's second tripwire, in EngineArchitectureTests' ratchet form): a
+        /// kind new to the list fails, and so does a kind ported and still pinned; and a record stops only at a listed kind's site.
+        /// </summary>
+        [Test]
+        public void TheKindsNotPortedArePinned()
+        {
+            string[] pinned = { "ARMS", "FACE", "BASE", "CROWD" };
+            Outcomes outcomes = Run();
+            string[] kinds = HrplRecords.Header().Concat(HrplRecords.Frame()).Concat(HrplRecords.Events()).ToArray();
+            string[] listed = kinds.Where(kind => HrplRecords.NotPortedSite(kind) != null).ToArray();
+            Assert.That(listed, Is.EquivalentTo(pinned), "the kinds with a NotPorted site (take a kind ported off the pinned list; never add one)");
+            foreach (string kind in kinds)
+            {
+                Tally t = outcomes.Of(kind);
+                if (t.NotPorted > 0) Assert.That(listed, Does.Contain(kind), kind + " stopped at " + t.Site + " but is not listed as not ported");
+            }
         }
     }
 }
