@@ -74,24 +74,21 @@ namespace Hacs.Sim.Engine
             public bool Rushing => _f.Rush != null;
             public double? ChargeUntil => _f.AiCharge?.Until;
             public double? NearestFoe => _f.NearestFoe;
-            public IReadOnlyList<double> Velocities => _f.V;
             public double? RageUntil => _f.Rage?.Until;
-            public IReadOnlyList<double> HitAt => _f.HitAt;
-            public double BodyHarm => Wounding.BodyHarm(_t, _f);
-            public double Knockdowns => _f.Knockdowns;
+            public double? BodyHarm => Wounding.BodyHarm(_t, _f);
+            public int Knockdowns => (int)_f.Knockdowns; // (a count the census holds as a number: whole)
             public double? ScreamAt => Screaming();
             public double? ScreamUntil => Screaming();
             public double Stun => _f.Stun;
-            public bool Punching => _f.Punch != null;
-            public double ConcussionShare => _f.Concussion / Wounding.ConcussionCapacity(_t, _f);
+            public double? ConcussionShare => _f.Concussion / Wounding.ConcussionCapacity(_t, _f);
             public double? HeadDamage => _f.Damage != null && _f.Damage.TryGetValue("head", out double head) ? head : (double?)null;
-            public double BreathQuicken => _t.Config.World.Overdraft.Breath.Quicken * Overdraft.OverdraftDepth(_t.Config, _f.Stamina);
+            public double? OverdraftDepth => Overdraft.OverdraftDepth(_t.Config, _f.Stamina);
 
             /// <summary>
             /// maiming.js maimFear, as Maiming.MaimFear has it: that one takes the IMaimFighter seam, which Fighter does not implement yet (C7.1), so
             /// its two lines are read here over the fighter's own fields.
             /// </summary>
-            public double MaimFear(double time)
+            public double? MaimFear(double time)
             {
                 double? shock = _f.MaimShock;
                 if (!shock.HasValue || shock.Value == 0 || double.IsNaN(shock.Value)) return 0;
@@ -120,6 +117,8 @@ namespace Hacs.Sim.Engine
         double? IFighterView.MoveTime => Punch == null ? (double?)null : Punch.T;
         string IFighterView.Defence => Defence?.Name;
         double IFighterView.Stamina => Stamina;
+        IReadOnlyList<double> IFighterView.Velocities => V;
+        IReadOnlyList<double> IFighterView.HitAt => HitAt;
         double? IFighterView.BloodLost => BloodLost;
         IEnumerable<string> IFighterView.BrokenBones => Broken;
     }

@@ -206,9 +206,9 @@ namespace Hacs.Game.Frames
             IMoodView mood = bout.MoodOf(man);
             if (man.Condition != "up" || mood.Panicked || mood.Crawling) return 0;
             if (mood.Rushing || (mood.ChargeUntil.HasValue && bout.Time < mood.ChargeUntil.Value)) return 1;
-            if (!((mood.NearestFoe ?? double.PositiveInfinity) < RunWithin) || mood.Velocities == null) return 0;
-            double vx = mood.Velocities[P.Pelvis * 3];
-            double vz = mood.Velocities[P.Pelvis * 3 + 2];
+            if (!((mood.NearestFoe ?? double.PositiveInfinity) < RunWithin) || man.Velocities == null) return 0;
+            double vx = man.Velocities[P.Pelvis * 3];
+            double vz = man.Velocities[P.Pelvis * 3 + 2];
             double running = Ramp(JsMath.Hypot(vx, vz), RunFrom, RunFull);
             string arm = man.RidingId != null ? "horse" : FaceCensusGap.CommandArm(man) ?? "foot";
             double charging = JsRecord.Number(man.Rig.Inputs, "charging") ?? 1;
@@ -223,7 +223,7 @@ namespace Hacs.Game.Frames
             IMoodView mood = bout.MoodOf(man);
             double adrenaline = Clamp(mood.Adrenaline ?? 0);
             if (man.Condition == "out") return new double[] { 0, 0, 0, 0 };
-            double shock = mood.MaimFear(time);
+            double shock = mood.MaimFear(time) ?? 0;
             double fear = Ramp(mood.Fear ?? 0, FearFrom, FearFull);
             if (mood.Panicked) fear = Js.Max(fear, FearPanicked);
             fear = Clamp(Js.Max(fear, FearShock * shock));
@@ -231,11 +231,11 @@ namespace Hacs.Game.Frames
             double raging = mood.RageUntil.HasValue && time < mood.RageUntil.Value ? 1 : 0;
             double fury = Clamp(Js.Max(Js.Max(charge * (FuryBase + FuryAdrenaline * adrenaline), FuryAlone * adrenaline), FuryRage * raging) * (1 - fear));
             double lastHit = double.NegativeInfinity;
-            IReadOnlyList<double> hitAt = mood.HitAt;
+            IReadOnlyList<double> hitAt = man.HitAt;
             if (hitAt != null) for (int index = 0; index < hitAt.Count; index++) if (hitAt[index] > lastHit) lastHit = hitAt[index];
             double since = time - lastHit;
             double blow = since >= 0 && since < PainSeconds ? 1 - since / PainSeconds : 0;
-            double hurt = Js.Min(1, Js.Max(mood.BodyHarm, PerKnockdown * mood.Knockdowns));
+            double hurt = Js.Min(1, Js.Max(mood.BodyHarm ?? 0, PerKnockdown * mood.Knockdowns));
             double pain = Clamp(Js.Max(Js.Max(blow, PainWounds * hurt), PainShock * shock) * (1 - PainMask * adrenaline));
             HearVoice(state, bout, man);
             double fleeing = mood.ScreamAt.HasValue && time >= mood.ScreamAt.Value && time < mood.ScreamUntil.Value ? VoiceStrengthOf("scream").Value : 0;
@@ -303,24 +303,28 @@ namespace Hacs.Game.Frames
 
         // ---- exprrecord.mjs ----
 
-        /// <summary>exprrecord.mjs rigTargets (face.js update :705-:725, offsets zero; the blink and the gaze left out).</summary>
-        public static HrplRigTargets RigTargets(IBoutView bout, IFighterView man)
+        /// <summary>
+        /// exprrecord.mjs rigTargets (face.js update :705-:725, offsets zero; the blink and the gaze left out). `t`: the game's tables, for the breath's
+        /// quickening in an overdraft (WORLD.overdraft.breath.quicken: the multiplier is the game's, the depth the engine's).
+        /// </summary>
+        public static HrplRigTargets RigTargets(Tables t, IBoutView bout, IFighterView man)
         {
             double time = bout.Time;
             IMoodView mood = bout.MoodOf(man);
-            double sinceHit = time - mood.HitAt[P.Head];
+            double sinceHit = time - man.HitAt[P.Head];
             double wince = sinceHit >= 0 && sinceHit < WinceSeconds ? 1 - sinceHit / WinceSeconds : 0;
             bool out_ = man.Condition == "down" || man.Condition == "out";
             double stunned = mood.Stun > 0 ? 1 : 0;
-            double punching = mood.Punching ? 1 : 0;
-            double panting = Js.Max(0, 0.45 - man.Stamina) * 2 * (0.6 + 0.4 * JsMath.Sin(time * Math.PI * 1.7 * (1 + mood.BreathQuicken)));
+            double punching = man.Move != null ? 1 : 0;
+            double quicken = t.Config.World.Overdraft.Breath.Quicken * (mood.OverdraftDepth ?? 0);
+            double panting = Js.Max(0, 0.45 - man.Stamina) * 2 * (0.6 + 0.4 * JsMath.Sin(time * Math.PI * 1.7 * (1 + quicken)));
             double lid = 0.1 * punching + 0.75 * wince + 0.45 * stunned + 0;
             if (out_) lid = 1;
             double mouth = out_ ? 0.6 : Js.Max(0, Js.Min(1, Js.Min(1, 0.9 * wince + panting + 0.3 * stunned) * (punching != 0 ? 0.2 : 1) + 0));
             double brow = Js.Max(-1, Js.Min(1, Js.Min(1, 0.8 * wince + 0.5 * punching) - 0.6 * stunned + 0));
             bool neck = false;
             foreach (string bone in man.BrokenBones) if (bone == "neck") neck = true; // js-for-of
-            double damage = Js.Min(1, Js.Max(Js.Max(mood.ConcussionShare + mood.Knockdowns * 0.25, mood.HeadDamage ?? 0), neck ? 1 : 0));
+            double damage = Js.Min(1, Js.Max(Js.Max((mood.ConcussionShare ?? 0) + mood.Knockdowns * 0.25, mood.HeadDamage ?? 0), neck ? 1 : 0));
             double flush = Js.Min(1, (1 - man.Stamina) * 0.7 + damage * 0.5 + 0);
             return new HrplRigTargets { Lid = Js.Max(LidWidest, Js.Min(1, lid)), Mouth = mouth, Brow = brow, Flush = flush, Damage = damage };
         }
@@ -330,11 +334,11 @@ namespace Hacs.Game.Frames
         private static double Signed8(double v) => Js.Round(Js.Min(1, Js.Max(-1, v)) * 127);
 
         /// <summary>exprrecord.mjs exprFrame then writeExpr: the state stepped by dt (none at frame 0), its ten weights and the rig's five targets.</summary>
-        public static void WriteFrame(HrplWriter out_, IBoutView bout, HrplFaceState state, int fighter, double dt)
+        public static void WriteFrame(HrplWriter out_, Tables t, IBoutView bout, HrplFaceState state, int fighter, double dt)
         {
             IFighterView man = bout.Men[fighter];
             if (dt > 0) Step(state, bout, man, dt);
-            HrplRigTargets rig = RigTargets(bout, man);
+            HrplRigTargets rig = RigTargets(t, bout, man);
             for (int channel = 0; channel < 10; channel++) out_.U8(Unit8(state.Weights[channel]));
             out_.U8(Unit8(rig.Lid));
             out_.U8(Unit8(rig.Mouth));

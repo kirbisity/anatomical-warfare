@@ -228,7 +228,7 @@ namespace Hacs.Sim.Tests.Frames
                         outcomes.Compare("EXPR", where + " man " + m, Slice(frameBytes, expr["at"].Int() + HrplFace.Bytes * m, HrplFace.Bytes), () =>
                         {
                             var out_ = new HrplWriter(16);
-                            HrplFace.WriteFrame(out_, bout, FaceState(face), fighter, absolute ? 0 : 1.0 / 60);
+                            HrplFace.WriteFrame(out_, T, bout, FaceState(face), fighter, absolute ? 0 : 1.0 / 60);
                             return out_.Done();
                         });
                     }

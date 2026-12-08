@@ -77,6 +77,10 @@ namespace Hacs.Sim.Engine
         string Defence { get; }
         /// <summary>Stamina, 0 to 1 (fighter.stamina).</summary>
         double Stamina { get; }
+        /// <summary>His particles' velocities, three a particle in P's order (fighter.v), read-only.</summary>
+        IReadOnlyList<double> Velocities { get; }
+        /// <summary>When each particle was last hit, s (fighter.hitAt, P's order), read-only.</summary>
+        IReadOnlyList<double> HitAt { get; }
 
         // ---- RACE's optional facts (absent: null) ----
         /// <summary>The share of his blood lost (fighter.bloodLost), or null.</summary>
@@ -89,6 +93,8 @@ namespace Hacs.Sim.Engine
     public interface IRigView
     {
         /// <summary>The inputs the body was built from (body.inputs: the content's own record, whole, its keys in the order they were made).</summary>
+        /// <remarks>Leaves the contract at K1, when Outfits moves to Hacs.Content: the game reads its own content's record (the engine director's
+        /// review 4, C1). Not the contract's for a second reader to take.</remarks>
         TableRecord Inputs { get; }
         /// <summary>Height (m, body.heightM), stature (m, body.statureM), muscle (kg, body.muscleKg), body mass (kg, body.bodyMassKg).</summary>
         double HeightM { get; }
@@ -117,10 +123,13 @@ namespace Hacs.Sim.Engine
     public interface IWornView
     {
         /// <summary>The look he is drawn in (outfitOf(inputs).look: the design with its helmet, arms, finish and paint), the content's own record; or null.</summary>
+        /// <remarks>Leaves the contract at K1, when Outfits moves to Hacs.Content: the game asks its pack, not the bout (review 4, C1).</remarks>
         TableRecord Look { get; }
         /// <summary>His fists are gloved (outfits.js glovedFists).</summary>
         bool Gloved { get; }
         /// <summary>His faction's key (outfits.js factionOf).</summary>
+        /// <remarks>Content's, not the engine's: leaves the contract at K1, when Outfits moves to Hacs.Content and the game calls its own content
+        /// with Rig.Inputs (review 4, C1). A second game has no factions.</remarks>
         string Faction { get; }
         /// <summary>The weapon at his belt, or null (loadout.js resolveArms(inputs).second).</summary>
         string Second { get; }
@@ -146,31 +155,26 @@ namespace Hacs.Sim.Engine
         double? ChargeUntil { get; }
         /// <summary>How far his nearest foe is, m (fighter.nearestFoe; null: not known).</summary>
         double? NearestFoe { get; }
-        /// <summary>His particles' velocities, three a particle in P's order (fighter.v), read-only.</summary>
-        IReadOnlyList<double> Velocities { get; }
         /// <summary>The time his rage runs until (fighter.rage.until; null: no rage).</summary>
         double? RageUntil { get; }
-        /// <summary>What is left at `time` of the shock of a limb lost (maiming.js maimFear).</summary>
-        double MaimFear(double time);
-        /// <summary>When each particle was last hit, s (fighter.hitAt, P's order), read-only.</summary>
-        IReadOnlyList<double> HitAt { get; }
-        /// <summary>His body's harm, 0..1 (physics.js bodyHarm: ai.js hurtShare's).</summary>
-        double BodyHarm { get; }
+        /// <summary>What is left at `time` of the shock of a limb lost (maiming.js maimFear); null: a core without maiming (RACE's own).</summary>
+        double? MaimFear(double time);
+        /// <summary>His body's harm, 0..1 (physics.js bodyHarm: ai.js hurtShare's); null: a core without it (RACE's own).</summary>
+        double? BodyHarm { get; }
         /// <summary>His knockdowns.</summary>
-        double Knockdowns { get; }
+        int Knockdowns { get; }
         /// <summary>A scream in flight (fighter.screaming): when it began and when it ends, s; null: none.</summary>
         double? ScreamAt { get; }
         double? ScreamUntil { get; }
         /// <summary>His stun, s (fighter.stun).</summary>
         double Stun { get; }
-        /// <summary>He is punching (fighter.punch: a punch under way).</summary>
-        bool Punching { get; }
-        /// <summary>His concussion as a share of what he can take (fighter.concussion / physics.js concussionCapacity).</summary>
-        double ConcussionShare { get; }
+        /// <summary>His concussion as a share of what he can take (fighter.concussion / physics.js concussionCapacity); null: a core without it (RACE's own).</summary>
+        double? ConcussionShare { get; }
         /// <summary>His head's damage (fighter.damage.head; null: none recorded).</summary>
         double? HeadDamage { get; }
-        /// <summary>How much quicker his breath is for his overdraft (WORLD.overdraft.breath.quicken x overdraft.js overdraftDepth(stamina)).</summary>
-        double BreathQuicken { get; }
+        /// <summary>How deep into his overdraft he is (overdraft.js overdraftDepth(stamina)); null: a core without an overdraft (RACE's own). How much
+        /// quicker it makes his breath (WORLD.overdraft.breath.quicken) is the game's to read.</summary>
+        double? OverdraftDepth { get; }
     }
 
     /// <summary>A weapon in a hand (fighter.weapon, fighter.offWeapon).</summary>
