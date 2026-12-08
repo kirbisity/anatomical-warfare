@@ -3,9 +3,9 @@
 // orderKeepsPlace (:1108) are B5's (CommandFns.Orders.cs).
 // The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5; CommandFns.CommandsOf and GroupCommandsOf):
 // with none standing nothing lapses or marches; a world holding an order throws NotPorted at keepOrders (its lapse and march, marchOn,
-// needs/c8b6.md). What only a side with orders or a doctrine of pods reaches throws NotPorted naming what it waits on:
-// a man played at the first keepOrders (canCommand,
-// hasShot: command.js, no lane ports them yet), a side of pods at keepDoctrine (worthOf: armycost.js kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
+// needs/c8b6.md). The opening hold's canCommand and hasShot for a man played are CommandFns.Can.cs (B1b-2). What only a side with
+// orders or a doctrine of pods reaches throws NotPorted naming what it waits on: a side of pods at keepDoctrine (worthOf: armycost.js
+// kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -38,10 +38,11 @@ namespace Hacs.Sim.AI
             if (world.OpeningHoldUntil == null)
             {
                 Fighter giver = null;
+                // world.fighters.find((fighter) => fighter.player && canCommand(world, fighter) && hasShot(world, fighter)): CommandFns.Can.cs.
                 for (int i = 0; i < world.Fighters.Count && giver == null; i++)
                 {
-                    if (world.Fighters[i].Player == true)
-                        throw new NotPortedException("command.js:976 keepOrders: a man played: command.js:248 canCommand and :679 hasShot (no lane ports them yet; world.formPlaces, world.commandMen: census)");
+                    Fighter man = world.Fighters[i];
+                    if (man.Player == true && CanCommand(d, world, man) && HasShot(world, man)) giver = man;
                 }
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
                 world.JsSet("openingHoldUntil");
