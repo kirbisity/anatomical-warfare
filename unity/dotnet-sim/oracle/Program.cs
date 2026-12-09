@@ -29,6 +29,69 @@ namespace Hacs.Sim.Tests.Oracle
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
 
+        /// <summary>
+        /// ORACLE-2's ledger (OracleLedger.cs): `--ledger FILE` writes every job's line; `--ledger-dense IDS --from SECOND --ledger FILE` the
+        /// dense second pass (IDS comma-separated, each optionally `id@second`); `--perturb 'module.js:TABLE.key*factor'` scales a number first;
+        /// `--ledger-check` fights the 1,056 jobs and compares each line's sha256 with unity/oracle2/ledger-515af919-s32.digest.json
+        /// (`--digest-file` another), exit 1 on a difference.
+        /// </summary>
+        private static int Ledger(string[] args, Tables tables, AiData ai, OracleCorpus corpus, List<OracleJob> jobs, int threads)
+        {
+            string perturb = Argument(args, "--perturb");
+            tables = OracleLedger.Perturbed(tables, perturb);
+            string file = Argument(args, "--ledger");
+            string denseArg = Argument(args, "--ledger-dense");
+            var clock = Stopwatch.StartNew();
+            Action<int> progress = done =>
+            {
+                if (done % 100 == 0) Console.Error.WriteLine("ledger: " + done + " jobs, " + clock.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s");
+            };
+            if (denseArg != null)
+            {
+                if (file == null) { Console.Error.WriteLine("oracle: --ledger-dense needs --ledger FILE"); return 2; }
+                string fromArg = Argument(args, "--from");
+                var wanted = new List<KeyValuePair<OracleJob, int>>();
+                foreach (string item in denseArg.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] parts = item.Split('@');
+                    OracleJob job = corpus.Jobs.Find(j => j.Id == parts[0]);
+                    string second = parts.Length > 1 ? parts[1] : fromArg;
+                    if (job == null || second == null || !int.TryParse(second, NumberStyles.None, CultureInfo.InvariantCulture, out int from))
+                    {
+                        Console.Error.WriteLine("oracle: --ledger-dense " + item + ": no such job, or no second (give id@second or --from)");
+                        return 2;
+                    }
+                    wanted.Add(new KeyValuePair<OracleJob, int>(job, from));
+                }
+                var denseJobs = new List<OracleJob>();
+                foreach (KeyValuePair<OracleJob, int> w in wanted) denseJobs.Add(w.Key);
+                string[] dense = OracleLedger.Lines(tables, ai, corpus, denseJobs, threads, job => wanted.Find(w => w.Key == job).Value, progress);
+                File.WriteAllText(file, OracleLedger.File(dense, perturb, denseJobs.Count, true), new System.Text.UTF8Encoding(false));
+                Console.WriteLine("ledger --dense: " + denseJobs.Count + " jobs in " + clock.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s -> " + file);
+                return 0;
+            }
+            string[] lines = OracleLedger.Lines(tables, ai, corpus, jobs, threads, null, progress);
+            double seconds = clock.Elapsed.TotalSeconds;
+            long bytes = 0;
+            foreach (string line in lines) bytes += line.Length + 1;
+            Console.WriteLine("ledger: " + jobs.Count + " jobs in " + seconds.ToString("0", CultureInfo.InvariantCulture) + " s on " + threads + " thread(s); " + (bytes / 1e6).ToString("0.0", CultureInfo.InvariantCulture) + " MB");
+            if (file != null)
+            {
+                File.WriteAllText(file, OracleLedger.File(lines, perturb, jobs.Count, false), new System.Text.UTF8Encoding(false));
+                Console.WriteLine("ledger: wrote " + file);
+            }
+            if (Array.IndexOf(args, "--ledger-check") >= 0)
+            {
+                if (perturb != null) { Console.Error.WriteLine("oracle: --ledger-check is the committed corpus only (no --perturb)"); return 2; }
+                string digest = Argument(args, "--digest-file") ?? OracleLedger.DefaultDigest;
+                List<string> differing = OracleLedger.CheckDigest(jobs, lines, digest, out int checkedJobs);
+                Console.WriteLine("ledger-check: " + (checkedJobs - differing.Count) + " of " + checkedJobs + " lines' sha256 are the digest's (" + Path.GetFileName(digest) + "); " + differing.Count + " differ; " + seconds.ToString("0", CultureInfo.InvariantCulture) + " s on " + threads + " thread(s)");
+                for (int i = 0; i < differing.Count && i < 20; i++) Console.WriteLine("  differs: " + differing[i]);
+                if (checkedJobs == 0 || differing.Count > 0) return 1;
+            }
+            return 0;
+        }
+
         public static int Main(string[] args)
         {
             OracleCorpus corpus = OracleCorpus.Load(Argument(args, "--jobs"));
@@ -50,7 +113,13 @@ namespace Hacs.Sim.Tests.Oracle
             int threads = int.Parse(Argument(args, "--threads") ?? "4", CultureInfo.InvariantCulture);
             string only = Argument(args, "--only");
             List<OracleJob> jobs = Array.IndexOf(args, "--sample") >= 0 ? corpus.Sample() : corpus.Jobs;
-            if (only != null) jobs = jobs.FindAll(job => job.Id.StartsWith(only, StringComparison.Ordinal));
+            if (only != null)
+            {
+                string[] prefixes = only.Split(',');
+                jobs = jobs.FindAll(job => Array.Exists(prefixes, prefix => job.Id.StartsWith(prefix, StringComparison.Ordinal)));
+            }
+            if (Array.IndexOf(args, "--ledger-check") >= 0 || Argument(args, "--ledger") != null || Argument(args, "--ledger-dense") != null)
+                return Ledger(args, tables, ai, corpus, jobs, threads);
             var clock = Stopwatch.StartNew();
             OracleResult[] results = OracleRunner.RunAll(tables, ai, corpus, jobs, threads, (result, done) =>
             {

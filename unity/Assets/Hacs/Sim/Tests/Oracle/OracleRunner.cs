@@ -355,21 +355,39 @@ namespace Hacs.Sim.Tests.Oracle
         /// the think, worldHash after the step] (the think wrapped: the hash as a think begins is the hash after the step before), as
         /// unity/Tools~/oracle-jobs.mjs --dense writes them. An exception leaves what was taken before it and goes on up.
         /// </summary>
-        public static World Fight(Tables tables, AiData ai, OracleCorpus corpus, OracleJob job, OracleResult result, List<string[]> dense = null)
+        public static World Fight(Tables tables, AiData ai, OracleCorpus corpus, OracleJob job, OracleResult result, List<string[]> dense = null, LedgerTap tap = null)
         {
             World world = null;
             string open = null;
+            // O2-2: with a tap (the ORACLE-2 ledger) each step is closed, and its moves, flags and (the dense pass) record taken, as ledger.mjs does.
+            bool watching = dense != null || tap != null;
+            bool stopped = false;
             Action close = () =>
             {
-                if (open != null) dense.Add(new[] { open, WorldHash.Of(world) });
+                if (open != null)
+                {
+                    if (dense != null) dense.Add(new[] { open, WorldHash.Of(world) });
+                    tap?.Close(world);
+                }
                 open = null;
             };
-            Func<ThinkFn, ThinkFn> watched = think => dense == null ? think : (ThinkFn)((current, dt) =>
+            Func<ThinkFn, ThinkFn> watched = think => !watching ? think : (ThinkFn)((current, dt) =>
             {
                 close();
+                tap?.ThinkBegins(current);
                 think(current, dt);
-                open = WorldHash.Of(current);
+                tap?.ThinkEnds(current);
+                open = dense != null ? WorldHash.Of(current) : "";
             });
+            // ledger.mjs `stepped`: the advance counted; after it the step closed and the hash taken; the dense pass stops after its advance.
+            Action<double, ThinkFn> advance = (seconds, think) =>
+            {
+                if (tap != null) tap.Call += 1;
+                Engine.Sim.Advance(world, seconds, think);
+                if (watching) close();
+                result.Hashes.Add(WorldHash.Of(world));
+                if (tap != null && tap.IsDense && tap.Call >= tap.DenseFrom) stopped = true;
+            };
             Func<BodyInputs, BodyInputs, World> duel = (red, blue) => Engine.Sim.CreateWorld(tables, new List<WorldEntry>
             {
                 new WorldEntry { Inputs = red, Corner = "red" },
@@ -384,12 +402,7 @@ namespace Hacs.Sim.Tests.Oracle
             Action<double> fightOut = seconds =>
             {
                 ThinkFn think = watched((current, dt) => Hacs.Sim.AI.Think.ThinkAll(ai, current, dt));
-                for (int second = 0; second < seconds && string.IsNullOrEmpty(Engine.Sim.BoutWinner(world)); second += 1)
-                {
-                    Engine.Sim.Advance(world, 1, think);
-                    if (dense != null) close();
-                    result.Hashes.Add(WorldHash.Of(world));
-                }
+                for (int second = 0; second < seconds && !stopped && string.IsNullOrEmpty(Engine.Sim.BoutWinner(world)); second += 1) advance(1, think);
             };
             bool meRed = job.Seed % 2 == 1;
             try
@@ -399,21 +412,24 @@ namespace Hacs.Sim.Tests.Oracle
                     BodyInputs mine = corpus.Kitted(corpus.MatrixBody, job.Weapon, job.Armour);
                     BodyInputs theirs = corpus.Kitted(corpus.MatrixBody, corpus.MatrixFoe, job.Armour);
                     world = duel(meRed ? mine : theirs, meRed ? theirs : mine);
+                    tap?.Begin(world);
                     result.Hash0 = WorldHash.Of(world);
                     fightOut(corpus.MatrixSeconds);
-                    result.Out = ReadBout(corpus, world, meRed ? 0 : 1, meRed ? 1 : 0);
+                    if (!stopped) result.Out = ReadBout(corpus, world, meRed ? 0 : 1, meRed ? 1 : 0);
                 }
                 else if (job.Type == "pair")
                 {
                     world = meRed ? duel(corpus.InputsOf(job.A), corpus.InputsOf(job.B)) : duel(corpus.InputsOf(job.B), corpus.InputsOf(job.A));
+                    tap?.Begin(world);
                     result.Hash0 = WorldHash.Of(world);
                     fightOut(corpus.PairSeconds);
-                    result.Out = ReadBout(corpus, world, meRed ? 0 : 1, meRed ? 1 : 0);
+                    if (!stopped) result.Out = ReadBout(corpus, world, meRed ? 0 : 1, meRed ? 1 : 0);
                 }
                 else
                 {
                     // tools/oracle.js:143-165 (test/staffflex.test.js): placed `gap` apart, settled 0.3 s, the smash thrown, 1.4 s watched.
                     world = duel(corpus.InputsOf(corpus.StaffMonk), corpus.InputsOf(corpus.StaffKnight));
+                    tap?.Begin(world);
                     result.Hash0 = WorldHash.Of(world);
                     Fighter monk = world.Fighters[0];
                     Fighter knight = world.Fighters[1];
@@ -426,17 +442,15 @@ namespace Hacs.Sim.Tests.Oracle
                         played.Add(monk.Id);
                         Hacs.Sim.AI.Think.ThinkAll(ai, current, dt, played);
                     });
-                    Engine.Sim.Advance(world, 0.3, think);
-                    if (dense != null) close();
-                    result.Hashes.Add(WorldHash.Of(world));
+                    advance(0.3, think);
+                    if (stopped) goto fought;
                     monk.Cooldown = 9;
                     if (!job.Parrying) knight.Cooldown = 9;
                     bool thrown = IntentFns.ThrowPunch(world, monk, "staffSmash", "head");
                     result.Hashes.Add(WorldHash.Of(world));
                     int from = world.Events.Count;
-                    Engine.Sim.Advance(world, corpus.StaffSeconds, think);
-                    if (dense != null) close();
-                    result.Hashes.Add(WorldHash.Of(world));
+                    advance(corpus.StaffSeconds, think);
+                    if (stopped) goto fought;
                     double landed = 0;
                     double speed = 0;
                     double clash = 0;
@@ -455,6 +469,7 @@ namespace Hacs.Sim.Tests.Oracle
                     }
                     result.Out = new OracleOut().Put("thrown", thrown ? 1.0 : 0.0).Put("landed", landed).Put("speed", landed != 0 ? (object)speed : null).Put("clash", clash).Put("broke", broke);
                 }
+                fought:;
             }
             finally
             {
