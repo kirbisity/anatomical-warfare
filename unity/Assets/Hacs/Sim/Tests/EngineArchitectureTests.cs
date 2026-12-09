@@ -423,7 +423,7 @@ namespace Hacs.Sim.Tests
             "Physics/Mounted.Seat.cs | plate | vocabulary: a barding's kind",
             "Physics/Net.cs | tridentTwo | S1: role, the net-thrower's style after the cast (net.js:25)",
             "Physics/Props.cs | headset | S2: the prop's headgear key to data",
-            "Physics/Ranged.cs | bow crossbow matchlock | vocabulary: the sound's kind (ranged.js:450, :1140)",
+            "Physics/Ranged.cs | bow crossbow matchlock plate | vocabulary: the sound's kind (ranged.js:450, :1140); plate: the lead, 2026-12-09, A5a-null-2b: plate is the shot event's key, vocabulary, not content (ranged.js:1341)",
             "Physics/SoundLog.cs | plate | vocabulary: a covering, coveringAt's answer (audio/log.js:110, :113; it is also a roster key)",
             "Physics/Throwable.cs | frag | vocabulary: the wound event's weapon (throwable.js:289)",
             "Physics/Whip.cs | whip | vocabulary: the event's weapon (whip.js:183, :211)",

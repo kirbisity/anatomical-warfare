@@ -1443,9 +1443,7 @@ namespace Hacs.Sim.Physics
             @event.Region = region;
             @event.JsSet("region");
             @event.Plate = armour > 0 && plated && (shot == null || armour >= gun.PlatedHolds) ? kind : null;
-            // (ranged.js:1341 Object.assign holds `plate: ... : null`, a key holding null where no plate held: the setter logs a plate, not the null.
-            // KNOWN GAP (A5a-null-2b): a hand JsSet of the key would log it, but its name is a content key EngineArchitectureTests' ratchet holds out of
-            // engine code; its baseline's Physics/Ranged.cs line is the lead's to widen. As at BASE, a null plate is written as no key.)
+            @event.JsSet("plate"); // (ranged.js:1341 Object.assign: `plate: ... : null`, a key holding null where no plate held: the setter logs a plate, not the null)
             @event.Effects.Add(armour > 0 ? region + ": armour took " + Js.NumberToString(Js.Round(armour * 100)) + "%" : region);
             // Heard: the round's wound, as bad as its share of what kills.
             if (CensusGap.Ear(world) && harm > 0) SoundLog.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
