@@ -253,8 +253,8 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? Torches;
     }
 
-    /// <summary>world.stage: 14 keys.</summary>
-    [JsKeys("def,active,mechanisms,steps,aware,civiliansHarmed,rout,escape,lurk,solidKey,held,seals,level,ghost")]
+    /// <summary>world.stage: 15 keys.</summary>
+    [JsKeys("def,active,mechanisms,steps,aware,civiliansHarmed,rout,escape,lurk,tracks,solidKey,held,seals,level,ghost")]
     public sealed partial class Stage
     {
         public Def Def;
@@ -266,6 +266,7 @@ namespace Hacs.Sim.Engine
         public JsFunction Rout;
         public JsFunction Escape;
         [Js(Optional = true)] public OrderedMap<string, Lurk> Lurk;
+        [Js(Optional = true)] public Tracks Tracks;
         public string SolidKey;
         public List<Held> Held;
         public List<Seal> Seals;
@@ -374,8 +375,8 @@ namespace Hacs.Sim.Engine
         "", "ditches",
         "", "walls,placeDraws,breach",
         "", "walls",
-        "", "ditches,walls,ladders",
         "", "walls,ground",
+        "", "ditches,walls,ladders",
         "", "walls,soft,ground",
         "", "soft,walls,stakes",
         "", "ditches,walls,ladders,ground,placeDraws",
@@ -803,12 +804,12 @@ namespace Hacs.Sim.Engine
         public double? Target;
     }
 
-    /// <summary>world.stage.def: 27 keys.</summary>
-    [JsKeys("id,title,sea,start,followStopsAt,sections,homeGround,place,levels,interiors,regions,ending,landform,weather,seed,townWeather,drawnBy,climate,groundChill,aware,lights,fleeScream,restText,hud,markers,goal,decoy")]
+    /// <summary>world.stage.def: 28 keys.</summary>
+    [JsKeys("id,title,sea,start,followStopsAt,sections,homeGround,place,levels,interiors,regions,ending,landform,weather,seed,townWeather,drawnBy,climate,groundChill,aware,lights,fleeScream,restText,hud,markers,drawRange,goal,decoy")]
     [JsKeyOrders("",
         "", "id,title,homeGround,place,sea,levels,start,sections,interiors,regions,ending,followStopsAt,landform,weather",
         "", "id,title,sea,start,followStopsAt,sections",
-        "", "id,title,seed,place,townWeather,drawnBy,climate,groundChill,start,aware,lights,fleeScream,restText,hud,markers,goal,decoy,sections",
+        "", "id,title,seed,place,townWeather,drawnBy,climate,groundChill,start,aware,lights,fleeScream,restText,hud,markers,drawRange,goal,decoy,sections",
         "", "id,title,sea,start,followStopsAt,sections,aware")]
     public sealed partial class Def
     {
@@ -837,6 +838,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public string RestText;
         [Js(Optional = true)] public Hud Hud;
         [Js(Optional = true)] public Markers Markers;
+        [Js(Optional = true)] public bool? DrawRange;
         [Js(Optional = true)] public DefGoal Goal;
         [Js(Optional = true)] public Decoy Decoy;
     }
@@ -894,6 +896,14 @@ namespace Hacs.Sim.Engine
         public LevelEnding Ending;
         public List<JsValue> Flights;
         [Js(Optional = true)] public List<Water> Waters;
+    }
+
+    /// <summary>world.stage.tracks: 2 keys.</summary>
+    [JsKeys("way,men")]
+    public sealed partial class Tracks
+    {
+        public List<TracksWay> Way;
+        public OrderedMap<string, Men> Men;
     }
 
     /// <summary>world.sounds[]: 48 keys.</summary>
@@ -1483,13 +1493,14 @@ namespace Hacs.Sim.Engine
         public double Rime;
     }
 
-    /// <summary>world.stage.def.aware: 3 keys.</summary>
-    [JsKeys("sightByStance,sprintUnseen,chase")]
+    /// <summary>world.stage.def.aware: 4 keys.</summary>
+    [JsKeys("sightByStance,sprintUnseen,chase,patrolPace")]
     public sealed partial class DefAware
     {
         [Js(Optional = true)] public SightByStance SightByStance;
         [Js(Optional = true)] public bool? SprintUnseen;
         public bool Chase;
+        [Js(Optional = true)] public double? PatrolPace;
     }
 
     /// <summary>world.stage.def.hud: 3 keys.</summary>
@@ -1528,8 +1539,8 @@ namespace Hacs.Sim.Engine
         public double Lift;
     }
 
-    /// <summary>world.stage.aware.config: 47 keys.</summary>
-    [JsKeys("radius,darkest,nearSense,hear,cone,slitCone,searchCone,every,sprintUnseen,sprintGrace,crawlSight,sightByStance,light,stance,flee,loseSeconds,meleeSense,lookSeconds,searchSpeed,searchGiveUp,patrolSpeed,patrolPause,returnSpeed,returnGiveUp,arrive,shoutRadius,noiseRadius,noiseSeconds,fleeRadius,seeRadius,fleeMax,chargeTo,chargeSpeed,chase,chaseMargin,fleeSeconds,calmRadius,calmSeconds,follow,allyReach,rehome,catchUp,trailStep,trailMax,lurk,mourn,torment")]
+    /// <summary>world.stage.aware.config: 53 keys.</summary>
+    [JsKeys("radius,darkest,nearSense,hear,cone,slitCone,searchCone,every,sprintUnseen,sprintGrace,crawlSight,sightByStance,light,stance,flee,loseSeconds,meleeSense,lookSeconds,lookAbout,searchSpeed,searchGiveUp,searchBrisk,patrolSpeed,patrolPace,patrolPause,returnSpeed,returnGiveUp,arrive,stuck,shoutRadius,noiseRadius,noiseSeconds,fleeRadius,seeRadius,fleeMax,chargeTo,chargeSpeed,chase,chaseMargin,mercilessAway,fleeSeconds,calmRadius,calmSeconds,follow,allyReach,rehome,catchUp,trailStep,trailMax,track,lurk,mourn,torment")]
     public sealed partial class AwareConfig
     {
         public double Radius;
@@ -1550,13 +1561,17 @@ namespace Hacs.Sim.Engine
         public double LoseSeconds;
         public double MeleeSense;
         public double LookSeconds;
+        public LookAbout LookAbout;
         public double SearchSpeed;
         public double SearchGiveUp;
+        public double SearchBrisk;
         public double PatrolSpeed;
+        public double? PatrolPace;
         public double[] PatrolPause;
         public double ReturnSpeed;
         public double ReturnGiveUp;
         public double Arrive;
+        public AwareConfigStuck Stuck;
         public double ShoutRadius;
         public double NoiseRadius;
         public double NoiseSeconds;
@@ -1567,6 +1582,7 @@ namespace Hacs.Sim.Engine
         public double ChargeSpeed;
         public bool Chase;
         public double ChaseMargin;
+        public double MercilessAway;
         public double FleeSeconds;
         public double CalmRadius;
         public double CalmSeconds;
@@ -1576,6 +1592,7 @@ namespace Hacs.Sim.Engine
         public double CatchUp;
         public double TrailStep;
         public double TrailMax;
+        public Track Track;
         public AwareConfigLurk Lurk;
         public Mourn Mourn;
         public Torment Torment;
@@ -1635,8 +1652,8 @@ namespace Hacs.Sim.Engine
         public JsFunction Done;
     }
 
-    /// <summary>world.stage.level.checkpoint: 8 keys.</summary>
-    [JsKeys("id,name,at,facing,section,gear,inventory,comrades")]
+    /// <summary>world.stage.level.checkpoint: 9 keys.</summary>
+    [JsKeys("id,name,at,facing,section,gear,inventory,comrades,tracks")]
     public sealed partial class Checkpoint
     {
         public JsValue Id = JsValue.Null;
@@ -1647,6 +1664,7 @@ namespace Hacs.Sim.Engine
         public Gear Gear;
         public CheckpointInventory Inventory;
         public List<JsValue> Comrades;
+        public CheckpointTracks Tracks;
     }
 
     /// <summary>world.stage.level.boss: 2 keys.</summary>
@@ -2079,6 +2097,22 @@ namespace Hacs.Sim.Engine
         public double NoiseEvery;
     }
 
+    /// <summary>world.stage.aware.config.lookAbout: 2 keys.</summary>
+    [JsKeys("sweep,turns")]
+    public sealed partial class LookAbout
+    {
+        public double Sweep;
+        public double Turns;
+    }
+
+    /// <summary>world.stage.aware.config.stuck: 2 keys.</summary>
+    [JsKeys("seconds,nearer")]
+    public sealed partial class AwareConfigStuck
+    {
+        public double Seconds;
+        public double Nearer;
+    }
+
     /// <summary>world.stage.aware.config.follow: 4 keys.</summary>
     [JsKeys("min,max,spacing,runFrom")]
     public sealed partial class Follow
@@ -2087,6 +2121,22 @@ namespace Hacs.Sim.Engine
         public double Max;
         public double Spacing;
         public double RunFrom;
+    }
+
+    /// <summary>world.stage.aware.config.track (also world.stage.aware.minds[].track): 10 keys.</summary>
+    [JsKeys("pace,delay,from,behind,loiter,round,outOf,unseen,ahead,passBy")]
+    public sealed partial class Track
+    {
+        public double Pace;
+        public double Delay;
+        public From From;
+        public double Behind;
+        public double Loiter;
+        public TrackRound Round;
+        public double OutOf;
+        public Unseen Unseen;
+        public double Ahead;
+        public double PassBy;
     }
 
     /// <summary>world.stage.aware.config.lurk: 4 keys.</summary>
@@ -2119,8 +2169,8 @@ namespace Hacs.Sim.Engine
         public double Spare;
     }
 
-    /// <summary>world.stage.aware.minds[]: 38 keys.</summary>
-    [JsKeys("id,kind,state,since,post,facing,patrol,refuge,alarm,vision,ambush,follows,lurk,kneel,mourn,torment,beats,nextAt,leg,step,pauseUntil,next,lastSeen,seenAt,trail,go,slept,set,winded,threatAt,threat,fled,chase,tracking,looking,heading,victim,left")]
+    /// <summary>world.stage.aware.minds[]: 41 keys.</summary>
+    [JsKeys("id,kind,state,since,post,facing,patrol,refuge,alarm,vision,ambush,follows,lurk,kneel,mourn,torment,track,man,phase,beats,nextAt,leg,step,pauseUntil,next,lastSeen,seenAt,trail,go,slept,set,winded,threatAt,threat,fled,chase,tracking,looking,heading,victim,left")]
     public sealed partial class Mind
     {
         public double Id;
@@ -2139,6 +2189,9 @@ namespace Hacs.Sim.Engine
         public Kneel Kneel;
         public MindMourn Mourn;
         public MindTorment Torment;
+        public Track Track;
+        public Men Man;
+        public JsValue Phase = JsValue.Null;
         public double Beats;
         public double NextAt;
         public double Leg;
@@ -2229,6 +2282,14 @@ namespace Hacs.Sim.Engine
         public double Tonic;
     }
 
+    /// <summary>world.stage.level.checkpoint.tracks: 2 keys.</summary>
+    [JsKeys("length,men")]
+    public sealed partial class CheckpointTracks
+    {
+        public double Length;
+        public OrderedMap<string, CheckpointTracksMen> Men;
+    }
+
     /// <summary>world.stage.level.attempts[]: 11 keys.</summary>
     [JsKeys("number,from,rest,section,place,killer,cause,comrades,fallen,seconds,time")]
     public sealed partial class LevelAttempt
@@ -2261,8 +2322,8 @@ namespace Hacs.Sim.Engine
         public string Section;
     }
 
-    /// <summary>world.stage.level.spawnInputs&lt;&gt; (also world.stage.level.spawnInputs.1, world.stage.level.spawnInputs.2, world.stage.level.spawnInputs.3): 20 keys.</summary>
-    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,hero,charging,outfit,accessories,helmetOffOnDeath,relentless,aerobic,temperament,training,bodyFat")]
+    /// <summary>world.stage.level.spawnInputs&lt;&gt; (also world.stage.level.spawnInputs.1, world.stage.level.spawnInputs.2, world.stage.level.spawnInputs.3): 21 keys.</summary>
+    [JsKeys("name,sex,heightCm,frame,age,exercise,calories,style,skill,look,merciless,hero,charging,outfit,accessories,helmetOffOnDeath,relentless,aerobic,temperament,training,bodyFat")]
     public sealed partial class SpawnInput
     {
         public string Name;
@@ -2275,6 +2336,7 @@ namespace Hacs.Sim.Engine
         public string Style;
         public double Skill;
         public Look Look;
+        [Js(Optional = true)] public bool? Merciless;
         [Js(Optional = true)] public bool? Hero;
         [Js(Optional = true)] public double? Charging;
         [Js(Optional = true)] public Outfit Outfit;
@@ -2300,6 +2362,27 @@ namespace Hacs.Sim.Engine
         public string Murk;
         [Js(Optional = true)] public double? Viscosity;
         public string Section;
+    }
+
+    /// <summary>world.stage.tracks.way[]: 4 keys.</summary>
+    [JsKeys("x,z,y,s")]
+    public sealed partial class TracksWay
+    {
+        public double X;
+        public double Z;
+        public double Y;
+        public double S;
+    }
+
+    /// <summary>world.stage.tracks.men&lt;&gt; (also world.stage.aware.minds[].man): 5 keys.</summary>
+    [JsKeys("leftAt,released,index,cold,lead")]
+    public sealed partial class Men
+    {
+        public JsValue LeftAt = JsValue.Null;
+        public bool Released;
+        public double Index;
+        public JsValue Cold = JsValue.Null;
+        public double Lead;
     }
 
     /// <summary>world.artillery.pieces[].spec.canister: 3 keys.</summary>
@@ -2406,6 +2489,31 @@ namespace Hacs.Sim.Engine
     {
         public double Radius;
         public double Strength;
+    }
+
+    /// <summary>world.stage.aware.config.track.from (also world.stage.def.sections[].spawns[].track.from): 2 keys.</summary>
+    [JsKeys("at,size")]
+    public sealed partial class From
+    {
+        public double[] At;
+        public double[] Size;
+    }
+
+    /// <summary>world.stage.aware.config.track.round (also world.stage.aware.minds[].track.round): 2 keys.</summary>
+    [JsKeys("points,radius")]
+    public sealed partial class TrackRound
+    {
+        public double Points;
+        public double Radius;
+    }
+
+    /// <summary>world.stage.aware.config.track.unseen (also world.stage.aware.minds[].track.unseen): 3 keys.</summary>
+    [JsKeys("reach,lit,eye")]
+    public sealed partial class Unseen
+    {
+        public double Reach;
+        public double Lit;
+        public double Eye;
     }
 
     /// <summary>world.stage.aware.minds[].lurk: 6 keys.</summary>
@@ -2524,8 +2632,8 @@ namespace Hacs.Sim.Engine
         public double BodyFat;
     }
 
-    /// <summary>world.stage.level.spawns&lt;&gt;.def (also world.stage.def.sections[].spawns[]): 25 keys.</summary>
-    [JsKeys("id,preset,role,tier,post,facing,patrol,refuge,inputs,dead,boss,alarm,vision,perch,pen,station,hole,follows,kneel,mourn,torment,miniboss,lurk,reveal,hold")]
+    /// <summary>world.stage.level.spawns&lt;&gt;.def (also world.stage.def.sections[].spawns[]): 26 keys.</summary>
+    [JsKeys("id,preset,role,tier,post,facing,patrol,refuge,inputs,dead,boss,alarm,vision,perch,pen,station,hole,follows,kneel,mourn,torment,miniboss,lurk,reveal,hold,track")]
     public sealed partial class LevelSpawnDef
     {
         public string Id;
@@ -2553,6 +2661,7 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public LevelSpawnDefLurk Lurk;
         [Js(Optional = true)] public string Reveal;
         [Js(Optional = true)] public string Hold;
+        [Js(Optional = true)] public LevelSpawnDefTrack Track;
     }
 
     /// <summary>world.stage.level.spawnInputs&lt;&gt;.look (also world.stage.level.spawnInputs.1.look, world.stage.level.spawnInputs.2.look, world.stage.level.spawnInputs.3.look): 6 keys.</summary>
@@ -2983,6 +3092,17 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public bool? BareHead;
     }
 
+    /// <summary>world.stage.level.checkpoint.tracks.men&lt;&gt; (also world.stage.level.checkpoint.tracks.men.tracker): 5 keys.</summary>
+    [JsKeys("leftAt,released,index,cold,lead")]
+    public sealed partial class CheckpointTracksMen
+    {
+        public JsValue LeftAt = JsValue.Null;
+        public bool Released;
+        public double Index;
+        public JsValue Cold = JsValue.Null;
+        public double Lead;
+    }
+
     /// <summary>world.stage.level.spawns&lt;&gt;.def.inputs (also world.stage.def.sections[].spawns[].inputs): 14 keys.</summary>
     [JsKeys("name,style,sex,heightCm,frame,age,exercise,calories,skill,outfit,accessories,look,relentless,aerobic")]
     [JsKeyOrders("",
@@ -3045,6 +3165,17 @@ namespace Hacs.Sim.Engine
         public double Radius;
         public Wake Wake;
         public double Size;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.track (also world.stage.def.sections[].spawns[].track): 5 keys.</summary>
+    [JsKeys("from,delay,behind,pace,unseen")]
+    public sealed partial class LevelSpawnDefTrack
+    {
+        public From From;
+        public double Delay;
+        public double Behind;
+        public double Pace;
+        public LevelSpawnDefTrackUnseen Unseen;
     }
 
     /// <summary>world.stage.level.spawnInputs&lt;&gt;.outfit.colors (also world.stage.level.spawnInputs.12.outfit.colors, world.stage.level.spawnInputs.33.outfit.colors, world.stage.level.spawnInputs.34.outfit.colors): 2 keys.</summary>
@@ -3167,6 +3298,14 @@ namespace Hacs.Sim.Engine
         public string HairColor;
         public string FacialHair;
         public string EyeColor;
+    }
+
+    /// <summary>world.stage.level.spawns&lt;&gt;.def.track.unseen (also world.stage.def.sections[].spawns[].track.unseen): 2 keys.</summary>
+    [JsKeys("reach,lit")]
+    public sealed partial class LevelSpawnDefTrackUnseen
+    {
+        public double Reach;
+        public double Lit;
     }
 
     /// <summary>world.walkFields&lt;&gt;.grid.works.ditches[].pieces[] (also world.walkFields.red.grid.works.ditches[].pieces[], world.walkFields.blue.grid.works.ditches[].pieces[]): 5 keys.</summary>

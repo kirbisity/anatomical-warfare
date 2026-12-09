@@ -5,7 +5,7 @@
   "owners": {}
  },
  "source": "unity/Tools~/gen-shape.mjs (census of the probe root over the corpus; decisions in unity/Tools~/shape-overrides.mjs)",
- "frozen": "37c54d48",
+ "frozen": "515af919",
  "corpus": [
   {
    "fight": "matrix:longsword:commoner",
@@ -65,12 +65,12 @@
   {
    "fight": "matrix:warhammer:knight",
    "steps": 1680,
-   "walks": 821
+   "walks": 822
   },
   {
    "fight": "matrix:spear:commoner",
-   "steps": 660,
-   "walks": 670
+   "steps": 900,
+   "walks": 702
   },
   {
    "fight": "matrix:spear:footman",
@@ -94,8 +94,8 @@
   },
   {
    "fight": "matrix:zweihander:footman",
-   "steps": 900,
-   "walks": 700
+   "steps": 1200,
+   "walks": 756
   },
   {
    "fight": "matrix:zweihander:samurai",
@@ -135,7 +135,7 @@
   {
    "fight": "pair:doppelsoeldner:halberdier",
    "steps": 600,
-   "walks": 653
+   "walks": 652
   },
   {
    "fight": "pair:doppelsoeldner:footSpear",
@@ -195,7 +195,7 @@
   {
    "fight": "battle:sarhu600",
    "steps": 1800,
-   "walks": 84
+   "walks": 87
   },
   {
    "fight": "battle:wokou400",
@@ -205,7 +205,7 @@
   {
    "fight": "battle:sarhu60",
    "steps": 1800,
-   "walks": 222
+   "walks": 228
   },
   {
    "fight": "scenario:legion",
@@ -215,12 +215,12 @@
   {
    "fight": "scenario:mobei",
    "steps": 1800,
-   "walks": 207
+   "walks": 202
   },
   {
    "fight": "scenario:carrhae",
    "steps": 1800,
-   "walks": 199
+   "walks": 200
   },
   {
    "fight": "scenario:catalaunian",
@@ -230,17 +230,17 @@
   {
    "fight": "scenario:rebellion",
    "steps": 1800,
-   "walks": 196
+   "walks": 180
   },
   {
    "fight": "scenario:hattin",
    "steps": 1800,
-   "walks": 239
+   "walks": 232
   },
   {
    "fight": "scenario:thirty",
    "steps": 1800,
-   "walks": 185
+   "walks": 186
   },
   {
    "fight": "scenario:agincourt",
@@ -255,12 +255,12 @@
   {
    "fight": "scenario:pavia",
    "steps": 1800,
-   "walks": 235
+   "walks": 238
   },
   {
    "fight": "scenario:otumba",
    "steps": 1800,
-   "walks": 309
+   "walks": 312
   },
   {
    "fight": "scenario:canton",
@@ -270,7 +270,7 @@
   {
    "fight": "scenario:sanyuanli",
    "steps": 1800,
-   "walks": 171
+   "walks": 174
   },
   {
    "fight": "scenario:sekigahara",
@@ -280,83 +280,85 @@
   {
    "fight": "scenario:nagashino",
    "steps": 1800,
-   "walks": 218
+   "walks": 223
   },
   {
    "fight": "scenario:pyongyang",
    "steps": 1800,
-   "walks": 251
+   "walks": 258
   },
   {
    "fight": "scenario:byeokjegwan",
    "steps": 1800,
-   "walks": 238
+   "walks": 232
   },
   {
    "fight": "scenario:ronin47",
-   "steps": 1223,
+   "steps": 1800,
    "walks": 46,
-   "skippedWalks": 152
+   "skippedWalks": 163
   },
   {
    "fight": "scenario:shiroyama",
    "steps": 1800,
-   "walks": 231
+   "walks": 239
   },
   {
    "fight": "scenario:sarhu",
    "steps": 1800,
-   "walks": 237
+   "walks": 233
   },
   {
    "fight": "scenario:cajamarca",
    "steps": 1800,
-   "walks": 214
+   "walks": 213
   },
   {
    "fight": "scenario:zeelandia",
    "steps": 1800,
-   "walks": 207
+   "walks": 208
   },
   {
    "fight": "scenario:nanjing",
    "steps": 1800,
-   "walks": 233
+   "walks": 238
   },
   {
    "fight": "scenario:mohi",
    "steps": 1800,
-   "walks": 243
+   "walks": 250
   },
   {
    "fight": "scenario:ainJalut",
    "steps": 1800,
-   "walks": 210
+   "walks": 167,
+   "skippedWalks": 51
   },
   {
    "fight": "scenario:tumu",
    "steps": 1800,
-   "walks": 209
+   "walks": 173,
+   "skippedWalks": 42
   },
   {
    "fight": "scenario:rhodes",
    "steps": 1800,
-   "walks": 211
+   "walks": 208
   },
   {
    "fight": "scenario:malta",
    "steps": 1800,
-   "walks": 182
+   "walks": 180
   },
   {
    "fight": "scenario:wokou",
    "steps": 1800,
-   "walks": 252
+   "walks": 254
   },
   {
    "fight": "scenario:qiJiguang",
    "steps": 1800,
-   "walks": 245
+   "walks": 234
   },
   {
    "fight": "scenario:port",
@@ -366,27 +368,27 @@
   {
    "fight": "scenario:pride",
    "steps": 1800,
-   "walks": 754
+   "walks": 760
   },
   {
    "fight": "scenario:subway",
-   "steps": 1410,
-   "walks": 744
+   "steps": 1800,
+   "walks": 785
   },
   {
    "fight": "pair:gorilla:humanoid",
    "steps": 600,
-   "walks": 658
+   "walks": 657
   },
   {
    "fight": "story:suppression",
    "steps": 1800,
-   "walks": 202
+   "walks": 199
   },
   {
    "fight": "story:wokou",
    "steps": 1800,
-   "walks": 259
+   "walks": 255
   },
   {
    "fight": "story:pyongyang",
@@ -396,12 +398,12 @@
   {
    "fight": "story:byeokjegwan",
    "steps": 1800,
-   "walks": 226
+   "walks": 234
   },
   {
    "fight": "story:ulsan",
    "steps": 1800,
-   "walks": 238
+   "walks": 224
   },
   {
    "fight": "story:liaodong",
@@ -411,7 +413,7 @@
   {
    "fight": "story:sarhu",
    "steps": 1800,
-   "walks": 239
+   "walks": 235
   },
   {
    "fight": "story:hunriver",
@@ -516,7 +518,7 @@
   {
    "fight": "mirror:kanabo",
    "steps": 900,
-   "walks": 687
+   "walks": 689
   },
   {
    "fight": "mirror:odachi",
@@ -536,7 +538,7 @@
   {
    "fight": "mirror:cuman",
    "steps": 900,
-   "walks": 667
+   "walks": 668
   },
   {
    "fight": "mirror:tametomo",
@@ -791,7 +793,7 @@
   {
    "fight": "mirror:doppelsoeldner",
    "steps": 900,
-   "walks": 702
+   "walks": 693
   },
   {
    "fight": "mirror:orderEpsilon",
@@ -851,12 +853,12 @@
   {
    "fight": "mirror:humanoid",
    "steps": 900,
-   "walks": 690
+   "walks": 677
   },
   {
    "fight": "mirror:miniHumanoid",
    "steps": 900,
-   "walks": 698
+   "walks": 671
   },
   {
    "fight": "mirror:dogSpot",
@@ -871,7 +873,7 @@
   {
    "fight": "mirror:gorilla",
    "steps": 900,
-   "walks": 716
+   "walks": 721
   },
   {
    "fight": "mirror:janissaryGun",
@@ -926,7 +928,7 @@
   {
    "fight": "mirror:judo",
    "steps": 900,
-   "walks": 706
+   "walks": 714
   },
   {
    "fight": "mirror:azapSpear",
@@ -941,7 +943,7 @@
   {
    "fight": "mirror:martialArtist",
    "steps": 900,
-   "walks": 684
+   "walks": 704
   },
   {
    "fight": "mirror:mingSpear",
@@ -966,12 +968,12 @@
   {
    "fight": "mirror:sumo",
    "steps": 900,
-   "walks": 672
+   "walks": 671
   },
   {
    "fight": "mirror:mexica",
    "steps": 900,
-   "walks": 714
+   "walks": 713
   },
   {
    "fight": "mirror:police",
@@ -986,7 +988,7 @@
   {
    "fight": "mirror:mix",
    "steps": 900,
-   "walks": 688
+   "walks": 685
   },
   {
    "fight": "mirror:kickboxer",
@@ -1001,7 +1003,7 @@
   {
    "fight": "mirror:bat",
    "steps": 900,
-   "walks": 673
+   "walks": 672
   },
   {
    "fight": "mirror:boxer",
@@ -1011,7 +1013,7 @@
   {
    "fight": "mirror:brawler",
    "steps": 900,
-   "walks": 668
+   "walks": 671
   },
   {
    "fight": "mirror:wokou",
@@ -1021,12 +1023,12 @@
   {
    "fight": "mirror:muayThai",
    "steps": 900,
-   "walks": 698
+   "walks": 704
   },
   {
    "fight": "mirror:chimp",
    "steps": 900,
-   "walks": 689
+   "walks": 719
   },
   {
    "fight": "mirror:peasant",
@@ -1041,7 +1043,7 @@
   {
    "fight": "mirror:taichi",
    "steps": 900,
-   "walks": 690
+   "walks": 713
   },
   {
    "fight": "mirror:mingDao",
@@ -1111,12 +1113,12 @@
   {
    "fight": "preset:contender",
    "steps": 900,
-   "walks": 698
+   "walks": 704
   },
   {
    "fight": "preset:clinchBrawl",
    "steps": 900,
-   "walks": 668
+   "walks": 671
   },
   {
    "fight": "preset:passive",
@@ -1346,7 +1348,7 @@
   {
    "fight": "ride:unskilled",
    "steps": 900,
-   "walks": 639
+   "walks": 637
   },
   {
    "fight": "ride:clinchBrawl",
@@ -1656,12 +1658,12 @@
   {
    "fight": "ride:knight",
    "steps": 900,
-   "walks": 714
+   "walks": 708
   },
   {
    "fight": "ride:maximilian",
    "steps": 900,
-   "walks": 712
+   "walks": 716
   },
   {
    "fight": "ride:odachi",
@@ -1671,7 +1673,7 @@
   {
    "fight": "ride:doppelsoeldner",
    "steps": 900,
-   "walks": 641
+   "walks": 638
   },
   {
    "fight": "ride:bat",
@@ -1701,7 +1703,7 @@
   {
    "fight": "ride:joan",
    "steps": 900,
-   "walks": 697
+   "walks": 701
   },
   {
    "fight": "ride:templar",
@@ -1731,7 +1733,7 @@
   {
    "fight": "ride:warhammer",
    "steps": 900,
-   "walks": 716
+   "walks": 710
   },
   {
    "fight": "ride:naginata",
@@ -1806,7 +1808,7 @@
   {
    "fight": "ride:dogSpot",
    "steps": 900,
-   "walks": 629
+   "walks": 628
   },
   {
    "fight": "ride:dogVision60",
@@ -1821,7 +1823,7 @@
   {
    "fight": "riders:knight:saladin",
    "steps": 1200,
-   "walks": 727
+   "walks": 717
   },
   {
    "fight": "artillery:file",
@@ -1846,7 +1848,7 @@
   {
    "fight": "level:pyongyangNight",
    "steps": 1800,
-   "walks": 121
+   "walks": 122
   },
   {
    "fight": "torch:pyFather",
@@ -1876,7 +1878,7 @@
   {
    "fight": "battle:general",
    "steps": 1800,
-   "walks": 235
+   "walks": 233
   },
   {
    "fight": "lastgate:samurai",
@@ -2050,18 +2052,18 @@
   }
  ],
  "totals": {
-  "walks": 230137,
-  "objectsInTheLargestWalk": 131684,
-  "generatedClasses": 391,
-  "fields": 3249,
-  "dictionaries": 52,
+  "walks": 230206,
+  "objectsInTheLargestWalk": 131490,
+  "generatedClasses": 404,
+  "fields": 3311,
+  "dictionaries": 54,
   "sided": 7,
-  "undecided": 65,
+  "undecided": 68,
   "mixed": 15,
   "nullAndUndefined": 42,
   "unseen": 1,
-  "added": 35,
-  "sharedPlaces": 1014,
+  "added": 36,
+  "sharedPlaces": 937,
   "fieldTypes": {
    "Aged": 1,
    "AiBeat": 1,
@@ -2093,6 +2095,7 @@
    "AwareConfigLight": 1,
    "AwareConfigLurk": 1,
    "AwareConfigStance": 1,
+   "AwareConfigStuck": 1,
    "Base": 1,
    "BeltPistol": 1,
    "Blaze": 1,
@@ -2115,6 +2118,7 @@
    "Cesspool": 1,
    "Checkpoint": 1,
    "CheckpointInventory": 1,
+   "CheckpointTracks": 1,
    "Clear": 1,
    "Climate": 1,
    "Clinch": 1,
@@ -2166,6 +2170,7 @@
    "FollowStopsAt": 1,
    "FootCover": 1,
    "Fracture": 1,
+   "From": 2,
    "GaitBody": 1,
    "GaitHead": 1,
    "GateLook": 1,
@@ -2211,7 +2216,7 @@
    "Inventory": 1,
    "Items": 1,
    "JsFunction": 6,
-   "JsValue": 56,
+   "JsValue": 59,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2245,6 +2250,8 @@
    "LevelSpawnDefInputsOutfitColors": 1,
    "LevelSpawnDefLurk": 1,
    "LevelSpawnDefTorment": 1,
+   "LevelSpawnDefTrack": 1,
+   "LevelSpawnDefTrackUnseen": 1,
    "Life": 1,
    "LimbCache": 1,
    "LimbKg": 1,
@@ -2309,6 +2316,7 @@
    "List<Sound>": 1,
    "List<Stake>": 1,
    "List<Thrown>": 1,
+   "List<TracksWay>": 1,
    "List<Trail>": 1,
    "List<Ui>": 1,
    "List<Up>": 1,
@@ -2322,11 +2330,13 @@
    "List<string>": 19,
    "Lodged": 1,
    "Look": 1,
+   "LookAbout": 1,
    "Looking": 1,
    "Lunge": 1,
    "Mainland": 1,
    "ManBurning": 1,
    "Markers": 1,
+   "Men": 1,
    "Middle": 1,
    "MindLurk": 1,
    "MindMourn": 1,
@@ -2352,6 +2362,7 @@
    "OrderedMap<double, double[]>": 4,
    "OrderedMap<string, BodyModel>": 1,
    "OrderedMap<string, CapsuleCacheList>": 1,
+   "OrderedMap<string, CheckpointTracksMen>": 1,
    "OrderedMap<string, Command>": 1,
    "OrderedMap<string, CompanyMark>": 1,
    "OrderedMap<string, Doctrine>": 1,
@@ -2368,6 +2379,7 @@
    "OrderedMap<string, LimbCut>": 1,
    "OrderedMap<string, List<JsValue>>": 1,
    "OrderedMap<string, Lurk>": 1,
+   "OrderedMap<string, Men>": 1,
    "OrderedMap<string, OrderedMap<string, double[]>>": 2,
    "OrderedMap<string, Piece>": 1,
    "OrderedMap<string, SearedPart>": 1,
@@ -2469,9 +2481,13 @@
    "Torch": 1,
    "Torment": 1,
    "TownWeather": 1,
+   "Track": 2,
+   "TrackRound": 1,
+   "Tracks": 1,
    "Turn": 1,
    "Turret": 1,
    "UnderArmourSpec": 1,
+   "Unseen": 1,
    "Verdict": 1,
    "VerdictLog": 1,
    "VerdictPending": 1,
@@ -2482,7 +2498,7 @@
    "Wake": 2,
    "Wall": 2,
    "WallCover": 2,
-   "Weapon": 4,
+   "Weapon": 5,
    "WeaponSpec": 4,
    "Wear": 3,
    "Weather": 1,
@@ -2497,12 +2513,12 @@
    "WorldPress": 1,
    "WornStandard": 1,
    "Yielded": 1,
-   "bool": 107,
-   "bool?": 199,
+   "bool": 109,
+   "bool?": 202,
    "byte[]": 4,
-   "double": 1002,
-   "double?": 522,
-   "double[]": 329,
+   "double": 1034,
+   "double?": 525,
+   "double[]": 331,
    "float[]": 8,
    "int": 1,
    "int?": 1,
@@ -2555,10 +2571,6 @@
    {
     "path": "world.fighters[].stowed",
     "seen": "null"
-   },
-   {
-    "path": "world.fighters[].saddleDrawn",
-    "seen": "undefined"
    },
    {
     "path": "world.fighters[].trunkCut",
@@ -2725,15 +2737,15 @@
     "seen": "undefined"
    },
    {
-    "path": "world.fighters[].finisher.keep.offWeapon",
-    "seen": "undefined"
-   },
-   {
     "path": "world.fighters[].jump.model.blocked",
     "seen": "null"
    },
    {
     "path": "world.stage.aware.minds[].ambush",
+    "seen": "null"
+   },
+   {
+    "path": "world.stage.aware.minds[].phase",
     "seen": "null"
    },
    {
@@ -2757,6 +2769,14 @@
     "seen": "always empty"
    },
    {
+    "path": "world.stage.tracks.men<>.leftAt",
+    "seen": "null"
+   },
+   {
+    "path": "world.stage.tracks.men<>.cold",
+    "seen": "null"
+   },
+   {
     "path": "world.stage.level.checkpoint.gear.inputs.accessories[]",
     "seen": "always empty"
    },
@@ -2766,6 +2786,14 @@
    },
    {
     "path": "world.stage.level.checkpoint.gear.inputs.look.faceShape",
+    "seen": "null"
+   },
+   {
+    "path": "world.stage.level.checkpoint.tracks.men<>.leftAt",
+    "seen": "null"
+   },
+   {
+    "path": "world.stage.level.checkpoint.tracks.men<>.cold",
     "seen": "null"
    },
    {
@@ -3099,12 +3127,17 @@
    {
     "path": "world.stage.level.spawns",
     "why": "override",
-    "keysSeen": 130
+    "keysSeen": 131
    },
    {
     "path": "world.stage.level.spawnInputs",
     "why": "a key that is not an identifier",
     "keysSeen": 108
+   },
+   {
+    "path": "world.stage.tracks.men",
+    "why": "override",
+    "keysSeen": 1
    },
    {
     "path": "world.commands<>.base",
@@ -3134,12 +3167,17 @@
    {
     "path": "world.fighters[].armourWear.spots",
     "why": "a key that is not an identifier",
-    "keysSeen": 93
+    "keysSeen": 90
    },
    {
     "path": "world.fighters[].armourWear.pieces",
     "why": "a key that is not an identifier",
-    "keysSeen": 9
+    "keysSeen": 10
+   },
+   {
+    "path": "world.stage.level.checkpoint.tracks.men",
+    "why": "override",
+    "keysSeen": 1
    }
   ],
   "emptyRecords": [],
@@ -3233,6 +3271,12 @@
     "path": "world.standards<>.lostAt",
     "type": "double?",
     "why": "ai.js:1174 keepLeaders `standard.lostAt = world.time` (a new leader takes it with no general; :1189 reads `standard.lostAt ?? -Infinity`; needs/c8b2.md)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].intent.lElbow",
+    "type": "double[]",
+    "why": "physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 \"any of lHand, rHand, lElbow, rElbow, ...\": a left elbow strike (in the census until 37c54d48; SRC-MOVE-4)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -3414,13 +3458,6 @@
    },
    {
     "path": "world.events[]",
-    "kind": "sprawl",
-    "order": "time,kind,attacker,defender,effects",
-    "why": "physics/grappling.js:432",
-    "compileOnly": "until the census sees it"
-   },
-   {
-    "path": "world.events[]",
     "kind": "takedownFailed",
     "order": "time,kind,attacker,defender,effects",
     "why": "physics/grappling.js:439",
@@ -3484,6 +3521,11 @@
     "path": "world.fighters[].holding",
     "type": "JsValue",
     "why": "tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined"
+   },
+   {
+    "path": "world.fighters[].aiPunished",
+    "type": "Punch",
+    "why": "ai.js:5191-5192 `fighter.aiPunished !== opened` then `= opened` (a whiff's punch or the other man's jump; held, compared by identity, never read through); physics.js:224 starts it undefined"
    },
    {
     "path": "world.formations<>.volley.rank",
@@ -3672,10 +3714,10 @@
    {
     "name": "World",
     "path": "world",
-    "orders": 535,
-    "keySets": 505,
-    "keySetsInTwoOrders": 27,
-    "conflictingPairs": 180,
+    "orders": 529,
+    "keySets": 501,
+    "keySetsInTwoOrders": 25,
+    "conflictingPairs": 176,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3690,8 +3732,8 @@
    {
     "name": "Stage",
     "path": "world.stage",
-    "orders": 3,
-    "keySets": 3,
+    "orders": 4,
+    "keySets": 4,
     "keySetsInTwoOrders": 0,
     "conflictingPairs": 0,
     "declared": "every order seen, as one (no two disagree)"
@@ -3708,10 +3750,10 @@
    {
     "name": "Fighter",
     "path": "world.fighters[]",
-    "orders": 4874,
-    "keySets": 3260,
-    "keySetsInTwoOrders": 817,
-    "conflictingPairs": 698,
+    "orders": 4843,
+    "keySets": 3256,
+    "keySetsInTwoOrders": 799,
+    "conflictingPairs": 710,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3744,10 +3786,10 @@
    {
     "name": "Horse",
     "path": "world.horses[]",
-    "orders": 103,
-    "keySets": 55,
-    "keySetsInTwoOrders": 23,
-    "conflictingPairs": 32,
+    "orders": 97,
+    "keySets": 53,
+    "keySetsInTwoOrders": 21,
+    "conflictingPairs": 30,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3798,10 +3840,10 @@
    {
     "name": "Intent",
     "path": "world.fighters[].intent",
-    "orders": 163,
-    "keySets": 106,
-    "keySetsInTwoOrders": 25,
-    "conflictingPairs": 63,
+    "orders": 148,
+    "keySets": 98,
+    "keySetsInTwoOrders": 23,
+    "conflictingPairs": 62,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3843,7 +3885,7 @@
    {
     "name": "Weapon",
     "path": "world.fighters[].weapon",
-    "orders": 51,
+    "orders": 53,
     "keySets": 21,
     "keySetsInTwoOrders": 11,
     "conflictingPairs": 16,
@@ -3879,10 +3921,10 @@
    {
     "name": "Ride",
     "path": "world.fighters[].ride",
-    "orders": 11,
-    "keySets": 10,
-    "keySetsInTwoOrders": 1,
-    "conflictingPairs": 8,
+    "orders": 13,
+    "keySets": 11,
+    "keySetsInTwoOrders": 2,
+    "conflictingPairs": 11,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -3949,15 +3991,6 @@
     "declared": "every order seen, as one (no two disagree)"
    },
    {
-    "name": "With",
-    "path": "world.fighters[].punch.with",
-    "orders": 6,
-    "keySets": 5,
-    "keySetsInTwoOrders": 1,
-    "conflictingPairs": 1,
-    "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
-   },
-   {
     "name": "Handling",
     "path": "world.fighters[].weapon.handling",
     "orders": 3,
@@ -4014,8 +4047,8 @@
    {
     "name": "SpawnInput",
     "path": "world.stage.level.spawnInputs<>",
-    "orders": 5,
-    "keySets": 5,
+    "orders": 6,
+    "keySets": 6,
     "keySetsInTwoOrders": 0,
     "conflictingPairs": 0,
     "declared": "every order seen, as one (no two disagree)"
@@ -4050,8 +4083,8 @@
    {
     "name": "LevelSpawnDef",
     "path": "world.stage.level.spawns<>.def",
-    "orders": 25,
-    "keySets": 24,
+    "orders": 26,
+    "keySets": 25,
     "keySetsInTwoOrders": 1,
     "conflictingPairs": 8,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
@@ -4159,7 +4192,17 @@
   "halved": [
    {
     "fight": "scenario:ronin47",
-    "skippedWalks": 152,
+    "skippedWalks": 163,
+    "why": "a man cut in halves (physics.js:9996 trunkHalf, Object.create)"
+   },
+   {
+    "fight": "scenario:ainJalut",
+    "skippedWalks": 51,
+    "why": "a man cut in halves (physics.js:9996 trunkHalf, Object.create)"
+   },
+   {
+    "fight": "scenario:tumu",
+    "skippedWalks": 42,
     "why": "a man cut in halves (physics.js:9996 trunkHalf, Object.create)"
    }
   ]
@@ -4363,7 +4406,7 @@
   },
   {
    "places": "world.debris[].wear",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.debris[].wear = engine.audiolog.swings<key>.wear",
@@ -4443,7 +4486,7 @@
   },
   {
    "places": "world.fighters[] = world.leaders.blue.general",
-   "refs": 6
+   "refs": 5
   },
   {
    "places": "world.fighters[] = world.leaders.blue.leader",
@@ -4451,7 +4494,7 @@
   },
   {
    "places": "world.fighters[] = world.leaders.blue.taker",
-   "refs": 6
+   "refs": 4
   },
   {
    "places": "world.fighters[] = world.leaders.red.general",
@@ -4463,7 +4506,7 @@
   },
   {
    "places": "world.fighters[] = world.leaders.red.taker",
-   "refs": 6
+   "refs": 4
   },
   {
    "places": "world.fighters[] = world.pendingImpulses[].fighter",
@@ -4471,11 +4514,11 @@
   },
   {
    "places": "world.fighters[] = world.press.pairs<>.a",
-   "refs": 6
+   "refs": 5
   },
   {
    "places": "world.fighters[] = world.press.pairs<>.b",
-   "refs": 6
+   "refs": 5
   },
   {
    "places": "world.fighters[] = world.stage.aware.targets[]",
@@ -4498,38 +4541,6 @@
    "refs": 6
   },
   {
-   "places": "world.fighters[].aiBeat.striker.aiPunished = world.fighters[].aiBeat.striker.blowRead.punch",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished = world.fighters[].aiBeat.striker.waitsFor.punch",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished = world.fighters[].aiPunished",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished = world.fighters[].seenPunch",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished = world.fighters[].waitsFor.punch",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished.spec = world.fighters[].aiBeat.striker.waitsFor.punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished.spec = world.fighters[].aiPunished.spec",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.aiPunished.spec = world.fighters[].seenPunch.spec",
-   "refs": 15
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.blowAt.point = world.events[].point",
    "refs": 3
   },
@@ -4539,15 +4550,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.blowRead.punch = world.fighters[].aiBeat.striker.waitsFor.punch",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.blowRead.punch.spec = world.fighters[].aiPunished.spec",
-   "refs": 20
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.blowRead.punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 11
+   "refs": 2
   },
   {
    "places": "world.fighters[].aiBeat.striker.body = world.fighters[].aiBeat.striker.capsuleCache.body",
@@ -4562,15 +4565,15 @@
    "refs": 67
   },
   {
-   "places": "world.fighters[].aiBeat.striker.body.gear.footCover = world.fighters[].press.others[].body.gear.footCover",
-   "refs": 48
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.body.gear.gaps = memo.setSpecs<>.gaps",
    "refs": 3
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.gaps = world.fighters[].body.gear.gaps",
+   "refs": 84
+  },
+  {
+   "places": "world.fighters[].aiBeat.striker.body.gear.gaps = world.fighters[].press.others[].body.gear.gaps",
    "refs": 25
   },
   {
@@ -4579,10 +4582,6 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.gaps.closed = world.fighters[].body.gear.gaps.closed",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.body.gear.gaps.closed = world.fighters[].press.others[].body.gear.gaps.closed",
    "refs": 2
   },
   {
@@ -4599,7 +4598,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.helmet = world.fighters[].press.others[].body.gear.helmet",
-   "refs": 48
+   "refs": 25
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.bullet = memo.setSpecs<>.protection.bullet",
@@ -4611,7 +4610,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.bullet = world.fighters[].press.others[].body.gear.protection.bullet",
-   "refs": 48
+   "refs": 25
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.regions = memo.setSpecs<>.protection.regions",
@@ -4623,7 +4622,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.regions = world.fighters[].press.others[].body.gear.protection.regions",
-   "refs": 49
+   "refs": 25
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.regions.Forearm = memo.setSpecs<>.protection.regions.Forearm",
@@ -4631,7 +4630,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.regions.Forearm = world.fighters[].body.gear.protection.regions.Forearm",
-   "refs": 2
+   "refs": 13
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.protection.regions.UpperArm = memo.setSpecs<>.protection.regions.UpperArm",
@@ -4663,7 +4662,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.gear.under = world.fighters[].body.gear.under",
-   "refs": 21
+   "refs": 44
   },
   {
    "places": "world.fighters[].aiBeat.striker.body.inputs.outfit.badge = world.fighters[].body.inputs.outfit.badge",
@@ -4718,6 +4717,10 @@
    "refs": 3
   },
   {
+   "places": "world.fighters[].aiBeat.striker.clearMarkKept = world.companyMarks<>",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].aiBeat.striker.intent.lFoot = world.fighters[].aiBeat.striker.desired[]",
    "refs": 2
   },
@@ -4726,11 +4729,19 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].aiBeat.striker.intent.lKnee = world.fighters[].aiBeat.striker.desired[]",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].aiBeat.striker.intent.rFoot = world.fighters[].aiBeat.striker.desired[]",
    "refs": 2
   },
   {
    "places": "world.fighters[].aiBeat.striker.intent.rHand = world.fighters[].aiBeat.striker.desired[]",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].aiBeat.striker.intent.rKnee = world.fighters[].aiBeat.striker.desired[]",
    "refs": 2
   },
   {
@@ -4794,60 +4805,36 @@
    "refs": 3
   },
   {
-   "places": "world.fighters[].aiBeat.striker.seenPunch = world.fighters[].aiBeat.striker.aiPunished",
-   "refs": 4
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.seenPunch = world.fighters[].aiBeat.striker.blowRead.punch",
    "refs": 3
   },
   {
    "places": "world.fighters[].aiBeat.striker.seenPunch = world.fighters[].aiBeat.striker.waitsFor.punch",
-   "refs": 5
+   "refs": 4
   },
   {
    "places": "world.fighters[].aiBeat.striker.seenPunch = world.fighters[].punch",
    "refs": 2
   },
   {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].aiBeat.striker.aiPunished.spec",
-   "refs": 6
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
    "refs": 2
   },
   {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].aiPunished.spec",
-   "refs": 19
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 7
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].punch.spec",
+   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].aiBeat.striker.waitsFor.punch.spec",
    "refs": 8
   },
   {
+   "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].punch.spec",
+   "refs": 4
+  },
+  {
    "places": "world.fighters[].aiBeat.striker.seenPunch.spec = world.fighters[].seenPunch.spec",
-   "refs": 7
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec.mass = world.fighters[].seenPunch.spec.mass",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.seenPunch.spec.zones = world.fighters[].seenPunch.spec.zones",
-   "refs": 2
+   "refs": 15
   },
   {
    "places": "world.fighters[].aiBeat.striker.shield.spec = world.fighters[].shield.spec",
    "refs": 28
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.waitsFor.punch = world.fighters[].aiPunished",
-   "refs": 4
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon = engine.audiolog.swings<key>",
@@ -4858,64 +4845,36 @@
    "refs": 17
   },
   {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec = world.fighters[].press.others[].weapon.spec",
-   "refs": 45
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.weapon.spec = world.fighters[].weapon.spec",
-   "refs": 137
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec = world.fighters[].weapon.spec.gripOf",
-   "refs": 139
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.build = memo.poleSpecs<><>.build",
-   "refs": 125
+   "refs": 114
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.build = world.fighters[].aiBeat.striker.weapon.spec.gripOf.build",
-   "refs": 132
+   "refs": 127
   },
   {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.build = world.fighters[].weapon.spec.build",
-   "refs": 132
+   "places": "world.fighters[].aiBeat.striker.weapon.spec.crossGuard = world.fighters[].weapon.spec.crossGuard",
+   "refs": 3
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.gripOf = world.fighters[].aiBeat.striker.weapon.gripBase",
    "refs": 143
   },
   {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.harm = memo.poleSpecs<><>.harm",
-   "refs": 169
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.harm = world.fighters[].aiBeat.striker.weapon.spec.gripOf.harm",
-   "refs": 132
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.harm = world.fighters[].finisher.keep.weapon.spec.harm",
-   "refs": 3
+   "refs": 127
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.harm = world.fighters[].weapon.spec.harm",
-   "refs": 132
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.makes = world.fighters[].finisher.keep.weapon.spec.makes",
-   "refs": 3
+   "refs": 91
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.makes = world.fighters[].weapon.spec.makes",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.muzzle = world.fighters[].finisher.keep.weapon.spec.muzzle",
-   "refs": 3
+   "refs": 4
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.muzzle = world.fighters[].weapon.spec.muzzle",
-   "refs": 3
+   "refs": 4
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.shot = world.fighters[].aiBeat.striker.weapon.spec.makes.chinese.shot",
@@ -4923,7 +4882,7 @@
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.shot = world.fighters[].aiBeat.striker.weapon.spec.makes.imperialArmy.shot",
-   "refs": 4
+   "refs": 5
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.shot.bleed = world.fighters[].aiBeat.striker.weapon.spec.makes.chinese.shot.bleed",
@@ -4950,176 +4909,20 @@
    "refs": 4
   },
   {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.wrist = memo.poleSpecs<><>.wrist",
-   "refs": 169
-  },
-  {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.wrist = world.fighters[].aiBeat.striker.weapon.spec.gripOf.wrist",
-   "refs": 132
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.spec.wrist = world.fighters[].finisher.keep.weapon.spec.wrist",
-   "refs": 3
+   "refs": 127
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.spec.wrist = world.fighters[].weapon.spec.wrist",
-   "refs": 132
-  },
-  {
-   "places": "world.fighters[].aiBeat.striker.weapon.wear.build = world.fighters[].press.others[].weapon.wear.build",
-   "refs": 25
+   "refs": 91
   },
   {
    "places": "world.fighters[].aiBeat.striker.weapon.wear.build = world.fighters[].weapon.wear.build",
-   "refs": 33
-  },
-  {
-   "places": "world.fighters[].aiPunished",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].blowRead.punch",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].finisher.keep.weapon.gripStroke",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].finisher.punch",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].press.others[].aiPunished",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].press.others[].seenPunch",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].press.others[].weapon.gripStroke",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].punch",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].seenPunch",
-   "refs": 8
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].waitsFor.punch",
-   "refs": 6
-  },
-  {
-   "places": "world.fighters[].aiPunished = world.fighters[].weapon.gripStroke",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiPunished.line = world.fighters[].intent.bladeDir",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = engine.audiolog.punchesHeard{}.spec",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].aiBeat.striker.seenPunch.spec",
-   "refs": 10
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].aiBeat.striker.waitsFor.punch.spec",
-   "refs": 10
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 31
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].caught.stroke.spec",
-   "refs": 16
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].press.others[].aiPunished.spec",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].press.others[].punch.spec",
-   "refs": 10
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].press.others[].seenPunch.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].press.others[].waitsFor.punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].press.others[].weapon.gripStroke.spec",
-   "refs": 8
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].punch.spec",
-   "refs": 33
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].seenPunch.spec",
-   "refs": 31
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].seenPunch.with.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 24
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].waitsFor.punch.with.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 20
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.mass",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.mass = world.fighters[].blowRead.punch.spec.mass",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.mass = world.fighters[].seenPunch.spec.mass",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.zones",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.zones = world.fighters[].blowRead.punch.spec.zones",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].aiPunished.spec.zones = world.fighters[].seenPunch.spec.zones",
-   "refs": 2
+   "refs": 29
   },
   {
    "places": "world.fighters[].alongWall.wall = world.fighters[].press.others[].alongWall.wall",
-   "refs": 9
+   "refs": 8
   },
   {
    "places": "world.fighters[].alongWall.wall = world.siegeLadders[].piece",
@@ -5135,15 +4938,11 @@
   },
   {
    "places": "world.fighters[].alongWall.wall = world.worksState.closedWalls[]",
-   "refs": 9
+   "refs": 8
   },
   {
    "places": "world.fighters[].alongWall.wall = world.worksState.closed[]",
    "refs": 8
-  },
-  {
-   "places": "world.fighters[].alongWall.wall.u = world.fighters[].press.others[].alongWall.wall.u",
-   "refs": 3
   },
   {
    "places": "world.fighters[].alongWall.wall.u = world.siegeLadders[].u",
@@ -5258,6 +5057,10 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].blowRead.punch",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].blowRead.punch = engine.audiolog.punchesHeard{}",
    "refs": 2
   },
@@ -5266,16 +5069,12 @@
    "refs": 3
   },
   {
-   "places": "world.fighters[].blowRead.punch = world.fighters[].aiPunished",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].blowRead.punch = world.fighters[].finisher.keep.weapon.gripStroke",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].blowRead.punch = world.fighters[].punch",
    "refs": 3
+  },
+  {
+   "places": "world.fighters[].blowRead.punch = world.fighters[].seenPunch",
+   "refs": 7
   },
   {
    "places": "world.fighters[].blowRead.punch = world.fighters[].waitsFor.punch",
@@ -5283,7 +5082,7 @@
   },
   {
    "places": "world.fighters[].blowRead.punch = world.fighters[].weapon.gripStroke",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].blowRead.punch.line = world.fighters[].intent.bladeDir",
@@ -5291,14 +5090,10 @@
   },
   {
    "places": "world.fighters[].blowRead.punch.spec",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = engine.audiolog.punchesHeard{}.spec",
-   "refs": 6
-  },
-  {
-   "places": "world.fighters[].blowRead.punch.spec = world.fighters[].aiBeat.punch.spec",
    "refs": 6
   },
   {
@@ -5310,32 +5105,24 @@
    "refs": 10
   },
   {
-   "places": "world.fighters[].blowRead.punch.spec = world.fighters[].aiPunished.spec",
-   "refs": 24
-  },
-  {
-   "places": "world.fighters[].blowRead.punch.spec = world.fighters[].press.others[].aiPunished.spec",
-   "refs": 10
-  },
-  {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
    "refs": 11
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].punch.spec",
-   "refs": 45
+   "refs": 22
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 33
+   "refs": 31
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 32
+   "refs": 25
   },
   {
    "places": "world.fighters[].blowRead.punch.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 3
+   "refs": 13
   },
   {
    "places": "world.fighters[].blowRead.punch.spec.mass = world.fighters[].seenPunch.spec.mass",
@@ -5479,7 +5266,7 @@
   },
   {
    "places": "world.fighters[].body.gear.protection.regions = world.fighters[].aiBeat.striker.body.gear.protection.regions",
-   "refs": 3
+   "refs": 8
   },
   {
    "places": "world.fighters[].body.gear.protection.regions = world.fighters[].press.others[].body.gear.protection.regions",
@@ -5615,7 +5402,7 @@
   },
   {
    "places": "world.fighters[].body.inputs.outfit.crest = world.fighters[].press.others[].body.inputs.outfit.crest",
-   "refs": 37
+   "refs": 50
   },
   {
    "places": "world.fighters[].capsuleCache.list = world.fighters[].capsuleCache.bladeList",
@@ -5662,12 +5449,8 @@
    "refs": 3
   },
   {
-   "places": "world.fighters[].caught.stroke = world.fighters[].aiPunished",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].caught.stroke = world.fighters[].blowRead.punch",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.fighters[].caught.stroke = world.fighters[].punch",
@@ -5691,18 +5474,14 @@
   },
   {
    "places": "world.fighters[].caught.stroke.spec = world.fighters[].seenPunch.spec",
-   "refs": 15
+   "refs": 17
   },
   {
    "places": "world.fighters[].caught.stroke.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 13
+   "refs": 12
   },
   {
    "places": "world.fighters[].clearMarkKept = world.companyMarks<>",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].clinch.hands",
    "refs": 2
   },
   {
@@ -5723,43 +5502,23 @@
   },
   {
    "places": "world.fighters[].finisher.entry = world.fighters[].finisher.plan.entry",
-   "refs": 10
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke = world.fighters[].blowRead.punch",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke = world.fighters[].press.others[].seenPunch",
-   "refs": 4
+   "refs": 8
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.gripStroke = world.fighters[].seenPunch",
    "refs": 4
   },
   {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke = world.fighters[].waitsFor.punch",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke.spec = world.fighters[].aiPunished.spec",
-   "refs": 5
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke.spec = world.fighters[].punch.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.gripStroke.spec = world.fighters[].seenPunch.spec",
+   "places": "world.fighters[].finisher.keep.weapon.gripStroke.spec = world.fighters[].weapon.gripStroke.spec",
    "refs": 3
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec = memo.poleSpecs<key>",
-   "refs": 113
+   "refs": 50
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec = world.fighters[].finisher.keep.weapon.gripSpec",
-   "refs": 9
+   "refs": 13
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec = world.fighters[].weapon.spec",
@@ -5771,7 +5530,11 @@
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.build = world.fighters[].finisher.keep.weapon.spec.gripOf.build",
-   "refs": 127
+   "refs": 125
+  },
+  {
+   "places": "world.fighters[].finisher.keep.weapon.spec.crossGuard = world.fighters[].weapon.spec.crossGuard",
+   "refs": 2
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.gripOf = memo.poleSpecs<key>",
@@ -5779,7 +5542,7 @@
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.gripOf = world.fighters[].finisher.keep.weapon.gripBase",
-   "refs": 140
+   "refs": 131
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.gripOf = world.fighters[].weapon.spec.gripOf",
@@ -5787,11 +5550,11 @@
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.harm = memo.poleSpecs<><>.harm",
-   "refs": 112
+   "refs": 49
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.harm = world.fighters[].finisher.keep.weapon.spec.gripOf.harm",
-   "refs": 127
+   "refs": 125
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.harm = world.fighters[].weapon.spec.harm",
@@ -5799,23 +5562,19 @@
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.wrist = memo.poleSpecs<><>.wrist",
-   "refs": 112
+   "refs": 49
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.wrist = world.fighters[].finisher.keep.weapon.spec.gripOf.wrist",
-   "refs": 127
+   "refs": 125
   },
   {
    "places": "world.fighters[].finisher.keep.weapon.spec.wrist = world.fighters[].weapon.spec.wrist",
    "refs": 90
   },
   {
-   "places": "world.fighters[].finisher.keep.weapon.wear.build = world.debris[].wear.build",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].finisher.keep.weapon.wear.build = world.fighters[].weapon.wear.build",
-   "refs": 3
+   "places": "world.fighters[].finisher.keep.weapon.wear = world.debris[].wear",
+   "refs": 2
   },
   {
    "places": "world.fighters[].finisher.lastAim = world.fighters[].faceAt.at",
@@ -5823,11 +5582,11 @@
   },
   {
    "places": "world.fighters[].finisher.punch.finisher",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].finisher.punch.finisher = world.fighters[].punch.finisher",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].finisher.punch.finisher = world.fighters[].weapon.gripStroke.finisher",
@@ -5835,7 +5594,7 @@
   },
   {
    "places": "world.fighters[].finisher.punch.spec",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].finisher.punch.spec = world.fighters[].punch.spec",
@@ -5864,6 +5623,10 @@
   {
    "places": "world.fighters[].goTo = world.fighters[].guardWay",
    "refs": 2
+  },
+  {
+   "places": "world.fighters[].goTo = world.fighters[].press.others[].goTo",
+   "refs": 4
   },
   {
    "places": "world.fighters[].intent.bladeDir = engine.audiolog.swings<>.stroke.line",
@@ -5910,8 +5673,12 @@
    "refs": 114
   },
   {
+   "places": "world.fighters[].intent.stance = world.fighters[].aiBeat.striker.intent.stance",
+   "refs": 11
+  },
+  {
    "places": "world.fighters[].intent.stance = world.fighters[].press.others[].intent.stance",
-   "refs": 17
+   "refs": 15
   },
   {
    "places": "world.fighters[].intent.stance = world.fighters[].press.others[].press.others[].intent.stance",
@@ -6019,7 +5786,7 @@
   },
   {
    "places": "world.fighters[].offWeapon.spec = world.fighters[].weapon.spec",
-   "refs": 8
+   "refs": 6
   },
   {
    "places": "world.fighters[].paired.weapon.spec",
@@ -6035,55 +5802,11 @@
   },
   {
    "places": "world.fighters[].press.others[] = world.fighters[]",
-   "refs": 7
+   "refs": 9
   },
   {
    "places": "world.fighters[].press.others[] = world.fighters[].press.others[].press.others[].press.others[]",
    "refs": 6
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = engine.audiolog.punchesHeard{}",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = world.fighters[].aiPunished",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = world.fighters[].blowRead.punch",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = world.fighters[].press.others[].blowRead.punch",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = world.fighters[].press.others[].waitsFor.punch",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished = world.fighters[].seenPunch",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished.spec = engine.audiolog.punchesHeard{}.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 27
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished.spec = world.fighters[].press.others[].waitsFor.punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished.spec = world.fighters[].punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].aiPunished.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].alongWall.wall = world.fighters[].alongWall.wall",
@@ -6102,12 +5825,12 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].blowRead.punch = world.fighters[].aiPunished",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].press.others[].blowRead.punch = world.fighters[].press.others[].waitsFor.punch",
    "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].blowRead.punch.spec = engine.audiolog.punchesHeard{}.spec",
+   "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].blowRead.punch.spec = world.fighters[].blowRead.punch.spec",
@@ -6123,15 +5846,11 @@
   },
   {
    "places": "world.fighters[].press.others[].blowRead.punch.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 12
+   "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].body = world.fighters[].press.others[].capsuleCache.body",
    "refs": 5
-  },
-  {
-   "places": "world.fighters[].press.others[].body.gear.footCover = world.fighters[].aiBeat.striker.body.gear.footCover",
-   "refs": 61
   },
   {
    "places": "world.fighters[].press.others[].body.gear.footCover = world.fighters[].body.gear.footCover",
@@ -6155,15 +5874,11 @@
   },
   {
    "places": "world.fighters[].press.others[].body.gear.handCover = world.fighters[].body.gear.handCover",
-   "refs": 59
+   "refs": 45
   },
   {
    "places": "world.fighters[].press.others[].body.gear.helmet = memo.setSpecs<>.helmet",
    "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].body.gear.helmet = world.fighters[].aiBeat.striker.body.gear.helmet",
-   "refs": 51
   },
   {
    "places": "world.fighters[].press.others[].body.gear.helmet = world.fighters[].body.gear.helmet",
@@ -6174,10 +5889,6 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].body.gear.protection.bullet = world.fighters[].aiBeat.striker.body.gear.protection.bullet",
-   "refs": 52
-  },
-  {
    "places": "world.fighters[].press.others[].body.gear.protection.bullet = world.fighters[].body.gear.protection.bullet",
    "refs": 52
   },
@@ -6186,20 +5897,24 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].body.gear.protection.regions = world.fighters[].aiBeat.striker.body.gear.protection.regions",
-   "refs": 49
-  },
-  {
    "places": "world.fighters[].press.others[].body.gear.protection.regions = world.fighters[].body.gear.protection.regions",
    "refs": 49
   },
   {
    "places": "world.fighters[].press.others[].body.gear.protection.regions.Forearm = world.fighters[].body.gear.protection.regions.Forearm",
-   "refs": 13
+   "refs": 5
+  },
+  {
+   "places": "world.fighters[].press.others[].body.gear.protection.regions.Shank = world.fighters[].body.gear.protection.regions.Shank",
+   "refs": 5
+  },
+  {
+   "places": "world.fighters[].press.others[].body.gear.protection.regions.Thigh = world.fighters[].body.gear.protection.regions.Thigh",
+   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].body.gear.protection.regions.UpperArm = world.fighters[].body.gear.protection.regions.UpperArm",
-   "refs": 2
+   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].body.gear.protection.regions.head = world.fighters[].body.gear.protection.regions.head",
@@ -6219,7 +5934,11 @@
   },
   {
    "places": "world.fighters[].press.others[].body.gear.protection.regions.limb = world.fighters[].body.gear.protection.regions.limb",
-   "refs": 2
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].body.gear.protection.regions.torso = world.fighters[].body.gear.protection.regions.torso",
+   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].body.gear.under = world.fighters[].body.gear.under",
@@ -6231,7 +5950,7 @@
   },
   {
    "places": "world.fighters[].press.others[].body.inputs.outfit.crest = world.fighters[].body.inputs.outfit.crest",
-   "refs": 50
+   "refs": 48
   },
   {
    "places": "world.fighters[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].capsuleCache.byKey.head",
@@ -6274,11 +5993,27 @@
    "refs": 3
   },
   {
+   "places": "world.fighters[].press.others[].clearMarkKept = world.companyMarks<>",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].feet.l.step.to = world.fighters[].press.others[].feet.l.step.clear.to",
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].feet.r.step.to = world.fighters[].press.others[].feet.r.step.clear.to",
+   "places": "world.fighters[].press.others[].finisher.entry = world.fighters[].press.others[].finisher.plan.entry",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].finisher.lastAim = world.fighters[].press.others[].faceAt.at",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].finisher.punch.finisher = world.fighters[].weapon.gripStroke.finisher",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].finisher.punch.spec = world.fighters[].weapon.gripStroke.spec",
    "refs": 2
   },
   {
@@ -6310,8 +6045,12 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].press.others[].intent.rKnee = world.fighters[].press.others[].desired[]",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].intent.stance = world.fighters[].intent.stance",
-   "refs": 20
+   "refs": 8
   },
   {
    "places": "world.fighters[].press.others[].intent.stance.lunge = world.fighters[].intent.stance.lunge",
@@ -6326,8 +6065,16 @@
    "refs": 6
   },
   {
+   "places": "world.fighters[].press.others[].press.others[].blowAt.point = world.events[].point",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].blowAt.travel = world.events[].travel",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].press.others[].body = world.fighters[].press.others[].press.others[].capsuleCache.body",
-   "refs": 3
+   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].press.others[].capsuleCache.list[] = world.fighters[].press.others[].press.others[].capsuleCache.byKey.head",
@@ -6370,8 +6117,16 @@
    "refs": 3
   },
   {
+   "places": "world.fighters[].press.others[].press.others[].intent.lHand = world.fighters[].press.others[].press.others[].desired[]",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].press.others[].press.others[].seenPunch = world.fighters[].press.others[].press.others[].waitsFor.punch",
    "refs": 3
+  },
+  {
+   "places": "world.fighters[].press.others[].press.others[].shield.spec = world.fighters[].shield.spec",
+   "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].punch = engine.audiolog.punchesHeard{}",
@@ -6383,43 +6138,43 @@
   },
   {
    "places": "world.fighters[].press.others[].punch = world.fighters[].press.others[].weapon.gripStroke",
-   "refs": 4
+   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].punch = world.fighters[].seenPunch",
    "refs": 3
   },
   {
-   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].press.others[].punch.spec = world.fighters[].caught.stroke.spec",
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].press.others[].aiPunished.spec",
+   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].press.others[].blowRead.punch.spec",
    "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].punch.spec = world.fighters[].press.others[].seenPunch.spec",
+   "refs": 13
+  },
+  {
+   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].punch.spec",
    "refs": 2
   },
   {
    "places": "world.fighters[].press.others[].punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 4
+   "refs": 11
+  },
+  {
+   "places": "world.fighters[].press.others[].punch.spec = world.fighters[].waitsFor.punch.spec",
+   "refs": 11
   },
   {
    "places": "world.fighters[].press.others[].punch.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 5
+   "refs": 4
   },
   {
    "places": "world.fighters[].press.others[].seenPunch = engine.audiolog.punchesHeard{}",
    "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].seenPunch = world.fighters[].press.others[].aiPunished",
-   "refs": 5
   },
   {
    "places": "world.fighters[].press.others[].seenPunch = world.fighters[].press.others[].blowRead.punch",
@@ -6442,28 +6197,28 @@
    "refs": 6
   },
   {
-   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].aiPunished.spec",
+   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].blowRead.punch.spec",
    "refs": 3
   },
   {
-   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 2
+   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].press.others[].blowRead.punch.spec",
+   "refs": 5
   },
   {
-   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].press.others[].aiPunished.spec",
-   "refs": 12
+   "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
+   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].punch.spec",
-   "refs": 4
+   "refs": 10
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].seenPunch.spec",
-   "refs": 14
+   "refs": 13
   },
   {
    "places": "world.fighters[].press.others[].seenPunch.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 2
+   "refs": 7
   },
   {
    "places": "world.fighters[].press.others[].shield.spec = world.fighters[].shield.spec",
@@ -6478,23 +6233,19 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].press.others[].waitsFor.punch.spec = world.fighters[].aiPunished.spec",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].press.others[].waitsFor.punch.spec = world.fighters[].blowRead.punch.spec",
    "refs": 2
   },
   {
+   "places": "world.fighters[].press.others[].waitsFor.punch.spec = world.fighters[].punch.spec",
+   "refs": 5
+  },
+  {
    "places": "world.fighters[].press.others[].waitsFor.punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 7
+   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].waitsFor.punch.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].press.others[].weapon.gripStroke = world.fighters[].aiPunished",
    "refs": 2
   },
   {
@@ -6502,8 +6253,12 @@
    "refs": 3
   },
   {
-   "places": "world.fighters[].press.others[].weapon.spec = world.fighters[].aiBeat.striker.weapon.spec",
-   "refs": 44
+   "places": "world.fighters[].press.others[].weapon.gripStroke.spec = world.fighters[].blowRead.punch.spec",
+   "refs": 4
+  },
+  {
+   "places": "world.fighters[].press.others[].weapon.gripStroke.spec = world.fighters[].seenPunch.spec",
+   "refs": 7
   },
   {
    "places": "world.fighters[].press.others[].weapon.spec = world.fighters[].press.others[].weapon.gripSpec",
@@ -6515,19 +6270,19 @@
   },
   {
    "places": "world.fighters[].press.others[].weapon.spec.build = world.fighters[].press.others[].weapon.spec.gripOf.build",
-   "refs": 125
+   "refs": 128
+  },
+  {
+   "places": "world.fighters[].press.others[].weapon.spec.crossGuard = world.fighters[].weapon.spec.crossGuard",
+   "refs": 3
   },
   {
    "places": "world.fighters[].press.others[].weapon.spec.gripOf = world.fighters[].press.others[].weapon.gripBase",
    "refs": 145
   },
   {
-   "places": "world.fighters[].press.others[].weapon.spec.harm = memo.poleSpecs<><>.harm",
-   "refs": 81
-  },
-  {
    "places": "world.fighters[].press.others[].weapon.spec.harm = world.fighters[].press.others[].weapon.spec.gripOf.harm",
-   "refs": 125
+   "refs": 128
   },
   {
    "places": "world.fighters[].press.others[].weapon.spec.harm = world.fighters[].weapon.spec.harm",
@@ -6546,36 +6301,16 @@
    "refs": 4
   },
   {
-   "places": "world.fighters[].press.others[].weapon.spec.shot.bleed = world.fighters[].press.others[].weapon.spec.makes.chinese.shot.bleed",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].press.others[].weapon.spec.shot.lethal = world.fighters[].press.others[].weapon.spec.makes.chinese.shot.lethal",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].press.others[].weapon.spec.shot.projectile = world.fighters[].press.others[].weapon.spec.makes.chinese.shot.projectile",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].press.others[].weapon.spec.wrist = memo.poleSpecs<><>.wrist",
-   "refs": 81
-  },
-  {
    "places": "world.fighters[].press.others[].weapon.spec.wrist = world.fighters[].press.others[].weapon.spec.gripOf.wrist",
-   "refs": 125
+   "refs": 128
   },
   {
    "places": "world.fighters[].press.others[].weapon.spec.wrist = world.fighters[].weapon.spec.wrist",
    "refs": 112
   },
   {
-   "places": "world.fighters[].press.others[].weapon.wear.build = world.fighters[].aiBeat.striker.weapon.wear.build",
-   "refs": 27
-  },
-  {
    "places": "world.fighters[].press.others[].weapon.wear.build = world.fighters[].weapon.wear.build",
-   "refs": 19
+   "refs": 26
   },
   {
    "places": "world.fighters[].punch = engine.audiolog.punchesHeard{}",
@@ -6591,11 +6326,7 @@
   },
   {
    "places": "world.fighters[].punch = world.fighters[].aiBeat.striker.seenPunch",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].punch = world.fighters[].aiPunished",
-   "refs": 8
+   "refs": 2
   },
   {
    "places": "world.fighters[].punch = world.fighters[].blowRead.punch",
@@ -6603,7 +6334,7 @@
   },
   {
    "places": "world.fighters[].punch = world.fighters[].caught.stroke",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].punch = world.fighters[].finisher.punch",
@@ -6615,19 +6346,19 @@
   },
   {
    "places": "world.fighters[].punch = world.fighters[].press.others[].seenPunch",
-   "refs": 6
+   "refs": 5
   },
   {
    "places": "world.fighters[].punch = world.fighters[].seenPunch",
-   "refs": 8
+   "refs": 6
   },
   {
    "places": "world.fighters[].punch = world.fighters[].waitsFor.punch",
-   "refs": 4
+   "refs": 3
   },
   {
    "places": "world.fighters[].punch = world.fighters[].weapon.gripStroke",
-   "refs": 7
+   "refs": 6
   },
   {
    "places": "world.fighters[].punch = world.fighters[].weapon.rope.stroke",
@@ -6639,11 +6370,11 @@
   },
   {
    "places": "world.fighters[].punch.finisher",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].punch.finisher = world.fighters[].finisher.punch.finisher",
-   "refs": 3
+   "refs": 4
   },
   {
    "places": "world.fighters[].punch.finisher = world.fighters[].weapon.gripStroke.finisher",
@@ -6663,75 +6394,75 @@
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
-   "refs": 9
+   "refs": 2
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].aiBeat.striker.seenPunch.spec",
-   "refs": 8
+   "refs": 7
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].aiBeat.striker.waitsFor.punch.spec",
    "refs": 2
   },
   {
-   "places": "world.fighters[].punch.spec = world.fighters[].aiPunished.spec",
-   "refs": 35
-  },
-  {
    "places": "world.fighters[].punch.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 40
+   "refs": 25
   },
   {
-   "places": "world.fighters[].punch.spec = world.fighters[].finisher.keep.weapon.gripStroke.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].finisher.punch.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].aiPunished.spec",
-   "refs": 6
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].blowRead.punch.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].punch.spec",
-   "refs": 16
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].seenPunch.spec",
-   "refs": 13
-  },
-  {
-   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
+   "places": "world.fighters[].punch.spec = world.fighters[].caught.stroke.spec",
    "refs": 4
   },
   {
+   "places": "world.fighters[].punch.spec = world.fighters[].finisher.keep.weapon.gripStroke.spec",
+   "refs": 14
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].finisher.punch.spec",
+   "refs": 4
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].blowRead.punch.spec",
+   "refs": 6
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].punch.spec",
+   "refs": 14
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].seenPunch.spec",
+   "refs": 10
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
+   "refs": 3
+  },
+  {
    "places": "world.fighters[].punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 41
+   "refs": 26
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 38
+   "refs": 26
+  },
+  {
+   "places": "world.fighters[].punch.spec = world.fighters[].waitsFor.punch.with.spec",
+   "refs": 2
   },
   {
    "places": "world.fighters[].punch.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 19
+   "refs": 23
+  },
+  {
+   "places": "world.fighters[].punch.spec.from = world.fighters[].seenPunch.spec.from",
+   "refs": 2
   },
   {
    "places": "world.fighters[].punch.spec.mass",
    "refs": 2
   },
   {
-   "places": "world.fighters[].punch.spec.mass = world.fighters[].aiPunished.spec.mass",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].punch.spec.mass = world.fighters[].blowRead.punch.spec.mass",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].punch.spec.mass = world.fighters[].punch.with.spec.mass",
@@ -6750,16 +6481,20 @@
    "refs": 2
   },
   {
+   "places": "world.fighters[].punch.spec.mid = world.fighters[].seenPunch.spec.mid",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].punch.spec.to = world.fighters[].seenPunch.spec.to",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].punch.spec.zones",
    "refs": 2
   },
   {
-   "places": "world.fighters[].punch.spec.zones = world.fighters[].aiPunished.spec.zones",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].punch.spec.zones = world.fighters[].blowRead.punch.spec.zones",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].punch.spec.zones = world.fighters[].seenPunch.spec.zones",
@@ -6767,14 +6502,6 @@
   },
   {
    "places": "world.fighters[].punch.spec.zones = world.fighters[].waitsFor.punch.spec.zones",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].punch.with.spec = world.fighters[].aiPunished.spec",
-   "refs": 3
-  },
-  {
-   "places": "world.fighters[].punch.with.spec.mass = world.fighters[].seenPunch.spec.mass",
    "refs": 2
   },
   {
@@ -6786,12 +6513,8 @@
    "refs": 4
   },
   {
-   "places": "world.fighters[].seenPunch = world.fighters[].aiPunished",
-   "refs": 7
-  },
-  {
    "places": "world.fighters[].seenPunch = world.fighters[].blowRead.punch",
-   "refs": 7
+   "refs": 6
   },
   {
    "places": "world.fighters[].seenPunch = world.fighters[].caught.stroke",
@@ -6815,7 +6538,7 @@
   },
   {
    "places": "world.fighters[].seenPunch = world.fighters[].waitsFor.punch",
-   "refs": 6
+   "refs": 5
   },
   {
    "places": "world.fighters[].seenPunch = world.fighters[].weapon.gripStroke",
@@ -6827,31 +6550,19 @@
   },
   {
    "places": "world.fighters[].seenPunch.spec",
-   "refs": 9
+   "refs": 12
   },
   {
    "places": "world.fighters[].seenPunch.spec = engine.audiolog.punchesHeard{}.spec",
    "refs": 7
   },
   {
-   "places": "world.fighters[].seenPunch.spec = world.fighters[].aiBeat.striker.aiPunished.spec",
-   "refs": 21
-  },
-  {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].aiBeat.striker.seenPunch.spec",
-   "refs": 7
+   "refs": 11
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].aiBeat.striker.waitsFor.punch.spec",
    "refs": 23
-  },
-  {
-   "places": "world.fighters[].seenPunch.spec = world.fighters[].aiBeat.striker.weapon.gripStroke.spec",
-   "refs": 4
-  },
-  {
-   "places": "world.fighters[].seenPunch.spec = world.fighters[].aiPunished.spec",
-   "refs": 41
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].blowRead.punch.spec",
@@ -6859,31 +6570,35 @@
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].caught.stroke.spec",
-   "refs": 16
+   "refs": 18
   },
   {
-   "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].aiPunished.spec",
-   "refs": 3
+   "places": "world.fighters[].seenPunch.spec = world.fighters[].finisher.keep.weapon.gripStroke.spec",
+   "refs": 10
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].blowRead.punch.spec",
-   "refs": 5
+   "refs": 3
+  },
+  {
+   "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].press.others[].seenPunch.spec",
+   "refs": 11
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].punch.spec",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].seenPunch.spec",
-   "refs": 16
+   "refs": 22
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
-   "refs": 3
+   "refs": 13
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].press.others[].weapon.gripStroke.spec",
-   "refs": 23
+   "refs": 11
   },
   {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].punch.spec",
@@ -6894,8 +6609,12 @@
    "refs": 138
   },
   {
+   "places": "world.fighters[].seenPunch.spec = world.fighters[].waitsFor.punch.with.spec",
+   "refs": 2
+  },
+  {
    "places": "world.fighters[].seenPunch.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 28
+   "refs": 27
   },
   {
    "places": "world.fighters[].seenPunch.spec.from",
@@ -6911,10 +6630,6 @@
   },
   {
    "places": "world.fighters[].seenPunch.spec.mass = world.fighters[].aiBeat.striker.seenPunch.spec.mass",
-   "refs": 2
-  },
-  {
-   "places": "world.fighters[].seenPunch.spec.mass = world.fighters[].aiPunished.spec.mass",
    "refs": 2
   },
   {
@@ -6954,10 +6669,6 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].seenPunch.spec.zones = world.fighters[].aiPunished.spec.zones",
-   "refs": 2
-  },
-  {
    "places": "world.fighters[].seenPunch.spec.zones = world.fighters[].blowRead.punch.spec.zones",
    "refs": 2
   },
@@ -6983,7 +6694,7 @@
   },
   {
    "places": "world.fighters[].shield.wear = world.debris[].wear",
-   "refs": 2
+   "refs": 3
   },
   {
    "places": "world.fighters[].spawn.patrol = world.stage.def.sections[].spawns[].patrol",
@@ -7002,11 +6713,15 @@
    "refs": 4
   },
   {
-   "places": "world.fighters[].waitsFor.punch = world.fighters[].aiPunished",
-   "refs": 5
+   "places": "world.fighters[].waitsFor.punch = world.fighters[].caught.stroke",
+   "refs": 2
   },
   {
    "places": "world.fighters[].waitsFor.punch = world.fighters[].finisher.keep.weapon.gripStroke",
+   "refs": 2
+  },
+  {
+   "places": "world.fighters[].waitsFor.punch = world.fighters[].press.others[].weapon.gripStroke",
    "refs": 2
   },
   {
@@ -7026,16 +6741,12 @@
    "refs": 2
   },
   {
-   "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].aiPunished.spec",
-   "refs": 32
-  },
-  {
    "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 46
+   "refs": 18
   },
   {
-   "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].press.others[].waitsFor.punch.spec",
-   "refs": 3
+   "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].press.others[].seenPunch.spec",
+   "refs": 5
   },
   {
    "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].punch.spec",
@@ -7043,11 +6754,11 @@
   },
   {
    "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].seenPunch.spec",
-   "refs": 43
+   "refs": 20
   },
   {
    "places": "world.fighters[].waitsFor.punch.spec = world.fighters[].weapon.gripStroke.spec",
-   "refs": 2
+   "refs": 14
   },
   {
    "places": "world.fighters[].waitsFor.punch.spec.mass = world.fighters[].seenPunch.spec.mass",
@@ -7082,12 +6793,8 @@
    "refs": 4
   },
   {
-   "places": "world.fighters[].weapon.gripStroke = world.fighters[].aiPunished",
-   "refs": 6
-  },
-  {
    "places": "world.fighters[].weapon.gripStroke = world.fighters[].blowRead.punch",
-   "refs": 5
+   "refs": 3
   },
   {
    "places": "world.fighters[].weapon.gripStroke = world.fighters[].press.others[].seenPunch",
@@ -7095,43 +6802,43 @@
   },
   {
    "places": "world.fighters[].weapon.gripStroke = world.fighters[].seenPunch",
-   "refs": 7
+   "refs": 5
   },
   {
    "places": "world.fighters[].weapon.gripStroke = world.fighters[].waitsFor.punch",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec",
-   "refs": 6
+   "refs": 10
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].aiBeat.striker.blowRead.punch.spec",
    "refs": 2
   },
   {
-   "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].aiPunished.spec",
-   "refs": 21
-  },
-  {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].blowRead.punch.spec",
-   "refs": 19
+   "refs": 11
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].finisher.keep.weapon.gripStroke.spec",
-   "refs": 15
+   "refs": 18
+  },
+  {
+   "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].press.others[].weapon.gripStroke.spec",
+   "refs": 6
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].punch.spec",
-   "refs": 15
+   "refs": 21
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].seenPunch.spec",
-   "refs": 25
+   "refs": 24
   },
   {
    "places": "world.fighters[].weapon.gripStroke.spec = world.fighters[].waitsFor.punch.spec",
-   "refs": 16
+   "refs": 17
   },
   {
    "places": "world.fighters[].weapon.rope.stroke = world.fighters[].seenPunch",
@@ -7147,7 +6854,7 @@
   },
   {
    "places": "world.fighters[].weapon.rope.stroke.spec = world.fighters[].seenPunch.spec",
-   "refs": 3
+   "refs": 2
   },
   {
    "places": "world.fighters[].weapon.saddled.spec",
@@ -7167,11 +6874,15 @@
   },
   {
    "places": "world.fighters[].weapon.spec = memo.poleSpecs<key>",
-   "refs": 151
+   "refs": 150
   },
   {
    "places": "world.fighters[].weapon.spec = world.fighters[].aiBeat.striker.weapon.spec",
    "refs": 114
+  },
+  {
+   "places": "world.fighters[].weapon.spec = world.fighters[].finisher.keep.offWeapon.spec",
+   "refs": 5
   },
   {
    "places": "world.fighters[].weapon.spec = world.fighters[].finisher.keep.weapon.spec",
@@ -7188,6 +6899,14 @@
   {
    "places": "world.fighters[].weapon.spec = world.fighters[].paired.weapon.spec",
    "refs": 4
+  },
+  {
+   "places": "world.fighters[].weapon.spec = world.fighters[].press.others[].finisher.keep.weapon.spec",
+   "refs": 5
+  },
+  {
+   "places": "world.fighters[].weapon.spec = world.fighters[].press.others[].press.others[].weapon.spec",
+   "refs": 12
   },
   {
    "places": "world.fighters[].weapon.spec = world.fighters[].press.others[].weapon.spec",
@@ -7219,7 +6938,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.build = world.fighters[].finisher.keep.weapon.spec.build",
-   "refs": 128
+   "refs": 127
   },
   {
    "places": "world.fighters[].weapon.spec.build = world.fighters[].weapon.gripSpec.build",
@@ -7240,6 +6959,10 @@
   {
    "places": "world.fighters[].weapon.spec.crossGuard = world.fighters[].aiBeat.striker.weapon.spec.crossGuard",
    "refs": 2
+  },
+  {
+   "places": "world.fighters[].weapon.spec.crossGuard = world.fighters[].finisher.keep.weapon.spec.crossGuard",
+   "refs": 3
   },
   {
    "places": "world.fighters[].weapon.spec.crossGuard = world.fighters[].press.others[].weapon.spec.crossGuard",
@@ -7287,7 +7010,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.harm = memo.poleSpecs<><>.harm",
-   "refs": 169
+   "refs": 145
   },
   {
    "places": "world.fighters[].weapon.spec.harm = world.fighters[].aiBeat.striker.weapon.spec.harm",
@@ -7295,7 +7018,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.harm = world.fighters[].finisher.keep.weapon.spec.harm",
-   "refs": 128
+   "refs": 127
   },
   {
    "places": "world.fighters[].weapon.spec.harm = world.fighters[].press.others[].weapon.spec.harm",
@@ -7315,11 +7038,11 @@
   },
   {
    "places": "world.fighters[].weapon.spec.makes",
-   "refs": 3
+   "refs": 4
   },
   {
-   "places": "world.fighters[].weapon.spec.makes = world.fighters[].finisher.keep.weapon.spec.makes",
-   "refs": 3
+   "places": "world.fighters[].weapon.spec.makes = world.fighters[].aiBeat.striker.weapon.spec.makes",
+   "refs": 2
   },
   {
    "places": "world.fighters[].weapon.spec.makes = world.fighters[].press.others[].weapon.spec.makes",
@@ -7331,11 +7054,11 @@
   },
   {
    "places": "world.fighters[].weapon.spec.muzzle",
-   "refs": 3
+   "refs": 4
   },
   {
-   "places": "world.fighters[].weapon.spec.muzzle = world.fighters[].finisher.keep.weapon.spec.muzzle",
-   "refs": 3
+   "places": "world.fighters[].weapon.spec.muzzle = world.fighters[].aiBeat.striker.weapon.spec.muzzle",
+   "refs": 2
   },
   {
    "places": "world.fighters[].weapon.spec.muzzle = world.fighters[].press.others[].weapon.spec.muzzle",
@@ -7351,7 +7074,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.shot = world.fighters[].weapon.spec.makes.imperialArmy.shot",
-   "refs": 4
+   "refs": 5
   },
   {
    "places": "world.fighters[].weapon.spec.shot = world.fighters[].weapon.spec.makes.manchu.shot",
@@ -7395,7 +7118,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.wrist = memo.poleSpecs<><>.wrist",
-   "refs": 169
+   "refs": 145
   },
   {
    "places": "world.fighters[].weapon.spec.wrist = world.fighters[].aiBeat.striker.weapon.spec.wrist",
@@ -7403,7 +7126,7 @@
   },
   {
    "places": "world.fighters[].weapon.spec.wrist = world.fighters[].finisher.keep.weapon.spec.wrist",
-   "refs": 128
+   "refs": 127
   },
   {
    "places": "world.fighters[].weapon.spec.wrist = world.fighters[].press.others[].weapon.spec.wrist",
@@ -7427,7 +7150,7 @@
   },
   {
    "places": "world.fighters[].weapon.wear = world.debris[].wear",
-   "refs": 4
+   "refs": 3
   },
   {
    "places": "world.fighters[].weapon.wear.build",
@@ -7435,15 +7158,15 @@
   },
   {
    "places": "world.fighters[].weapon.wear.build = world.debris[].wear.build",
-   "refs": 33
+   "refs": 30
   },
   {
    "places": "world.fighters[].weapon.wear.build = world.fighters[].finisher.keep.weapon.wear.build",
-   "refs": 33
+   "refs": 28
   },
   {
    "places": "world.fighters[].weapon.wear.build = world.fighters[].press.others[].weapon.wear.build",
-   "refs": 21
+   "refs": 26
   },
   {
    "places": "world.groundFields.blue:2.plan = world.groundFields.red:2.plan",
@@ -7495,7 +7218,7 @@
   },
   {
    "places": "world.pendingImpulses[].direction",
-   "refs": 5
+   "refs": 11
   },
   {
    "places": "world.pendingImpulses[].shares",
@@ -7527,6 +7250,10 @@
   },
   {
    "places": "world.stage.aware.minds[].lastSeen",
+   "refs": 2
+  },
+  {
+   "places": "world.stage.aware.minds[].man = world.stage.tracks.men.tracker",
    "refs": 2
   },
   {
@@ -8094,6 +7821,10 @@
    "refs": 2
   },
   {
+   "places": "world.stage.def.sections[].spawns[] = world.stage.level.spawns.tracker.def",
+   "refs": 2
+  },
+  {
    "places": "world.stage.def.sections[].spawns[] = world.stage.level.spawns.turnkey.def",
    "refs": 2
   },
@@ -8135,6 +7866,10 @@
   },
   {
    "places": "world.stage.def.sections[].spawns[].refuge = world.stage.aware.minds[].refuge",
+   "refs": 2
+  },
+  {
+   "places": "world.stage.def.sections[].spawns[].track.from = world.stage.aware.minds[].track.from",
    "refs": 2
   },
   {
@@ -8229,7 +7964,7 @@
    "labels": [
     "world"
    ],
-   "instances": 230137,
+   "instances": 230206,
    "fields": [
     {
      "key": "time",
@@ -8815,7 +8550,7 @@
    "labels": [
     "world.fighters[].arena"
    ],
-   "instances": 230137,
+   "instances": 230206,
    "fields": [
     {
      "key": "halfX",
@@ -8897,7 +8632,7 @@
    "labels": [
     "world.rules"
    ],
-   "instances": 230137,
+   "instances": 230206,
    "fields": [
     {
      "key": "rain",
@@ -8925,7 +8660,7 @@
    "labels": [
     "world.climate"
    ],
-   "instances": 230137,
+   "instances": 230206,
    "fields": [
     {
      "key": "air",
@@ -8969,7 +8704,7 @@
    "labels": [
     "world.press"
    ],
-   "instances": 228559,
+   "instances": 228628,
    "fields": [
     {
      "key": "pairs",
@@ -8991,7 +8726,7 @@
    "labels": [
     "world.stepLoad"
    ],
-   "instances": 225415,
+   "instances": 225484,
    "fields": [
     {
      "key": "full",
@@ -9037,7 +8772,7 @@
    "labels": [
     "world.crossings"
    ],
-   "instances": 4529,
+   "instances": 4304,
    "fields": [
     {
      "key": "step",
@@ -9065,7 +8800,7 @@
    "labels": [
     "world.fearMap"
    ],
-   "instances": 1949,
+   "instances": 1935,
    "fields": [
     {
      "key": "at",
@@ -9093,7 +8828,7 @@
    "labels": [
     "world.worksState"
    ],
-   "instances": 6967,
+   "instances": 6872,
    "fields": [
     {
      "key": "broken",
@@ -9145,7 +8880,7 @@
    "labels": [
     "world.contactCache"
    ],
-   "instances": 10665,
+   "instances": 10568,
    "fields": [
     {
      "key": "time",
@@ -9173,7 +8908,7 @@
    "labels": [
     "world.wings"
    ],
-   "instances": 2096,
+   "instances": 2120,
    "fields": [
     {
      "key": "release",
@@ -9201,7 +8936,7 @@
    "labels": [
     "world.nearMisses"
    ],
-   "instances": 8118,
+   "instances": 8025,
    "fields": [
     {
      "key": "flinches",
@@ -9223,7 +8958,7 @@
    "labels": [
     "world.ambush"
    ],
-   "instances": 453,
+   "instances": 448,
    "fields": [
     {
      "key": "corner",
@@ -9263,7 +8998,7 @@
    "labels": [
     "world.flame"
    ],
-   "instances": 1728,
+   "instances": 1729,
    "fields": [
     {
      "key": "blobs",
@@ -9303,7 +9038,7 @@
    "labels": [
     "world.stage"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "def",
@@ -9358,6 +9093,12 @@
      "name": "Lurk",
      "type": "OrderedMap<string, Lurk>",
      "seen": "object:dict|absent"
+    },
+    {
+     "key": "tracks",
+     "name": "Tracks",
+     "type": "Tracks",
+     "seen": "object:Tracks|absent"
     },
     {
      "key": "solidKey",
@@ -9465,7 +9206,7 @@
    "labels": [
     "world.verdictLog"
    ],
-   "instances": 404,
+   "instances": 402,
    "fields": [
     {
      "key": "set",
@@ -9715,7 +9456,7 @@
    "labels": [
     "world.fighters[]"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "id",
@@ -10428,8 +10169,8 @@
     {
      "key": "saddleDrawn",
      "name": "SaddleDrawn",
-     "type": "JsValue",
-     "seen": "undefined"
+     "type": "bool?",
+     "seen": "boolean|undefined"
     },
     {
      "key": "bladeMet",
@@ -10837,7 +10578,7 @@
      "key": "aiPunished",
      "name": "AiPunished",
      "type": "Punch",
-     "seen": "undefined|object:Punch"
+     "seen": "held|undefined"
     },
     {
      "key": "aiFelt",
@@ -11662,6 +11403,12 @@
      "seen": "number(int)|absent"
     },
     {
+     "key": "diveRoll",
+     "name": "DiveRoll",
+     "type": "DiveRollState",
+     "seen": "null|object:DiveRollState|absent"
+    },
+    {
      "key": "aiStandUntil",
      "name": "AiStandUntil",
      "type": "double?",
@@ -11684,12 +11431,6 @@
      "name": "Breathless",
      "type": "double?",
      "seen": "number|absent"
-    },
-    {
-     "key": "diveRoll",
-     "name": "DiveRoll",
-     "type": "DiveRollState",
-     "seen": "null|object:DiveRollState|absent"
     },
     {
      "key": "groundWay",
@@ -11957,7 +11698,7 @@
    "labels": [
     "world.events[]"
    ],
-   "instances": 6618885,
+   "instances": 6537041,
    "fields": [
     {
      "key": "time",
@@ -12434,6 +12175,18 @@
      "seen": "number|absent"
     },
     {
+     "key": "strikerDeltaV",
+     "name": "StrikerDeltaV",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "strikerShare",
+     "name": "StrikerShare",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
      "key": "lodged",
      "name": "Lodged",
      "type": "Lodged",
@@ -12582,12 +12335,6 @@
      "name": "Helmet",
      "type": "bool?",
      "seen": "boolean|absent"
-    },
-    {
-     "key": "strikerDeltaV",
-     "name": "StrikerDeltaV",
-     "type": "double?",
-     "seen": "number|absent"
     },
     {
      "key": "kicked",
@@ -12759,7 +12506,7 @@
    "labels": [
     "world.pendingImpulses[]"
    ],
-   "instances": 28132,
+   "instances": 28248,
    "fields": [
     {
      "key": "fighter",
@@ -12811,7 +12558,7 @@
    "labels": [
     "world.fighters[].arena.works"
    ],
-   "instances": 7159,
+   "instances": 7064,
    "fields": [
     {
      "key": "ground",
@@ -12875,7 +12622,7 @@
    "labels": [
     "world.fighters[].arena.drop"
    ],
-   "instances": 744,
+   "instances": 785,
    "fields": [
     {
      "key": "at",
@@ -12937,7 +12684,7 @@
    "labels": [
     "world.props[]"
    ],
-   "instances": 128421,
+   "instances": 128892,
    "fields": [
     {
      "key": "kind",
@@ -13013,7 +12760,7 @@
    "labels": [
     "world.debris[]"
    ],
-   "instances": 165430,
+   "instances": 163141,
    "fields": [
     {
      "key": "id",
@@ -13227,7 +12974,7 @@
    "labels": [
     "world.arrows[]"
    ],
-   "instances": 235415,
+   "instances": 229111,
    "fields": [
     {
      "key": "id",
@@ -13340,7 +13087,7 @@
     "world.standards.red",
     "world.standards.blue"
    ],
-   "instances": 20314,
+   "instances": 20118,
    "fields": [
     {
      "key": "leader",
@@ -13380,7 +13127,7 @@
    "labels": [
     "world.fighters[].mount"
    ],
-   "instances": 164048,
+   "instances": 160449,
    "fields": [
     {
      "key": "id",
@@ -13793,7 +13540,7 @@
     "world.formations.red",
     "world.formations.blue"
    ],
-   "instances": 5219,
+   "instances": 5197,
    "fields": [
     {
      "key": "anchor",
@@ -13905,7 +13652,7 @@
    "labels": [
     "world.siegeLadders[]"
    ],
-   "instances": 1164,
+   "instances": 1122,
    "fields": [
     {
      "key": "index",
@@ -14060,7 +13807,7 @@
     "world.leaders.red",
     "world.leaders.blue"
    ],
-   "instances": 19432,
+   "instances": 19236,
    "fields": [
     {
      "key": "leader",
@@ -14113,7 +13860,7 @@
     "world.sides.red",
     "world.sides.blue"
    ],
-   "instances": 452228,
+   "instances": 452366,
    "fields": [
     {
      "key": "men",
@@ -14201,7 +13948,7 @@
    "labels": [
     "world.fearMap.map"
    ],
-   "instances": 561,
+   "instances": 560,
    "fields": [
     {
      "key": "corners",
@@ -14254,7 +14001,7 @@
     "world.generals.red",
     "world.generals.blue"
    ],
-   "instances": 17885,
+   "instances": 17705,
    "fields": [
     {
      "key": "id",
@@ -14294,7 +14041,7 @@
    "labels": [
     "world.fighters[].clearMarkKept"
    ],
-   "instances": 17040,
+   "instances": 17212,
    "fields": [
     {
      "key": "who",
@@ -14316,7 +14063,7 @@
    "labels": [
     "world.trains.blue"
    ],
-   "instances": 1022,
+   "instances": 1016,
    "fields": [
     {
      "key": "at",
@@ -14333,7 +14080,7 @@
     "world.walkFields.blue",
     "world.walkFields.red"
    ],
-   "instances": 3412,
+   "instances": 3368,
    "fields": [
     {
      "key": "grid",
@@ -14376,7 +14123,7 @@
     "world.groundFields.blue:1",
     "world.groundFields.red:1"
    ],
-   "instances": 577,
+   "instances": 576,
    "fields": [
     {
      "key": "plan",
@@ -14680,7 +14427,7 @@
    "labels": [
     "world.stage.def"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "id",
@@ -14833,6 +14580,12 @@
      "seen": "object:Markers|absent"
     },
     {
+     "key": "drawRange",
+     "name": "DrawRange",
+     "type": "bool?",
+     "seen": "boolean|absent"
+    },
+    {
      "key": "goal",
      "name": "Goal",
      "type": "DefGoal",
@@ -14852,7 +14605,7 @@
    "labels": [
     "world.stage.aware"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "config",
@@ -14970,7 +14723,7 @@
    "labels": [
     "world.stage.level"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "inventory",
@@ -15121,6 +14874,28 @@
      "name": "Waters",
      "type": "List<Water>",
      "seen": "array|absent"
+    }
+   ]
+  },
+  {
+   "name": "Tracks",
+   "path": "world.stage.tracks",
+   "labels": [
+    "world.stage.tracks"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "way",
+     "name": "Way",
+     "type": "List<TracksWay>",
+     "seen": "array"
+    },
+    {
+     "key": "men",
+     "name": "Men",
+     "type": "OrderedMap<string, Men>",
+     "seen": "object:dict"
     }
    ]
   },
@@ -15432,7 +15207,7 @@
     "world.groupCommands.red.horse",
     "world.commands.blue"
    ],
-   "instances": 1061,
+   "instances": 1057,
    "fields": [
     {
      "key": "kind",
@@ -15544,7 +15319,7 @@
    "labels": [
     "world.groupCommands.red"
    ],
-   "instances": 515,
+   "instances": 513,
    "fields": [
     {
      "key": "foot",
@@ -15697,7 +15472,7 @@
     "world.fighters[].body",
     "world.fighters[].diveRollShapes.1"
    ],
-   "instances": 1172668,
+   "instances": 1168773,
    "fields": [
     {
      "key": "inputs",
@@ -15995,7 +15770,7 @@
    "labels": [
     "world.fighters[].intent"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "stance",
@@ -16142,12 +15917,6 @@
      "seen": "null|array|absent"
     },
     {
-     "key": "roll",
-     "name": "Roll",
-     "type": "double?",
-     "seen": "number|absent"
-    },
-    {
      "key": "sway",
      "name": "Sway",
      "type": "double?",
@@ -16174,6 +15943,12 @@
     {
      "key": "runArms",
      "name": "RunArms",
+     "type": "double?",
+     "seen": "number|absent"
+    },
+    {
+     "key": "roll",
+     "name": "Roll",
      "type": "double?",
      "seen": "number|absent"
     },
@@ -16211,7 +15986,7 @@
      "key": "lElbow",
      "name": "LElbow",
      "type": "double[]",
-     "seen": "array|absent"
+     "seen": "never (ADDED: physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 \"any of lHand, rHand, lElbow, rElbow, ...\": a left elbow strike (in the census until 37c54d48; SRC-MOVE-4))"
     },
     {
      "key": "rElbow",
@@ -16227,7 +16002,7 @@
    "labels": [
     "world.fighters[].life"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "phases",
@@ -16254,10 +16029,9 @@
    "path": "world.fighters[].punch",
    "labels": [
     "world.fighters[].punch",
-    "world.fighters[].seenPunch",
-    "world.fighters[].aiPunished"
+    "world.fighters[].seenPunch"
    ],
-   "instances": 477687,
+   "instances": 428998,
    "fields": [
     {
      "key": "type",
@@ -16508,7 +16282,7 @@
     "world.fighters[].defence",
     "world.fighters[].press.others[].defence"
    ],
-   "instances": 41792,
+   "instances": 41767,
    "fields": [
     {
      "key": "name",
@@ -16560,7 +16334,7 @@
    "labels": [
     "world.fighters[].rush"
    ],
-   "instances": 608,
+   "instances": 527,
    "fields": [
     {
      "key": "t",
@@ -16606,7 +16380,7 @@
    "labels": [
     "world.fighters[].clinch"
    ],
-   "instances": 797,
+   "instances": 782,
    "fields": [
     {
      "key": "target",
@@ -16658,7 +16432,7 @@
    "labels": [
     "world.fighters[].stats"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "thrown",
@@ -16728,7 +16502,7 @@
    "labels": [
     "world.fighters[].shield"
    ],
-   "instances": 103051,
+   "instances": 103667,
    "fields": [
     {
      "key": "kind",
@@ -16764,7 +16538,7 @@
     "world.fighters[].offWeapon",
     "world.fighters[].paired.weapon"
    ],
-   "instances": 1065959,
+   "instances": 1062779,
    "fields": [
     {
      "key": "kind",
@@ -17008,7 +16782,7 @@
    "labels": [
     "world.fighters[].slot"
    ],
-   "instances": 147935,
+   "instances": 147901,
    "fields": [
     {
      "key": "ahead",
@@ -17030,7 +16804,7 @@
    "labels": [
     "world.fighters[].wing"
    ],
-   "instances": 29585,
+   "instances": 29655,
    "fields": [
     {
      "key": "held",
@@ -17058,7 +16832,7 @@
    "labels": [
     "world.fighters[].capsuleCache"
    ],
-   "instances": 930636,
+   "instances": 926654,
    "fields": [
     {
      "key": "body",
@@ -17198,7 +16972,7 @@
    "labels": [
     "world.fighters[].pickup"
    ],
-   "instances": 424,
+   "instances": 385,
    "fields": [
     {
      "key": "debris",
@@ -17220,7 +16994,7 @@
    "labels": [
     "world.fighters[].pin"
    ],
-   "instances": 6591,
+   "instances": 6455,
    "fields": [
     {
      "key": "target",
@@ -17248,7 +17022,7 @@
    "labels": [
     "world.fighters[].finisher"
    ],
-   "instances": 4970,
+   "instances": 4746,
    "fields": [
     {
      "key": "asked",
@@ -17460,7 +17234,7 @@
    "labels": [
     "world.fighters[].rise"
    ],
-   "instances": 7013,
+   "instances": 6372,
    "fields": [
     {
      "key": "stage",
@@ -17566,7 +17340,7 @@
    "labels": [
     "world.fighters[].riseBudget"
    ],
-   "instances": 23357,
+   "instances": 21196,
    "fields": [
     {
      "key": "asked",
@@ -17594,7 +17368,7 @@
    "labels": [
     "world.fighters[].temperament"
    ],
-   "instances": 495541,
+   "instances": 497026,
    "fields": [
     {
      "key": "work",
@@ -17628,7 +17402,7 @@
    "labels": [
     "world.fighters[].wornStandard"
    ],
-   "instances": 5606,
+   "instances": 5613,
    "fields": [
     {
      "key": "kind",
@@ -17722,7 +17496,7 @@
    "labels": [
     "world.fighters[].caught"
    ],
-   "instances": 888,
+   "instances": 862,
    "fields": [
     {
      "key": "by",
@@ -17928,7 +17702,7 @@
    "labels": [
     "world.fighters[].exposure"
    ],
-   "instances": 169213,
+   "instances": 166100,
    "fields": [
     {
      "key": "at",
@@ -17950,7 +17724,7 @@
    "labels": [
     "world.fighters[].climbing"
    ],
-   "instances": 1524,
+   "instances": 1316,
    "fields": [
     {
      "key": "ladder",
@@ -17984,7 +17758,7 @@
    "labels": [
     "world.fighters[].ladderPost"
    ],
-   "instances": 732,
+   "instances": 702,
    "fields": [
     {
      "key": "ladder",
@@ -18028,7 +17802,7 @@
    "labels": [
     "world.fighters[].aiCadence"
    ],
-   "instances": 386250,
+   "instances": 387707,
    "fields": [
     {
      "key": "name",
@@ -18081,7 +17855,7 @@
     "world.fighters[].aiBreather",
     "world.fighters[].press.others[].aiBreather"
    ],
-   "instances": 7441,
+   "instances": 7277,
    "fields": [
     {
      "key": "since",
@@ -18097,7 +17871,7 @@
    "labels": [
     "world.fighters[].aiBurst"
    ],
-   "instances": 21504,
+   "instances": 22147,
    "fields": [
     {
      "key": "left",
@@ -18119,7 +17893,7 @@
    "labels": [
     "world.fighters[].aiRoom"
    ],
-   "instances": 29395,
+   "instances": 29001,
    "fields": [
     {
      "key": "since",
@@ -18142,7 +17916,7 @@
     "world.fighters[].aiFelt",
     "world.fighters[].press.others[].aiFelt"
    ],
-   "instances": 66920,
+   "instances": 67665,
    "fields": [
     {
      "key": "sum",
@@ -18166,7 +17940,7 @@
     "world.fighters[].aiBeat.striker.aiDealt",
     "world.fighters[].press.others[].aiDealt"
    ],
-   "instances": 75496,
+   "instances": 76253,
    "fields": [
     {
      "key": "sum",
@@ -18188,7 +17962,7 @@
    "labels": [
     "world.fighters[].aiCharge"
    ],
-   "instances": 82,
+   "instances": 101,
    "fields": [
     {
      "key": "until",
@@ -18204,7 +17978,7 @@
    "labels": [
     "world.fighters[].quad"
    ],
-   "instances": 8051,
+   "instances": 8119,
    "fields": [
     {
      "key": "up",
@@ -18278,7 +18052,7 @@
    "labels": [
     "world.fighters[].rideYaw"
    ],
-   "instances": 159683,
+   "instances": 156084,
    "fields": [
     {
      "key": "horse",
@@ -18300,7 +18074,7 @@
    "labels": [
     "world.fighters[].faceAt"
    ],
-   "instances": 89297,
+   "instances": 88579,
    "fields": [
     {
      "key": "at",
@@ -18344,7 +18118,7 @@
    "labels": [
     "world.fighters[].spawn"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "id",
@@ -18408,7 +18182,7 @@
    "labels": [
     "world.fighters[].jump"
    ],
-   "instances": 17,
+   "instances": 21,
    "fields": [
     {
      "key": "phase",
@@ -18514,7 +18288,7 @@
    "labels": [
     "world.fighters[].jumpBody"
    ],
-   "instances": 32024,
+   "instances": 32774,
    "fields": [
     {
      "key": "body",
@@ -18566,7 +18340,7 @@
    "labels": [
     "world.fighters[].crossing"
    ],
-   "instances": 4532,
+   "instances": 4377,
    "fields": [
     {
      "key": "from",
@@ -18690,7 +18464,7 @@
    "labels": [
     "world.fighters[].crossed"
    ],
-   "instances": 1791,
+   "instances": 1652,
    "fields": [
     {
      "key": "from",
@@ -18830,7 +18604,7 @@
    "labels": [
     "world.fighters[].wobble"
    ],
-   "instances": 897,
+   "instances": 877,
    "fields": [
     {
      "key": "t",
@@ -18858,7 +18632,7 @@
    "labels": [
     "world.fighters[].helmetOff"
    ],
-   "instances": 2709,
+   "instances": 3181,
    "fields": [
     {
      "key": "time",
@@ -18886,7 +18660,7 @@
    "labels": [
     "world.fighters[].press"
    ],
-   "instances": 949473,
+   "instances": 948450,
    "fields": [
     {
      "key": "load",
@@ -18968,7 +18742,7 @@
    "labels": [
     "world.fighters[].hesitant"
    ],
-   "instances": 18707,
+   "instances": 18634,
    "fields": [
     {
      "key": "since",
@@ -18990,7 +18764,7 @@
    "labels": [
     "world.fighters[].rage"
    ],
-   "instances": 97,
+   "instances": 60,
    "fields": [
     {
      "key": "until",
@@ -19012,7 +18786,7 @@
    "labels": [
     "world.fighters[].gaitBody"
    ],
-   "instances": 943412,
+   "instances": 942388,
    "fields": [
     {
      "key": "body",
@@ -19082,7 +18856,7 @@
    "labels": [
     "world.fighters[].gaitHead"
    ],
-   "instances": 128740,
+   "instances": 128732,
    "fields": [
     {
      "key": "was",
@@ -19123,7 +18897,7 @@
     "world.fighters[].blowRead",
     "world.fighters[].press.others[].blowRead"
    ],
-   "instances": 84846,
+   "instances": 84565,
    "fields": [
     {
      "key": "punch",
@@ -19157,7 +18931,7 @@
    "labels": [
     "world.fighters[].heat"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "core",
@@ -19197,7 +18971,7 @@
    "labels": [
     "world.fighters[].limbCache"
    ],
-   "instances": 333899,
+   "instances": 332939,
    "fields": [
     {
      "key": "stamp",
@@ -19243,7 +19017,7 @@
    "labels": [
     "world.fighters[].fieldFear"
    ],
-   "instances": 930475,
+   "instances": 929428,
    "fields": [
     {
      "key": "at",
@@ -19265,7 +19039,7 @@
    "labels": [
     "world.fighters[].cold"
    ],
-   "instances": 1093107,
+   "instances": 1089362,
    "fields": [
     {
      "key": "hands",
@@ -19306,7 +19080,7 @@
     "world.fighters[].waitsFor",
     "world.fighters[].press.others[].waitsFor"
    ],
-   "instances": 204704,
+   "instances": 205526,
    "fields": [
     {
      "key": "punch",
@@ -19334,7 +19108,7 @@
    "labels": [
     "world.fighters[].blowAt"
    ],
-   "instances": 162204,
+   "instances": 161779,
    "fields": [
     {
      "key": "time",
@@ -19368,7 +19142,7 @@
    "labels": [
     "world.fighters[].armourWear"
    ],
-   "instances": 29686,
+   "instances": 28865,
    "fields": [
     {
      "key": "spots",
@@ -19402,7 +19176,7 @@
    "labels": [
     "world.fighters[].aiBeat"
    ],
-   "instances": 983,
+   "instances": 977,
    "fields": [
     {
      "key": "at",
@@ -19430,7 +19204,7 @@
    "labels": [
     "world.fighters[].aiBind"
    ],
-   "instances": 45779,
+   "instances": 45902,
    "fields": [
     {
      "key": "time",
@@ -19464,7 +19238,7 @@
    "labels": [
     "world.fighters[].halfSword"
    ],
-   "instances": 1166,
+   "instances": 1175,
    "fields": [
     {
      "key": "man",
@@ -19504,7 +19278,7 @@
    "labels": [
     "world.fighters[].aiStop"
    ],
-   "instances": 45282,
+   "instances": 44716,
    "fields": [
     {
      "key": "met",
@@ -19526,7 +19300,7 @@
    "labels": [
     "world.fighters[].aiGive"
    ],
-   "instances": 85259,
+   "instances": 85131,
    "fields": [
     {
      "key": "sign",
@@ -19548,7 +19322,7 @@
    "labels": [
     "world.fighters[].mired"
    ],
-   "instances": 354895,
+   "instances": 351134,
    "fields": [
     {
      "key": "sunk",
@@ -19576,7 +19350,7 @@
    "labels": [
     "world.fighters[].seated"
    ],
-   "instances": 149182,
+   "instances": 146905,
    "fields": [
     {
      "key": "y",
@@ -19622,7 +19396,7 @@
    "labels": [
     "world.fighters[].ride"
    ],
-   "instances": 137108,
+   "instances": 134797,
    "fields": [
     {
      "key": "phase",
@@ -19722,7 +19496,7 @@
    "labels": [
     "world.fighters[].brace"
    ],
-   "instances": 25756,
+   "instances": 26175,
    "fields": [
     {
      "key": "share",
@@ -19756,7 +19530,7 @@
    "labels": [
     "world.fighters[].tableDuel"
    ],
-   "instances": 3548,
+   "instances": 4064,
    "fields": [
     {
      "key": "foe",
@@ -19785,7 +19559,7 @@
     "world.fighters[].yielded",
     "world.fighters[].press.others[].yielded"
    ],
-   "instances": 4078,
+   "instances": 4386,
    "fields": [
     {
      "key": "time",
@@ -19807,7 +19581,7 @@
    "labels": [
     "world.fighters[].tableStrength"
    ],
-   "instances": 2080,
+   "instances": 2356,
    "fields": [
     {
      "key": "style",
@@ -19824,12 +19598,58 @@
    ]
   },
   {
+   "name": "DiveRollState",
+   "path": "world.fighters[].diveRoll",
+   "labels": [
+    "world.fighters[].diveRoll"
+   ],
+   "instances": 264,
+   "fields": [
+    {
+     "key": "model",
+     "name": "Model",
+     "type": "DiveRollModel",
+     "seen": "object:DiveRollModel"
+    },
+    {
+     "key": "startedAt",
+     "name": "StartedAt",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "yaw",
+     "name": "Yaw",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "targets",
+     "name": "Targets",
+     "type": "List<double[]>",
+     "seen": "null|array"
+    },
+    {
+     "key": "velocities",
+     "name": "Velocities",
+     "type": "List<double[]>",
+     "seen": "null|array"
+    },
+    {
+     "key": "impulse",
+     "name": "Impulse",
+     "type": "double[]",
+     "seen": "array"
+    }
+   ]
+  },
+  {
    "name": "Wading",
    "path": "world.fighters[].wading",
    "labels": [
     "world.fighters[].wading"
    ],
-   "instances": 12173,
+   "instances": 12201,
    "fields": [
     {
      "key": "gear",
@@ -19875,7 +19695,7 @@
    "labels": [
     "world.fighters[].alongWall"
    ],
-   "instances": 4844,
+   "instances": 4811,
    "fields": [
     {
      "key": "wall",
@@ -19892,58 +19712,12 @@
    ]
   },
   {
-   "name": "DiveRollState",
-   "path": "world.fighters[].diveRoll",
-   "labels": [
-    "world.fighters[].diveRoll"
-   ],
-   "instances": 267,
-   "fields": [
-    {
-     "key": "model",
-     "name": "Model",
-     "type": "DiveRollModel",
-     "seen": "object:DiveRollModel"
-    },
-    {
-     "key": "startedAt",
-     "name": "StartedAt",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "yaw",
-     "name": "Yaw",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "targets",
-     "name": "Targets",
-     "type": "List<double[]>",
-     "seen": "null|array"
-    },
-    {
-     "key": "velocities",
-     "name": "Velocities",
-     "type": "List<double[]>",
-     "seen": "null|array"
-    },
-    {
-     "key": "impulse",
-     "name": "Impulse",
-     "type": "double[]",
-     "seen": "array"
-    }
-   ]
-  },
-  {
    "name": "GroundWay",
    "path": "world.fighters[].groundWay",
    "labels": [
     "world.fighters[].groundWay"
    ],
-   "instances": 10907,
+   "instances": 11538,
    "fields": [
     {
      "key": "goal",
@@ -19977,7 +19751,7 @@
    "labels": [
     "world.fighters[].ladderQueue"
    ],
-   "instances": 8515,
+   "instances": 8070,
    "fields": [
     {
      "key": "ladder",
@@ -20109,7 +19883,7 @@
    "labels": [
     "world.fighters[].carriesLight"
    ],
-   "instances": 641,
+   "instances": 644,
    "fields": [
     {
      "key": "kind",
@@ -20171,7 +19945,7 @@
    "labels": [
     "world.fighters[].order"
    ],
-   "instances": 11584,
+   "instances": 11544,
    "fields": [
     {
      "key": "serial",
@@ -20257,7 +20031,7 @@
    "labels": [
     "world.events[].lodged"
    ],
-   "instances": 1641,
+   "instances": 1844,
    "fields": [
     {
      "key": "depth",
@@ -20285,7 +20059,7 @@
    "labels": [
     "world.fighters[].arena.works.breach"
    ],
-   "instances": 549,
+   "instances": 544,
    "fields": [
     {
      "key": "x",
@@ -20379,7 +20153,7 @@
     "world.fighters[].offWeapon.wear",
     "world.fighters[].aiBeat.striker.offWeapon.wear"
    ],
-   "instances": 239838,
+   "instances": 240785,
    "fields": [
     {
      "key": "build",
@@ -20479,7 +20253,7 @@
    "labels": [
     "world.debris[].stuck"
    ],
-   "instances": 1641,
+   "instances": 1844,
    "fields": [
     {
      "key": "in",
@@ -20566,7 +20340,7 @@
     "world.arrows[].projectile",
     "world.artillery.balls[].projectile"
    ],
-   "instances": 22040,
+   "instances": 21866,
    "fields": [
     {
      "key": "kg",
@@ -20606,7 +20380,7 @@
    "labels": [
     "world.fighters[].mount.finish"
    ],
-   "instances": 164048,
+   "instances": 160449,
    "fields": [
     {
      "key": "style",
@@ -20646,7 +20420,7 @@
    "labels": [
     "world.fighters[].mount.paces"
    ],
-   "instances": 164048,
+   "instances": 160449,
    "fields": [
     {
      "key": "gallop",
@@ -20680,7 +20454,7 @@
    "labels": [
     "world.fighters[].mount.goal"
    ],
-   "instances": 164048,
+   "instances": 160449,
    "fields": [
     {
      "key": "heading",
@@ -20702,7 +20476,7 @@
    "labels": [
     "world.fighters[].mount.avoid"
    ],
-   "instances": 156093,
+   "instances": 152496,
    "fields": [
     {
      "key": "at",
@@ -20730,7 +20504,7 @@
    "labels": [
     "world.fighters[].mount.brain"
    ],
-   "instances": 157340,
+   "instances": 153742,
    "fields": [
     {
      "key": "at",
@@ -20752,7 +20526,7 @@
    "labels": [
     "world.fighters[].mount.hedge"
    ],
-   "instances": 156314,
+   "instances": 152715,
    "fields": [
     {
      "key": "at",
@@ -20947,7 +20721,7 @@
     "world.formations.red.drill",
     "world.formations.blue.drill"
    ],
-   "instances": 5219,
+   "instances": 5197,
    "fields": [
     {
      "key": "advance",
@@ -21000,7 +20774,7 @@
     "world.formations.blue.volley",
     "world.formations.red.volley"
    ],
-   "instances": 2981,
+   "instances": 2961,
    "fields": [
     {
      "key": "opened",
@@ -21028,7 +20802,7 @@
    "labels": [
     "world.formations.red.middle"
    ],
-   "instances": 198,
+   "instances": 199,
    "fields": [
     {
      "key": "ahead",
@@ -21307,7 +21081,7 @@
     "world.worksState.closed[]",
     "world.worksState.closedWalls[]"
    ],
-   "instances": 13056,
+   "instances": 12820,
    "fields": [
     {
      "key": "a",
@@ -21371,7 +21145,7 @@
    "labels": [
     "world.press.pairs<>"
    ],
-   "instances": 1952,
+   "instances": 2181,
    "fields": [
     {
      "key": "a",
@@ -21412,7 +21186,7 @@
     "world.walkFields.blue.grid",
     "world.walkFields.red.grid"
    ],
-   "instances": 1968,
+   "instances": 1946,
    "fields": [
     {
      "key": "works",
@@ -21494,7 +21268,7 @@
    "labels": [
     "memo.groundPlans<><>"
    ],
-   "instances": 243,
+   "instances": 250,
    "fields": [
     {
      "key": "terrain",
@@ -21696,7 +21470,7 @@
    "labels": [
     "world.stage.def.start"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "section",
@@ -21912,7 +21686,7 @@
    "labels": [
     "world.stage.def.townWeather"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "name",
@@ -21982,7 +21756,7 @@
    "labels": [
     "world.stage.def.aware"
    ],
-   "instances": 170,
+   "instances": 171,
    "fields": [
     {
      "key": "sightByStance",
@@ -22001,6 +21775,12 @@
      "name": "Chase",
      "type": "bool",
      "seen": "boolean"
+    },
+    {
+     "key": "patrolPace",
+     "name": "PatrolPace",
+     "type": "double?",
+     "seen": "number|absent"
     }
    ]
   },
@@ -22010,7 +21790,7 @@
    "labels": [
     "world.stage.def.hud"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "combat",
@@ -22038,7 +21818,7 @@
    "labels": [
     "world.stage.def.markers"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "rest",
@@ -22054,7 +21834,7 @@
    "labels": [
     "world.stage.def.goal"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "area",
@@ -22076,7 +21856,7 @@
    "labels": [
     "world.stage.def.decoy"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "path",
@@ -22122,7 +21902,7 @@
    "labels": [
     "world.stage.aware.config"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "radius",
@@ -22233,6 +22013,12 @@
      "seen": "number(int)"
     },
     {
+     "key": "lookAbout",
+     "name": "LookAbout",
+     "type": "LookAbout",
+     "seen": "object:LookAbout"
+    },
+    {
      "key": "searchSpeed",
      "name": "SearchSpeed",
      "type": "double",
@@ -22245,10 +22031,22 @@
      "seen": "number(int)"
     },
     {
+     "key": "searchBrisk",
+     "name": "SearchBrisk",
+     "type": "double",
+     "seen": "number"
+    },
+    {
      "key": "patrolSpeed",
      "name": "PatrolSpeed",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "patrolPace",
+     "name": "PatrolPace",
+     "type": "double?",
+     "seen": "null|number"
     },
     {
      "key": "patrolPause",
@@ -22273,6 +22071,12 @@
      "name": "Arrive",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "stuck",
+     "name": "Stuck",
+     "type": "AwareConfigStuck",
+     "seen": "object:AwareConfigStuck"
     },
     {
      "key": "shoutRadius",
@@ -22335,6 +22139,12 @@
      "seen": "number"
     },
     {
+     "key": "mercilessAway",
+     "name": "MercilessAway",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
      "key": "fleeSeconds",
      "name": "FleeSeconds",
      "type": "double",
@@ -22387,6 +22197,12 @@
      "name": "TrailMax",
      "type": "double",
      "seen": "number(int)"
+    },
+    {
+     "key": "track",
+     "name": "Track",
+     "type": "Track",
+     "seen": "object:Track"
     },
     {
      "key": "lurk",
@@ -22512,7 +22328,7 @@
    "labels": [
     "world.stage.level.inventory"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "bandage",
@@ -22534,7 +22350,7 @@
    "labels": [
     "world.stage.level.startItems"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "bandage",
@@ -22608,7 +22424,7 @@
    "labels": [
     "world.stage.level.checkpoint"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "id",
@@ -22657,6 +22473,12 @@
      "name": "Comrades",
      "type": "List<JsValue>",
      "seen": "array"
+    },
+    {
+     "key": "tracks",
+     "name": "Tracks",
+     "type": "CheckpointTracks",
+     "seen": "null|object:CheckpointTracks"
     }
    ]
   },
@@ -22688,7 +22510,7 @@
    "labels": [
     "world.stage.level.attempt"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "since",
@@ -22716,7 +22538,7 @@
    "labels": [
     "world.stage.level.team"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "fallen",
@@ -22798,7 +22620,7 @@
    "labels": [
     "world.fighters[].body.gear"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "foot",
@@ -23078,7 +22900,7 @@
    "labels": [
     "world.fighters[].body.bone"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "mineral",
@@ -23118,7 +22940,7 @@
    "labels": [
     "world.fighters[].body.composition"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "lean",
@@ -23182,7 +23004,7 @@
    "labels": [
     "world.fighters[].body.aged"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "muscle",
@@ -23234,7 +23056,7 @@
    "labels": [
     "world.fighters[].body.lengths"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "ankle",
@@ -23316,7 +23138,7 @@
    "labels": [
     "world.fighters[].body.limbKg"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "lArm",
@@ -23350,7 +23172,7 @@
    "labels": [
     "world.fighters[].body.strikeMass"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "jab",
@@ -23384,7 +23206,7 @@
    "labels": [
     "world.fighters[].body.fracture"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "face",
@@ -23436,7 +23258,7 @@
    "labels": [
     "world.fighters[].constraints[]"
    ],
-   "instances": 25585758,
+   "instances": 25504424,
    "fields": [
     {
      "key": "i",
@@ -23470,7 +23292,7 @@
    "labels": [
     "world.fighters[].intent.stance"
    ],
-   "instances": 856258,
+   "instances": 853125,
    "fields": [
     {
      "key": "blade",
@@ -23540,7 +23362,7 @@
    "labels": [
     "world.fighters[].intent.reachOut"
    ],
-   "instances": 5179,
+   "instances": 5259,
    "fields": [
     {
      "key": "tilt",
@@ -23563,7 +23385,7 @@
     "world.fighters[].feet.l",
     "world.fighters[].feet.r"
    ],
-   "instances": 2325978,
+   "instances": 2318584,
    "fields": [
     {
      "key": "index",
@@ -23610,7 +23432,7 @@
     "world.fighters[].injuries[]",
     "world.fighters[].press.others[].injuries[]"
    ],
-   "instances": 23850,
+   "instances": 23118,
    "fields": [
     {
      "key": "kind",
@@ -23638,7 +23460,7 @@
    "labels": [
     "world.fighters[].punch.finisher"
    ],
-   "instances": 2573,
+   "instances": 2490,
    "fields": [
     {
      "key": "body",
@@ -23691,7 +23513,7 @@
     "world.fighters[].seenPunch.with",
     "world.fighters[].punch.with"
    ],
-   "instances": 83,
+   "instances": 128,
    "fields": [
     {
      "key": "type",
@@ -23820,7 +23642,7 @@
     "world.fighters[].punch.through",
     "world.fighters[].seenPunch.through"
    ],
-   "instances": 344,
+   "instances": 291,
    "fields": [
     {
      "key": "id",
@@ -23884,7 +23706,7 @@
     "world.fighters[].weapon.saddled.handling",
     "world.fighters[].offWeapon.handling"
    ],
-   "instances": 1067340,
+   "instances": 1064222,
    "fields": [
     {
      "key": "canHold",
@@ -24006,7 +23828,7 @@
    "labels": [
     "world.fighters[].weapon.saddled"
    ],
-   "instances": 2791,
+   "instances": 2853,
    "fields": [
     {
      "key": "spec",
@@ -24028,7 +23850,7 @@
    "labels": [
     "world.fighters[].weapon.grip"
    ],
-   "instances": 62680,
+   "instances": 63375,
    "fields": [
     {
      "key": "lead",
@@ -24157,7 +23979,7 @@
     "world.fighters[].capsuleCache.list[]",
     "world.fighters[].capsuleCache.shoulders"
    ],
-   "instances": 10060203,
+   "instances": 10016783,
    "fields": [
     {
      "key": "key",
@@ -24215,7 +24037,7 @@
    "labels": [
     "world.fighters[].atLimits[]"
    ],
-   "instances": 19726,
+   "instances": 20034,
    "fields": [
     {
      "key": "index",
@@ -24243,7 +24065,7 @@
    "labels": [
     "world.fighters[].finisher.entry"
    ],
-   "instances": 4631,
+   "instances": 4430,
    "fields": [
     {
      "key": "region",
@@ -24283,7 +24105,7 @@
    "labels": [
     "world.fighters[].finisher.keep"
    ],
-   "instances": 4657,
+   "instances": 4468,
    "fields": [
     {
      "key": "weapon",
@@ -24294,8 +24116,8 @@
     {
      "key": "offWeapon",
      "name": "OffWeapon",
-     "type": "JsValue",
-     "seen": "undefined"
+     "type": "Weapon",
+     "seen": "undefined|object:Weapon"
     },
     {
      "key": "style",
@@ -24323,7 +24145,7 @@
    "labels": [
     "world.fighters[].finisher.plan"
    ],
-   "instances": 4702,
+   "instances": 4478,
    "fields": [
     {
      "key": "entry",
@@ -24381,7 +24203,7 @@
    "labels": [
     "world.fighters[].finisher.place"
    ],
-   "instances": 4970,
+   "instances": 4746,
    "fields": [
     {
      "key": "along",
@@ -24397,7 +24219,7 @@
    "labels": [
     "world.fighters[].severed[]"
    ],
-   "instances": 7259,
+   "instances": 6600,
    "fields": [
     {
      "key": "joint",
@@ -24425,7 +24247,7 @@
    "labels": [
     "world.fighters[].vessels[]"
    ],
-   "instances": 27721,
+   "instances": 25773,
    "fields": [
     {
      "key": "level",
@@ -24462,11 +24284,11 @@
     "world.fighters[].limbCuts.lThigh",
     "world.fighters[].limbCuts.trunkHigh",
     "world.fighters[].limbCuts.rForearm",
+    "world.fighters[].limbCuts.trunkLow",
     "world.fighters[].limbCuts.rThigh",
-    "world.fighters[].limbCuts.rUpperArm",
-    "world.fighters[].aiBeat.striker.limbCuts.rUpperArm"
+    "world.fighters[].limbCuts.rUpperArm"
    ],
-   "instances": 52054,
+   "instances": 50946,
    "fields": [
     {
      "key": "flesh",
@@ -24511,7 +24333,7 @@
     "world.fighters[].diveRoll.model.capacity.jump",
     "world.fighters[].jump.model"
    ],
-   "instances": 284,
+   "instances": 285,
    "fields": [
     {
      "key": "v",
@@ -24569,7 +24391,7 @@
    "labels": [
     "world.fighters[].jump.landing"
    ],
-   "instances": 10,
+   "instances": 8,
    "fields": [
     {
      "key": "speed",
@@ -24674,9 +24496,10 @@
    "path": "world.fighters[].crossing.reach",
    "labels": [
     "world.fighters[].crossing.reach",
-    "world.fighters[].crossed.reach"
+    "world.fighters[].crossed.reach",
+    "world.fighters[].press.others[].crossed.reach"
    ],
-   "instances": 2503,
+   "instances": 2309,
    "fields": [
     {
      "key": "rise",
@@ -24698,7 +24521,7 @@
    "labels": [
     "world.fighters[].crossing.round"
    ],
-   "instances": 2031,
+   "instances": 1798,
    "fields": [
     {
      "key": "side",
@@ -24720,7 +24543,7 @@
    "labels": [
     "world.fighters[].heat.kit"
    ],
-   "instances": 1093107,
+   "instances": 1089362,
    "fields": [
     {
      "key": "key",
@@ -24778,7 +24601,7 @@
    "labels": [
     "world.fighters[].limbCache.shares"
    ],
-   "instances": 333899,
+   "instances": 332939,
    "fields": [
     {
      "key": "arm",
@@ -24800,7 +24623,7 @@
    "labels": [
     "world.fighters[].seated.turn"
    ],
-   "instances": 149182,
+   "instances": 146905,
    "fields": [
     {
      "key": "aim",
@@ -24828,7 +24651,7 @@
    "labels": [
     "world.fighters[].seated.reach"
    ],
-   "instances": 149182,
+   "instances": 146905,
    "fields": [
     {
      "key": "tilt",
@@ -24868,7 +24691,7 @@
    "labels": [
     "world.fighters[].ride.plan"
    ],
-   "instances": 137108,
+   "instances": 134797,
    "fields": [
     {
      "key": "aim",
@@ -24896,7 +24719,7 @@
    "labels": [
     "world.fighters[].ride.flank"
    ],
-   "instances": 11586,
+   "instances": 11727,
    "fields": [
     {
      "key": "sign",
@@ -24913,96 +24736,12 @@
    ]
   },
   {
-   "name": "Base",
-   "path": "world.fighters[].wading.base",
-   "labels": [
-    "world.fighters[].wading.base"
-   ],
-   "instances": 12173,
-   "fields": [
-    {
-     "key": "foot",
-     "name": "Foot",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "accel",
-     "name": "Accel",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Set",
-   "path": "world.fighters[].wading.set",
-   "labels": [
-    "world.fighters[].wading.set"
-   ],
-   "instances": 12173,
-   "fields": [
-    {
-     "key": "foot",
-     "name": "Foot",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "accel",
-     "name": "Accel",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
-   "name": "Drag",
-   "path": "world.fighters[].wading.drag",
-   "labels": [
-    "world.fighters[].wading.drag"
-   ],
-   "instances": 12173,
-   "fields": [
-    {
-     "key": "depth",
-     "name": "Depth",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "foot",
-     "name": "Foot",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "accel",
-     "name": "Accel",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "act",
-     "name": "Act",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "viscosity",
-     "name": "Viscosity",
-     "type": "double",
-     "seen": "number"
-    }
-   ]
-  },
-  {
    "name": "DiveRollModel",
    "path": "world.fighters[].diveRoll.model",
    "labels": [
     "world.fighters[].diveRoll.model"
    ],
-   "instances": 267,
+   "instances": 264,
    "fields": [
     {
      "key": "phase",
@@ -25193,6 +24932,90 @@
    ]
   },
   {
+   "name": "Base",
+   "path": "world.fighters[].wading.base",
+   "labels": [
+    "world.fighters[].wading.base"
+   ],
+   "instances": 12201,
+   "fields": [
+    {
+     "key": "foot",
+     "name": "Foot",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "accel",
+     "name": "Accel",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
+   "name": "Set",
+   "path": "world.fighters[].wading.set",
+   "labels": [
+    "world.fighters[].wading.set"
+   ],
+   "instances": 12201,
+   "fields": [
+    {
+     "key": "foot",
+     "name": "Foot",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "accel",
+     "name": "Accel",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
+   "name": "Drag",
+   "path": "world.fighters[].wading.drag",
+   "labels": [
+    "world.fighters[].wading.drag"
+   ],
+   "instances": 12201,
+   "fields": [
+    {
+     "key": "depth",
+     "name": "Depth",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "foot",
+     "name": "Foot",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "accel",
+     "name": "Accel",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "act",
+     "name": "Act",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "viscosity",
+     "name": "Viscosity",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "SearedPart",
    "path": "world.fighters[].seared<>",
    "labels": [
@@ -25249,7 +25072,7 @@
    "labels": [
     "world.fighters[].arena.works.ground[]"
    ],
-   "instances": 4311,
+   "instances": 4251,
    "fields": [
     {
      "key": "at",
@@ -25289,7 +25112,7 @@
    "labels": [
     "world.fighters[].arena.works.soft[]"
    ],
-   "instances": 1938,
+   "instances": 1942,
    "fields": [
     {
      "key": "x",
@@ -25371,7 +25194,7 @@
    "labels": [
     "world.fighters[].arena.works.walls[]"
    ],
-   "instances": 3373,
+   "instances": 3346,
    "fields": [
     {
      "key": "points",
@@ -25493,7 +25316,7 @@
    "labels": [
     "world.fighters[].arena.works.ditches[]"
    ],
-   "instances": 798,
+   "instances": 773,
    "fields": [
     {
      "key": "from",
@@ -25533,7 +25356,7 @@
    "labels": [
     "world.fighters[].arena.works.ladders[]"
    ],
-   "instances": 1164,
+   "instances": 1122,
    "fields": [
     {
      "key": "x",
@@ -25576,7 +25399,7 @@
     "world.fighters[].offWeapon.wear.build",
     "world.fighters[].aiBeat.striker.offWeapon.wear.build"
    ],
-   "instances": 212457,
+   "instances": 213153,
    "fields": [
     {
      "key": "edge",
@@ -25622,7 +25445,7 @@
    "labels": [
     "world.fighters[].mount.capsules[]"
    ],
-   "instances": 1305363,
+   "instances": 1276572,
    "fields": [
     {
      "key": "key",
@@ -25671,7 +25494,7 @@
     "world.fighters[].mount.legs.lHind",
     "world.fighters[].mount.legs.rHind"
    ],
-   "instances": 656192,
+   "instances": 641796,
    "fields": [
     {
      "key": "root",
@@ -25845,7 +25668,7 @@
    "labels": [
     "world.fighters[].arena.works.walls[].cover"
    ],
-   "instances": 388,
+   "instances": 374,
    "fields": [
     {
      "key": "material",
@@ -25868,7 +25691,7 @@
     "world.fearMap.map.sides.red",
     "world.fearMap.map.sides.blue"
    ],
-   "instances": 1122,
+   "instances": 1120,
    "fields": [
     {
      "key": "own",
@@ -25909,7 +25732,7 @@
     "world.walkFields.blue.grid.works",
     "world.walkFields.red.grid.works"
    ],
-   "instances": 1967,
+   "instances": 1945,
    "fields": [
     {
      "key": "stakes",
@@ -25974,7 +25797,7 @@
     "world.walkFields.blue.grid.inner",
     "world.walkFields.red.grid.inner"
    ],
-   "instances": 1968,
+   "instances": 1946,
    "fields": [
     {
      "key": "x",
@@ -25996,7 +25819,7 @@
    "labels": [
     "world.stage.def.start.items"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "bandage",
@@ -26018,7 +25841,7 @@
    "labels": [
     "world.stage.def.sections[]"
    ],
-   "instances": 3794,
+   "instances": 3798,
    "fields": [
     {
      "key": "id",
@@ -26360,7 +26183,7 @@
    "labels": [
     "world.stage.def.aware.sightByStance"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "run",
@@ -26394,7 +26217,7 @@
    "labels": [
     "world.stage.def.lights[]"
    ],
-   "instances": 847,
+   "instances": 854,
    "fields": [
     {
      "key": "at",
@@ -26422,7 +26245,7 @@
    "labels": [
     "world.stage.def.markers.rest"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "lift",
@@ -26450,7 +26273,7 @@
    "labels": [
     "world.stage.def.goal.area"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "at",
@@ -26472,7 +26295,7 @@
    "labels": [
     "world.stage.aware.config.hear"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "pace",
@@ -26530,7 +26353,7 @@
    "labels": [
     "world.stage.aware.config.light"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "smoulder",
@@ -26558,7 +26381,7 @@
    "labels": [
     "world.stage.aware.config.stance"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "stillUnder",
@@ -26580,7 +26403,7 @@
    "labels": [
     "world.stage.aware.config.flee"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "breath",
@@ -26609,12 +26432,56 @@
    ]
   },
   {
+   "name": "LookAbout",
+   "path": "world.stage.aware.config.lookAbout",
+   "labels": [
+    "world.stage.aware.config.lookAbout"
+   ],
+   "instances": 579,
+   "fields": [
+    {
+     "key": "sweep",
+     "name": "Sweep",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "turns",
+     "name": "Turns",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
+   "name": "AwareConfigStuck",
+   "path": "world.stage.aware.config.stuck",
+   "labels": [
+    "world.stage.aware.config.stuck"
+   ],
+   "instances": 579,
+   "fields": [
+    {
+     "key": "seconds",
+     "name": "Seconds",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "nearer",
+     "name": "Nearer",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "Follow",
    "path": "world.stage.aware.config.follow",
    "labels": [
     "world.stage.aware.config.follow"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "min",
@@ -26643,12 +26510,83 @@
    ]
   },
   {
+   "name": "Track",
+   "path": "world.stage.aware.config.track",
+   "labels": [
+    "world.stage.aware.config.track",
+    "world.stage.aware.minds[].track"
+   ],
+   "instances": 701,
+   "fields": [
+    {
+     "key": "pace",
+     "name": "Pace",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "delay",
+     "name": "Delay",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "from",
+     "name": "From",
+     "type": "From",
+     "seen": "null|object:From"
+    },
+    {
+     "key": "behind",
+     "name": "Behind",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "loiter",
+     "name": "Loiter",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "round",
+     "name": "Round",
+     "type": "TrackRound",
+     "seen": "object:TrackRound"
+    },
+    {
+     "key": "outOf",
+     "name": "OutOf",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "unseen",
+     "name": "Unseen",
+     "type": "Unseen",
+     "seen": "object:Unseen"
+    },
+    {
+     "key": "ahead",
+     "name": "Ahead",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "passBy",
+     "name": "PassBy",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "AwareConfigLurk",
    "path": "world.stage.aware.config.lurk",
    "labels": [
     "world.stage.aware.config.lurk"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "radius",
@@ -26682,7 +26620,7 @@
    "labels": [
     "world.stage.aware.config.mourn"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "every",
@@ -26704,7 +26642,7 @@
    "labels": [
     "world.stage.aware.config.torment"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "moves",
@@ -26750,7 +26688,7 @@
    "labels": [
     "world.stage.aware.minds[]"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "id",
@@ -26847,6 +26785,24 @@
      "name": "Torment",
      "type": "MindTorment",
      "seen": "null|object:MindTorment"
+    },
+    {
+     "key": "track",
+     "name": "Track",
+     "type": "Track",
+     "seen": "null|object:Track"
+    },
+    {
+     "key": "man",
+     "name": "Man",
+     "type": "Men",
+     "seen": "null|object:Men"
+    },
+    {
+     "key": "phase",
+     "name": "Phase",
+     "type": "JsValue",
+     "seen": "null"
     },
     {
      "key": "beats",
@@ -27028,7 +26984,7 @@
    "labels": [
     "world.stage.aware.trail[]"
    ],
-   "instances": 3055,
+   "instances": 3056,
    "fields": [
     {
      "key": "x",
@@ -27062,7 +27018,7 @@
    "labels": [
     "world.stage.aware.log[]"
    ],
-   "instances": 34725,
+   "instances": 34857,
    "fields": [
     {
      "key": "time",
@@ -27102,7 +27058,7 @@
    "labels": [
     "world.stage.aware.lights[]"
    ],
-   "instances": 616,
+   "instances": 624,
    "fields": [
     {
      "key": "at",
@@ -27158,7 +27114,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "inputs",
@@ -27180,7 +27136,7 @@
    "labels": [
     "world.stage.level.checkpoint.inventory"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "bandage",
@@ -27193,6 +27149,28 @@
      "name": "Tonic",
      "type": "double",
      "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "CheckpointTracks",
+   "path": "world.stage.level.checkpoint.tracks",
+   "labels": [
+    "world.stage.level.checkpoint.tracks"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "length",
+     "name": "Length",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "men",
+     "name": "Men",
+     "type": "OrderedMap<string, CheckpointTracksMen>",
+     "seen": "object:dict"
     }
    ]
   },
@@ -27301,7 +27279,7 @@
     "world.stage.level.spawns.guard1",
     "world.stage.level.spawns.guard2"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "def",
@@ -27330,7 +27308,7 @@
     "world.stage.level.spawnInputs.7",
     "world.stage.level.spawnInputs.8"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "name",
@@ -27391,6 +27369,12 @@
      "name": "Look",
      "type": "Look",
      "seen": "object:Look"
+    },
+    {
+     "key": "merciless",
+     "name": "Merciless",
+     "type": "bool?",
+     "seen": "boolean|absent"
     },
     {
      "key": "hero",
@@ -27519,12 +27503,86 @@
    ]
   },
   {
+   "name": "TracksWay",
+   "path": "world.stage.tracks.way[]",
+   "labels": [
+    "world.stage.tracks.way[]"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "x",
+     "name": "X",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "z",
+     "name": "Z",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "y",
+     "name": "Y",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "s",
+     "name": "S",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "Men",
+   "path": "world.stage.tracks.men<>",
+   "labels": [
+    "world.stage.aware.minds[].man"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "leftAt",
+     "name": "LeftAt",
+     "type": "JsValue",
+     "seen": "null"
+    },
+    {
+     "key": "released",
+     "name": "Released",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "index",
+     "name": "Index",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "cold",
+     "name": "Cold",
+     "type": "JsValue",
+     "seen": "null"
+    },
+    {
+     "key": "lead",
+     "name": "Lead",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
    "name": "Cover",
    "path": "world.fighters[].body.gear.cover",
    "labels": [
     "world.fighters[].body.gear.cover"
    ],
-   "instances": 1162989,
+   "instances": 1159292,
    "fields": [
     {
      "key": "armor",
@@ -27589,7 +27647,7 @@
     "world.fighters[].body.segments.lThigh",
     "world.fighters[].body.segments.rThigh"
    ],
-   "instances": 11629890,
+   "instances": 11592920,
    "fields": [
     {
      "key": "kind",
@@ -27647,7 +27705,7 @@
    "labels": [
     "world.fighters[].intent.stance.lunge"
    ],
-   "instances": 1386,
+   "instances": 1381,
    "fields": [
     {
      "key": "weight",
@@ -27698,7 +27756,7 @@
     "world.fighters[].feet.l.step",
     "world.fighters[].feet.r.step"
    ],
-   "instances": 365848,
+   "instances": 365428,
    "fields": [
     {
      "key": "from",
@@ -27775,7 +27833,7 @@
     "world.fighters[].quad.hands.l",
     "world.fighters[].quad.hands.r"
    ],
-   "instances": 16102,
+   "instances": 16238,
    "fields": [
     {
      "key": "planted",
@@ -27804,7 +27862,7 @@
     "world.fighters[].armourWear.spots.trunk|trunk|1|5",
     "world.fighters[].armourWear.spots.trunk|trunk|0|5"
    ],
-   "instances": 59343,
+   "instances": 58001,
    "fields": [
     {
      "key": "wear",
@@ -27842,10 +27900,10 @@
     "world.fighters[].armourWear.pieces.neck:1",
     "world.fighters[].armourWear.pieces.shoulder:l",
     "world.fighters[].armourWear.pieces.skirt:l",
-    "world.fighters[].armourWear.pieces.skirt:back",
-    "world.fighters[].armourWear.pieces.skirt:r"
+    "world.fighters[].armourWear.pieces.skirt:r",
+    "world.fighters[].armourWear.pieces.skirt:back"
    ],
-   "instances": 16854,
+   "instances": 16227,
    "fields": [
     {
      "key": "wear",
@@ -27897,7 +27955,7 @@
    "labels": [
     "world.fighters[].diveRoll.model.capacity"
    ],
-   "instances": 267,
+   "instances": 264,
    "fields": [
     {
      "key": "kg",
@@ -27996,7 +28054,7 @@
     "world.walkFields.blue.grid.works.near",
     "world.walkFields.red.grid.works.near"
    ],
-   "instances": 1559,
+   "instances": 1548,
    "fields": [
     {
      "key": "x",
@@ -28018,7 +28076,7 @@
    "labels": [
     "world.stage.def.sections[].bounds"
    ],
-   "instances": 363,
+   "instances": 366,
    "fields": [
     {
      "key": "at",
@@ -28040,7 +28098,7 @@
    "labels": [
     "world.stage.def.sections[].rest"
    ],
-   "instances": 1987,
+   "instances": 1989,
    "fields": [
     {
      "key": "at",
@@ -28248,7 +28306,7 @@
    "labels": [
     "world.stage.aware.config.light.smoulder"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "radius",
@@ -28270,7 +28328,7 @@
    "labels": [
     "world.stage.aware.config.light.blaze"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "radius",
@@ -28292,7 +28350,7 @@
    "labels": [
     "world.stage.aware.config.light.torch"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "radius",
@@ -28303,6 +28361,80 @@
     {
      "key": "strength",
      "name": "Strength",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "From",
+   "path": "world.stage.aware.config.track.from",
+   "labels": [
+    "world.stage.def.sections[].spawns[].track.from"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "at",
+     "name": "At",
+     "type": "double[]",
+     "seen": "array"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "type": "double[]",
+     "seen": "array"
+    }
+   ]
+  },
+  {
+   "name": "TrackRound",
+   "path": "world.stage.aware.config.track.round",
+   "labels": [
+    "world.stage.aware.config.track.round",
+    "world.stage.aware.minds[].track.round"
+   ],
+   "instances": 701,
+   "fields": [
+    {
+     "key": "points",
+     "name": "Points",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "radius",
+     "name": "Radius",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
+   "name": "Unseen",
+   "path": "world.stage.aware.config.track.unseen",
+   "labels": [
+    "world.stage.aware.config.track.unseen",
+    "world.stage.aware.minds[].track.unseen"
+   ],
+   "instances": 701,
+   "fields": [
+    {
+     "key": "reach",
+     "name": "Reach",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "lit",
+     "name": "Lit",
+     "type": "double",
+     "seen": "number"
+    },
+    {
+     "key": "eye",
+     "name": "Eye",
      "type": "double",
      "seen": "number(int)"
     }
@@ -28490,7 +28622,7 @@
    "labels": [
     "world.stage.aware.minds[].go"
    ],
-   "instances": 274,
+   "instances": 272,
    "fields": [
     {
      "key": "x",
@@ -28630,7 +28762,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "name",
@@ -28724,7 +28856,7 @@
    "labels": [
     "world.stage.def.sections[].spawns[]"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "id",
@@ -28875,6 +29007,12 @@
      "name": "Hold",
      "type": "string",
      "seen": "string|absent"
+    },
+    {
+     "key": "track",
+     "name": "Track",
+     "type": "LevelSpawnDefTrack",
+     "seen": "object:LevelSpawnDefTrack|absent"
     }
    ]
   },
@@ -28891,7 +29029,7 @@
     "world.stage.level.spawnInputs.7.look",
     "world.stage.level.spawnInputs.8.look"
    ],
-   "instances": 33646,
+   "instances": 33778,
    "fields": [
     {
      "key": "skinTone",
@@ -28944,7 +29082,7 @@
     "world.stage.level.spawnInputs.7.outfit",
     "world.stage.level.spawnInputs.8.outfit"
    ],
-   "instances": 32566,
+   "instances": 32698,
    "fields": [
     {
      "key": "kind",
@@ -29031,7 +29169,7 @@
     "world.fighters[].body.segments.lThigh.tissue",
     "world.fighters[].body.segments.rThigh.tissue"
    ],
-   "instances": 11629890,
+   "instances": 11592920,
    "fields": [
     {
      "key": "muscle",
@@ -29066,7 +29204,7 @@
     "world.fighters[].feet.l.step.clear",
     "world.fighters[].feet.r.step.clear"
    ],
-   "instances": 718,
+   "instances": 691,
    "fields": [
     {
      "key": "to",
@@ -29107,7 +29245,7 @@
     "world.fighters[].quad.hands.l.step",
     "world.fighters[].quad.hands.r.step"
    ],
-   "instances": 3750,
+   "instances": 4022,
    "fields": [
     {
      "key": "from",
@@ -29170,7 +29308,7 @@
     "world.walkFields.red.grid.works.ditches[]",
     "world.walkFields.blue.grid.works.ditches[]"
    ],
-   "instances": 794,
+   "instances": 769,
    "fields": [
     {
      "key": "from",
@@ -29246,7 +29384,7 @@
    "labels": [
     "world.walkFields.red.grid.works.ground[]"
    ],
-   "instances": 600,
+   "instances": 608,
    "fields": [
     {
      "key": "at",
@@ -29293,7 +29431,7 @@
     "world.walkFields.blue.grid.works.soft[]",
     "world.walkFields.red.grid.works.soft[]"
    ],
-   "instances": 393,
+   "instances": 398,
    "fields": [
     {
      "key": "surface",
@@ -29375,7 +29513,7 @@
    "labels": [
     "world.stage.def.sections[].bounds[]"
    ],
-   "instances": 8441,
+   "instances": 8443,
    "fields": [
     {
      "key": "at",
@@ -29403,7 +29541,7 @@
    "labels": [
     "world.stage.def.sections[].terrain[]"
    ],
-   "instances": 476315,
+   "instances": 477354,
    "fields": [
     {
      "key": "kind",
@@ -29619,7 +29757,7 @@
    "labels": [
     "world.stage.def.sections[].rest.label"
    ],
-   "instances": 121,
+   "instances": 122,
    "fields": [
     {
      "key": "en",
@@ -30463,7 +30601,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs.look"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "skinTone",
@@ -30533,7 +30671,7 @@
    "labels": [
     "world.stage.level.checkpoint.gear.inputs.outfit"
    ],
-   "instances": 578,
+   "instances": 579,
    "fields": [
     {
      "key": "kind",
@@ -30562,12 +30700,52 @@
    ]
   },
   {
+   "name": "CheckpointTracksMen",
+   "path": "world.stage.level.checkpoint.tracks.men<>",
+   "labels": [
+    "world.stage.level.checkpoint.tracks.men.tracker"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "leftAt",
+     "name": "LeftAt",
+     "type": "JsValue",
+     "seen": "null"
+    },
+    {
+     "key": "released",
+     "name": "Released",
+     "type": "bool",
+     "seen": "boolean"
+    },
+    {
+     "key": "index",
+     "name": "Index",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "cold",
+     "name": "Cold",
+     "type": "JsValue",
+     "seen": "null"
+    },
+    {
+     "key": "lead",
+     "name": "Lead",
+     "type": "double",
+     "seen": "number(int)"
+    }
+   ]
+  },
+  {
    "name": "LevelSpawnDefInputs",
    "path": "world.stage.level.spawns<>.def.inputs",
    "labels": [
     "world.stage.def.sections[].spawns[].inputs"
    ],
-   "instances": 30698,
+   "instances": 30700,
    "fields": [
     {
      "key": "name",
@@ -30754,6 +30932,46 @@
    ]
   },
   {
+   "name": "LevelSpawnDefTrack",
+   "path": "world.stage.level.spawns<>.def.track",
+   "labels": [
+    "world.stage.def.sections[].spawns[].track"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "from",
+     "name": "From",
+     "type": "From",
+     "seen": "object:From"
+    },
+    {
+     "key": "delay",
+     "name": "Delay",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "behind",
+     "name": "Behind",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "pace",
+     "name": "Pace",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "unseen",
+     "name": "Unseen",
+     "type": "LevelSpawnDefTrackUnseen",
+     "seen": "object:LevelSpawnDefTrackUnseen"
+    }
+   ]
+  },
+  {
    "name": "Colors",
    "path": "world.stage.level.spawnInputs<>.outfit.colors",
    "labels": [
@@ -30820,7 +31038,7 @@
     "world.walkFields.red.grid.works.ditches[].box",
     "world.walkFields.blue.grid.works.ditches[].box"
    ],
-   "instances": 794,
+   "instances": 769,
    "fields": [
     {
      "key": "x",
@@ -30842,7 +31060,7 @@
    "labels": [
     "world.walkFields.red.grid.works.ground[].box"
    ],
-   "instances": 600,
+   "instances": 608,
    "fields": [
     {
      "key": "x",
@@ -31159,13 +31377,35 @@
    ]
   },
   {
+   "name": "LevelSpawnDefTrackUnseen",
+   "path": "world.stage.level.spawns<>.def.track.unseen",
+   "labels": [
+    "world.stage.def.sections[].spawns[].track.unseen"
+   ],
+   "instances": 122,
+   "fields": [
+    {
+     "key": "reach",
+     "name": "Reach",
+     "type": "double",
+     "seen": "number(int)"
+    },
+    {
+     "key": "lit",
+     "name": "Lit",
+     "type": "double",
+     "seen": "number"
+    }
+   ]
+  },
+  {
    "name": "GridWorksDitchPiece",
    "path": "world.walkFields<>.grid.works.ditches[].pieces[]",
    "labels": [
     "world.walkFields.red.grid.works.ditches[].pieces[]",
     "world.walkFields.blue.grid.works.ditches[].pieces[]"
    ],
-   "instances": 1770,
+   "instances": 1701,
    "fields": [
     {
      "key": "a",
@@ -31545,7 +31785,7 @@
    "labels": [
     "engine.crowdgrid.crowdGrids"
    ],
-   "instances": 229322,
+   "instances": 229393,
    "fields": [
     {
      "key": "think",
@@ -31568,7 +31808,7 @@
     "engine.crowdgrid.crowdGrids.think",
     "engine.crowdgrid.crowdGrids.step"
    ],
-   "instances": 458644,
+   "instances": 458786,
    "fields": [
     {
      "key": "world",
@@ -31663,7 +31903,7 @@
     "engine.ai.nearGrid",
     "engine.ai.sightGrid"
    ],
-   "instances": 458644,
+   "instances": 458786,
    "fields": [
     {
      "key": "cell",
