@@ -296,7 +296,7 @@ namespace Hacs.Game.Shape
             double BodyLean(double u) => leanOffset(u) + fatLayer * fatOffset(u) + belly * BaseShapeTables.BellyScale * 0.8 * bulge(u);
             // :5137 unbulged(shape, bellyPart)
             Func<double, double> Unbulged(Func<double, double> shape, double bellyPart) => u => shape(u) - belly * BaseShapeTables.BellyScale * bellyPart * bulge(u);
-            var parts = new System.Collections.Generic.Dictionary<string, BasePart>();
+            var parts = new OrderedMap<string, BasePart>();
             // :5131 the trunk
             parts["trunk"] = new BasePart { Name = "trunk", Depth = u => Unbulged(BodyDepth, 1)(u), Width = BodyWidth, Offset = u => Unbulged(BodyLean, 0.8)(u) };
             // :5764-5765 the neck

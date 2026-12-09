@@ -160,18 +160,16 @@ namespace Hacs.Game.Shape
                         Spans = new[] { -0.47892970990675665, 1.3333486968450818, -0.1961743747265507, 0.664784225110824, -0.4234119282618182, 1.7285887606169952, -0.4432690612706736, 1.030161242555151, -0.42346354371350986, 1.7301074761936577, -0.44336835613928066, 1.030080800403731, -0.1389405225934101, 1.4178593582623296, -0.5704352894095563, 1.0201549939341752, -0.13893858631176137, 1.4178648444863167, -0.5704352894095563, 1.0201549939341752 },
                         Joints = new[] { -0.0029403, 1.63053, 0.0, -0.028102139999999998, 1.4256000000000002, 0.0, -0.024948, 1.38105, 0.18012456000000002, -0.02516184, 1.38105, -0.18012456000000002, -0.024948, 1.0705751125226801, 0.24047435346980753, -0.02516184, 1.0705751125226801, -0.24047435346980753, -0.024948, 0.8218840541424871, 0.2888088420880083, -0.02516184, 0.8218840541424871, -0.2888088420880083, -0.027567539999999998, 0.9444600000000001, 0.0, -0.027567539999999998, 0.9444600000000001, 0.10907622, -0.027567539999999998, 0.9444600000000001, -0.10911186, -0.06543504, 0.5078699999999999, 0.08546472000000001, -0.06543504, 0.5078699999999999, -0.08546472000000001, -0.09389358, 0.069498, 0.09669132000000001, -0.09389358, 0.069498, -0.09669132000000001 },
                         RefJoints = new[] { 0.021384, 1.6406874000000002, 0.0, 0.0, 1.4256000000000002, 0.0, 0.0, 1.38105, 0.17426712600000002, 0.0, 1.38105, -0.17426712600000002, 0.0, 1.0943803154213725, 0.30794339527989195, 0.0, 1.0943803154213725, -0.30794339527989195, 0.0, 0.7909142098871521, 0.4494519642809719, 0.0, 0.7909142098871521, -0.4494519642809719, 0.0, 0.9444600000000001, 0.0, 0.0, 0.9444600000000001, 0.08910000000000001, 0.0, 0.9444600000000001, -0.08910000000000001, 0.005, 0.50787, 0.08910000000000001, 0.005, 0.50787, -0.08910000000000001, 0.0, 0.069498, 0.08910000000000001, 0.0, 0.069498, -0.08910000000000001 },
-                        Reference = new ShapeBody(new System.Collections.Generic.Dictionary<string, ShapeSegment>
-                        {
-                            { "trunk", new ShapeSegment { SkinRadius = 0.15303104354837732, MuscleRadius = 0.14170749123967916 } },
-                            { "lUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 } },
-                            { "rUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 } },
-                            { "lForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 } },
-                            { "rForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 } },
-                            { "lThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 } },
-                            { "rThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 } },
-                            { "lShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 } },
-                            { "rShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 } },
-                        }) { Sex = "male", Exercise = 0.49, ExerciseNullish = false, MuscleKg = 31.62106906459145, StatureM = 1.8, NeckIndex = 0.6102203802794269 },
+                        Reference = new ShapeBody { Sex = "male", Exercise = 0.49, ExerciseNullish = false, MuscleKg = 31.62106906459145, StatureM = 1.8, NeckIndex = 0.6102203802794269 }
+                            .WithSegment("trunk", new ShapeSegment { SkinRadius = 0.15303104354837732, MuscleRadius = 0.14170749123967916 })
+                            .WithSegment("lUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 })
+                            .WithSegment("rUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 })
+                            .WithSegment("lForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 })
+                            .WithSegment("rForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 })
+                            .WithSegment("lThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 })
+                            .WithSegment("rThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 })
+                            .WithSegment("lShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 })
+                            .WithSegment("rShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 }),
                     };
                 case "female|full": return new BaseShapeRig
                     {
@@ -179,18 +177,16 @@ namespace Hacs.Game.Shape
                         Spans = new[] { -0.5460606945685093, 1.3468090494237859, -0.21969575773420535, 0.6616140399211797, -0.3196143015896556, 1.674015111693771, -0.5268931604190891, 1.0301692411465027, -0.3196143015896556, 1.674015111693771, -0.5268931604190891, 1.0301692411465027, -0.24989268374151535, 1.6491518225857273, -0.3145773058937643, 1.0204068790382275, -0.24989268374151535, 1.6491518225857273, -0.3145773058937643, 1.0204068790382275 },
                         Joints = new[] { 0.024765048, 1.5218280000000002, 0.0, -0.01862784, 1.3305600000000002, 0.0, -0.033812856, 1.28898, 0.15916824, -0.033812856, 1.28898, -0.15916824, -0.033812856, 1.0240287489084412, 0.21066258934253673, -0.033812856, 1.0240287489084412, -0.21066258934253673, -0.033812856, 0.8118015541390567, 0.2519219720847865, -0.033812856, 0.8118015541390567, -0.2519219720847865, -0.019808712, 0.8814960000000001, 0.0, -0.019808712, 0.8814960000000001, 0.077887656, -0.019808712, 0.8814960000000001, -0.077887656, -0.045638208, 0.474012, 0.099725472, -0.045638208, 0.474012, -0.099725472, -0.05990846400000001, 0.0648648, 0.12219530399999999, -0.05990846400000001, 0.0648648, -0.12219530399999999 },
                         RefJoints = new[] { 0.0199584, 1.5313082400000002, 0.0, 0.0, 1.3305600000000002, 0.0, 0.0, 1.2889800000000002, 0.1432381104, 0.0, 1.2889800000000002, -0.1432381104, 0.0, 1.021141315131252, 0.2681333403044606, 0.0, 1.021141315131252, -0.2681333403044606, 0.0, 0.7431820821892108, 0.39774785928022366, 0.0, 0.7431820821892108, -0.39774785928022366, 0.0, 0.8814960000000001, 0.0, 0.0, 0.8814960000000001, 0.08316000000000001, 0.0, 0.8814960000000001, -0.08316000000000001, 0.005, 0.47401200000000004, 0.08316000000000001, 0.005, 0.47401200000000004, -0.08316000000000001, 0.0, 0.0648648, 0.08316000000000001, 0.0, 0.0648648, -0.08316000000000001 },
-                        Reference = new ShapeBody(new System.Collections.Generic.Dictionary<string, ShapeSegment>
-                        {
-                            { "trunk", new ShapeSegment { SkinRadius = 0.13329891446213948, MuscleRadius = 0.1154931407727887 } },
-                            { "lUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 } },
-                            { "rUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 } },
-                            { "lForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 } },
-                            { "rForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 } },
-                            { "lThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 } },
-                            { "rThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 } },
-                            { "lShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 } },
-                            { "rShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 } },
-                        }) { Sex = "female", Exercise = 0.22, ExerciseNullish = false, MuscleKg = 19.07266069502586, StatureM = 1.68, NeckIndex = 0.0 },
+                        Reference = new ShapeBody { Sex = "female", Exercise = 0.22, ExerciseNullish = false, MuscleKg = 19.07266069502586, StatureM = 1.68, NeckIndex = 0.0 }
+                            .WithSegment("trunk", new ShapeSegment { SkinRadius = 0.13329891446213948, MuscleRadius = 0.1154931407727887 })
+                            .WithSegment("lUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 })
+                            .WithSegment("rUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 })
+                            .WithSegment("lForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 })
+                            .WithSegment("rForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 })
+                            .WithSegment("lThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 })
+                            .WithSegment("rThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 })
+                            .WithSegment("lShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 })
+                            .WithSegment("rShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 }),
                     };
                 case "male|crowd": return new BaseShapeRig
                     {
@@ -198,18 +194,16 @@ namespace Hacs.Game.Shape
                         Spans = new[] { -0.43017023059326787, 1.3270711018821673, -0.1270638977273822, 0.6528724625749487, -0.3162831326841954, 1.2653384226124398, -0.33389546032554984, 1.0301051110283193, -0.3162831326841954, 1.261519740924522, -0.33419269065597074, 1.030034104966784, -0.0646895630164138, 1.1933760048189512, -0.16401624014451144, 1.0204176648347905, -0.06469328819537898, 1.1933829704939678, -0.16401624014451144, 1.0204176648347905 },
                         Joints = new[] { -0.0029403, 1.63053, 0.0, -0.028102139999999998, 1.4256000000000002, 0.0, -0.024948, 1.38105, 0.18012456000000002, -0.02516184, 1.38105, -0.18012456000000002, -0.024948, 1.09439748, 0.31379238, -0.02516184, 1.09439748, -0.31379238, -0.024948, 0.86478678, 0.42085494, -0.02516184, 0.86478678, -0.42085494, -0.027567539999999998, 0.9444600000000001, 0.0, -0.027567539999999998, 0.9444600000000001, 0.10907622, -0.027567539999999998, 0.9444600000000001, -0.10911186, -0.06543504, 0.5078699999999999, 0.08546472000000001, -0.06543504, 0.5078699999999999, -0.08546472000000001, -0.09389358, 0.069498, 0.09669132000000001, -0.09389358, 0.069498, -0.09669132000000001 },
                         RefJoints = new[] { 0.021384, 1.6406874000000002, 0.0, 0.0, 1.4256000000000002, 0.0, 0.0, 1.38105, 0.17426712600000002, 0.0, 1.38105, -0.17426712600000002, 0.0, 1.0943803154213725, 0.30794339527989195, 0.0, 1.0943803154213725, -0.30794339527989195, 0.0, 0.7909142098871521, 0.4494519642809719, 0.0, 0.7909142098871521, -0.4494519642809719, 0.0, 0.9444600000000001, 0.0, 0.0, 0.9444600000000001, 0.08910000000000001, 0.0, 0.9444600000000001, -0.08910000000000001, 0.005, 0.50787, 0.08910000000000001, 0.005, 0.50787, -0.08910000000000001, 0.0, 0.069498, 0.08910000000000001, 0.0, 0.069498, -0.08910000000000001 },
-                        Reference = new ShapeBody(new System.Collections.Generic.Dictionary<string, ShapeSegment>
-                        {
-                            { "trunk", new ShapeSegment { SkinRadius = 0.15303104354837732, MuscleRadius = 0.14170749123967916 } },
-                            { "lUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 } },
-                            { "rUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 } },
-                            { "lForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 } },
-                            { "rForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 } },
-                            { "lThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 } },
-                            { "rThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 } },
-                            { "lShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 } },
-                            { "rShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 } },
-                        }) { Sex = "male", Exercise = 0.49, ExerciseNullish = false, MuscleKg = 31.62106906459145, StatureM = 1.8, NeckIndex = 0.6102203802794269 },
+                        Reference = new ShapeBody { Sex = "male", Exercise = 0.49, ExerciseNullish = false, MuscleKg = 31.62106906459145, StatureM = 1.8, NeckIndex = 0.6102203802794269 }
+                            .WithSegment("trunk", new ShapeSegment { SkinRadius = 0.15303104354837732, MuscleRadius = 0.14170749123967916 })
+                            .WithSegment("lUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 })
+                            .WithSegment("rUpperArm", new ShapeSegment { SkinRadius = 0.04453961208913447, MuscleRadius = 0.040890675310101335 })
+                            .WithSegment("lForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 })
+                            .WithSegment("rForearm", new ShapeSegment { SkinRadius = 0.03651921057157439, MuscleRadius = 0.0347483636467822 })
+                            .WithSegment("lThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 })
+                            .WithSegment("rThigh", new ShapeSegment { SkinRadius = 0.06558993171468235, MuscleRadius = 0.059935303221209525 })
+                            .WithSegment("lShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 })
+                            .WithSegment("rShank", new ShapeSegment { SkinRadius = 0.04913954174863873, MuscleRadius = 0.04645035214233811 }),
                     };
                 case "female|crowd": return new BaseShapeRig
                     {
@@ -217,18 +211,16 @@ namespace Hacs.Game.Shape
                         Spans = new[] { -0.4430581751852904, 1.341825424432584, -0.11283097169632587, 0.6502418002334902, -0.2865726264335186, 1.2823142648573405, -0.3341195500787702, 1.030167974315607, -0.2865726264335186, 1.2823142648573405, -0.3341195500787702, 1.030167974315607, -0.11110210164678518, 1.3109820627775166, -0.17616526429601675, 1.0207526691006645, -0.11110210164678518, 1.3109820627775166, -0.17616526429601675, 1.0207526691006645 },
                         Joints = new[] { 0.024765048, 1.5218280000000002, 0.0, -0.01862784, 1.3305600000000002, 0.0, -0.033812856, 1.28898, 0.15916824, -0.033812856, 1.28898, -0.15916824, -0.033812856, 1.044356544, 0.27323049600000004, -0.033812856, 1.044356544, -0.27323049600000004, -0.033812856, 0.8484149519999999, 0.364606704, -0.033812856, 0.8484149519999999, -0.364606704, -0.019808712, 0.8814960000000001, 0.0, -0.019808712, 0.8814960000000001, 0.077887656, -0.019808712, 0.8814960000000001, -0.077887656, -0.045638208, 0.474012, 0.099725472, -0.045638208, 0.474012, -0.099725472, -0.05990846400000001, 0.0648648, 0.12219530399999999, -0.05990846400000001, 0.0648648, -0.12219530399999999 },
                         RefJoints = new[] { 0.0199584, 1.5313082400000002, 0.0, 0.0, 1.3305600000000002, 0.0, 0.0, 1.2889800000000002, 0.1432381104, 0.0, 1.2889800000000002, -0.1432381104, 0.0, 1.021141315131252, 0.2681333403044606, 0.0, 1.021141315131252, -0.2681333403044606, 0.0, 0.7431820821892108, 0.39774785928022366, 0.0, 0.7431820821892108, -0.39774785928022366, 0.0, 0.8814960000000001, 0.0, 0.0, 0.8814960000000001, 0.08316000000000001, 0.0, 0.8814960000000001, -0.08316000000000001, 0.005, 0.47401200000000004, 0.08316000000000001, 0.005, 0.47401200000000004, -0.08316000000000001, 0.0, 0.0648648, 0.08316000000000001, 0.0, 0.0648648, -0.08316000000000001 },
-                        Reference = new ShapeBody(new System.Collections.Generic.Dictionary<string, ShapeSegment>
-                        {
-                            { "trunk", new ShapeSegment { SkinRadius = 0.13329891446213948, MuscleRadius = 0.1154931407727887 } },
-                            { "lUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 } },
-                            { "rUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 } },
-                            { "lForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 } },
-                            { "rForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 } },
-                            { "lThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 } },
-                            { "rThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 } },
-                            { "lShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 } },
-                            { "rShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 } },
-                        }) { Sex = "female", Exercise = 0.22, ExerciseNullish = false, MuscleKg = 19.07266069502586, StatureM = 1.68, NeckIndex = 0.0 },
+                        Reference = new ShapeBody { Sex = "female", Exercise = 0.22, ExerciseNullish = false, MuscleKg = 19.07266069502586, StatureM = 1.68, NeckIndex = 0.0 }
+                            .WithSegment("trunk", new ShapeSegment { SkinRadius = 0.13329891446213948, MuscleRadius = 0.1154931407727887 })
+                            .WithSegment("lUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 })
+                            .WithSegment("rUpperArm", new ShapeSegment { SkinRadius = 0.03819837609116286, MuscleRadius = 0.032338550929143985 })
+                            .WithSegment("lForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 })
+                            .WithSegment("rForearm", new ShapeSegment { SkinRadius = 0.03068439143553833, MuscleRadius = 0.02776397891948768 })
+                            .WithSegment("lThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 })
+                            .WithSegment("rThigh", new ShapeSegment { SkinRadius = 0.05738576878911578, MuscleRadius = 0.04848702969878653 })
+                            .WithSegment("lShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 })
+                            .WithSegment("rShank", new ShapeSegment { SkinRadius = 0.04186514145514601, MuscleRadius = 0.03756978038062611 }),
                     };
                 default: return null;
             }

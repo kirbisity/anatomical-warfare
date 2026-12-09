@@ -2,7 +2,7 @@
 // and basebody.js read of a man, as plain numbers. No contract, no engine type: the producer fills it from the contract's rig view
 // (Game/Frames/HrplBody.cs), the base rigs' reference man is generated (BaseShapeTables.g.cs), and the viewer can fill it from its own records.
 using System;
-using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Game.Shape
 {
@@ -21,13 +21,22 @@ namespace Hacs.Game.Shape
     /// </summary>
     public sealed class ShapeBody
     {
-        private readonly Dictionary<string, ShapeSegment> _segments;
-        private readonly Dictionary<string, double> _lengths;
+        // (looked up by key, never walked: OrderedMap, the core's one map, ENGINE-ARCHITECTURE's no-iteration-order rule)
+        private readonly OrderedMap<string, ShapeSegment> _segments = new OrderedMap<string, ShapeSegment>();
+        private readonly OrderedMap<string, double> _lengths = new OrderedMap<string, double>();
 
-        public ShapeBody(Dictionary<string, ShapeSegment> segments, Dictionary<string, double> lengths = null)
+        /// <summary>Gives the body its segment body.segments[key]; returns the body.</summary>
+        public ShapeBody WithSegment(string key, ShapeSegment segment)
         {
-            _segments = segments ?? new Dictionary<string, ShapeSegment>();
-            _lengths = lengths ?? new Dictionary<string, double>();
+            _segments[key] = segment;
+            return this;
+        }
+
+        /// <summary>Gives the body its length body.lengths[name] (m); returns the body.</summary>
+        public ShapeBody WithLength(string name, double value)
+        {
+            _lengths[name] = value;
+            return this;
         }
 
         /// <summary>body.inputs.sex (null where absent).</summary>

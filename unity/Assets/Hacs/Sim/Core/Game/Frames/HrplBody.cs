@@ -90,17 +90,8 @@ namespace Hacs.Game.Frames
         /// <summary>The man's body (body.js buildBody's result) as Core/Game/Shape reads it, from the contract's rig view.</summary>
         public static ShapeBody ShapeOf(IRigView rig)
         {
-            var segments = new Dictionary<string, ShapeSegment>();
-            foreach (string key in SegmentKeys()) // js-for-of
-            {
-                IRigSegmentView segment = rig.Segment(key);
-                if (segment != null) segments[key] = new ShapeSegment { SkinRadius = segment.SkinRadius, MuscleRadius = segment.MuscleRadius, Muscle = segment.Muscle, Fat = segment.Fat };
-            }
-            var lengths = new Dictionary<string, double>();
-            foreach (string name in new[] { "ankle", "shank", "thigh", "trunk", "neckToHead", "hipSpan", "headRadius", "upperArm", "elbowToWrist", "wristToFist", "shoulderSpan", "forearmToFist" }) // js-for-of
-                lengths[name] = rig.Length(name);
             TableRecord inputs = rig.Inputs;
-            return new ShapeBody(segments, lengths)
+            var body = new ShapeBody
             {
                 Sex = JsRecord.Text(inputs, "sex"),
                 Exercise = JsRecord.Arithmetic(inputs, "exercise"),
@@ -116,6 +107,14 @@ namespace Hacs.Game.Frames
                 Ffmi = rig.Ffmi,
                 NeckIndex = rig.NeckIndex,
             };
+            foreach (string key in SegmentKeys()) // js-for-of
+            {
+                IRigSegmentView segment = rig.Segment(key);
+                if (segment != null) body.WithSegment(key, new ShapeSegment { SkinRadius = segment.SkinRadius, MuscleRadius = segment.MuscleRadius, Muscle = segment.Muscle, Fat = segment.Fat });
+            }
+            foreach (string name in new[] { "ankle", "shank", "thigh", "trunk", "neckToHead", "hipSpan", "headRadius", "upperArm", "elbowToWrist", "wristToFist", "shoulderSpan", "forearmToFist" }) // js-for-of
+                body.WithLength(name, rig.Length(name));
+            return body;
         }
 
         /// <summary>skinrules.js rulesTraits(body).ribs: ribs show through a starved or thin trunk.</summary>

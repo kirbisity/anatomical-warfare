@@ -143,7 +143,7 @@ for (const [sex, crowd] of [['male', false], ['female', false], ['male', true], 
   if (!isDeepStrictEqual(sculptTraits(reference), rig.refTraits)) throw new Error(`${GEN}: ${sex} ${crowd}: the reference man rebuilt is not the rig's`);
   if (!isDeepStrictEqual(rulesTraits(reference), rig.refRules)) throw new Error(`${GEN}: ${sex} ${crowd}: the reference man's rules are not the rig's`);
   for (const name of JOINTS) if (!rig.joints[name] || !rig.refJoints[name]) throw new Error(`${GEN}: the rig has no joint ${name}`);
-  const segments = SEGMENT_KEYS.map((key) => `{ ${str(key)}, new ShapeSegment { SkinRadius = ${num(reference.segments[key].skinRadius)}, MuscleRadius = ${num(reference.segments[key].muscleRadius)} } }`);
+  const segments = SEGMENT_KEYS.map((key) => `.WithSegment(${str(key)}, new ShapeSegment { SkinRadius = ${num(reference.segments[key].skinRadius)}, MuscleRadius = ${num(reference.segments[key].muscleRadius)} })`);
   const body = [
     `Sex = ${str(reference.inputs.sex)}`, `Exercise = ${num(reference.inputs.exercise)}`, `ExerciseNullish = false`,
     `MuscleKg = ${num(reference.muscleKg)}`, `StatureM = ${num(reference.statureM)}`, `NeckIndex = ${num(reference.neckIndex)}`,
@@ -155,10 +155,8 @@ for (const [sex, crowd] of [['male', false], ['female', false], ['male', true], 
     `                        Spans = ${nums(rig.names.flatMap((name) => rig.spans[name]))},`,
     `                        Joints = ${nums(JOINTS.flatMap((name) => rig.joints[name]))},`,
     `                        RefJoints = ${nums(JOINTS.flatMap((name) => rig.refJoints[name]))},`,
-    `                        Reference = new ShapeBody(new System.Collections.Generic.Dictionary<string, ShapeSegment>`,
-    '                        {',
-    ...segments.map((segment) => `                            ${segment},`),
-    `                        }) { ${body.join(', ')} },`,
+    `                        Reference = new ShapeBody { ${body.join(', ')} }`,
+    ...segments.map((segment, index) => `                            ${segment}${index === segments.length - 1 ? ',' : ''}`),
     '                    }',
   ].join('\n')]);
 }
