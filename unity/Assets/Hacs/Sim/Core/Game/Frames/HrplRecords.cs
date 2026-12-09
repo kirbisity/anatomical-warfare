@@ -67,13 +67,12 @@ namespace Hacs.Game.Frames
         public static string[] Events() => new[] { "EVENTS", "IMPACT", "WNDS", "FEEL", "LOOK" };
 
         /// <summary>The source site of a record not ported yet, or null for one that is.</summary>
+        /// <remarks>None now: BASE and CROWD's base records, the last, are made since B2b (Game/Shape). A record found unported again is listed
+        /// here with its source site, and the tripwire (FrameRecordTests.TheKindsNotPortedArePinned) names it.</remarks>
         public static string NotPortedSite(string kind)
         {
             switch (kind)
             {
-                // (BASE and CROWD are ported in part: a crowd man's BASE, and every man's colouring, are made; the base records are not)
-                case "BASE": return "unity/Tools~/bodyrecord.mjs baseRecord, a man drawn in full's (loftbody.js buildLoftBody's base parts, basebody.js)";
-                case "CROWD": return "unity/Tools~/bodyrecord.mjs baseRecord(crowd), the first man of a crowd colouring's (loftbody.js buildLoftBody's base parts)";
                 default: return null;
             }
         }

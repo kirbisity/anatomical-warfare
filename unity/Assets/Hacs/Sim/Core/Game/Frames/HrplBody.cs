@@ -3,11 +3,15 @@
 // he is drawn with (the first man of his crowd shape: crowdview.js crowdShapeKey). What it reads of the page is held here, typed: loftbody.js
 // LOFT.plateBreastplate and LOFT.ribBand.from, armourkinds.js ARMOR_KINDS' cinch and rigidBreastplate, sculpt.js SCULPT's traits (sculptTraits,
 // skinrules.js rulesTraits' ribs), crowdview.js CROWD_VIEW's steps; the harness carries the JS's own and Sim/Tests/Frames compares them.
+// Slice B2b: the BASE and CROWD blocks' base record (bodyrecord.mjs baseRecord), made by the body's shape (Core/Game/Shape, the one C# copy of
+// sculpt.js's traits and the loft's base parts) from the man as the contract shows him.
 using System;
 using System.Collections.Generic;
+using Hacs.Game.Shape;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using ShapeSculpt = Hacs.Game.Shape.Sculpt;
 
 namespace Hacs.Game.Frames
 {
@@ -20,26 +24,6 @@ namespace Hacs.Game.Frames
         public double NeckIndex;
         public double[] Lengths;
         public double[][] Segments;
-    }
-
-    /// <summary>sculpt.js sculptTraits: a body's shares (0..1) of bone, leanness and development, its fat by region.</summary>
-    public sealed class HrplSculptTraits
-    {
-        public sealed class SculptRegion
-        {
-            public double Fat;
-            public double Bony;
-            public double Lean;
-        }
-
-        public bool Female;
-        public double Developed;
-        public SculptRegion Trunk;
-        public SculptRegion Arm;
-        public SculptRegion Fore;
-        public SculptRegion Thigh;
-        public SculptRegion Shank;
-        public double NeckIndex;
     }
 
     public static class HrplBody
@@ -79,20 +63,20 @@ namespace Hacs.Game.Frames
         /// <summary>The armour kinds the two read (for the harness's check against ARMOR_KINDS).</summary>
         public static string[] ArmourKindsRead() => new[] { "nanbanDo", "conquistador", "orderVest", "orderLight", "corset", "overbust", "overbustSleeved", "landsknecht", "breastplate", "cuirass" };
 
-        /// <summary>sculpt.js SCULPT's traits' numbers, by name.</summary>
+        /// <summary>sculpt.js SCULPT's traits' numbers, by name (Shape/BaseShapeTables.g.cs, generated from the module).</summary>
         public static double Sculpt(string name)
         {
             switch (name)
             {
-                case "boneFatBelow": return 0.018;
-                case "boneFatSpan": return 0.014;
-                case "leanFatFrom": return 0.004;
-                case "leanFatSpan": return 0.028;
-                case "bulkFromMuscle": return 0.55;
-                case "bulkFromTraining": return 0.45;
-                case "smiThin": return 7;
-                case "smiHuge": return 6.5;
-                case "womanBulk": return 0.8;
+                case "boneFatBelow": return BaseShapeTables.SculptBoneFatBelow;
+                case "boneFatSpan": return BaseShapeTables.SculptBoneFatSpan;
+                case "leanFatFrom": return BaseShapeTables.SculptLeanFatFrom;
+                case "leanFatSpan": return BaseShapeTables.SculptLeanFatSpan;
+                case "bulkFromMuscle": return BaseShapeTables.SculptBulkFromMuscle;
+                case "bulkFromTraining": return BaseShapeTables.SculptBulkFromTraining;
+                case "smiThin": return BaseShapeTables.SculptSmiThin;
+                case "smiHuge": return BaseShapeTables.SculptSmiHuge;
+                case "womanBulk": return BaseShapeTables.SculptWomanBulk;
                 default: throw new ArgumentException("sculpt: no " + name);
             }
         }
@@ -101,54 +85,41 @@ namespace Hacs.Game.Frames
         public const double HeightStep = 6;
         public const double BmiStep = 3;
 
-        // ---- sculpt.js, skinrules.js ----------------------------------------------------------------------------------------------------
+        // ---- the man as the body's shape reads him ------------------------------------------------------------------------------------
 
-        private static double Clamp(double value, double low = 0, double high = 1) => Js.Min(high, Js.Max(low, value));
-
-        private static double Smooth(double low, double high, double x)
+        /// <summary>The man's body (body.js buildBody's result) as Core/Game/Shape reads it, from the contract's rig view.</summary>
+        public static ShapeBody ShapeOf(IRigView rig)
         {
-            double t = Clamp((x - low) / (high - low));
-            return t * t * (3 - 2 * t);
-        }
-
-        /// <summary>sculpt.js sculptTraits.</summary>
-        public static HrplSculptTraits SculptTraits(IRigView rig)
-        {
-            bool female = JsRecord.Text(rig.Inputs, "sex") == "female";
-            double FatOf(string key)
+            var segments = new Dictionary<string, ShapeSegment>();
+            foreach (string key in SegmentKeys()) // js-for-of
             {
                 IRigSegmentView segment = rig.Segment(key);
-                return Js.Max(0, segment.SkinRadius - segment.MuscleRadius);
+                if (segment != null) segments[key] = new ShapeSegment { SkinRadius = segment.SkinRadius, MuscleRadius = segment.MuscleRadius, Muscle = segment.Muscle, Fat = segment.Fat };
             }
-            HrplSculptTraits.SculptRegion Region(double fat) => new HrplSculptTraits.SculptRegion
+            var lengths = new Dictionary<string, double>();
+            foreach (string name in new[] { "ankle", "shank", "thigh", "trunk", "neckToHead", "hipSpan", "headRadius", "upperArm", "elbowToWrist", "wristToFist", "shoulderSpan", "forearmToFist" }) // js-for-of
+                lengths[name] = rig.Length(name);
+            TableRecord inputs = rig.Inputs;
+            return new ShapeBody(segments, lengths)
             {
-                Fat = fat, Bony = Clamp((Sculpt("boneFatBelow") - fat) / Sculpt("boneFatSpan")), Lean = Clamp(1 - (fat - Sculpt("leanFatFrom")) / Sculpt("leanFatSpan")),
-            };
-            double smi = rig.MuscleKg / JsMath.Pow(rig.StatureM, 2);
-            double developed = Clamp(Sculpt("bulkFromMuscle") * ((smi - Sculpt("smiThin")) / Sculpt("smiHuge")) + Sculpt("bulkFromTraining") * JsRecord.Arithmetic(rig.Inputs, "exercise"), 0, 1.1)
-                * (female ? Sculpt("womanBulk") : 1);
-            return new HrplSculptTraits
-            {
-                Female = female,
-                Developed = developed,
-                Trunk = Region(FatOf("trunk")),
-                Arm = Region((FatOf("lUpperArm") + FatOf("rUpperArm")) / 2),
-                Fore = Region((FatOf("lForearm") + FatOf("rForearm")) / 2),
-                Thigh = Region((FatOf("lThigh") + FatOf("rThigh")) / 2),
-                Shank = Region((FatOf("lShank") + FatOf("rShank")) / 2),
+                Sex = JsRecord.Text(inputs, "sex"),
+                Exercise = JsRecord.Arithmetic(inputs, "exercise"),
+                ExerciseNullish = JsRecord.At(inputs, "exercise") == null,
+                Frame = JsRecord.Text(inputs, "frame"),
+                BodyFat = JsRecord.Arithmetic(inputs, "bodyFat"),
+                HeightM = rig.HeightM,
+                StatureM = rig.StatureM,
+                MassKg = rig.MassKg,
+                BodyMassKg = rig.BodyMassKg,
+                MuscleKg = rig.MuscleKg,
+                FatKg = rig.FatKg,
+                Ffmi = rig.Ffmi,
                 NeckIndex = rig.NeckIndex,
             };
         }
 
         /// <summary>skinrules.js rulesTraits(body).ribs: ribs show through a starved or thin trunk.</summary>
-        public static double RulesRibs(IRigView rig)
-        {
-            HrplSculptTraits traits = SculptTraits(rig);
-            double dev = traits.Developed;
-            double lean = traits.Trunk.Lean;
-            double bony = traits.Trunk.Bony * (1 - 0.85 * Clamp(dev));
-            return JsMath.Pow(lean, 1.6) * Smooth(0.22, 0.85, bony) * (traits.Female ? 0.85 : 1);
-        }
+        public static double RulesRibs(IRigView rig) => ShapeSculpt.Rules(ShapeOf(rig)).Ribs;
 
         // ---- BODY -----------------------------------------------------------------------------------------------------------------------
 
@@ -272,25 +243,50 @@ namespace Hacs.Game.Frames
         // ---- BASE, CROWD ------------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// writeHeader's BASE block (v3): u8 1 and the man's base record (bodyrecord.mjs baseRecord) for a man drawn in full, else u8 0. The base
-        /// record is not ported (it stops at its NotPortedException): a crowd man's block alone is made.
+        /// bodyrecord.mjs baseRecord(B, body, crowd): the man's base record, by the body's shape (Shape/BaseShape.cs). What it reads beyond his body:
+        /// his bind points and the bone frames over the loft's joints (rig.js bindPoints, boneFrames: HrplRig), and whether his outfit is a
+        /// corset (ARMOR_KINDS[outfitOf(inputs).look.armor?.kind]?.cinch: `look.armor` of no look a TypeError, as the source's).
         /// </summary>
+        public static BaseShapeRecord BaseRecord(IBoutView bout, IFighterView man, bool crowd)
+        {
+            IRigView rig = man.Rig;
+            TableRecord look = bout.WornBy(man).Look ?? throw new InvalidOperationException("loftbody: outfitOf(inputs).look is undefined");
+            bool corseted = Cinch(JsRecord.Text(JsRecord.Record(look, "armor"), "kind"));
+            var bones = new HrplRig(rig);
+            string[] names = HrplRig.Names();
+            Func<string, double[]> FramesOf(double[][] points)
+            {
+                HrplBone[] frames = bones.BoneFrames(points);
+                return bone => frames[Array.IndexOf(names, bone)].X;
+            }
+            return BaseShape.Record(ShapeOf(rig), crowd, corseted, HrplRig.BindPoints(rig), FramesOf);
+        }
+
+        /// <summary>The base record's numbers as the blocks write them: baseScalars (28), then the rings (1950).</summary>
+        private static void WriteRecord(HrplWriter out_, BaseShapeRecord record)
+        {
+            out_.U8(1);
+            foreach (double v in record.Scalars()) out_.F64(v); // js-for-of
+            foreach (double v in record.Rings) out_.F64(v); // js-for-of
+        }
+
+        /// <summary>writeHeader's BASE block (v3): u8 1 and the man's base record (bodyrecord.mjs baseRecord) for a man drawn in full, else u8 0.</summary>
         public static void WriteBase(HrplWriter out_, IBoutView bout, int index)
         {
-            if (DrawnInFull(bout)[index]) HrplRecords.Ported("BASE");
-            out_.U8(0);
+            if (DrawnInFull(bout)[index]) WriteRecord(out_, BaseRecord(bout, bout.Men[index], false));
+            else out_.U8(0);
         }
 
         /// <summary>
         /// bodyrecord.mjs writeCrowd: u16 his colouring (crowdColourings: the first man of his crowd key's), then u8 1 and the crowd's base record
-        /// (baseRecord's crowd form, for the first man of a colouring in a crowd) or u8 0. The crowd's base record is not ported.
+        /// (baseRecord's crowd form, for the first man of a colouring in a crowd) or u8 0.
         /// </summary>
         public static void WriteCrowd(HrplWriter out_, IBoutView bout, HrplCrowdKeys keys, int index)
         {
             int colouring = Firsts(bout, keys, false)[index];
             out_.U16(colouring);
-            if (!DrawnInFull(bout)[index] && colouring == index) HrplRecords.Ported("CROWD");
-            out_.U8(0);
+            if (!DrawnInFull(bout)[index] && colouring == index) WriteRecord(out_, BaseRecord(bout, bout.Men[index], true));
+            else out_.U8(0);
         }
     }
 }

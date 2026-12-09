@@ -622,6 +622,8 @@ namespace Hacs.Sim.Tests.Frames
         [TestCase("TACK")]
         [TestCase("ARMS")]
         [TestCase("FACE")]
+        [TestCase("BASE")]
+        [TestCase("CROWD")]
         public void ARecordPortedIsByteEqualEverywhere(string kind)
         {
             Tally t = Run().Of(kind);
@@ -632,14 +634,14 @@ namespace Hacs.Sim.Tests.Frames
         }
 
         /// <summary>
-        /// The records ported in part (a crowd man's BASE, every man's colouring): byte-equal wherever they are made, the rest stopped at the
-        /// base record's NotPorted site. The counts are pinned as they stand (the engine director's review 4, section 3, C3): a slip that sent a
-        /// record made today to the NotPorted stop would only move the tally from one column to the other, so the stops may only shrink, and every
-        /// man's record of the kind is met (equal or stopped) on the 76 men of the eight replays.
+        /// The records made per man (BASE: a man drawn in full's base record, u8 0 for a crowd man's; CROWD: every man's colouring, and the
+        /// crowd's base record for the first man of a colouring): byte-equal for every man. The counts are pinned (the engine director's review 4,
+        /// section 3, C3): ported in part until B2b (58 equal and 18 stopped, 18 and 58), every man's now. A slip that sent a record to a stop, or
+        /// left a man's unmet, moves a count off its pin.
         /// </summary>
-        [TestCase("BASE", 58, 18)]
-        [TestCase("CROWD", 18, 58)]
-        public void ARecordPortedInPartIsByteEqualWhereItIsMade(string kind, int equalPinned, int stoppedPinned)
+        [TestCase("BASE", 76, 0)]
+        [TestCase("CROWD", 76, 0)]
+        public void ARecordMadePerManIsByteEqualForEveryMan(string kind, int equalPinned, int stoppedPinned)
         {
             Tally t = Run().Of(kind);
             TestContext.WriteLine(kind + ": " + t.Equal + " equal, " + t.NotPorted + " not ported (" + t.Site + ")");
@@ -657,7 +659,7 @@ namespace Hacs.Sim.Tests.Frames
         [Test]
         public void TheKindsNotPortedArePinned()
         {
-            string[] pinned = { "BASE", "CROWD" };
+            string[] pinned = { }; // (BASE and CROWD left it at B2b: their base records are made)
             Outcomes outcomes = Run();
             string[] kinds = HrplRecords.Header().Concat(HrplRecords.Frame()).Concat(HrplRecords.Events()).ToArray();
             string[] listed = kinds.Where(kind => HrplRecords.NotPortedSite(kind) != null).ToArray();
