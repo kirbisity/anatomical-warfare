@@ -45,6 +45,7 @@ namespace Hacs.Viewer
         public int Pid => _node.Pid;
         public string NodeVersion => _node.NodeVersion;
         public string V8Version => _node.V8Version;
+        public double LoadMs => _node.LoadMs;
         public string KeyMapJson => _cs.KeyMapJson;
         public bool HelloCame => _cs.HelloCame && _node.HelloCame;
         public LiveJsFrames Frames => _cs.Frames;

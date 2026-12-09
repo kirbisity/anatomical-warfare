@@ -94,6 +94,14 @@ namespace Hacs.Sim.Tests
                 }
                 else host.Receive(LivePackets.Stop, new byte[0], 0);
                 string[] made = Answer(packets);
+                // (HACS_LIVE_RECORDINGS=<dir>: the C#'s recording kept, for Tools~/live/replay-cs.mjs to fight again in the JS: B4a's open item 3a)
+                string keep = Environment.GetEnvironmentVariable("HACS_LIVE_RECORDINGS");
+                if (!string.IsNullOrEmpty(keep))
+                    foreach (Packet p in packets.Where(p => p.Kind == LivePackets.Recording)) // js-for-of
+                    {
+                        Directory.CreateDirectory(keep);
+                        File.WriteAllBytes(Path.Combine(keep, session + ".json"), p.Payload);
+                    }
                 string want = digests.Substring(i * 16, 16);
                 if (made[0] == kinds[i] && made[1] == want) continue;
                 string where = Path.Combine(Path.GetTempPath(), "hacs-livepackets-" + session + "-" + i);

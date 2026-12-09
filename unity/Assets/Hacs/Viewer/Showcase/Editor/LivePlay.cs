@@ -361,7 +361,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (_live == null) _report.Append('\n');
                 if (_live != null)
                 {
-                    LiveSim sim = _live.Sim;
+                    ILiveHost sim = _live.Sim;
                     LiveJsFrames bout = _live.Shown;
                     _report.Append("; of the update, the live watch (pump, tick, wait) ").Append(Stats(_liveMs)).Append('\n');
                     _report.Append("sidecar: round trip ").Append(Stats(_trip)).Append(", its tick ").Append(Stats(_sidecar)).Append(", node ").Append(sim?.NodeVersion).Append(" V8 ").Append(sim?.V8Version).Append(", loaded in ").Append((sim?.LoadMs ?? 0).ToString("0", inv)).Append(" ms, rss ").Append((bout?.Status?.Rss ?? 0).ToString("0", inv)).Append(" MB\n");

@@ -70,6 +70,7 @@ namespace Hacs.Viewer
         public int Pid => -1;
         public string NodeVersion => _in.NodeVersion;
         public string V8Version => _in.V8Version;
+        public double LoadMs => _in.LoadMs;
         public string KeyMapJson => _in.KeyMapJson;
         public bool HelloCame => _in.HelloCame;
         public LiveJsFrames Frames => _in.Frames;

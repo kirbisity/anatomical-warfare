@@ -21,6 +21,8 @@ namespace Hacs.Viewer
         /// <summary>The hello: the runtime that steps the fight (Node's version, or the C#'s name) and V8's ("" for the C#).</summary>
         string NodeVersion { get; }
         string V8Version { get; }
+        /// <summary>The hello's load time (ms): the sidecar's import of the source; 0 for the C# (its tables are read when the host is made).</summary>
+        double LoadMs { get; }
         /// <summary>The page's key map for the HUD (the hello's JSON tail: pad.mjs keyMap, HostPad.KeyMapJson).</summary>
         string KeyMapJson { get; }
         bool HelloCame { get; }
