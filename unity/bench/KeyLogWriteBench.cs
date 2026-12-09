@@ -183,6 +183,56 @@ namespace Hacs.Sim.Bench
             return a.D0 + a.D15 + b.D7 + a.S2.Length + b.R3.Length + a.Log.Count;
         }
 
+        // A5a-null-2b: the real Fighter (gen-shape's setter-logged optional fields, DECISION-SETTER-LOG): 24 of its setter properties (16
+        // double?, 3 string, 1 bool?, 4 double[], spread over the class) written through the property (the value not null, the key's bit
+        // tested in the presence mask: there, the log holding every key) against the same storage fields written plainly.
+        private static Fighter LoggedFighter()
+        {
+            var keys = new List<string>();
+            foreach (FieldInfo field in typeof(Fighter).GetFields(BindingFlags.Public | BindingFlags.Instance))
+                if (field.GetCustomAttribute<JsAttribute>() is JsAttribute js && js.Key != null) keys.Add(js.Key);
+            var fighter = new Fighter();
+            fighter.JsKeysFrom(keys.ToArray());
+            return fighter;
+        }
+
+        private static readonly double?[] Numbers = { 1, 2, 3, 4 };
+        private static readonly bool?[] Flags = { true, false, true, false };
+
+        private static double RealStorage()
+        {
+            Fighter a = LoggedFighter(), b = LoggedFighter();
+            for (int i = 0; i < Iterations; i++)
+            {
+                Fighter m = (i & 1) == 0 ? a : b;
+                double v = i;
+                m.StoredAiStrength = v; m.StoredPoseOwed = v + 1; m.StoredGuardDownAt = v + 2; m.StoredProxyEvery = v + 3; m.StoredFocusKeptUntil = v + 4;
+                m.StoredBraceThreat = v + 5; m.StoredTrampledAt = v + 6; m.StoredLeaning = v + 7; m.StoredRallies = v + 8; m.StoredBreathless = v + 9;
+                m.StoredAirEnd = v + 10; m.StoredMountedSince = v + 11; m.StoredStench = v + 12; m.StoredGuardRing = v + 13; m.StoredBrokenOpen = v + 14;
+                m.StoredHeatC = v + 15;
+                m.StoredCommandArm = Texts[i & 3]; m.StoredOrderComboZone = Texts[(i + 1) & 3]; m.StoredCannotWield = Texts[(i + 2) & 3]; m.StoredGuardUp = Flags[i & 3];
+                m.StoredJoltLost = Arrays[i & 3]; m.StoredBraceAim = Arrays[(i + 1) & 3]; m.StoredGuardWay = Arrays[(i + 2) & 3]; m.StoredOrderComboAt = Arrays[(i + 3) & 3];
+            }
+            return a.StoredAiStrength.Value + a.StoredHeatC.Value + b.StoredLeaning.Value + a.StoredCommandArm.Length + b.StoredOrderComboAt.Length;
+        }
+
+        private static double RealProperty()
+        {
+            Fighter a = LoggedFighter(), b = LoggedFighter();
+            for (int i = 0; i < Iterations; i++)
+            {
+                Fighter m = (i & 1) == 0 ? a : b;
+                double v = i;
+                m.AiStrength = v; m.PoseOwed = v + 1; m.GuardDownAt = v + 2; m.ProxyEvery = v + 3; m.FocusKeptUntil = v + 4;
+                m.BraceThreat = v + 5; m.TrampledAt = v + 6; m.Leaning = v + 7; m.Rallies = v + 8; m.Breathless = v + 9;
+                m.AirEnd = v + 10; m.MountedSince = v + 11; m.Stench = v + 12; m.GuardRing = v + 13; m.BrokenOpen = v + 14;
+                m.HeatC = v + 15;
+                m.CommandArm = Texts[i & 3]; m.OrderComboZone = Texts[(i + 1) & 3]; m.CannotWield = Texts[(i + 2) & 3]; m.GuardUp = Flags[i & 3];
+                m.JoltLost = Arrays[i & 3]; m.BraceAim = Arrays[(i + 1) & 3]; m.GuardWay = Arrays[(i + 2) & 3]; m.OrderComboAt = Arrays[(i + 3) & 3];
+            }
+            return a.AiStrength.Value + a.HeatC.Value + b.Leaning.Value + a.CommandArm.Length + b.OrderComboAt.Length;
+        }
+
         /// <summary>ns a write: the median of seven runs after three warm-ups.</summary>
         private static double NsAWrite(Func<double> work, long writes, out double checksum)
         {
@@ -216,6 +266,14 @@ namespace Hacs.Sim.Bench
             Console.WriteLine("property, presence-mask test (key there): " + F(mask, "0.000") + " ns a write (+" + F(mask - plain, "0.000") + ")");
             Console.WriteLine("property, today's JsKeyLog.Set:           " + F(todays, "0.000") + " ns a write (+" + F(todays - plain, "0.000") + ")");
             Console.WriteLine("(checksums " + F(c1, "R") + " " + F(c2, "R") + " " + F(c3, "R") + ")");
+            double storage = NsAWrite(RealStorage, n, out double c4);
+            double property = NsAWrite(RealProperty, n, out double c5);
+            Console.WriteLine("the real Fighter (A5a-null-2b, gen-shape's setters): 24 setter-logged optional fields, the log holding every key");
+            Console.WriteLine("storage field write:                      " + F(storage, "0.000") + " ns a write");
+            Console.WriteLine("setter property (not null, bit there):    " + F(property, "0.000") + " ns a write (+" + F(property - storage, "0.000") + ")");
+            Console.WriteLine("(checksums " + F(c4, "R") + " " + F(c5, "R") + ")");
+            if (!double.IsNaN(writes))
+                Console.WriteLine("at " + F(writes, "0.0") + " generated-field writes a step: the real setter adds " + F(writes * (property - storage) / 1e6, "0.00000") + " ms a step");
             if (!double.IsNaN(writes))
                 Console.WriteLine("at " + F(writes, "0.0") + " generated-field writes a step: the mask adds " + F(writes * (mask - plain) / 1e6, "0.00000") + " ms a step, today's log "
                     + F(writes * (todays - plain) / 1e6, "0.00000") + " ms a step");
