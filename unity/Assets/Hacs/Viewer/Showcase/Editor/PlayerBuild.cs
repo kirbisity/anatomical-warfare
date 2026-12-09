@@ -146,9 +146,17 @@ namespace Hacs.Viewer.Showcase.Editor
 
             string data = Path.Combine(output, Path.GetFileNameWithoutExtension(ExeName) + "_Data");
             string sidecar = Path.Combine(data, "StreamingAssets", "sidecar");
-            PutSidecar(repo, sidecar);
+            // (slice B4: -hacsNoSidecar builds the player with no node.exe and no sidecar scripts, so a sidecar start in it could only fail: the
+            // proof that the C# plays with no node, by absence)
+            bool withSidecar = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsNoSidecar") < 0;
+            if (withSidecar) PutSidecar(repo, sidecar);
+            else
+            {
+                if (Directory.Exists(sidecar)) Directory.Delete(sidecar, true);
+                Debug.Log("[build] no sidecar (-hacsNoSidecar): no node.exe in the player");
+            }
             PutData(repo, data);
-            PutNotes(repo, output, il2cpp);
+            PutNotes(repo, output, il2cpp, withSidecar);
             Debug.Log("[build] done: " + exe);
         }
 
@@ -398,20 +406,23 @@ namespace Hacs.Viewer.Showcase.Editor
             return count;
         }
 
-        private static void PutNotes(string repo, string output, bool il2cpp)
+        private static void PutNotes(string repo, string output, bool il2cpp, bool withSidecar)
         {
             string polyHaven = File.ReadAllText(Path.Combine(repo, "unity", "THIRD-PARTY.md"));
             var text = new StringBuilder();
             text.AppendLine("HACS - third-party notes");
             text.AppendLine("========================");
             text.AppendLine();
-            text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
-            text.AppendLine("--------------------------------------------------------------------------------");
-            text.AppendLine("The simulation runs in the game's own process. A Node.js 22 sidecar is shipped for the debug producers (-hacsProducer node or twin),");
-            text.AppendLine("a process the game then starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe, unmodified, from the official Windows");
-            text.AppendLine("build (https://nodejs.org). Node's own licence, with the licences of everything it carries, is NODE-LICENSE.txt beside this file");
-            text.AppendLine("(and in that folder).");
-            text.AppendLine();
+            if (withSidecar)
+            {
+                text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
+                text.AppendLine("--------------------------------------------------------------------------------");
+                text.AppendLine("The simulation runs in the game's own process. A Node.js 22 sidecar is shipped for the debug producers (-hacsProducer node or twin),");
+                text.AppendLine("a process the game then starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe, unmodified, from the official Windows");
+                text.AppendLine("build (https://nodejs.org). Node's own licence, with the licences of everything it carries, is NODE-LICENSE.txt beside this file");
+                text.AppendLine("(and in that folder).");
+                text.AppendLine();
+            }
             text.AppendLine("Poly Haven assets (CC0 1.0, public domain: no credit is required, given here for the record)");
             text.AppendLine("--------------------------------------------------------------------------------------------");
             text.AppendLine("The forest's trees, plants, rocks and ground, and the Colosseum's sand, stone and sky, are from Poly Haven (https://polyhaven.com),");
@@ -425,7 +436,7 @@ namespace Hacs.Viewer.Showcase.Editor
             text.AppendLine("-----");
             text.AppendLine("The player is made with Unity " + Application.unityVersion + " (" + (il2cpp ? "IL2CPP" : "Mono") + " scripting) and its Universal Render Pipeline and Input System packages, under the Unity licence terms of the build's maker.");
             File.WriteAllText(Path.Combine(output, "THIRD-PARTY.txt"), text.ToString());
-            Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(output, "NODE-LICENSE.txt"));
+            if (withSidecar) Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(output, "NODE-LICENSE.txt"));
             string readme = Path.Combine(repo, "unity", "Tools~", "build", "README-PLAYER.txt");
             if (File.Exists(readme)) Copy(readme, Path.Combine(output, "README.txt"));
         }

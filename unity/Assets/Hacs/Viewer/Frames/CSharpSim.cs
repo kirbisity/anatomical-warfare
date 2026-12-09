@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using Hacs.Game.Host;
+using Hacs.Sim.Foundation;
 using UnityEngine;
 
 namespace Hacs.Viewer
@@ -38,11 +39,13 @@ namespace Hacs.Viewer
         /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player.</summary>
         public static string DataDir => Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
 
-        /// <summary>A file of the game's pack (faces/manifest.json): the player's copy (HACS_Data/Hacs/Pack), else the repository's assets/.</summary>
+        /// <summary>A file of the game's pack (faces/manifest.json): the player's copy (HACS_Data/Hacs/Pack), else, in the editor only, the repository's assets/.</summary>
         public static string PackFile(string path)
         {
             string copied = Path.Combine(Application.dataPath, "Hacs", "Pack", path);
             if (File.Exists(copied)) return File.ReadAllText(copied);
+            // (a player missing its copy fails by its name: the repository beside a build is no place to read from)
+            if (!Application.isEditor) throw new FileNotFoundException("the player's pack has no " + path + " (PlayerBuild PutData copies it)", copied);
             return File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "assets", path)));
         }
 
@@ -59,11 +62,29 @@ namespace Hacs.Viewer
         public Action<byte, byte[], int> Tap;
         public bool ClockFree { get; }
 
+        // ---- what a tick costs on this thread (the sim steps on the frame's thread now) ----
+
+        /// <summary>Each tick's time (ms) in <see cref="LiveHost.Receive"/>, the managed heap's growth over it (bytes; a tick in which it shrank, a
+        /// collection inside, is left out and counted in <see cref="Collected"/>), and the ticks the budget cut (their status' flag).</summary>
+        public readonly List<float> TickMs = new List<float>();
+        public readonly List<long> TickBytes = new List<long>();
+        public int Collected { get; private set; }
+        public int Cuts { get; private set; }
+
+        // ---- the input as sent and what each status said, for the JS to fight again (Tools~/live/replay-ticks.mjs) ----
+
+        private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; }
+        private string _startJson;
+        private readonly List<SentTick> _sent = new List<SentTick>();
+        private int _statuses;
+
         public CSharpSim(bool clockFree = false)
         {
             ClockFree = clockFree;
             Func<double> clock = clockFree ? (Func<double>)(() => 0) : () => _clock.Elapsed.TotalMilliseconds;
             _host = new LiveHost(Data, clock, (kind, payload, length) => _queue.Enqueue(new Packet { Kind = kind, Payload = payload, Length = length }));
+            // (the status' memory: the managed heap, the C# producer having no process of its own)
+            _host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
         }
 
         public string Producer => "csharp";
@@ -89,7 +110,21 @@ namespace Hacs.Viewer
             {
                 Packet p = _queue.Dequeue();
                 Tap?.Invoke(p.Kind, p.Payload, p.Length);
-                if (_in.Apply(p.Kind, p.Payload, p.Length)) statuses++;
+                if (!_in.Apply(p.Kind, p.Payload, p.Length)) continue;
+                statuses++;
+                LiveStatus status = Frames?.Status;
+                bool cut = status != null && (status.Flags & LiveStatus.FlagCut) != 0;
+                if (cut) Cuts++;
+                // (status 0 answers the start, status k the tick k-1)
+                if (_statuses > 0 && _statuses - 1 < _sent.Count && status != null)
+                {
+                    SentTick t = _sent[_statuses - 1];
+                    t.Steps = status.Steps;
+                    t.Cut = cut;
+                    t.Hash = status.HashText;
+                    _sent[_statuses - 1] = t;
+                }
+                _statuses++;
             }
             return statuses;
         }
@@ -98,9 +133,17 @@ namespace Hacs.Viewer
         {
             if (_disposed) return;
             double at = _clock.Elapsed.TotalMilliseconds;
+            long heap = kind == LivePackets.Tick ? GC.GetTotalMemory(false) : 0;
             try
             {
                 _host.Receive(kind, payload, length);
+                if (kind == LivePackets.Tick)
+                {
+                    TickMs.Add((float)(_clock.Elapsed.TotalMilliseconds - at));
+                    long grew = GC.GetTotalMemory(false) - heap;
+                    if (grew >= 0) TickBytes.Add(grew);
+                    else Collected++;
+                }
             }
             catch (Exception e)
             {
@@ -114,6 +157,9 @@ namespace Hacs.Viewer
         public void StartBout(string json)
         {
             Owed = 0;
+            _startJson = json;
+            _sent.Clear();
+            _statuses = 0;
             byte[] text = Encoding.UTF8.GetBytes(json);
             _in.Sent();
             Send(LivePackets.Start, text, text.Length);
@@ -132,6 +178,7 @@ namespace Hacs.Viewer
             WriteF64(payload, ref at, realNow);
             payload[at++] = (byte)flags;
             if (text != null) { Array.Copy(text, 0, payload, at, text.Length); at += text.Length; }
+            _sent.Add(new SentTick { Dt = Owed, Speed = speed, RealNow = realNow, Flags = flags, Json = json });
             Owed = 0;
             _in.Sent();
             Ticks++;
@@ -151,6 +198,26 @@ namespace Hacs.Viewer
         {
             Pump();
             return HelloCame;
+        }
+
+        /// <summary>
+        /// The bout's input as sent, in the sessions' form (Tools~/live/sessions: `start`, `ticks`), each tick with what it sent (dt, speed, the
+        /// player's clock, flags, the keys form's JSON) and what its status said (steps, cut, worldHash): Tools~/live/replay-ticks.mjs gives the
+        /// same ticks to the sidecar and compares every status. Null before a start.
+        /// </summary>
+        public string SessionJson()
+        {
+            if (_startJson == null) return null;
+            var text = new StringBuilder("{\"start\":").Append(_startJson).Append(",\"ticks\":[");
+            for (int i = 0; i < _sent.Count; i++)
+            {
+                SentTick t = _sent[i];
+                if (i > 0) text.Append(',');
+                text.Append("{\"dt\":").Append(JsJson.NumberText(t.Dt)).Append(",\"speed\":").Append(JsJson.NumberText(t.Speed)).Append(",\"realNow\":").Append(JsJson.NumberText(t.RealNow))
+                    .Append(",\"flags\":").Append(t.Flags).Append(",\"json\":").Append(t.Json ?? "null")
+                    .Append(",\"steps\":").Append(t.Steps).Append(",\"cut\":").Append(t.Cut ? "true" : "false").Append(",\"hash\":").Append(t.Hash == null ? "null" : "\"" + t.Hash + "\"").Append('}');
+            }
+            return text.Append("]}").ToString();
         }
 
         public string WaitRecording(int timeoutMs)

@@ -103,4 +103,94 @@ namespace Hacs.Game.Host
             return hashes;
         }
     }
+
+    /// <summary>
+    /// Two producers' packets paired in order and compared by <see cref="LivePackets.Comparable"/> (the twin's comparison, slice B4: here so a dotnet
+    /// test proves it). Each side's packets are added as they come (<see cref="Left"/>, <see cref="Right"/>); <see cref="Compare"/> pairs what both
+    /// have sent and keeps the rest; <see cref="Settle"/>, once both have answered the same input in full (a lockstep's end, the stop), pairs them
+    /// and counts a packet left on either side as a difference (one producer sent a packet more). Every difference is counted and named; the first
+    /// is kept.
+    /// </summary>
+    public sealed class LivePacketPairs
+    {
+        private readonly struct Packet
+        {
+            public readonly byte Kind;
+            public readonly byte[] Bytes;
+            public Packet(byte kind, byte[] bytes) { Kind = kind; Bytes = bytes; }
+        }
+
+        private readonly List<Packet> _left = new List<Packet>(), _right = new List<Packet>();
+        private readonly string _leftName, _rightName;
+        private readonly Dictionary<byte, int> _kinds = new Dictionary<byte, int>();
+
+        /// <summary>Pairs compared, statuses among them, differences found; the first difference (null while none).</summary>
+        public int Compared { get; private set; }
+        public int StatusesCompared { get; private set; }
+        public int Differences { get; private set; }
+        public string FirstDifference { get; private set; }
+        /// <summary>Each difference as it is found (the twin logs the first).</summary>
+        public Action<string> OnDifference;
+
+        public LivePacketPairs(string leftName = "node", string rightName = "csharp")
+        {
+            _leftName = leftName;
+            _rightName = rightName;
+        }
+
+        /// <summary>Pairs of the kind compared (equal or not).</summary>
+        public int ComparedOf(byte kind) => _kinds.TryGetValue(kind, out int n) ? n : 0;
+
+        public void Left(byte kind, byte[] payload, int length) => _left.Add(new Packet(kind, LivePackets.Comparable(kind, payload, length)));
+
+        public void Right(byte kind, byte[] payload, int length) => _right.Add(new Packet(kind, LivePackets.Comparable(kind, payload, length)));
+
+        /// <summary>The packets both sides have sent, in pairs, in order; the rest kept for the next call. <paramref name="what"/>: the answer, in the names.</summary>
+        public void Compare(string what = null)
+        {
+            string named = what != null ? what + ": " : "";
+            int n = Math.Min(_left.Count, _right.Count);
+            for (int i = 0; i < n; i++)
+            {
+                Packet a = _left[i], b = _right[i];
+                Compared++;
+                _kinds[a.Kind] = ComparedOf(a.Kind) + 1;
+                if (a.Kind == LivePackets.Status) StatusesCompared++;
+                if (a.Kind != b.Kind)
+                {
+                    Differ(named + "packet " + Compared + ": " + _leftName + " sent " + LivePackets.Name(a.Kind) + ", " + _rightName + " " + LivePackets.Name(b.Kind));
+                    continue;
+                }
+                int at = FirstApart(a.Bytes, b.Bytes);
+                if (at >= 0) Differ(named + "packet " + Compared + " (" + LivePackets.Name(a.Kind) + ", after status " + StatusesCompared + "): " + a.Bytes.Length + " and " + b.Bytes.Length + " bytes, first apart at byte " + at);
+            }
+            _left.RemoveRange(0, n);
+            _right.RemoveRange(0, n);
+        }
+
+        /// <summary>Both sides have answered <paramref name="what"/> in full: pair what came, and a packet left on either side is a difference.</summary>
+        public void Settle(string what)
+        {
+            Compare(what);
+            foreach (Packet extra in _left) Differ(what + ": " + _leftName + " sent a packet more (" + LivePackets.Name(extra.Kind) + ", " + extra.Bytes.Length + " bytes)"); // js-for-of
+            foreach (Packet extra in _right) Differ(what + ": " + _rightName + " sent a packet more (" + LivePackets.Name(extra.Kind) + ", " + extra.Bytes.Length + " bytes)"); // js-for-of
+            _left.Clear();
+            _right.Clear();
+        }
+
+        private static int FirstApart(byte[] a, byte[] b)
+        {
+            int n = Math.Min(a.Length, b.Length);
+            for (int i = 0; i < n; i++) if (a[i] != b[i]) return i;
+            return a.Length == b.Length ? -1 : n;
+        }
+
+        /// <summary>A difference found outside the packets (a tick taken by one producer only, an answer that did not come): counted and named.</summary>
+        public void Differ(string what)
+        {
+            Differences++;
+            if (FirstDifference == null) FirstDifference = what;
+            OnDifference?.Invoke(what);
+        }
+    }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Hacs.Game.Host;
 using UnityEngine;
 
@@ -14,19 +13,23 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class LiveTwin : ILiveHost
     {
-        private struct Packet { public byte Kind; public byte[] Bytes; }
-
         private readonly LiveSim _node;
         private readonly CSharpSim _cs;
-        private readonly List<Packet> _nodeOut = new List<Packet>(), _csOut = new List<Packet>();
+        // (the pairing and its rule live in Core, LivePackets.cs LivePacketPairs, proven in dotnet: LivePacketPairsTests)
+        private readonly LivePacketPairs _pairs = new LivePacketPairs("node", "csharp");
         private const int WaitMs = 15000;
+        private int _answers;
 
-        /// <summary>The first packet that differs: where, which kind, the first byte apart (null while none has).</summary>
-        public string FirstDifference { get; private set; }
-        /// <summary>Packets compared, statuses among them, and differences found.</summary>
-        public int Compared { get; private set; }
-        public int StatusesCompared { get; private set; }
-        public int Differences { get; private set; }
+        /// <summary>The first packet that differs: where, which kind, the first byte apart, or a packet one sent more (null while none has).</summary>
+        public string FirstDifference => _pairs.FirstDifference;
+        /// <summary>Packets compared, statuses among them, and differences found (a packet one producer sent more is one).</summary>
+        public int Compared => _pairs.Compared;
+        public int StatusesCompared => _pairs.StatusesCompared;
+        public int Differences => _pairs.Differences;
+        /// <summary>Pairs of a packet kind compared.</summary>
+        public int ComparedOf(byte kind) => _pairs.ComparedOf(kind);
+        /// <summary>The first difference is not logged as an error (a test that parts the two on purpose; the count and the name are kept).</summary>
+        public bool Quiet;
         public LiveSim Node => _node;
         public CSharpSim CSharp => _cs;
 
@@ -34,11 +37,14 @@ namespace Hacs.Viewer
         {
             _node = new LiveSim(logPath, clockFree: true);
             _cs = new CSharpSim(clockFree: true);
-            _node.Tap = (kind, payload, length) => _nodeOut.Add(new Packet { Kind = kind, Bytes = LivePackets.Comparable(kind, payload, length) });
-            _cs.Tap = (kind, payload, length) => _csOut.Add(new Packet { Kind = kind, Bytes = LivePackets.Comparable(kind, payload, length) });
+            _pairs.OnDifference = what => { if (_pairs.Differences == 1 && !Quiet) Debug.LogError("[twin] the producers part: " + what); };
+            _node.Tap = _pairs.Left;
+            _cs.Tap = _pairs.Right;
             _node.WaitHello(WaitMs);
             _cs.WaitHello(WaitMs);
-            Compare();
+            _node.Pump();
+            _cs.Pump();
+            _pairs.Settle("the hello");
         }
 
         public string Producer => "twin";
@@ -86,14 +92,19 @@ namespace Hacs.Viewer
             _node.StopBout();
             _cs.StopBout();
             _node.WaitRecording(WaitMs);
-            Pump();
+            _node.Pump();
+            _cs.Pump();
+            _pairs.Settle("the stop");
         }
 
         // (one tick in flight on each, answered before the next goes: the two streams stay in step)
         private void Lockstep()
         {
             if (!_node.WaitStatus(WaitMs) && _node.Failure == null) Differ("the sidecar did not answer in " + WaitMs + " ms");
-            Pump();
+            _node.Pump();
+            _cs.Pump();
+            // (both answers are whole now: a packet left on one side is one sent more)
+            _pairs.Settle("answer " + _answers++);
         }
 
         public bool WaitStatus(int timeoutMs)
@@ -113,37 +124,9 @@ namespace Hacs.Viewer
             return recording;
         }
 
-        /// <summary>The packets both have sent, in pairs, in order; the rest kept for the next call.</summary>
-        private void Compare()
-        {
-            int n = Math.Min(_nodeOut.Count, _csOut.Count);
-            for (int i = 0; i < n; i++)
-            {
-                Packet a = _nodeOut[i], b = _csOut[i];
-                Compared++;
-                if (a.Kind == LivePackets.Status) StatusesCompared++;
-                if (a.Kind != b.Kind) { Differ("packet " + Compared + ": node sent " + LivePackets.Name(a.Kind) + ", csharp " + LivePackets.Name(b.Kind)); continue; }
-                int at = FirstApart(a.Bytes, b.Bytes);
-                if (at >= 0) Differ("packet " + Compared + " (" + LivePackets.Name(a.Kind) + ", status " + StatusesCompared + "): " + a.Bytes.Length + " and " + b.Bytes.Length + " bytes, first apart at byte " + at);
-            }
-            _nodeOut.RemoveRange(0, n);
-            _csOut.RemoveRange(0, n);
-        }
+        private void Compare() => _pairs.Compare();
 
-        private static int FirstApart(byte[] a, byte[] b)
-        {
-            int n = Math.Min(a.Length, b.Length);
-            for (int i = 0; i < n; i++) if (a[i] != b[i]) return i;
-            return a.Length == b.Length ? -1 : n;
-        }
-
-        private void Differ(string what)
-        {
-            Differences++;
-            if (FirstDifference != null) return;
-            FirstDifference = what;
-            Debug.LogError("[twin] the producers part: " + what);
-        }
+        private void Differ(string what) => _pairs.Differ(what);
 
         public void Dispose()
         {

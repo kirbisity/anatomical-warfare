@@ -115,6 +115,129 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        // ---- the twin's pairing (LivePacketPairs: the comparison the viewer's LiveTwin makes, proven here with no Unity) ----
+
+        private static byte[] Bytes(params byte[] b) => b;
+
+        private static LivePacketPairs Pairs(Action<LivePacketPairs> right)
+        {
+            var pairs = new LivePacketPairs();
+            pairs.Left(LivePackets.Frame, Bytes(1, 2, 3, 4), 4);
+            pairs.Left(LivePackets.Events, Bytes(9, 9), 2);
+            var status = new byte[40];
+            status[5] = 7;
+            pairs.Left(LivePackets.Status, status, 40);
+            right(pairs);
+            pairs.Settle("the answer");
+            return pairs;
+        }
+
+        [Test]
+        public void ThePairingPassesTheSameAnswerAndTheMachinesNumbers()
+        {
+            LivePacketPairs pairs = Pairs(p =>
+            {
+                p.Right(LivePackets.Frame, Bytes(1, 2, 3, 4), 4);
+                p.Right(LivePackets.Events, Bytes(9, 9), 2);
+                var status = new byte[40];
+                status[5] = 7;
+                status[LivePackets.StatusMeasuredAt] = 99;   // (a tick's ms: the machine's, not compared)
+                p.Right(LivePackets.Status, status, 40);
+            });
+            Assert.That(pairs.Differences, Is.EqualTo(0), pairs.FirstDifference);
+            Assert.That(pairs.Compared, Is.EqualTo(3));
+            Assert.That(pairs.StatusesCompared, Is.EqualTo(1));
+            Assert.That(pairs.ComparedOf(LivePackets.Frame), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ThePairingNamesAByteFlipped()
+        {
+            LivePacketPairs pairs = Pairs(p =>
+            {
+                p.Right(LivePackets.Frame, Bytes(1, 2, 0, 4), 4);
+                p.Right(LivePackets.Events, Bytes(9, 9), 2);
+                var status = new byte[40];
+                status[5] = 7;
+                p.Right(LivePackets.Status, status, 40);
+            });
+            Assert.That(pairs.Differences, Is.EqualTo(1));
+            Assert.That(pairs.FirstDifference, Does.Contain("frame").And.Contain("first apart at byte 2"));
+        }
+
+        [Test]
+        public void ThePairingNamesAPacketDropped()
+        {
+            LivePacketPairs pairs = Pairs(p =>
+            {
+                p.Right(LivePackets.Frame, Bytes(1, 2, 3, 4), 4);
+                var status = new byte[40];
+                status[5] = 7;
+                p.Right(LivePackets.Status, status, 40);
+            });
+            Assert.That(pairs.Differences, Is.EqualTo(2), "the events against the status, then the status the node sent more");
+            Assert.That(pairs.FirstDifference, Does.Contain("node sent events, csharp status"));
+        }
+
+        [Test]
+        public void ThePairingNamesAPacketAdded()
+        {
+            LivePacketPairs pairs = Pairs(p =>
+            {
+                p.Right(LivePackets.Frame, Bytes(1, 2, 3, 4), 4);
+                p.Right(LivePackets.Events, Bytes(9, 9), 2);
+                var status = new byte[40];
+                status[5] = 7;
+                p.Right(LivePackets.Status, status, 40);
+                p.Right(LivePackets.Sound, Bytes(1), 1);
+            });
+            Assert.That(pairs.Differences, Is.EqualTo(1));
+            Assert.That(pairs.FirstDifference, Does.Contain("csharp sent a packet more (sound"));
+        }
+
+        /// <summary>The twin's mutation, in dotnet: two C# producers paired on one session, the second given one tick more; the pairing must part them.</summary>
+        [Test, Timeout(600000)]
+        public void ThePairingPartsTwoProducersWhenOneTakesATickMore()
+        {
+            string session = "sengoku-watch-play";
+            DataNode file = Data.ParseJson(File.ReadAllText(Path.Combine(Dir, session + ".json")), session + ".json");
+            IReadOnlyList<DataNode> ticks = file["ticks"].Items;
+            foreach (int extraAt in new[] { -1, 100 })
+            {
+                var pairs = new LivePacketPairs("left", "right");
+                var left = new LiveHost(HostData.Value, () => 0, pairs.Left);
+                var right = new LiveHost(HostData.Value, () => 0, pairs.Right);
+                pairs.Settle("the hello");
+                byte[] start = StartJson(file["start"]);
+                left.Receive(LivePackets.Start, start, start.Length);
+                right.Receive(LivePackets.Start, start, start.Length);
+                pairs.Settle("the start");
+                for (int i = 0; i < ticks.Count; i++)
+                {
+                    byte[] tick = TickPayload(ticks[i]);
+                    left.Receive(LivePackets.Tick, tick, tick.Length);
+                    right.Receive(LivePackets.Tick, tick, tick.Length);
+                    if (i == extraAt) right.Receive(LivePackets.Tick, tick, tick.Length);
+                    pairs.Settle("tick " + i);
+                }
+                left.Receive(LivePackets.Stop, new byte[0], 0);
+                right.Receive(LivePackets.Stop, new byte[0], 0);
+                pairs.Settle("the stop");
+                if (extraAt < 0)
+                {
+                    Assert.That(pairs.Differences, Is.EqualTo(0), session + ": one input, two C# producers: " + pairs.FirstDifference);
+                    Assert.That(pairs.StatusesCompared, Is.EqualTo(ticks.Count + 1));
+                    foreach (byte kind in new[] { LivePackets.Frame, LivePackets.Events, LivePackets.Status, LivePackets.Player, LivePackets.Sound, LivePackets.Recording })
+                        Assert.That(pairs.ComparedOf(kind), Is.GreaterThan(0), "packets of kind " + LivePackets.Name(kind) + " compared");
+                }
+                else
+                {
+                    Assert.That(pairs.Differences, Is.GreaterThan(0), session + ": a tick more to one producer must part them");
+                    Assert.That(pairs.FirstDifference, Does.StartWith("tick " + extraAt + ":"), "named at the tick it was given");
+                }
+            }
+        }
+
         // (the start as livepackets.mjs sends it: `{ ...file.start, hashEvery: 1 }`)
         private static byte[] StartJson(DataNode start)
         {

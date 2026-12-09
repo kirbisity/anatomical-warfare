@@ -118,6 +118,7 @@ namespace Hacs.Viewer
 
         public LiveSim(string logPath = null, bool clockFree = false)
         {
+            Interlocked.Increment(ref _starts);
             ClockFree = clockFree;
             string script = ScriptPath;
             if (!File.Exists(script)) throw new FileNotFoundException("the live sidecar's script is not there", script);
@@ -340,6 +341,14 @@ namespace Hacs.Viewer
 
         /// <summary>The sidecars running now.</summary>
         public static int Running { get { lock (Alive) return Alive.Count; } }
+
+        private static int _starts;
+
+        /// <summary>
+        /// Sidecar starts this process has tried, ever (counted as the constructor begins, so a start that fails counts too; it never falls).
+        /// Slice B4: a run on the C# producer proves "no node" by this being 0 at its end, not by a poll of the machine's processes.
+        /// </summary>
+        public static int Started => Volatile.Read(ref _starts);
 
         private static void Register(LiveSim sim)
         {

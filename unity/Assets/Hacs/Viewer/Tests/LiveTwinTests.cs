@@ -21,6 +21,13 @@ namespace Hacs.Viewer.Tests
         private static string Dir => Path.Combine(Application.dataPath, "..", "Tools~", "live", "sessions");
         private static string Log => Path.Combine(Path.GetTempPath(), "hacs-livetwin-test.log");
 
+        /// <summary>This process' peak memory (Unity, with the C# sim in its heap) and the sidecar's last RSS, for the sitting's record.</summary>
+        private static string Memory(LiveTwin twin) =>
+            "editor peak working set " + (System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / 1048576) + " MB, managed heap " + (GC.GetTotalMemory(false) / 1048576)
+            + " MB, the sidecar's RSS " + (twin?.Node.Frames?.Status?.Rss ?? 0).ToString("F0") + " MB";
+
+        private static readonly byte[] Kinds = { LivePackets.Frame, LivePackets.Events, LivePackets.Status, LivePackets.Player, LivePackets.Sound, LivePackets.Recording };
+
         private static void NeedNode()
         {
             if (!File.Exists(LiveSim.NodePath) && LiveSim.NodePath != "node") Assert.Ignore("no Node at " + LiveSim.NodePath);
@@ -41,6 +48,8 @@ namespace Hacs.Viewer.Tests
         {
             NeedNode();
             int sessions = 0, steps = 0, packets = 0, statuses = 0;
+            var kinds = new int[Kinds.Length];
+            string memory = null;
             foreach (string path in Directory.GetFiles(Dir, "*.json").OrderBy(p => p, StringComparer.Ordinal))
             {
                 string name = Path.GetFileNameWithoutExtension(path);
@@ -68,9 +77,40 @@ namespace Hacs.Viewer.Tests
                 steps += made;
                 packets += twin.Compared;
                 statuses += twin.StatusesCompared;
+                for (int k = 0; k < Kinds.Length; k++) kinds[k] += twin.ComparedOf(Kinds[k]);
+                memory = Memory(twin);
             }
             Assert.That(sessions, Is.GreaterThanOrEqualTo(13), "the session corpus");
-            Debug.Log($"[b4] the toggle on {sessions} sessions: {steps} steps, {packets} packets compared ({statuses} statuses, each step's worldHash in the recordings), none apart");
+            Assert.That(packets, Is.GreaterThan(40000), "packets compared (the dotnet golden holds 43,037)");
+            for (int k = 0; k < Kinds.Length; k++) Assert.That(kinds[k], Is.GreaterThan(0), "packets of kind " + LivePackets.Name(Kinds[k]) + " compared");
+            Debug.Log($"[b4] the toggle on {sessions} sessions: {steps} steps, {packets} packets compared ({statuses} statuses, each step's worldHash in the recordings; "
+                + string.Join(", ", Kinds.Select((kind, k) => LivePackets.Name(kind) + " " + kinds[k])) + "), none apart; " + memory);
+        }
+
+        /// <summary>The twin's own mutation: one producer given a tick more than the other, out of the twin; the twin must part them, at that answer.</summary>
+        [Test, Timeout(600000)]
+        public void The_twin_parts_the_producers_when_one_takes_a_tick_more()
+        {
+            NeedNode();
+            DataNode file = Data.ParseJson(File.ReadAllText(Path.Combine(Dir, "knight-closes.json")), "knight-closes");
+            using var twin = new LiveTwin(Log) { Quiet = true };
+            twin.StartBout(StartJson(file["start"]));
+            IReadOnlyList<DataNode> ticks = file["ticks"].Items;
+            for (int i = 0; i < ticks.Count; i++)
+            {
+                DataNode tick = ticks[i];
+                string json = tick.Has("json") && !tick["json"].IsNull ? HostRecorder.Json(tick["json"]) : null;
+                Assert.IsTrue(twin.Tick(tick["dt"].Number(), 1, tick["realNow"].Number(), 0, json), "a tick sent: " + twin.Failure);
+                if (i != 100) continue;
+                Assert.AreEqual(0, twin.Differences, "none apart before the mutation: " + twin.FirstDifference);
+                // (the mutation: the C# alone takes this tick again)
+                Assert.IsTrue(twin.CSharp.Tick(tick["dt"].Number(), 1, tick["realNow"].Number(), 0, json));
+                twin.CSharp.Pump();
+            }
+            twin.StopBout();
+            Assert.Greater(twin.Differences, 0, "a tick more to the C# must part the two");
+            StringAssert.StartsWith("answer 102: ", twin.FirstDifference, "named at the next answer (answer 0 is the start, answer k+1 tick k)");
+            Debug.Log($"[b4] the twin's mutation (a tick more to the C# at tick 100): {twin.Differences} differences, the first: {twin.FirstDifference}");
         }
 
         [TestCase("duel-sengoku"), TestCase("duel-colosseum"), Timeout(900000)]
@@ -96,13 +136,14 @@ namespace Hacs.Viewer.Tests
             LiveStatus status = twin.Frames.Status;
             Assert.IsFalse(string.IsNullOrEmpty(twin.Frames.Banner.text), fight + ": the banner's words");
             Debug.Log($"[b4] {fight} watched under the toggle: {ticks} ticks, {status.Frames} frames, {twin.Compared} packets compared, none apart; verdict {status.Winner} ({status.How}), "
-                + $"banner '{twin.Frames.Banner.text}', last hash {status.HashText}");
+                + $"banner '{twin.Frames.Banner.text}', last hash {status.HashText}; {Memory(twin)}");
         }
 
         [Test, Timeout(900000)]
         public void The_CSharp_plays_a_duel_to_its_banner_with_no_sidecar()
         {
             Assert.AreEqual(0, LiveSim.Running, "no sidecar before");
+            int started = LiveSim.Started;
             using var sim = new CSharpSim();
             Assert.IsTrue(sim.WaitHello(1000), "the C#'s hello: " + sim.Failure);
             sim.StartBout("{\"fight\":\"duel-sengoku\"}");
@@ -119,6 +160,7 @@ namespace Hacs.Viewer.Tests
             Assert.IsNull(sim.Failure);
             Assert.AreEqual("csharp", sim.Producer);
             Assert.AreEqual(-1, sim.Pid, "no process of its own");
+            Assert.AreEqual(started, LiveSim.Started, "no sidecar started while the C# played (LiveSim's starts never fall)");
             LiveStatus status = sim.Frames.Status;
             Debug.Log($"[b4] duel-sengoku from the C# alone: {ticks} ticks, {status.Frames} frames, verdict {status.Winner} ({status.How}), banner '{sim.Frames.Banner.text}', hash {status.HashText}; sidecars {LiveSim.Running}");
         }
