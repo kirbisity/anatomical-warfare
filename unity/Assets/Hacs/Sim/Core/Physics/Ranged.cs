@@ -1416,6 +1416,7 @@ namespace Hacs.Sim.Physics
                 @event.Region = region;
                 @event.JsSet("region");
                 @event.Plate = kind;
+                @event.JsSet("plate"); // (ranged.js:1318 Object.assign: region and plate added whatever they hold)
                 @event.Effects.Add(region + ": the ball dents the plate");
                 shooter.Stats.Landed += 1;
                 world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = shot.Impulse ?? gun.Impulse });
