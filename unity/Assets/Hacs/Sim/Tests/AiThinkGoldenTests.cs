@@ -188,8 +188,10 @@ namespace Hacs.Sim.Tests
         private static Perception PerceivedAs(World world, DataNode a)
         {
             if (a["perceiver"].IsNull) return AiFns.PerceptionOf(D, world);
-            double? before = world.Perceiver;
-            world.Perceiver = a["perceiver"].Number();
+            // (world.perceiver, the harness's own write, which the source's step never makes, goes to its storage field: its setter would log a key absent
+            // from the record and leave it there, null, when put back (A5a-null-2b, DECISION-SETTER-LOG: C#-only writes stay silent).)
+            double? before = world.StoredPerceiver;
+            world.StoredPerceiver = a["perceiver"].Number();
             Fighter man = world.Fighters[(int)a["perceiver"].Number()];
             Punch stroke = man.Punch;
             if (a.Has("punch"))
@@ -203,7 +205,7 @@ namespace Hacs.Sim.Tests
             }
             finally
             {
-                world.Perceiver = before;
+                world.StoredPerceiver = before;
                 man.Punch = stroke;
             }
         }
