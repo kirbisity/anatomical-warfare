@@ -88,11 +88,12 @@ namespace Hacs.Game.Host
                 if (kind == LivePackets.Start) Start(Data.ParseJson(Encoding.UTF8.GetString(payload, 0, length), "start"));
                 else if (kind == LivePackets.Tick) Tick(payload, length);
                 else if (kind == LivePackets.Stop) { if (_bout != null) Finish(); }
-                else throw new FormatException("livesim: no packet kind 0x" + kind.ToString("x", CultureInfo.InvariantCulture));
+                else throw new FormatException("livesim: no packet kind " + LivePackets.Name(kind));
             }
             catch (Exception error) when (!(error is NotPortedException))
             {
-                TextPacket(LivePackets.Error, error.ToString());
+                // (String(error.stack): its type, message and where; the text is the runtime's and is not compared)
+                TextPacket(LivePackets.Error, error.GetType().Name + ": " + error.Message + "\n" + error.StackTrace);
                 if (_bout != null && kind != LivePackets.Stop)
                 {
                     try { Finish(); }

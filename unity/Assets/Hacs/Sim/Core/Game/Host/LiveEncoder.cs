@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using Hacs.Game.Frames;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Game.Host
 {
@@ -147,7 +148,7 @@ namespace Hacs.Game.Host
     public sealed class LiveWounds
     {
         private readonly World _world;
-        private readonly Dictionary<double, LivePiece> _pieces = new Dictionary<double, LivePiece>();
+        private readonly OrderedMap<double, LivePiece> _pieces = new OrderedMap<double, LivePiece>();
         private int _seen;
         /// <summary>Each man's blood (ml) as the fight was made.</summary>
         public readonly double[] Ml;

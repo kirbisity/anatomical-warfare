@@ -31,6 +31,9 @@ namespace Hacs.Game.Host
         /// <summary>The status' measured numbers (tick ms, sim ms, record ms, RSS): bytes [11, 27) of its payload.</summary>
         public const int StatusMeasuredAt = 11, StatusMeasuredBytes = 16;
 
+        private const string Hex = "0123456789abcdef";
+
+
         /// <summary>A packet's kind as protocol.mjs names it (for messages).</summary>
         public static string Name(byte kind)
         {
@@ -51,7 +54,7 @@ namespace Hacs.Game.Host
                 case Sound: return "sound";
                 case Look: return "look";
                 case Error: return "error";
-                default: return "0x" + kind.ToString("x2");
+                default: return "0x" + Hex[kind >> 4] + Hex[kind & 15];
             }
         }
 
@@ -122,7 +125,8 @@ namespace Hacs.Game.Host
 
         private readonly List<Packet> _left = new List<Packet>(), _right = new List<Packet>();
         private readonly string _leftName, _rightName;
-        private readonly Dictionary<byte, int> _kinds = new Dictionary<byte, int>();
+        // (pairs compared, by the packet's kind)
+        private readonly int[] _kinds = new int[256];
 
         /// <summary>Pairs compared, statuses among them, differences found; the first difference (null while none).</summary>
         public int Compared { get; private set; }
@@ -139,7 +143,7 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>Pairs of the kind compared (equal or not).</summary>
-        public int ComparedOf(byte kind) => _kinds.TryGetValue(kind, out int n) ? n : 0;
+        public int ComparedOf(byte kind) => _kinds[kind];
 
         public void Left(byte kind, byte[] payload, int length) => _left.Add(new Packet(kind, LivePackets.Comparable(kind, payload, length)));
 
@@ -149,12 +153,12 @@ namespace Hacs.Game.Host
         public void Compare(string what = null)
         {
             string named = what != null ? what + ": " : "";
-            int n = Math.Min(_left.Count, _right.Count);
+            int n = _left.Count < _right.Count ? _left.Count : _right.Count;
             for (int i = 0; i < n; i++)
             {
                 Packet a = _left[i], b = _right[i];
                 Compared++;
-                _kinds[a.Kind] = ComparedOf(a.Kind) + 1;
+                _kinds[a.Kind]++;
                 if (a.Kind == LivePackets.Status) StatusesCompared++;
                 if (a.Kind != b.Kind)
                 {
@@ -180,7 +184,7 @@ namespace Hacs.Game.Host
 
         private static int FirstApart(byte[] a, byte[] b)
         {
-            int n = Math.Min(a.Length, b.Length);
+            int n = a.Length < b.Length ? a.Length : b.Length;
             for (int i = 0; i < n; i++) if (a[i] != b[i]) return i;
             return a.Length == b.Length ? -1 : n;
         }
