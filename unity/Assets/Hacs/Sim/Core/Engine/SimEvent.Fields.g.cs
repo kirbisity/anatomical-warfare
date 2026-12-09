@@ -55,6 +55,7 @@ namespace Hacs.Sim.Engine
         "blocked", "time,kind,attacker,defender,weapon:u,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,meets,through,covered:n,harmDeltaV,square,sectionJ,section,bleeds,severed,transferred",
         "blocked", "time,kind,attacker,defender,weapon:u,mode,off:u,riposte:u,punch,target,neck:u,speed,impulse,force,headDeltaV,effects,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice:u,edgeShare,haft:u,gapZone:u,struckAt,through,covered:n,harmDeltaV,knockout,square,sectionJ,section,bleeds,transferred",
         "blocked", "time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects",
+        "blocked", "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,through,strikerDeltaV,strikerShare,transferred",
         "broken", "time,kind,fighter,joint,effects",
         "bump", "time,kind,attacker,defender,speed,impulse,energy,effects",
         "cannon", "time,kind,piece,gun,load,attacker,aimedAt,point,dir,effects",

@@ -168,7 +168,13 @@ export const ADDED_KEY_ORDERS = {
     smothered: [['time,kind,fighter,attacker,point,effects', 'physics/fieldworks.js:903']],
     cannonHit: [['time,kind,piece,target,point,effects', 'physics/artillery.js:411']],
     alight: [['time,kind,fighter,attacker,effects', 'physics/flame.js:460']],
-    blocked: [['time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects', 'physics/whip.js:183 (the lash on a shield)']],
+    // SRC-MOVE-4 (the second): a low kick blocked by a checked shin, no guard on its line (no `covered`: physics.js:9491 writes it only with a
+    // guard), the kick's rebound on the kicker's shin (:9325 kickRebound, :9407-9408 strikerDeltaV, strikerShare) before :9757 transferred. No
+    // corpus fight checks a low kick; the JS records it so in ORC's cover fights styles-lowkick-checked step 9 and -breaks step 10.
+    blocked: [
+      ['time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects', 'physics/whip.js:183 (the lash on a shield)'],
+      ['time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,through,strikerDeltaV,strikerShare,transferred', 'physics.js:9489 through, :9325 kickRebound (:9407-9408), :9757 transferred; no guard, no covered (:9491)'],
+    ],
     armourFell: [['time,kind,fighter,piece,construction,debris,point:u,effects', 'physics/armourwear.js:314 dropArmourPiece (`point: place?.point`)']],
   },
 };

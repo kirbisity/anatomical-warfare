@@ -3430,6 +3430,13 @@
    },
    {
     "path": "world.events[]",
+    "kind": "blocked",
+    "order": "time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,through,strikerDeltaV,strikerShare,transferred",
+    "why": "physics.js:9489 through, :9325 kickRebound (:9407-9408), :9757 transferred; no guard, no covered (:9491)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.events[]",
     "kind": "cannonHit",
     "order": "time,kind,piece,target,point,effects",
     "why": "physics/artillery.js:411",
