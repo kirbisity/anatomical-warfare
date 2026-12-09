@@ -245,6 +245,12 @@ namespace Hacs.Sim.Physics
                 Target = JsValue.Of(capsule.Key), Speed = closing, Impulse = impulse, Energy = energy, StrikeMass = strikeMass, Harm = blunt, Cut = cut, Pierce = pierce,
                 Point = contactPoint, Normal = normal, Effects = new List<string>(),
             };
+            // (mounted.js:1508's literal, its keys in its order, `rider: horse.rider ?? undefined` (and a punch with no type); the keys harmHorse
+            // and the push add log themselves: A5a-null-2b.)
+            evt.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "punch", "target", "speed", "impulse", "energy", "strikeMass", "harm", "cut",
+                "pierce", "point", "normal", "effects");
+            if (evt.Rider == null) evt.JsSetUndefined("rider");
+            if (evt.Punch == null) evt.JsSetUndefined("punch");
             if (glanced)
             {
                 evt.Effects.Add("glanced off the barding");

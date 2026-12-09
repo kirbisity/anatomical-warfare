@@ -1407,6 +1407,10 @@ namespace Hacs.Sim.Physics
                         Normal = unit,
                         Effects = new List<string> { "runs onto a stake" },
                     };
+                    // (fieldworks.js:1148's literal, its keys in its order, `rider: horse.rider ?? undefined`; the keys harmHorse adds log themselves:
+                    // A5a-null-2b.)
+                    ev.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "target", "speed", "impulse", "energy", "point", "normal", "effects");
+                    if (ev.Rider == null) ev.JsSetUndefined("rider");
                     double blunt = energy * FieldWorksSpec.Stakes.Blunt * (1 - barding.Blunt);
                     double pierce = energy * FieldWorksSpec.Stakes.Pierce * Weapons.PointThrough(world.Tables, energy, barding.Pierce, world.Rng.Next());
                     hurt.Harm(world, horse, capsule, new WorksHarm { Blunt = blunt, Cut = 0, Pierce = pierce }, ev);

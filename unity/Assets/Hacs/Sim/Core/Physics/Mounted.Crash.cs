@@ -475,6 +475,9 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = "horseCrash", Horse = horse.Id, Rider = horse.Rider, Speed = closing, Impulse = impulse, Energy = 0, Block = block.Count,
                 Target = JsValue.Of(deepest.Capsule.Key), Effects = new List<string>(),
             };
+            // (mounted.js:2025's literal, its keys in its order, `rider: horse.rider ?? undefined`; the keys added after log themselves: A5a-null-2b.)
+            crash.JsKeysFrom("time", "kind", "horse", "rider", "speed", "impulse", "energy", "block", "target", "effects");
+            if (crash.Rider == null) crash.JsSetUndefined("rider");
             for (int i = 0; i < touched.Count; i++)
             {
                 Touched entry = touched[i];
@@ -522,6 +525,9 @@ namespace Hacs.Sim.Physics
                     Time = world.Time, Kind = "trampled", Fighter = man.Id, Horse = horse.Id, Attacker = rider?.Id, Speed = closing, Impulse = dv * WholeManKg(man), Dv = dv,
                     Block = block.Count, Effects = effects,
                 };
+                // (mounted.js:2060's literal, its keys in its order, `attacker: rider?.id` undefined with no rider; the keys added after log themselves.)
+                evt.JsKeysFrom("time", "kind", "fighter", "horse", "attacker", "speed", "impulse", "dv", "block", "effects");
+                if (evt.Attacker == null) evt.JsSetUndefined("attacker");
                 if (man.State == "up")
                 {
                     // What his feet hold against the ground while the horse shoves him (physics.js groundBrace) is no fling.
@@ -815,6 +821,9 @@ namespace Hacs.Sim.Physics
                     Time = world.Time, Kind = "horseCrash", Horse = horse.Id, Rider = horse.Rider, Other = other.Id, Speed = closing, Impulse = impulse, Energy = blunt, Dv = size,
                     Target = JsValue.Of(capsule.Key), Effects = new List<string> { "horses collide at " + Js.ToFixed(closing, 1) + " m/s" },
                 };
+                // (mounted.js:2298's literal, its keys in its order, `rider: horse.rider ?? undefined`; the keys harmHorse adds log themselves.)
+                crash.JsKeysFrom("time", "kind", "horse", "rider", "other", "speed", "impulse", "energy", "dv", "target", "effects");
+                if (crash.Rider == null) crash.JsSetUndefined("rider");
                 HarmHorse(world, horse, capsule, blunt, 0, 0, crash);
                 world.Events.Add(crash);
             }

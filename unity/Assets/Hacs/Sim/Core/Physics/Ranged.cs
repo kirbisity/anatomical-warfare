@@ -254,6 +254,9 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = "horseHit", Attacker = shooter != null ? shooter.Id : -1, Horse = horse.Id, Rider = horse.Rider, Weapon = arrow ? "arrow" : "ball",
                 Target = JsValue.Of(hit.Capsule.Key), Energy = joules, Point = hit.Point, Normal = V3.Scale(dir, -1), Effects = new List<string>(),
             };
+            // (ranged.js:338's literal, its keys in its order, `rider: horse.rider ?? undefined`; the keys harmHorse adds log themselves: A5a-null-2b.)
+            @event.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "target", "energy", "point", "normal", "effects");
+            if (@event.Rider == null) @event.JsSetUndefined("rider");
             world.Events.Add(@event);
             if (arrow && barding.Deflects == true && world.Rng.Next() < bounceShare)
             {
@@ -797,6 +800,8 @@ namespace Hacs.Sim.Physics
             }
             world.UnderFire[victim.Corner] = world.Time;
             var @event = new SimEvent { Time = world.Time, Kind = "arrow", Attacker = shooter.Id, Defender = victim.Id, Point = hit.Point, Normal = V3.Scale(dir, -1), Target = JsValue.Of(hit.Target), Harm = 0, Effects = new List<string>() };
+            // (ranged.js:803's literal, its keys in its order; the keys added below log themselves, a value through the setter: A5a-null-2b.)
+            @event.JsKeysFrom("time", "kind", "attacker", "defender", "point", "normal", "target", "harm", "effects");
             world.Events.Add(@event);
             if (hit.Target == "shield")
             {
@@ -878,6 +883,7 @@ namespace Hacs.Sim.Physics
             if (vessel.What != null) @event.Effects.Add(vessel.What);
             @event.Harm = harm;
             @event.Region = region;
+            @event.JsSet("region");
             @event.Pierce = harm * 60;
             // Heard: the wound, as bad as its share of what kills.
             if (CensusGap.Ear(world) && harm > 0) SoundLog.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);
@@ -1356,6 +1362,8 @@ namespace Hacs.Sim.Physics
                     Time = world.Time, Kind = "shot", Attacker = fighter.Id, Defender = manHit.Fighter.Id, Weapon = weapon.Kind, AimedAt = aimedAt, From = JsValue.OfObject(muzzle), To = manHit.Point,
                     Target = JsValue.Of(manHit.Target), Point = manHit.Point, Normal = V3.Scale(flight, -1), Harm = 0, Effects = new List<string>(), Energy = energy * share,
                 };
+                // (ranged.js:1270's literal, its keys in its order; the keys bulletHit adds (Object.assign, :1293) log themselves: A5a-null-2b.)
+                @event.JsKeysFrom("time", "kind", "attacker", "defender", "weapon", "aimedAt", "from", "to", "target", "point", "normal", "harm", "effects", "energy");
                 world.Events.Add(@event);
                 if (manHit.Target == "shield")
                 {
@@ -1409,7 +1417,9 @@ namespace Hacs.Sim.Physics
                 @event.Harm = 0;
                 @event.Armour = 1;
                 @event.Region = region;
+                @event.JsSet("region");
                 @event.Plate = kind;
+                @event.JsSet("plate"); // (ranged.js:1318 Object.assign: region and plate added whatever they hold)
                 @event.Effects.Add(region + ": the ball dents the plate");
                 shooter.Stats.Landed += 1;
                 world.PendingImpulses.Add(new Impulse { Fighter = victim, Shares = new List<double[]> { new[] { hit.Capsule.A, 0.5 }, new[] { hit.Capsule.B, 0.5 } }, Direction = dir, ImpulseValue = shot.Impulse ?? gun.Impulse });
@@ -1435,7 +1445,9 @@ namespace Hacs.Sim.Physics
             @event.Harm = harm;
             @event.Armour = armour;
             @event.Region = region;
+            @event.JsSet("region");
             @event.Plate = armour > 0 && plated && (shot == null || armour >= gun.PlatedHolds) ? kind : null;
+            @event.JsSet("plate"); // (ranged.js:1341 Object.assign: `plate: ... : null`, a key holding null where no plate held it)
             @event.Effects.Add(armour > 0 ? region + ": armour took " + Js.NumberToString(Js.Round(armour * 100)) + "%" : region);
             // Heard: the round's wound, as bad as its share of what kills.
             if (CensusGap.Ear(world) && harm > 0) SoundLog.SoundWound(world, victim, "stab", Js.Min(1, harm), hit.Point);

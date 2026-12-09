@@ -57,20 +57,23 @@ namespace Hacs.Sim.Physics
         /// <summary>`{ ...stance, crouch, lean, blade, guardHeight, weight }` (setpoint.js:129 bracePose): a copy, those five set (a spread keeps the key order, the new ones after).</summary>
         internal static Stance StanceWith(Stance stance, double crouch, double lean, double blade, double guardHeight, double weight)
         {
-            var copy = new Stance();
-            if (stance != null)
+            // (A5a-null-2b: the spread copies the stance's own keys in their order, its key log copied (Stance.Copy), then sets the five, a new
+            // one last; `{ ...undefined }` has no keys. A stance with no log, made by code not yet logged, gives a copy with none, as before.)
+            Stance copy;
+            if (stance != null) copy = stance.Copy();
+            else
             {
-                copy.Blade = stance.Blade;
-                copy.Width = stance.Width;
-                copy.Stagger = stance.Stagger;
-                copy.Even = stance.Even;
-                copy.Lunge = stance.Lunge;
-                copy.Guard = stance.Guard;
+                copy = new Stance();
+                copy.JsKeysFrom();
             }
             copy.Crouch = crouch;
+            copy.JsSet("crouch");
             copy.Lean = lean;
+            copy.JsSet("lean");
             copy.Blade = blade;
+            copy.JsSet("blade");
             copy.GuardHeight = guardHeight;
+            copy.JsSet("guardHeight");
             copy.Weight = weight;
             return copy;
         }

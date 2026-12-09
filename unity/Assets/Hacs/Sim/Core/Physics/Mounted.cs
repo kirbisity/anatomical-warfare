@@ -175,6 +175,11 @@ namespace Hacs.Sim.Physics
                 Capsules = new List<Capsule>(), Legs = new OrderedMap<string, HorseLeg>(true),
                 Shape = ShapeOf(t, breed), Gaits = GaitsOf(t, breed),
             };
+            // (mounted.js:119's literal: its keys in its order, `avoid: null` held; the keys the fight adds after log themselves, a value through
+            // the setter, a null by hand: A5a-null-2b.)
+            horse.JsKeysFrom("id", "corner", "rider", "breed", "barding", "finish", "coat", "spec", "withers", "mass", "load", "burden", "tire", "paces", "accel",
+                "at", "yaw", "speed", "yawRate", "shove", "shock", "goal", "goalAt", "avoid", "detail", "stepped", "stride", "state", "fall", "roll", "bleed",
+                "bloodLost", "trauma", "wounds", "capsules", "legs", "shape", "gaits");
             fighter.Mount = horse;
             PoseHorse(world, horse);
             SeatRider(world, fighter, 1.0 / 60, true);
