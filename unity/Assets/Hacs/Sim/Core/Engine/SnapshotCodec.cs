@@ -48,6 +48,14 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public readonly List<string> UnfitTableRows = new List<string>();
 
+        /// <summary>
+        /// A5a-null-2b: the keys saves wrote after a key-logged object's log because C# gave them a value with no log entry (LoggedRow's
+        /// append, in the census' order: JS would have each where the source added it), as `Class.key` (" (null)" for a JsValue null), each
+        /// with how many times. With setter-logged fields (gen-shape, DECISION-SETTER-LOG) a value first write logs itself: the invariant
+        /// test holds this empty.
+        /// </summary>
+        public readonly OrderedMap<string, int> ValuedUnlogged = new OrderedMap<string, int>();
+
         /// <summary>The path each object loaded from a listed row was listed at (a probe record's `tables`), so a save lists it again.</summary>
         private readonly OrderedMap<object, string> _tablePath = new OrderedMap<object, string>(new ReferenceComparer());
 
@@ -1483,6 +1491,8 @@ namespace Hacs.Sim.Engine
                     if (written.Contains(field.Key)) continue;
                     object held = field.Field.GetValue(value);
                     if (held == null || held is JsValue any && any.Kind == JsKind.Undefined) continue;
+                    string unlogged = binding.Type.Name + "." + field.Key + (Nullish(held) ? " (null)" : "");
+                    _codec.ValuedUnlogged[unlogged] = (_codec.ValuedUnlogged.TryGetValue(unlogged, out int times) ? times : 0) + 1;
                     Put(row, field, held, field.Undefined);
                 }
                 return row;

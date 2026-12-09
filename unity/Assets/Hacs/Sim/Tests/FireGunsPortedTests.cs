@@ -200,7 +200,10 @@ namespace Hacs.Sim.Tests
             return method.Invoke(null, new[] { argument });
         }
 
-        /// <summary>The public field of `type` the codec binds to JS key `key` ([Js] key, else the name camelCased), or null.</summary>
+        /// <summary>
+        /// The member of `type` the port reads JS key `key` by: the public field the codec binds to it ([Js] key, else the name camelCased),
+        /// or, where that field is a setter-logged property's storage (gen-shape's `Stored&lt;Name&gt;`, A5a-null-2b), the property; null if none.
+        /// </summary>
         private static string FieldOfKey(System.Type type, string key)
         {
             System.Reflection.FieldInfo[] fields = type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
@@ -208,7 +211,9 @@ namespace Hacs.Sim.Tests
             {
                 var js = (JsAttribute)System.Attribute.GetCustomAttribute(fields[i], typeof(JsAttribute), false);
                 string bound = js != null && js.Key != null ? js.Key : char.ToLowerInvariant(fields[i].Name[0]) + fields[i].Name.Substring(1);
-                if (bound == key) return fields[i].Name;
+                if (bound != key) continue;
+                string property = fields[i].Name.StartsWith("Stored", System.StringComparison.Ordinal) ? fields[i].Name.Substring("Stored".Length) : null;
+                return property != null && type.GetProperty(property) != null ? property : fields[i].Name;
             }
             return null;
         }

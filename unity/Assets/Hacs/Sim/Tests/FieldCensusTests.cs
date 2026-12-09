@@ -15,6 +15,6 @@ namespace Hacs.Sim.Tests
     {
         [Test]
         public void TheHurdleIsTheCensusKindNow() =>
-            Assert.That(typeof(Horse).GetField("Hurdle").FieldType, Is.EqualTo(typeof(HorseHurdle)), "world.horses[].hurdle: Horse binds it as HorseHurdle (CENSUS-3)");
+            Assert.That(typeof(Horse).GetProperty("Hurdle").PropertyType, Is.EqualTo(typeof(HorseHurdle)), "world.horses[].hurdle: Horse binds it as HorseHurdle (CENSUS-3)");
     }
 }

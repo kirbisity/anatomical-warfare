@@ -11,7 +11,15 @@
 //     the same block or switch section): a value or nullish first write;
 //   - every write that may be nullish (null, default, JsValue.Null or .Undefined, a conditional or a `??=` that may give one: any value but a
 //     plain one) to a field of a census class that keeps no key log ([JsKeys], not IJsKeyLogged): a loaded object's null on a key its row
-//     lacks writes no key, and an `= undefined` on a key holding a value writes null (A5a-null's finding 2).
+//     lacks writes no key, and an `= undefined` on a key holding a value writes null (A5a-null's finding 2);
+//   A5a-null-2b (DECISION-SETTER-LOG: gen-shape makes a key-logged class's optional field a storage field `Stored<Name>` and a property whose
+//   setter logs a value that is not null to a key the log lacks):
+//   - every write to such a property whose value Roslyn does not prove not null (NotNull), with no log call beside: a null adds the key in
+//     JS too, and only a hand JsSet logs it ("maybe-null, no log");
+//   - every `new` of a key-logged class with no log made for it beside (JsKeysFrom on it, or its KeyLog set: JsKeyLog.Copy's), outside the
+//     codec, which logs what it makes from rows ("made, no log");
+//   - every use of such a storage field outside SnapshotCodec.cs (it binds and writes it) and the generated files (the property, the loaders):
+//     a write there logs nothing ("storage access").
 // Each row: file:line, class, field, key, the value's kind, the method, the nearest `<file>.js:<line>` cited above it, the code.
 //
 // The gate. baseline.tsv beside this file holds the rows of the tree it was written on, each with its verdict (why it is left: a write the
@@ -27,6 +35,9 @@
 //   dotnet run -c Release --project "unity/Tools~/keylog-scan" -- --fix <decisions.tsv>
 //       each line `site<TAB>key<TAB>call<TAB>field` (call: JsSet, JsSetUndefined, JsDelete): `<receiver>.<call>("<key>");` put after the
 //       write of <field> on that line (Fix.cs)
+//   dotnet run -c Release --project "unity/Tools~/keylog-scan" -- --delete [<list.tsv>]
+//       A5a-null-2b's commit B: each hand JsSet the setter-logged property's setter made redundant, deleted only where Roslyn proves the
+//       value written before it not null (Fix.cs Deleter)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,14 +66,20 @@ namespace Hacs.Tools.KeyLogScan
         public string Cites;
         public string Code;
         public string Verdict = "";
+        /// <summary>A5a-null-2b's kinds: "setter" (a write to a setter-logged property), "making" (`new` of a key-logged class), "storage"
+        /// (a setter-logged property's storage field named outside the codec); "" for a write to a field (the two kinds before).</summary>
+        public string Sort = "";
+        /// <summary>A setter write's right-hand side is proven not null (the setter logs it): no row of the gate.</summary>
+        public bool NonNull;
 
         public string Site => File + ":" + Line;
 
         /// <summary>A row's identity in the baseline: its file, class, key, method and code (whitespace folded), not its line.</summary>
         public string Identity => string.Join("\u0001", File, Class, Key, Method, Program.Fold(Code));
 
-        /// <summary>Whether the gate holds this row (the two kinds the header lists).</summary>
-        public bool Gated => Log.Length == 0 && (Logged ? Optional : Rhs != "value" && Rhs != "value??" && Rhs != "value?.");
+        /// <summary>Whether the gate holds this row (the kinds the header lists).</summary>
+        public bool Gated => Sort == "storage" || (Sort == "making" ? Log.Length == 0 : Sort == "setter" ? Log.Length == 0 && !NonNull
+            : Log.Length == 0 && (Logged ? Optional : Rhs != "value" && Rhs != "value??" && Rhs != "value?."));
     }
 
     internal static class Program
@@ -81,6 +98,7 @@ namespace Hacs.Tools.KeyLogScan
             string baseline = Path.Combine(root, "unity", "Tools~", "keylog-scan", "baseline.tsv");
             string mode = args.Length > 0 ? args[0] : "--check";
             if (mode == "--fix") return Fixer.Run(core, args[1]);
+            if (mode == "--delete") return Deleter.Run(core, args.Length > 1 ? args[1] : null);
             List<Row> rows = Scan(core, out int errors, out HashSet<string> keys);
             if (errors > 0)
             {
@@ -91,9 +109,9 @@ namespace Hacs.Tools.KeyLogScan
             switch (mode)
             {
                 case "--all":
-                    System.IO.File.WriteAllLines(args[1], new[] { "site\tclass\tfield\tkey\tlogged\toptional\tundefined\trhs\tlog\tmethod\tcites\tcode" }
+                    System.IO.File.WriteAllLines(args[1], new[] { "site\tclass\tfield\tkey\tlogged\toptional\tundefined\trhs\tlog\tmethod\tcites\tcode\tkind\tnonnull" }
                         .Concat(rows.Select(r => string.Join("\t", r.Site, r.Class, r.Field, r.Key, r.Logged ? "logged" : "-", r.Optional ? "opt" : "-",
-                            r.Undefined ? "und" : "-", r.Rhs, r.Log.Length == 0 ? "NOLOG" : r.Log, r.Method, r.Cites, r.Code))));
+                            r.Undefined ? "und" : "-", r.Rhs, r.Log.Length == 0 ? "NOLOG" : r.Log, r.Method, r.Cites, r.Code, KindOf(r), r.NonNull ? "nonnull" : "-"))));
                     Console.WriteLine("keylog-scan: " + rows.Count + " writes to census fields, " + rows.Count(r => r.Log.Length == 0) + " with no log call beside them, "
                         + rows.Count(r => r.Gated) + " the gate holds -> " + args[1]);
                     if (args.Length > 2) JsWrites(Path.Combine(root, "src"), keys, args[2]);
@@ -135,12 +153,15 @@ namespace Hacs.Tools.KeyLogScan
             foreach (var d in diagnostics.Take(10)) Console.Error.WriteLine("  " + d);
             INamedTypeSymbol logged = comp.GetTypeByMetadataName("Hacs.Sim.Engine.IJsKeyLogged");
             if (logged == null) throw new InvalidOperationException("Hacs.Sim.Engine.IJsKeyLogged not found");
+            INamedTypeSymbol masked = comp.GetTypeByMetadataName("Hacs.Sim.Engine.IJsKeyMasked");
+            if (masked == null) throw new InvalidOperationException("Hacs.Sim.Engine.IJsKeyMasked not found");
             bool IsLogged(INamedTypeSymbol t) => t.AllInterfaces.Contains(logged, SymbolEqualityComparer.Default);
             bool Bound(INamedTypeSymbol t) => t != null && (t.GetAttributes().Any(a => a.AttributeClass?.Name == "JsKeysAttribute") || IsLogged(t));
 
             // The log helpers: a method whose body makes a log call with a key it is handed (Intent.Keys.cs Key(intent, key), Weapon's
             // Logged(key, undefined)), so a call of one with the write's key beside the write logs it as a log call itself does.
             var helpers = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+            var makers = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
             foreach (var tree in trees)
             {
                 var model = comp.GetSemanticModel(tree);
@@ -149,6 +170,10 @@ namespace Hacs.Tools.KeyLogScan
                     bool logs = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(inv => inv.Expression is MemberAccessExpressionSyntax call
                         && LogCalls.Contains(call.Name.Identifier.Text) && inv.ArgumentList.Arguments.Any(a => a.Expression is IdentifierNameSyntax));
                     if (logs && model.GetDeclaredSymbol(method) is IMethodSymbol symbol) helpers.Add(symbol);
+                    // A5a-null-2b: a log maker, whose body gives an object its log (sets a KeyLog, or JsKeysFrom): SoundLog.Data(data, keys).
+                    bool makes = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(inv => inv.Expression is MemberAccessExpressionSyntax call && call.Name.Identifier.Text == "JsKeysFrom")
+                        || method.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(a => a.Left is MemberAccessExpressionSyntax m && m.Name.Identifier.Text == "KeyLog");
+                    if (makes && model.GetDeclaredSymbol(method) is IMethodSymbol maker) makers.Add(maker);
                 }
             }
 
@@ -163,10 +188,15 @@ namespace Hacs.Tools.KeyLogScan
                 {
                     if (!asg.IsKind(SyntaxKind.SimpleAssignmentExpression) && !asg.IsKind(SyntaxKind.CoalesceAssignmentExpression)) continue;
                     if (asg.Parent is InitializerExpressionSyntax) continue; // a new object's initializer: its making, not a write
-                    if (model.GetSymbolInfo(asg.Left).Symbol is not IFieldSymbol field || field.IsStatic || field.DeclaredAccessibility != Accessibility.Public) continue;
-                    var owner = field.ContainingType;
+                    ISymbol written = model.GetSymbolInfo(asg.Left).Symbol;
+                    // A5a-null-2b: a write to a setter-logged property (gen-shape's optional field of a key-logged class): its setter logs a value
+                    // that is not null, so the gate holds the writes whose value may be null with no log call beside (JS `o.k = null` adds k too).
+                    IFieldSymbol storage = written is IPropertySymbol property && !property.IsStatic ? StorageOf(property, masked) : null;
+                    if (storage == null && (written is not IFieldSymbol field || field.IsStatic || field.DeclaredAccessibility != Accessibility.Public)) continue;
+                    if (storage == null && IsStorage((IFieldSymbol)written, masked)) continue; // (the storage kind, below)
+                    var owner = written.ContainingType;
                     if (!Bound(owner)) continue;
-                    var (key, opt, und) = KeyOf(field);
+                    var (key, opt, und) = KeyOf(storage ?? (IFieldSymbol)written);
                     string receiver = asg.Left is MemberAccessExpressionSyntax ma ? ma.Expression.ToString() : "this";
                     int line = asg.GetLocation().GetLineSpan().StartLinePosition.Line;
                     rows.Add(new Row
@@ -174,22 +204,138 @@ namespace Hacs.Tools.KeyLogScan
                         File = rel,
                         Line = line + 1,
                         Class = owner.Name,
-                        Field = field.Name,
+                        Field = written.Name,
                         Key = key,
                         Logged = IsLogged(owner),
                         Optional = opt,
                         Undefined = und,
                         Rhs = asg.IsKind(SyntaxKind.CoalesceAssignmentExpression) ? "??=" : Kind(asg.Right),
                         Log = LogBeside(asg, receiver, key, model, helpers),
-                        Method = asg.FirstAncestorOrSelf<LocalFunctionStatementSyntax>()?.Identifier.Text ?? asg.FirstAncestorOrSelf<MethodDeclarationSyntax>()?.Identifier.Text
-                            ?? asg.FirstAncestorOrSelf<ConstructorDeclarationSyntax>()?.Identifier.Text ?? asg.FirstAncestorOrSelf<PropertyDeclarationSyntax>()?.Identifier.Text ?? "?",
+                        Method = MethodOf(asg),
                         Cites = Near(tree, line),
                         Code = Fold(asg.ToString()),
+                        Sort = storage != null ? "setter" : "",
+                        NonNull = storage != null && NotNull(asg.Right, model),
                     });
                     keysSeen.Add(key);
                 }
+                // A5a-null-2b: a setter-logged property's storage named outside the codec (it binds and writes it: SnapshotCodec.cs), Copy
+                // (Stance.Copy: MemberwiseClone) and the loaders (generated, .g.cs): a write there would not log, a read there is the
+                // property's job.
+                if (rel != "Engine/SnapshotCodec.cs")
+                    foreach (var name in tree.GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>())
+                    {
+                        if (model.GetSymbolInfo(name).Symbol is not IFieldSymbol stored || !IsStorage(stored, masked)) continue;
+                        var (key, _, _) = KeyOf(stored);
+                        SyntaxNode at = (SyntaxNode)name.FirstAncestorOrSelf<StatementSyntax>() ?? name.Parent;
+                        int line = name.GetLocation().GetLineSpan().StartLinePosition.Line;
+                        rows.Add(new Row { File = rel, Line = line + 1, Class = stored.ContainingType.Name, Field = stored.Name, Key = key, Logged = true, Optional = true,
+                            Rhs = "storage", Log = "", Method = MethodOf(name), Cites = Near(tree, line), Code = Fold(at.ToString()), Sort = "storage" });
+                    }
+                // A5a-null-2b: `new` of a key-logged class (its making) with no log made for it beside (JsKeysFrom on it, or a KeyLog set on it:
+                // a copy's, JsKeyLog.Copy): a C# object with no log is written in the census' order, not its literal's and then its history's.
+                // The codec makes its objects from rows and logs each (SnapshotCodec.cs: not listed).
+                if (rel != "Engine/SnapshotCodec.cs")
+                    foreach (var made in tree.GetRoot().DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+                    {
+                        if (model.GetTypeInfo(made).Type is not INamedTypeSymbol type || !IsLogged(type)) continue;
+                        string target = made.Parent is EqualsValueClauseSyntax eq && eq.Parent is VariableDeclaratorSyntax v ? v.Identifier.Text
+                            : made.Parent is AssignmentExpressionSyntax a && a.Right == made ? a.Left.ToString() : null;
+                        int line = made.GetLocation().GetLineSpan().StartLinePosition.Line;
+                        string code = Fold(made.ToString());
+                        // (Handed straight to a log maker, `Data(new Sound { ... }, keys)`: logged there.)
+                        bool handed = made.Parent is ArgumentSyntax arg && arg.Parent?.Parent is InvocationExpressionSyntax maker
+                            && model.GetSymbolInfo(maker).Symbol is IMethodSymbol makerSymbol && makers.Contains(makerSymbol.OriginalDefinition);
+                        rows.Add(new Row { File = rel, Line = line + 1, Class = type.Name, Field = "", Key = "(making)", Logged = true, Rhs = "new",
+                            Log = handed ? "maker" : target == null ? "" : MadeLogBeside(made, target, model, makers), Method = MethodOf(made), Cites = Near(tree, line),
+                            Code = code.Length > 160 ? code.Substring(0, 160) : code, Sort = "making" });
+                    }
             }
             return rows;
+        }
+
+        private static string MethodOf(SyntaxNode node) => node.FirstAncestorOrSelf<LocalFunctionStatementSyntax>()?.Identifier.Text ?? node.FirstAncestorOrSelf<MethodDeclarationSyntax>()?.Identifier.Text
+            ?? node.FirstAncestorOrSelf<ConstructorDeclarationSyntax>()?.Identifier.Text ?? node.FirstAncestorOrSelf<PropertyDeclarationSyntax>()?.Identifier.Text ?? "?";
+
+        /// <summary>A setter-logged property's storage field (gen-shape: `Stored&lt;Name&gt;`, [Js(Optional = true)], on an IJsKeyMasked class), or null.</summary>
+        private static IFieldSymbol StorageOf(IPropertySymbol property, INamedTypeSymbol masked)
+        {
+            if (!property.ContainingType.AllInterfaces.Contains(masked, SymbolEqualityComparer.Default)) return null;
+            return property.ContainingType.GetMembers("Stored" + property.Name).OfType<IFieldSymbol>().FirstOrDefault(f => KeyOf(f).opt);
+        }
+
+        private static bool IsStorage(IFieldSymbol field, INamedTypeSymbol masked) =>
+            !field.IsStatic && field.Name.StartsWith("Stored", StringComparison.Ordinal) && field.ContainingType.AllInterfaces.Contains(masked, SymbolEqualityComparer.Default)
+            && KeyOf(field).opt && field.ContainingType.GetMembers(field.Name.Substring("Stored".Length)).OfType<IPropertySymbol>().Any();
+
+        /// <summary>
+        /// Whether Roslyn proves the value not null (so a setter-logged property's setter logs it): a non-nullable value type (a double into a
+        /// double?), a literal that is not null or default, `new`, an array or collection made, a string concatenated or interpolated, typeof,
+        /// nameof, `this`; a conditional both of whose arms are, a `??` whose right is; a cast or parenthesis of one. A JsValue is one of True,
+        /// False, or a number, bool or string literal converted. Anything else (a variable, a call, a field) may be null.
+        /// </summary>
+        public static bool NotNull(ExpressionSyntax e, SemanticModel model)
+        {
+            while (e is ParenthesizedExpressionSyntax p) e = p.Expression;
+            var info = model.GetTypeInfo(e);
+            ITypeSymbol type = info.Type, converted = info.ConvertedType;
+            if (converted?.ToString() == "Hacs.Sim.Engine.JsValue")
+            {
+                if (type?.ToString() == "Hacs.Sim.Engine.JsValue") return e.ToString() == "JsValue.True" || e.ToString() == "JsValue.False";
+                return type != null && type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T || e is LiteralExpressionSyntax lit && lit.IsKind(SyntaxKind.StringLiteralExpression);
+            }
+            if (type != null && type.IsValueType && type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T) return true;
+            switch (e)
+            {
+                case LiteralExpressionSyntax l: return !l.IsKind(SyntaxKind.NullLiteralExpression) && !l.IsKind(SyntaxKind.DefaultLiteralExpression);
+                case BaseObjectCreationExpressionSyntax _:
+                case ArrayCreationExpressionSyntax _:
+                case ImplicitArrayCreationExpressionSyntax _:
+                case InterpolatedStringExpressionSyntax _:
+                case TypeOfExpressionSyntax _:
+                case ThisExpressionSyntax _:
+                    return true;
+                case InvocationExpressionSyntax inv: return inv.Expression.ToString() == "nameof";
+                case BinaryExpressionSyntax b when b.IsKind(SyntaxKind.AddExpression): return model.GetTypeInfo(b).Type?.SpecialType == SpecialType.System_String;
+                case BinaryExpressionSyntax c when c.IsKind(SyntaxKind.CoalesceExpression): return NotNull(c.Right, model);
+                case ConditionalExpressionSyntax q: return NotNull(q.WhenTrue, model) && NotNull(q.WhenFalse, model);
+                case CastExpressionSyntax cast: return NotNull(cast.Expression, model);
+                default: return false;
+            }
+        }
+
+        /// <summary>
+        /// A log made for a new object beside its making (two statements before to six after): `target.JsKeysFrom(...)`, a KeyLog set on it, or
+        /// a log maker handed it (a method that sets a KeyLog or calls JsKeysFrom: SoundLog.Data).
+        /// </summary>
+        private static string MadeLogBeside(SyntaxNode made, string target, SemanticModel model, HashSet<IMethodSymbol> makers)
+        {
+            var stmt = made.FirstAncestorOrSelf<StatementSyntax>();
+            if (stmt == null) return "";
+            IEnumerable<StatementSyntax> near = new[] { stmt };
+            if (stmt.Parent is BlockSyntax block) near = block.Statements.Skip(Math.Max(0, block.Statements.IndexOf(stmt) - 2)).Take(9);
+            else if (stmt.Parent is SwitchSectionSyntax sec) near = sec.Statements.Skip(Math.Max(0, sec.Statements.IndexOf(stmt) - 2)).Take(9);
+            foreach (var s in near)
+            {
+                foreach (var inv in s.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+                {
+                    if (inv.Expression is MemberAccessExpressionSyntax call && call.Name.Identifier.Text == "JsKeysFrom" && Strip(call.Expression.ToString()) == target) return "JsKeysFrom";
+                    if (inv.ArgumentList.Arguments.Any(a => Strip(a.Expression.ToString()) == target) && model.GetSymbolInfo(inv).Symbol is IMethodSymbol m
+                        && makers.Contains(m.OriginalDefinition)) return "maker(" + m.Name + ")";
+                }
+                foreach (var asg in s.DescendantNodesAndSelf().OfType<AssignmentExpressionSyntax>())
+                    if (asg.Left is MemberAccessExpressionSyntax m && m.Name.Identifier.Text == "KeyLog" && Strip(m.Expression.ToString()) == target) return "KeyLog";
+            }
+            return "";
+        }
+
+        /// <summary>`((IJsKeyLogged)x)` and `(IJsKeyLogged)x` as `x`.</summary>
+        private static string Strip(string receiver)
+        {
+            string r = receiver.Trim();
+            while (r.StartsWith("(", StringComparison.Ordinal) && r.EndsWith(")", StringComparison.Ordinal) && !r.StartsWith("(IJsKeyLogged)", StringComparison.Ordinal)) r = r.Substring(1, r.Length - 2).Trim();
+            if (r.StartsWith("(IJsKeyLogged)", StringComparison.Ordinal)) r = r.Substring("(IJsKeyLogged)".Length).Trim();
+            return r;
         }
 
         private static (string key, bool opt, bool und) KeyOf(IFieldSymbol f)
@@ -279,7 +425,8 @@ namespace Hacs.Tools.KeyLogScan
 
         // ---- the baseline ------------------------------------------------------------------------------------------------------------------
 
-        private static string KindOf(Row r) => r.Logged ? "first write" : "nullish, no log";
+        private static string KindOf(Row r) => r.Sort == "setter" ? "maybe-null, no log" : r.Sort == "making" ? "made, no log" : r.Sort == "storage" ? "storage access"
+            : r.Logged ? "first write" : "nullish, no log";
 
         private static List<Row> Read(string baseline)
         {
@@ -319,8 +466,8 @@ namespace Hacs.Tools.KeyLogScan
                 if (verdicts.TryGetValue(r.Identity, out var q) && q.Count > 0) r.Verdict = q.Dequeue();
             System.IO.File.WriteAllText(baseline, string.Join("\n", new[] { Header }.Concat(rows.Select(r =>
                 string.Join("\t", r.Site, r.Class, r.Field, r.Key, KindOf(r), r.Rhs, r.Method, r.Cites, r.Code, r.Verdict)))) + "\n");
-            Console.WriteLine("keylog-scan: baseline written, " + rows.Count + " rows (" + rows.Count(r => r.Logged) + " first writes on key-logged classes, "
-                + rows.Count(r => !r.Logged) + " nullish writes on classes with no key log), " + rows.Count(r => r.Verdict.Length == 0) + " with no verdict");
+            Console.WriteLine("keylog-scan: baseline written, " + rows.Count + " rows (" + string.Join(", ", rows.GroupBy(KindOf).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Count() + " " + g.Key))
+                + "), " + rows.Count(r => r.Verdict.Length == 0) + " with no verdict");
             return 0;
         }
 
