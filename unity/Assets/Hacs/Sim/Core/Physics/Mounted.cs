@@ -355,9 +355,14 @@ namespace Hacs.Sim.Physics
             double stride = rate > 0 ? Js.Min((ShapeStrideMost(shape) ?? 0.7) * W, sweep / rate) : 0;
             // The body rises and falls, pitches and rocks with the stride; and rocks on its legs from a push (a robot's recoil: `kick`).
             HorseMotion motion = HorseMotionOf(t, horse);
+            // (mounted.js:290-292: the three are not in the horse's literal (:119), so its first pose adds them, before brain; a census key
+            // every saved horse holds, so no setter: logged by hand. A5a-null-2b.)
             horse.Bob = motion.Bob;
+            horse.JsSet("bob");
             horse.Pitch = motion.Pitch + (KickPitch(horse) ?? 0);
+            horse.JsSet("pitch");
             horse.Rock = motion.Rock + (KickRoll(horse) ?? 0);
+            horse.JsSet("rock");
             List<Capsule> capsules = horse.Capsules;
             capsules.Clear();
             for (int i = 0; i < shape.Parts.Length; i++)
