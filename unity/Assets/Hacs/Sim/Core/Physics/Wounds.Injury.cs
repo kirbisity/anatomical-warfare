@@ -25,7 +25,6 @@ namespace Hacs.Sim.Physics
             if (fighter.State == "up" && fighter.Mount == null)
             {
                 fighter.ExecutableUntil = world.Time + world.Tables.Config.World.Deflect.Big.Open;
-                fighter.JsSet("executableUntil");
             }
         }
 

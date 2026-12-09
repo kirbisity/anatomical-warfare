@@ -242,7 +242,6 @@ namespace Hacs.Sim.Physics
             if (wingOrder != null)
             {
                 world.Wings = new Wings { Release = wingOrder.Release ?? t.Formation.Wings.Release, By = wingOrder.By ?? t.Formation.Wings.By, Review = 0 };
-                world.JsSet("wings");
             }
             // A side's baggage train on the field (`train`: { back }, m in from its own end of the floor, on the middle line).
             for (int c = 0; c < 2; c++)
@@ -253,7 +252,6 @@ namespace Hacs.Sim.Physics
                 if (world.Trains == null)
                 {
                     world.Trains = new OrderedMap<string, Train>(true);
-                    world.JsSet("trains");
                 }
                 world.Trains[corner] = new Train { At = new[] { (corner == "red" ? -1 : 1) * Js.Max(0, arena.HalfX - (train.Back ?? 2)), train.Across ?? 0 } };
             }
@@ -272,12 +270,10 @@ namespace Hacs.Sim.Physics
                 AmbushOrder ambush = OrderOf(formation, corner)?.Ambush;
                 if (ambush == null) continue;
                 world.Ambush = new Ambush { Corner = corner, Signal = ambush.Signal ?? 0, Sprung = false, Cursor = 0 };
-                world.JsSet("ambush");
                 for (int i = 0; i < fighters.Count; i++)
                 {
                     if (fighters[i].Corner != corner) continue;
                     fighters[i].Hidden = true;
-                    fighters[i].JsSet("hidden");
                 }
             }
             // A side that has already come a long way over the same ground before the floor begins (`formation[corner].marched`): each man on
@@ -937,7 +933,6 @@ namespace Hacs.Sim.Physics
         private static void FormUp(World world, OrderedMap<string, Standard> standards, OrderedMap<string, SideOrder> orders)
         {
             world.Formations = new OrderedMap<string, Formation>(true);
-            world.JsSet("formations");
             for (int c = 0; c < 2; c++)
             {
                 string corner = Sides()[c];

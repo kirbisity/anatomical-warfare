@@ -274,10 +274,22 @@ namespace Hacs.Sim.Physics
                 // (How far along the part it met him: past coverage.js ARMOUR_COVER.handFrom of a forearm, his hand.)
                 StruckAt = closest.T,
             };
+            // (physics.js:10722's literal, its keys in its order, the `|| undefined` and `?? undefined` keys (and a punch with no type) holding
+            // undefined; the keys added after log themselves: A5a-null-2b.)
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "weapon", "mode", "off", "riposte", "punch", "target", "neck", "speed", "impulse",
+                "force", "headDeltaV", "effects", "point", "normal", "edge", "travel", "harm", "cut", "pierce", "pointJoules", "pointGoes", "energy", "along",
+                "at", "strikeMass", "bluntMix", "slice", "edgeShare", "haft", "gapZone", "struckAt");
+            if (simEvent.Off == null) simEvent.JsSetUndefined("off");
+            if (simEvent.Riposte == null) simEvent.JsSetUndefined("riposte");
+            if (simEvent.Punch == null) simEvent.JsSetUndefined("punch");
+            if (simEvent.Neck == null) simEvent.JsSetUndefined("neck");
+            if (simEvent.Slice == null) simEvent.JsSetUndefined("slice");
+            if (simEvent.Haft == null) simEvent.JsSetUndefined("haft");
+            if (simEvent.GapZone == null) simEvent.JsSetUndefined("gapZone");
             if (intoGape) simEvent.GapZone = "lacing";
             // Where the last blow met him (drawing: the hung armour near it is knocked swinging, armourwearview.js).
             defender.BlowAt = new BlowAt { Time = world.Time, Point = contactPoint, Travel = relative, Impulse = impulse };
-            defender.JsSet("blowAt"); // physics.js:10656 (a first write: the key goes last)
+            // physics.js:10656 (a first write: the key goes last)
             // What the blow did to the armour at that spot (not where it went into a gap past it; into the lacing it went through the laces).
             if (wornSpot != null && !(intoGap && gapZone != "lacing") && !worn.Gone)
             {
@@ -557,6 +569,11 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = "bladeBlock", Attacker = defender.Id, Defender = attacker.Id, Punch = punch?.TypeValue, Target = JsValue.Of(limbKey), Weapon = weapon.Kind,
                 Speed = closing, Impulse = impulse, Force = 0, HeadDeltaV = 0, Cut = cut, Pierce = 0, Energy = energy, Effects = new List<string>(), Point = contactPoint, Normal = V3.Scale(away, -1),
             };
+            // (physics.js:10966's literal, its keys in its order, `punch: punch?.type` undefined with no punch; the keys Sever adds log themselves:
+            // A5a-null-2b.)
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "punch", "target", "weapon", "speed", "impulse", "force", "headDeltaV", "cut", "pierce",
+                "energy", "effects", "point", "normal");
+            if (simEvent.Punch == null) simEvent.JsSetUndefined("punch");
             if (striking)
             {
                 punch.Landed = true;
@@ -636,6 +653,12 @@ namespace Hacs.Sim.Physics
                 Time = world.Time, Kind = "blocked", Attacker = attacker.Id, Defender = defender.Id, Punch = punch.TypeValue, Target = JsValue.Of("shield"), Speed = closing, Impulse = impulse, Force = 0, HeadDeltaV = 0,
                 Effects = new List<string> { "taken on the shield" }, Point = hit.Point, Normal = away, Weapon = striker.Weapon != null ? striker.Weapon.Kind : null, Energy = energy,
             };
+            // (physics.js:11032's literal, its keys in its order, `weapon: ... : undefined` with no weapon (and a punch with no type); the keys the
+            // shield's arm adds log themselves: A5a-null-2b.)
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "punch", "target", "speed", "impulse", "force", "headDeltaV", "effects", "point",
+                "normal", "weapon", "energy");
+            if (simEvent.Punch == null) simEvent.JsSetUndefined("punch");
+            if (simEvent.Weapon == null) simEvent.JsSetUndefined("weapon");
             // The blow wears both (physics/wear.js): the edge dulls on the face, a point driven into the board loads its shaft, the board is hacked.
             HarmMixResult blowMix = weaponStrike ? Weapons.HarmMix(t, striker.Weapon.Spec, spec.Mode, System.Math.Abs(V3.Dot(V3.Normalize(relative), striker.Weapon.Dir)), hit.Along) : new HarmMixResult(1, 0, 0);
             BrokeWith broke = null;

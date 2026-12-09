@@ -40,11 +40,8 @@ namespace Hacs.Sim.AI
             if (ride.Made == null || made != ride.Made.Value)
             {
                 ride.Made = made;
-                ride.JsSet("made");
                 ride.Since = world.Time;
-                ride.JsSet("since");
                 ride.Passes = 0;
-                ride.JsSet("passes");
             }
             var patience = d.Riding.Riding.Patience;
             return ride.Passes >= patience.Passes || world.Time - ride.Since > patience.Seconds;
@@ -126,7 +123,6 @@ namespace Hacs.Sim.AI
             if (ride != null && (kept == null || kept.Sign != sign))
             {
                 ride.Flank = new Flank { Sign = sign, At = world.Time };
-                ride.JsSet("flank");
             }
             double offset = sign == 1 ? wayRight : wayLeft;
             return new[] { target[0] + left[0] * offset, 0, target[2] + left[1] * offset };

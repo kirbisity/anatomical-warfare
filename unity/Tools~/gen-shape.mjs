@@ -171,9 +171,18 @@ for (const name of OVERRIDES.RESERVED) nameOwner.set(name, null);
 const PARTIAL_FILLED = new Set(Object.values(OVERRIDES.NAMES));
 const CORE = join(ENGINE, '..');
 const clashes = [];
+// A5a-null-2b (DECISION-SETTER-LOG): the classes a hand-written partial declares IJsKeyLogged (Engine/JsKeyLog.cs, Engine/WorldOptions.cs),
+// each with whether its KeyLog setter hands a new log to KeyMaskFrom (the presence mask rebuilt at attach): their optional fields are generated
+// as a storage field and a setter-logged property (section 6).
+const keyLogged = new Map();
 // (E0's provisional spec types, Specs.Fields.g.cs, are gone in E1: the kinds the table generators own are theirs, OWNED_ELSEWHERE.)
 for (const file of readdirSync(CORE, { recursive: true }).filter((name) => name.endsWith('.cs') && !name.endsWith('.Fields.g.cs'))) {
   const text = readFileSync(join(CORE, file), 'utf8');
+  for (const match of text.matchAll(/\bpartial\s+class\s+(\w+)\s*:[^{]*\bIJsKeyLogged\b[^{]*\{/g)) {
+    const next = text.indexOf('partial class', match.index + match[0].length);
+    const body = text.slice(match.index, next < 0 ? text.length : next);
+    keyLogged.set(match[1], { file: file.replace(/\\/g, '/'), attaches: /set\s*\{\s*_keyLog\s*=\s*value;\s*KeyMaskFrom\(value\);\s*\}/.test(body) && /partial\s+void\s+KeyMaskFrom\(JsKeyLog\s+log\);/.test(body) });
+  }
   const engine = file.startsWith(`Engine${sep}`);
   for (const match of text.matchAll(/\b(?:class|struct|enum|interface|delegate\s+\w+)\s+(\w+)/g)) {
     const bodyModel = match[1] === 'BodyModel' && file.startsWith(`Body${sep}BodyModel`);
@@ -451,7 +460,7 @@ function undecidedValue(path) {
 const addedKeys = [];
 const addedOrders = [];
 /** A key of shape-overrides ADDED as a field: optional, unless the source's literal always writes it (`present`, E4c). */
-const addedField = (key, added) => ({ key, name: pascal(key), type: added.type, attrs: added.present ? [] : ['Js(Optional = true)'], seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it' });
+const addedField = (key, added) => ({ key, name: pascal(key), type: added.type, attrs: added.present ? [] : ['Js(Optional = true)'], js: added.present ? [] : ['Optional = true'], optional: !added.present, seen: `never (ADDED: ${added.why})`, integer: false, init: '', note: 'COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it' });
 /** The LATER and PLACE_TYPES paths the classes below met (one met by none is stale: the run fails). */
 const placesMet = new Set();
 // E2: the classes seen in more than one key order that their first-seen order does not hold (sourceOrder).
@@ -512,7 +521,7 @@ for (const cls of order) {
     if (flags.f64) attrs.push('F64');
     if (flags.f32) attrs.push('F32');
     if (flags.any.size) attrs.push(anyAttribute([...flags.any]));
-    fields.push({ key, name: fieldName, type, attrs, init: flags.startsNull && !absent ? ' = JsValue.Null' : '', seen: seenOf(slot) + (absent ? '|absent' : '') + (undefinedToo ? `|undefined (UNDEFINED: ${undefinedToo})` : ''), integer: slot.prims.has('number') && slot.integer });
+    fields.push({ key, name: fieldName, type, attrs, js, optional: nullish.optional, init: flags.startsNull && !absent ? ' = JsValue.Null' : '', seen: seenOf(slot) + (absent ? '|absent' : '') + (undefinedToo ? `|undefined (UNDEFINED: ${undefinedToo})` : ''), integer: slot.prims.has('number') && slot.integer });
   }
   // Keys the corpus never showed there but the source puts there (reviewed, shape-overrides ADDED): optional, of the owner's type.
   for (const [key, added] of Object.entries(OVERRIDES.ADDED[path] ?? {})) {
@@ -646,6 +655,34 @@ for (const [label, name] of Object.entries(OVERRIDES.NAMES)) {
   classes.push({ name, path: label, labels: [label], instances: 0, fields, unseen: why });
 }
 
+// ---- 5b. setter-logged fields (A5a-null-2b, DECISION-SETTER-LOG) ----------------------------------------------------------------
+//
+// A JS `o.k = v` adds k, last, when o lacks it. A key-logged class's optional field (its key comes with the fight's history) is generated as
+// a storage field `Stored<Name>` (the codec binds it by its [Js] key; Copy and the loaders write it) and a property `<Name>` whose setter, on
+// a value that is not nullish, logs the key when the presence mask says the log lacks it: the mechanism for every value first write, where
+// a hand JsSet beside each was the rule broken twice (W2a's eight keys, A5a-null's 286). Null, `= undefined`, `delete` and the making
+// literals stay by hand (JsSet, JsSetUndefined, JsDelete, JsKeysFrom); an object with no key log never logs. The mask follows the log:
+// rebuilt when a log is attached (the class's KeyLog setter calls KeyMaskFrom, Engine/JsKeyLog.cs), a bit set where JsSet or
+// JsSetUndefined adds the key and cleared where JsDelete removes it (IJsKeyMasked.KeyPresent). shape-overrides SETTER_OPT_OUTS lists the
+// key-logged classes left as plain fields, each with its reason.
+const STORED = 'Stored';
+function setterFields(cls) {
+  if (!keyLogged.has(cls.name) || cls.name in OVERRIDES.SETTER_OPT_OUTS) return [];
+  return cls.fields.filter((field) => field.optional);
+}
+for (const cls of classes) {
+  const masked = setterFields(cls);
+  if (!masked.length) continue;
+  const declared = keyLogged.get(cls.name);
+  if (!declared.attaches) throw new Error(`gen-shape: ${cls.name} (Core/${declared.file}) is IJsKeyLogged with optional fields: its KeyLog setter must be \`set { _keyLog = value; KeyMaskFrom(value); }\` beside \`partial void KeyMaskFrom(JsKeyLog log);\` (the presence mask follows an attached log), or list it in shape-overrides SETTER_OPT_OUTS`);
+  const names = new Set(cls.fields.map((field) => field.name));
+  for (const field of masked) if (names.has(`${STORED}${field.name}`)) throw new Error(`gen-shape: ${cls.name}.${field.name}: its storage ${STORED}${field.name} is another field's name`);
+}
+for (const [name, why] of Object.entries(OVERRIDES.SETTER_OPT_OUTS)) {
+  if (!why) throw new Error(`overrides SETTER_OPT_OUTS: ${name} gives no reason`);
+  if (!only && !classes.some((cls) => cls.name === name && keyLogged.has(name))) throw new Error(`overrides SETTER_OPT_OUTS: ${name} is no generated key-logged class: drop it`);
+}
+
 // ---- 6. output ----------------------------------------------------------------------------------------------------------------
 
 // BodyModel is declared only in Core/Body/BodyModel*.cs (Foundation/RULES.md, the source scan); its namespace stays the stub's.
@@ -687,11 +724,55 @@ for (const group of GROUPS) {
       lines.push(`    [JsKeyOrders("${cls.orders.by}",`);
       for (let i = 0; i < cls.orders.pairs.length; i += 2) lines.push(`        "${cls.orders.pairs[i]}", "${cls.orders.pairs[i + 1]}"${i + 2 < cls.orders.pairs.length ? ',' : ')]'}`);
     }
-    lines.push(`    public sealed partial class ${cls.name}`);
+    const masked = setterFields(cls);
+    lines.push(`    public sealed partial class ${cls.name}${masked.length ? ' : IJsKeyMasked' : ''}`);
     lines.push('    {');
     for (const field of cls.fields) {
       if (field.note) lines.push(`        // ${field.note}`);
-      lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
+      const at = masked.indexOf(field);
+      if (at < 0) {
+        lines.push(`        ${field.attrs.length ? `[${field.attrs.join(', ')}] ` : ''}public ${field.type} ${field.name}${field.init};`);
+        continue;
+      }
+      // The storage (the codec's, Copy's and the loaders', keylog-scan forbids it elsewhere): its [Js] names the key, as the field it was did.
+      const attrs = field.attrs.map((attr) => (/^Js\(/.test(attr) ? `Js(${[JSON.stringify(field.key), ...field.js.filter((part) => !part.startsWith('"'))].join(', ')})` : attr));
+      const mask = `_jsKeyMask${at >> 5}`;
+      const bit = `0x${((1 << (at & 31)) >>> 0).toString(16).padStart(8, '0')}u`;
+      const valued = field.type === 'JsValue' ? '!value.IsNullish' : 'value is not null';
+      lines.push(`        [${attrs.join(', ')}] public ${field.type} ${STORED}${field.name}${field.init};`);
+      lines.push(`        public ${field.type} ${field.name} { get => ${STORED}${field.name}; set { ${STORED}${field.name} = value; if (${valued} && (${mask} & ${bit}) == 0) JsKeyAdded(ref ${mask}, ${bit}, "${field.key}"); } }`);
+    }
+    if (masked.length) {
+      const words = Array.from({ length: (masked.length + 31) >> 5 }, (_, w) => `_jsKeyMask${w}`);
+      lines.push('');
+      lines.push(`        // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.`);
+      lines.push(`        private uint ${words.join(', ')};`);
+      lines.push('');
+      lines.push('        partial void KeyMaskFrom(JsKeyLog log)');
+      lines.push('        {');
+      lines.push(`            ${words.map((word) => `${word} = 0;`).join(' ')}`);
+      lines.push('            if (log == null) return;');
+      lines.push('            for (int i = 0; i < log.Count; i++) ((IJsKeyMasked)this).KeyPresent(log.KeyAt(i), true);');
+      lines.push('        }');
+      lines.push('');
+      lines.push('        void IJsKeyMasked.KeyPresent(string key, bool present)');
+      lines.push('        {');
+      lines.push('            switch (key)');
+      lines.push('            {');
+      masked.forEach((field, at) => {
+        const mask = `_jsKeyMask${at >> 5}`;
+        const bit = `0x${((1 << (at & 31)) >>> 0).toString(16).padStart(8, '0')}u`;
+        lines.push(`                case "${field.key}": if (present) ${mask} |= ${bit}; else ${mask} &= ~${bit}; return;`);
+      });
+      lines.push('            }');
+      lines.push('        }');
+      lines.push('');
+      lines.push('        private void JsKeyAdded(ref uint mask, uint bit, string key)');
+      lines.push('        {');
+      lines.push('            if (_keyLog == null) return;');
+      lines.push('            _keyLog.Added(key);');
+      lines.push('            mask |= bit;');
+      lines.push('        }');
     }
     lines.push('    }');
   });

@@ -358,7 +358,6 @@ namespace Hacs.Game.Control
             if (name == "clinch")
             {
                 fighter.OrderClinchUntil = world.Time + c.Control.ClinchSeconds;
-                fighter.JsSet("orderClinchUntil");
                 return true;
             }
             if (name == "finish")
@@ -377,13 +376,11 @@ namespace Hacs.Game.Control
             if (!(fighter.OrderClinchUntil > world.Time) || fighter.Clinch != null || opponent == null)
             {
                 fighter.OrderClinchUntil = 0;
-                fighter.JsSet("orderClinchUntil");
                 return false;
             }
             if (IntentFns.Perform(world, fighter, ClinchMove(world.Tables, Arms.StyleOf(world.Tables, fighter.Style))))
             {
                 fighter.OrderClinchUntil = 0;
-                fighter.JsSet("orderClinchUntil");
                 return false;
             }
             fighter.GoTo = null;
@@ -477,7 +474,6 @@ namespace Hacs.Game.Control
             // Locked on a man who is no enemy (a civilian, a team-mate): he is still the man he fights, for his blows and his facing.
             fighter.FocusAny = locked != null && orders.Lock != null && !IntentFns.Hostile(locked, fighter);
             fighter.FaceFoe = FacesFoe(c, world, fighter, orders);
-            fighter.JsSet("faceFoe");
             fighter.RunMode = false;
             fighter.WalkSpeed = null;
             fighter.GuardHeld = false;

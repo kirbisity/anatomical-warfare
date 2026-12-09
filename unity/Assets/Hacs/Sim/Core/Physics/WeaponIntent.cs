@@ -345,7 +345,6 @@ namespace Hacs.Sim.Physics
         {
             Stance blended = CopyStance(from);
             blended.Weight = Ease(from.Weight, false, to.Weight, share);
-            blended.JsSet("weight");
             blended.Crouch = Ease(from.Crouch, false, to.Crouch, share);
             blended.JsSet("crouch");
             blended.Lean = Ease(from.Lean, false, to.Lean, share);
@@ -479,7 +478,6 @@ namespace Hacs.Sim.Physics
             intent.TwoHanded = !oneHanded;
             IntentFns.Key(intent, "twoHanded");
             weapon.Half = !oneHanded && HalfGripped(fighter, weapon);
-            weapon.JsSet("half");
             if (!oneHanded)
             {
                 Hand(intent, weapon.Off + "Hand", V3.Add(target.Hand, V3.Scale(target.Dir, N(Weapons.OffHandAlong(weapon.Spec, weapon.Half.Value, stroke?.Spec)) * PoleGrip.OffHandSide(weapon))));

@@ -60,9 +60,9 @@ namespace Hacs.Sim
                     case "width": r.Width = v.Number(); break;
                     case "lean": r.Lean = v.Number(); break;
                     case "guardHeight": r.GuardHeight = v.Number(); break;
-                    case "weight": r.Weight = v.Number(); break;
-                    case "guard": r.Guard = ReadGuard(v); break;
-                    case "lunge": r.Lunge = ReadLunge(v); break;
+                    case "weight": r.StoredWeight = v.Number(); break;
+                    case "guard": r.StoredGuard = ReadGuard(v); break;
+                    case "lunge": r.StoredLunge = ReadLunge(v); break;
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-moves.mjs)");
                 }
                 r.JsSet(m.Key);

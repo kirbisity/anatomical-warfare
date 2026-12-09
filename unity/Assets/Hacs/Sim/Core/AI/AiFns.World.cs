@@ -527,7 +527,6 @@ namespace Hacs.Sim.AI
             if (man.Spared == null)
             {
                 man.Spared = world.Rng.Next() < QuarterOf(d, world, captorCorner);
-                man.JsSet("spared");
             }
             return man.Spared.Value;
         }
@@ -600,7 +599,6 @@ namespace Hacs.Sim.AI
         public static void LeaveField(World world, Fighter fighter, string how)
         {
             fighter.Fled = true;
-            fighter.JsSet("fled");
             fighter.Dormant = true;
             fighter.JsSet("dormant");
             fighter.GoTo = null;
@@ -618,7 +616,6 @@ namespace Hacs.Sim.AI
             fighter.Panicked = false;
             fighter.JsSet("panicked");
             fighter.Rallies = (fighter.Rallies ?? 0) + 1;
-            fighter.JsSet("rallies");
             fighter.Fear = Js.Min(fighter.Fear ?? 0, spec.Nerve);
             fighter.JsSet("fear");
             fighter.CalmFor = 0;

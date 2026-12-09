@@ -329,7 +329,6 @@ namespace Hacs.Game.Control
             {
                 StyleSpec style = Arms.StyleOf(t, fighter.Style);
                 fighter.OrderCombo = new List<string>(ComboAfter(style, fighter.Punch.TypeValue, new List<ScoredAttack>()) ?? new[] { fighter.Punch.TypeValue });
-                fighter.JsSet("orderCombo");
                 fighter.OrderComboZone = fighter.Punch.Zone;
                 fighter.JsSet("orderComboZone");
                 fighter.OrderComboAt = request.Point;
@@ -387,7 +386,6 @@ namespace Hacs.Game.Control
                 fighter.OrderComboAt = at;
                 fighter.JsSet("orderComboAt");
                 fighter.OrderAt = world.Time;
-                fighter.JsSet("orderAt");
             }
         }
 
@@ -457,7 +455,6 @@ namespace Hacs.Game.Control
                 fighter.OrderComboAt = at;
                 fighter.JsSet("orderComboAt");
                 fighter.OrderAt = world.Time;
-                fighter.JsSet("orderAt");
             }
         }
 
@@ -510,7 +507,6 @@ namespace Hacs.Game.Control
             if (down != null && world.Rules?.NoPins != true)
             {
                 fighter.OrderPin = new OrderPin { Target = down.Id, Until = world.Time + c.Control.PinSeconds };
-                fighter.JsSet("orderPin");
                 return;
             }
             if (fighter.Punch != null || fighter.State != "up") return;

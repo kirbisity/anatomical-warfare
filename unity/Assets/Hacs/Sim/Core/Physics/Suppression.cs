@@ -158,7 +158,6 @@ namespace Hacs.Sim.Physics
             if (world.UnderFire == null)
             {
                 world.UnderFire = new OrderedMap<string, double>(true);
-                world.JsSet("underFire");
             }
             world.UnderFire[fighter.Corner] = world.Time;
             double seconds = spec.Most * SuppressedShare(world, fighter);
@@ -168,7 +167,6 @@ namespace Hacs.Sim.Physics
             if (world.NearMisses == null)
             {
                 world.NearMisses = new NearMisses { Flinches = 0, Seconds = 0 };
-                world.JsSet("nearMisses");
             }
             NearMisses tally = world.NearMisses;
             tally.Flinches += 1;

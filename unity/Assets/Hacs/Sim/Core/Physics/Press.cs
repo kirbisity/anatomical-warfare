@@ -22,7 +22,7 @@ namespace Hacs.Sim.Physics
             if (world.Press == null)
             {
                 world.Press = new WorldPress { Pairs = new OrderedMap<double, Pair>(), ListValue = new List<Pair>() };
-                world.JsSet("press"); // press.js:27 `??=`, the key's first write
+                // press.js:27 `??=`, the key's first write
             }
             return world.Press;
         }

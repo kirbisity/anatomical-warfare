@@ -245,7 +245,6 @@ namespace Hacs.Sim.AI
                     else if (world.Rng.Next() < spec.Take * ArmourSense(d, fighter))
                     {
                         fighter.HalfSword = new HalfSword { Man = opponent.Id, Since = world.Time, Until = world.Time + spec.Hold, Guard = HalfGuardFor(d, world, fighter, opponent, grip), From = bind.Clash == true ? "clash" : "bind" };
-                        fighter.JsSet("halfSword");
                         fighter.AiCombo = null;
                         fighter.JsSet("aiCombo");
                         fighter.Cooldown = 0;

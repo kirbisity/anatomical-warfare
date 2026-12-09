@@ -188,7 +188,6 @@ namespace Hacs.Sim.Physics
                 piece.Spin = new double[] { 0, 0, 0 };
             }
             world.Lodging = true;
-            world.JsSet("lodging");
             world.Events.Add(new SimEvent
             {
                 Time = world.Time, Kind = "abandoned", Fighter = attacker.Id, Defender = defender.Id, Effects = new List<string> { "his blade is held in the wound: he loses it" },

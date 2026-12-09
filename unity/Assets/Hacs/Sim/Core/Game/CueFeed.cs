@@ -31,7 +31,6 @@ namespace Hacs.Game
             if (_world.Ear == null)
             {
                 _world.Ear = new Ear { X = 0, Y = 0, Z = 0, Radius = 20 };
-                _world.JsSet("ear");
             }
             _world.Ear.X = x;
             _world.Ear.Y = y;

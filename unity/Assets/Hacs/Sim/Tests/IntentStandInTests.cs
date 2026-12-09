@@ -39,7 +39,7 @@ namespace Hacs.Sim.Tests
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("state"), "Fighter no longer binds world.fighters[].state: point this test at the type that does");
             Assert.That(fighters, Does.Contain("kneel"), "world.fighters[].kneel: Fighter binds it (E4c), Intent.Poses.cs OnKnees reads it");
-            Assert.That(typeof(Fighter).GetField("Kneel").FieldType, Is.EqualTo(typeof(KneelState)));
+            Assert.That(typeof(Fighter).GetProperty("Kneel").PropertyType, Is.EqualTo(typeof(KneelState)));
             var any = (JsAnyAttribute)typeof(Fighter).GetField("LowStrike").GetCustomAttribute(typeof(JsAnyAttribute), false);
             Assert.That(any?.Types, Is.EqualTo(new[] { typeof(LowStrikeState) }), "fighter.lowStrike's object is a LowStrikeState");
         }

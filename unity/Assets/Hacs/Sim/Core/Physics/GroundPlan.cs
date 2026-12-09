@@ -260,7 +260,6 @@ namespace Hacs.Sim.Physics
             if (world.GroundFields == null)
             {
                 world.GroundFields = new OrderedMap<string, GroundField>(true);
-                world.JsSet("groundFields");
             }
             string key = corner + ":" + Js.NumberToString(kind);
             world.GroundFields.TryGetValue(key, out GroundField field);
@@ -365,7 +364,6 @@ namespace Hacs.Sim.Physics
                 if (way != null) at = new[] { way[0], goal[1], way[1] };
             }
             fighter.GroundWay = new GroundWay { Goal = to, At = at, Since = world.Time, Until = world.Time + GroundPlanSpec.Keep };
-            fighter.JsSet("groundWay");
             return at;
         }
 

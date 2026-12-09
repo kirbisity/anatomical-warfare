@@ -11182,7 +11182,7 @@ namespace Hacs.Sim.Physics
             {
                 DataNode k = n["stance"];
                 if (k.Count != 7) throw new FormatException(k.Path + " has " + k.Count + " keys, expected 7");
-                r.Stance = new Stance { Blade = k["blade"].Number(), Crouch = k["crouch"].Number(), Width = k["width"].Number(), Lean = k["lean"].Number(), GuardHeight = k["guardHeight"].Number(), Stagger = k["stagger"].Number(), Even = k["even"].Number() };
+                r.Stance = new Stance { Blade = k["blade"].Number(), Crouch = k["crouch"].Number(), Width = k["width"].Number(), Lean = k["lean"].Number(), GuardHeight = k["guardHeight"].Number(), StoredStagger = k["stagger"].Number(), StoredEven = k["even"].Number() };
                 r.Stance.JsKeysFrom("blade", "crouch", "width", "lean", "guardHeight", "stagger", "even");
             }
             r.Lean = n["lean"].Number();
@@ -11204,7 +11204,7 @@ namespace Hacs.Sim.Physics
         {
             var c = (CfgWorldRunMode)MemberwiseClone();
             c.Turn = Turn.Clone();
-            c.Stance = new Stance { Blade = Stance.Blade, Crouch = Stance.Crouch, Width = Stance.Width, Lean = Stance.Lean, GuardHeight = Stance.GuardHeight, Stagger = Stance.Stagger, Even = Stance.Even };
+            c.Stance = new Stance { Blade = Stance.Blade, Crouch = Stance.Crouch, Width = Stance.Width, Lean = Stance.Lean, GuardHeight = Stance.GuardHeight, StoredStagger = Stance.StoredStagger, StoredEven = Stance.StoredEven };
             c.Stance.JsKeysFrom("blade", "crouch", "width", "lean", "guardHeight", "stagger", "even");
             c.Swing = Swing.Clone();
             c.Heel = Heel.Clone();
@@ -11286,8 +11286,8 @@ namespace Hacs.Sim.Physics
                         case "width": Stance.Width *= k; return;
                         case "lean": Stance.Lean *= k; return;
                         case "guardHeight": Stance.GuardHeight *= k; return;
-                        case "stagger": Stance.Stagger *= k; return;
-                        case "even": Stance.Even *= k; return;
+                        case "stagger": Stance.StoredStagger *= k; return;
+                        case "even": Stance.StoredEven *= k; return;
                     }
                     break;
                 case "lean":

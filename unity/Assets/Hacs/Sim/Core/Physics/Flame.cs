@@ -890,7 +890,6 @@ namespace Hacs.Sim.Physics
         private static void SetHeatC(Fighter fighter, double heatC)
         {
             fighter.HeatC = heatC;
-            fighter.JsSet("heatC");
         }
 
         /// <summary>`fighter.carriesLight` (flame.js:407).</summary>
@@ -910,7 +909,6 @@ namespace Hacs.Sim.Physics
         private static void SetSuitSpent(Fighter fighter, double spent)
         {
             fighter.SuitSpent = spent;
-            fighter.JsSet("suitSpent");
         }
 
         /// <summary>`horse.burning` (flame.js:494), or absent.</summary>
@@ -930,7 +928,6 @@ namespace Hacs.Sim.Physics
         private static void SetHorseHeatC(Horse horse, double heatC)
         {
             horse.HeatC = heatC;
-            horse.JsSet("heatC");
         }
 
         /// <summary>`horse.spec?.machine` (flame.js:286, :601): a robot dog's (RobotDogs' `machine`); a horse breed has none.</summary>

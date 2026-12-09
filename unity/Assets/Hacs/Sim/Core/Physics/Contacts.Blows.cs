@@ -174,6 +174,8 @@ namespace Hacs.Sim.Physics
                 Punch = punch.TypeValue, Target = JsValue.Of(capsule.Key), Speed = closing, Impulse = impulse, Force = peakForce, HeadDeltaV = 0, Effects = new List<string>(),
                 Point = contactPoint, Normal = normal,
             };
+            // (physics.js:9312's literal, its keys in its order; the keys added below log themselves, a value through the setter: A5a-null-2b.)
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "punch", "target", "speed", "impulse", "force", "headDeltaV", "effects", "point", "normal");
             if (checkedKick) simEvent.Effects.Add("checked");
             if (glanceShare < cfg.Helmet.GlancedBelow) simEvent.Effects.Add("glanced off the helmet");
             // Harm, apart from physics: what the defender wears takes some of it, and
@@ -299,10 +301,8 @@ namespace Hacs.Sim.Physics
             double covered = 1 - (Arms.ProtectionAt(t, body.Gear, side + "Shank", knee ? 0 : at).Blunt ?? 0);
             double deltaV = stopped * share * cfg.StrikerRecoil.Share * covered;
             simEvent.StrikerDeltaV = deltaV;
-            simEvent.JsSet("strikerDeltaV");
             // (event.strikerShare: a key no census has seen yet, held by hand in Engine/SimEvent.KickRebound.cs until SRC-MOVE-4's census.)
             simEvent.StrikerShare = share;
-            simEvent.JsSet("strikerShare");
             Wounding.AddDamage(t, attacker, key, deltaV, false);
             // The leg's bruise, as a struck leg's (bluntConsequences): it weakens his kicking and his standing on it.
             if (side == "l") attacker.LegDamage.L += deltaV * Blunt.BluntPart(world, body, key).Pad;
@@ -396,7 +396,11 @@ namespace Hacs.Sim.Physics
                 if (attacker != null) attacker.Stats.Blocked += 1;
                 simEvent.Through = through;
                 // (What the guard covered on the blow's line: his head, his trunk, or nothing.)
-                if (guard != null) simEvent.Covered = guard.Behind;
+                if (guard != null)
+                {
+                    simEvent.Covered = guard.Behind;
+                    simEvent.JsSet("covered"); // (physics.js:9491: `guard.behind` is null where the guard covered nothing, a key holding null)
+                }
                 // (Kicking into a checked shin hurts the kicker's shin: kickRebound, as any kick into bone.)
                 if (guard != null && guard.Behind != null && through > 0) GuardBeaten(world, attacker, defender, simEvent, guard, impulse * through, push, braced);
                 return;

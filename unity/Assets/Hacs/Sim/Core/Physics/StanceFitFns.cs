@@ -119,7 +119,6 @@ namespace Hacs.Sim.Physics
             if (Truthy(stance.Weight))
             {
                 fitted.Weight = stance.Weight.Value * Js.Min(1, hold);
-                fitted.JsSet("weight");
             }
             fitted.GuardHeight = (Holds(stance, "guardHeight", stance.GuardHeight) ? stance.GuardHeight : 0) - t.GuardDrop * (1 - arms);
             fitted.JsSet("guardHeight");

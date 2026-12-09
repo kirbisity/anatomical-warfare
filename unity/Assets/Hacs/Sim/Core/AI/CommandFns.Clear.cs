@@ -20,11 +20,8 @@ namespace Hacs.Sim.AI
             world.Commands = kept;
             world.JsSet("commands");
             world.GroupCommands = new OrderedMap<string, GroupCommand>(true);
-            world.JsSet("groupCommands");
             world.OrderGroups = new OrderedMap<string, string>(true);
-            world.JsSet("orderGroups");
             world.HoldFire = new OrderedMap<string, bool>(true);
-            world.JsSet("holdFire");
             foreach (Fighter fighter in world.Fighters) // js-for-of
             {
                 fighter.HoldFire = false;

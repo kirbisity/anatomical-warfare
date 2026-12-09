@@ -91,7 +91,9 @@ namespace Hacs.Sim.Tests
             foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Instance)) // js-for-of
             {
                 object v = field.GetValue(value);
-                if (v != null) Leaves(v, path + "." + Key(field.Name), o);
+                // (A setter-logged field's storage, gen-shape's `Stored<Name>` (A5a-null-2b), is named by its [Js] key.)
+                string key = field.Name.StartsWith("Stored", StringComparison.Ordinal) && field.GetCustomAttribute<JsAttribute>() is JsAttribute js && js.Key != null ? js.Key : Key(field.Name);
+                if (v != null) Leaves(v, path + "." + key, o);
             }
             if (o.Count == before) o.Add(path + "|o|{}");
         }

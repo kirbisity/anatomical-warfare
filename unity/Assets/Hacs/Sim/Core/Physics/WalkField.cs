@@ -383,7 +383,6 @@ namespace Hacs.Sim.Physics
             if (world.WalkFields == null)
             {
                 world.WalkFields = new OrderedMap<string, WalkField>(true);
-                world.JsSet("walkFields");
             }
             world.WalkFields.TryGetValue(corner, out WalkField field);
             if (field == null || !ReferenceEquals(field.Grid, grid))

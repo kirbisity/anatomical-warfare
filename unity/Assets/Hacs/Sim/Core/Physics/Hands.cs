@@ -278,7 +278,6 @@ namespace Hacs.Sim.Physics
             fighter.JsSetUndefined("aimAt");
             Arms.ArmFighter(world.Tables, world.Memo, fighter, styleKey, world.Rng, shield: false);
             fighter.MountedSince = fighter.Stats.Thrown;
-            fighter.JsSet("mountedSince");
             return true;
         }
 

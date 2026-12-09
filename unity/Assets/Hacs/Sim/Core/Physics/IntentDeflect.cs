@@ -103,7 +103,6 @@ namespace Hacs.Sim.Physics
             fighter.GuardHeld = false;
             // (Not a stagger's length: his arms keep their strength, his blade held off as it was knocked.)
             simEvent.Big = true;
-            simEvent.JsSet("big");
             simEvent.Effects.Add("broken open (" + Js.ToFixed(seconds, 0) + " s)");
         }
     }

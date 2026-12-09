@@ -439,7 +439,6 @@ namespace Hacs.Sim.Physics
             if (world.WorksState == null)
             {
                 world.WorksState = new WorksState { Broken = new OrderedSet<double>(), Smother = 0, Closed = new List<Wall>(), Version = 0, ClosedWalls = null, ClosedFor = null, ClosedVersion = -1 };
-                world.JsSet("worksState");
             }
             return world.WorksState;
         }
@@ -821,7 +820,6 @@ namespace Hacs.Sim.Physics
                 double? kept = fighter.AlongWall != null && ReferenceEquals(fighter.AlongWall.Wall, wall) ? fighter.AlongWall.Way : (double?)null;
                 double way = kept ?? (t < wall.Length / 2 ? -1 : 1);
                 fighter.AlongWall = new AlongWall { Wall = wall, Way = way };
-                fighter.JsSet("alongWall");
                 // (Nor back the other way along it: what his step had that way is given up as he nears it.)
                 double back = vx * wall.U[0] + vz * wall.U[1];
                 if (back * way < 0)
@@ -1052,7 +1050,6 @@ namespace Hacs.Sim.Physics
         private static void SetBreathless(Fighter fighter, double value)
         {
             fighter.Breathless = value;
-            fighter.JsSet("breathless");
         }
 
         /// <summary>smotherStep (:884): a man down who cannot breathe: his breathless seconds mount; past `seconds` he is out.</summary>
@@ -1195,7 +1192,6 @@ namespace Hacs.Sim.Physics
             if (hurdle == null || distance < hurdle.Distance)
             {
                 horse.Hurdle = new HorseHurdle { Distance = distance, Height = height };
-                horse.JsSet("hurdle");
             }
         }
 
@@ -1407,6 +1403,10 @@ namespace Hacs.Sim.Physics
                         Normal = unit,
                         Effects = new List<string> { "runs onto a stake" },
                     };
+                    // (fieldworks.js:1148's literal, its keys in its order, `rider: horse.rider ?? undefined`; the keys harmHorse adds log themselves:
+                    // A5a-null-2b.)
+                    ev.JsKeysFrom("time", "kind", "attacker", "horse", "rider", "weapon", "target", "speed", "impulse", "energy", "point", "normal", "effects");
+                    if (ev.Rider == null) ev.JsSetUndefined("rider");
                     double blunt = energy * FieldWorksSpec.Stakes.Blunt * (1 - barding.Blunt);
                     double pierce = energy * FieldWorksSpec.Stakes.Pierce * Weapons.PointThrough(world.Tables, energy, barding.Pierce, world.Rng.Next());
                     hurt.Harm(world, horse, capsule, new WorksHarm { Blunt = blunt, Cut = 0, Pierce = pierce }, ev);

@@ -228,7 +228,7 @@ namespace Hacs.Sim.Physics
             if (world.Fighters.Count > cfg.Tiers.Full && walker.Player != true && lying.Player != true) return;
             if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
             string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);
-            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); world.JsSet("bumps"); }
+            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
             if (world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < cfg.Crash.Cooldown) return;
             OrderedMap<string, CapsuleCacheList> legs = walker.CapsuleCache.ByKey;
             OrderedMap<string, CapsuleCacheList> body = lying.CapsuleCache.ByKey;

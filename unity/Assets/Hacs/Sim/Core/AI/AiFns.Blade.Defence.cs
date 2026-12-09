@@ -189,7 +189,6 @@ namespace Hacs.Sim.AI
             if (fighter.AiStop == null || world.Time - fighter.AiStop.Seen > spec.Memory)
             {
                 fighter.AiStop = new AiStop { Met = world.Rng.Next() < ReadingOf(d, fighter) * spec.ReadShare };
-                fighter.JsSet("aiStop");
             }
             fighter.AiStop.Seen = world.Time;
             if (!fighter.AiStop.Met) return false;
@@ -438,7 +437,6 @@ namespace Hacs.Sim.AI
                 double read = WeaponIntentFns.GuardReading(t, fighter) ?? 0;
                 double misjudged = (spec.Error[0] + (spec.Error[1] - spec.Error[0]) * read) * (2 * random.Next() - 1);
                 fighter.WaitsFor = new WaitsFor { Punch = incoming, Misjudged = misjudged, Waits = read > 0 && random.Next() < spec.Chance * JsMath.Pow(read, spec.Power) * GuardWorth(d, t, fighter, striker, incoming) };
-                fighter.JsSet("waitsFor");
             }
             return fighter.WaitsFor.Waits;
         }

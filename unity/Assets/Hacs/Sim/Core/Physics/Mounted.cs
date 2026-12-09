@@ -175,6 +175,11 @@ namespace Hacs.Sim.Physics
                 Capsules = new List<Capsule>(), Legs = new OrderedMap<string, HorseLeg>(true),
                 Shape = ShapeOf(t, breed), Gaits = GaitsOf(t, breed),
             };
+            // (mounted.js:119's literal: its keys in its order, `avoid: null` held; the keys the fight adds after log themselves, a value through
+            // the setter, a null by hand: A5a-null-2b.)
+            horse.JsKeysFrom("id", "corner", "rider", "breed", "barding", "finish", "coat", "spec", "withers", "mass", "load", "burden", "tire", "paces", "accel",
+                "at", "yaw", "speed", "yawRate", "shove", "shock", "goal", "goalAt", "avoid", "detail", "stepped", "stride", "state", "fall", "roll", "bleed",
+                "bloodLost", "trauma", "wounds", "capsules", "legs", "shape", "gaits");
             fighter.Mount = horse;
             PoseHorse(world, horse);
             SeatRider(world, fighter, 1.0 / 60, true);
@@ -350,9 +355,14 @@ namespace Hacs.Sim.Physics
             double stride = rate > 0 ? Js.Min((ShapeStrideMost(shape) ?? 0.7) * W, sweep / rate) : 0;
             // The body rises and falls, pitches and rocks with the stride; and rocks on its legs from a push (a robot's recoil: `kick`).
             HorseMotion motion = HorseMotionOf(t, horse);
+            // (mounted.js:290-292: the three are not in the horse's literal (:119), so its first pose adds them, before brain; a census key
+            // every saved horse holds, so no setter: logged by hand. A5a-null-2b.)
             horse.Bob = motion.Bob;
+            horse.JsSet("bob");
             horse.Pitch = motion.Pitch + (KickPitch(horse) ?? 0);
+            horse.JsSet("pitch");
             horse.Rock = motion.Rock + (KickRoll(horse) ?? 0);
+            horse.JsSet("rock");
             List<Capsule> capsules = horse.Capsules;
             capsules.Clear();
             for (int i = 0; i < shape.Parts.Length; i++)
@@ -489,7 +499,6 @@ namespace Hacs.Sim.Physics
                 // In soft ground it sinks by its weight on its hooves, and its legs are held there (fieldworks.js horseMire).
                 HorseMired? mire = world.Arena.Works != null ? FieldWorks.HorseMire(world, horse) : (HorseMired?)null;
                 horse.Sunk = mire?.Sunk ?? 0;
-                horse.JsSet("sunk");
                 double top = (mire?.Pace ?? 1) * horse.Paces.Gallop * (horse.Lame == true ? 0.3 : 1) * (1 - 0.5 * Js.Min(1, horse.BloodLost / CollapseShare(t)))
                     * (1 - spec.Stamina.Slows * horse.Tire);
                 // It will not run onto stakes, a fence or a ditch before it (fieldworks.js horseBalks). (What a robot could jump it does not pull up for.)

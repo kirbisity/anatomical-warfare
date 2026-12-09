@@ -412,6 +412,16 @@ export const RESERVED = ['List', 'OrderedMap', 'OrderedSet', 'JsValue', 'JsFunct
   'EngineState', 'PhysicsState', 'CrowdGridState', 'AiState', 'MemoTables', 'ProbeRecord', 'Stepping', 'Sim', 'P', 'Object', 'String', 'Type', 'Array', 'Math', 'Random',
   'Tables', 'Config'];
 
+/**
+ * A5a-null-2b (DECISION-SETTER-LOG, gen-shape section 5b): the key-logged classes whose optional fields stay plain fields (no storage, no
+ * setter-logged property), each with its reason. Every other generated IJsKeyLogged class with optional fields gets them.
+ */
+export const SETTER_OPT_OUTS = {
+  // Its IJsKeyLogged partial and KeyLog setter are in Engine/WorldOptions.cs (another lane's file; the setter's mask needs the attach hook
+  // there): a drill is made from its level's literal and spread (formation.js:195), its keys set nowhere after, so no first write is lost.
+  Drill: 'its KeyLog setter is Engine/WorldOptions.cs\'s (not this slice\'s file): no first write after its making (formation.js:195)',
+};
+
 /** Field names, where the key PascalCase is not usable: `Random` is banned in Hacs.Sim (ArchitectureTests: no System.Random). */
 export const FIELD_NAMES = {
   'world.random': 'RandomFunction',

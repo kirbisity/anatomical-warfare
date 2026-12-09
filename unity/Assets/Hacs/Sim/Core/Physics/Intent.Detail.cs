@@ -59,7 +59,6 @@ namespace Hacs.Sim.Physics
             if (world.StepLoad == null)
             {
                 world.StepLoad = new StepLoad();
-                world.JsSet("stepLoad");
             }
             StepLoad load = world.StepLoad;
             load.Full = 0;
@@ -405,11 +404,9 @@ namespace Hacs.Sim.Physics
                     float[] fromF32 = fighter.ProxyFromF32;
                     for (int at = 0; at < fighter.X.Length; at += 1) fromF32[at] = JsMath.Fround(fighter.X[at]);
                     fighter.ProxyDirs = new List<double[]>(2) { Copy(fighter.Weapon?.Dir), Copy(fighter.OffWeapon?.Dir) };
-                    fighter.JsSet("proxyDirs");
                     fighter.ProxyAt = world.Steps;
                     fighter.JsSet("proxyAt");
                     fighter.ProxyEvery = ProxyEveryOf(world, fighter);
-                    fighter.JsSet("proxyEvery");
                     PoseProxy(world, fighter, dt * fighter.ProxyEvery.Value);
                 }
             }

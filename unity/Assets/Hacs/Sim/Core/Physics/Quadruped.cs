@@ -359,9 +359,7 @@ namespace Hacs.Sim.Physics
             blended.GuardHeight = Held(own, "guardHeight", from.GuardHeight) * (1 - share) + 0 * share;
             blended.JsSet("guardHeight");
             blended.Stagger = (from.Stagger ?? 1) * (1 - share) + 0 * share;
-            blended.JsSet("stagger");
             blended.Even = (from.Even ?? 0) * (1 - share) + 1 * share;
-            blended.JsSet("even");
             return blended;
         }
 
