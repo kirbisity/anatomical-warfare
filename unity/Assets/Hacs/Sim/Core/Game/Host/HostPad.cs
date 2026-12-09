@@ -1,0 +1,551 @@
+// The page's keyboard on the live world (slice B4a): unity/Tools~/live/pad.mjs, line for line (it is src/main.js's keydown 3166-3239, keyup
+// 3250-3264, blur 3241-3249, boutCommand 1066-1091, floorAxes 1136-1141, KEYS 3122-3125 and command() 3148-3163, segmented('#modes') 2772-2786,
+// and touch.js's buttons, written out over the source's own functions). Raw keys with their times on the player's clock, as Unity's Input
+// System reads them, made into the step's command, the player's orders and his actions exactly as the page makes them from its key events.
+// Its source: control.js (MOVE_KEYS, keyThrottle, breakRun, contextAction, lockCandidate, horseAction: Game/Control), sim.js (WALK_KEYS, the
+// actions: Game/SimStep.cs), touch.js TOUCH.guardTap and command.js's order keys (HostSpec), moves.js MOVES (Tables.Moves), command.js
+// canCommand and hasShot (AI/CommandFns), deflect.js deflectsWith, weaponarts.js artPrimed, physics.js opponentFor, sidearmSwapReady, jumpNow
+// and point, body.js P. In a duel nobody commands, so the side's orders (H, Z, X, B, the digits, ', [ and ]) do nothing, as on the page; past
+// canCommand, command.js chosenGroup and finalChargeMade are not ported here (a side's orders: B5) and throw.
+using System;
+using System.Collections.Generic;
+using Hacs.Game.Control;
+using Hacs.Sim;
+using Hacs.Sim.AI;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Game.Host
+{
+    /// <summary>A key event (pad.mjs: `{ key, down, t }`): the page's key name (KeyboardEvent.key), pressed or let go, on the player's clock (s).</summary>
+    public sealed class PadKey
+    {
+        public string Key;
+        public bool Down;
+        public double T;
+    }
+
+    /// <summary>The camera's view as Unity gives it, in JS axes: `{ eye: [x, z], at: [x, z], half }`.</summary>
+    public sealed class PadView
+    {
+        public double[] Eye;
+        public double[] At;
+        public double Half;
+    }
+
+    /// <summary>pad.mjs state 296-317: what the follow camera and the HUD read of the man played.</summary>
+    public sealed class PadState
+    {
+        public int Id;
+        public double[] Me;
+        public double Facing;
+        public bool Down;
+        public double[] Foe;
+        public bool Running;
+        public double[] Velocity;
+        public bool Moving;
+        public double[] Intent;
+        public bool Walking;
+        public bool Crawling;
+        public bool Guard;
+        public bool AimBody;
+        public bool ArtPrimed;
+        public bool SwapReady;
+        public bool CanJump;
+        public bool CanStepOut;
+        public bool Deflects;
+        public string Action;
+    }
+
+    /// <summary>pad.mjs command 278-285: the command's view, stick and walk from the keys.</summary>
+    public sealed class PadCommand
+    {
+        public View View;
+        public SimStick Stick;
+        public SimWalk Walk;
+    }
+
+    /// <summary>The pad of one bout (pad.mjs createPad 93-320): the page's state between its key events, over the bout's world and orders.</summary>
+    public sealed class HostPad
+    {
+        // main.js 3122-3125: punches on the right hand's home row, kicks and knees above and below, defences on the left hand; KeyOrder their
+        // keys in order, KeyMove each one's move.
+        private const string KeyOrder = "jkhuloinm,crqezxbyg";
+        private const int KeyCount = 19;
+
+        private static string KeyAt(int i) => KeyOrder.Substring(i, 1);
+
+        private static string KeyMove(string key)
+        {
+            switch (key)
+            {
+                case "j": return "jab";
+                case "k": return "cross";
+                case "h": return "hook";
+                case "u": return "uppercut";
+                case "l": return "roundhouse";
+                case "o": return "lowKick";
+                case "i": return "teep";
+                case "n": return "knee";
+                case "m": return "elbow";
+                case ",": return "upElbow";
+                case "c": return "clinch";
+                case "r": return "rush";
+                case "q": return "roll";
+                case "e": return "parry";
+                case "z": return "leanBack";
+                case "x": return "check";
+                case "b": return "body";
+                case "y": return "rHook";
+                case "g": return "collarTie";
+                default: return null;
+            }
+        }
+        // main.js 3131, 3133
+        private const string GuardKey = "t";
+        private const string ArtKey = "p";
+        // main.js 3134-3139: a move's name on a button.
+        private static string Label(string move)
+        {
+            switch (move)
+            {
+                case "jab": return "Jab";
+                case "cross": return "Cross";
+                case "hook": return "Hook";
+                case "uppercut": return "Upper";
+                case "roundhouse": return "Kick";
+                case "lowKick": return "Low kick";
+                case "teep": return "Teep";
+                case "knee": return "Knee";
+                case "elbow": return "Elbow";
+                case "upElbow": return "Up elbow";
+                case "clinch": return "Clinch";
+                case "rush": return "Charge";
+                case "guard": return "Guard";
+                case "slip": return "Slip";
+                case "roll": return "Roll";
+                case "parry": return "Parry";
+                case "leanBack": return "Lean back";
+                case "check": return "Check";
+                case "stepBack": return "Step back";
+                case "body": return "Body";
+                case "shoot": return "Shot";
+                case "rHook": return "Rear hook";
+                case "collarTie": return "Collar tie";
+                case "clubR": return "Club";
+                case "clubL": return "Left club";
+                case "swipeR": return "Swipe";
+                case "swipeL": return "Left swipe";
+                default: return null;
+            }
+        }
+
+        // The keys a duel answers besides the attack keys (main.js keydown 3171-3217), in the words of their buttons: key, label, what.
+        private const int OtherKeyCount = 11;
+
+        private static void OtherKey(int i, out string key, out string label, out string what)
+        {
+            switch (i)
+            {
+                case 0: key = "w a s d"; label = "Move"; what = "move"; return;
+                case 1: key = "shift"; label = "Run (held)"; what = "run"; return;
+                case 2: key = GuardKey; label = "Guard (held); a tap dodges or deflects"; what = "guard"; return;
+                case 3: key = "tab"; label = "Lock on"; what = "lock"; return;
+                case 4: key = "e"; label = "Step out"; what = "stepOut"; return;
+                case 5: key = " "; label = "Jump"; what = "jump"; return;
+                case 6: key = "c"; label = "Crawl / stand"; what = "crawl"; return;
+                case 7: key = "f"; label = "Special action"; what = "action"; return;
+                case 8: key = ArtKey; label = "Weapon art"; what = "art"; return;
+                case 9: key = "."; label = "Sidearm"; what = "swap"; return;
+                default: key = "v"; label = "Walk mode"; what = "walk"; return;
+            }
+        }
+
+        private readonly ControlPlay _k;
+        private readonly World _world;
+        private readonly ControlOrders _orders;
+        private readonly Func<int?> _player;
+        private readonly Action<SimAction, string> _act;
+        private readonly OrderedSet<string> _fightKeys = new OrderedSet<string>();
+        private readonly OrderedSet<string> _walkHeld = new OrderedSet<string>();
+        private bool _walkRunning;
+        private double? _runHeldSince;
+        private bool _aimBody;
+        private double? _guardKeyDown;
+        private double[] _viewEye, _viewAhead, _viewAt, _viewRight, _viewLook;
+        private double _viewHalf;
+        private bool _hasView;
+
+        /// <summary>
+        /// The pad of a bout: <paramref name="player"/> the command's player now, <paramref name="act"/> an action applied and recorded (livesim.mjs
+        /// act), handed the action and its JSON text (the page's action object, structuredClone'd into the recording).
+        /// </summary>
+        public HostPad(ControlPlay k, World world, ControlOrders orders, Func<int?> player, Action<SimAction, string> act)
+        {
+            _k = k;
+            _world = world;
+            _orders = orders;
+            _player = player;
+            _act = act;
+        }
+
+        public bool AimBody => _aimBody;
+
+        /// <summary>A view was given (pad.mjs `engaged`: the command is then the pad's).</summary>
+        public bool Engaged => _hasView;
+
+        private Fighter Me()
+        {
+            int? id = _player();
+            return id == null || id.Value < 0 || id.Value >= _world.Fighters.Count ? null : _world.Fighters[id.Value];
+        }
+
+        private MoveSpec Spec(string name) => name != null && _world.Tables.Moves.All.TryGetValue(name, out MoveSpec spec) ? spec : null;
+
+        // ---- the actions, as the page builds them (their key order is the recording's) -----------------------------------------------------
+
+        private void Act(string kind, int fighter, string move = null, string zone = null)
+        {
+            var j = new JsJson().Open().Value("kind", kind).Value("fighter", fighter);
+            if (move != null) j.Value("move", move);
+            if (zone != null) j.Value("zone", zone);
+            _act(new SimAction { Kind = kind, Fighter = fighter, Move = move, Zone = zone }, j.Close().Text);
+        }
+
+        /// <summary>main.js setWalking 1149-1154: into walk mode, or back into the fight.</summary>
+        private void SetWalking(bool on)
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return;
+            _act(new SimAction { Kind = "walking", Fighter = fighter.Id, On = on }, new JsJson().Open().Value("kind", "walking").Value("fighter", fighter.Id).Value("on", on).Close().Text);
+            if (!on) _walkHeld.Clear();
+        }
+
+        /// <summary>main.js command 3148-3163: a move from an attack key.</summary>
+        private void Command(string name)
+        {
+            if (Me()?.Walking == true) SetWalking(false);
+            if (Spec(name)?.Kind != "strike") ControlFns.BreakRun(_orders);
+            if (name == "body")
+            {
+                _aimBody = !_aimBody;
+                return;
+            }
+            MoveSpec spec = Spec(name);
+            if (spec?.Kind == "strike")
+            {
+                string zone = Array.IndexOf(spec.Zones, "legs") >= 0 ? "legs" : _aimBody ? "body" : "head";
+                Act("swing", Me().Id, name, zone);
+            }
+            else Act("perform", Me().Id, name);
+        }
+
+        /// <summary>touch.js toggleLock 457-472: on the man he is on (opponentFor off a stage), else the nearest; or off.</summary>
+        private void ToggleLock()
+        {
+            if (_orders.Lock != null)
+            {
+                _orders.Lock = null;
+                return;
+            }
+            Fighter fighter = Me();
+            Fighter target = ControlFns.LockCandidate(_k.C, _world, fighter, Arms.OpponentFor(_world, fighter));
+            if (target == null) return;
+            _orders.Lock = target.Id;
+        }
+
+        private static bool TakenFirst(ControlTables c, string key)
+        {
+            switch (key)
+            {
+                case "v": case "c": case "e": case " ": case "shift": case GuardKey: case "tab": case "f": case ".": case "/": case ArtKey: case "g": case "[": case "]":
+                    return true;
+            }
+            if (key == HostSpec.FireOrderKey || key == HostSpec.FinalChargeKey || c.MoveKeys.ContainsKey(key)) return true;
+            return OrderKind(key) != null;
+        }
+
+        /// <summary>main.js 3127: the side's orders by their keys (command.js COMMAND_ORDERS).</summary>
+        private static string OrderKind(string key)
+        {
+            for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (HostSpec.CommandOrderKey(i) == key) return HostSpec.CommandOrderKind(i);
+            return null;
+        }
+
+        /// <summary>main.js keydown 3166-3239 (its `typing` and `press.repeat` filters are Unity's: a key comes once, on its press).</summary>
+        private void KeyDown(string key, double t)
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return;
+            if (key == "v")
+            {
+                SetWalking(fighter.Walking != true);
+                return;
+            }
+            // C: down on his knees to crawl, or up (touch.js pressCrawl 443-452: through the action, recorded).
+            if (key == "c")
+            {
+                Act("crawl", fighter.Id);
+                return;
+            }
+            // E: step out of the blow's way (touch.js askStepOut 431-434).
+            if (key == "e")
+            {
+                _orders.StepOut = true;
+                return;
+            }
+            // Space: a jump (touch.js askJump 437-440).
+            if (key == " ")
+            {
+                _orders.Jump = true;
+                return;
+            }
+            if (fighter.Walking == true)
+            {
+                if (key == "shift" && !_walkRunning) { _walkRunning = true; _runHeldSince = t; }
+                if (SimStep.WalkKey(key) != null)
+                {
+                    _walkHeld.Add(key);
+                    return;
+                }
+            }
+            if (key == "shift" && !_walkRunning) { _walkRunning = true; _runHeldSince = t; }
+            if (_k.C.MoveKeys.ContainsKey(key)) _fightKeys.Add(key);
+            else if (key == GuardKey)
+            {
+                // Held, the guard stays up; tapped, a dodge (as the Guard button).
+                _orders.Guard = true;
+                _guardKeyDown = t;
+            }
+            else if (key == "tab") ToggleLock();
+            else if (key == "f")
+            {
+                string action = ControlFns.ContextAction(_k, _world, fighter);
+                if (!string.IsNullOrEmpty(action)) (_orders.Actions ?? (_orders.Actions = new List<string>())).Add(action);
+            }
+            else if (key == ".")
+            {
+                // touch.js 695 swapWeapon, askKit 413-419.
+                if (Hands.SidearmSwapReady(_world.Tables, fighter)) (_orders.Actions ?? (_orders.Actions = new List<string>())).Add("swapWeapon");
+            }
+            else if (key == "/")
+            {
+                string name = ControlFns.HorseAction(_world, fighter);
+                if (!string.IsNullOrEmpty(name)) (_orders.Actions ?? (_orders.Actions = new List<string>())).Add(name);
+            }
+            else if (key == ArtKey)
+            {
+                // touch.js askArt 422-428: if it is charged.
+                if (WeaponArtsFns.ArtPrimed(_k.Arts, _world.Tables, fighter)) (_orders.Actions ?? (_orders.Actions = new List<string>())).Add("art");
+            }
+            else if (key == "g")
+            {
+                // (the formations opened or closed on the order bar: the page's UI, touch.js toggleFormation; nothing reaches the world)
+            }
+            else if (key == HostSpec.FireOrderKey) ToggleFire();
+            else if (key == HostSpec.FinalChargeKey && CanFinalCharge(fighter)) OrderFinalCharge();
+            else if (OrderKind(key) != null) OrderSide(OrderKind(key));
+            else if (key == "[" || key == "]") ChooseOrderGroup(key == "]" ? 1 : -1);
+            else if (KeyMove(key) != null) Command(KeyMove(key));
+        }
+
+        private bool CanCommand(Fighter fighter) => CommandFns.CanCommand(_k.Ai, _world, fighter);
+
+        /// <summary>command.js:669 canFinalCharge: he commands his side and its last charge is not made (finalChargeMade: past canCommand, B5's).</summary>
+        private bool CanFinalCharge(Fighter by)
+        {
+            if (by == null || !CanCommand(by)) return false;
+            throw new NotPortedException("command.js:670 canFinalCharge's finalChargeMade (world.finalCharge, a census stand-in: a side's orders, B5)");
+        }
+
+        /// <summary>main.js chooseOrderGroup 455-459.</summary>
+        private void ChooseOrderGroup(int step)
+        {
+            Fighter fighter = Me();
+            if (!CanCommand(fighter)) return;
+            _act(new SimAction { Kind = "group", Fighter = fighter.Id }, new JsJson().Open().Value("kind", "group").Value("fighter", fighter.Id).Value("step", step).Close().Text);
+        }
+
+        /// <summary>main.js orderSide 462-474: an order to his side; past canCommand, chosenGroup is not ported here (B5).</summary>
+        private void OrderSide(string kind)
+        {
+            Fighter fighter = Me();
+            if (!CanCommand(fighter)) return;
+            throw new NotPortedException("pad.mjs:206 orderSide's command.js chosenGroup (a side's orders: B5) for '" + kind + "'");
+        }
+
+        /// <summary>main.js toggleFire 477-481.</summary>
+        private void ToggleFire()
+        {
+            Fighter fighter = Me();
+            if (!CanCommand(fighter) || !CommandFns.HasShot(_world, fighter)) return;
+            bool hold = !HoldingFire(fighter.Corner);
+            _act(new SimAction { Kind = "fire", Fighter = fighter.Id }, new JsJson().Open().Value("kind", "fire").Value("fighter", fighter.Id).Value("hold", hold).Close().Text);
+        }
+
+        /// <summary>command.js:674 holdingFire: whether his side's shot is told to hold its fire.</summary>
+        private bool HoldingFire(string corner) => _world.HoldFire != null && corner != null && _world.HoldFire.TryGetValue(corner, out bool hold) && hold;
+
+        /// <summary>main.js orderFinalCharge 484-488.</summary>
+        private void OrderFinalCharge()
+        {
+            Fighter fighter = Me();
+            if (!CanFinalCharge(fighter)) return;
+            Act("finalCharge", fighter.Id);
+        }
+
+        /// <summary>main.js keyup 3250-3264.</summary>
+        private void KeyUp(string key, double t)
+        {
+            _walkHeld.Remove(key);
+            _fightKeys.Remove(key);
+            if (key == "shift") _walkRunning = false;
+            if (key == GuardKey)
+            {
+                _orders.Guard = false;
+                // (With a weapon in hand the guard is the deflect, physics/deflect.js: a tap is a deflect, not a dodge.)
+                Fighter fighter = Me();
+                if (_guardKeyDown != null && t - _guardKeyDown.Value < HostSpec.GuardTap && fighter != null && !Deflect.DeflectsWith(fighter)) (_orders.Evasions ?? (_orders.Evasions = new List<double>())).Add(1);
+                _guardKeyDown = null;
+            }
+        }
+
+        /// <summary>One key event { key, down, t } (its name lower-cased as the page's).</summary>
+        public void Key(PadKey e)
+        {
+            string name = e.Key.ToLowerInvariant();
+            if (e.Down) KeyDown(name, e.T);
+            else KeyUp(name, e.T);
+        }
+
+        /// <summary>main.js's window blur 3241-3249: every held key and button let go.</summary>
+        public void Blur()
+        {
+            _walkHeld.Clear();
+            _fightKeys.Clear();
+            _walkRunning = false;
+            Fighter fighter = Me();
+            if (fighter != null) Act("stop", fighter.Id);
+            _orders.KeyStick = null;
+            _orders.Guard = false;
+            _guardKeyDown = null;
+        }
+
+        /// <summary>
+        /// Watch or Play switched (main.js segmented('#modes') 2772-2786): walk mode left, the orders new (<paramref name="renew"/>: the orders made
+        /// to read as newOrders()), the movement keys let go, the side's orders taken back.
+        /// </summary>
+        public void Mode(Action<int?> setPlayer, int? player, Action renew)
+        {
+            if (Me()?.Walking == true) SetWalking(false);
+            setPlayer(player);
+            renew();
+            _fightKeys.Clear();
+            _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
+        }
+
+        /// <summary>The camera's view now (Unity's, in JS axes); its ahead made as main.js floorAxes makes it.</summary>
+        public void SetView(PadView given)
+        {
+            double[] look = { given.At[0] - given.Eye[0], given.At[1] - given.Eye[1] };
+            double length = Js.Or(JsMath.Hypot(look[0], look[1]), 1);
+            double[] ahead = { look[0] / length, look[1] / length };
+            _viewEye = (double[])given.Eye.Clone();
+            _viewAhead = ahead;
+            _viewHalf = given.Half;
+            _viewAt = (double[])given.At.Clone();
+            _viewRight = new[] { -ahead[1], ahead[0] };
+            _viewLook = look;
+            _hasView = true;
+        }
+
+        /// <summary>The command's fields from the keys (main.js boutCommand 1066-1091, with a man played); null with no view or nobody played.</summary>
+        public PadCommand CommandNow(double realNow)
+        {
+            if (!_hasView || Me() == null) return null;
+            var keys = new List<string>();
+            foreach (string key in _fightKeys) keys.Add(key); // js-for-of ([...fightKeys]: a copy)
+            var walk = new List<string>();
+            foreach (string key in _walkHeld) walk.Add(key); // js-for-of
+            return new PadCommand
+            {
+                View = new View { Eye = (double[])_viewEye.Clone(), Ahead = (double[])_viewAhead.Clone(), Half = _viewHalf, At = (double[])_viewAt.Clone() },
+                Stick = new SimStick { Keys = keys, Ahead = (double[])_viewAhead.Clone(), Right = (double[])_viewRight.Clone(), Running = _walkRunning, Throttle = ControlFns.KeyThrottle(_k.C, realNow - (_runHeldSince ?? realNow)) },
+                Walk = new SimWalk { Keys = walk, Look = (double[])_viewLook.Clone(), Running = _walkRunning },
+            };
+        }
+
+        /// <summary>What the follow camera and the HUD read of the man played (main.js followCamera 1894-1913, touch.js update 553-597); null with nobody played.</summary>
+        public PadState State()
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return null;
+            Fighter locked = _orders.Lock != null && _orders.Lock.Value >= 0 && _orders.Lock.Value < _world.Fighters.Count ? _world.Fighters[_orders.Lock.Value] : null;
+            ControlStickInput stick = _orders.Stick ?? _orders.KeyStick;
+            // (In a jump's gather and flight the view keeps the height he jumped from: the hop is seen, not followed.)
+            double[] me = fighter.Jump != null && fighter.Jump.Phase != "land"
+                ? new[] { fighter.X[P.Pelvis * 3], fighter.Jump.From, fighter.X[P.Pelvis * 3 + 2] }
+                : Fighters.Point(fighter.X, P.Pelvis);
+            return new PadState
+            {
+                Id = fighter.Id,
+                Me = me,
+                Facing = fighter.Yaw,
+                Down = fighter.State != "up",
+                Foe = locked != null ? Fighters.Point(locked.X, P.Pelvis) : null,
+                Running = fighter.RunMode == true,
+                Velocity = new[] { fighter.RootVelocity[0], fighter.RootVelocity[1] },
+                Moving = fighter.Walking == true || ((_orders.Stick != null || _orders.KeyStick != null) && _orders.Lock == null),
+                Intent = stick?.Dir,
+                Walking = fighter.Walking == true,
+                Crawling = fighter.Crawling == true,
+                Guard = _orders.Guard,
+                AimBody = _aimBody,
+                ArtPrimed = WeaponArtsFns.ArtPrimed(_k.Arts, _world.Tables, fighter),
+                SwapReady = Hands.SidearmSwapReady(_world.Tables, fighter),
+                CanJump = !JsTruth.Of(Feet.JumpNow(_world, fighter).Blocked),
+                CanStepOut = !(fighter.State != "up" || fighter.Mount != null || (fighter.Committed ?? 0) > 0),
+                Deflects = Deflect.DeflectsWith(fighter),
+                Action = ControlFns.ContextAction(_k, _world, fighter) ?? "",
+            };
+        }
+
+        // ---- the key map (pad.mjs keyMap 82-86, takenFirst 67-72, moveLabel 75-79) ---------------------------------------------------------
+
+        /// <summary>A move's name on a button (main.js moveLabel 3142-3146).</summary>
+        private static string MoveLabel(string name)
+        {
+            string label = Label(name);
+            if (label != null) return label;
+            string words = "";
+            for (int i = 0; i < name.Length; i++) words += (name[i] >= 'A' && name[i] <= 'Z' ? " " : "") + name[i];
+            string lower = words.ToLowerInvariant();
+            return lower.Substring(0, 1).ToUpperInvariant() + lower.Substring(1);
+        }
+
+        /// <summary>The keys the page answers, for the HUD (livesim.mjs's hello): `JSON.stringify(keyMap())`.</summary>
+        public static string KeyMapJson(ControlTables c, Tables t)
+        {
+            var j = new JsJson().Open();
+            j.Key("attacks").OpenArray();
+            for (int i = 0; i < KeyCount; i++)
+            {
+                string key = KeyAt(i);
+                string move = KeyMove(key);
+                if (TakenFirst(c, key)) continue;
+                string kind = t.Moves.All.TryGetValue(move, out MoveSpec spec) && spec.Kind != null ? spec.Kind : move == "body" ? "aim" : "";
+                j.Open().Value("key", key).Value("move", move).Value("label", MoveLabel(move)).Value("kind", kind).Close();
+            }
+            j.CloseArray();
+            j.Key("others").OpenArray();
+            for (int i = 0; i < OtherKeyCount; i++)
+            {
+                OtherKey(i, out string key, out string label, out string what);
+                j.Open().Value("key", key).Value("label", label).Value("what", what).Close();
+            }
+            j.CloseArray();
+            return j.Value("guardTap", HostSpec.GuardTap).Close().Text;
+        }
+    }
+}
