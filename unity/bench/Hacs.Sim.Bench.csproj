@@ -26,6 +26,7 @@
     <Compile Include="BodyTypesBench.cs" />
     <Compile Include="StepBench.cs" />
     <Compile Include="StepAllocations.cs" />
+    <Compile Include="BattleBench.cs" />
     <Compile Include="KeyLogWriteBench.cs" />
     <Compile Include="Sites.cs" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Linked\Orc\OrcRunner.cs" />

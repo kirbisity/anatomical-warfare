@@ -48,6 +48,7 @@ namespace Hacs.Sim.Bench
                 {
                     case "steps": return StepBench.Cli(args);
                     case "battle": return StepBench.Battle(args);
+                    case "battlestat": return BattleBench.Cli(args);
                     case "alloc": return StepAllocations.Cli(args, false);
                     case "sites": return StepAllocations.Cli(args, true);
                     case "keylog": return KeyLogWriteBench.Cli(args);
