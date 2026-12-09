@@ -30,9 +30,12 @@ namespace Hacs.Sim.Tests
         /// objects the substep path allocates larger, the same objects in the same number; the fight's every step hash unchanged. Raised a second
         /// time, by the lead's ruling, to 190,836,296 B (+1,608 B) on cand-m32 (B1b-2): SimEvent's census fields how, stand and from (a JsValue)
         /// make one SimEvent 1,600 B against 1,552 (+48) and Debris' owner and offered 312 against 288 (+24), measured by `new T()` on both trees;
-        /// 33 x 48 + 1 x 24 = 1,608, as m26's was 33 x 16 + 8; WholeFightTests and the dense corpus hash-equal at every step.
+        /// 33 x 48 + 1 x 24 = 1,608, as m26's was 33 x 16 + 8; WholeFightTests and the dense corpus hash-equal at every step. Raised a third
+        /// time, by the lead's ruling, to 190,836,560 B (+264 B) on cand-m33 (the night-r2 move, SRC-MOVE-4): night-r2's census gave
+        /// world.events[] strikerShare (a double?), and one SimEvent is 1,608 B against 1,600 (+8), measured by `new T()` on b69eb768 and
+        /// 472ec2b6; 33 x 8 = 264, the same 33 events; the substep path 190,836,560 B in three processes, five runs each, all equal.
         /// </summary>
-        private const long Ceiling = 190836296;
+        private const long Ceiling = 190836560;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe
