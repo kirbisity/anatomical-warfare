@@ -213,7 +213,7 @@ namespace Hacs.Sim.Physics
             if (fighter.CrashDv == null)
             {
                 fighter.CrashDv = new double[] { 0, 0, 0 };
-                if (world.CrashQueued == null) { world.CrashQueued = new List<Fighter>(); world.JsSet("crashQueued"); }
+                if (world.CrashQueued == null) { world.CrashQueued = new List<Fighter>(); }
                 world.CrashQueued.Add(fighter);
             }
             for (int axis = 0; axis < 3; axis += 1) fighter.CrashDv[axis] += (impulse.Direction[axis] * impulse.ImpulseValue) / kg;
@@ -299,7 +299,7 @@ namespace Hacs.Sim.Physics
             // (A head whips about on its neck: only a head that is really driven into another body is a crash.)
             if (closing < (bodies ? spec.From : spec.FromHead) || (leading != null && leading.Rush.Struck != null && leading.Rush.Struck.Contains((leading == first ? second : first).Id))) return;
             string key = Js.NumberToString(Js.Min(first.Id, second.Id)) + ":" + Js.NumberToString(Js.Max(first.Id, second.Id)) + ":" + firstKey + secondKey;
-            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); world.JsSet("bumps"); }
+            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
             if (charger == null && world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < spec.Cooldown) return;
             world.Bumps[key] = world.Time;
             bool pushing = charger != null && leading == null;
@@ -438,7 +438,7 @@ namespace Hacs.Sim.Physics
             Board(mover, 1, moverShare, hit.Depth, away);
             Board(bearer, -1, bearerShare, hit.Depth, away);
             bool charging = mover.Rush != null && !mover.Rush.Hit;
-            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); world.JsSet("bumps"); }
+            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
             string key = Js.NumberToString(mover.Id) + ":" + Js.NumberToString(bearer.Id) + ":shield";
             if (!charging && world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < cfg.Crash.Cooldown) return;
             // (Measured again as the crashes already met this substep leave the two: crashVelocity.)

@@ -59,7 +59,6 @@ namespace Hacs.Sim.AI
             if (world.Horses == null || world.Horses.Count == 0) return;
             if (world.Time - (world.BraceLooked ?? double.NegativeInfinity) < spec.Every && world.Time >= (world.BraceLooked ?? double.NegativeInfinity)) return;
             world.BraceLooked = world.Time;
-            world.JsSet("braceLooked");
             var charged = new OrderedSet<Fighter>();
             for (int h = 0; h < world.Horses.Count; h++)
             {
@@ -143,7 +142,6 @@ namespace Hacs.Sim.AI
             if ((world.ShockCursor ?? 0) > events.Count)
             {
                 world.ShockCursor = events.Count;
-                world.JsSet("shockCursor");
             }
             var blasts = new List<Blast>();
             // (`${event.attacker}:${event.time}`: the JS string, an attacker undefined as "undefined": every shot event has one.)
@@ -166,7 +164,6 @@ namespace Hacs.Sim.AI
                 blasts.Add(new Blast { X = from[0], Z = from[2], Shooter = JsObj.At(world.Fighters, e.Attacker ?? double.NaN) });
             }
             world.ShockCursor = events.Count;
-            world.JsSet("shockCursor");
             for (int i = 0; i < fallen.Count; i++) RecoilFrom(d, world, fallen[i].Victim, fallen[i].Share, fallen[i].Killer);
             if (world.Tables.Shot.VolleyShock.On) foreach (double id in hit) ShakeComrades(world, world.Fighters[(int)id]);   // js-for-of
             double fade = JsMath.Pow(0.5, dt / spec.HalfLife);
@@ -185,7 +182,6 @@ namespace Hacs.Sim.AI
                     if (heard > 0)
                     {
                         fighter.Startle = (fighter.Startle ?? 0) + spec.Blast * heard * Strangeness(d, world.Tables, world.Memo, fighter, "gun");
-                        fighter.JsSet("startle");
                     }
                 }
             }

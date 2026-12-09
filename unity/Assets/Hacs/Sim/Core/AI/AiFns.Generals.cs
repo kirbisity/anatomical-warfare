@@ -132,7 +132,6 @@ namespace Hacs.Sim.AI
                 if (world.Generals == null)
                 {
                     world.Generals = new OrderedMap<string, General>(jsObjectKeys: true);   // (`world.generals ??= {}`)
-                    world.JsSet("generals");
                 }
                 if (!world.Generals.TryGetValue(corner, out General entry) || entry == null)
                 {

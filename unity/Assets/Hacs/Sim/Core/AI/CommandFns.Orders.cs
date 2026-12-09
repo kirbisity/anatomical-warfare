@@ -77,7 +77,6 @@ namespace Hacs.Sim.AI
             {
                 Weapon weapon = fighter.Weapon;
                 fighter.CommandArm = weapon != null && weapon.Held && (weapon.Spec.Shot != null || weapon.Spec.Ranged == true) ? "shot" : "foot";
-                fighter.JsSet("commandArm");
             }
             return fighter.CommandArm;
         }
@@ -138,7 +137,6 @@ namespace Hacs.Sim.AI
                         ? JsValue.OfObject(new List<JsValue> { JsValue.Of(CommandAt(fighter)[0] - command.Offset[0]), JsValue.Of(CommandAt(fighter)[1] - command.Offset[1]) })
                         : JsValue.Null,
                 };
-                fighter.JsSet("order");
             }
             return command;
         }

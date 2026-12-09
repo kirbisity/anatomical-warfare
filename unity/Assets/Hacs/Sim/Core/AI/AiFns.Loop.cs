@@ -135,11 +135,9 @@ namespace Hacs.Sim.AI
             if (fighter.RoundedLast != crossing.Id)
             {
                 fighter.RoundedLast = crossing.Id;
-                fighter.JsSet("roundedLast");
                 if (world.Crossings == null)
                 {
                     world.Crossings = new Crossings { Step = 0, Leap = 0 };
-                    world.JsSet("crossings");
                 }
                 Crossings tally = world.Crossings;
                 tally.Round = (tally.Round ?? 0) + 1;

@@ -431,7 +431,6 @@ namespace Hacs.Sim.Physics
             SupplyTable supply = world.Tables.Weapons.Supply;
             if (fighter.Slot == null || fighter.Mount != null || (CensusGap.Supplied(fighter) ?? 0) >= supply.Loads) return false;
             fighter.Supplied = (fighter.Supplied ?? 0) + 1;
-            fighter.JsSet("supplied");
             if (weapon.Spec.Bow == true) fighter.Arrows = carried;
             else fighter.Rounds = carried;
             fighter.Cooldown = Js.Max(fighter.Cooldown, supply.Seconds);
@@ -796,7 +795,6 @@ namespace Hacs.Sim.Physics
             if (world.UnderFire == null)
             {
                 world.UnderFire = new OrderedMap<string, double>(true);
-                world.JsSet("underFire");
             }
             world.UnderFire[victim.Corner] = world.Time;
             var @event = new SimEvent { Time = world.Time, Kind = "arrow", Attacker = shooter.Id, Defender = victim.Id, Point = hit.Point, Normal = V3.Scale(dir, -1), Target = JsValue.Of(hit.Target), Harm = 0, Effects = new List<string>() };
@@ -1392,7 +1390,6 @@ namespace Hacs.Sim.Physics
             if (world.UnderFire == null)
             {
                 world.UnderFire = new OrderedMap<string, double>(true);
-                world.JsSet("underFire");
             }
             world.UnderFire[victim.Corner] = world.Time;
             string key = hit.Capsule.Key;

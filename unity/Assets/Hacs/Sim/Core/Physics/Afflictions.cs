@@ -264,7 +264,6 @@ namespace Hacs.Sim.Physics
                 // (On frozen ground the ceiling is all of him; back on his feet, what he took there is kept.)
                 cold.Harm = Js.Max(cold.Harm, Js.Min(ground != null && ground.Frozen ? AfflictCold.GroundHarmMost : AfflictCold.HarmMost, cold.Harm + rate * dt));
                 fighter.ColdHarm = cold.Harm;
-                fighter.JsSet("coldHarm");
             }
         }
 

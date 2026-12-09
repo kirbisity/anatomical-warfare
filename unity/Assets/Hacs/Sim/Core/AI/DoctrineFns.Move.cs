@@ -40,7 +40,6 @@ namespace Hacs.Sim.AI
             {
                 fighter.Pod = new Pod { Phase = phase, Since = world.Time, Target = null };
                 fighter.Pod.JsKeysFrom("phase", "since", "target"); // doctrine.js:437 the literal's keys (Pod is key-logged: A5a-null)
-                fighter.JsSet("pod");
             }
             return fighter.Pod;
         }
@@ -57,7 +56,6 @@ namespace Hacs.Sim.AI
         private static void SetPodRetargetAt(Pod state, double value)
         {
             state.RetargetAt = value;
-            state.JsSet("retargetAt");
         }
 
         /// <summary>`state.spot = value`: a key Pod cannot hold.</summary>
@@ -285,7 +283,7 @@ namespace Hacs.Sim.AI
                 if (pike != null || DocApart(me, DocAt(opponent)) < spec.Retire)
                 {
                     state.Filed = true;
-                    state.JsSet("filed");   // (doctrine.js:756 a first write: the key joins the pod last, where the source adds it)
+                    // (doctrine.js:756 a first write: the key joins the pod last, where the source adds it)
                 }
             }
             double[] spot = PodSpotOf(state);
@@ -337,7 +335,7 @@ namespace Hacs.Sim.AI
                         SetPodKey("doctrine.js:796 lineMove", "spot");   // (state.spot = null)
                     }
                     state.Filed = false;
-                    state.JsSet("filed");   // (doctrine.js:797 a first write: the key joins the pod before betaFallsBack's contactSince)
+                    // (doctrine.js:797 a first write: the key joins the pod before betaFallsBack's contactSince)
                     if (pod == "beta" && BetaFallsBack(d, world, fighter, opponent, state)) return "obeyed";
                     return null;
                 }
@@ -444,7 +442,6 @@ namespace Hacs.Sim.AI
                 bool stuck = state.ContactSince != null && world.Time - state.ContactSince.Value > spec.Stuck;
                 if (!swarmed && !stuck) return false;
                 state.BackUntil = world.Time + spec.Rest;
-                state.JsSet("backUntil");
                 state.ContactSince = null;
                 state.JsSet("contactSince");
             }

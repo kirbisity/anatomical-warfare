@@ -30,7 +30,6 @@ namespace Hacs.Sim.Physics
         {
             if (world.BrushTouches != null) return world.BrushTouches;
             world.BrushTouches = new OrderedSet<string>();
-            world.JsSet("brushTouches");
             return world.BrushTouches;
         }
 

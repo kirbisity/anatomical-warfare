@@ -301,10 +301,8 @@ namespace Hacs.Sim.Physics
             double covered = 1 - (Arms.ProtectionAt(t, body.Gear, side + "Shank", knee ? 0 : at).Blunt ?? 0);
             double deltaV = stopped * share * cfg.StrikerRecoil.Share * covered;
             simEvent.StrikerDeltaV = deltaV;
-            simEvent.JsSet("strikerDeltaV");
             // (event.strikerShare: a key no census has seen yet, held by hand in Engine/SimEvent.KickRebound.cs until SRC-MOVE-4's census.)
             simEvent.StrikerShare = share;
-            simEvent.JsSet("strikerShare");
             Wounding.AddDamage(t, attacker, key, deltaV, false);
             // The leg's bruise, as a struck leg's (bluntConsequences): it weakens his kicking and his standing on it.
             if (side == "l") attacker.LegDamage.L += deltaV * Blunt.BluntPart(world, body, key).Pad;

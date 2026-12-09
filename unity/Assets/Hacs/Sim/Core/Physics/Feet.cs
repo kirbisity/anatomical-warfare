@@ -235,7 +235,7 @@ namespace Hacs.Sim.Physics
             {
                 if (crossingSeen) fighter.Crossing.Told = true;
                 else fighter.Crossed.Told = true;
-                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; world.JsSet("crossings"); }
+                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; }
                 world.Crossings.Step += 1;
             }
         }
@@ -677,13 +677,10 @@ namespace Hacs.Sim.Physics
                 if (fighter.AirWas != true)
                 {
                     fighter.AirSince = time;
-                    fighter.JsSet("airSince");
                 }
                 fighter.AirEnd = time;
-                fighter.JsSet("airEnd");
             }
             fighter.AirWas = fighter.Air == true;
-            fighter.JsSet("airWas");
         }
 
         // ---- Jumping (physics/jump.js: the body's numbers; WORLD.jump) ----
@@ -759,7 +756,7 @@ namespace Hacs.Sim.Physics
             if (hop != null) jump.Depth *= hop.Up;
             if (leap != null)
             {
-                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; world.JsSet("crossings"); }
+                if (world.Crossings == null) { world.Crossings = new Crossings { Step = 0, Leap = 0 }; }
                 world.Crossings.Leap += 1;
             }
             world.Events.Add(new SimEvent

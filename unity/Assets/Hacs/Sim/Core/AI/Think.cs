@@ -127,7 +127,6 @@ namespace Hacs.Sim.AI
                 }
                 bool seen = AiFns.PerceivedBy(d, view, fighter) && (inFull == null || inFull.Contains(fighter.Id));
                 fighter.Unperceived = !seen;
-                fighter.JsSet("unperceived");
                 // An exchange far off and unperceived, decided by the table (tableduel.js): held to his man, no think step by step.
                 if (TableDuelFns.TableOn(world) && TableDuelFns.KeepTable(world, fighter, dt, (loser, collapse, winner) => Wounding.OpenVessel(t, loser, collapse, winner)))
                 {

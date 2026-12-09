@@ -356,7 +356,6 @@ namespace Hacs.Sim.Physics
             if (ladder == null) return;
             intent.Twist = 0;
             intent.HipYaw = 0;
-            intent.JsSet("hipYaw");
             intent.Lean = LaddersSpec.Lean * LaddersSpec.Climb.Trunk - (intent.Stance != null ? intent.Stance.Lean : world.Tables.Pose.Pose.ForwardLean);
             if (fighter.Punch != null || fighter.Defence != null) return;
             Sided<LadderLimb> limbs = LadderLimbs(ladder, fighter);
@@ -365,7 +364,6 @@ namespace Hacs.Sim.Physics
             intent.RHand = ToLocal(fighter, limbs.R.Hand);
             intent.JsSet("rHand");
             intent.TwoHanded = false;
-            intent.JsSet("twoHanded");
             intent.WeaponArms = null;
             intent.JsSet("weaponArms");
             intent.GuardTight = false;

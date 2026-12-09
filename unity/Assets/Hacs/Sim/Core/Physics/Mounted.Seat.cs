@@ -566,7 +566,6 @@ namespace Hacs.Sim.Physics
                     for (int axis = 0; axis <= 2; axis += 2) fighter.V[index * 3 + axis] += lost[axis];
                 }
                 fighter.JoltLost = new double[] { 0, 0, 0 };
-                fighter.JsSet("joltLost");
             }
             fighter.Mount = null;
             fighter.JsSet("mount");

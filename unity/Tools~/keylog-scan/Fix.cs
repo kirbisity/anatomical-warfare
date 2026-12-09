@@ -141,7 +141,9 @@ namespace Hacs.Tools.KeyLogScan
                     var line = lines.GetLineFromPosition(stmt.SpanStart);
                     string lead = text.Substring(line.Start, stmt.SpanStart - line.Start), rest = text.Substring(stmt.Span.End, line.End - stmt.Span.End);
                     if (lead.Trim().Length == 0 && rest.Trim().Length == 0) spans.Add((line.Start, line.EndIncludingLineBreak));
-                    else spans.Add((stmt.FullSpan.Start, stmt.Span.End));
+                    // (A comment after it keeps its line and its indentation; after other code on its line, it goes with the space before it.)
+                    else if (lead.Trim().Length == 0) spans.Add((stmt.SpanStart, stmt.Span.End + rest.Length - rest.TrimStart().Length));
+                    else spans.Add((stmt.SpanStart - (lead.Length - lead.TrimEnd().Length), stmt.Span.End));
                     list.Add(rel + ":" + (line.LineNumber + 1) + "\t" + key + "\t" + write);
                     deleted++;
                 }

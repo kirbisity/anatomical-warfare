@@ -159,7 +159,6 @@ namespace Hacs.Sim.Physics
             if (world.Thrown == null)
             {
                 world.Thrown = new List<Thrown>();
-                world.JsSet("thrown");
             }
             List<Thrown> thrown = world.Thrown;
             thrown.Add(new Thrown { Id = thrown.Count, Kind = throwing.Kind, Owner = fighter.Id, X = from, V = velocity, FuseAt = throwing.Lit + spec.Fuse, Resting = false, Done = false });

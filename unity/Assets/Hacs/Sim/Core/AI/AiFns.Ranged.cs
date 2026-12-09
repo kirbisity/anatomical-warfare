@@ -163,7 +163,6 @@ namespace Hacs.Sim.AI
             if (world.CompanyMarks == null)
             {
                 world.CompanyMarks = new OrderedMap<string, CompanyMark>();
-                world.JsSet("companyMarks");
             }
             OrderedMap<string, CompanyMark> marks = world.CompanyMarks;
             string company = fighter.Corner + "|" + (fighter.Formation ?? "") + "|" + (overHeads ? "over" : "level");
@@ -182,7 +181,6 @@ namespace Hacs.Sim.AI
             if (found != null)
             {
                 fighter.ClearMarkKept = new CompanyMark { Who = found.Id, At = world.Time };
-                fighter.JsSet("clearMarkKept");
                 marks[company] = fighter.ClearMarkKept;
             }
             return found;
@@ -340,7 +338,6 @@ namespace Hacs.Sim.AI
                 fighter.AiFleeing = false;
                 fighter.JsSet("aiFleeing");
                 fighter.AiStandUntil = world.Time + N(gun.StandFor);
-                fighter.JsSet("aiStandUntil");
             }
             if (fighter.AiFleeing == true && fighter.Punch == null)
             {

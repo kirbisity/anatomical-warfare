@@ -455,13 +455,11 @@ namespace Hacs.Game
         private static void SetContactLook(World world, double time)
         {
             world.ContactLook = time;
-            world.JsSet("contactLook");
         }
 
         private static void SetContactAt(World world, double time)
         {
             world.ContactAt = time;
-            world.JsSet("contactAt");
         }
 
         private static void SetChaseQuietSince(World world, double? time)
@@ -506,7 +504,6 @@ namespace Hacs.Game
             if (world.SidePeoples == null)
             {
                 world.SidePeoples = new OrderedMap<string, string>(true);
-                world.JsSet("sidePeoples");
             }
             // (`world.sidePeoples[corner] !== undefined`: a null kept is an answer.)
             if (world.SidePeoples.TryGetValue(corner, out string kept)) return kept;

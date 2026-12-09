@@ -169,7 +169,7 @@ namespace Hacs.Sim.Physics
                 if (world.ContactCache == null)
                 {
                     world.ContactCache = new ContactCache { Time = world.Time, Count = count, Near = new List<List<double>>() };
-                    world.JsSet("contactCache"); // physics.js:8054 `??=`, the key's first write
+                    // physics.js:8054 `??=`, the key's first write
                 }
                 ContactCache cache = world.ContactCache;
                 cache.Time = world.Time;

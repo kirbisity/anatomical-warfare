@@ -149,7 +149,6 @@ namespace Hacs.Sim.AI
         {
             bool spared = GrantsQuarter(d, world, captor.Corner, fighter);
             fighter.Yielded = new Yielded { Time = world.Time, To = captor.Id };
-            fighter.JsSet("yielded");
             fighter.Punch = null;
             fighter.JsSet("punch");
             fighter.Clinch = null;
@@ -244,7 +243,6 @@ namespace Hacs.Sim.AI
                 GeneralFear(d, world, fighter), ShockFear(d, world, fighter), VolleyFear(world, fighter),
             };
             fighter.FieldFear = new FieldFear { At = world.Time, Terms = terms };
-            fighter.JsSet("fieldFear");
             return terms;
         }
 

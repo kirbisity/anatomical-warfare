@@ -506,7 +506,6 @@ namespace Hacs.Sim.AI
                 fighter.Strafe = 0;
                 fighter.JsSet("strafe");
                 fighter.WaitingAt = world.Time;
-                fighter.JsSet("waitingAt");
             }
             // :4933 His own cadence: spells of moving and of working, in bursts; against a longer reach or a blade, held off out of reach
             // between surges. A machine that knows no fear (`courage` 1) in plate no edge can cut (`cutProof`) walks in under the longer weapon.
@@ -542,7 +541,6 @@ namespace Hacs.Sim.AI
             if (spacing.LeanOn && fighter.Clinch == null)
             {
                 fighter.Leaning = world.Time;
-                fighter.JsSet("leaning");
                 fighter.Move = 1;
                 fighter.Strafe = 0;
                 fighter.JsSet("strafe");
@@ -602,7 +600,6 @@ namespace Hacs.Sim.AI
                 if (beatAt != null)
                 {
                     fighter.AiBeat = new AiBeat { At = beatAt.Value, Punch = incoming, Striker = striker };
-                    fighter.JsSet("aiBeat");
                 }
             }
             // :5003 A blow seen coming: a trained man does not strike into it, and breaks off his own if it is coming home first (AI.breakOff).
@@ -628,7 +625,6 @@ namespace Hacs.Sim.AI
                     bool borne = false;
                     for (int i = 0; i < world.Fighters.Count && !borne; i++) borne = world.Fighters[i].Weapon?.Spec.Brush != null;
                     world.BrushBorne = borne;
-                    world.JsSet("brushBorne");
                 }
                 double screen = world.BrushBorne == true && Brush.BrushScreens(world, fighter, striker) ? BrushSpec.Screen : 1;
                 if (random.Next() < Js.Min(0.97, N(style.DefendChance) * N(plan.Defend) * (0.6 + 0.6 * ReadingOf(d, fighter)) * reeling * heavyBlow * screen))
@@ -674,7 +670,6 @@ namespace Hacs.Sim.AI
                     if (beatAt != null)
                     {
                         fighter.AiBeat = new AiBeat { At = beatAt.Value, Punch = incoming, Striker = striker };
-                        fighter.JsSet("aiBeat");
                     }
                     // Slip and fire back: the counter comes while the attacker's hand is out.
                     if ((name == "slip" || name == "roll") && random.Next() < Js.Min(0.9, (style.Counter ?? 0) + N(plan.Counter)))

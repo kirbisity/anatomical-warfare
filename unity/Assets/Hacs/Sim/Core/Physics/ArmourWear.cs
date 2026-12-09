@@ -160,7 +160,7 @@ namespace Hacs.Sim.Physics
             if (fighter.ArmourWear == null)
             {
                 fighter.ArmourWear = new ArmourWear { Spots = new OrderedMap<string, Spot>(true), Pieces = new OrderedMap<string, Piece>(true), Version = 0 };
-                fighter.JsSet("armourWear"); // armourwear.js:201 `fighter.armourWear ??= ...` (a first write: the key goes last)
+                // armourwear.js:201 `fighter.armourWear ??= ...` (a first write: the key goes last)
             }
             return fighter.ArmourWear;
         }

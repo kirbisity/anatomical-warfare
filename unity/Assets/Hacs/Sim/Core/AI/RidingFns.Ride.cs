@@ -398,9 +398,7 @@ namespace Hacs.Sim.AI
                 if (opponent.Mount != null && world.Time >= (ride.RollAt ?? 0))
                 {
                     ride.Stand = world.Rng.Next() < riding.Melee.Standing;
-                    ride.JsSet("stand");
                     ride.RollAt = world.Time + riding.Melee.Reroll;
-                    ride.JsSet("rollAt");
                 }
                 bool stand = opponent.Mount != null && ride.Stand == true && V3.Length(theirs) < riding.Melee.Still;
                 if (stand || JsMath.Hypot(mark[0] - shoulder[0], mark[1] - shoulder[1], mark[2] - shoulder[2]) <= reach * riding.ReachShare) SetGoal(JsMath.Atan2(-along[0], -along[2]), 0);
@@ -425,7 +423,6 @@ namespace Hacs.Sim.AI
                     ride.Pick = null;
                     ride.JsSet("pick");
                     ride.Passes = N(ride.Passes) + 1;
-                    ride.JsSet("passes");
                 }
             }
             else if (ride.Phase == "past")
@@ -479,7 +476,6 @@ namespace Hacs.Sim.AI
             if (fighter.Ride != null) return;
             fighter.Ride = new Ride { Phase = "charge" };
             fighter.Ride.JsKeysFrom("phase");   // (the literal's keys: Ride is key-logged, FIX-M16)
-            fighter.JsSet("ride");
         }
 
         /// <summary>`world.trains?.[corner]`: his side's train, or null.</summary>

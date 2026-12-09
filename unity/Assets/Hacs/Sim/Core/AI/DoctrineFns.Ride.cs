@@ -300,9 +300,7 @@ namespace Hacs.Sim.AI
                     ToPhase("charge");
                     state.Target = prize.Id;
                     state.Charges = (state.Charges ?? 0) + 1;
-                    state.JsSet("charges");
                     state.LastCharge = world.Time;
-                    state.JsSet("lastCharge");
                     fighter.Ride = null;
                     fighter.JsSet("ride");
                     fighter.Focus = prize.Id;
@@ -383,7 +381,6 @@ namespace Hacs.Sim.AI
                 if (PodSideOf(state) == null)
                 {
                     state.Side = side;
-                    state.JsSet("side");
                 }
                 double held = PodSideOf(state) ?? side;
                 double[] point = { there[0] + across[0] * held * spec.Wide + picture.Axis[0] * spec.Deep, there[1] + across[1] * held * spec.Wide + picture.Axis[1] * spec.Deep };

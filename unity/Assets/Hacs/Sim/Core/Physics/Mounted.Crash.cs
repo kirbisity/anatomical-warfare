@@ -43,7 +43,7 @@ namespace Hacs.Sim.Physics
         /// <summary>:1711 meeting: whether this pair's contact is a new meeting (one every `crash.cooldown` s), kept in `world.bumps`.</summary>
         private static bool Meeting(World world, string key)
         {
-            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); world.JsSet("bumps"); } // mounted.js:1712 `world.bumps ??= new Map()`
+            if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); } // mounted.js:1712 `world.bumps ??= new Map()`
             OrderedMap<string, double> bumps = world.Bumps;
             double last = bumps.TryGetValue(key, out double at) ? at : double.NegativeInfinity;
             if (world.Time - last < Cfg(world).Crash.Cooldown) return false;
@@ -545,7 +545,6 @@ namespace Hacs.Sim.Physics
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5)
                 {
                     man.TrampledAt = world.Time;
-                    man.JsSet("trampledAt");
                     world.Events.Add(evt);
                 }
             }
@@ -623,7 +622,6 @@ namespace Hacs.Sim.Physics
                 if (!Truthy(man.TrampledAt) || world.Time - man.TrampledAt.Value > 0.5 || tread.Flattened)
                 {
                     man.TrampledAt = world.Time;
-                    man.JsSet("trampledAt");
                     var effects = new List<string> { crawling == true ? "trodden by a hoof on his knees" : "trodden by a hoof" };
                     if (tread.Flattened) effects.Add("knocked flat");
                     if (tread.Harm != null) effects.AddRange(tread.Harm.Effects);

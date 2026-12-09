@@ -46,7 +46,6 @@ namespace Hacs.Sim.AI
                 if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && e.Off != true)
                 {
                     fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Attacker, "ai.js:1899 aiBind.man (event.attacker undefined)"), Weighed = false };
-                    fighter.JsSet("aiBind");
                 }
                 if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && fighter.Player != true)
                 {
@@ -59,7 +58,6 @@ namespace Hacs.Sim.AI
                     if (strong != null && strong.Value >= ai.HalfSword.Clash.Strong)
                     {
                         fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Fighter == fighter.Id ? e.Other : e.Fighter, "ai.js:1905 aiBind.man (undefined)"), Weighed = false, Clash = true };
-                        fighter.JsSet("aiBind");
                     }
                 }
                 if (e.Kind != "landed" && e.Kind != "blocked" && e.Kind != "shot" && e.Kind != "arrow") continue;
@@ -107,7 +105,6 @@ namespace Hacs.Sim.AI
             {
                 if (current != null && current.State == "up" && !PastFighting(current) && world.Time < (fighter.FocusKeptUntil ?? double.NegativeInfinity)) return current;
                 fighter.FocusKeptUntil = world.Time + t.Config.TableDuel.FocusEvery;
-                fighter.JsSet("focusKeptUntil");
             }
             var crowds = new OrderedMap<double, double>();
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of

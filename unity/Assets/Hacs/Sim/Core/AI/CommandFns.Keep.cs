@@ -45,7 +45,6 @@ namespace Hacs.Sim.AI
                     if (man.Player == true && CanCommand(d, world, man) && HasShot(world, man)) giver = man;
                 }
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
-                world.JsSet("openingHoldUntil");
             }
             // (No order standing: nothing lapses, nothing marches.)
             if (GroupCommandsOf(world) || CommandsOf(world))

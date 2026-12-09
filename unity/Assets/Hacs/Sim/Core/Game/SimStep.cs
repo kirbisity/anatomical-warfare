@@ -140,7 +140,6 @@ namespace Hacs.Game
         public static void WalkMode(World world, Fighter fighter, bool on)
         {
             fighter.Walking = on;
-            fighter.JsSet("walking");
             if (on) return;
             // (Back on guard: the ease a story place's walk gave him is let go: world.roam has no field, so there is none.)
             fighter.GoTo = null;

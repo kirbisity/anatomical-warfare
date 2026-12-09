@@ -93,7 +93,6 @@ namespace Hacs.Sim.Physics
             double count = world.SoundsCount ?? 0;
             world.Sounds[(int)(count % SoundRing)] = data;
             world.SoundsCount = count + 1;
-            world.JsSet("soundsCount");
         }
 
         /// <summary>

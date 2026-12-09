@@ -54,10 +54,8 @@ namespace Hacs.Game
             // Battle Mode: each side's commander, his bump and his guards (:87 armGenerals, guards of randomarmy.js guardRetainer).
             if (setup.BattleMode) throw new NotPortedException("sim.js:87 battlegeneral.js armGenerals");
             world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world));
-            world.JsSet("largeBattle");
             // :91 the quality tier the simulation's budget is read by (detailload.js SIM_BUDGET; none: 'high').
             world.SimQuality = setup.SimQuality ?? "high";
-            world.JsSet("simQuality");
             if (setup.Posts != null) throw new NotPortedException("sim.js:93 standPosts");
             return world;
         }

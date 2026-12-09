@@ -35,7 +35,6 @@ namespace Hacs.Sim.AI
         public static void KeepLeaders(AiData d, World world)
         {
             world.Leaders = new OrderedMap<string, Leader>(jsObjectKeys: true);   // (`world.leaders = {}`)
-            world.JsSet("leaders");
             if (world.Standards == null) return;   // (`Object.entries(world.standards ?? {})`)
             var corners = new List<string>();
             world.Standards.KeysInto(corners);   // (Object.entries: a copy, in the object's key order)
@@ -137,13 +136,12 @@ namespace Hacs.Sim.AI
         public static void KeepSides(AiData d, World world)
         {
             AiTable ai = d.Ai.Ai;
-            if (world.Sides == null) { world.Sides = new OrderedMap<string, Side>(jsObjectKeys: true); world.JsSet("sides"); }   // (`world.sides ??= {}`)
+            if (world.Sides == null) { world.Sides = new OrderedMap<string, Side>(jsObjectKeys: true); }   // (`world.sides ??= {}`)
             OrderedMap<string, Side> sides = world.Sides;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
                 fighter.AiStrength = StrengthOf(d, world.Tables, fighter);
-                fighter.JsSet("aiStrength");
                 // What he was worth to his side, fresh: who he was (his arms, his kit, his horse), not how he fares.
                 if (fighter.AiWorth == null && fighter.AiStrength > 0) { fighter.AiWorth = fighter.AiStrength; fighter.JsSet("aiWorth"); }
             }
