@@ -479,6 +479,9 @@ for (const cls of order) {
     const like = ownedLike.get(fieldPath);
     // (shape-overrides PLACE_TYPES: a place no owner gives one class: its reviewed type.)
     const placed = OVERRIDES.PLACE_TYPES[fieldPath];
+    // (probe/census.mjs IDENTITY_PLACES: a by-identity place's objects are held, not classed: PLACE_TYPES types it, and nothing walked there.)
+    if (slot.prims.has('held') && !placed) throw new Error(`gen-shape: ${fieldPath} is a by-identity place (census IDENTITY_PLACES): type it in shape-overrides PLACE_TYPES`);
+    if (slot.prims.has('held') && Object.keys(slot.cls).length) throw new Error(`gen-shape: ${fieldPath} is a by-identity place, but the census walked a class there (${seenOf(slot)})`);
     let type = placed ? placed.type : like ? like.type : typeOf(slot, fieldPath, absent, flags);
     if (like) for (const t of like.any) flags.any.add(t);
     // (E4c: a PLACE_TYPES JsValue whose objects are a census class: `any` names it, so the codec makes the class, as for a mixed place.)

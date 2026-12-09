@@ -36,6 +36,31 @@ class Cls {
 
 const rowKind = (value) => (ArrayBuffer.isView(value) ? 't' : Array.isArray(value) ? 'a' : value instanceof Set ? 's' : value instanceof Map ? 'm' : 'o');
 
+/**
+ * The by-identity places (the lead's ruling on SRC-MOVE-4's stop, 2026-12-08): a place where the source only holds an object, tests it
+ * for null and compares it by identity, and never reads through it. There the census records only that an object is held (the slot's
+ * prim 'held'): it does not union the object's class into the place's class and does not walk into it. Everywhere else the identity
+ * rule stands (unity/ENGINE-DESIGN.md 5.1); gen-shape types such a place by shape-overrides PLACE_TYPES and fails if it is not listed.
+ * - `world.fighters[].aiPunished`: every use in src at 515af919 (git grep aiPunished): physics.js:224 `aiPunished: undefined` (the
+ *   fighter's creation), ai.js:5191 `fighter.aiPunished !== opened` (identity), ai.js:5192 `fighter.aiPunished = opened` (assignment).
+ *   `opened` is a whiff's punch or the other man's `jump` (ai.js:5190), so a census fight that holds a jump there (scenario:wokou step
+ *   1715) would union JumpState into Punch (SRC-MOVE-4 needs).
+ * A place is the path of its owners in the root and a key; the owners are matched by identity (each object of root.world.fighters,
+ * whatever path the walk meets it by: `aiBeat.striker` is a fighter too).
+ */
+export const IDENTITY_PLACES = ['world.fighters[].aiPunished'];
+
+/** The objects an owner path names in the root (`world.fighters[]`: each element of root.world.fighters). */
+function ownersAt(root, path) {
+  let values = [root];
+  for (const part of path.split('.')) {
+    const list = part.endsWith('[]');
+    const key = list ? part.slice(0, -2) : part;
+    values = values.flatMap((v) => (v !== null && typeof v === 'object' && v[key] != null ? (list ? [...v[key]] : [v[key]]) : []));
+  }
+  return values;
+}
+
 export class Census {
   constructor() {
     this.nextId = 0;
@@ -120,6 +145,15 @@ export class Census {
   /** One walk of the root (a probe record's `{ world, engine, memo }`). */
   walk(root) {
     this.walks += 1;
+    // The by-identity places' owners in this record: owner object -> the keys held only (IDENTITY_PLACES).
+    this.heldOnly = new Map();
+    for (const place of IDENTITY_PLACES) {
+      const at = place.lastIndexOf('.');
+      for (const owner of ownersAt(root, place.slice(0, at))) {
+        if (!this.heldOnly.has(owner)) this.heldOnly.set(owner, new Set());
+        this.heldOnly.get(owner).add(place.slice(at + 1));
+      }
+    }
     const seen = new Map();
     this.visit(root, this.root, "", seen);
     let objects = 0;
@@ -219,6 +253,11 @@ export class Census {
       let keySlot = root.keys.get(key);
       if (!keySlot) root.keys.set(key, (keySlot = new Slot()));
       this.slot(keySlot).present += 1;
+      // A by-identity place holding an object: held, not unioned, not walked (IDENTITY_PLACES).
+      if (value[key] !== null && typeof value[key] === 'object' && this.heldOnly?.get(value)?.has(key)) {
+        this.slot(keySlot).prims.add('held');
+        continue;
+      }
       this.visit(value[key], keySlot, label ? `${label}.${key}` : key, seen);
     }
     return undefined;

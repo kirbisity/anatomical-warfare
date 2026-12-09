@@ -43,6 +43,9 @@ export const NAMES = {
   // B2-3 (15c259e4) declares `partial class Command : IOrderView` (Engine/Views.cs): named here, else the generator reserves the name and calls
   // world.commands<> WorldCommand (CORE-FIX-1: the base's `--census census-3/census.json` was out of date by this one name).
   'world.commands<>': 'Command',
+  // B1b-2 r2 (fe503efe) declares `partial class Clinch : IJsKeyLogged` (Engine/JsKeyLog.cs:149): named here, else the generator reserves the
+  // name and calls world.fighters[].clinch FighterClinch (SRC-MOVE-4: the first gen-shape run since; the lead's ruling, as Command and Debris).
+  'world.fighters[].clinch': 'Clinch',
   // FieldWorks.cs's stand-in `Hurdle` reserved the name when CENSUS-3's census generated, and the committed readers say HorseHurdle.
   'world.horses[].hurdle': 'HorseHurdle',
   'world.fighters[].body': 'BodyModel',
@@ -157,9 +160,9 @@ export const KEY_ORDERS = {
 export const ADDED_KEY_ORDERS = {
   'world.events[]': {
     throwFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:357']],
-    sprawl: [['time,kind,attacker,defender,effects', 'physics/grappling.js:432']],
     takedownFailed: [['time,kind,attacker,defender,effects', 'physics/grappling.js:439']],
     // (quiverEmpty and resupplied: the census' since CENSUS-3's train:resupply.)
+    // (sprawl: the census' since SRC-MOVE-4's at 515af919, the fights there being other fights from their first rise on.)
     hangfire: [['time,kind,fighter,effects', 'physics/ranged.js:1118']],
     fragment: [['time,kind,attacker:u,defender,weapon,from,to,target,point,normal,harm,effects', 'physics/throwable.js:289 (`attacker: owner?.id`)']],
     smothered: [['time,kind,fighter,attacker,point,effects', 'physics/fieldworks.js:903']],
@@ -247,6 +250,10 @@ export const PLACE_TYPES = {
   // The census saw a man's id or undefined; the readers test `!== undefined`, so a null held there counts as holding (tableduel.js:160;
   // FireGunsGoldenTests' case `{ holding: null }`): undefined, null and a number told apart.
   'world.fighters[].holding': { type: 'JsValue', why: 'tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined' },
+  // A by-identity place (probe/census.mjs IDENTITY_PLACES: the census holds, never unions nor walks, what is there), typed Punch as before
+  // (the lead's ruling on SRC-MOVE-4's stop): the other man's `jump` held there (ai.js:5190, scenario:wokou step 1715) is AiFns.Decide.cs's
+  // NotPorted (needs/d1.md row 1), a later Core slice's.
+  'world.fighters[].aiPunished': { type: 'Punch', why: 'ai.js:5191-5192 `fighter.aiPunished !== opened` then `= opened` (a whiff\'s punch or the other man\'s jump; held, compared by identity, never read through); physics.js:224 starts it undefined' },
   // The census saw men's ids only; a ball through a horse adds `h<id>` (C7.5e): one Set of both kinds, keyed as JS does (JsValue: SameValueZero).
   // The census saw a rank only; the volley starts with none (C8b's VolleyDue and volleyCalled read `=== volley.rank`):
   'world.formations<>.volley.rank': { type: 'double?', why: 'formation.js:349 volleyDue `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }` (needs/c8b.md)' },
@@ -321,6 +328,9 @@ export const ADDED = {
   },
   // (world.fighters[].defence.kind, physics.js:4751 an evade's: the census' since B1b-2's evade:duck and evade:aside.)
   'world.fighters[].intent': {
+    // SRC-MOVE-4: the census at 515af919 sees no left elbow strike in a man's intent (37c54d48's did, in a fight that is another fight from
+    // its first rise on), so `lElbow` is declared here as `rElbow` is, in its old place (after `check`): the same field, compile-only.
+    lElbow: { type: 'double[]', after: 'check', why: 'physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 "any of lHand, rHand, lElbow, rElbow, ...": a left elbow strike (in the census until 37c54d48; SRC-MOVE-4)' },
     rElbow: { type: 'double[]', after: 'lElbow', why: 'physics.js:3545 `Object.assign(intent, strikeTargets(...))`, moves.js:2545 "any of lHand, rHand, lElbow, rElbow, ...": a right elbow strike (C6b.3)' },
   },
   'world.fighters[].cold': {
@@ -433,6 +443,9 @@ export const DICTS = [
   'world.stage.lurk', // levelmode/awareness.js:327 `world.stage.lurk[fighter.spawn.id] ??= {...}`, by spawn id
   // E4c:
   'world.fighters[].seared', // flame.js:453 `(man.seared ??= {})[capsule.key] ??= { rise, areal }`, by capsule key; :427 deletes an entry
+  // SRC-MOVE-4 (515af919's tracker, b3's levelmode/awareness.js): the census saw one spawn id, `tracker`, as a key.
+  'world.stage.tracks.men', // awareness.js:997 `tracks.men[fighter.spawn.id] ??= { leftAt, released, index, cold, lead }`, by spawn id
+  'world.stage.level.checkpoint.tracks.men', // awareness.js:1182 tracksMark `structuredClone(tracks.men)`: the same map, by spawn id
 ];
 
 /** Objects that look like dictionaries to the rules but are records. */
@@ -456,6 +469,9 @@ export const MERGE = [
   ['world.commands.red', 'world.groupCommands.red.foot'],
   ['world.commands.red', 'world.groupCommands.red.shot'],
   ['world.commands.red', 'world.groupCommands.red.horse'],
+  // SRC-MOVE-4 (515af919's tracker, b3's): a mind's track is the config's with the spawn's spec over it, awareness.js:362
+  // `trackSettings(aware.config.track, post.track)`, :918 `{ ...base, ...spec, round: { ...base.round, ...spec.round }, unseen: { ... } }`.
+  ['world.stage.aware.config.track', 'world.stage.aware.minds[].track'],
 ];
 
 /**
