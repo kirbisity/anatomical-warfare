@@ -89,6 +89,40 @@ namespace Hacs.Sim.Tests
             if (first != null) Assert.Fail(name + ": " + equal + " of " + steps + " packets byte-equal; the first apart is step " + firstAt + ": " + first);
         }
 
+        /// <summary>
+        /// livesound.mjs:44 (feed.mjs:75 soundReader): a reader that meets a bout first starts at what the bout has logged, so a sidecar joining a
+        /// bout sends none of its past. No session logs a sound in its first step, so the per-step comparison above cannot see where the reader
+        /// starts (a reader started at 0 passes it): a second reader made at the corpus's first step with sounds pins it. Its first packet holds
+        /// no event though the sidecar's packet of that step holds some; its next is the sidecar's own, byte for byte.
+        /// </summary>
+        [Test]
+        public void AReaderMeetingABoutStartsAtWhatTheBoutHasLogged()
+        {
+            string name = Sessions().FirstOrDefault();
+            Assert.That(name, Is.Not.Null, "no cue fixture in " + Dir);
+            string[] expected = Lines(name);
+            int late = Array.FindIndex(expected, 1, packet => !packet.Contains("\"events\":[]")) + 1;
+            Assert.That(late, Is.GreaterThan(1), name + ": a step past the first whose packet holds a sound");
+            HrplCues reader = null;
+            CueFeed feed = null;
+            string joined = null, next = null;
+            SessionRecording.Replay(SessionRecording.Read(name),
+                world =>
+                {
+                    feed = new CueFeed(world);
+                    new HrplCues().Ear(feed, null);
+                },
+                (world, step) => { },
+                (world, step) =>
+                {
+                    if (world.Stage == null) BattleEnd.JudgeBattle(SessionRecording.Ai, world);
+                    if (step == late) { reader = new HrplCues(); joined = reader.Packet(feed); }
+                    else if (step == late + 1) next = reader.Packet(feed);
+                });
+            Assert.That(joined, Does.Contain("\"events\":[]"), name + ": the joining reader's first packet (step " + late + "), the sidecar's holding " + expected[late - 1]);
+            Assert.That(next, Is.EqualTo(expected[late]), name + ": the joining reader's second packet (step " + (late + 1) + ")");
+        }
+
         /// <summary>The fixture's packets of a session: its file's lines (a packet a step).</summary>
         private static string[] Lines(string name)
         {
