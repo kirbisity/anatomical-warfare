@@ -179,7 +179,7 @@ namespace Hacs.Sim.Physics
             Tables t = world.Tables;
             GearTraits gear = fighter.Body.Gear;
             string second = fighter.SidearmDrawn == true ? null : gear.Sidearm != weapon.Kind ? gear.Sidearm : gear.Spare;
-            string third = string.IsNullOrEmpty(second) && fighter.Mount != null && !SolverPending.Truthy(fighter.SaddleDrawn) && !string.IsNullOrEmpty(gear.Saddle) && gear.Saddle != weapon.Kind ? gear.Saddle : null;
+            string third = string.IsNullOrEmpty(second) && fighter.Mount != null && fighter.SaddleDrawn != true && !string.IsNullOrEmpty(gear.Saddle) && gear.Saddle != weapon.Kind ? gear.Saddle : null;
             string sidearmKind = second ?? third;
             string sidearm = !string.IsNullOrEmpty(sidearmKind) && StyleOf(t, sidearmKind) == null ? Loadout.DrawnStyle(t.Moves, sidearmKind) ?? Hands.StyleForWeapon(t, sidearmKind) : sidearmKind;
             string fallback = StyleOf(t, fighter.Style)?.Fallback;
@@ -192,7 +192,7 @@ namespace Hacs.Sim.Physics
             }
             if (next == sidearm && !string.IsNullOrEmpty(third))
             {
-                fighter.SaddleDrawn = JsValue.True;
+                fighter.SaddleDrawn = true;
                 fighter.JsSet("saddleDrawn");
             }
             fighter.Weapon = null;

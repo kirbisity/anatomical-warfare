@@ -331,11 +331,13 @@ namespace Hacs.Sim.Physics
             return null;
         }
 
-        // `keep.offWeapon = fighter.offWeapon`: the census saw it undefined or null only (Keep.OffWeapon is a JsValue); a blade held there is a gap.
-        private static JsValue KeptOffWeapon(Fighter fighter)
+        // `keep.offWeapon = fighter.offWeapon`: the census at 515af919 saw it undefined or a Weapon, never null (SRC-MOVE-4's gen-shape types
+        // Keep.OffWeapon a Weapon, [Js(Undefined = true)]: a null writes undefined; it was a JsValue of undefined or null), so his offWeapon
+        // null there is the gap now.
+        private static Weapon KeptOffWeapon(Fighter fighter)
         {
-            if (fighter.OffWeapon != null) throw A2Pending.CensusGap("fighter.finisher.keep.offWeapon (a Weapon)", "physics.js:820 drawForFinisher");
-            return A2Pending.Undefined(fighter, "offWeapon") ? JsValue.Undefined : JsValue.Null;
+            if (fighter.OffWeapon == null && !A2Pending.Undefined(fighter, "offWeapon")) throw A2Pending.CensusGap("fighter.finisher.keep.offWeapon (null)", "physics.js:820 drawForFinisher");
+            return fighter.OffWeapon;
         }
 
         /// <summary>restoreAfterFinisher(fighter, keep) (physics.js:832): the blade put by back in his hands; the finisher's own (if still in them) away.</summary>
@@ -344,17 +346,10 @@ namespace Hacs.Sim.Physics
             if (fighter.Weapon != null && fighter.Weapon.Held) UnloadBlade(t, fighter, fighter.Weapon);
             fighter.Weapon = keep.Weapon;
             fighter.JsSet("weapon");
-            if (keep.OffWeapon.Kind == JsKind.Undefined)
-            {
-                fighter.OffWeapon = null;
-                fighter.JsSetUndefined("offWeapon");
-            }
-            else if (keep.OffWeapon.Kind == JsKind.Null)
-            {
-                fighter.OffWeapon = null;
-                fighter.JsSet("offWeapon");
-            }
-            else throw A2Pending.CensusGap("fighter.finisher.keep.offWeapon (a Weapon)", "physics.js:835 restoreAfterFinisher");
+            // (Keep.OffWeapon: a Weapon, or null for undefined: KeptOffWeapon.)
+            fighter.OffWeapon = keep.OffWeapon;
+            if (keep.OffWeapon == null) fighter.JsSetUndefined("offWeapon");
+            else fighter.JsSet("offWeapon");
             fighter.Style = keep.Style;
             fighter.JsSet("style");
             fighter.Mixed = keep.Mixed;
