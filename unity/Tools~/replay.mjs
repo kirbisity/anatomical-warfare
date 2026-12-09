@@ -184,6 +184,8 @@ export function fights(S) {
       place: 'field',
       make: plain(() => S.createWorld([{ inputs: ride('sipahi'), corner: 'red' }, { inputs: ride('kheshig'), corner: 'blue' }], { seed: 3, arena: { halfX: 40, halfZ: 24 }, place: 'field' })),
     },
+    // Bench only (battle-measure): the biggest battle the game offers, a custom battle of 500 men in all on the open field (custombattle.js caps), made as tools/simcases.js custom makes it.
+    custom500: { title: 'A custom battle on the open field, 500 men (the setup screen cap)', steps: 600, make: plain(() => S.cases.custom(500, 1)) },
     sarhu60: { title: 'The battle of Sarhu, sixty men (tools/oracle.js BATTLES)', steps: 1200, make: plain(() => S.cases.scaledBattle('sarhu', 60, 1)) },
     // The duel's own scenario (same two men, same seed 7) on the open field, as the mounted pilot is: the world's place 'field' stands the men on the field's lie
     // (physics.js createWorld, env/lie.js), and the arena is the field's open 40 by 24 m, not the ring. Not in PILOTS (no golden reads it): in REPLAYS.
