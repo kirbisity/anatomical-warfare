@@ -25,7 +25,7 @@ namespace Hacs.Viewer
     /// </list>
     /// Errors (the sidecar's error packets, its exit, a bad packet) are surfaced in <see cref="Failure"/> and logged.
     /// </summary>
-    public sealed class LiveSim : IDisposable
+    public sealed class LiveSim : ILiveHost
     {
         public const byte Start = 0x01, TickKind = 0x02, Stop = 0x03;
         public const int ProtocolVersion = 1;
@@ -73,29 +73,35 @@ namespace Hacs.Viewer
 
         private struct Packet { public byte Kind; public byte[] Payload; public int Length; }
 
+        public string Producer => "node";
         /// <summary>The process's id (for the orphan checks).</summary>
         public int Pid { get; }
+        /// <summary>The packets as they came, applied (slice B4: <see cref="LiveReceiver"/>, the one copy of the switch, shared with <see cref="CSharpSim"/>).</summary>
+        private readonly LiveReceiver _in = new LiveReceiver();
         /// <summary>The hello: protocol and HRPL versions, the source's load time, Node's and V8's versions (null until it has come).</summary>
-        public string NodeVersion { get; private set; }
-        public string V8Version { get; private set; }
-        public int Protocol { get; private set; }
-        public int HrplVersion { get; private set; }
-        public double LoadMs { get; private set; }
-        public bool HelloCame { get; private set; }
+        public string NodeVersion => _in.NodeVersion;
+        public string V8Version => _in.V8Version;
+        public int Protocol => _in.Protocol;
+        public int HrplVersion => _in.HrplVersion;
+        public double LoadMs => _in.LoadMs;
+        public bool HelloCame => _in.HelloCame;
         /// <summary>The page's key map for the HUD (LS4: the hello's JSON tail, pad.mjs keyMap): { attacks: [{ key, move, label, kind }], others: [{ key, label, what }], guardTap }.</summary>
-        public string KeyMapJson { get; private set; }
+        public string KeyMapJson => _in.KeyMapJson;
         /// <summary>The bout being fought (null before the first start's ready). A new start makes a new one.</summary>
-        public LiveJsFrames Frames { get; private set; }
+        public LiveJsFrames Frames => _in.Frames;
         /// <summary>The bout before, once a start has ended it (its recording comes before the new bout's ready).</summary>
-        public LiveJsFrames Ended { get; private set; }
+        public LiveJsFrames Ended => _in.Ended;
         /// <summary>A start or a tick is out, its status not yet back.</summary>
-        public bool InFlight => _outstanding > 0;
-        private int _outstanding;
+        public bool InFlight => _in.Outstanding > 0;
+        /// <summary>Slice B4 (the twin): each packet as it is applied, its kind, payload and length (main thread); null: none.</summary>
+        public Action<byte, byte[], int> Tap;
+        /// <summary>Started with livesim's <c>--clock-free</c>: no tick cut by the budget (the twin's and the proofs').</summary>
+        public bool ClockFree { get; }
         private readonly byte[] _head = new byte[5];
         /// <summary>Seconds owed: frames' time summed while a tick was in flight, sent with the next one.</summary>
         public double Owed { get; private set; }
         /// <summary>The last error: the sidecar's (an error packet), its exit, or this side's; null while all is well.</summary>
-        public string Failure { get; private set; }
+        public string Failure => _in.Failure;
         public bool Exited
         {
             get
@@ -110,13 +116,14 @@ namespace Hacs.Viewer
         /// <summary>The log of the sidecar's stderr.</summary>
         public string LogPath { get; }
 
-        public LiveSim(string logPath = null)
+        public LiveSim(string logPath = null, bool clockFree = false)
         {
+            ClockFree = clockFree;
             string script = ScriptPath;
             if (!File.Exists(script)) throw new FileNotFoundException("the live sidecar's script is not there", script);
             LogPath = logPath ?? Path.Combine(Path.GetTempPath(), "hacs-livesim.log");
             _log = new StreamWriter(new FileStream(LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false)) { AutoFlush = true };
-            var start = new ProcessStartInfo(NodePath, "\"" + script + "\"")
+            var start = new ProcessStartInfo(NodePath, "\"" + script + "\"" + (clockFree ? " --clock-free" : ""))
             {
                 UseShellExecute = false,
                 RedirectStandardInput = true,
@@ -186,55 +193,10 @@ namespace Hacs.Viewer
             while (_queue.TryDequeue(out Packet p))
             {
                 int length = p.Length < 0 ? p.Payload.Length : p.Length;
-                try
-                {
-                    switch (p.Kind)
-                    {
-                        case LiveJsFrames.Hello:
-                        {
-                            var c = new HrplCursor(p.Payload);
-                            Protocol = c.U16();
-                            HrplVersion = c.U16();
-                            LoadMs = c.F64();
-                            NodeVersion = c.Str();
-                            V8Version = c.Str();
-                            KeyMapJson = c.At < length ? Encoding.UTF8.GetString(p.Payload, c.At, length - c.At) : null;
-                            HelloCame = true;
-                            if (Protocol != ProtocolVersion || HrplVersion != RecordedJsFrames.Version) Fail("live: the sidecar speaks protocol " + Protocol + " and HRPL " + HrplVersion + ", this side " + ProtocolVersion + " and " + RecordedJsFrames.Version);
-                            break;
-                        }
-                        case LiveJsFrames.Ready:
-                            if (Frames != null) Ended = Frames;
-                            Frames = new LiveJsFrames();
-                            Frames.Apply(p.Kind, p.Payload, length);
-                            break;
-                        case LiveJsFrames.RecordingKind:
-                            (Frames ?? Ended).Recording = Encoding.UTF8.GetString(p.Payload, 0, length);
-                            break;
-                        case LiveJsFrames.Error:
-                        {
-                            string text = Encoding.UTF8.GetString(p.Payload, 0, length);
-                            if (Frames != null) Frames.Failure = text;
-                            // (a start's or a tick's error ends that bout: its status will not come. An action's does not: its tick goes on, as simworker.js's)
-                            if (!text.StartsWith("livesim: action ", StringComparison.Ordinal)) _outstanding = Math.Max(0, _outstanding - 1);
-                            Fail(text);
-                            break;
-                        }
-                        default:
-                            if (Frames == null) throw new InvalidDataException("live: packet 0x" + p.Kind.ToString("x2") + " before a bout's ready");
-                            if (Frames.Apply(p.Kind, p.Payload, length))
-                            {
-                                statuses++;
-                                _outstanding = Math.Max(0, _outstanding - 1);
-                                RoundTripMs = _clock.Elapsed.TotalMilliseconds - _sentAt;
-                            }
-                            break;
-                    }
-                }
-                catch (Exception e)
-                {
-                    Fail("live: packet 0x" + p.Kind.ToString("x2") + ": " + e);
-                }
+                Tap?.Invoke(p.Kind, p.Payload, length);
+                if (!_in.Apply(p.Kind, p.Payload, length)) continue;
+                statuses++;
+                RoundTripMs = _clock.Elapsed.TotalMilliseconds - _sentAt;
             }
             if (Exited && Failure == null && !_disposed) Fail("live: the sidecar exited (code " + SafeExitCode() + "); its log: " + LogPath);
             return statuses;
@@ -245,11 +207,7 @@ namespace Hacs.Viewer
             try { return _process.HasExited ? _process.ExitCode.ToString() : "still running"; } catch (Exception) { return "?"; }
         }
 
-        private void Fail(string text)
-        {
-            Failure = text;
-            Debug.LogError("[live] " + text);
-        }
+        private void Fail(string text) => _in.Fail(text);
 
         /// <summary>Start a bout (PROTOCOL.md start): <paramref name="json"/> as `{ fight: 'duel-sengoku', seed }`. The answer (ready, header, frame 0, status) comes to <see cref="Frames"/>.</summary>
         public void StartBout(string json)
@@ -257,7 +215,7 @@ namespace Hacs.Viewer
             Owed = 0;
             byte[] text = Encoding.UTF8.GetBytes(json);
             Send(Start, text, 0, text.Length);
-            _outstanding++;
+            _in.Sent();
         }
 
         /// <summary>A named fight, e.g. "duel-sengoku", at <paramref name="seed"/> (null: the fight's own).</summary>
@@ -283,7 +241,7 @@ namespace Hacs.Viewer
             if (text != null) { Array.Copy(text, 0, payload, at, text.Length); at += text.Length; }
             Send(TickKind, payload, 0, at);
             Owed = 0;
-            _outstanding++;
+            _in.Sent();
             Ticks++;
             return true;
         }
