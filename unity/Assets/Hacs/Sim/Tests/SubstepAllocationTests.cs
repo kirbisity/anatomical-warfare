@@ -33,9 +33,14 @@ namespace Hacs.Sim.Tests
         /// 33 x 48 + 1 x 24 = 1,608, as m26's was 33 x 16 + 8; WholeFightTests and the dense corpus hash-equal at every step. Raised a third
         /// time, by the lead's ruling, to 190,836,560 B (+264 B) on cand-m33 (the night-r2 move, SRC-MOVE-4): night-r2's census gave
         /// world.events[] strikerShare (a double?), and one SimEvent is 1,608 B against 1,600 (+8), measured by `new T()` on b69eb768 and
-        /// 472ec2b6; 33 x 8 = 264, the same 33 events; the substep path 190,836,560 B in three processes, five runs each, all equal.
+        /// 472ec2b6; 33 x 8 = 264, the same 33 events; the substep path 190,836,560 B in three processes, five runs each, all equal. Raised a
+        /// fourth time, by the lead's ruling, to 190,848,808 B (+12,248 B) on cand-m35 (A5a-null-2b, the setter-logged fields): +792 B are the
+        /// presence masks, a SimEvent 1,608 to 1,632 B (+24, measured by 1,000 `new`) on the same 33 substep events; +11,456 B are the key
+        /// logs of the 14 substep events now logged where they are made (landed 9, blocked 4, bladeBlock 1; about 818 B an event: a log of
+        /// 35 keys 536 B, the params array 304 B, the lists' growth), measured, not derived to the byte; three processes all equal. The
+        /// fights' every step record byte-identical; a static key array per literal would take most of the second part back (P1).
         /// </summary>
-        private const long Ceiling = 190836560;
+        private const long Ceiling = 190848808;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe
