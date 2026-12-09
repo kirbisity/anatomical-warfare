@@ -32,8 +32,10 @@ tools/oraclecheck.js on the candidate's fights rebuilt by tools/oracle.js --rebu
 
 ## Notes
 
+- M4: The design measured 1 of 496 and called it cannot fail here. Under the identity rule one differing job fails the gate, so it can fail here, but by identity alone: one job is under the sign test's 6 and B's 8. A landing's constant is the corpus's blind spot (REACH.md; the findings).
 - M4b: Chosen by reach among four constants of WORLD.rise at 16 seeds (jobs reached of 528): pushShare 78, effort 77, brace 45, braceStall 0 (M4c).
 - M4c: The night-r2 move changed how braceStall is read (rising.js handsOff); no job of the corpus reaches the line: a blind spot, listed, not counted as caught.
+- M8: B's p 0.0103 is at the edge: its largest test (col knight | point.pierce) holds 12 jobs whose fights did not part after the 1e-9 change, all one way (mean -5.7e-9). B has no size floor, so a float-level change that parts few fights can fail B on its own count (at 32 seeds it likely would): a float-level row may have to list readings, or the owner sets a size under which B does not judge.
 
 ## Detail
 
