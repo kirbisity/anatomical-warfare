@@ -1,15 +1,55 @@
-// livesim.mjs's packets in C# (slice B4): the hello, and the bout's start, tick and stop (the next commit).
+// livesim.mjs's packets in C# (slice B4): the hello, and the bout's start (:130), tick (:195), frames (:252 emitFrame), the page's banner (:327),
+// feel (:341), look (:351), player (:366) and status (:388) packets, and the stop's recording (:422). Each written as livesim.mjs writes it, from
+// the C# world (B4a's SimHost and HostPad step it as simworker.js and pad.mjs do).
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
+using Hacs.Game.Control;
 using Hacs.Game.Frames;
+using Hacs.Sim;
+using Hacs.Sim.AI;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
 {
     public sealed partial class LiveHost
     {
-        private readonly HrplWriter _out = new HrplWriter(1 << 16);
+        /// <summary>A bout and what the sidecar keeps of it (livesim.mjs:140 `bout`).</summary>
+        private sealed class Bout
+        {
+            public int Number;
+            public string Fight;
+            public double? Seed;
+            public World World;
+            public SimHost Host;
+            public LiveEncoder Encoder;
+            public LiveWounds Wounds;
+            public int Frames;
+            public int FeelSeen, LookSeen;
+            public string LookMe;
+            public bool Key, Bannered;
+            public int SentWeapons, SentShields, SentKinds, SentTexts = 1;
+            public double[] Lost;
+        }
 
-        /// <summary>A packet begun in a fresh writer (its kind first), ended by <see cref="End"/>.</summary>
+        private readonly HrplWriter _out = new HrplWriter(1 << 16);
+        private readonly HrplWriter _frameBytes = new HrplWriter(1 << 16);
+        // (one sound for the sidecar, livesim.mjs:41 createLiveSound: its voices go out once a bout)
+        private readonly HrplCues _sound = new HrplCues();
+        private Bout _bout;
+        private int _bouts;
+
+        /// <summary>The producer's memory (MB) for the status (livesim: process RSS); null: 0. The machine's, never compared.</summary>
+        public Func<double> MemoryMb;
+        /// <summary>The bout's world and host (null with none): for tests.</summary>
+        public World World => _bout?.World;
+        public SimHost Host => _bout?.Host;
+
+        /// <summary>A packet begun in the packet writer, ended by <see cref="End"/>.</summary>
         private HrplWriter Begin() => _out.Reset();
 
         private void End(byte kind)
@@ -37,7 +77,212 @@ namespace Hacs.Game.Host
             End(LivePackets.Hello);
         }
 
-        /// <summary>livesim.mjs:434 onPacket: a start, a tick or a stop.</summary>
-        public void Receive(byte kind, byte[] payload, int length) => throw new NotImplementedException("B4: the bout's packets (the next commit)");
+        /// <summary>
+        /// livesim.mjs:434 onPacket: a start, a tick or a stop. An error is answered with an error packet and ends the bout (its recording sent as far
+        /// as it got), as the sidecar's; a NotPortedException is the port's stop, never the source's error, and is thrown.
+        /// </summary>
+        public void Receive(byte kind, byte[] payload, int length)
+        {
+            try
+            {
+                if (kind == LivePackets.Start) Start(Data.ParseJson(Encoding.UTF8.GetString(payload, 0, length), "start"));
+                else if (kind == LivePackets.Tick) Tick(payload, length);
+                else if (kind == LivePackets.Stop) { if (_bout != null) Finish(); }
+                else throw new FormatException("livesim: no packet kind 0x" + kind.ToString("x", CultureInfo.InvariantCulture));
+            }
+            catch (Exception error) when (!(error is NotPortedException))
+            {
+                TextPacket(LivePackets.Error, error.ToString());
+                if (_bout != null && kind != LivePackets.Stop)
+                {
+                    try { Finish(); }
+                    catch (Exception) { _bout = null; }
+                }
+            }
+        }
+
+        // ---- the start --------------------------------------------------------------------------------------------------------------
+
+        /// <summary>replay.mjs fights' titles (:200, :210) and livesim.mjs NAMED's places: the two duels a start may name.</summary>
+        private static string TitleOf(string fight) =>
+            fight == "duel-sengoku" ? "Duel in Sekigahara's wood in mist: plate knight against a Tosei samurai (the same duel, seed 7, in the sengoku clearing)"
+            : fight == "duel-colosseum" ? "Duel in the Colosseum: a murmillo against a retiarius (seed 152, on the sand)"
+            : null;
+
+        private static string PlaceOf(string fight) => fight == "duel-sengoku" ? "sengoku" : fight == "duel-colosseum" ? "colosseum" : null;
+
+        private static string TextOr(DataNode request, string key, string or) => request.Has(key) && !request[key].IsNull ? request[key].Text() : or;
+
+        private static DataNode NodeOr(DataNode request, string key) => request.Has(key) && !request[key].IsNull ? request[key] : null;
+
+        /// <summary>livesim.mjs:130 start(request): the bout made (NAMED), its ready, its header, frame 0 and the first status.</summary>
+        private void Start(DataNode request)
+        {
+            if (_bout != null) Finish();
+            string fight = TextOr(request, "fight", null);
+            if (fight == null) throw new NotPortedException("livesim.mjs:118 a start's own `setup` (createSim of a setup handed in): only NAMED's duels are made in C# (FlagshipDuels)");
+            if (TitleOf(fight) == null) throw new ArgumentException("livesim: no fight '" + fight + "' (duel-sengoku, duel-colosseum)");
+            double? seed = request.Has("seed") && !request["seed"].IsNull ? request["seed"].Number() : (double?)null;
+            World world = FlagshipDuels.Create(_data.T, _data.ReadData, fight, seed);
+            string title = TextOr(request, "title", TitleOf(fight)), key = TextOr(request, "key", fight);
+            int hashEvery = request.Has("hashEvery") && !request["hashEvery"].IsNull ? request["hashEvery"].Int() : 60;
+            var host = new SimHost(_data.Play.Fresh(), world, _clock, "sandbox", NodeOr(request, "command"), NodeOr(request, "orders"), hashEvery);
+            _bouts += 1;
+            var bout = new Bout
+            {
+                Number = _bouts, Fight = fight, Seed = seed, World = world, Host = host,
+                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = PlaceOf(fight), Stride = 1 }, _data.Faces),
+                Wounds = new LiveWounds(_data.T, world),
+                Lost = new double[world.Fighters.Count],
+            };
+            for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
+            _bout = bout;
+            host.OnStepped = EmitFrame;
+            host.OnError = text => TextPacket(LivePackets.Error, text);
+            // ready: the bout's number, the world's hash as made, its men, the step
+            HrplWriter o = Begin();
+            o.U32(bout.Number);
+            o.U32(HashWord(WorldHash.Of(world)));
+            o.U16(world.Fighters.Count);
+            o.F64(SimStep.Step);
+            End(LivePackets.Ready);
+            // header: the HRPL header to the end of FIGHTERS, its frame count 0, its tables empty; `tablesAt` where WEAPONS' count is
+            _frameBytes.Reset();
+            int tablesAt = bout.Encoder.WriteHeader(_frameBytes, 0);
+            o = Begin();
+            o.U32(tablesAt);
+            o.Bytes(_frameBytes.Done());
+            End(LivePackets.Header);
+            // frame 0: the world as made
+            double started = _clock();
+            EmitFrame();
+            Status(0, false, started, 0, _clock() - started);
+        }
+
+        private static double HashWord(string hex) => uint.Parse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+
+        // ---- the tick ---------------------------------------------------------------------------------------------------------------
+
+        /// <summary>livesim.mjs:195 tick(payload): dt, speed, the player's clock, flags, then the JSON (the keys form) if any.</summary>
+        private void Tick(byte[] payload, int length)
+        {
+            if (_bout == null) throw new InvalidOperationException("livesim: a tick with no bout (start one first)");
+            double dt = BitConverter.ToDouble(payload, 0), speed = BitConverter.ToDouble(payload, 8), realNow = BitConverter.ToDouble(payload, 16);
+            int flags = payload[24];
+            DataNode json = length > 25 ? Data.ParseJson(Encoding.UTF8.GetString(payload, 25, length - 25), "tick") : null;
+            double started = _clock();
+            World world = _bout.World;
+            _sound.Ear(new CueFeed(world), EarOf(json));
+            if ((flags & LivePackets.TickKeyframe) != 0) _bout.Key = true;
+            HostTickResult result = _bout.Host.Tick(HostTick.FromJson(dt, speed, realNow, json));
+            FeelPacket(world);
+            LookPacket(world);
+            TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
+            if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
+            Status(result.Steps, result.Cut, started, 0, 0);
+        }
+
+        /// <summary>The tick's `ear` (livesound.mjs ear: its numbers, each left out null).</summary>
+        private static CueEar EarOf(DataNode json)
+        {
+            if (json == null || !json.Has("ear") || !json["ear"].IsObject) return null;
+            DataNode ear = json["ear"];
+            double? Of(string key) => ear.Has(key) && ear[key].IsNumber ? ear[key].Number() : (double?)null;
+            return new CueEar { X = Of("x"), Y = Of("y"), Z = Of("z"), Radius = Of("radius") };
+        }
+
+        /// <summary>livesim.mjs:252 emitFrame: the world now as the bout's next frame (its new table entries, its events, the frame, its wounds).</summary>
+        private void EmitFrame()
+        {
+            Bout bout = _bout;
+            LiveEncoder encoder = bout.Encoder;
+            int frame = bout.Frames;
+            var kept = new List<SimEvent>();
+            List<HrplEvent> events = encoder.Collect(frame, kept);
+            _frameBytes.Reset();
+            bool keyframe = encoder.WriteFrame(frame, _frameBytes, bout.Key);
+            bout.Key = false;
+            LiveWounds w = bout.Wounds;
+            w.Frame();
+            // table entries first seen in this frame, before what uses them
+            for (; bout.SentKinds < encoder.Events.Kinds.Count; bout.SentKinds++) TableEntry(LivePackets.TableKind, bout.SentKinds, frame).Str(encoder.Events.Kinds[bout.SentKinds]);
+            for (; bout.SentTexts < encoder.Events.Texts.Count; bout.SentTexts++) TableEntry(LivePackets.TableText, bout.SentTexts, frame).Str(encoder.Events.Texts[bout.SentTexts]);
+            for (; bout.SentWeapons < encoder.State.WeaponEntries.Count; bout.SentWeapons++) HrplHeaderRecords.WriteWeaponEntry(TableEntry(LivePackets.TableWeapon, bout.SentWeapons, frame), encoder.State.WeaponEntries[bout.SentWeapons]);
+            for (; bout.SentShields < encoder.State.ShieldEntries.Count; bout.SentShields++) HrplHeaderRecords.WriteShieldEntry(TableEntry(LivePackets.TableShield, bout.SentShields, frame), encoder.State.ShieldEntries[bout.SentShields]);
+            EndTable();
+            HrplWriter o;
+            if (events.Count > 0)
+            {
+                o = Begin();
+                o.U16(events.Count);
+                foreach (HrplEvent e in events) HrplEvents.WriteEvent(o, e); // js-for-of
+                foreach (SimEvent e in kept) HrplEvents.WriteImpact(o, e); // js-for-of
+                End(LivePackets.Events);
+            }
+            o = Begin();
+            o.U32(frame);
+            o.U8(keyframe ? LivePackets.FrameKeyframe : 0);
+            o.Bytes(_frameBytes.Done());
+            End(LivePackets.Frame);
+            // wounds: what this frame changed (frame 0: everything, and each man's blood)
+            var changed = new List<int>();
+            for (int index = 0; index < w.Lost.Length; index++) if (frame == 0 || !SameValue(w.Lost[index], bout.Lost[index])) changed.Add(index);
+            if (frame == 0 || changed.Count > 0 || w.Fresh.Count > 0 || w.Pieces.Count > 0)
+            {
+                o = Begin();
+                o.U32(frame);
+                o.U8(frame == 0 ? LivePackets.WoundsStart : 0);
+                if (frame == 0)
+                {
+                    o.U16(w.Ml.Length);
+                    foreach (double ml in w.Ml) o.F64(ml); // js-for-of
+                }
+                o.U16(changed.Count);
+                foreach (int index in changed) // js-for-of
+                {
+                    o.U16(index);
+                    o.F64(w.Lost[index]);
+                    bout.Lost[index] = w.Lost[index];
+                }
+                o.U16(w.Fresh.Count);
+                foreach (SimEvent e in w.Fresh) HrplEvents.WriteWound(o, e, frame); // js-for-of
+                o.U16(w.Pieces.Count);
+                foreach ((LivePiece piece, double[] row, bool fresh) in w.Pieces) // js-for-of
+                {
+                    o.U8(fresh ? 1 : 0);
+                    if (fresh) LiveWounds.WritePiece(o, piece);
+                    else o.U16(piece.Id);
+                    foreach (double value in row) o.F64(value); // js-for-of
+                }
+                End(LivePackets.Wounds);
+            }
+            bout.Frames += 1;
+        }
+
+        // (each table entry is a packet of its own; the writer is the packet writer, so the one begun is ended as the next begins, and the last by EndTable)
+        private bool _tableOpen;
+
+        /// <summary>A table packet begun (the one before ended): its table, its index, the frame that first uses it; the entry is written after.</summary>
+        private HrplWriter TableEntry(int table, int index, int frame)
+        {
+            EndTable();
+            HrplWriter o = Begin();
+            o.U8(table);
+            o.U16(index);
+            o.U32(frame);
+            _tableOpen = true;
+            return o;
+        }
+
+        private void EndTable()
+        {
+            if (!_tableOpen) return;
+            _tableOpen = false;
+            End(LivePackets.Table);
+        }
+
+        /// <summary>Object.is on two doubles (NaN is NaN, -0 is not 0).</summary>
+        private static bool SameValue(double a, double b) =>
+            double.IsNaN(a) ? double.IsNaN(b) : BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
     }
 }

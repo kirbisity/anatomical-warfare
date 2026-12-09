@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Hacs.Game.Host;
+using Hacs.Sim.Foundation;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// Slice B4 (the swap): the live sidecar in C# (Game/Host/LiveHost.cs: livesim.mjs over SimHost, HostPad and the C# frame records) against the
+    /// sidecar itself. Every recorded session (Tools~/live/sessions/*.json) is given to LiveHost as the sidecar was given it by
+    /// Tools~/golden/livepackets.mjs (the start with `hashEvery: 1`, each tick, the stop; clock-free), and each answer must be the sidecar's: the same
+    /// packets in the same order, their comparable bytes equal (LivePackets.Comparable: the status' measured numbers and the hello's runtime are the
+    /// machine's, the recording's encoding is D41's, so its worldHashes alone, every step's). So the frames, events, tables, wounds, feel, look,
+    /// sound, banner, player and status packets the viewer reads are byte-equal, and worldHash is equal at every step. No tolerance.
+    /// </summary>
+    public class LiveHostTests
+    {
+        private static readonly DataNode Golden = SimFiles.Golden("livepackets");
+        private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));
+        private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
+            new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
+
+        private static string Dir => Path.Combine(Repo, "unity", "Tools~", "live", "sessions");
+
+        private static IEnumerable<TestCaseData> Runs()
+        {
+            IReadOnlyList<DataNode> runs = Golden["runs"].Items;
+            for (int i = 0; i < runs.Count; i++) yield return new TestCaseData(i).SetName("LivePackets(" + runs[i]["session"].Text() + ")");
+        }
+
+        private struct Packet { public byte Kind; public byte[] Payload; }
+
+        /// <summary>livepackets.mjs answerOf: the kinds as letters, the digest of each packet's kind, length and comparable bytes.</summary>
+        private static string[] Answer(List<Packet> packets)
+        {
+            var kinds = new StringBuilder();
+            using (SHA256 hasher = SHA256.Create())
+            {
+                var all = new List<byte>();
+                foreach (Packet p in packets)
+                {
+                    byte[] bytes = LivePackets.Comparable(p.Kind, p.Payload, p.Payload.Length);
+                    all.Add(p.Kind);
+                    all.AddRange(BitConverter.GetBytes((uint)bytes.Length));
+                    all.AddRange(bytes);
+                    kinds.Append((char)('a' + p.Kind - 0x81));
+                }
+                return new[] { kinds.ToString(), string.Concat(hasher.ComputeHash(all.ToArray()).Take(8).Select(b => b.ToString("x2"))) };
+            }
+        }
+
+        [Test]
+        public void EverySessionHasARun()
+        {
+            var sessions = Directory.GetFiles(Dir, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal).ToList();
+            Assert.That(Golden["runs"].Items.Select(r => r["session"].Text()).ToList(), Is.EqualTo(sessions), "the golden's runs and the recorded sessions (node unity/Tools~/golden/livepackets.mjs)");
+            Assert.That(Golden["measuredAt"].Int(), Is.EqualTo(LivePackets.StatusMeasuredAt), "the status' measured bytes start (livepackets.mjs MEASURED_AT)");
+            Assert.That(Golden["measuredBytes"].Int(), Is.EqualTo(LivePackets.StatusMeasuredBytes), "the status' measured bytes (livepackets.mjs MEASURED_BYTES)");
+        }
+
+        [TestCaseSource(nameof(Runs)), Timeout(600000)]
+        public void TheCSharpAnswersEveryInputAsTheSidecarDoes(int index)
+        {
+            DataNode run = Golden["runs"].Items[index];
+            string session = run["session"].Text();
+            DataNode file = Data.ParseJson(File.ReadAllText(Path.Combine(Dir, session + ".json")), session + ".json");
+            IReadOnlyList<DataNode> ticks = file["ticks"].Items;
+            string[] kinds = run["kinds"].Text().Split(' ');
+            string digests = run["digests"].Text();
+            Assert.That(kinds.Length, Is.EqualTo(ticks.Count + 2), session + ": the golden's answers (start, ticks, stop)");
+
+            var packets = new List<Packet>();
+            var host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
+            {
+                var copy = new byte[length];
+                Buffer.BlockCopy(payload, 0, copy, 0, length);
+                packets.Add(new Packet { Kind = kind, Payload = copy });
+            });
+            Assert.That(Answer(packets)[1], Is.EqualTo(run["hello"].Text()), session + ": the hello (its versions and the key map)");
+
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                packets.Clear();
+                if (i == 0) host.Receive(LivePackets.Start, StartJson(file["start"]), StartJson(file["start"]).Length);
+                else if (i <= ticks.Count)
+                {
+                    byte[] tick = TickPayload(ticks[i - 1]);
+                    host.Receive(LivePackets.Tick, tick, tick.Length);
+                }
+                else host.Receive(LivePackets.Stop, new byte[0], 0);
+                string[] made = Answer(packets);
+                string want = digests.Substring(i * 16, 16);
+                if (made[0] == kinds[i] && made[1] == want) continue;
+                string where = Path.Combine(Path.GetTempPath(), "hacs-livepackets-" + session + "-" + i);
+                Directory.CreateDirectory(where);
+                for (int p = 0; p < packets.Count; p++)
+                    File.WriteAllBytes(Path.Combine(where, session + "-" + i + "-" + p + "-" + packets[p].Kind.ToString("x2") + ".bin"), LivePackets.Comparable(packets[p].Kind, packets[p].Payload, packets[p].Payload.Length));
+                string errors = string.Join(" | ", packets.Where(p => p.Kind == LivePackets.Error).Select(p => Encoding.UTF8.GetString(p.Payload).Split('\n')[0]));
+                Assert.Fail(session + ": answer " + i + " (" + (i == 0 ? "the start" : i <= ticks.Count ? "tick " + (i - 1) : "the stop") + "): the C# sent '" + made[0] + "' digest " + made[1]
+                    + ", the sidecar '" + kinds[i] + "' digest " + want + "; the C#'s packets in " + where + " (the sidecar's: node unity/Tools~/golden/livepackets.mjs --dump " + session + " " + i + ")"
+                    + (errors.Length > 0 ? "; its errors: " + errors : ""));
+            }
+        }
+
+        // (the start as livepackets.mjs sends it: `{ ...file.start, hashEvery: 1 }`)
+        private static byte[] StartJson(DataNode start)
+        {
+            var parts = new List<string>();
+            foreach (KeyValuePair<string, DataNode> member in start.Members) // js-for-of
+                if (member.Key != "hashEvery") parts.Add(JsJson.Quoted(member.Key) + ":" + HostRecorder.Json(member.Value));
+            parts.Add("\"hashEvery\":1");
+            return Encoding.UTF8.GetBytes("{" + string.Join(",", parts) + "}");
+        }
+
+        // (protocol.mjs tickPacket: dt, speed 1, realNow, flags 0, the JSON if any)
+        private static byte[] TickPayload(DataNode tick)
+        {
+            var bytes = new List<byte>();
+            bytes.AddRange(BitConverter.GetBytes(tick["dt"].Number()));
+            bytes.AddRange(BitConverter.GetBytes(1.0));
+            bytes.AddRange(BitConverter.GetBytes(tick["realNow"].Number()));
+            bytes.Add(0);
+            if (tick.Has("json") && !tick["json"].IsNull) bytes.AddRange(Encoding.UTF8.GetBytes(HostRecorder.Json(tick["json"])));
+            return bytes.ToArray();
+        }
+    }
+}

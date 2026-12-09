@@ -153,6 +153,9 @@ namespace Hacs.Game.Host
         /// <summary>What the sim receives, as it receives it: called with an action's JSON just before applyAction, and just before each stepSim (Command and Orders then).</summary>
         public Action<string> OnAction;
         public Action OnStep;
+        /// <summary>Slice B4 (the live sidecar in C#, LiveHost.cs): after each step, before the budget is read (livesim.mjs:231 emitFrame: the frame's writing is in the tick's time); and an action that threw, as it throws (livesim.mjs:183, its error packet then).</summary>
+        public Action OnStepped;
+        public Action<string> OnError;
 
         private readonly ControlPlay _k;
         private readonly Func<double> _clock;
@@ -188,6 +191,7 @@ namespace Hacs.Game.Host
             catch (Exception error) when (!(error is NotPortedException))
             {
                 Errors.Add("action " + json + ": " + error.Message);
+                OnError?.Invoke("livesim: action " + json + ": " + error.Message);
             }
             Recorder.ActionDone();
         }
@@ -273,6 +277,7 @@ namespace Hacs.Game.Host
                 Steps += 1;
                 Recorder.StepDone(World);
                 Accumulator -= SimStep.Step;
+                OnStepped?.Invoke();
                 // (past the budget the time left is dropped, so a fight that cannot keep up runs slower than real time)
                 if ((_clock() - started) * Throttle > HostSpec.BudgetMs)
                 {
