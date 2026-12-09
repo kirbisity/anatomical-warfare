@@ -1,0 +1,14 @@
+{
+ "row": "M5 (a test row of the mutation suite, not a PARITY row): the night-r2 source move, 515af919 against 37c54d48",
+ "note": "Written from M5's own report (mutate.mjs M5: 178 of 1,056 jobs differ, no site moved one way, B moved no reading). The move has three mechanisms in the corpus: the rise (the first differing step has a man rising, down, crawling or pinned: 153 jobs), a kick's rebound written into its blow (the blocked or landed event gains strikerDeltaV and strikerShare: 18), and a fracture weighed by the load behind a landing (a broken event first: 7). The row declares the three and no site and no reading, so anything else that moves one way, or any job they do not cover, fails (M9).",
+ "covers": [
+  { "state": "rising" },
+  { "state": "down" },
+  { "flag": "crawling" },
+  { "flag": "pin" },
+  { "entryField": ["strikerDeltaV", "strikerShare"] },
+  { "entryKind": "broken" }
+ ],
+ "sites": [],
+ "readings": []
+}

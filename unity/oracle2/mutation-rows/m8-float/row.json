@@ -1,0 +1,7 @@
+{
+ "row": "M8 (a test row of the mutation suite, not a PARITY row): a float-level change, any site, under 1e-6",
+ "note": "The design's section 5 M8: PUNCTURE.joules*1.000000001 declared as 'any site, under 1e-6' (1e-6: the bound the design asks the owner to let a row state without him). Covered: the first differing event is the same kind at the same time on both sides, no number in it moved by more than 1e-6 relative and no word changed.",
+ "covers": [{ "entryWithin": 1e-6 }],
+ "sites": [{ "kind": "*", "field": "*", "direction": "any", "size": [-1e-6, 1e-6] }],
+ "readings": []
+}

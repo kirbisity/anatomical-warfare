@@ -1,0 +1,173 @@
+{
+ "version": 1,
+ "schema": "hacs-oracle2-mutations/1",
+ "source": "unity/Tools~/oracle2/mutate.mjs",
+ "mutations": {
+  "M0a": {
+   "verdict": "EQUAL",
+   "reached": 0,
+   "jobs": 1056,
+   "sites": [],
+   "b": null
+  },
+  "M0b": {
+   "verdict": "EQUAL",
+   "reached": 0,
+   "jobs": 1056,
+   "sites": [],
+   "b": null
+  },
+  "M1": {
+   "verdict": "FAIL",
+   "reached": 283,
+   "jobs": 1056,
+   "sites": [
+    "landed: pierce down",
+    "landed: pointGoes down",
+    "landed: harm up",
+    "landed: transferred up",
+    "landed: harmDeltaV up",
+    "blocked: pierce down",
+    "blocked: pointGoes down",
+    "blocked: harm up",
+    "blocked: transferred up"
+   ],
+   "b": "pass",
+   "level2": "PASS"
+  },
+  "M2": {
+   "verdict": "FAIL",
+   "reached": 146,
+   "jobs": 528,
+   "sites": [
+    "landed: pierce up",
+    "landed: pointGoes up",
+    "landed: harm down",
+    "landed: transferred down",
+    "landed: harmDeltaV down",
+    "blocked: pierce up",
+    "blocked: pointGoes up",
+    "blocked: harm down",
+    "blocked: transferred down"
+   ],
+   "b": "pass"
+  },
+  "M3": {
+   "verdict": "FAIL",
+   "reached": 188,
+   "jobs": 528,
+   "sites": [
+    "blocked: cut up",
+    "blocked: transferred down",
+    "landed: cut up",
+    "landed: transferred down",
+    "landed: harm down",
+    "blocked: harm down",
+    "landed: depth up",
+    "landed: harmDeltaV down"
+   ],
+   "b": "pass"
+  },
+  "M4": {
+   "verdict": "FAIL",
+   "reached": 1,
+   "jobs": 528,
+   "sites": [],
+   "b": "pass"
+  },
+  "M4b": {
+   "verdict": "FAIL",
+   "reached": 78,
+   "jobs": 528,
+   "sites": [],
+   "b": "pass"
+  },
+  "M4c": {
+   "verdict": "cannot fail here",
+   "reached": 0,
+   "jobs": 528,
+   "sites": [],
+   "b": null
+  },
+  "M5": {
+   "verdict": "FAIL",
+   "reached": 178,
+   "jobs": 1056,
+   "sites": [],
+   "b": "pass",
+   "level2": "PASS"
+  },
+  "M5r": {
+   "verdict": "PASS",
+   "reached": 178,
+   "jobs": 1056,
+   "sites": [],
+   "b": "pass"
+  },
+  "M6": {
+   "verdict": "NOT JUDGED",
+   "reached": null,
+   "jobs": 1056,
+   "sites": [],
+   "b": "pass"
+  },
+  "M7": {
+   "verdict": "NOT JUDGED",
+   "reached": null,
+   "jobs": 1056,
+   "sites": [],
+   "b": "fail"
+  },
+  "M8": {
+   "verdict": "FAIL",
+   "reached": 141,
+   "jobs": 528,
+   "sites": [
+    "landed: pierce down",
+    "landed: pointGoes down",
+    "landed: harm up",
+    "landed: harmDeltaV up",
+    "landed: transferred up",
+    "blocked: pierce down",
+    "blocked: pointGoes down",
+    "blocked: harm up",
+    "blocked: transferred up"
+   ],
+   "b": "pass"
+  },
+  "M8r": {
+   "verdict": "PASS",
+   "reached": 141,
+   "jobs": 528,
+   "sites": [
+    "landed: pierce down",
+    "landed: pointGoes down",
+    "landed: harm up",
+    "landed: harmDeltaV up",
+    "landed: transferred up",
+    "blocked: pierce down",
+    "blocked: pointGoes down",
+    "blocked: harm up",
+    "blocked: transferred up"
+   ],
+   "b": "pass"
+  },
+  "M9": {
+   "verdict": "FAIL",
+   "reached": 419,
+   "jobs": 1056,
+   "sites": [
+    "landed: pierce down",
+    "landed: pointGoes down",
+    "landed: harm up",
+    "landed: transferred up",
+    "landed: harmDeltaV up",
+    "blocked: pierce down",
+    "blocked: pointGoes down",
+    "blocked: harm up",
+    "blocked: transferred up"
+   ],
+   "b": "pass"
+  }
+ }
+}

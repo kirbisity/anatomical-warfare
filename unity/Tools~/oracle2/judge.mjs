@@ -22,8 +22,9 @@
 // A deviation row (unity/oracle2/deviations/<row>.json, the design's section 6): { row, covers: [predicate], sites: [{ kind, field, direction:
 // up|down|any, size: [lo, hi] }], readings: [name or 'stratum | name'] }. A predicate holds when all its conditions hold: state (a man in that
 // state as the first differing step began), flag (punch, jump, stagger, crawling, clinch, pin, rise), event (an event of that kind written in
-// that step, either side), phase (think or step), entryKind (the first differing event's kind), entryWithin (the entry is the same kind at the
-// same time and every number in it moved by at most this relative size), any (true: every job; flagged as too wide).
+// that step, either side), phase (think or step), entryKind (the first differing event's kind, either side's), entryField (a field that differs in
+// that event), entryWithin (the entry is the same kind at the same time, no word changed and every number in it moved by at most this relative
+// size), any (true: every job; flagged as too wide).
 //
 //   node unity/Tools~/oracle2/judge.mjs REFERENCE CANDIDATE --mode same|other [--rows DIR] [--dense-ref FILE --dense-cand FILE] [--json FILE]
 //        [--md FILE] [--perms 9999] [--seed oracle2] [--plan-only]
@@ -173,6 +174,8 @@ export function bTest(pairs, readingNames, { perms = 9999, seed = 'oracle2', alp
 
 // ---- A: where two fights part ------------------------------------------------------------------------------------------------------------
 
+/** An event's fields that name a man (an id, not a quantity): a change of them is a word's change, never a site's number. */
+const WHO = new Set(['attacker', 'defender', 'fighter', 'other', 'target', 'hiltOf']);
 const isNumberArray = (value) => Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'number');
 const relative = (from, to) => (to - from) / (Math.abs(from) || 1);
 
@@ -185,7 +188,7 @@ export function fieldsDiffering(x, y) {
     const a = x[field];
     const b = y[field];
     if (canonical(a) === canonical(b)) continue;
-    if (typeof a === 'number' && typeof b === 'number') numeric.push({ field, rel: relative(a, b) });
+    if (typeof a === 'number' && typeof b === 'number' && !WHO.has(field)) numeric.push({ field, rel: relative(a, b) });
     else if (isNumberArray(a) && isNumberArray(b) && a.length === b.length) {
       let difference = 0;
       let size = 0;
@@ -409,6 +412,10 @@ export function predicateHolds(predicate, difference) {
       if (!step || step.notFound || !asList(wanted).includes(step.phase)) return false;
     } else if (key === 'entryKind') {
       if (!entry || !(asList(wanted).includes(entry.kind) || (entry.other && asList(wanted).includes(entry.other)))) return false;
+    } else if (key === 'entryField') {
+      if (!entry || entry.sequence || entry.ends) return false;
+      const fields = [...entry.numeric.map((item) => item.field), ...entry.vectors.map((item) => item.field), ...entry.other];
+      if (!fields.some((field) => asList(wanted).includes(field))) return false;
     } else if (key === 'entryWithin') {
       if (!entry || entry.sequence || entry.ends || entry.other.length || entry.numeric.some((item) => item.field === 'time')) return false;
       if (entry.numeric.some((item) => Math.abs(item.rel) > wanted) || entry.vectors.some((item) => item.rel > wanted)) return false;

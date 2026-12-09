@@ -454,9 +454,12 @@ async function main() {
   console.log(`ledger: ${jobs.length} jobs in ${seconds.toFixed(0)} s on ${workers} workers (a worker's peak RSS ${maxRssMb.toFixed(0)} MB, mean ${meanRssMb.toFixed(0)} MB); ${(bytes / 1e6).toFixed(1)} MB; `
     + `${againstBaseline ? `out: ${checkedOut - differing.filter((line) => line.includes(': out ')).length} of ${checkedOut} equal to ${againstBaseline}'s` : 'out: not checked'}; `
     + `${againstJobs ? `hashes: ${checkedHash} jobs against ${againstJobs}` : 'hashes: not checked'}; ${differing.length} differ`);
+  // (By default the check is of the committed corpus: other seeds are not in its files, and that is said, not failed. A check asked for by
+  // --against-baseline or --against-jobs that finds none of the jobs fails.)
+  const asked = process.argv.includes('--against-baseline') || process.argv.includes('--against-jobs');
   if ((againstBaseline && !checkedOut) || (againstJobs && !checkedHash)) {
-    console.error('ledger: the check found none of these jobs in its files');
-    process.exitCode = 1;
+    console.error(`ledger: the check found none of these jobs in its files${asked ? '' : ' (seeds outside the committed corpus: not checked)'}`);
+    if (asked) process.exitCode = 1;
   }
   if (differing.length) {
     for (const line of differing.slice(0, 20)) console.error(line);
