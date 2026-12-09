@@ -17,7 +17,8 @@ namespace Hacs.Sim.Tests
     /// - the engine's types are the Hacs.Sim assembly's types in Hacs.Sim and its namespaces, Foundation's apart (reflection);
     /// - the contract is every source that declares a public `interface I…View` that implements none (BoutViews.cs, and a view added in a file of
     ///   its own: the arms', a missile's), and its types are the types declared there (the engine director's review 4, section 3, C3);
-    /// - the producer is every source file that declares the namespace Hacs.Game.Frames (Core/Game/Frames today).
+    /// - the producer is every source file that declares the namespace Hacs.Game.Frames (Core/Game/Frames today), and the body's shape it makes
+    ///   the base records with (Hacs.Game.Shape, Core/Game/Shape: B2b), which reaches the engine through nothing at all.
     /// Each is a ratchet on a listed baseline (EngineArchitectureTests' form): a name new to it fails, and so does a baseline entry no longer
     /// found. (EngineArchitectureTests.cs is other lanes' file; this one is B2's.)
     /// </summary>
@@ -172,9 +173,9 @@ namespace Hacs.Sim.Tests
             return all.Where(contract.Contains).ToList();
         }
 
-        /// <summary>The producer: the files that declare the namespace Hacs.Game.Frames.</summary>
+        /// <summary>The producer: the files that declare the namespace Hacs.Game.Frames, or Hacs.Game.Shape (the body's shape the producer reads).</summary>
         private static List<SourceFile> Producer(IEnumerable<SourceFile> files) =>
-            files.Where(file => NamespaceLine.Matches(file.Code).Cast<Match>().Any(m => m.Groups[1].Value == "Hacs.Game.Frames")).ToList();
+            files.Where(file => NamespaceLine.Matches(file.Code).Cast<Match>().Any(m => m.Groups[1].Value == "Hacs.Game.Frames" || m.Groups[1].Value == "Hacs.Game.Shape")).ToList();
 
         /// <summary>
         /// Each engine type a file names as a type (bare, or qualified by Hacs.Sim's namespaces), as "file|Type"; `own` (the contract's and the

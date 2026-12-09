@@ -108,6 +108,11 @@ namespace Hacs.Sim.Engine
         double StatureM { get; }
         double MuscleKg { get; }
         double BodyMassKg { get; }
+        /// <summary>Mass (kg, body.massKg), fat (kg, body.fatKg) and the fat-free mass index (body.ffmi): what the body's base shape reads
+        /// (loftbody.js baseWasting, baseNeckGirth, baseFrame, baseFamilyWeights).</summary>
+        double MassKg { get; }
+        double FatKg { get; }
+        double Ffmi { get; }
         /// <summary>How thick the neck is for the body (body.neckIndex) and the body mass index (body.composition.bmi).</summary>
         double NeckIndex { get; }
         double Bmi { get; }

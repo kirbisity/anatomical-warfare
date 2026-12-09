@@ -11,6 +11,9 @@ namespace Hacs.Sim.Engine
         double IRigView.StatureM => StatureM ?? double.NaN;
         double IRigView.MuscleKg => MuscleKg ?? double.NaN;
         double IRigView.BodyMassKg => BodyMassKg ?? double.NaN;
+        double IRigView.MassKg => MassKg ?? double.NaN;
+        double IRigView.FatKg => FatKg ?? double.NaN;
+        double IRigView.Ffmi => Ffmi ?? double.NaN;
         double IRigView.NeckIndex => NeckIndex ?? double.NaN;
         double IRigView.Bmi => Composition?.Bmi ?? double.NaN;
 
