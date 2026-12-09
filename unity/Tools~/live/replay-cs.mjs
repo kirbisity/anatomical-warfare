@@ -6,8 +6,9 @@
 // by Tests/LiveHostTests.cs under HACS_LIVE_RECORDINGS=DIR or by the built player's proof (PlayerProof: recording.json). Its setup is the start's
 // named duel ({ fight, seed }); the setup createSim takes is made from it as livesim.mjs NAMED makes it (:71-93, the same data). Then sim.js
 // replayRecording fights its stream (orders, actions, each step's command) and compares every recorded worldHash ({h}: every step at
-// hashEvery 1) and the last with the replay's. Each recording's line says how many hashes agreed; exit 1 if one differs. --verdict also prints
-// the replayed world's verdict (winner, how, since) and the step it came at, for a player's run.
+// hashEvery 1) and the last with the replay's. Each recording's line says how many hashes agreed; exit 1 if one differs. --verdict also judges
+// the replayed world as the sidecar does after a tick (battleend.js judgeBattle, with no stage) but after every step, the recording holding no
+// tick's bounds: so the winner and how are the sidecar's, and since is at most a tick's steps before the host's (which judges at the tick's end).
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -16,6 +17,7 @@ import { loadSource } from '../hrpl.mjs';
 const S = await loadSource();
 const sim = await import('../../../src/sim.js');
 const control = await import('../../../src/control.js');
+const { judgeBattle } = await import('../../../src/battleend.js');
 
 /** livesim.mjs NAMED's setups (the plain data createSim takes, as main.js newBoutSteps makes it). */
 const NAMED = {
@@ -48,7 +50,10 @@ for (const file of files) {
   let verdictAt = null;
   const { world, steps, hash, parted } = sim.replayRecording({ ...recording, setup: named(recording.setup.seed) }, {
     newOrders: control.newOrders,
-    onStep: (w, step) => { if (verdictAt === null && w.verdict) verdictAt = step; },
+    onStep: (w, step) => {
+      if (wantVerdict && !w.verdict && !w.stage) judgeBattle(w);
+      if (verdictAt === null && w.verdict) verdictAt = step;
+    },
   });
   const ok = parted.length === 0 && steps === recording.steps;
   if (!ok) failed += 1;
