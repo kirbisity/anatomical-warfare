@@ -113,11 +113,13 @@ namespace Hacs.Sim.Tests
             Assert.That(WorldHash.Of(world), Is.EqualTo(hashes.Substring(0, 8)), session + ": the world as made");
             // (what the sim receives, in host-register.mjs's form: `a` + action + orders at each applyAction, `s` + command + orders at each stepSim)
             var since = new StringBuilder();
+            var commands = new List<string>();
             string firstParted = null;
             host.OnAction = json => since.Append('a').Append(Canonical(json)).Append(Canonical(host.Orders.Json()));
             host.OnStep = () =>
             {
-                since.Append('s').Append(Canonical(HostRecorder.CommandJson(host.Command))).Append(Canonical(host.Orders.Json()));
+                commands.Add(Canonical(HostRecorder.CommandJson(host.Command)));
+                since.Append('s').Append(commands[commands.Count - 1]).Append(Canonical(host.Orders.Json()));
                 string got = Digest(since.ToString());
                 int step = host.Steps; // (0-based: the step about to be taken)
                 if (firstParted == null && (step >= inputs.Length / 8 || got != inputs.Substring(step * 8, 8)))
@@ -157,6 +159,18 @@ namespace Hacs.Sim.Tests
             Assert.That(recording["steps"].Int(), Is.EqualTo(host.Steps), session + ": the recording's steps");
             string recorded = string.Concat(recording["stream"].Items.Where(e => e.Has("h")).Select(e => e["h"].Text()));
             Assert.That(recorded, Is.EqualTo(hashes), session + ": the recording's worldHashes");
+            // (and its steps' command changes, laid one over another from newCommand() as a replay lays them, are each step's command)
+            var command = new Dictionary<string, DataNode>();
+            foreach (KeyValuePair<string, DataNode> member in Data.ParseJson(HostRecorder.CommandJson(SimStep.NewCommand()), "newCommand").Members) command[member.Key] = member.Value;
+            int at = 0;
+            foreach (DataNode entry in recording["stream"].Items.Where(e => e.Has("s")))
+            {
+                foreach (KeyValuePair<string, DataNode> member in entry["s"].Members) command[member.Key] = member.Value;
+                string rebuilt = Canonical("{" + string.Join(",", command.Select(m => JsJson.Quoted(m.Key) + ":" + HostRecorder.Json(m.Value))) + "}");
+                if (rebuilt != commands[at]) Assert.Fail(session + ": step " + at + ": the recording's command " + rebuilt + ", the sim's " + commands[at]);
+                at += 1;
+            }
+            Assert.That(at, Is.EqualTo(host.Steps), session + ": the recording's steps' command changes");
         }
 
         private static string Digest(string text)
