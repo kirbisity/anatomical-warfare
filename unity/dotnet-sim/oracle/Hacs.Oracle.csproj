@@ -23,6 +23,7 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\Oracle\OracleRunner.cs" Link="Oracle\OracleRunner.cs" />
+    <Compile Include="..\..\Assets\Hacs\Sim\Tests\Oracle\OracleLedger.cs" Link="Oracle\OracleLedger.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Orc\OrcRunner.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="SimFiles.cs" />
     <ProjectReference Include="..\core\Hacs.Sim.csproj" />
