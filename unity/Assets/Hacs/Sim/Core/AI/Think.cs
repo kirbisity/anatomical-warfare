@@ -12,8 +12,6 @@ namespace Hacs.Sim.AI
 {
     public static class Think
     {
-        private static NotPortedException Waits(string what) => new NotPortedException(what);
-
         /// <summary>ai.js:896 thinkAll: every man not played thinks, the field seen as it is now (seeingField).</summary>
         public static void ThinkAll(AiData d, World world, double dt, OrderedSet<double> playerIds = null)
         {
@@ -104,9 +102,8 @@ namespace Hacs.Sim.AI
             world.Engine.Ai.Headcount = headcount;
             TableDuelTable table = t.Config.TableDuel;
             // With the table on, only the most telling of the men he perceives are thought for and stepped in full (tableduel.js keptInFull).
-            if (TableDuelFns.TableOn(world) && view != null)
-                throw Waits("ai.js:1004 keptInFull(world, view, perceivedBy): TableDuelFns.KeptInFull takes an IPerceptionView, which AiFns.Perception is not");
-            OrderedSet<double> inFull = null;
+            // (B10a: the view is perceptionOf's own object, an IPerceptionView.)
+            OrderedSet<double> inFull = TableDuelFns.TableOn(world) && view != null ? TableDuelFns.KeptInFull(world, view, fighter => AiFns.PerceivedBy(d, view, fighter)) : null;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];

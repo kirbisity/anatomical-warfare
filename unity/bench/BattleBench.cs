@@ -31,8 +31,7 @@ namespace Hacs.Sim.Bench
         // lead as the man played, scaledBattle's last red man)
         private static World Made(Tables tables, AiData ai, string name, string dir) => OrcFights.Made(tables, ai, name, dir, out SnapshotCodec _);
 
-        public const string Custom500Stop = "custom500 (500 men, the game's biggest): the C# stops in the think, NotPortedException ai.js:1004 keptInFull(world, view, perceivedBy): "
-            + "TableDuelFns.KeptInFull takes an IPerceptionView, which AiFns.Perception is not (Think.cs:108 ThinkEachMan): the large-battle perception path is not ported, so no figure";
+        public const string StopNote = "the C# stops (NotPortedException, its site in `stop`): no figure; unity/Docs~/lead/B10-TABLE.md has each battle's first stop";
 
         /// <summary>
         /// `whole --fight DIR`: the fight densely recorded in DIR (orc.mjs, its index.json and world0/) run from C#'s world 0 as far as it runs
@@ -76,7 +75,7 @@ namespace Hacs.Sim.Bench
             try { return Run(args); }
             catch (Exception e) when (e.GetType().Name == "NotPortedException")
             {
-                Console.WriteLine("{\"stop\":\"" + e.Message.Replace("\\", "/").Replace("\"", "'") + "\",\"note\":\"" + Custom500Stop.Replace("\"", "'") + "\"}");
+                Console.WriteLine("{\"stop\":\"" + e.Message.Replace("\\", "/").Replace("\"", "'") + "\",\"note\":\"" + StopNote.Replace("\"", "'") + "\"}");
                 return 1;
             }
         }
