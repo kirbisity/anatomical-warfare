@@ -57,14 +57,14 @@ export const LEDGERS = {
   m7: { seeds: 32, seedBase: 1001, ...P('weapons.js:PUNCTURE.joules*0.3') },
   m8: { seeds: 16, ...P('weapons.js:PUNCTURE.joules*1.000000001') },
   // O2-4a: the staff's own number, on the 64 staff jobs (the reference jobs), which no mutation above reached
-  m13: { seeds: 32, only: 'reference', ...P('weapons.js:WEAPONS.staff.mass*0.95') },
+  m13: { seeds: 32, only: 'reference', ...P('weapons.js:WEAPONS.staff.contactSeconds*0.95') },
   // O2-4a: the x1 set (jobs-x1.mjs), its own seeds
   x1base: { set: 'x1' },
   x1again: { set: 'x1' },
   x1reverse: { set: 'x1', reverse: true },
   m10: { set: 'x1', ...P('physics/ballistics.js:BALLISTICS.air.density*0.95') },
   m11: { set: 'x1', ...P('physics/config.js:WORLD.mount.avoid.swerve*0.95') },
-  m12: { set: 'x1', ...P('physics/flame.js:FLAME.torch.power*0.95') },
+  m12: { set: 'x1', ...P('physics/flame.js:FLAME.man.trunk*0.95') },
 };
 
 /** An x1 ledger (a set of its own, judged against an x1 reference). */
@@ -93,12 +93,12 @@ export const MUTATIONS = [
   { id: 'M8r', what: 'M8 declared by a row "any site, under 1e-6" (`mutation-rows/m8-float`)', ref: 'base', cand: 'm8', mode: 'same', rows: 'm8-float', dense: 'M8', must: 'PASS' },
   { id: 'M9', what: 'masking: M1 under M5\'s row (M1\'s candidate against the old source, judged with `mutation-rows/m5-move`)', ref: 'old37', cand: 'm1', mode: 'same', rows: 'm5-move', must: 'FAIL', site: 'landed: pointGoes' },
   // O2-4a: the staff's number (the 64 staff jobs), and the x1 set's own: M0 on it, and one number of each mechanism it adds.
-  { id: 'M13', what: '`weapons.js:WEAPONS.staff.mass*0.95` (the 64 staff jobs)', ref: 'base', cand: 'm13', mode: 'same', must: 'FAIL' },
+  { id: 'M13', what: '`weapons.js:WEAPONS.staff.contactSeconds*0.95` (the 64 staff jobs: the staff contact time, read where it lands; its mass moves the settle before the smash, every job in its first second, which mode same refuses)', ref: 'base', cand: 'm13', mode: 'same', must: 'FAIL' },
   { id: 'M0x', what: 'x1: the same tree twice', ref: 'x1base', cand: 'x1again', mode: 'same', must: 'EQUAL' },
   { id: 'M0xr', what: 'x1: the jobs fought in reverse order', ref: 'x1base', cand: 'x1reverse', mode: 'same', must: 'EQUAL' },
   { id: 'M10', what: '`physics/ballistics.js:BALLISTICS.air.density*0.95` (x1: a ballistic constant)', ref: 'x1base', cand: 'm10', mode: 'same', must: 'FAIL' },
   { id: 'M11', what: "`physics/config.js:WORLD.mount.avoid.swerve*0.95` (x1: WORLD.mount, friendlyAvoid's swerve)", ref: 'x1base', cand: 'm11', mode: 'same', must: 'FAIL' },
-  { id: 'M12', what: "`physics/flame.js:FLAME.torch.power*0.95` (x1: the flame's table, the torch)", ref: 'x1base', cand: 'm12', mode: 'same', must: 'FAIL' },
+  { id: 'M12', what: "`physics/flame.js:FLAME.man.trunk*0.95` (x1: the flame's table, the burn on a man's trunk; FLAME.torch.power is the view's only, flameview.js:559, and FLAME.man.burn, the fuel burnt off, moved no x1 job either, EQUAL 440 of 440)", ref: 'x1base', cand: 'm12', mode: 'same', must: 'FAIL' },
 ];
 
 // ---- Running the commands ----------------------------------------------------------------------------------------------------------------
