@@ -45,6 +45,9 @@ namespace Hacs.Sim.Tests.Oracle
         /// <summary>The job as the oracle has it (`{ type, weapon, armour, seed }` ...), written into the candidate as it is.</summary>
         public DataNode Job;
         public string Weapon, Armour, A, B;
+        /// <summary>O2-4a: an x1 set piece's createWorld call (`args`, the record file) and its notes (its cell is <see cref="Cell"/>).</summary>
+        public string X1Rec;
+        public DataNode X1Args, X1Notes;
         public double Seed, Gap;
         public bool Parrying;
         /// <summary>The JS's record of the fight (the baseline's own).</summary>
@@ -424,6 +427,25 @@ namespace Hacs.Sim.Tests.Oracle
                     result.Hash0 = WorldHash.Of(world);
                     fightOut(corpus.PairSeconds);
                     if (!stopped) result.Out = ReadBout(corpus, world, meRed ? 0 : 1, meRed ? 1 : 0);
+                }
+                else if (job.Type == "x1")
+                {
+                    // O2-4a: a set piece of jobs-x1.mjs (OracleX1.Drive: its world, its drive); the record readBout from fighters[0]'s side.
+                    var ctx = new X1Context
+                    {
+                        Begin = made =>
+                        {
+                            world = made;
+                            tap?.Begin(world);
+                            result.Hash0 = WorldHash.Of(world);
+                        },
+                        Advance = (seconds, think) =>
+                        {
+                            advance(seconds, watched(think ?? ((current, dt) => { })));
+                            return !stopped;
+                        },
+                    };
+                    if (OracleX1.Drive(tables, ai, job, ctx) && !stopped) result.Out = ReadBout(corpus, world, 0, 1);
                 }
                 else
                 {

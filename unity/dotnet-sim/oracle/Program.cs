@@ -8,6 +8,8 @@
 //       count (exact, differing, stopped, threw, not attempted), then every job that is not exact. --table: the exact table. --json: every
 //       job's outcome, one a line. --candidate: the fought jobs' `{ job, out }` in the oracle's schema, for
 //       `node tools/oracle.js --rebuild <file> --out <candidate>` and `node tools/oraclecheck.js <candidate> --baseline ... --only <prefix>`.
+//   dotnet run -c Release --project unity/dotnet-sim/oracle -- --set x1 --ledger FILE | --ledger-check [--digest-file FILE] [--x1-dir DIR]
+//       O2-4a: the x1 job set (unity/Tools~/oracle2/jobs-x1.mjs; its jobs file unity/oracle2/x1-world0/index.json) in ORACLE-2's ledger
 //   dotnet run -c Release --project unity/dotnet-sim/oracle -- --dense <id> --against <file>
 //       one job against `node unity/Tools~/oracle-jobs.mjs --dense <id> --out <file>`: the first step and half whose worldHash differs.
 // Exit 0 when the run was made (a job that is not exact is the run's finding, not its failure), 2 on a bad argument.
@@ -33,7 +35,8 @@ namespace Hacs.Sim.Tests.Oracle
         /// ORACLE-2's ledger (OracleLedger.cs): `--ledger FILE` writes every job's line; `--ledger-dense IDS --from SECOND --ledger FILE` the
         /// dense second pass (IDS comma-separated, each optionally `id@second`); `--perturb 'module.js:TABLE.key*factor'` scales a number first;
         /// `--ledger-check` fights the 1,056 jobs and compares each line's sha256 with unity/oracle2/ledger-515af919-s32.digest.json
-        /// (`--digest-file` another), exit 1 on a difference.
+        /// (`--digest-file` another), exit 1 on a difference. With `--set x1` the x1 jobs (OracleX1.cs), and `--ledger-check` against
+        /// unity/oracle2/ledger-515af919-x1.digest.json unless `--digest-file` names another (the C#'s own: ledger-515af919-x1.cs.digest.json).
         /// </summary>
         private static int Ledger(string[] args, Tables tables, AiData ai, OracleCorpus corpus, List<OracleJob> jobs, int threads)
         {
@@ -70,20 +73,29 @@ namespace Hacs.Sim.Tests.Oracle
                 Console.WriteLine("ledger --dense: " + denseJobs.Count + " jobs in " + clock.Elapsed.TotalSeconds.ToString("0", CultureInfo.InvariantCulture) + " s -> " + file);
                 return 0;
             }
-            string[] lines = OracleLedger.Lines(tables, ai, corpus, jobs, threads, null, progress);
+            // (O2-4a: the x1 set goes on past a job the C# stops in; each is listed, and its line is left out of the ledger)
+            List<string> stops = Argument(args, "--set") == "x1" ? new List<string>() : null;
+            string[] lines = OracleLedger.Lines(tables, ai, corpus, jobs, threads, null, progress, stops);
             double seconds = clock.Elapsed.TotalSeconds;
             long bytes = 0;
-            foreach (string line in lines) bytes += line.Length + 1;
+            int written = 0;
+            foreach (string line in lines) if (line != null) { bytes += line.Length + 1; written += 1; }
             Console.WriteLine("ledger: " + jobs.Count + " jobs in " + seconds.ToString("0", CultureInfo.InvariantCulture) + " s on " + threads + " thread(s); " + (bytes / 1e6).ToString("0.0", CultureInfo.InvariantCulture) + " MB");
+            if (stops != null)
+            {
+                stops.Sort(StringComparer.Ordinal);
+                Console.WriteLine("ledger: " + stops.Count + " job(s) the C# stops in" + (stops.Count > 0 ? ":" : ""));
+                foreach (string stop in stops) Console.WriteLine("  " + stop);
+            }
             if (file != null)
             {
-                File.WriteAllText(file, OracleLedger.File(lines, perturb, jobs.Count, false), new System.Text.UTF8Encoding(false));
+                File.WriteAllText(file, OracleLedger.File(lines, perturb, written, false), new System.Text.UTF8Encoding(false));
                 Console.WriteLine("ledger: wrote " + file);
             }
             if (Array.IndexOf(args, "--ledger-check") >= 0)
             {
                 if (perturb != null) { Console.Error.WriteLine("oracle: --ledger-check is the committed corpus only (no --perturb)"); return 2; }
-                string digest = Argument(args, "--digest-file") ?? OracleLedger.DefaultDigest;
+                string digest = Argument(args, "--digest-file") ?? (Argument(args, "--set") == "x1" ? OracleX1.DefaultDigest : OracleLedger.DefaultDigest);
                 List<string> differing = OracleLedger.CheckDigest(jobs, lines, digest, out int checkedJobs);
                 Console.WriteLine("ledger-check: " + (checkedJobs - differing.Count) + " of " + checkedJobs + " lines' sha256 are the digest's (" + Path.GetFileName(digest) + "); " + differing.Count + " differ; " + seconds.ToString("0", CultureInfo.InvariantCulture) + " s on " + threads + " thread(s)");
                 for (int i = 0; i < differing.Count && i < 20; i++) Console.WriteLine("  differs: " + differing[i]);
@@ -94,7 +106,10 @@ namespace Hacs.Sim.Tests.Oracle
 
         public static int Main(string[] args)
         {
-            OracleCorpus corpus = OracleCorpus.Load(Argument(args, "--jobs"));
+            // O2-4a: `--set x1` fights the x1 job set (unity/oracle2/x1-world0/index.json, or --x1-dir DIR; OracleX1.cs) in place of the 1,056.
+            string set = Argument(args, "--set") ?? "s32";
+            if (set != "s32" && set != "x1") { Console.Error.WriteLine("oracle: --set " + set + ": s32 (the 1,056, the default) or x1"); return 2; }
+            OracleCorpus corpus = set == "x1" ? OracleX1.Load(Argument(args, "--x1-dir")) : OracleCorpus.Load(Argument(args, "--jobs"));
             Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
             AiData ai = AiData.Load(name => SimFiles.Read("Data", name));
             string denseId = Argument(args, "--dense");

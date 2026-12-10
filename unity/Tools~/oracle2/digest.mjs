@@ -4,6 +4,8 @@
 //   node unity/Tools~/oracle2/digest.mjs --digest-of LEDGER.ndjson --out unity/oracle2/ledger-515af919-s32.cs.digest.json
 //        the digest of a ledger file the C# CLI wrote (dotnet run -c Release --project unity/dotnet-sim/oracle -- --ledger FILE), in the
 //        JS digest's format: the same `digests` map, the sha256 of each job line as readLedger keeps it
+//   node unity/Tools~/oracle2/digest.mjs --set x1 --digest-of LEDGER.ndjson --out unity/oracle2/ledger-515af919-x1.cs.digest.json
+//        O2-4a: the same for the x1 set (dotnet ... -- --set x1 --ledger FILE), in the x1 JS digest's form (`set`, no seeds)
 //   node unity/Tools~/oracle2/digest.mjs --check-ledger LEDGER.ndjson --digest FILE
 //        compares a ledger's lines with a digest (exit 1 on any difference): how a perturbed ledger is shown to fail
 //   (the C# CLI's own `--ledger-check --digest-file FILE` fights the 1,056 jobs and compares them the same way)
@@ -30,7 +32,12 @@ if (from) {
   const seedBase = ledger.head.seedBase ?? Math.min(...seedsOf);
   const seeds = ledger.head.seeds ?? Math.max(...seedsOf) - seedBase + 1;
   const lines = [...ledger.jobs].map(([id, { text }]) => `  ${JSON.stringify(id)}: ${JSON.stringify(sha256(text))}`);
-  const text = `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "dotnet run --project unity/dotnet-sim/oracle -- --ledger FILE; unity/Tools~/oracle2/digest.mjs --digest-of FILE (the C#'s own digest)",\n "ledger": ${JSON.stringify(SCHEMA)},\n "seeds": ${seeds},\n "seedBase": ${seedBase},\n "jobs": ${ledger.jobs.size},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`;
+  // O2-4a: `--set x1`: the x1 set's C# digest (its jobs are their own set, not seeds of the 1,056), in the x1 JS digest's form.
+  const set = argument('--set');
+  if (set !== null && set !== 'x1') throw new Error(`--set ${set}: only x1 (the 1,056 take no --set)`);
+  const text = set
+    ? `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "dotnet run --project unity/dotnet-sim/oracle -- --set x1 --ledger FILE; unity/Tools~/oracle2/digest.mjs --set x1 --digest-of FILE (the C#'s own digest)",\n "ledger": ${JSON.stringify(SCHEMA)},\n "set": "x1",\n "jobs": ${ledger.jobs.size},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`
+    : `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "dotnet run --project unity/dotnet-sim/oracle -- --ledger FILE; unity/Tools~/oracle2/digest.mjs --digest-of FILE (the C#'s own digest)",\n "ledger": ${JSON.stringify(SCHEMA)},\n "seeds": ${seeds},\n "seedBase": ${seedBase},\n "jobs": ${ledger.jobs.size},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`;
   JSON.parse(text);
   if (!writeGeneratedFile(resolve(REPO, out), text, { generator: 'oracle2/digest.mjs', label: out })) process.exitCode = 1;
   else console.log(`digest: ${out} (${ledger.jobs.size} digests)`);

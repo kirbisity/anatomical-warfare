@@ -14,8 +14,10 @@ export async function loadWoundKinds(oracleUrl) {
 }
 export const setWoundKinds = (kinds) => { woundKinds = kinds; };
 
+import { x1Seconds } from './jobs-x1.mjs';
+
 const BLOW_MET = new Set(['landed', 'blocked', 'bladeBlock', 'parry', 'deflect', 'beatenThrough']);
-const limitOf = (job) => (job.type === 'matrix' ? 60 : job.type === 'pair' ? 90 : 1.7);
+const limitOf = (job) => (job.type === 'matrix' ? 60 : job.type === 'pair' ? 90 : job.type === 'x1' ? x1Seconds(job.cell) : 1.7);
 const meOf = (job) => (job.seed % 2 === 1 ? 0 : 1);
 const duel = (job) => job.type !== 'staff';
 
@@ -41,6 +43,11 @@ function factsOf(record) {
   let peakHead = 0;
   let clashEnergy = 0;
   const wounds = {};
+  // (O2-4a: the x1 set's mechanisms) a round or a ball that struck a man: its energy there, and a gun's range (muzzle to the man)
+  let shotHits = 0;
+  let shotEnergy = 0;
+  let shotRanged = 0;
+  let shotRange = 0;
   for (const event of events) {
     count[event.kind] = (count[event.kind] ?? 0) + 1;
     if (first[event.kind] === undefined) first[event.kind] = event.time;
@@ -75,6 +82,15 @@ function factsOf(record) {
     if (event.kind === 'landed' || event.kind === 'crash' || event.kind === 'impact') peakHead = Math.max(peakHead, event.headDeltaV ?? 0);
     if (event.kind === 'clash') clashEnergy += event.energy ?? 0;
     if (BLOW_MET.has(event.kind) && first.blowMet === undefined) first.blowMet = event.time;
+    if ((event.kind === 'shot' && event.defender !== undefined) || event.kind === 'arrow') {
+      shotHits += 1;
+      shotEnergy += event.energy ?? 0;
+      // (a gun's round: `from` its muzzle; a cannon's ball (`gun`) gives where the ball was, an arrow no `from`)
+      if (event.kind === 'shot' && !event.gun && Array.isArray(event.from) && Array.isArray(event.point)) {
+        shotRanged += 1;
+        shotRange += Math.hypot(event.point[0] - event.from[0], event.point[1] - event.from[1], event.point[2] - event.from[2]);
+      }
+    }
   }
   // The men's states step by step (moves: a change after step `step`), to the end.
   const steps = end.stepsFought ?? end.steps ?? 0;
@@ -93,10 +109,38 @@ function factsOf(record) {
     if (before && stepsIn[before.state] !== undefined) stepsIn[before.state] += steps - before.step;
   }
   const blowsBegun = flags.filter((flag) => flag.flag === 'punch' && flag.to !== null);
-  return { job, out, count, first, thrusts, goesSum, goesArmoured, armoured, through, stopped, swings, swingCut, swingEnergy, cut, pierce, harm, energy, peakForce, peakHead, clashEnergy, wounds, stepsIn, transitions, blowsBegun, seconds: end.time };
+  return { job, out, count, first, thrusts, goesSum, goesArmoured, armoured, through, stopped, swings, swingCut, swingEnergy, cut, pierce, harm, energy, peakForce, peakHead, clashEnergy, wounds, stepsIn, transitions, blowsBegun, seconds: end.time,
+    shotHits, shotEnergy, shotRanged, shotRange, burning: flagSpan(flags, 'burning', steps), mired: flagSpan(flags, 'mired', steps) };
+}
+
+/**
+ * A flag the ledger follows, over the men (ledger.mjs FLAGS: `burning`, `mired`, each false at the start): the steps it was set, the times it
+ * was set and the times it was cleared before the end. A flag set at step s holds from the step after s.
+ */
+function flagSpan(flags, name, steps) {
+  const on = new Map();
+  let held = 0;
+  let set = 0;
+  let cleared = 0;
+  for (const flag of flags) {
+    if (flag.flag !== name) continue;
+    const since = on.get(flag.fighter);
+    if (flag.to && since === undefined) {
+      set += 1;
+      on.set(flag.fighter, flag.step);
+    } else if (!flag.to && since !== undefined) {
+      cleared += 1;
+      held += flag.step - since;
+      on.delete(flag.fighter);
+    }
+  }
+  for (const since of on.values()) held += steps - since;
+  return { steps: held, set, cleared };
 }
 
 const n = (kind, mechanism, reads) => ({ name: `n.${kind}`, mechanism, reads: reads ?? `'${kind}' events`, of: (f) => f.count[kind] ?? 0 });
+/** O2-4a: a reading of the x1 set's mechanisms (a shot, a horse, a burn, the works): null on a job of no set (the 1,056 hold none of them). */
+const x1 = (name, mechanism, reads, of) => ({ name, mechanism, reads, set: 'x1', of: (f) => (f.job.set ? of(f) : null) });
 const firstOr = (f, kind) => f.first[kind] ?? limitOf(f.job);
 const ratio = (top, bottom) => (bottom > 0 ? top / bottom : null);
 
@@ -204,6 +248,18 @@ export const READINGS = [
   { name: 'staff.speed', mechanism: 'staff', reads: 'speed of the landed smash (out.speed; null if it did not land)', of: (f) => (duel(f.job) ? null : f.out.speed) },
   { name: 'staff.clash', mechanism: 'staff', reads: 'hardest clash of the staff (out.clash, J)', of: (f) => (duel(f.job) ? null : f.out.clash) },
   { name: 'staff.broke', mechanism: 'staff', reads: 'the staff breaks (out.broke)', of: (f) => (duel(f.job) ? null : f.out.broke) },
+  // O2-4a: the x1 set's mechanisms (null on the 1,056's jobs)
+  x1('shot.fired', 'shot', "rounds and arrows away ('shot' events, a pellet each, and 'loosed')", (f) => (f.count.shot ?? 0) + (f.count.loosed ?? 0)),
+  x1('shot.hit', 'shot', "rounds, balls and arrows that struck a man ('shot' with a defender, 'arrow')", (f) => f.shotHits),
+  x1('shot.range', 'shot', "mean range of a gun's round that struck a man (muzzle to the point, m)", (f) => ratio(f.shotRange, f.shotRanged)),
+  x1('shot.energy', 'shot', 'mean energy at the man of what struck him (J)', (f) => ratio(f.shotEnergy, f.shotHits)),
+  x1('horse.fell', 'horse', "horses down ('horseDown')", (f) => f.count.horseDown ?? 0),
+  x1('horse.unhorsed', 'horse', "riders unhorsed ('unhorsed')", (f) => f.count.unhorsed ?? 0),
+  x1('horse.struck', 'horse', "blows and missiles on a horse ('horseHit')", (f) => f.count.horseHit ?? 0),
+  x1('burn.alight', 'burn', "men set alight (the ledger's `burning` flag set)", (f) => f.burning.set),
+  x1('burn.seconds', 'burn', 'seconds a man burns, the men together', (f) => f.burning.steps / 60),
+  x1('burn.doused', 'burn', 'fires on a man gone out before the end (`burning` cleared)', (f) => f.burning.cleared),
+  x1('works.miredSeconds', 'works', "seconds a man stands sunk in the works' soft ground (`mired`: mired.sunk above 0), the men together", (f) => f.mired.steps / 60),
 ];
 
 export const READING_NAMES = READINGS.map((reading) => reading.name);
@@ -222,6 +278,8 @@ export function readingsOf(record) {
 
 /** The strata B tests each reading in: all duels, a weapon's row, an armour's column, a pair; the staff smash and its cells. */
 export function strataOf(job) {
+  // (O2-4a: a job of a set of its own, x1, is in that set's stratum and its pair's or its cell's; the 1,056's strata are as they were)
+  if (job.set) return [`set ${job.set}`, job.type === 'pair' ? `pair ${job.a}/${job.b}` : `cell ${job.cell}`];
   if (job.type === 'matrix') return ['duels', `row ${job.weapon}`, `col ${job.armour}`];
   if (job.type === 'pair') return ['duels', `pair ${job.a}/${job.b}`];
   return ['staff', `staff ${job.parrying ? 'parrying' : 'standing'}/${job.gap}m`];

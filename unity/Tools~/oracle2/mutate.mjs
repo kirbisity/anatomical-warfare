@@ -56,7 +56,19 @@ export const LEDGERS = {
   m6: { seeds: 32, seedBase: 1001 },
   m7: { seeds: 32, seedBase: 1001, ...P('weapons.js:PUNCTURE.joules*0.3') },
   m8: { seeds: 16, ...P('weapons.js:PUNCTURE.joules*1.000000001') },
+  // O2-4a: the staff's own number, on the 64 staff jobs (the reference jobs), which no mutation above reached
+  m13: { seeds: 32, only: 'reference', ...P('weapons.js:WEAPONS.staff.mass*0.95') },
+  // O2-4a: the x1 set (jobs-x1.mjs), its own seeds
+  x1base: { set: 'x1' },
+  x1again: { set: 'x1' },
+  x1reverse: { set: 'x1', reverse: true },
+  m10: { set: 'x1', ...P('physics/ballistics.js:BALLISTICS.air.density*0.95') },
+  m11: { set: 'x1', ...P('physics/config.js:WORLD.mount.avoid.swerve*0.95') },
+  m12: { set: 'x1', ...P('physics/flame.js:FLAME.torch.power*0.95') },
 };
+
+/** An x1 ledger (a set of its own, judged against an x1 reference). */
+const X1 = (name) => LEDGERS[name]?.set === 'x1';
 
 // ---- The mutations (the design's section 5; `must`: what the design says it must give) -------------------------------------------------
 
@@ -80,6 +92,13 @@ export const MUTATIONS = [
     note: "B's p 0.0103 is at the edge: its largest test (col knight | point.pierce) holds 12 jobs whose fights did not part after the 1e-9 change, all one way (mean -5.7e-9). B has no size floor, so a float-level change that parts few fights can fail B on its own count (at 32 seeds it likely would): a float-level row may have to list readings, or the owner sets a size under which B does not judge." },
   { id: 'M8r', what: 'M8 declared by a row "any site, under 1e-6" (`mutation-rows/m8-float`)', ref: 'base', cand: 'm8', mode: 'same', rows: 'm8-float', dense: 'M8', must: 'PASS' },
   { id: 'M9', what: 'masking: M1 under M5\'s row (M1\'s candidate against the old source, judged with `mutation-rows/m5-move`)', ref: 'old37', cand: 'm1', mode: 'same', rows: 'm5-move', must: 'FAIL', site: 'landed: pointGoes' },
+  // O2-4a: the staff's number (the 64 staff jobs), and the x1 set's own: M0 on it, and one number of each mechanism it adds.
+  { id: 'M13', what: '`weapons.js:WEAPONS.staff.mass*0.95` (the 64 staff jobs)', ref: 'base', cand: 'm13', mode: 'same', must: 'FAIL' },
+  { id: 'M0x', what: 'x1: the same tree twice', ref: 'x1base', cand: 'x1again', mode: 'same', must: 'EQUAL' },
+  { id: 'M0xr', what: 'x1: the jobs fought in reverse order', ref: 'x1base', cand: 'x1reverse', mode: 'same', must: 'EQUAL' },
+  { id: 'M10', what: '`physics/ballistics.js:BALLISTICS.air.density*0.95` (x1: a ballistic constant)', ref: 'x1base', cand: 'm10', mode: 'same', must: 'FAIL' },
+  { id: 'M11', what: "`physics/config.js:WORLD.mount.avoid.swerve*0.95` (x1: WORLD.mount, friendlyAvoid's swerve)", ref: 'x1base', cand: 'm11', mode: 'same', must: 'FAIL' },
+  { id: 'M12', what: "`physics/flame.js:FLAME.torch.power*0.95` (x1: the flame's table, the torch)", ref: 'x1base', cand: 'm12', mode: 'same', must: 'FAIL' },
 ];
 
 // ---- Running the commands ----------------------------------------------------------------------------------------------------------------
@@ -94,6 +113,7 @@ function run(args, { allow = [0] } = {}) {
 }
 
 const ledgerArgs = (recipe) => [
+  ...(recipe.set ? ['--set', recipe.set] : []),
   ...(recipe.root ? ['--root', join(DIR, recipe.root)] : []),
   ...(recipe.perturb ? ['--perturb', recipe.perturb] : []),
 ];
@@ -116,7 +136,8 @@ function ledger(name) {
     console.log(`  ledger ${name}: reused ${file}`);
   } else {
     if (recipe.root === 'old37') ensureOld();
-    const args = [join(HERE, 'ledger.mjs'), '--seeds', String(recipe.seeds), '--seed-base', String(recipe.seedBase ?? 1), '--workers', String(WORKERS), '--out', file, ...ledgerArgs(recipe), ...(recipe.reverse ? ['--reverse'] : [])];
+    const seeds = recipe.set ? [] : ['--seeds', String(recipe.seeds), '--seed-base', String(recipe.seedBase ?? 1)];
+    const args = [join(HERE, 'ledger.mjs'), ...seeds, '--workers', String(WORKERS), '--out', file, ...ledgerArgs(recipe), ...(recipe.only ? ['--only', recipe.only] : []), ...(recipe.reverse ? ['--reverse'] : [])];
     if (recipe.root === 'old37') args.push('--against-baseline', 'unity/oracle/baseline-37c54d48-s32.json', '--against-jobs', 'unity/oracle/jobs-37c54d48-s32.json');
     const { stdout, seconds } = run(args);
     const line = stdout.split('\n').find((text) => text.startsWith('ledger: ') && text.includes(' jobs in '));
@@ -217,7 +238,7 @@ function mutationsMd(results, level2s, recipes) {
     'Each mutation is a candidate ledger judged against a reference by judge.mjs (the ORACLE-2 design, section 5). "Reached" is the jobs whose',
     'ledger differs from the reference: a mutation that reaches none cannot fail here and is not counted as caught. Sites: the first differing',
     'event\'s kind and a numeric field of it that moved one way by the sign test (alpha 0.001, Bonferroni), with its median relative size.',
-    `B: paired sign-flip maxT on the readings (readings.mjs), 9,999 flips, alpha 0.01. Seeds: ${Object.entries(recipes).map(([name, recipe]) => `${name} ${recipe.seedBase ?? 1}-${(recipe.seedBase ?? 1) + recipe.seeds - 1}`).join(', ')} (a reference at 32 seeds is paired with a candidate's jobs only).`,
+    `B: paired sign-flip maxT on the readings (readings.mjs), 9,999 flips, alpha 0.01. Seeds: ${Object.entries(recipes).map(([name, recipe]) => (recipe.set ? `${name} the ${recipe.set} set's` : `${name} ${recipe.seedBase ?? 1}-${(recipe.seedBase ?? 1) + recipe.seeds - 1}${recipe.only ? ` (${recipe.only})` : ''}`)).join(', ')} (a reference at 32 seeds is paired with a candidate's jobs only).`,
     '',
     '| # | mutation | mode | jobs | reached | sites moved one way (jobs, median rel) | B p (tests judged) | verdict | the design\'s |',
     '|---|---|---|---|---|---|---|---|---|',
@@ -260,7 +281,7 @@ async function reachMd(results) {
     for (const [name, value] of Object.entries(vector)) if (value !== null && value !== 0) readingJobs[name] = (readingJobs[name] ?? 0) + 1;
   }
   const total = jobs.size;
-  const counted = results.filter(({ mutation, s }) => mutation.must !== 'EQUAL' && !mutation.rows && s.reached !== 0);
+  const counted = results.filter(({ mutation, s }) => mutation.must !== 'EQUAL' && !mutation.rows && s.reached !== 0 && !X1(mutation.ref));
   const kindMoved = (kind) => counted.filter(({ report }) => report.reach?.kinds?.[kind]).map(({ mutation, report }) => `${mutation.id} ${report.reach.kinds[kind]}`);
   const readingReached = (name) => counted.filter(({ report }) => report.mode === 'same' && report.reach?.readings?.[name]).map(({ mutation, report }) => `${mutation.id} ${report.reach.readings[name]}`);
   const readingMoved = (name) => counted.filter(({ report }) => report.b?.moved?.some((moved) => moved.reading === name)).map(({ mutation }) => mutation.id);
@@ -278,21 +299,70 @@ async function reachMd(results) {
   ];
   const kinds = Object.keys(kindJobs).sort((a, b) => kindJobs[b] - kindJobs[a] || a.localeCompare(b));
   for (const kind of kinds) lines.push(`| ${kind}${kindJobs[kind] < 30 ? ' (thin)' : ''} | ${kindJobs[kind]} | ${kindMoved(kind).join(', ') || '**none**'} |`);
+  // (the x1 set's own readings, null on the 1,056, are in its section)
+  const s32Readings = READINGS.filter((reading) => !reading.set);
   lines.push('', '## Readings', '', '| reading | mechanism | jobs holding it | reached by (jobs) | moved by B |', '|---|---|---|---|---|');
-  for (const reading of READINGS) {
+  for (const reading of s32Readings) {
     const held = readingJobs[reading.name] ?? 0;
     lines.push(`| ${reading.name}${held < 30 ? ' (thin)' : ''} | ${reading.mechanism} | ${held} | ${readingReached(reading.name).join(', ') || '**none**'} | ${readingMoved(reading.name).join(', ') || '-'} |`);
   }
-  const unmoved = READINGS.filter((reading) => !readingMoved(reading.name).length).map((reading) => reading.name);
-  const unreached = READINGS.filter((reading) => !readingReached(reading.name).length).map((reading) => reading.name);
+  const unmoved = s32Readings.filter((reading) => !readingMoved(reading.name).length).map((reading) => reading.name);
+  const unreached = s32Readings.filter((reading) => !readingReached(reading.name).length).map((reading) => reading.name);
   const kindsUnmoved = kinds.filter((kind) => !kindMoved(kind).length);
   lines.push('', '## Not proved', '');
-  lines.push(`- Readings no mutation moved past B (${unmoved.length} of ${READINGS.length}): ${unmoved.join(', ')}.`);
+  lines.push(`- Readings no mutation moved past B (${unmoved.length} of ${s32Readings.length}): ${unmoved.join(', ')}.`);
   lines.push(`- Readings no mutation reached at all (${unreached.length}): ${unreached.join(', ') || 'none'}.`);
   lines.push(`- Event kinds no mutation moved (${kindsUnmoved.length}): ${kindsUnmoved.join(', ') || 'none'}.`);
   lines.push(`- Thin kinds (under 30 jobs): ${kinds.filter((kind) => kindJobs[kind] < 30).join(', ')}.`);
   lines.push('- Not in the corpus at all (the design\'s section 4): a horse, a gun or a bow, an order, morale and rout, a flame, the table duel, a leap, a shield bump, the battles, the player\'s control.');
+  lines.push(...x1ReachMd(results));
   return `${lines.join('\n')}\n`;
+}
+
+/**
+ * O2-4a: the x1 set's section of REACH.md: its jobs' event kinds and readings (over the x1 base ledger, moved by the x1 mutations), and
+ * the reach table (`ledger.mjs --set x1 --reach`: per row, the jobs that ran the line and that hold the event that shows it).
+ */
+function x1ReachMd(results) {
+  const { jobs } = readLedger(ledger('x1base'));
+  const kindJobs = {};
+  const readingJobs = {};
+  for (const { record } of jobs.values()) {
+    for (const kind of new Set(record.events.map((event) => event.kind))) kindJobs[kind] = (kindJobs[kind] ?? 0) + 1;
+    for (const [name, value] of Object.entries(readingsOf(record))) if (value !== null && value !== 0) readingJobs[name] = (readingJobs[name] ?? 0) + 1;
+  }
+  const counted = results.filter(({ mutation, s }) => mutation.must !== 'EQUAL' && !mutation.rows && s.reached !== 0 && X1(mutation.ref));
+  const kindMoved = (kind) => counted.filter(({ report }) => report.reach?.kinds?.[kind]).map(({ mutation, report }) => `${mutation.id} ${report.reach.kinds[kind]}`);
+  const readingReached = (name) => counted.filter(({ report }) => report.reach?.readings?.[name]).map(({ mutation, report }) => `${mutation.id} ${report.reach.readings[name]}`);
+  const readingMoved = (name) => counted.filter(({ report }) => report.b?.moved?.some((moved) => moved.reading === name)).map(({ mutation }) => mutation.id);
+  const lines = ['', '## The x1 set (O2-4a: unity/Tools~/oracle2/jobs-x1.mjs)', '',
+    `Over the ${jobs.size} jobs of the x1 base ledger (515af919). Mutations: ${counted.map(({ mutation }) => mutation.id).join(', ') || 'none'}.`, '',
+    '### Reach: the lines each row was made for', '',
+    'Counted by `ledger.mjs --set x1 --reach` (reach.mjs\'s line counters, probe/counts.mjs\'s calls): a job is counted for a line only when it ran it.', '',
+    '| row | jobs | ran the line | hold the event | the fix\'s reading answers otherwise | beside | target |', '|---|---|---|---|---|---|---|'];
+  for (const row of reachRows()) {
+    lines.push(`| ${row.row}${row.verdict === 'ok' ? '' : ` (**${row.verdict}**)`} | ${row.jobs} | ${row.line} | ${row.shown} | ${row.differs ?? '-'} | ${[...(typeof row.peak === 'number' ? [`peak ${row.peak.toFixed(3)}`] : []), ...Object.entries(row.also).map(([name, count]) => `${name} ${count}`)].join(', ') || '-'} | ${row.target} |`);
+  }
+  lines.push('', '### Event kinds', '', '| kind | jobs holding it | moved by (jobs) |', '|---|---|---|');
+  const kinds = Object.keys(kindJobs).sort((a, b) => kindJobs[b] - kindJobs[a] || a.localeCompare(b));
+  for (const kind of kinds) lines.push(`| ${kind}${kindJobs[kind] < 30 ? ' (thin)' : ''} | ${kindJobs[kind]} | ${kindMoved(kind).join(', ') || '**none**'} |`);
+  lines.push('', '### Readings', '', '| reading | mechanism | jobs holding it | reached by (jobs) | moved by B |', '|---|---|---|---|---|');
+  for (const reading of READINGS) {
+    const held = readingJobs[reading.name] ?? 0;
+    if (!held && !readingReached(reading.name).length) continue;
+    lines.push(`| ${reading.name}${held < 30 ? ' (thin)' : ''} | ${reading.mechanism} | ${held} | ${readingReached(reading.name).join(', ') || '**none**'} | ${readingMoved(reading.name).join(', ') || '-'} |`);
+  }
+  return lines;
+}
+
+/** The x1 reach table: `ledger.mjs --set x1 --reach` into DIR (made again unless --reuse finds it). */
+function reachRows() {
+  const file = join(DIR, 'x1reach.json');
+  if (!(REUSE && existsSync(file))) {
+    const { stdout, seconds } = run([join(HERE, 'ledger.mjs'), '--set', 'x1', '--workers', String(WORKERS), '--reach', file]);
+    console.log(`  reach x1: ${stdout.split('\n')[0]} (${seconds.toFixed(0)} s)`);
+  }
+  return JSON.parse(readFileSync(file, 'utf8')).rows;
 }
 
 // ---- Main ------------------------------------------------------------------------------------------------------------------------------------
