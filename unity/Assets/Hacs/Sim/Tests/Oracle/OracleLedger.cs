@@ -60,7 +60,8 @@ namespace Hacs.Sim.Tests.Oracle
         private DenseStep _record;
         private int _eventsFrom;
 
-        private static readonly string[] FlagNames = { "jump", "stagger", "crawling", "clinch", "pin", "rise" };
+        // (O2-4a: `burning` and `mired`, the x1 set's burn and works readings; never set in the 1,056)
+        private static readonly string[] FlagNames = { "jump", "stagger", "crawling", "clinch", "pin", "rise", "burning", "mired" };
         private static readonly object False = false;
 
         public LedgerTap(int denseFrom = -1) { DenseFrom = denseFrom; }
@@ -149,7 +150,7 @@ namespace Hacs.Sim.Tests.Oracle
         /// <summary>`punch.type ?? true`, as JSON.</summary>
         private static string PunchTo(Punch punch) => punch.TypeValue == null ? "true" : Str(punch.TypeValue);
 
-        /// <summary>ledger.mjs flagValue: `rise` its stage (`stage ?? true`) or null; the rest `Boolean(fighter[flag])`.</summary>
+        /// <summary>ledger.mjs flagValue: `rise` its stage (`stage ?? true`) or null; `mired` `fighter.mired?.sunk > 0`; the rest `Boolean(fighter[flag])`.</summary>
         private static object FlagValue(Fighter fighter, string flag)
         {
             switch (flag)
@@ -160,6 +161,8 @@ namespace Hacs.Sim.Tests.Oracle
                 case "crawling": return fighter.Crawling == true;
                 case "clinch": return fighter.Clinch != null;
                 case "pin": return fighter.Pin != null;
+                case "burning": return fighter.Burning != null;
+                case "mired": return fighter.Mired != null && fighter.Mired.Sunk > 0;
                 default: throw new ArgumentException(flag);
             }
         }
@@ -506,9 +509,11 @@ namespace Hacs.Sim.Tests.Oracle
 
         /// <summary>
         /// The jobs' lines, in the jobs' order, on <paramref name="threads"/> threads (a deep think's stack: 16 MB). <paramref name="denseFrom"/>:
-        /// the dense advance of a job (null: the ledger). The first exception stops the run and goes up.
+        /// the dense advance of a job (null: the ledger). The first exception stops the run and goes up; or, given <paramref name="stops"/> (O2-4a:
+        /// the x1 set, whose set pieces reach code the core may not have), a job that throws is written there (`id: C#: stops at site (the
+        /// exception)`) and its line left null, and the run goes on.
         /// </summary>
-        public static string[] Lines(Tables tables, AiData ai, OracleCorpus corpus, IReadOnlyList<OracleJob> jobs, int threads, Func<OracleJob, int> denseFrom, Action<int> progress)
+        public static string[] Lines(Tables tables, AiData ai, OracleCorpus corpus, IReadOnlyList<OracleJob> jobs, int threads, Func<OracleJob, int> denseFrom, Action<int> progress, List<string> stops = null)
         {
             var lines = new string[jobs.Count];
             int next = -1;
@@ -526,6 +531,10 @@ namespace Hacs.Sim.Tests.Oracle
                         try
                         {
                             lines[at] = Line(tables, ai, corpus, jobs[at], denseFrom == null ? -1 : denseFrom(jobs[at]));
+                        }
+                        catch (Exception e) when (stops != null)
+                        {
+                            lock (stops) stops.Add(jobs[at].Id + ": C#: stops at " + Hacs.Sim.Tests.Orc.OrcRunner.SiteOf(e) + " (" + e.GetType().Name + ": " + e.Message + ")");
                         }
                         catch (Exception e)
                         {
@@ -551,7 +560,7 @@ namespace Hacs.Sim.Tests.Oracle
             sb.Append("{\"jobs\":").Append(jobs).Append(",\"perturb\":").Append(perturb == null ? "null" : JsJson.Quoted(perturb))
                 .Append(",\"root\":\".\",\"schema\":").Append(JsJson.Quoted(dense ? DenseSchema : Schema))
                 .Append(",\"source\":\"unity/dotnet-sim/oracle (OracleLedger.cs)\"}\n");
-            for (int i = 0; i < lines.Length; i++) sb.Append(lines[i]).Append('\n');
+            for (int i = 0; i < lines.Length; i++) if (lines[i] != null) sb.Append(lines[i]).Append('\n');
             return sb.ToString();
         }
 
@@ -580,7 +589,8 @@ namespace Hacs.Sim.Tests.Oracle
             {
                 if (!digests.Has(jobs[i].Id)) continue;
                 checkedJobs += 1;
-                if (Sha256(lines[i]) != digests[jobs[i].Id].Text()) differing.Add(jobs[i].Id);
+                // (a job the C# stops in, O2-4a's x1: no line, so not the digest's)
+                if (lines[i] == null || Sha256(lines[i]) != digests[jobs[i].Id].Text()) differing.Add(jobs[i].Id);
             }
             return differing;
         }

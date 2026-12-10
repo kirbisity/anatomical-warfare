@@ -168,6 +168,51 @@
     "blocked: transferred up"
    ],
    "b": "pass"
+  },
+  "M13": {
+   "verdict": "FAIL",
+   "reached": 56,
+   "jobs": 64,
+   "sites": [
+    "landed: force up",
+    "landed: harmDeltaV up"
+   ],
+   "b": "fail"
+  },
+  "M0x": {
+   "verdict": "EQUAL",
+   "reached": 0,
+   "jobs": 440,
+   "sites": [],
+   "b": null
+  },
+  "M0xr": {
+   "verdict": "EQUAL",
+   "reached": 0,
+   "jobs": 440,
+   "sites": [],
+   "b": null
+  },
+  "M10": {
+   "verdict": "FAIL",
+   "reached": 32,
+   "jobs": 440,
+   "sites": [],
+   "b": "fail"
+  },
+  "M11": {
+   "verdict": "FAIL",
+   "reached": 6,
+   "jobs": 440,
+   "sites": [],
+   "b": "pass"
+  },
+  "M12": {
+   "verdict": "FAIL",
+   "reached": 4,
+   "jobs": 440,
+   "sites": [],
+   "b": "pass"
   }
  }
 }

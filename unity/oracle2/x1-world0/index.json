@@ -1,0 +1,8554 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/oracle2/ledger.mjs --set x1 --world0 (the x1 jobs as the C# fights them: Tests/Oracle/OracleX1.cs)",
+ "corpus": {
+  "pairSeconds": 90,
+  "woundKinds": {
+   "glance": "glance",
+   "cut": "\\bcut\\b|cut opened|cut off|severed|the bone cut",
+   "stab": "stabbed|run through|through the (?:heart|brain|chest|head|arm)|driven through",
+   "gap": "into a gap in the armour",
+   "fracture": "fracture|broken|shattered",
+   "concussion": "knock|dazed|stunned|reels|knockdown"
+  }
+ },
+ "roster": {
+  "muayThai": {
+   "name": "Muay Thai Fighter",
+   "sex": "female",
+   "heightCm": 170,
+   "frame": "medium",
+   "age": 26,
+   "exercise": 0.88,
+   "calories": 3810,
+   "style": "muayThai",
+   "skill": 0.5,
+   "look": {
+    "skinTone": "medium",
+    "hairStyle": "bun",
+    "hairColor": "#2a1a10",
+    "facialHair": "none",
+    "eyeColor": "hazel"
+   },
+   "outfit": {
+    "kind": "boxing",
+    "design": 1
+   }
+  },
+  "plate": {
+   "name": "Noble Knight",
+   "sex": "male",
+   "heightCm": 178,
+   "frame": "large",
+   "age": 30,
+   "exercise": 0.68,
+   "calories": 4425,
+   "style": "longsword",
+   "skill": 0.75,
+   "look": {
+    "skinTone": "light",
+    "hairStyle": "midLong",
+    "hairColor": "#c9a25e",
+    "facialHair": "beard",
+    "eyeColor": "blue"
+   },
+   "outfit": {
+    "kind": "knight",
+    "design": 0
+   },
+   "accessories": [
+    "plume"
+   ]
+  },
+  "murmillo": {
+   "name": "Murmillo",
+   "sex": "male",
+   "heightCm": 176,
+   "frame": "large",
+   "age": 29,
+   "exercise": 0.6,
+   "calories": 4620,
+   "style": "murmillo",
+   "skill": 0.7,
+   "look": {
+    "skinTone": "tan",
+    "hairStyle": "buzz",
+    "hairColor": "#1c130c",
+    "facialHair": "stubble",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "murmillo",
+    "design": 1
+   }
+  },
+  "thraex": {
+   "name": "Rebel Thraex",
+   "sex": "male",
+   "heightCm": 174,
+   "frame": "large",
+   "age": 30,
+   "exercise": 0.62,
+   "calories": 4330,
+   "style": "thraex",
+   "skill": 0.7,
+   "look": {
+    "skinTone": "light",
+    "hairStyle": "cleanShort",
+    "hairColor": "#3a2416",
+    "facialHair": "beard",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "thraex",
+    "design": 0
+   }
+  },
+  "doppelsoeldner": {
+   "name": "Doppelsöldner",
+   "sex": "male",
+   "heightCm": 172,
+   "frame": "medium",
+   "age": 30,
+   "exercise": 0.5,
+   "calories": 3050,
+   "style": "zweihander",
+   "skill": 0.65,
+   "look": {
+    "skinTone": "light",
+    "hairStyle": "cleanShort",
+    "hairColor": "#5a3220",
+    "facialHair": "beard",
+    "eyeColor": "blue"
+   },
+   "outfit": {
+    "kind": "landsknecht",
+    "design": 0
+   },
+   "accessories": []
+  },
+  "jaguar": {
+   "name": "Jaguar Warrior",
+   "sex": "male",
+   "heightCm": 166,
+   "frame": "medium",
+   "age": 27,
+   "exercise": 0.77,
+   "calories": 3960,
+   "style": "tepoztopilli",
+   "skill": 0.75,
+   "look": {
+    "skinTone": "tan",
+    "hairStyle": "midLong",
+    "hairColor": "#120d0a",
+    "facialHair": "none",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "mexicaElite",
+    "design": 0
+   },
+   "accessories": []
+  },
+  "hoplomachus": {
+   "name": "Hoplomachus",
+   "sex": "male",
+   "heightCm": 177,
+   "frame": "large",
+   "age": 28,
+   "exercise": 0.62,
+   "calories": 4520,
+   "style": "hoplomachus",
+   "skill": 0.7,
+   "look": {
+    "skinTone": "tan",
+    "hairStyle": "cleanShort",
+    "hairColor": "#1c130c",
+    "facialHair": "beard",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "hoplomachus",
+    "design": 0
+   }
+  },
+  "eagle": {
+   "name": "Eagle Warrior",
+   "sex": "male",
+   "heightCm": 167,
+   "frame": "medium",
+   "age": 25,
+   "exercise": 0.77,
+   "calories": 4010,
+   "style": "macuahuitl",
+   "skill": 1,
+   "look": {
+    "skinTone": "tan",
+    "hairStyle": "midLong",
+    "hairColor": "#120d0a",
+    "facialHair": "none",
+    "eyeColor": "brown"
+   },
+   "hero": true,
+   "outfit": {
+    "kind": "mexicaElite",
+    "design": 1
+   },
+   "accessories": []
+  },
+  "mingEliteInfantry": {
+   "name": "Ming Elite Infantry",
+   "sex": "male",
+   "heightCm": 171,
+   "frame": "medium",
+   "age": 27,
+   "exercise": 0.6799999999999999,
+   "calories": 3550,
+   "style": "langxian",
+   "skill": 0.6,
+   "look": {
+    "skinTone": "lightTan",
+    "hairStyle": "topknot",
+    "hairColor": "#120d0a",
+    "facialHair": "stubble",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "mingEliteInfantry",
+    "design": 0
+   },
+   "accessories": []
+  },
+  "tosei": {
+   "name": "One-Eyed Dragon",
+   "sex": "male",
+   "heightCm": 166,
+   "frame": "medium",
+   "age": 34,
+   "exercise": 0.74,
+   "calories": 3795,
+   "style": "katana",
+   "skill": 0.7,
+   "look": {
+    "skinTone": "lightTan",
+    "hairStyle": "sakayaki",
+    "hairColor": "#120d0a",
+    "facialHair": "mustache",
+    "eyeColor": "brown"
+   },
+   "outfit": {
+    "kind": "samuraiTosei",
+    "design": 2
+   },
+   "accessories": [
+    "crest"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "pair/muayThai/plate/1",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/2",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/3",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/4",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/5",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/6",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/7",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/8",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/9",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/10",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/11",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/12",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/13",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/14",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/15",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/16",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/17",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/18",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/19",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/20",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/21",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/22",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/23",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/24",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/25",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/26",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/27",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/28",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/29",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/30",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/31",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/muayThai/plate/32",
+   "job": {
+    "type": "pair",
+    "a": "muayThai",
+    "b": "plate",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/1",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/2",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/3",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/4",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/5",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/6",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/7",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/8",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/9",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/10",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/11",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/12",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/13",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/14",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/15",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/16",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/17",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/18",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/19",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/20",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/21",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/22",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/23",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/24",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/25",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/26",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/27",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/28",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/29",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/30",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/31",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/murmillo/thraex/32",
+   "job": {
+    "type": "pair",
+    "a": "murmillo",
+    "b": "thraex",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/1",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/2",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/3",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/4",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/5",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/6",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/7",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/8",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/9",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/10",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/11",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/12",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/13",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/14",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/15",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/16",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/17",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/18",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/19",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/20",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/21",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/22",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/23",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/24",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/25",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/26",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/27",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/28",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/29",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/30",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/31",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/doppelsoeldner/murmillo/32",
+   "job": {
+    "type": "pair",
+    "a": "doppelsoeldner",
+    "b": "murmillo",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/1",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/2",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/3",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/4",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/5",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/6",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/7",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/8",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/9",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/10",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/11",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/12",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/13",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/14",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/15",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/16",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/17",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/18",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/19",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/20",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/21",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/22",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/23",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/24",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/25",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/26",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/27",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/28",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/29",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/30",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/31",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/plate/32",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "plate",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/1",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/2",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/3",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/4",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/5",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/6",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/7",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/8",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/9",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/10",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/11",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/12",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/13",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/14",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/15",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/16",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/17",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/18",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/19",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/20",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/21",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/22",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/23",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/24",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/25",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/26",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/27",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/28",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/29",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/30",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/31",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/jaguar/hoplomachus/32",
+   "job": {
+    "type": "pair",
+    "a": "jaguar",
+    "b": "hoplomachus",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/1",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/2",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/3",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/4",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/5",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/6",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/7",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/8",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/9",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 9,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/10",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 10,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/11",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 11,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/12",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 12,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/13",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 13,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/14",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 14,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/15",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 15,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/16",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 16,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/17",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 17,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/18",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 18,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/19",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 19,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/20",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 20,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/21",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 21,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/22",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 22,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/23",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 23,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/24",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 24,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/25",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 25,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/26",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 26,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/27",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 27,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/28",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 28,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/29",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 29,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/30",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 30,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/31",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 31,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/eagle/plate/32",
+   "job": {
+    "type": "pair",
+    "a": "eagle",
+    "b": "plate",
+    "seed": 32,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/1",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 1,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/2",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 2,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/3",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 3,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/4",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 4,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/5",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 5,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/6",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 6,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/7",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 7,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "pair/mingEliteInfantry/tosei/8",
+   "job": {
+    "type": "pair",
+    "a": "mingEliteInfantry",
+    "b": "tosei",
+    "seed": 8,
+    "set": "x1"
+   }
+  },
+  {
+   "id": "kick/checked/1",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/2",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/3",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/4",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/5",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/6",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/7",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/8",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/9",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 9,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/10",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 10,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/11",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 11,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/12",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 12,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/13",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 13,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/14",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 14,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/15",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 15,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/16",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 16,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/17",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 17,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 17,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/18",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 18,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 18,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/19",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 19,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 19,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/20",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 20,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 20,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/21",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 21,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 21,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/22",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 22,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 22,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/23",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 23,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 23,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/24",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 24,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 24,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/25",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 25,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 25,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/26",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 26,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 26,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/27",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 27,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 27,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/28",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 28,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 28,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/29",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 29,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 29,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/30",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 30,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 30,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/31",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 31,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 31,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "kick/checked/32",
+   "job": {
+    "type": "x1",
+    "cell": "kick/checked",
+    "seed": 32,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 32,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "kick/checked/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/9",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/10",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/11",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/12",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/13",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/14",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/15",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-pair/16",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-pair",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/agincourt-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/9",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/10",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/11",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/12",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/13",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/14",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/15",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/cerignola-ditch/16",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-ditch",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/cerignola-ditch/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/9",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/10",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/11",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/12",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/13",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/14",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/15",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/nagashino-pair/16",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-pair",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "8.775 40218ccccccccccd"
+    ]
+   },
+   "rec": "works/nagashino-pair/argsrec-0.json"
+  },
+  {
+   "id": "works/agincourt-jump/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -8.5
+   }
+  },
+  {
+   "id": "works/agincourt-jump/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -9
+   }
+  },
+  {
+   "id": "works/agincourt-jump/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -9.5
+   }
+  },
+  {
+   "id": "works/agincourt-jump/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -10
+   }
+  },
+  {
+   "id": "works/agincourt-jump/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -10.5
+   }
+  },
+  {
+   "id": "works/agincourt-jump/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -11
+   }
+  },
+  {
+   "id": "works/agincourt-jump/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -11.5
+   }
+  },
+  {
+   "id": "works/agincourt-jump/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/agincourt-jump",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/agincourt-jump/argsrec-0.json",
+   "notes": {
+    "x": -12
+   }
+  },
+  {
+   "id": "works/cerignola-jump/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 2
+   }
+  },
+  {
+   "id": "works/cerignola-jump/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 2.5999999999999996
+   }
+  },
+  {
+   "id": "works/cerignola-jump/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 3.1999999999999997
+   }
+  },
+  {
+   "id": "works/cerignola-jump/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 3.8
+   }
+  },
+  {
+   "id": "works/cerignola-jump/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 4.4
+   }
+  },
+  {
+   "id": "works/cerignola-jump/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 5
+   }
+  },
+  {
+   "id": "works/cerignola-jump/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 5.6
+   }
+  },
+  {
+   "id": "works/cerignola-jump/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/cerignola-jump",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/cerignola-jump/argsrec-0.json",
+   "notes": {
+    "x": 6.199999999999999
+   }
+  },
+  {
+   "id": "works/nagashino-jump/1",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -3.5
+   }
+  },
+  {
+   "id": "works/nagashino-jump/2",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -4
+   }
+  },
+  {
+   "id": "works/nagashino-jump/3",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -4.5
+   }
+  },
+  {
+   "id": "works/nagashino-jump/4",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -5
+   }
+  },
+  {
+   "id": "works/nagashino-jump/5",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -5.5
+   }
+  },
+  {
+   "id": "works/nagashino-jump/6",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -6
+   }
+  },
+  {
+   "id": "works/nagashino-jump/7",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -6.5
+   }
+  },
+  {
+   "id": "works/nagashino-jump/8",
+   "job": {
+    "type": "x1",
+    "cell": "works/nagashino-jump",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "works/nagashino-jump/argsrec-0.json",
+   "notes": {
+    "x": -7
+   }
+  },
+  {
+   "id": "knee/kits/1",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/2",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/3",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/4",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/5",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/6",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/7",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/8",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/9",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/10",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/11",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/12",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/13",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/14",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/15",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/16",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/17",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 17,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 17,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/18",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 18,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 18,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/19",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 19,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 19,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/20",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 20,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 20,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/21",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 21,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 21,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/22",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 22,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 22,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/23",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 23,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 23,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/24",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 24,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 24,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/25",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 25,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 25,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/26",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 26,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 26,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/27",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 27,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 27,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/28",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 28,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 28,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/29",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 29,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 29,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/30",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 30,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 30,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "knee/kits/31",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 31,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 31,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "2.5275000000000003 40043851eb851eb9",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-0.json"
+  },
+  {
+   "id": "knee/kits/32",
+   "job": {
+    "type": "x1",
+    "cell": "knee/kits",
+    "seed": 32,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 32,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "7.775 401f19999999999a",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "knee/kits/argsrec-1.json"
+  },
+  {
+   "id": "kick/plate/1",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/2",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/3",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/4",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/5",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/6",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/7",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/8",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/9",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 9,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/10",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 10,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/11",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 11,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/12",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 12,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/13",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 13,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/14",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 14,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/15",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 15,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "kick/plate/16",
+   "job": {
+    "type": "x1",
+    "cell": "kick/plate",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 16,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "kick/plate/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/1",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/2",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/3",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/4",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/5",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/6",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/7",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/8",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/9",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/10",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/11",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/12",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/13",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/14",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/15",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/abreast/16",
+   "job": {
+    "type": "x1",
+    "cell": "riders/abreast",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/abreast/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/1",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/2",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/3",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/4",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/5",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/6",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/7",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "riders/knight-saladin/8",
+   "job": {
+    "type": "x1",
+    "cell": "riders/knight-saladin",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "305.08000000000004 40731147ae147ae2",
+     "65.7375 40506f3333333333"
+    ]
+   },
+   "rec": "riders/knight-saladin/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/1",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/2",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/3",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/4",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/5",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/6",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/7",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/8",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/9",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 9,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 9,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/10",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 10,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 10,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/11",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 11,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 11,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/12",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 12,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 12,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/13",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 13,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 13,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/14",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 14,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 14,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/15",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 15,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 15,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "shot/footBow-footSpear/16",
+   "job": {
+    "type": "x1",
+    "cell": "shot/footBow-footSpear",
+    "seed": 16,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 16,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "9.787500000000001 4023933333333334",
+     "10.1 4024333333333333"
+    ]
+   },
+   "rec": "shot/footBow-footSpear/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/1",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/2",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/3",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/4",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/5",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/6",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/7",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "jump/knight/8",
+   "job": {
+    "type": "x1",
+    "cell": "jump/knight",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "61.400000000000006 404eb33333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "jump/knight/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/1",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/2",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/3",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/4",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/5",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/6",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/7",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/gun/8",
+   "job": {
+    "type": "x1",
+    "cell": "mech/gun",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "93 4057400000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/gun/argsrec-0.json"
+  },
+  {
+   "id": "mech/cannon/1",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 1,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-0.json"
+  },
+  {
+   "id": "mech/cannon/2",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 2,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-1.json"
+  },
+  {
+   "id": "mech/cannon/3",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 3,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.426923076923078 4019b52b52b52b54",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-2.json"
+  },
+  {
+   "id": "mech/cannon/4",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 4,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-3.json"
+  },
+  {
+   "id": "mech/cannon/5",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 5,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-4.json"
+  },
+  {
+   "id": "mech/cannon/6",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 6,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-5.json"
+  },
+  {
+   "id": "mech/cannon/7",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 7,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.310096153846154 40193d89d89d89d9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-6.json"
+  },
+  {
+   "id": "mech/cannon/8",
+   "job": {
+    "type": "x1",
+    "cell": "mech/cannon",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena",
+     "artillery"
+    ],
+    "seed": 8,
+    "artillery": [
+     {
+      "kind": "folangji",
+      "at": [
+       -12,
+       0
+      ],
+      "facing": [
+       1,
+       0
+      ],
+      "crew": [
+       0
+      ],
+      "load": "canister"
+     }
+    ],
+    "corners": [
+     "red",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue",
+     "blue"
+    ],
+    "kitLevels": [
+     "6.426923076923078 4019b52b52b52b54",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9",
+     "3.6086538461538464 400cde85e85e85e9"
+    ]
+   },
+   "rec": "mech/cannon/argsrec-7.json"
+  },
+  {
+   "id": "mech/torch/1",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/2",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 2,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/3",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 3,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/4",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 4,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/5",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 5,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/6",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 6,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/7",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 7,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/torch/8",
+   "job": {
+    "type": "x1",
+    "cell": "mech/torch",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 8,
+    "corners": [
+     null,
+     null
+    ],
+    "kitLevels": [
+     "11.35096153846154 4026b3b13b13b13c",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "mech/torch/argsrec-0.json"
+  },
+  {
+   "id": "mech/ladder/1",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-0.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/2",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-1.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/3",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-2.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/4",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-3.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/5",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-4.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/6",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-5.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/7",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-6.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/ladder/8",
+   "job": {
+    "type": "x1",
+    "cell": "mech/ladder",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "blue",
+     "red",
+     "red"
+    ],
+    "kitLevels": [
+     "3.6086538461538464 400cde85e85e85e9",
+     "1.2937500000000002 3ff4b33333333334",
+     "1.2937500000000002 3ff4b33333333334"
+    ]
+   },
+   "rec": "mech/ladder/argsrec-7.json",
+   "notes": {
+    "walk": 1.3
+   }
+  },
+  {
+   "id": "mech/flame-douse/1",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 1,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/2",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 2,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 2,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/3",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 3,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 3,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/4",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 4,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 4,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/5",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 5,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 5,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/6",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 6,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 6,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/7",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 7,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 7,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  },
+  {
+   "id": "mech/flame-douse/8",
+   "job": {
+    "type": "x1",
+    "cell": "mech/flame-douse",
+    "seed": 8,
+    "set": "x1"
+   },
+   "args": {
+    "options": [
+     "seed",
+     "arena"
+    ],
+    "seed": 8,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "146 4062400000000000",
+     "6.483173076923078 4019eec4ec4ec4ee"
+    ]
+   },
+   "rec": "mech/flame-douse/argsrec-0.json"
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 Each mutation is a candidate ledger judged against a reference by judge.mjs (the ORACLE-2 design, section 5). "Reached" is the jobs whose
 ledger differs from the reference: a mutation that reaches none cannot fail here and is not counted as caught. Sites: the first differing
 event's kind and a numeric field of it that moved one way by the sign test (alpha 0.001, Bonferroni), with its median relative size.
-B: paired sign-flip maxT on the readings (readings.mjs), 9,999 flips, alpha 0.01. Seeds: base 1-32, again 1-32, reverse 1-32, m1 1-32, m2 1-16, m3 1-16, m4 1-16, m4b 1-16, m4c 1-16, old37 1-32, m6 1001-1032, m7 1001-1032, m8 1-16 (a reference at 32 seeds is paired with a candidate's jobs only).
+B: paired sign-flip maxT on the readings (readings.mjs), 9,999 flips, alpha 0.01. Seeds: base 1-32, again 1-32, reverse 1-32, m1 1-32, m2 1-16, m3 1-16, m4 1-16, m4b 1-16, m4c 1-16, old37 1-32, m6 1001-1032, m7 1001-1032, m8 1-16, m13 1-32 (reference), x1base the x1 set's, x1again the x1 set's, x1reverse the x1 set's, m10 the x1 set's, m11 the x1 set's, m12 the x1 set's (a reference at 32 seeds is paired with a candidate's jobs only).
 
 | # | mutation | mode | jobs | reached | sites moved one way (jobs, median rel) | B p (tests judged) | verdict | the design's |
 |---|---|---|---|---|---|---|---|---|
@@ -22,6 +22,12 @@ B: paired sign-flip maxT on the readings (readings.mjs), 9,999 flips, alpha 0.01
 | M8 | `weapons.js:PUNCTURE.joules*1.000000001`, no row | same | 528 | 141 | landed: pierce **down** (97, -4.31e-10); landed: pointGoes **down** (97, -1.15e-9); landed: harm **up** (93, 5.81e-10); landed: harmDeltaV **up** (54, 5.66e-10); +5 more | 0.0103 (150) | **FAIL** | as designed (FAIL) |
 | M8r | M8 declared by a row "any site, under 1e-6" (`mutation-rows/m8-float`) | same | 528 | 141 | landed: pierce **down** (97, -4.31e-10); landed: pointGoes **down** (97, -1.15e-9); landed: harm **up** (93, 5.81e-10); landed: harmDeltaV **up** (54, 5.66e-10); +5 more | 0.0103 (150) | **PASS** | as designed (PASS) |
 | M9 | masking: M1 under M5's row (M1's candidate against the old source, judged with `mutation-rows/m5-move`) | same | 1056 | 419 | landed: pierce **down** (183, -0.0267); landed: pointGoes **down** (183, -0.0597); landed: harm **up** (179, 0.0283); landed: transferred **up** (104, 0.0320); +5 more | 0.8888 (543) | **FAIL** | as designed (FAIL) |
+| M13 | `weapons.js:WEAPONS.staff.contactSeconds*0.95` (the 64 staff jobs: the staff contact time, read where it lands; its mass moves the settle before the smash, every job in its first second, which mode same refuses) | same | 64 | 56 | landed: force **up** (47, 0.0383); landed: harmDeltaV **up** (45, 0.0260) | 2.00e-4 (4) **fails** | **FAIL** | as designed (FAIL) |
+| M0x | x1: the same tree twice | same | 440 | 0 | - | - | **EQUAL** | as designed (EQUAL) |
+| M0xr | x1: the jobs fought in reverse order | same | 440 | 0 | - | - | **EQUAL** | as designed (EQUAL) |
+| M10 | `physics/ballistics.js:BALLISTICS.air.density*0.95` (x1: a ballistic constant) | same | 440 | 32 | - | 0.0083 (42) **fails** | **FAIL** | as designed (FAIL) |
+| M11 | `physics/config.js:WORLD.mount.avoid.swerve*0.95` (x1: WORLD.mount, friendlyAvoid's swerve) | same | 440 | 6 | - | 1.0000 (0) | **FAIL** | as designed (FAIL) |
+| M12 | `physics/flame.js:FLAME.man.trunk*0.95` (x1: the flame's table, the burn on a man's trunk; FLAME.torch.power is the view's only, flameview.js:559, and FLAME.man.burn, the fuel burnt off, moved no x1 job either, EQUAL 440 of 440) | same | 440 | 4 | - | 1.0000 (0) | **FAIL** | as designed (FAIL) |
 
 ## Level 2 on the same candidates
 
@@ -292,4 +298,91 @@ A2 (first differing step, 419 jobs, against all steps): a man rising 28% / 2%; a
 The state ledger's first difference: 62 rising->down at another time (later 12, sooner 50); 26 up->out at another time (later 14, sooner 12); 25 rising->up at another time (later 1, sooner 24); 20 up->out against up->down
 
 Gate: 168 not covered; one-way sites not declared: landed: pierce; landed: pointGoes; landed: harm; landed: transferred; landed: harmDeltaV; blocked: pierce; blocked: pointGoes; blocked: harm; blocked: transferred; readings not declared: none
+
+### M13: `weapons.js:WEAPONS.staff.contactSeconds*0.95` (the 64 staff jobs: the staff contact time, read where it lands; its mass moves the settle before the smash, every job in its first second, which mode same refuses)
+
+FAIL: 56 of 64 jobs differ; 2 site(s) moved one way of 4 (3 of 6+ jobs tested); B FAILS (p 2.00e-4, 4 tests judged, 401 not); no deviation row: any difference fails
+
+| site | jobs | up | down | p | one way | median rel |
+|---|---|---|---|---|---|---|
+| landed: force | 47 | 47 | 0 | 1.4e-14 | up | 0.0383 |
+| landed: harmDeltaV | 45 | 45 | 0 | 5.7e-14 | up | 0.0260 |
+| blocked: force | 7 | 7 | 0 | 1.6e-2 | - | 0.0396 |
+| staggered: seconds | 2 | 2 | 0 | - | - | 0.0408 |
+
+Site groups: 45 landed: force,harmDeltaV; 7 blocked: force; 2 landed: force; 1 staggered: seconds; 1 staggered: seconds,effects*
+
+A1 (before the first difference, differing / identical): accessory 75% / 0%; parry 7% / 0%; abandoned 2% / 0%; lodged 2% / 0%; heavy 5% / 13%; disarmed 2% / 13%
+
+A2 (first differing step, 56 jobs, against all steps): a blow in flight 100% / 71%; phases events 56
+
+The state ledger's first difference: 1 none against up->out
+
+Gate: 56 not covered; one-way sites not declared: landed: force; landed: harmDeltaV; readings not declared: staff | blunt.peakForce; staff standing/1.5m | blunt.peakForce; staff standing/2.1m | blunt.peakForce
+
+### M10: `physics/ballistics.js:BALLISTICS.air.density*0.95` (x1: a ballistic constant)
+
+FAIL: 32 of 440 jobs differ; 0 site(s) moved one way of 10 (2 of 6+ jobs tested); B FAILS (p 0.0083, 42 tests judged, 2398 not); no deviation row: any difference fails
+
+| site | jobs | up | down | p | one way | median rel |
+|---|---|---|---|---|---|---|
+| shot: energy | 8 | 8 | 0 | 7.8e-3 | - | 6.52e-4 |
+| shot: harm | 8 | 0 | 8 | 7.8e-3 | - | -0.0011 |
+| arrow: harm | 4 | 4 | 0 | - | - | 0.0014 |
+| arrow: pierce | 4 | 4 | 0 | - | - | 0.0014 |
+| clash: energy | 4 | 2 | 2 | - | - | 6.99e-6 |
+| clash: impulse | 4 | 2 | 2 | - | - | 3.41e-6 |
+| bladeBlock: cut | 1 | 0 | 1 | - | - | -3.47e-5 |
+| bladeBlock: energy | 1 | 0 | 1 | - | - | -3.66e-5 |
+
+Site groups: 8 shot: energy,harm,normal[],point[],to[]; 8 cannon: dir[],point[]; 7 arrow: normal[],point[]; 4 arrow: harm,pierce,normal[],point[]; 4 clash: energy,impulse,along[],normal[],point[],slide[]
+
+A1 (before the first difference, differing / identical): loosed 50% / 0%; strategy 100% / 73%; focus 100% / 76%; alight 0% / 0%; died 0% / 0%; smothered 0% / 0%
+
+A2 (first differing step, 32 jobs, against all steps): a blow in flight 25% / 50%; both up, no blow 75% / 35%; phases step 24, events 8
+
+The state ledger's first difference: 3 down->rising at another time (later 3, sooner 0); 2 up->down against none; 2 down->out at another time (later 1, sooner 1); 2 rising->up at another time (later 1, sooner 1)
+
+Gate: 32 not covered; one-way sites not declared: none; readings not declared: set x1 | shot.range; cell mech/gun | shot.range; cell mech/gun | shot.energy
+
+### M11: `physics/config.js:WORLD.mount.avoid.swerve*0.95` (x1: WORLD.mount, friendlyAvoid's swerve)
+
+FAIL: 6 of 440 jobs differ; 0 site(s) moved one way of 25 (0 of 6+ jobs tested); B passes (p 1.0000, 0 tests judged, 2440 not); no deviation row: any difference fails
+
+| site | jobs | up | down | p | one way | median rel |
+|---|---|---|---|---|---|---|
+| blocked: along | 1 | 1 | 0 | - | - | 0.0103 |
+| blocked: at | 1 | 1 | 0 | - | - | 2.40e-4 |
+| blocked: bluntMix | 1 | 0 | 1 | - | - | -1.55e-7 |
+| blocked: edgeShare | 1 | 0 | 1 | - | - | -7.60e-5 |
+| blocked: energy | 1 | 1 | 0 | - | - | 0.0029 |
+| blocked: force | 1 | 1 | 0 | - | - | 0.0014 |
+| blocked: harm | 1 | 0 | 1 | - | - | -2.59e-5 |
+| blocked: impulse | 1 | 1 | 0 | - | - | 0.0012 |
+
+Site groups: 2 (the hashes, the end or the out only); 1 landed: along,edgeShare,energy,force,impulse,pointJoules,speed,square,strikeMass,transferred,edge[],normal[],point[],travel[]; 1 blocked: along,at,bluntMix,edgeShare,energy,force,harm,impulse,speed,square,strikeMass,through,transferred,edge[],normal[],point[],travel[]; 1 glance: normal[],point[]; 1 dazed: seconds,time,effects*
+
+A1 (before the first difference, differing / identical): horseCrash 100% / 4%; weaponBroke 67% / 1%; drew 83% / 29%; unhorsed 50% / 3%; trampled 33% / 2%; impact 33% / 5%
+
+A2 (first differing step, 6 jobs, against all steps): a man down 17% / 8%; a blow in flight 33% / 50%; a stagger 17% / 4%; both up, no blow 33% / 35%; phases step 6
+
+Gate: 6 not covered; one-way sites not declared: none; readings not declared: none
+
+### M12: `physics/flame.js:FLAME.man.trunk*0.95` (x1: the flame's table, the burn on a man's trunk; FLAME.torch.power is the view's only, flameview.js:559, and FLAME.man.burn, the fuel burnt off, moved no x1 job either, EQUAL 440 of 440)
+
+FAIL: 4 of 440 jobs differ; 0 site(s) moved one way of 3 (0 of 6+ jobs tested); B passes (p 1.0000, 0 tests judged, 2440 not); no deviation row: any difference fails
+
+| site | jobs | up | down | p | one way | median rel |
+|---|---|---|---|---|---|---|
+| bladeBlock: energy | 1 | 1 | 0 | - | - | 3.60e-6 |
+| bladeBlock: impulse | 1 | 1 | 0 | - | - | 1.81e-6 |
+| bladeBlock: speed | 1 | 1 | 0 | - | - | 1.79e-6 |
+
+Site groups: 3 (the hashes, the end or the out only); 1 bladeBlock: energy,impulse,speed,normal[],point[]
+
+A1 (before the first difference, differing / identical): panic 100% / 20%; drew 75% / 29%; alight 25% / 0%; dazed 25% / 6%; disarmed 75% / 65%; died 0% / 0%
+
+A2 (first differing step, 4 jobs, against all steps): a blow in flight 25% / 50%; both up, no blow 75% / 35%; phases step 4
+
+Gate: 4 not covered; one-way sites not declared: none; readings not declared: none
 

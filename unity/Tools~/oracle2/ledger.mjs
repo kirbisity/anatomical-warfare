@@ -31,6 +31,17 @@
 //        pin, rise }] as the step began, hashThink (worldHash after the think), hash (after the step), events (written in the step) }
 //   node unity/Tools~/oracle2/ledger.mjs --schema FILE.ndjson   every event kind in a ledger: jobs holding it, events, fields and their types
 //
+// O2-4a: `--set x1` fights the x1 job set instead (jobs-x1.mjs: its pairs and set pieces, the same schema, `job.set` 'x1'); there is no
+// baseline for it, so the tool's own check is the digest: `--set x1 --digest` writes unity/oracle2/ledger-515af919-x1.digest.json, `--set x1
+// --check` fights again and exits 1 unless the digests are what it makes. (--only, --reverse, --out, --dense and --perturb work as above.)
+//   node unity/Tools~/oracle2/ledger.mjs --set x1 --reach FILE.json [--only ...]
+//        each job fought with the line counters (reach.mjs) and probe/counts.mjs's beside them: per job the points and calls that ran, and
+//        the reach table (jobs-x1.mjs REACH_ROWS: per row, its jobs that ran the line and that hold the event that shows it)
+//   node unity/Tools~/oracle2/ledger.mjs --set x1 --world0 DIR
+//        each set piece's createWorld call recorded for the C# (Tests/Oracle/OracleX1.cs): DIR/index.json (per job: the plain arguments and
+//        the record it reads) and DIR/<cell>/argsrec-<n>.json (the inputs, arena and rules as a probe record with the table objects among
+//        them, snapshotWorld's rows; one file per distinct record)
+//
 // --root: another source tree (src/, tools/ and package.json, e.g. `git archive 37c54d48 src tools package.json` unpacked): its own
 // tools/oracle.js corpus and tools/simcases.js are fought. --perturb: as tools/oracle.js has it, one number of a src/ table scaled before
 // any fight (applied to the --root tree's module when --root is given). tools/ is the source's: imported, never edited.
@@ -46,6 +57,8 @@ export const REPO = resolve(dirname(SELF), '..', '..', '..');
 export const BASELINE = 'unity/oracle/baseline-515af919-s32.json';
 export const JOBS_FILE = 'unity/oracle/jobs-515af919-s32.json';
 export const DIGEST = 'unity/oracle2/ledger-515af919-s32.digest.json';
+export const DIGEST_X1 = 'unity/oracle2/ledger-515af919-x1.digest.json';
+export const WORLD0_X1 = 'unity/oracle2/x1-world0';
 export const SCHEMA = 'hacs-oracle2-ledger/1';
 export const DENSE_SCHEMA = 'hacs-oracle2-dense/1';
 
@@ -53,7 +66,8 @@ export const DENSE_SCHEMA = 'hacs-oracle2-dense/1';
 
 export const idOf = (job) => (job.type === 'matrix' ? `matrix/${job.weapon}/${job.armour}/${job.seed}`
   : job.type === 'pair' ? `pair/${job.a}/${job.b}/${job.seed}`
-    : `staff/${job.parrying ? 'parrying' : 'standing'}/${job.gap}m/${job.seed}`);
+    : job.type === 'x1' ? `${job.cell}/${job.seed}`
+      : `staff/${job.parrying ? 'parrying' : 'standing'}/${job.gap}m/${job.seed}`);
 
 /** The job's cell: its id without the seed (the unit a mode-`other` comparison pairs by, seed rank within the cell). */
 export const cellOf = (job) => idOf(job).replace(/\/\d+$/, '');
@@ -130,6 +144,31 @@ function readBout(WOUND_KINDS, world, me, foe, boutWinner) {
   return { result, seconds: winner ? world.time : null, end: winner ? (ended?.kind ?? 'other') : 'none', landed, landedOn, wounds, ...count };
 }
 
+/**
+ * --world0: a set piece's createWorld call as the C# makes it again (probe/world0.mjs's files, without the engine state and memos: each
+ * job is fought in a fresh process, as each C# job is made with a fresh engine): `args` the plain arguments (seed, artillery, the corners,
+ * each man's armycost kitLevel as its text and bits), `rec` the objects among them ({ world: { fighters: [{ body: { inputs } }], arena,
+ * rules } }, with the table objects listed: probe/identity.mjs withTables) as snapshotWorld writes them. Taken as createWorld is entered.
+ */
+async function world0Recorder(at, S) {
+  const { kitLevel } = await import(at('src/armycost.js'));
+  const { snapshotWorld } = await import(at('src/simsnapshot.js'));
+  const { tablePaths, withTables } = await import('../probe/identity.mjs');
+  const { bitsOf } = await import('../probe/world0.mjs');
+  const paths = await tablePaths();
+  return (fighterInputs, options = {}) => {
+    const entries = fighterInputs.map((entry) => ({ inputs: entry.inputs ?? entry, corner: entry.corner ?? null }));
+    const args = { options: Object.keys(options) };
+    for (const name of ['seed', 'place', 'climate', 'timeLimit', 'general', 'formation', 'artillery']) if (name in options && options[name] !== undefined) args[name] = options[name];
+    args.corners = entries.map((entry) => entry.corner);
+    args.kitLevels = entries.map((entry) => bitsOf(kitLevel(entry.inputs)));
+    const world = { fighters: entries.map((entry) => ({ body: { inputs: entry.inputs } })) };
+    if (options.arena !== undefined) world.arena = options.arena;
+    if (options.rules !== undefined) world.rules = options.rules;
+    return { args: JSON.parse(JSON.stringify(args)), rec: JSON.stringify(snapshotWorld(withTables({ world }, paths))) };
+  };
+}
+
 /** What a man was doing as a step began (the dense pass's step record). */
 const manAt = (fighter) => ({
   state: fighter.state,
@@ -142,9 +181,13 @@ const manAt = (fighter) => ({
   rise: fighter.rise ? fighter.rise.stage ?? true : null,
 });
 
-/** The flags the ledger follows (each man's, after every step); `punch` by identity (a new blow of the same type is a new blow). */
-const FLAGS = ['jump', 'stagger', 'crawling', 'clinch', 'pin', 'rise'];
-const flagValue = (fighter, flag) => (flag === 'rise' ? (fighter.rise ? fighter.rise.stage ?? true : null) : Boolean(fighter[flag]));
+/**
+ * The flags the ledger follows (each man's, after every step); `punch` by identity (a new blow of the same type is a new blow). O2-4a:
+ * `burning` (a fire on him: flame.js fighter.burning) and `mired` (sunk in the works' soft ground: fieldworks.js fighter.mired.sunk above
+ * 0), for the x1 set's burn and works readings; neither is ever set in the 1,056 (no fire, no works), so their lines are as they were.
+ */
+const FLAGS = ['jump', 'stagger', 'crawling', 'clinch', 'pin', 'rise', 'burning', 'mired'];
+const flagValue = (fighter, flag) => (flag === 'rise' ? (fighter.rise ? fighter.rise.stage ?? true : null) : flag === 'mired' ? fighter.mired?.sunk > 0 : Boolean(fighter[flag]));
 const flagStart = (flag) => (flag === 'rise' ? null : false);
 
 /**
@@ -152,8 +195,15 @@ const flagStart = (flag) => (flag === 'rise' ? null : false);
  * `advance` whose steps are recorded; the fight stops after it). Returns { id, text (the ledger line), outText, check } or, dense, the
  * dense record.
  */
-export async function fightJob({ root, job, perturbSpec = null, dense = null }) {
+export async function fightJob({ root, job, perturbSpec = null, dense = null, reach = false, world0 = false }) {
   const at = (path) => pathToFileURL(join(root, path)).href;
+  // (--reach: the counters before the source's first import; each job counted alone, in its own process)
+  if (reach) {
+    (await import('./reach.mjs')).registerReach();
+    (await import('../probe/counts.mjs')).registerCounts();
+    globalThis.__hacsReach = {};
+    globalThis.__hacsCalls = {};
+  }
   if (perturbSpec) await perturb(at, perturbSpec);
   const { MATRIX, STAFF_SMASH, WOUND_KINDS } = await import(at('tools/oracle.js'));
   const { thinkAll } = await import(at('src/ai.js'));
@@ -280,8 +330,44 @@ export async function fightJob({ root, job, perturbSpec = null, dense = null }) 
       }
       out = { thrown: thrown ? 1 : 0, landed, speed: landed ? speed : null, clash, broke };
     }
+  } else if (job.type === 'x1') {
+    // A set piece of jobs-x1.mjs: its drive makes the world (one createWorld call), arms the watch and fights it; the record is readBout
+    // from fighters[0]'s side against fighters[1].
+    const { CELL, x1Source } = await import('./jobs-x1.mjs');
+    const cell = CELL.get(job.cell);
+    if (!cell) throw new Error(`ledger: no x1 cell ${job.cell}`);
+    const S = await x1Source(at);
+    const recorder = world0 ? await world0Recorder(at, S) : null;
+    let recorded = null;
+    const stop = {};
+    const ctx = {
+      createWorld: (entries, options) => {
+        if (recorder) recorded = { ...recorder(entries, options), notes: recorded?.notes };
+        return S.createWorld(entries, options);
+      },
+      note: (name, value) => {
+        if (recorder) recorded = { ...recorded, notes: { ...recorded?.notes, [name]: value } };
+      },
+      begin: (made) => {
+        if (recorder) throw stop;
+        hash0 = begin(made);
+        return hash0;
+      },
+      advance: (seconds, think) => stepped(seconds, watched(think ?? (() => {}))),
+    };
+    try {
+      finished = cell.drive(S, job.seed, ctx) !== false;
+    } catch (error) {
+      if (error === stop) return { id: idOf(job), world0: recorded };
+      throw error;
+    }
+    if (finished) out = readBout(WOUND_KINDS, world, 0, 1, boutWinner);
   } else throw new Error(`ledger: unknown job ${job.type}`);
   const id = idOf(job);
+  if (reach) {
+    const { showsOf } = await import('./jobs-x1.mjs');
+    return { id, reach: { points: globalThis.__hacsReach, calls: globalThis.__hacsCalls, shows: showsOf(id, world.events), kinds: [...new Set(world.events.map((event) => event.kind))].sort() } };
+  }
   if (dense) return { text: canonical({ id, job, from: dense.from, reached: denseSteps.length > 0, steps: denseSteps }) };
   const winner = boutWinner(world) ?? null;
   const men = world.fighters.map((fighter) => ({ id: fighter.id, corner: fighter.corner, state: fighter.state, health: fighter.health, stamina: fighter.stamina, blood: fighter.blood }));
@@ -299,7 +385,7 @@ export async function fightJob({ root, job, perturbSpec = null, dense = null }) 
 // ---- Many jobs, a fresh process each ---------------------------------------------------------------------------------------------------
 
 /** Each job in a fresh process (tools/oracle.js fightOne), `workers` at once; the results in the jobs' order whatever order they are fought in. */
-export async function fightAll(jobs, { root, perturbSpec, workers, reverse = false, dense = null, log = true }) {
+export async function fightAll(jobs, { root, perturbSpec, workers, reverse = false, dense = null, log = true, reach = false, world0 = false }) {
   const results = new Array(jobs.length);
   const order = jobs.map((_, index) => index);
   if (reverse) order.reverse();
@@ -320,7 +406,7 @@ export async function fightAll(jobs, { root, perturbSpec, workers, reverse = fal
     });
     worker.on('exit', (code) => (code ? reject(new Error(`${idOf(jobs[index])}: worker exited ${code}`)) : resolveOne()));
     worker.on('error', reject);
-    worker.send({ root, job: jobs[index], perturbSpec, dense: dense ? dense(jobs[index]) : null });
+    worker.send({ root, job: jobs[index], perturbSpec, dense: dense ? dense(jobs[index]) : null, reach, world0 });
   });
   await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, async () => {
     while (next < order.length) {
@@ -396,15 +482,74 @@ async function main() {
   const seeds = Number(argument('--seeds', 32));
   const seedBase = Number(argument('--seed-base', 1));
   const workers = Number(argument('--workers', 6));
-  const only = argument('--only', 'duel,reference').split(',');
+  const set = argument('--set', 's32');
+  if (set !== 's32' && set !== 'x1') throw new Error(`ledger: --set ${set}: s32 (the 1,056, the default) or x1`);
+  const x1 = set === 'x1';
+  const onlyArg = argument('--only', null);
+  const only = (onlyArg ?? 'duel,reference').split(',');
   const out = argument('--out', null);
   const reverse = process.argv.includes('--reverse');
   const sameTree = root === REPO;
-  if ((digest || check) && (!sameTree || perturbSpec || seeds !== 32 || seedBase !== 1 || only.join(',') !== 'duel,reference')) {
+  if ((digest || check) && (!sameTree || perturbSpec || seeds !== 32 || seedBase !== 1 || (x1 ? onlyArg !== null : only.join(',') !== 'duel,reference'))) {
     throw new Error('ledger: --digest and --check are the committed corpus only (no --root, --perturb, --seeds, --seed-base or --only)');
   }
   const oracle = await import(pathToFileURL(join(root, 'tools/oracle.js')).href);
-  let jobs = jobsOf(oracle, { seeds, seedBase, only });
+  const x1Tools = x1 ? await import('./jobs-x1.mjs') : null;
+  if (x1 && (process.argv.includes('--seeds') || process.argv.includes('--seed-base'))) throw new Error('ledger: --set x1 has its own seeds (jobs-x1.mjs)');
+  let jobs = x1 ? x1Tools.x1Jobs({ only: onlyArg ? only : null }) : jobsOf(oracle, { seeds, seedBase, only });
+  const reachFile = argument('--reach', null);
+  if (reachFile) {
+    if (!x1 || !sameTree || perturbSpec) throw new Error('ledger: --reach is the x1 set on this tree (--set x1, no --root or --perturb)');
+    const { results, seconds } = await fightAll(jobs, { root, workers, reach: true });
+    const byId = Object.fromEntries(results.map((result) => [result.id, result.reach]));
+    const table = x1Tools.reachTable(byId);
+    writeFileSync(resolve(reachFile), `${JSON.stringify({ version: 1, source: 'unity/Tools~/oracle2/ledger.mjs --set x1 --reach', jobs: byId, rows: table }, null, 1)}\n`);
+    console.log(`ledger --reach: ${jobs.length} jobs in ${seconds.toFixed(0)} s -> ${reachFile}`);
+    for (const row of table) console.log(`  ${row.verdict.padEnd(5)} ${row.row}: ${row.said}`);
+    return;
+  }
+  const world0Dir = argument('--world0', null);
+  if (world0Dir) {
+    // The C#'s x1 jobs (Tests/Oracle/OracleX1.cs): DIR/index.json holds the jobs in order, the roster men of the pairs (tools/simcases.js
+    // WARRIOR's inputs), the oracle's wound words and the pairs' seconds, and each set piece's createWorld call (`args`, and `rec`: the
+    // record file it reads, DIR/<cell>/argsrec-<n>.json, one per distinct record of a cell: most cells' men do not change with the seed).
+    if (!x1 || !sameTree || perturbSpec) throw new Error('ledger: --world0 is the x1 set on this tree (--set x1, no --root or --perturb)');
+    const pieces = jobs.filter((job) => job.type === 'x1');
+    const { results, seconds } = await fightAll(pieces, { root, workers, world0: true, log: false });
+    const made = new Map(results.map((result) => [result.id, result.world0]));
+    const { WARRIOR } = await import(pathToFileURL(join(root, 'tools/simcases.js')).href);
+    const roster = {};
+    for (const job of jobs) if (job.type === 'pair') for (const key of [job.a, job.b]) roster[key] ??= WARRIOR.get(key);
+    const files = new Map();
+    const entries = jobs.map((job) => {
+      const id = idOf(job);
+      if (job.type !== 'x1') return { id, job };
+      const { args, rec, notes } = made.get(id);
+      const cell = files.get(job.cell) ?? new Map();
+      files.set(job.cell, cell);
+      if (!cell.has(rec)) cell.set(rec, `${job.cell}/argsrec-${cell.size}.json`);
+      return { id, job, args, rec: cell.get(rec), ...(notes ? { notes } : {}) };
+    });
+    const index = {
+      version: 1,
+      source: 'unity/Tools~/oracle2/ledger.mjs --set x1 --world0 (the x1 jobs as the C# fights them: Tests/Oracle/OracleX1.cs)',
+      corpus: { pairSeconds: 90, woundKinds: Object.fromEntries(Object.entries(oracle.WOUND_KINDS).map(([kind, pattern]) => [kind, pattern.source])) },
+      roster,
+      jobs: entries,
+    };
+    const { mkdirSync } = await import('node:fs');
+    let count = 0;
+    for (const cell of files.values()) {
+      for (const [text, name] of cell) {
+        mkdirSync(dirname(resolve(world0Dir, name)), { recursive: true });
+        writeFileSync(resolve(world0Dir, name), `${text}\n`);
+        count += 1;
+      }
+    }
+    writeFileSync(resolve(world0Dir, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
+    console.log(`ledger --world0: ${jobs.length} jobs (${pieces.length} set pieces, ${count} record files) in ${seconds.toFixed(0)} s -> ${world0Dir}`);
+    return;
+  }
   const denseArg = argument('--dense', null);
   if (denseArg) {
     if (!out) throw new Error('ledger: --dense needs --out');
@@ -415,7 +560,7 @@ async function main() {
     }));
     for (const [id, second] of wanted) if (!Number.isInteger(second) || second < 0) throw new Error(`ledger: --dense ${id}: no second (give id@second or --from)`);
     jobs = [...wanted.keys()].map((id) => {
-      const job = jobFromId(id);
+      const job = x1 ? x1Tools.x1JobFromId(id) : jobFromId(id);
       if (!job || idOf(job) !== id) throw new Error(`ledger: --dense: no job ${id}`);
       return job;
     });
@@ -427,8 +572,9 @@ async function main() {
   }
   const { results, seconds, maxRssMb, meanRssMb } = await fightAll(jobs, { root, perturbSpec, workers, reverse });
   // The tool's own check: the oracle's own record and the ORACLE-CS hashes, job by job.
-  const againstBaseline = argument('--against-baseline', sameTree && !perturbSpec ? BASELINE : null);
-  const againstJobs = argument('--against-jobs', sameTree && !perturbSpec ? JOBS_FILE : null);
+  // (x1 has no baseline and no jobs file: its own check is its digest)
+  const againstBaseline = argument('--against-baseline', sameTree && !perturbSpec && !x1 ? BASELINE : null);
+  const againstJobs = argument('--against-jobs', sameTree && !perturbSpec && !x1 ? JOBS_FILE : null);
   const differing = [];
   let checkedOut = 0;
   let checkedHash = 0;
@@ -469,18 +615,23 @@ async function main() {
     process.exitCode = 1;
   }
   if (out) {
-    const head = { schema: SCHEMA, source: 'unity/Tools~/oracle2/ledger.mjs', root: sameTree ? '.' : root, perturb: perturbSpec, seeds, seedBase, only, jobs: jobs.length, node: process.version };
+    const head = x1
+      ? { schema: SCHEMA, source: 'unity/Tools~/oracle2/ledger.mjs --set x1', set, root: sameTree ? '.' : root, perturb: perturbSpec, only: onlyArg ? only : null, jobs: jobs.length, node: process.version }
+      : { schema: SCHEMA, source: 'unity/Tools~/oracle2/ledger.mjs', root: sameTree ? '.' : root, perturb: perturbSpec, seeds, seedBase, only, jobs: jobs.length, node: process.version };
     writeFileSync(resolve(out), `${canonical(head)}\n${results.map((result) => result.text).join('\n')}\n`);
     console.log(`ledger: wrote ${out}`);
   }
   if (digest || check) {
     const { writeGeneratedFile } = await import('../genfile.mjs');
     const lines = results.map((result) => `  ${JSON.stringify(result.id)}: ${JSON.stringify(sha256(result.text))}`);
-    const text = `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "unity/Tools~/oracle2/ledger.mjs --digest",\n "ledger": ${JSON.stringify(SCHEMA)},\n "seeds": ${seeds},\n "seedBase": ${seedBase},\n "jobs": ${jobs.length},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`;
+    const file = x1 ? DIGEST_X1 : DIGEST;
+    const text = x1
+      ? `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "unity/Tools~/oracle2/ledger.mjs --set x1 --digest",\n "ledger": ${JSON.stringify(SCHEMA)},\n "set": "x1",\n "jobs": ${jobs.length},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`
+      : `{\n "version": 1,\n "schema": "hacs-oracle2-ledger-digest/1",\n "source": "unity/Tools~/oracle2/ledger.mjs --digest",\n "ledger": ${JSON.stringify(SCHEMA)},\n "seeds": ${seeds},\n "seedBase": ${seedBase},\n "jobs": ${jobs.length},\n "digests": {\n${lines.join(',\n')}\n }\n}\n`;
     JSON.parse(text);
-    if (differing.length) console.error(`ledger: ${DIGEST} not ${check ? 'checked' : 'written'}: the check above failed`);
-    else if (!writeGeneratedFile(join(REPO, DIGEST), text, { generator: 'oracle2/ledger.mjs', label: DIGEST })) process.exitCode = 1;
-    else console.log(`ledger: ${check ? 'checked' : 'wrote'} ${DIGEST} (${jobs.length} digests)`);
+    if (differing.length) console.error(`ledger: ${file} not ${check ? 'checked' : 'written'}: the check above failed`);
+    else if (!writeGeneratedFile(join(REPO, file), text, { generator: 'oracle2/ledger.mjs', label: file })) process.exitCode = 1;
+    else console.log(`ledger: ${check ? 'checked' : 'wrote'} ${file} (${jobs.length} digests)`);
   }
 }
 
@@ -495,9 +646,9 @@ export function jobFromId(id) {
 
 if (process.argv[2] === 'ledger-worker') {
   // One job, then gone. (Not 'worker': tools/oracle.js, imported here, answers a process started with that argument as its own worker.)
-  process.once('message', async ({ root, job, perturbSpec, dense }) => {
+  process.once('message', async ({ root, job, perturbSpec, dense, reach, world0 }) => {
     try {
-      const result = await fightJob({ root, job, perturbSpec, dense });
+      const result = await fightJob({ root, job, perturbSpec, dense, reach, world0 });
       process.send({ result, maxRssKb: process.resourceUsage().maxRSS }, () => process.exit(0));
     } catch (error) {
       process.send({ error: String(error?.stack ?? error) }, () => process.exit(0));
