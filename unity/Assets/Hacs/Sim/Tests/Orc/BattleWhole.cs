@@ -92,8 +92,16 @@ namespace Hacs.Sim.Tests.Orc
             row.Men = world.Fighters.Count;
             if (File.Exists(Path.Combine(fightDir, "step1", "think.json")))
             {
-                List<SnapshotDifference> differences = OrcWhole.World0Differences(fightDir, world, codec);
-                if (differences.Count > 0) row.World0 = differences.Count + (differences.Count >= 16 ? "+" : "") + " differ, the first " + OrcChainRunner.Told(differences[0]);
+                try
+                {
+                    List<SnapshotDifference> differences = OrcWhole.World0Differences(fightDir, world, codec);
+                    if (differences.Count > 0) row.World0 = differences.Count + (differences.Count >= 16 ? "+" : "") + " differ, the first " + OrcChainRunner.Told(differences[0]);
+                }
+                catch (Exception e)
+                {
+                    // (the JS's record of it not loaded, a table object the Tables do not hold: the run from C#'s world 0 goes on)
+                    row.World0 = "not compared: step 1's think.json not loaded: " + e.GetType().Name + ": " + e.Message;
+                }
             }
             OrderedSet<double> still = OrcFights.Still(fight, world);
             int k = 0;
