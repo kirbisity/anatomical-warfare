@@ -97,7 +97,13 @@ namespace Hacs.Battles
                 if (man.Above >= FloatingSteps && !man.FloatingSaid)
                 {
                     man.FloatingSaid = true;
-                    Say("floating", fighter, _step - FloatingSteps + 1, fighter.State + ", every particle " + F(lowest) + " m or more above the floor for " + FloatingSteps / 60 + " s");
+                    // (what he is over: the pelvis's height and the floor under it, the arena's ground, a horse that names him its rider)
+                    double px = fighter.X[P.Pelvis * 3], py = fighter.X[P.Pelvis * 3 + 1], pz = fighter.X[P.Pelvis * 3 + 2];
+                    string ground = world.Arena?.Terrain != null ? "terrain" : world.Arena?.Works != null ? "works" : world.Arena?.Drop != null ? "drop" : "flat";
+                    string horse = "";
+                    for (int h = 0; world.Horses != null && h < world.Horses.Count; h++) if (world.Horses[h].Rider == fighter.Id) horse = ", horse " + world.Horses[h].Id + " names him its rider";
+                    Say("floating", fighter, _step - FloatingSteps + 1, fighter.State + ", every particle " + F(lowest) + " m or more above the floor for " + FloatingSteps / 60 + " s (pelvis at "
+                        + F(py) + " m over a floor at " + F(Floor(world, px, py, pz)) + ", the arena's ground " + ground + horse + ")");
                 }
                 if (man.Above == 0) man.FloatingSaid = false;
             }
