@@ -112,6 +112,7 @@ namespace Hacs.Sim.Physics
             GearTraits now = Outfits.GearTraits(world.Tables, world.Tables.Moves, world.Memo, bare);
             body.HeadEffectiveMass -= body.Gear.Helmet.Mass;
             body.Gear = BareHeadedGear(body.Gear, now);
+            ShedHelmetMass(world.Tables, fighter, now.ExtraMass);
             body.Inputs = bare;
             fighter.HelmetOff = new HelmetOff { Time = world.Time, Hold = slip.Hold, Name = name };
             fighter.DamageVersion += 1;
@@ -125,6 +126,34 @@ namespace Hacs.Sim.Physics
             (world.Props ?? (world.Props = new List<Prop>())).Add(prop);
             hit.Effects.Add(name + " knocked off");
             LaunchProp(world, fighter, prop, hit, hit.HeadDeltaV, name + " knocked off", new Told { Item = name, Icon = HelmetIcon, Hold = slip.Hold });
+        }
+
+        /// <summary>
+        /// PARITY Deviations, FIX-1 Q1 (D39; oracle2 row fix1-q1-helmet-mass): the helmet knocked off is no longer carried. The source's spread
+        /// keeps the kit's `extraMass` (the helmet's share in it: gearTraits' helmShift) and the particle masses buildBody spread it over. The
+        /// share comes off as buildBody put it on: extraMass becomes the bare-headed kit's, gearKg and massKg with it, and each particle sheds its
+        /// own part (particleMasses of his body's own mass, times the share), as a dropped weapon's mass leaves its hand (addParticleMass). A
+        /// man's own `outfit.extraMass` is kept by gearTraits whatever his head wears, so nothing is shed from him.
+        /// </summary>
+        private static void ShedHelmetMass(Tables t, Fighter fighter, double bareExtraMass)
+        {
+            BodyModel body = fighter.Body;
+            double shed = body.Gear.ExtraMass - bareExtraMass;
+            if (shed == 0) return;
+            double own = body.BodyMassKg.Value;
+            double[] spread = Bodies.ParticleMasses(t, body.Segments, own);
+            for (int index = 0; index < spread.Length; index++) Arms.AddParticleMass(fighter, index, -spread[index] * shed);
+            body.Gear.ExtraMass = bareExtraMass;
+            body.GearKg = own * bareExtraMass;
+            body.MassKg = own + body.GearKg;
+            // (And the share a frame's limbs carry behind his blows, buildBody's limbCarry: `limbsCarry` 1 on the exoframes, 0 on armour.)
+            double carried = shed * body.Gear.LimbsCarry;
+            if (carried == 0) return;
+            OrderedMap<string, Segment> s = body.Segments;
+            body.LimbKg.LArm -= (s["lUpperArm"].Mass + s["lForearm"].Mass) * carried;
+            body.LimbKg.RArm -= (s["rUpperArm"].Mass + s["rForearm"].Mass) * carried;
+            body.LimbKg.LLeg -= (s["lThigh"].Mass + s["lShank"].Mass) * carried;
+            body.LimbKg.RLeg -= (s["rThigh"].Mass + s["rShank"].Mass) * carried;
         }
 
         /// <summary>

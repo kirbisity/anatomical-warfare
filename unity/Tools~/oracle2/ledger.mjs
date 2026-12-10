@@ -23,6 +23,8 @@
 //        [--root DIR] [--perturb 'module.js:TABLE.key*factor'] [--reverse] [--against-baseline FILE --against-jobs FILE]
 //   node unity/Tools~/oracle2/ledger.mjs --digest       fights the 1,056 jobs, checks them, writes unity/oracle2/ledger-515af919-s32.digest.json
 //   node unity/Tools~/oracle2/ledger.mjs --check        fights them again; writes nothing; exit 1 unless the digests are what it makes
+//   (This digest is the JS's. The C#'s own, unity/oracle2/ledger-515af919-s32.cs.digest.json, is written only by digest.mjs from a ledger the
+//   C# CLI wrote, after a judge PASS, by a commit naming the deviation row(s) that cause it; see digest.mjs.)
 //   node unity/Tools~/oracle2/ledger.mjs --dense JOBS --from SECOND --out FILE.ndjson [--root DIR] [--perturb SPEC]
 //        the second pass (A2): for each job (JOBS: ids, comma-separated, each optionally `id@second`, --from the default second) the fight up
 //        to the end of that second's `advance`, with every step of it recorded: { i, t, men: [{ state, punch, jump, stagger, crawling, clinch,

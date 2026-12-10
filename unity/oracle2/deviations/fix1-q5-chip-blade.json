@@ -1,0 +1,10 @@
+{
+ "row": "FIX-1 Q5 (PARITY Deviations, D39): the blade that chips is the blade that struck (physics.js chip :1134, its calls :10703, :11003, :11260; Arms.Chip)",
+ "note": "Written before the run. chip(world, fighter) chips fighter.weapon whichever blade met the steel: an obsidian off-hand blade never chips (a steel main hand has no brittle edge to lose), and with two obsidian blades the main one chips for the other's blow. The fix passes the blade that struck (registerWeaponImpact's weapon, the shield impact's striker.weapon, clashWeapons' a and b) and chip draws no random number, so the shared stream holds (rule 2: mode same). Expected: no job of the corpus holds a brittle blade (MATRIX: longsword, katana, warhammer, spear, zweihander, staff; PAIRS: doppelsoeldner, plate, halberdier, footSpear, tosei, hammer, shaolin), so EQUAL: reached by no job. Were one reached, the first difference is the off-hand blade's own chipped event, or a later blow of it cutting less (its edge): the covers below.",
+ "covers": [
+  { "entryKind": "chipped" },
+  { "entryKind": ["landed", "blocked"], "entryField": ["cut", "depth"] }
+ ],
+ "sites": [],
+ "readings": []
+}

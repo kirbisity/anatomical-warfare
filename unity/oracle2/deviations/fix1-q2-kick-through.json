@@ -1,0 +1,9 @@
+{
+ "row": "FIX-1 Q2 (PARITY Deviations, D39): a kicking shin is bent by the force through what it meets (physics.js kickRebound `through` :9415; Contacts.Blows KickRebound)",
+ "note": "Written before the run. kickRebound's `through` turns the struck man's peak force into the force through both men's flesh in series: times the stretch of the struck flesh that peakForce was built from, over fleshStretch of the two depths together. The source took fleshStretch(theirs) for the first, which is that flesh only when theirs is meets.depth: on rigid armour (theirs 0) a shin was bent the least of any target, against the doc's 'a broken shin only when what it meets is hard, bone or armour', and a check that met the thigh's capsule took the shank's depth for the thigh's. The fix takes fleshStretch(meets.depth); the glove and the shell's padding peakForce also holds stay in it, as before. Expected: bending only rises, and only for a shin landing on rigid armour (the corpus makes no check: no checked effect in the base ledger), so a job differs only where such a kick now breaks the kicker's shin. breakJoint writes a broken event (his knee) before the kick's own blocked or landed event is written, so the first differing event is that broken event in the candidate (a sequence against the kick's event, or the reference's events ending first), in a step whose events hold a blocked or landed event. The base ledger has 5 jobs with a kick whose share reads as rigid (0.786 to 0.867: longsword/footman/9, spear/footman/32, zweihander/footman/13, pair tosei/plate/29, pair shaolin/plate/20), so at most a handful differ: no numeric site (a sequence has none), and B moves no reading.",
+ "covers": [
+  { "entryKind": "broken", "event": ["blocked", "landed"] }
+ ],
+ "sites": [],
+ "readings": []
+}

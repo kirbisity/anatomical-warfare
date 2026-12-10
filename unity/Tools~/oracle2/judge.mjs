@@ -24,7 +24,8 @@
 // state as the first differing step began), flag (punch, jump, stagger, crawling, clinch, pin, rise), event (an event of that kind written in
 // that step, either side), phase (think or step), entryKind (the first differing event's kind, either side's), entryField (a field that differs in
 // that event), entryWithin (the entry is the same kind at the same time, no word changed and every number in it moved by at most this relative
-// size), any (true: every job; flagged as too wide).
+// size), any (true: every job; flagged as too wide). A row may also carry `orc: ["fight@step", ...]`, the recorded ORC steps it moves
+// (OrcTests.EveryRecordedStepIsEqualOrStoppedByAPlaceholder reads it; this judge does not).
 //
 //   node unity/Tools~/oracle2/judge.mjs REFERENCE CANDIDATE --mode same|other [--rows DIR] [--dense-ref FILE --dense-cand FILE] [--json FILE]
 //        [--md FILE] [--perms 9999] [--seed oracle2] [--plan-only]
