@@ -77,6 +77,23 @@ namespace Hacs.Viewer
                 ? steps : LiveHost.WarmUpSteps;
         }
 
+        /// <summary>
+        /// The worker's priority: <c>-hacsSimPriority normal|above|highest</c> on the command line, else above normal. A tick is a millisecond or two
+        /// of the worker's in a frame, so above normal costs the frame little. At normal, B4b's first player runs had 8-9 ticks cut in a sengoku
+        /// bout's first second and a half, while the scene's load work made 50-90 ms frames; the frame thread's ticks had none there.
+        /// </summary>
+        public static System.Threading.ThreadPriority PriorityAsked()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsSimPriority");
+            switch (at >= 0 && at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : "")
+            {
+                case "normal": return System.Threading.ThreadPriority.Normal;
+                case "highest": return System.Threading.ThreadPriority.Highest;
+                default: return System.Threading.ThreadPriority.AboveNormal;
+            }
+        }
+
         private struct Packet { public byte Kind; public byte[] Payload; public int Length; }
 
         /// <summary>An input packet; its payload is the worker's from the hand-off.</summary>
@@ -91,6 +108,8 @@ namespace Hacs.Viewer
             /// <summary>The tick's managed bytes; −1: the heap shrank over it (a collection inside), left out.</summary>
             public long Bytes = -1;
             public bool BytesOwn;
+            /// <summary>Collections (generation 0, any thread's) during the tick.</summary>
+            public int Collections;
             public string PortFailure;
             public LiveWarmUp WarmUp;
             public double WarmUpMs;
@@ -130,7 +149,7 @@ namespace Hacs.Viewer
 
         // ---- the input as sent and what each status said, for the JS to fight again (Tools~/live/replay-ticks.mjs) ----
 
-        private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; public double Ms; }
+        private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; public double Ms; public int Gc; }
         private string _startJson;
         private readonly List<SentTick> _sent = new List<SentTick>();
         private int _statuses;
@@ -143,7 +162,7 @@ namespace Hacs.Viewer
             _warmUpSteps = warmUpSteps ?? WarmUpAsked();
             // (the data read here, once a process: a missing file fails the making, as before the worker)
             LiveHostData data = Data;
-            _worker = new Thread(() => Work(data)) { IsBackground = true, Name = "HACS C# sim" };
+            _worker = new Thread(() => Work(data)) { IsBackground = true, Name = "HACS C# sim", Priority = PriorityAsked() };
             Register(this);
             _worker.Start();
         }
@@ -218,6 +237,7 @@ namespace Hacs.Viewer
                     }
                     double at = clock.Elapsed.TotalMilliseconds;
                     long heap = making.Tick ? GC.GetTotalMemory(false) : 0, own = making.Tick ? ThreadBytes() : 0;
+                    int collections = GC.CollectionCount(0);
                     try
                     {
                         host.Receive(input.Kind, input.Payload, input.Payload.Length);
@@ -227,6 +247,7 @@ namespace Hacs.Viewer
                             long mine = ThreadBytes() - own, grew = GC.GetTotalMemory(false) - heap;
                             making.BytesOwn = mine > 0;
                             making.Bytes = mine > 0 ? mine : grew >= 0 ? grew : -1;
+                            making.Collections = GC.CollectionCount(0) - collections;
                         }
                     }
                     catch (Exception e) when (!(e is ThreadAbortException))
@@ -323,6 +344,7 @@ namespace Hacs.Viewer
                     {
                         SentTick t = _sent[sentIndex];
                         t.Ms = answer.Ms;
+                        t.Gc = answer.Collections;
                         _sent[sentIndex] = t;
                     }
                     if (answer.Bytes >= 0) TickBytes.Add(answer.Bytes);
@@ -395,7 +417,8 @@ namespace Hacs.Viewer
         /// <summary>
         /// The bout's input as sent, in the sessions' form (Tools~/live/sessions: `start`, `ticks`), each tick with what it sent (dt, speed, the
         /// player's clock, flags, the keys form's JSON) and what its status said (steps, cut, worldHash): Tools~/live/replay-ticks.mjs gives the
-        /// same ticks to the sidecar and compares every status. Null before a start.
+        /// same ticks to the sidecar and compares every status. Each tick also says what it cost the worker (`ms`) and the collections during it
+        /// (`gc`), the machine's, which replay-ticks.mjs does not read. Null before a start.
         /// </summary>
         public string SessionJson()
         {
@@ -407,7 +430,8 @@ namespace Hacs.Viewer
                 if (i > 0) text.Append(',');
                 text.Append("{\"dt\":").Append(JsJson.NumberText(t.Dt)).Append(",\"speed\":").Append(JsJson.NumberText(t.Speed)).Append(",\"realNow\":").Append(JsJson.NumberText(t.RealNow))
                     .Append(",\"flags\":").Append(t.Flags).Append(",\"json\":").Append(t.Json ?? "null")
-                    .Append(",\"steps\":").Append(t.Steps).Append(",\"cut\":").Append(t.Cut ? "true" : "false").Append(",\"hash\":").Append(t.Hash == null ? "null" : "\"" + t.Hash + "\"").Append('}');
+                    .Append(",\"steps\":").Append(t.Steps).Append(",\"cut\":").Append(t.Cut ? "true" : "false").Append(",\"hash\":").Append(t.Hash == null ? "null" : "\"" + t.Hash + "\"")
+                    .Append(",\"ms\":").Append(JsJson.NumberText(Math.Round(t.Ms, 3))).Append(",\"gc\":").Append(t.Gc).Append('}');
             }
             return text.Append("]}").ToString();
         }
