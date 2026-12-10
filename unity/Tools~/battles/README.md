@@ -44,7 +44,7 @@ unity/Tools~/battles/bin/Release/net10.0/Hacs.Battles.exe record --fight corpus-
 Hacs.Battles.exe compare B/sarhu60/cs.bytes unity/Assets/Hacs/Viewer/Replays/sarhu60.bytes
 
 # the viewer: each B/<battle> played to its end in a batch editor (graphics on): clip.mp4, stills of both runs, sheet.jpg, frames.json
-Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.CSharpBattles.Run -battles B -captureOut OUT -ffmpeg FFMPEG [-only a,b] [-clipEvery 2]
+Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.CSharpBattles.Run -battles B -captureOut OUT -ffmpeg FFMPEG [-only a,b] [-clipFps 30]
 ```
 
 Fights: replay.mjs's (`duel`, `staff`, `2v2`, `mounted`, `sarhu60`, the flagship duels) and the census corpus's (`corpus-<key>`, the key's
@@ -56,3 +56,7 @@ message, the C# site, the step) or null, the steps equal to the JS's (with `--js
 
 A long battle at stride 1 is ~12 KB a frame inflated for 60 men (36,000 steps: 420 MB); `--stride 2` halves it, the viewer playing
 it at its 30 Hz. A move past an i16 delta (32.767 m in a frame) cannot be written: the record stops there and says so.
+
+`record --watch` writes `watch.json`: what a watcher would see go wrong, read off the world after each step without writing to it
+(Watch.cs: a man frozen, a man floating, a side that never moves; men who fled are dormant by design and left out). The viewer's
+batch run makes a still of the first of each kind (`watch.jpg`). A candidate, not a verdict: each is looked at before it is called a bug.

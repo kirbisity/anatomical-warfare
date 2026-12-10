@@ -2,7 +2,7 @@
 // the viewer plays.
 //
 //   dotnet run -c Release --project unity/Tools~/battles -- record --fight sarhu60 --world0 D/world0 --out D [--title T] [--place P]
-//       [--steps N | --max-steps N] [--tail S] [--stride K] [--no-judge] [--js D/js.json] [--tree SHA]
+//       [--steps N | --max-steps N] [--tail S] [--stride K] [--no-judge] [--js D/js.json] [--tree SHA] [--watch]
 //   dotnet run ... -- record --fight duel-sengoku --flagship [--seed N] [--driver sim|replay] --out D ...
 //   dotnet run ... -- compare A.bytes B.bytes          the two replays inflated, byte for byte (exit 1 if they differ)
 //
@@ -64,11 +64,25 @@ namespace Hacs.Battles
             else if (Arg(args, "--level") is string level) start = BattleStarts.Level(data, level, double.Parse(Arg(args, "--seed") ?? "1", CultureInfo.InvariantCulture));
             else throw new ArgumentException("record: --world0 DIR, --flagship or --level KEY");
 
+            // --watch: each step looked at for what a watcher would see go wrong (Watch.cs), the world kept from its making
+            Watch watch = Flag(args, "--watch") ? new Watch() : null;
+            World made = null;
+            if (watch != null)
+            {
+                Func<World> make = start.Make;
+                Action<World> step = start.Step;
+                start.Make = () => made = make();
+                start.Step = world =>
+                {
+                    step(world);
+                    watch.After(world);
+                };
+            }
             List<string> js = null;
             if (Arg(args, "--js") is string jsFile)
             {
                 js = new List<string>();
-                foreach (DataNode hash in Data.Parse(File.ReadAllText(jsFile), "js.json")["hashes"].Items) js.Add(hash.Text()); // js-for-of
+                foreach (DataNode hash in Data.ParseJson(File.ReadAllText(jsFile), "js.json")["hashes"].Items) js.Add(hash.Text()); // js-for-of
             }
             var run = new BattleRun
             {
@@ -92,6 +106,7 @@ namespace Hacs.Battles
                 equal = 0;
                 while (equal < result.Hashes.Count && equal < js.Count && result.Hashes[equal] == js[equal]) equal++;
             }
+            if (watch != null && made != null) File.WriteAllText(Path.Combine(outDir, "watch.json"), watch.Json(made));
             string summary = Summary(result, Arg(args, "--tree"), equal, js?.Count ?? -1);
             File.WriteAllText(Path.Combine(outDir, "cs.json"), summary);
             Console.WriteLine(summary);

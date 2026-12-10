@@ -37,7 +37,7 @@ async function setupOf(S, key) {
     if (!fight) throw new Error(`jsbattle: no corpus fight ${key}`);
     const level = corpusKey.startsWith('scenario:') ? S.SCENARIOS[corpusKey.slice('scenario:'.length)] : null;
     return {
-      title: level ? `${level.name ?? corpusKey}: the JS, seed 1` : `${corpusKey}: the JS, seed 1`,
+      title: level ? `${level.title ?? corpusKey}: the JS, seed 1` : `${corpusKey}: the JS, seed 1`,
       place: undefined,
       make: () => {
         S.TABLE_DUEL.enabled = Boolean(fight.table);
