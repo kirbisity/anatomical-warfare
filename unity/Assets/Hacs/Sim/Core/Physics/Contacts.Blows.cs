@@ -298,7 +298,9 @@ namespace Hacs.Sim.Physics
             if (share <= 0) return;
             double stopped = (closing * (1 + cfg.Restitution) * struckMass) / (strikeMass + struckMass);
             // His own kit where he lands: a greave on the shin, the shoe on the foot.
-            double covered = 1 - (Arms.ProtectionAt(t, body.Gear, side + "Shank", knee ? 0 : at).Blunt ?? 0);
+            // PARITY Deviations, FIX-1 Q3 (D39; oracle2 row fix1-q3-knee-cover): a knee lands with its key's part, the thigh at its knee end
+            // (coverage.js: 1 the knee), where the source read the shank at 0.
+            double covered = 1 - ((knee ? Arms.ProtectionAt(t, body.Gear, key, 1) : Arms.ProtectionAt(t, body.Gear, side + "Shank", at)).Blunt ?? 0);
             double deltaV = stopped * share * cfg.StrikerRecoil.Share * covered;
             simEvent.StrikerDeltaV = deltaV;
             // (event.strikerShare: a key no census has seen yet, held by hand in Engine/SimEvent.KickRebound.cs until SRC-MOVE-4's census.)

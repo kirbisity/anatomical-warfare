@@ -1,0 +1,9 @@
+{
+ "row": "FIX-1 Q3 (PARITY Deviations, D39): a knee's own cover is read where it lands, the thigh's knee end (physics.js kickRebound :9405; Contacts.Blows KickRebound)",
+ "note": "Written before the run. kickRebound's `covered` (his own kit where he lands) reads a knee strike's cover from the shank at 0, though the knee's key is the thigh (its damage, its bruise and its pad are the thigh's; coverage.js measures a knee cop down the thigh, 1 the knee). The fix reads the thigh at 1 for a knee, the shank at `at` for a kick as before. Expected: only a knee whose rebound passes its share (share > 0) is touched: 2 jobs in the base ledger (matrix/warhammer/commoner/32, matrix/warhammer/samurai/26, each a knee into the trunk), and either differs only if the kneeing man's kit guards the thigh's knee end otherwise than the shank's (blunt). Where one differs, the first differing event is the knee's own blocked or landed event, its strikerDeltaV (the number the cover scales; addDamage and the leg's bruise write no event before it). At 2 jobs no site is tested and B moves no reading.",
+ "covers": [
+  { "entryKind": ["landed", "blocked"], "entryField": "strikerDeltaV" }
+ ],
+ "sites": [],
+ "readings": []
+}
