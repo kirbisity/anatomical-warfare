@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6-world0.mjs: agincourt seed 1, createWorld call 0",
+ "tables": {
+  "place": "agincourt",
+  "entry": {
+   "own": false,
+   "terrain": {
+    "seed": 141,
+    "layers": [
+     {
+      "from": 1,
+      "length": 90,
+      "height": 0.8,
+      "shape": "roll"
+     },
+     {
+      "from": 1,
+      "length": 6,
+      "height": 0.1,
+      "shape": "roll"
+     },
+     {
+      "from": 200,
+      "length": 900,
+      "height": 18,
+      "shape": "roll"
+     },
+     {
+      "from": 1800,
+      "length": 2600,
+      "height": 60,
+      "shape": "roll"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -13,14 +13,20 @@ namespace Hacs.Game
     {
         /// <summary>
         /// `createWorld(call.entries, { seed, arena, rules, formation, place, climate, general })` under <paramref name="t"/>, the content's lie
-        /// and kit level given (<paramref name="content"/>). Not ported: a level's `formation` (formation.js orders; the levels, after the
-        /// flagship duels), which is thrown (NotPortedException).
+        /// and kit level given (<paramref name="content"/>). A level's `formation` is the content's (LevelFormation, scenarios.js); any
+        /// other is thrown (NotPortedException).
         /// </summary>
         public static World CreateWorld(Tables t, WorldCall call, WorldContent content)
         {
             var entries = new List<WorldEntry>(call.Entries.Count);
             for (int i = 0; i < call.Entries.Count; i++) entries.Add(new WorldEntry { Inputs = call.Entries[i].Inputs, Corner = call.Entries[i].Corner });
-            if (call.Formation != null) throw new NotPortedException("sim.js:80 createWorld's `formation` (a level's: WorldCall.Formation is untyped until the levels are ported)");
+            // A level's `formation` (scenarios.js, LevelWorld.FormationOf): the engine's orders by corner.
+            OrderedMap<string, SideOrder> formation = null;
+            if (call.Formation != null)
+            {
+                if (!(call.Formation is LevelFormation level)) throw new NotPortedException("sim.js:80 createWorld's `formation` of a " + call.Formation.GetType().Name + " (only a scenarios.js level's is read)");
+                formation = level.Orders;
+            }
             var options = new WorldOptions
             {
                 // (`seed = 1` where the setup holds none, taken `>>> 0`.)
@@ -30,6 +36,7 @@ namespace Hacs.Game
                 Place = call.Place,
                 Climate = call.Climate,
                 General = call.General == null ? null : new WorldGeneral { Corner = call.General.Corner, Index = call.General.Index },
+                Formation = formation,
             };
             return global::Hacs.Sim.Engine.Sim.CreateWorld(t, entries, content.Given(options));
         }

@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6-world0.mjs: rebellion seed 1, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "rules",
+   "formation",
+   "place",
+   "climate",
+   "general"
+  ],
+  "seed": 1,
+  "place": "town",
+  "general": {
+   "corner": "red",
+   "index": 0
+  },
+  "formation": {
+   "red": {
+    "front": 9.375,
+    "spacing": 1.2,
+    "wings": {
+     "out": 2,
+     "back": 1,
+     "spacing": 3,
+     "release": 14,
+     "by": 6
+    }
+   },
+   "blue": {
+    "front": 6.25,
+    "spacing": 1.5,
+    "rowSpacing": 1.6,
+    "loose": 0.55
+   }
+  },
+  "corners": [
+   "red",
+   "red",
+   "red",
+   "red",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue"
+  ],
+  "kitLevels": [
+   "305.08000000000004 40731147ae147ae2",
+   "11.450000000000001 4026e66666666667",
+   "9.787500000000001 4023933333333334",
+   "10.799999999999999 4025999999999999",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000",
+   "1 3ff0000000000000"
+  ]
+ }
+}

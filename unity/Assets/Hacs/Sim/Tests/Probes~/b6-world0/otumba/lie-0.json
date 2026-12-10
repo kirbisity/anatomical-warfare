@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6-world0.mjs: otumba seed 1, createWorld call 0",
+ "tables": {
+  "place": "plain",
+  "entry": {
+   "own": false,
+   "terrain": {
+    "seed": 97,
+    "layers": [
+     {
+      "from": 1,
+      "length": 110,
+      "height": 1.8,
+      "shape": "roll"
+     },
+     {
+      "from": 1,
+      "length": 6,
+      "height": 0.14,
+      "shape": "roll"
+     },
+     {
+      "from": 220,
+      "length": 1000,
+      "height": 40,
+      "shape": "roll"
+     },
+     {
+      "from": 2400,
+      "length": 3600,
+      "height": 620,
+      "shape": "ridge"
+     }
+    ]
+   }
+  }
+ }
+}

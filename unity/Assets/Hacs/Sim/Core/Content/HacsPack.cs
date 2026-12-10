@@ -4,15 +4,16 @@
 // order probe/identity.mjs TABLE_MODULES lists them.
 //
 // scenarios.js: a battle's world holds its scenario's own objects (scenarioWorld, scenarios.js:2790, `arena: scenario.arena, rules:
-// scenario.rules`), so a probe record lists them as `scenarios.js:SCENARIOS.<key>.arena` and below. The pack holds SCENARIOS as the nodes of
-// its data file (Sim/Data/scenarios.json; the levels are not ported yet, slice C9), which every path of SCENARIOS resolves in. The world's
-// places are the engine's census classes (Arena, Works, Rules), so a listed scenario row loads as a new object of its class and is listed
-// again when saved (SnapshotCodec.UnfitTableRows, E2's known gap), until the levels' port holds a scenario's arena as the engine's Arena.
-// scenarios.js's other exports (LEGION, WEATHER_MIST, ...) share objects with SCENARIOS, which the data file holds only there: such a row is
-// listed at its first path (LEGION.arena) and resolved at SCENARIOS' (identity.mjs NODE_MODULES, TableAliases.g.cs).
+// scenario.rules`; scenarioFighters' men their outfits and accessories), so a probe record lists them as `scenarios.js:SCENARIOS.<key>.arena`
+// and below. B6a: the pack holds SCENARIOS' levels as the engine's objects a world holds (Scenarios/PackModules.cs ScenariosModule: the Arena
+// with its Works, the Rules, each man's BodyOutfit and accessories), read from the module's data (ScenariosTables, gen-scenarios.mjs), so a
+// listed row binds to the Tables' object as the engine's own do; what the reader holds no field for (pyongyang's arena terrain, a getter, B7)
+// stays its data node and loads unfit, reported (SnapshotCodec.UnfitTableRows). scenarios.js's other exports (LEGION, WEATHER_MIST, ...) share
+// objects with SCENARIOS: such a row is listed at its first path (LEGION.arena) and resolved at SCENARIOS' (identity.mjs NODE_MODULES,
+// TableAliases.g.cs).
 //
 // A4 (E4b part 2, PARITY D34): every module of A4c's by-reference census that is HACS's, in TABLE_MODULES' order after the engine's own:
-// - armythemes.js: no table yet (NoTableYet); a battle's men hold ARMY_THEMES' crests and badges in their outfit inputs.
+// - armythemes.js: B6a, ARMY_THEMES' crests and badges a battle's men hold in their outfit inputs (PackModules.cs ArmyThemesModule).
 // - props/arenasize.js: ArenaSizeTables (gen-arenasize), COLOSSEUM, SUBWAY_ARENA, PLACE_ARENAS; a world's arena is one of them (scenario
 //   subway, a place's createSim), which is the engine's Arena (census) there, so those rows load unfit until the places hold an Arena (C9).
 // - levelmode/awareness.js, levelmode/presets.js, places/pyongyang.js, the five story battles and the nine level stages: no table yet; their
@@ -30,17 +31,28 @@ namespace Hacs.Content
         /// <summary>The engine's Tables with HACS's pack (<see cref="Tables.Load(Func{string, string}, ITablesPack)"/>).</summary>
         public static Tables LoadTables(Func<string, string> readData) => Tables.Load(readData, new HacsPack());
 
-        private const string Levels = "a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
+        /// <summary>
+        /// SCENARIOS' table objects as these Tables hold them (the very objects the codec binds a record's rows to, so a world the content makes
+        /// holds them as the JS's does and a save lists them); a module of its own where the Tables were loaded without the pack.
+        /// </summary>
+        public static OrderedMap<string, ScenarioObjects> ScenariosOf(Tables t, ScenariosTables tables) =>
+            new SnapshotCodec(t).TableObjectAt("scenarios.js:SCENARIOS") as OrderedMap<string, ScenarioObjects> ?? new ScenariosModule(tables).Scenarios;
+
+        /// <summary>ARMY_THEMES' table objects as these Tables hold them (as <see cref="ScenariosOf"/>).</summary>
+        public static OrderedMap<string, ArmyThemeObjects> ArmyThemesOf(Tables t, ArmyThemesTables tables) =>
+            new SnapshotCodec(t).TableObjectAt("armythemes.js:ARMY_THEMES") as OrderedMap<string, ArmyThemeObjects> ?? new ArmyThemesModule(tables).ArmyThemes;
+
+        private const string Levels ="a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
         private const string StoryBattles = "a story battle's own table (its arena, ground and water); the story battles are not ported yet (C9)";
 
         public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
         {
-            register("armythemes.js", new NoTableYet("ARMY_THEMES, the crests and badges a battle's men wear (outfit inputs); no C# table yet (the cast, C9)"));
+            register("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load()));
             register("props/arenasize.js", ArenaSizeTables.Load(readData));
             register("levelmode/awareness.js", new NoTableYet("AWARE, a level's awareness config (world.stage.aware.config); " + Levels));
             register("levelmode/presets.js", new NoTableYet("LEVEL_PRESETS, a level's spawned men's inputs; " + Levels));
             register("places/pyongyang.js", new NoTableYet("PYONGYANG_PLACE and PYONGYANG_WEATHER, a level's town weather; " + Levels));
-            register("scenarios.js", new ScenariosModule(Data.Parse(readData("scenarios.json"), "scenarios.json")["tables"]["SCENARIOS"]));
+            register("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
             register("story/battles/01-suppression.js", new NoTableYet(StoryBattles));
             register("story/battles/02-wokou.js", new NoTableYet(StoryBattles));
             register("story/battles/04-byeokjegwan.js", new NoTableYet(StoryBattles));
@@ -55,14 +67,6 @@ namespace Hacs.Content
             register("levelmode/stages/pyongyang-night.js", new NoTableYet(Levels));
             register("levelmode/stages/testyard-vault.js", new NoTableYet(Levels));
             register("levelmode/stages/testyard.js", new NoTableYet(Levels));
-        }
-
-        /// <summary>scenarios.js's exported table the pack holds: SCENARIOS, as its data file's nodes.</summary>
-        private sealed class ScenariosModule
-        {
-            public readonly DataNode Scenarios;
-
-            public ScenariosModule(DataNode scenarios) { Scenarios = scenarios; }
         }
     }
 }

@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6-world0.mjs: catalaunian seed 1, createWorld call 0",
+ "tables": {
+  "place": "catalaunian",
+  "entry": {
+   "own": false,
+   "terrain": {
+    "seed": 83,
+    "layers": [
+     {
+      "from": 0,
+      "length": 120,
+      "height": 3,
+      "shape": "roll"
+     },
+     {
+      "from": 0,
+      "length": 6,
+      "height": 0.16,
+      "shape": "roll"
+     },
+     {
+      "from": 160,
+      "length": 760,
+      "height": 30,
+      "shape": "roll"
+     },
+     {
+      "from": 1400,
+      "length": 2800,
+      "height": 110,
+      "shape": "ridge"
+     }
+    ]
+   }
+  }
+ }
+}
