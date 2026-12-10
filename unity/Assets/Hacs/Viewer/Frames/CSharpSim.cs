@@ -78,9 +78,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>
-        /// The worker's priority: <c>-hacsSimPriority normal|above|highest</c> on the command line, else above normal. A tick is a millisecond or two
-        /// of the worker's in a frame, so above normal costs the frame little. At normal, B4b's first player runs had 8-9 ticks cut in a sengoku
-        /// bout's first second and a half, while the scene's load work made 50-90 ms frames; the frame thread's ticks had none there.
+        /// The worker's priority: <c>-hacsSimPriority normal|above|highest</c> on the command line, else normal, the frame thread's. B4b's player runs
+        /// on sengoku measured no gain above it: 2 and 6 ticks cut by the budget above normal, 5, 8 and 9 at normal, all in the bout's first second,
+        /// where the scene's load allocates; in the runs that counted them, every cut tick had 1-3 collections inside it (Boehm's: they stop every thread).
         /// </summary>
         public static System.Threading.ThreadPriority PriorityAsked()
         {
@@ -88,20 +88,22 @@ namespace Hacs.Viewer
             int at = Array.IndexOf(args, "-hacsSimPriority");
             switch (at >= 0 && at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : "")
             {
-                case "normal": return System.Threading.ThreadPriority.Normal;
+                case "above": return System.Threading.ThreadPriority.AboveNormal;
                 case "highest": return System.Threading.ThreadPriority.Highest;
-                default: return System.Threading.ThreadPriority.AboveNormal;
+                default: return System.Threading.ThreadPriority.Normal;
             }
         }
 
         private struct Packet { public byte Kind; public byte[] Payload; public int Length; }
 
-        /// <summary>An input packet; its payload is the worker's from the hand-off.</summary>
-        private struct Input { public byte Kind; public byte[] Payload; }
+        /// <summary>An input packet, numbered from 1 in the order given; its payload is the worker's from the hand-off.</summary>
+        private struct Input { public int Seq; public byte Kind; public byte[] Payload; }
 
         /// <summary>What the host sent for one input (or its hello), whole; for a tick, what the tick cost the worker; the warm-up, with the first start's.</summary>
         private sealed class Answer
         {
+            /// <summary>The input answered (its <see cref="Input.Seq"/>; 0: the hello).</summary>
+            public int Seq;
             public readonly List<Packet> Packets = new List<Packet>();
             public bool Tick;
             public double Ms;
@@ -153,6 +155,9 @@ namespace Hacs.Viewer
         private string _startJson;
         private readonly List<SentTick> _sent = new List<SentTick>();
         private int _statuses;
+        // (the inputs given, and the bout's start among them: an answer to an input before it, the bout before's tick still in flight at the start
+        // (the HUD's Again, the R key), is applied as the sidecar's is, but its status is not the new bout's)
+        private int _given, _boutSeq;
 
         /// <param name="clockFree">No tick cut by the budget (a proof's run, the twin).</param>
         /// <param name="warmUpSteps">The throwaway bout's steps before the first start (0: none); null: <see cref="WarmUpAsked"/>.</param>
@@ -219,7 +224,7 @@ namespace Hacs.Viewer
                         if (_stopping) break;
                         input = _inbox.Dequeue();
                     }
-                    making = new Answer { Tick = input.Kind == LivePackets.Tick };
+                    making = new Answer { Seq = input.Seq, Tick = input.Kind == LivePackets.Tick };
                     if (input.Kind == LivePackets.Start && !warmed)
                     {
                         warmed = true;
@@ -288,15 +293,18 @@ namespace Hacs.Viewer
 
         // ---- the frame thread -----------------------------------------------------------------------------------------------------------
 
-        private void Give(byte kind, byte[] payload)
+        /// <summary>Hand an input to the worker; its number (0: none handed, the producer disposed).</summary>
+        private int Give(byte kind, byte[] payload)
         {
-            if (_disposed) return;
+            if (_disposed) return 0;
+            int seq = ++_given;
             lock (_inbox)
             {
-                _inbox.Enqueue(new Input { Kind = kind, Payload = payload });
+                _inbox.Enqueue(new Input { Seq = seq, Kind = kind, Payload = payload });
                 Monitor.Pulse(_inbox);
             }
             _sentAt = _frameClock.Elapsed.TotalMilliseconds;
+            return seq;
         }
 
         public int Pump()
@@ -320,6 +328,8 @@ namespace Hacs.Viewer
                     LiveStatus status = Frames?.Status;
                     bool cut = status != null && (status.Flags & LiveStatus.FlagCut) != 0;
                     if (cut) Cuts++;
+                    // (the bout before's, answering an input given before this bout's start: none of this bout's session)
+                    if (answer.Seq < _boutSeq) continue;
                     // (status 0 answers the start, status k the tick k-1)
                     if (_statuses > 0 && _statuses - 1 < _sent.Count && status != null)
                     {
@@ -363,7 +373,7 @@ namespace Hacs.Viewer
             _sent.Clear();
             _statuses = 0;
             _in.Sent();
-            Give(LivePackets.Start, Encoding.UTF8.GetBytes(json));
+            _boutSeq = Give(LivePackets.Start, Encoding.UTF8.GetBytes(json));
         }
 
         public bool Tick(double dt, double speed, double realNow, int flags = 0, string json = null)

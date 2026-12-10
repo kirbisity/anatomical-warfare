@@ -22,6 +22,7 @@ namespace Hacs.Viewer.Tests
     /// status, and one tick in flight gives one status a Pump. Each answer is applied on the frame thread, and no packet once applied is written
     /// again. The frame thread polls while the worker steps, and nothing of the sim (LiveHost, SimHost, World, Fighter) is reachable through
     /// the producer.</item>
+    /// <item>A bout started with the bout before's tick still in flight keeps its session (the input as sent, what each status said) its own.</item>
     /// </list>
     /// </summary>
     public class CSharpSimTests
@@ -179,6 +180,53 @@ namespace Hacs.Viewer.Tests
             Debug.Log($"[b4b] the worker's hand-off on duel-sengoku to its banner: {ticks} ticks, {applied.Count} packets of {applied.Select(a => a.Kind).Distinct().Count()} kinds applied "
                 + $"on the frame thread in whole answers ({pumpsInFlight} pumps while a tick was in flight, none partial, none off the frame thread, none written after), "
                 + $"banner '{producer.Frames.Banner.text}', last hash {producer.Frames.Status.HashText}");
+        }
+
+        // (each tick's steps, cut and hash as the session says them, for replay-ticks.mjs)
+        private static List<string> SessionRows(string session) =>
+            System.Text.RegularExpressions.Regex.Matches(session, "\"steps\":[0-9]+,\"cut\":(true|false),\"hash\":(null|\"[0-9a-f]+\")")
+                .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).ToList();
+
+        private static void TickWaited(CSharpSim sim, int i, string what)
+        {
+            Assert.IsTrue(sim.Tick(1.0 / 60, 1, i / 60.0), what + ": tick " + i + " sent: " + sim.Failure);
+            Assert.IsTrue(sim.WaitStatus(WaitMs), what + ": tick " + i + "'s answer: " + sim.Failure);
+        }
+
+        /// <summary>A bout started while the bout before still has a tick in flight (the HUD's Again, the R key: the frame thread no longer waits for
+        /// a tick's answer) keeps its session its own. The late status of the bout before is applied, as the sidecar's is, but not counted to the new
+        /// bout's ticks: their steps, cuts and hashes are a fresh producer's for the same input.</summary>
+        [Test, Timeout(900000)]
+        public void A_bout_started_with_a_tick_in_flight_keeps_its_session_its_own()
+        {
+            const string before = "{\"fight\":\"duel-sengoku\",\"seed\":7}", next = "{\"fight\":\"duel-sengoku\",\"seed\":8}";
+            const int ticks = 90;
+            using var again = new CSharpSim(clockFree: true, warmUpSteps: 0);
+            Assert.IsTrue(again.WaitHello(WaitMs), "the hello: " + again.Failure);
+            again.StartBout(before);
+            Assert.IsTrue(again.WaitStatus(WaitMs), "the start's answer: " + again.Failure);
+            for (int i = 0; i < 30; i++) TickWaited(again, i, "the bout before");
+            Assert.IsTrue(again.Tick(1.0 / 60, 1, 30 / 60.0), "the tick left in flight: " + again.Failure);
+            // (not pumped since: answered by the worker or not, its status is applied after the new start is given)
+            Assert.IsTrue(again.InFlight, "the bout before's tick in flight at the new start");
+            again.StartBout(next);
+            Assert.IsTrue(again.WaitStatus(WaitMs), "the late tick's and the new start's answers: " + again.Failure);
+            for (int i = 0; i < ticks; i++) TickWaited(again, i, "the new bout");
+
+            using var fresh = new CSharpSim(clockFree: true, warmUpSteps: 0);
+            Assert.IsTrue(fresh.WaitHello(WaitMs), "the fresh hello: " + fresh.Failure);
+            fresh.StartBout(next);
+            Assert.IsTrue(fresh.WaitStatus(WaitMs), "the fresh start's answer: " + fresh.Failure);
+            for (int i = 0; i < ticks; i++) TickWaited(fresh, i, "the fresh bout");
+
+            List<string> got = SessionRows(again.SessionJson()), want = SessionRows(fresh.SessionJson());
+            Assert.AreEqual(ticks, want.Count, "the fresh session's ticks");
+            Assert.IsFalse(want.Any(r => r.EndsWith("null")), "the fresh session's hashes");
+            Assert.AreEqual(ticks, got.Count, "the new bout's session: its own ticks only");
+            for (int i = 0; i < ticks; i++) Assert.AreEqual(want[i], got[i], "the new bout's session, tick " + i);
+            StringAssert.StartsWith("{\"start\":" + next + ",", again.SessionJson(), "the new bout's start");
+            Assert.IsNull(again.Failure, again.Failure);
+            Debug.Log($"[b4b] a bout started with the bout before's tick in flight: its {got.Count} ticks' steps, cuts and hashes are a fresh producer's (last {got[ticks - 1]})");
         }
     }
 }
