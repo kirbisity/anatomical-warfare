@@ -1,0 +1,9 @@
+{
+ "row": "FIX-1 Q1 (PARITY Deviations, D39): the helmet knocked off is no longer carried (physics.js knockHelmetOff :7842; Props.ShedHelmetMass)",
+ "note": "Written before the run. The source's knockHelmetOff takes the helmet off the head's effective mass but leaves its share in gear.extraMass and in the particle masses buildBody spread it over. The fix sheds that share as buildBody put it on (extraMass, gearKg, massKg, each particle's part), at the knock. Expected: only jobs that knock a helmet off differ (10 in the base ledger hold an accessory event with helmet: true); in each, the first differing step is the knock's own step (its events hold the accessory event; the hash after the step differs, the lighter man moved by the same blow's push in that step; the think before it is the same). No site can be one way at 10 jobs or fewer (the sign test's least two-sided p at 10 jobs is 0.002, over 0.001), so none is declared; B moves no reading.",
+ "covers": [
+  { "event": "accessory", "phase": "step" }
+ ],
+ "sites": [],
+ "readings": []
+}

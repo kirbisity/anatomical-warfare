@@ -439,7 +439,7 @@ namespace Hacs.Sim
         };
 
         /// <summary>particleMasses(segments, massKg) (body.js:1353): each particle's share of its segments, scaled to keep the body's total exact.</summary>
-        private static double[] ParticleMasses(Tables t, OrderedMap<string, Segment> segments, double massKg)
+        internal static double[] ParticleMasses(Tables t, OrderedMap<string, Segment> segments, double massKg)
         {
             double gloveKg = t.Body.Body.GloveKg;
             var masses = new double[P.Count];
