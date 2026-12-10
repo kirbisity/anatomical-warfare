@@ -146,6 +146,14 @@ namespace Hacs.Sim.Physics
             body.Gear.ExtraMass = bareExtraMass;
             body.GearKg = own * bareExtraMass;
             body.MassKg = own + body.GearKg;
+            // (And the share a frame's limbs carry behind his blows, buildBody's limbCarry: `limbsCarry` 1 on the exoframes, 0 on armour.)
+            double carried = shed * body.Gear.LimbsCarry;
+            if (carried == 0) return;
+            OrderedMap<string, Segment> s = body.Segments;
+            body.LimbKg.LArm -= (s["lUpperArm"].Mass + s["lForearm"].Mass) * carried;
+            body.LimbKg.RArm -= (s["rUpperArm"].Mass + s["rForearm"].Mass) * carried;
+            body.LimbKg.LLeg -= (s["lThigh"].Mass + s["lShank"].Mass) * carried;
+            body.LimbKg.RLeg -= (s["rThigh"].Mass + s["rShank"].Mass) * carried;
         }
 
         /// <summary>
