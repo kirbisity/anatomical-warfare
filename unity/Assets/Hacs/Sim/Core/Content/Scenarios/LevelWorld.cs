@@ -20,39 +20,40 @@ namespace Hacs.Content
         private static double? Num(LevelPlain v) => v.NumberOrNull;
 
         /// <summary>
-        /// A level's `arena` as the engine's Arena (null for undefined), its keys logged in the object's order; its `works` the object given
-        /// (the level's own, by reference: Scenarios.ArenaOf), thrown where none is.
+        /// A level's `arena` as the engine's Arena (null for undefined), its keys logged in the object's order (an empty log, then each key
+        /// logged where it is written, so keylog-scan sees each); its `works` the object given (the level's own, by reference:
+        /// Scenarios.ArenaOf), thrown where none is.
         /// </summary>
         public static Arena ArenaOf(LevelPlain plain, string level, Works works = null)
         {
             if (plain == null || plain.IsUndefined) return null;
             var arena = new Arena();
-            var log = (IJsKeyLogged)arena;
-            log.JsKeysFrom();
+            arena.JsKeysFrom();
             for (int i = 0; i < plain.Keys.Count; i++)
             {
                 string key = plain.Keys[i];
                 LevelPlain v = plain[key];
                 switch (key)
                 {
-                    case "halfX": arena.HalfX = v.Number(); break;
-                    case "halfZ": arena.HalfZ = v.Number(); break;
-                    case "ring": arena.Ring = v.Bool(); break;
-                    case "camps": arena.Camps = v.Bool(); break;
-                    case "forts": arena.Forts = v.Bool(); break;
-                    case "paddies": arena.Paddies = v.Bool(); break;
-                    case "storm": arena.Storm = v.Bool(); break;
-                    case "open": arena.Open = v.Bool(); break;
+                    case "halfX": arena.HalfX = v.Number(); arena.JsSet("halfX"); break;
+                    case "halfZ": arena.HalfZ = v.Number(); arena.JsSet("halfZ"); break;
+                    case "ring": arena.Ring = v.Bool(); arena.JsSet("ring"); break;
+                    case "camps": arena.Camps = v.Bool(); arena.JsSet("camps"); break;
+                    case "forts": arena.Forts = v.Bool(); arena.JsSet("forts"); break;
+                    case "paddies": arena.Paddies = v.Bool(); arena.JsSet("paddies"); break;
+                    case "storm": arena.Storm = v.Bool(); arena.JsSet("storm"); break;
+                    case "open": arena.Open = v.Bool(); arena.JsSet("open"); break;
                     case "drop":
                         arena.Drop = new Drop { At = v["at"].Number(), Floor = v["floor"].Number(), To = v["to"].Number(), Reason = v["reason"].Text() };
+                        arena.JsSet("drop");
                         Strict(v, "drop", "at", "floor", "to", "reason");
                         break;
                     case "works":
                         arena.Works = works ?? throw new NotPortedException("scenarios.js SCENARIOS." + level + ".arena.works (B6a: no works object given)");
+                        arena.JsSet("works");
                         break;
                     default: throw new NotPortedException("scenarios.js SCENARIOS." + level + ".arena." + key + " (B6a: the level's arena reader has no " + key + " yet)");
                 }
-                log.JsSet(key);
             }
             return arena;
         }
@@ -173,24 +174,22 @@ namespace Hacs.Content
         {
             if (v.IsNull) return null;
             var drill = new Drill();
-            var log = (IJsKeyLogged)drill;
-            log.JsKeysFrom();
+            drill.JsKeysFrom();
             for (int i = 0; i < v.Keys.Count; i++)
             {
                 string key = v.Keys[i];
                 LevelPlain x = v[key];
                 switch (key)
                 {
-                    case "advance": drill.Advance = x.Bool(); break;
-                    case "charge": drill.Charge = x.Number(); break;
-                    case "testudo": drill.Testudo = x.Bool(); break;
-                    case "square": drill.Square = x.Bool(); break;
-                    case "squad": drill.Squad = x.Bool(); break;
-                    case "holdFire": drill.HoldFire = x.Bool(); break;
-                    case "atWill": drill.AtWill = x.Bool(); break;
+                    case "advance": drill.Advance = x.Bool(); drill.JsSet("advance"); break;
+                    case "charge": drill.Charge = x.Number(); drill.JsSet("charge"); break;
+                    case "testudo": drill.Testudo = x.Bool(); drill.JsSet("testudo"); break;
+                    case "square": drill.Square = x.Bool(); drill.JsSet("square"); break;
+                    case "squad": drill.Squad = x.Bool(); drill.JsSet("squad"); break;
+                    case "holdFire": drill.HoldFire = x.Bool(); drill.JsSet("holdFire"); break;
+                    case "atWill": drill.AtWill = x.Bool(); drill.JsSet("atWill"); break;
                     default: throw new NotPortedException(at + ".drill." + key + " (the engine's Drill has no " + key + ")");
                 }
-                log.JsSet(key);
             }
             return drill;
         }
