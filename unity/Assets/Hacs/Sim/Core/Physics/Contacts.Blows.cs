@@ -310,7 +310,9 @@ namespace Hacs.Sim.Physics
             if (atFoot || knee) return;
             // The shin bent by the force, by the struck man's bone rule: a broad face, the peak through both men's flesh in series
             // (fleshStretch of the two depths together, against the struck flesh's alone that `peakForce` has).
-            double through = Blunt.FleshStretch(t, theirs) / Blunt.FleshStretch(t, theirs + own);
+            // PARITY Deviations, FIX-1 Q2 (D39; oracle2 row fix1-q2-kick-through): the flesh peakForce has is meets.depth's, where the
+            // source took `theirs` (0 on rigid armour, the shank's on a check met at the thigh).
+            double through = Blunt.FleshStretch(t, meets.Depth) / Blunt.FleshStretch(t, theirs + own);
             double bending = peakForce * through * covered * Blunt.BendShare(t, body, key, null, own);
             if (bending > body.Fracture.Shank && !attacker.Broken.Contains(side + "Knee"))
             {
