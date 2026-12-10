@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world.events[]: 133 keys.</summary>
-    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,strikerDeltaV,strikerShare,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand,how")]
+    /// <summary>world.events[]: 134 keys.</summary>
+    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,trunk,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,strikerDeltaV,strikerShare,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand,how")]
     [JsKeyOrders("kind",
         "abandoned", "time,kind,fighter,defender,effects",
         "accessory", "time,kind,fighter,item,icon,effects",
@@ -112,7 +112,7 @@ namespace Hacs.Sim.Engine
         "horseStopped", "time,kind,horse,rider,speed,effects",
         "impact", "time,kind,attacker,fighter,defender,target,speed,headDeltaV,harmDeltaV,effects,point",
         "impact", "time,kind,fighter,target,speed,effects,point",
-        "jump", "time,kind,fighter,height,leap,effects",
+        "jump", "time,kind,fighter,height,leap:u,effects",
         "jump", "time,kind,horse,rider,jumpKind,height,effects",
         "killed", "time,kind,fighter,attacker,punch:u,point:u,effects",
         "knockout", "time,kind,fighter,attacker,punch:u,point,effects",
@@ -186,6 +186,7 @@ namespace Hacs.Sim.Engine
         "reloaded", "time,kind,fighter,effects",
         "resupplied", "time,kind,fighter,effects",
         "severed", "time,kind,fighter,attacker,joint,side,debris,point,travel,effects",
+        "severed", "time,kind,fighter,attacker,joint,side,trunk,along,normal,travel,point,effects",
         "sheathed", "time,kind,fighter,weapon,effects",
         "shoot", "time,kind,attacker,defender,effects",
         "shot", "time,kind,attacker,weapon,aimedAt,from,normal,harm,to,target:n,point,effects",
@@ -328,160 +329,163 @@ namespace Hacs.Sim.Engine
         public string Section { get => StoredSection; set { StoredSection = value; if (value is not null && (_jsKeyMask1 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00100000u, "section"); } }
         [Js("side", Optional = true)] public string StoredSide;
         public string Side { get => StoredSide; set { StoredSide = value; if (value is not null && (_jsKeyMask1 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00200000u, "side"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js("trunk", Optional = true)] public bool? StoredTrunk;
+        public bool? Trunk { get => StoredTrunk; set { StoredTrunk = value; if (value is not null && (_jsKeyMask1 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00400000u, "trunk"); } }
         [Js("debris", Optional = true)] public double? StoredDebris;
-        public double? Debris { get => StoredDebris; set { StoredDebris = value; if (value is not null && (_jsKeyMask1 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00400000u, "debris"); } }
+        public double? Debris { get => StoredDebris; set { StoredDebris = value; if (value is not null && (_jsKeyMask1 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00800000u, "debris"); } }
         [Js("severed", Optional = true)] public string StoredSevered;
-        public string Severed { get => StoredSevered; set { StoredSevered = value; if (value is not null && (_jsKeyMask1 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x00800000u, "severed"); } }
+        public string Severed { get => StoredSevered; set { StoredSevered = value; if (value is not null && (_jsKeyMask1 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x01000000u, "severed"); } }
         [Js("helmetSlip", Optional = true)] public double? StoredHelmetSlip;
-        public double? HelmetSlip { get => StoredHelmetSlip; set { StoredHelmetSlip = value; if (value is not null && (_jsKeyMask1 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x01000000u, "helmetSlip"); } }
+        public double? HelmetSlip { get => StoredHelmetSlip; set { StoredHelmetSlip = value; if (value is not null && (_jsKeyMask1 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x02000000u, "helmetSlip"); } }
         [Js("shoved", Optional = true)] public double? StoredShoved;
-        public double? Shoved { get => StoredShoved; set { StoredShoved = value; if (value is not null && (_jsKeyMask1 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x02000000u, "shoved"); } }
+        public double? Shoved { get => StoredShoved; set { StoredShoved = value; if (value is not null && (_jsKeyMask1 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x04000000u, "shoved"); } }
         [Js("legStopped", Optional = true)] public double? StoredLegStopped;
-        public double? LegStopped { get => StoredLegStopped; set { StoredLegStopped = value; if (value is not null && (_jsKeyMask1 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x04000000u, "legStopped"); } }
+        public double? LegStopped { get => StoredLegStopped; set { StoredLegStopped = value; if (value is not null && (_jsKeyMask1 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x08000000u, "legStopped"); } }
         [Js("gap", Optional = true)] public string StoredGap;
-        public string Gap { get => StoredGap; set { StoredGap = value; if (value is not null && (_jsKeyMask1 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x08000000u, "gap"); } }
+        public string Gap { get => StoredGap; set { StoredGap = value; if (value is not null && (_jsKeyMask1 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x10000000u, "gap"); } }
         [Js("opened", Optional = true)] public bool? StoredOpened;
-        public bool? Opened { get => StoredOpened; set { StoredOpened = value; if (value is not null && (_jsKeyMask1 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x10000000u, "opened"); } }
+        public bool? Opened { get => StoredOpened; set { StoredOpened = value; if (value is not null && (_jsKeyMask1 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x20000000u, "opened"); } }
         [Js("answering", Optional = true, Undefined = true)] public bool? StoredAnswering;
-        public bool? Answering { get => StoredAnswering; set { StoredAnswering = value; if (value is not null && (_jsKeyMask1 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x20000000u, "answering"); } }
+        public bool? Answering { get => StoredAnswering; set { StoredAnswering = value; if (value is not null && (_jsKeyMask1 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x40000000u, "answering"); } }
         [Js("item", Optional = true)] public string StoredItem;
-        public string Item { get => StoredItem; set { StoredItem = value; if (value is not null && (_jsKeyMask1 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x40000000u, "item"); } }
+        public string Item { get => StoredItem; set { StoredItem = value; if (value is not null && (_jsKeyMask1 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x80000000u, "item"); } }
         [Js("icon", Optional = true)] public string StoredIcon;
-        public string Icon { get => StoredIcon; set { StoredIcon = value; if (value is not null && (_jsKeyMask1 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask1, 0x80000000u, "icon"); } }
+        public string Icon { get => StoredIcon; set { StoredIcon = value; if (value is not null && (_jsKeyMask2 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000001u, "icon"); } }
         [Js("byPlayer", Optional = true)] public bool? StoredByPlayer;
-        public bool? ByPlayer { get => StoredByPlayer; set { StoredByPlayer = value; if (value is not null && (_jsKeyMask2 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000001u, "byPlayer"); } }
+        public bool? ByPlayer { get => StoredByPlayer; set { StoredByPlayer = value; if (value is not null && (_jsKeyMask2 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000002u, "byPlayer"); } }
         [Js("style", Optional = true)] public string StoredStyle;
-        public string Style { get => StoredStyle; set { StoredStyle = value; if (value is not null && (_jsKeyMask2 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000002u, "style"); } }
+        public string Style { get => StoredStyle; set { StoredStyle = value; if (value is not null && (_jsKeyMask2 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000004u, "style"); } }
         [Js("part", Optional = true)] public string StoredPart;
-        public string Part { get => StoredPart; set { StoredPart = value; if (value is not null && (_jsKeyMask2 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000004u, "part"); } }
+        public string Part { get => StoredPart; set { StoredPart = value; if (value is not null && (_jsKeyMask2 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000008u, "part"); } }
         [Js("reason", Optional = true)] public string StoredReason;
-        public string Reason { get => StoredReason; set { StoredReason = value; if (value is not null && (_jsKeyMask2 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000008u, "reason"); } }
+        public string Reason { get => StoredReason; set { StoredReason = value; if (value is not null && (_jsKeyMask2 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000010u, "reason"); } }
         [Js("depth", Optional = true)] public double? StoredDepth;
-        public double? Depth { get => StoredDepth; set { StoredDepth = value; if (value is not null && (_jsKeyMask2 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000010u, "depth"); } }
+        public double? Depth { get => StoredDepth; set { StoredDepth = value; if (value is not null && (_jsKeyMask2 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000020u, "depth"); } }
         [Js("spot", Optional = true)] public string StoredSpot;
-        public string Spot { get => StoredSpot; set { StoredSpot = value; if (value is not null && (_jsKeyMask2 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000020u, "spot"); } }
+        public string Spot { get => StoredSpot; set { StoredSpot = value; if (value is not null && (_jsKeyMask2 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000040u, "spot"); } }
         [Js("piece", Optional = true, Undefined = true)] public JsValue StoredPiece;
-        public JsValue Piece { get => StoredPiece; set { StoredPiece = value; if (!value.IsNullish && (_jsKeyMask2 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000040u, "piece"); } }
+        public JsValue Piece { get => StoredPiece; set { StoredPiece = value; if (!value.IsNullish && (_jsKeyMask2 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000080u, "piece"); } }
         [Js("construction", Optional = true)] public string StoredConstruction;
-        public string Construction { get => StoredConstruction; set { StoredConstruction = value; if (value is not null && (_jsKeyMask2 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000080u, "construction"); } }
+        public string Construction { get => StoredConstruction; set { StoredConstruction = value; if (value is not null && (_jsKeyMask2 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000100u, "construction"); } }
         [Js("stage", Optional = true)] public string StoredStage;
-        public string Stage { get => StoredStage; set { StoredStage = value; if (value is not null && (_jsKeyMask2 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000100u, "stage"); } }
+        public string Stage { get => StoredStage; set { StoredStage = value; if (value is not null && (_jsKeyMask2 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000200u, "stage"); } }
         [Js("blows", Optional = true)] public double? StoredBlows;
-        public double? Blows { get => StoredBlows; set { StoredBlows = value; if (value is not null && (_jsKeyMask2 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000200u, "blows"); } }
+        public double? Blows { get => StoredBlows; set { StoredBlows = value; if (value is not null && (_jsKeyMask2 & 0x00000400u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000400u, "blows"); } }
         [Js("onOneFoot", Optional = true)] public bool? StoredOnOneFoot;
-        public bool? OnOneFoot { get => StoredOnOneFoot; set { StoredOnOneFoot = value; if (value is not null && (_jsKeyMask2 & 0x00000400u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000400u, "onOneFoot"); } }
+        public bool? OnOneFoot { get => StoredOnOneFoot; set { StoredOnOneFoot = value; if (value is not null && (_jsKeyMask2 & 0x00000800u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000800u, "onOneFoot"); } }
         [Js("kept", Optional = true)] public double? StoredKept;
-        public double? Kept { get => StoredKept; set { StoredKept = value; if (value is not null && (_jsKeyMask2 & 0x00000800u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000800u, "kept"); } }
+        public double? Kept { get => StoredKept; set { StoredKept = value; if (value is not null && (_jsKeyMask2 & 0x00001000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00001000u, "kept"); } }
         [Js("seconds", Optional = true)] public double? StoredSeconds;
-        public double? Seconds { get => StoredSeconds; set { StoredSeconds = value; if (value is not null && (_jsKeyMask2 & 0x00001000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00001000u, "seconds"); } }
+        public double? Seconds { get => StoredSeconds; set { StoredSeconds = value; if (value is not null && (_jsKeyMask2 & 0x00002000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00002000u, "seconds"); } }
         [Js("strikerDeltaV", Optional = true)] public double? StoredStrikerDeltaV;
-        public double? StrikerDeltaV { get => StoredStrikerDeltaV; set { StoredStrikerDeltaV = value; if (value is not null && (_jsKeyMask2 & 0x00002000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00002000u, "strikerDeltaV"); } }
+        public double? StrikerDeltaV { get => StoredStrikerDeltaV; set { StoredStrikerDeltaV = value; if (value is not null && (_jsKeyMask2 & 0x00004000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00004000u, "strikerDeltaV"); } }
         [Js("strikerShare", Optional = true)] public double? StoredStrikerShare;
-        public double? StrikerShare { get => StoredStrikerShare; set { StoredStrikerShare = value; if (value is not null && (_jsKeyMask2 & 0x00004000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00004000u, "strikerShare"); } }
+        public double? StrikerShare { get => StoredStrikerShare; set { StoredStrikerShare = value; if (value is not null && (_jsKeyMask2 & 0x00008000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00008000u, "strikerShare"); } }
         [Js("lodged", Optional = true)] public Lodged StoredLodged;
-        public Lodged Lodged { get => StoredLodged; set { StoredLodged = value; if (value is not null && (_jsKeyMask2 & 0x00008000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00008000u, "lodged"); } }
+        public Lodged Lodged { get => StoredLodged; set { StoredLodged = value; if (value is not null && (_jsKeyMask2 & 0x00010000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00010000u, "lodged"); } }
         [Js("hold", Optional = true)] public JsValue StoredHold;
-        public JsValue Hold { get => StoredHold; set { StoredHold = value; if (!value.IsNullish && (_jsKeyMask2 & 0x00010000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00010000u, "hold"); } }
+        public JsValue Hold { get => StoredHold; set { StoredHold = value; if (!value.IsNullish && (_jsKeyMask2 & 0x00020000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00020000u, "hold"); } }
         [Js("height", Optional = true)] public double? StoredHeight;
-        public double? Height { get => StoredHeight; set { StoredHeight = value; if (value is not null && (_jsKeyMask2 & 0x00020000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00020000u, "height"); } }
+        public double? Height { get => StoredHeight; set { StoredHeight = value; if (value is not null && (_jsKeyMask2 & 0x00040000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00040000u, "height"); } }
         [Js("knock", Optional = true)] public double? StoredKnock;
-        public double? Knock { get => StoredKnock; set { StoredKnock = value; if (value is not null && (_jsKeyMask2 & 0x00040000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00040000u, "knock"); } }
+        public double? Knock { get => StoredKnock; set { StoredKnock = value; if (value is not null && (_jsKeyMask2 & 0x00080000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00080000u, "knock"); } }
         [Js("slipped", Optional = true)] public bool? StoredSlipped;
-        public bool? Slipped { get => StoredSlipped; set { StoredSlipped = value; if (value is not null && (_jsKeyMask2 & 0x00080000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00080000u, "slipped"); } }
+        public bool? Slipped { get => StoredSlipped; set { StoredSlipped = value; if (value is not null && (_jsKeyMask2 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00100000u, "slipped"); } }
         [Js("flattened", Optional = true)] public bool? StoredFlattened;
-        public bool? Flattened { get => StoredFlattened; set { StoredFlattened = value; if (value is not null && (_jsKeyMask2 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00100000u, "flattened"); } }
+        public bool? Flattened { get => StoredFlattened; set { StoredFlattened = value; if (value is not null && (_jsKeyMask2 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00200000u, "flattened"); } }
         [Js("harmed", Optional = true)] public bool? StoredHarmed;
-        public bool? Harmed { get => StoredHarmed; set { StoredHarmed = value; if (value is not null && (_jsKeyMask2 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00200000u, "harmed"); } }
+        public bool? Harmed { get => StoredHarmed; set { StoredHarmed = value; if (value is not null && (_jsKeyMask2 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00400000u, "harmed"); } }
         [Js("fell", Optional = true, Undefined = true)] public bool? StoredFell;
-        public bool? Fell { get => StoredFell; set { StoredFell = value; if (value is not null && (_jsKeyMask2 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00400000u, "fell"); } }
+        public bool? Fell { get => StoredFell; set { StoredFell = value; if (value is not null && (_jsKeyMask2 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00800000u, "fell"); } }
         [Js("aimedAt", Optional = true)] public double? StoredAimedAt;
-        public double? AimedAt { get => StoredAimedAt; set { StoredAimedAt = value; if (value is not null && (_jsKeyMask2 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00800000u, "aimedAt"); } }
+        public double? AimedAt { get => StoredAimedAt; set { StoredAimedAt = value; if (value is not null && (_jsKeyMask2 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x01000000u, "aimedAt"); } }
         [Js("from", Optional = true), JsAny(typeof(double[]))] public JsValue StoredFrom;
-        public JsValue From { get => StoredFrom; set { StoredFrom = value; if (!value.IsNullish && (_jsKeyMask2 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x01000000u, "from"); } }
+        public JsValue From { get => StoredFrom; set { StoredFrom = value; if (!value.IsNullish && (_jsKeyMask2 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x02000000u, "from"); } }
         [Js("to", Optional = true)] public double[] StoredTo;
-        public double[] To { get => StoredTo; set { StoredTo = value; if (value is not null && (_jsKeyMask2 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x02000000u, "to"); } }
+        public double[] To { get => StoredTo; set { StoredTo = value; if (value is not null && (_jsKeyMask2 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x04000000u, "to"); } }
         [Js("region", Optional = true)] public string StoredRegion;
-        public string Region { get => StoredRegion; set { StoredRegion = value; if (value is not null && (_jsKeyMask2 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x04000000u, "region"); } }
+        public string Region { get => StoredRegion; set { StoredRegion = value; if (value is not null && (_jsKeyMask2 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x08000000u, "region"); } }
         [Js("bounced", Optional = true)] public bool? StoredBounced;
-        public bool? Bounced { get => StoredBounced; set { StoredBounced = value; if (value is not null && (_jsKeyMask2 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x08000000u, "bounced"); } }
+        public bool? Bounced { get => StoredBounced; set { StoredBounced = value; if (value is not null && (_jsKeyMask2 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x10000000u, "bounced"); } }
         [Js("strength", Optional = true)] public double? StoredStrength;
-        public double? Strength { get => StoredStrength; set { StoredStrength = value; if (value is not null && (_jsKeyMask2 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x10000000u, "strength"); } }
+        public double? Strength { get => StoredStrength; set { StoredStrength = value; if (value is not null && (_jsKeyMask2 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x20000000u, "strength"); } }
         [Js("armour", Optional = true)] public double? StoredArmour;
-        public double? Armour { get => StoredArmour; set { StoredArmour = value; if (value is not null && (_jsKeyMask2 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x20000000u, "armour"); } }
+        public double? Armour { get => StoredArmour; set { StoredArmour = value; if (value is not null && (_jsKeyMask2 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x40000000u, "armour"); } }
         [Js("plate", Optional = true)] public string StoredPlate;
-        public string Plate { get => StoredPlate; set { StoredPlate = value; if (value is not null && (_jsKeyMask2 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x40000000u, "plate"); } }
+        public string Plate { get => StoredPlate; set { StoredPlate = value; if (value is not null && (_jsKeyMask2 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x80000000u, "plate"); } }
         [Js("horse", Optional = true)] public double? StoredHorse;
-        public double? Horse { get => StoredHorse; set { StoredHorse = value; if (value is not null && (_jsKeyMask2 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x80000000u, "horse"); } }
+        public double? Horse { get => StoredHorse; set { StoredHorse = value; if (value is not null && (_jsKeyMask3 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000001u, "horse"); } }
         [Js("dv", Optional = true)] public double? StoredDv;
-        public double? Dv { get => StoredDv; set { StoredDv = value; if (value is not null && (_jsKeyMask3 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000001u, "dv"); } }
+        public double? Dv { get => StoredDv; set { StoredDv = value; if (value is not null && (_jsKeyMask3 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000002u, "dv"); } }
         [Js("block", Optional = true)] public double? StoredBlock;
-        public double? Block { get => StoredBlock; set { StoredBlock = value; if (value is not null && (_jsKeyMask3 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000002u, "block"); } }
+        public double? Block { get => StoredBlock; set { StoredBlock = value; if (value is not null && (_jsKeyMask3 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000004u, "block"); } }
         [Js("rider", Optional = true, Undefined = true)] public double? StoredRider;
-        public double? Rider { get => StoredRider; set { StoredRider = value; if (value is not null && (_jsKeyMask3 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000004u, "rider"); } }
+        public double? Rider { get => StoredRider; set { StoredRider = value; if (value is not null && (_jsKeyMask3 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000008u, "rider"); } }
         [Js("pushed", Optional = true)] public double? StoredPushed;
-        public double? Pushed { get => StoredPushed; set { StoredPushed = value; if (value is not null && (_jsKeyMask3 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000008u, "pushed"); } }
+        public double? Pushed { get => StoredPushed; set { StoredPushed = value; if (value is not null && (_jsKeyMask3 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000010u, "pushed"); } }
         [Js("hoofSpeed", Optional = true)] public double? StoredHoofSpeed;
-        public double? HoofSpeed { get => StoredHoofSpeed; set { StoredHoofSpeed = value; if (value is not null && (_jsKeyMask3 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000010u, "hoofSpeed"); } }
+        public double? HoofSpeed { get => StoredHoofSpeed; set { StoredHoofSpeed = value; if (value is not null && (_jsKeyMask3 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000020u, "hoofSpeed"); } }
         [Js("crawling", Optional = true, Undefined = true)] public bool? StoredCrawling;
-        public bool? Crawling { get => StoredCrawling; set { StoredCrawling = value; if (value is not null && (_jsKeyMask3 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000020u, "crawling"); } }
+        public bool? Crawling { get => StoredCrawling; set { StoredCrawling = value; if (value is not null && (_jsKeyMask3 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000040u, "crawling"); } }
         [Js("horseJolt", Optional = true)] public double? StoredHorseJolt;
-        public double? HorseJolt { get => StoredHorseJolt; set { StoredHorseJolt = value; if (value is not null && (_jsKeyMask3 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000040u, "horseJolt"); } }
+        public double? HorseJolt { get => StoredHorseJolt; set { StoredHorseJolt = value; if (value is not null && (_jsKeyMask3 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000080u, "horseJolt"); } }
         [Js("helmet", Optional = true)] public bool? StoredHelmet;
-        public bool? Helmet { get => StoredHelmet; set { StoredHelmet = value; if (value is not null && (_jsKeyMask3 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000080u, "helmet"); } }
+        public bool? Helmet { get => StoredHelmet; set { StoredHelmet = value; if (value is not null && (_jsKeyMask3 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000100u, "helmet"); } }
         [Js("kicked", Optional = true)] public bool? StoredKicked;
-        public bool? Kicked { get => StoredKicked; set { StoredKicked = value; if (value is not null && (_jsKeyMask3 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000100u, "kicked"); } }
+        public bool? Kicked { get => StoredKicked; set { StoredKicked = value; if (value is not null && (_jsKeyMask3 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000200u, "kicked"); } }
         [Js("travelled", Optional = true)] public double? StoredTravelled;
-        public double? Travelled { get => StoredTravelled; set { StoredTravelled = value; if (value is not null && (_jsKeyMask3 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000200u, "travelled"); } }
+        public double? Travelled { get => StoredTravelled; set { StoredTravelled = value; if (value is not null && (_jsKeyMask3 & 0x00000400u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000400u, "travelled"); } }
         [Js("slam", Optional = true)] public double? StoredSlam;
-        public double? Slam { get => StoredSlam; set { StoredSlam = value; if (value is not null && (_jsKeyMask3 & 0x00000400u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000400u, "slam"); } }
+        public double? Slam { get => StoredSlam; set { StoredSlam = value; if (value is not null && (_jsKeyMask3 & 0x00000800u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000800u, "slam"); } }
         [Js("corner", Optional = true)] public string StoredCorner;
-        public string Corner { get => StoredCorner; set { StoredCorner = value; if (value is not null && (_jsKeyMask3 & 0x00000800u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00000800u, "corner"); } }
+        public string Corner { get => StoredCorner; set { StoredCorner = value; if (value is not null && (_jsKeyMask3 & 0x00001000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00001000u, "corner"); } }
         [Js("leap", Optional = true)] public double? StoredLeap;
-        public double? Leap { get => StoredLeap; set { StoredLeap = value; if (value is not null && (_jsKeyMask3 & 0x00001000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00001000u, "leap"); } }
+        public double? Leap { get => StoredLeap; set { StoredLeap = value; if (value is not null && (_jsKeyMask3 & 0x00002000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00002000u, "leap"); } }
         [Js("ratio", Optional = true)] public double? StoredRatio;
-        public double? Ratio { get => StoredRatio; set { StoredRatio = value; if (value is not null && (_jsKeyMask3 & 0x00002000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00002000u, "ratio"); } }
+        public double? Ratio { get => StoredRatio; set { StoredRatio = value; if (value is not null && (_jsKeyMask3 & 0x00004000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00004000u, "ratio"); } }
         [Js("throwable", Optional = true)] public string StoredThrowable;
-        public string Throwable { get => StoredThrowable; set { StoredThrowable = value; if (value is not null && (_jsKeyMask3 & 0x00004000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00004000u, "throwable"); } }
+        public string Throwable { get => StoredThrowable; set { StoredThrowable = value; if (value is not null && (_jsKeyMask3 & 0x00008000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00008000u, "throwable"); } }
         [Js("felt", Optional = true)] public List<Felt> StoredFelt;
-        public List<Felt> Felt { get => StoredFelt; set { StoredFelt = value; if (value is not null && (_jsKeyMask3 & 0x00008000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00008000u, "felt"); } }
+        public List<Felt> Felt { get => StoredFelt; set { StoredFelt = value; if (value is not null && (_jsKeyMask3 & 0x00010000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00010000u, "felt"); } }
         [Js("ladder", Optional = true)] public double? StoredLadder;
-        public double? Ladder { get => StoredLadder; set { StoredLadder = value; if (value is not null && (_jsKeyMask3 & 0x00010000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00010000u, "ladder"); } }
+        public double? Ladder { get => StoredLadder; set { StoredLadder = value; if (value is not null && (_jsKeyMask3 & 0x00020000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00020000u, "ladder"); } }
         [Js("up", Optional = true)] public bool? StoredUp;
-        public bool? Up { get => StoredUp; set { StoredUp = value; if (value is not null && (_jsKeyMask3 & 0x00020000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00020000u, "up"); } }
+        public bool? Up { get => StoredUp; set { StoredUp = value; if (value is not null && (_jsKeyMask3 & 0x00040000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00040000u, "up"); } }
         [Js("fighters", Optional = true)] public double[] StoredFighters;
-        public double[] Fighters { get => StoredFighters; set { StoredFighters = value; if (value is not null && (_jsKeyMask3 & 0x00040000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00040000u, "fighters"); } }
+        public double[] Fighters { get => StoredFighters; set { StoredFighters = value; if (value is not null && (_jsKeyMask3 & 0x00080000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00080000u, "fighters"); } }
         [Js("onto", Optional = true)] public bool? StoredOnto;
-        public bool? Onto { get => StoredOnto; set { StoredOnto = value; if (value is not null && (_jsKeyMask3 & 0x00080000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00080000u, "onto"); } }
+        public bool? Onto { get => StoredOnto; set { StoredOnto = value; if (value is not null && (_jsKeyMask3 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00100000u, "onto"); } }
         [Js("gun", Optional = true)] public JsValue StoredGun;
-        public JsValue Gun { get => StoredGun; set { StoredGun = value; if (!value.IsNullish && (_jsKeyMask3 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00100000u, "gun"); } }
+        public JsValue Gun { get => StoredGun; set { StoredGun = value; if (!value.IsNullish && (_jsKeyMask3 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00200000u, "gun"); } }
         [Js("load", Optional = true)] public string StoredLoad;
-        public string Load { get => StoredLoad; set { StoredLoad = value; if (value is not null && (_jsKeyMask3 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00200000u, "load"); } }
+        public string Load { get => StoredLoad; set { StoredLoad = value; if (value is not null && (_jsKeyMask3 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00400000u, "load"); } }
         [Js("dir", Optional = true)] public double[] StoredDir;
-        public double[] Dir { get => StoredDir; set { StoredDir = value; if (value is not null && (_jsKeyMask3 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00400000u, "dir"); } }
+        public double[] Dir { get => StoredDir; set { StoredDir = value; if (value is not null && (_jsKeyMask3 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00800000u, "dir"); } }
         [Js("deposited", Optional = true)] public double? StoredDeposited;
-        public double? Deposited { get => StoredDeposited; set { StoredDeposited = value; if (value is not null && (_jsKeyMask3 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x00800000u, "deposited"); } }
+        public double? Deposited { get => StoredDeposited; set { StoredDeposited = value; if (value is not null && (_jsKeyMask3 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x01000000u, "deposited"); } }
         [Js("armourTook", Optional = true)] public double? StoredArmourTook;
-        public double? ArmourTook { get => StoredArmourTook; set { StoredArmourTook = value; if (value is not null && (_jsKeyMask3 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x01000000u, "armourTook"); } }
+        public double? ArmourTook { get => StoredArmourTook; set { StoredArmourTook = value; if (value is not null && (_jsKeyMask3 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x02000000u, "armourTook"); } }
         [Js("path", Optional = true)] public double? StoredPath;
-        public double? Path { get => StoredPath; set { StoredPath = value; if (value is not null && (_jsKeyMask3 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x02000000u, "path"); } }
+        public double? Path { get => StoredPath; set { StoredPath = value; if (value is not null && (_jsKeyMask3 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x04000000u, "path"); } }
         [Js("jumpKind", Optional = true)] public string StoredJumpKind;
-        public string JumpKind { get => StoredJumpKind; set { StoredJumpKind = value; if (value is not null && (_jsKeyMask3 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x04000000u, "jumpKind"); } }
+        public string JumpKind { get => StoredJumpKind; set { StoredJumpKind = value; if (value is not null && (_jsKeyMask3 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x08000000u, "jumpKind"); } }
         [Js("distance", Optional = true)] public double? StoredDistance;
-        public double? Distance { get => StoredDistance; set { StoredDistance = value; if (value is not null && (_jsKeyMask3 & 0x08000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x08000000u, "distance"); } }
+        public double? Distance { get => StoredDistance; set { StoredDistance = value; if (value is not null && (_jsKeyMask3 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x10000000u, "distance"); } }
         [Js("assisted", Optional = true)] public bool? StoredAssisted;
-        public bool? Assisted { get => StoredAssisted; set { StoredAssisted = value; if (value is not null && (_jsKeyMask3 & 0x10000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x10000000u, "assisted"); } }
+        public bool? Assisted { get => StoredAssisted; set { StoredAssisted = value; if (value is not null && (_jsKeyMask3 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x20000000u, "assisted"); } }
         [Js("leg", Optional = true)] public string StoredLeg;
-        public string Leg { get => StoredLeg; set { StoredLeg = value; if (value is not null && (_jsKeyMask3 & 0x20000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x20000000u, "leg"); } }
+        public string Leg { get => StoredLeg; set { StoredLeg = value; if (value is not null && (_jsKeyMask3 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x40000000u, "leg"); } }
         [Js("big", Optional = true)] public bool? StoredBig;
-        public bool? Big { get => StoredBig; set { StoredBig = value; if (value is not null && (_jsKeyMask3 & 0x40000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x40000000u, "big"); } }
+        public bool? Big { get => StoredBig; set { StoredBig = value; if (value is not null && (_jsKeyMask3 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x80000000u, "big"); } }
         [Js("mechanism", Optional = true)] public string StoredMechanism;
-        public string Mechanism { get => StoredMechanism; set { StoredMechanism = value; if (value is not null && (_jsKeyMask3 & 0x80000000u) == 0) JsKeyAdded(ref _jsKeyMask3, 0x80000000u, "mechanism"); } }
+        public string Mechanism { get => StoredMechanism; set { StoredMechanism = value; if (value is not null && (_jsKeyMask4 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000001u, "mechanism"); } }
         [Js("state", Optional = true)] public string StoredState;
-        public string State { get => StoredState; set { StoredState = value; if (value is not null && (_jsKeyMask4 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000001u, "state"); } }
+        public string State { get => StoredState; set { StoredState = value; if (value is not null && (_jsKeyMask4 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000002u, "state"); } }
         [Js("stand", Optional = true)] public double? StoredStand;
-        public double? Stand { get => StoredStand; set { StoredStand = value; if (value is not null && (_jsKeyMask4 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000002u, "stand"); } }
+        public double? Stand { get => StoredStand; set { StoredStand = value; if (value is not null && (_jsKeyMask4 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000004u, "stand"); } }
         [Js("how", Optional = true)] public string StoredHow;
-        public string How { get => StoredHow; set { StoredHow = value; if (value is not null && (_jsKeyMask4 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000004u, "how"); } }
+        public string How { get => StoredHow; set { StoredHow = value; if (value is not null && (_jsKeyMask4 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000008u, "how"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0, _jsKeyMask1, _jsKeyMask2, _jsKeyMask3, _jsKeyMask4;
@@ -551,83 +555,84 @@ namespace Hacs.Sim.Engine
                 case "sectionJ": if (present) _jsKeyMask1 |= 0x00080000u; else _jsKeyMask1 &= ~0x00080000u; return;
                 case "section": if (present) _jsKeyMask1 |= 0x00100000u; else _jsKeyMask1 &= ~0x00100000u; return;
                 case "side": if (present) _jsKeyMask1 |= 0x00200000u; else _jsKeyMask1 &= ~0x00200000u; return;
-                case "debris": if (present) _jsKeyMask1 |= 0x00400000u; else _jsKeyMask1 &= ~0x00400000u; return;
-                case "severed": if (present) _jsKeyMask1 |= 0x00800000u; else _jsKeyMask1 &= ~0x00800000u; return;
-                case "helmetSlip": if (present) _jsKeyMask1 |= 0x01000000u; else _jsKeyMask1 &= ~0x01000000u; return;
-                case "shoved": if (present) _jsKeyMask1 |= 0x02000000u; else _jsKeyMask1 &= ~0x02000000u; return;
-                case "legStopped": if (present) _jsKeyMask1 |= 0x04000000u; else _jsKeyMask1 &= ~0x04000000u; return;
-                case "gap": if (present) _jsKeyMask1 |= 0x08000000u; else _jsKeyMask1 &= ~0x08000000u; return;
-                case "opened": if (present) _jsKeyMask1 |= 0x10000000u; else _jsKeyMask1 &= ~0x10000000u; return;
-                case "answering": if (present) _jsKeyMask1 |= 0x20000000u; else _jsKeyMask1 &= ~0x20000000u; return;
-                case "item": if (present) _jsKeyMask1 |= 0x40000000u; else _jsKeyMask1 &= ~0x40000000u; return;
-                case "icon": if (present) _jsKeyMask1 |= 0x80000000u; else _jsKeyMask1 &= ~0x80000000u; return;
-                case "byPlayer": if (present) _jsKeyMask2 |= 0x00000001u; else _jsKeyMask2 &= ~0x00000001u; return;
-                case "style": if (present) _jsKeyMask2 |= 0x00000002u; else _jsKeyMask2 &= ~0x00000002u; return;
-                case "part": if (present) _jsKeyMask2 |= 0x00000004u; else _jsKeyMask2 &= ~0x00000004u; return;
-                case "reason": if (present) _jsKeyMask2 |= 0x00000008u; else _jsKeyMask2 &= ~0x00000008u; return;
-                case "depth": if (present) _jsKeyMask2 |= 0x00000010u; else _jsKeyMask2 &= ~0x00000010u; return;
-                case "spot": if (present) _jsKeyMask2 |= 0x00000020u; else _jsKeyMask2 &= ~0x00000020u; return;
-                case "piece": if (present) _jsKeyMask2 |= 0x00000040u; else _jsKeyMask2 &= ~0x00000040u; return;
-                case "construction": if (present) _jsKeyMask2 |= 0x00000080u; else _jsKeyMask2 &= ~0x00000080u; return;
-                case "stage": if (present) _jsKeyMask2 |= 0x00000100u; else _jsKeyMask2 &= ~0x00000100u; return;
-                case "blows": if (present) _jsKeyMask2 |= 0x00000200u; else _jsKeyMask2 &= ~0x00000200u; return;
-                case "onOneFoot": if (present) _jsKeyMask2 |= 0x00000400u; else _jsKeyMask2 &= ~0x00000400u; return;
-                case "kept": if (present) _jsKeyMask2 |= 0x00000800u; else _jsKeyMask2 &= ~0x00000800u; return;
-                case "seconds": if (present) _jsKeyMask2 |= 0x00001000u; else _jsKeyMask2 &= ~0x00001000u; return;
-                case "strikerDeltaV": if (present) _jsKeyMask2 |= 0x00002000u; else _jsKeyMask2 &= ~0x00002000u; return;
-                case "strikerShare": if (present) _jsKeyMask2 |= 0x00004000u; else _jsKeyMask2 &= ~0x00004000u; return;
-                case "lodged": if (present) _jsKeyMask2 |= 0x00008000u; else _jsKeyMask2 &= ~0x00008000u; return;
-                case "hold": if (present) _jsKeyMask2 |= 0x00010000u; else _jsKeyMask2 &= ~0x00010000u; return;
-                case "height": if (present) _jsKeyMask2 |= 0x00020000u; else _jsKeyMask2 &= ~0x00020000u; return;
-                case "knock": if (present) _jsKeyMask2 |= 0x00040000u; else _jsKeyMask2 &= ~0x00040000u; return;
-                case "slipped": if (present) _jsKeyMask2 |= 0x00080000u; else _jsKeyMask2 &= ~0x00080000u; return;
-                case "flattened": if (present) _jsKeyMask2 |= 0x00100000u; else _jsKeyMask2 &= ~0x00100000u; return;
-                case "harmed": if (present) _jsKeyMask2 |= 0x00200000u; else _jsKeyMask2 &= ~0x00200000u; return;
-                case "fell": if (present) _jsKeyMask2 |= 0x00400000u; else _jsKeyMask2 &= ~0x00400000u; return;
-                case "aimedAt": if (present) _jsKeyMask2 |= 0x00800000u; else _jsKeyMask2 &= ~0x00800000u; return;
-                case "from": if (present) _jsKeyMask2 |= 0x01000000u; else _jsKeyMask2 &= ~0x01000000u; return;
-                case "to": if (present) _jsKeyMask2 |= 0x02000000u; else _jsKeyMask2 &= ~0x02000000u; return;
-                case "region": if (present) _jsKeyMask2 |= 0x04000000u; else _jsKeyMask2 &= ~0x04000000u; return;
-                case "bounced": if (present) _jsKeyMask2 |= 0x08000000u; else _jsKeyMask2 &= ~0x08000000u; return;
-                case "strength": if (present) _jsKeyMask2 |= 0x10000000u; else _jsKeyMask2 &= ~0x10000000u; return;
-                case "armour": if (present) _jsKeyMask2 |= 0x20000000u; else _jsKeyMask2 &= ~0x20000000u; return;
-                case "plate": if (present) _jsKeyMask2 |= 0x40000000u; else _jsKeyMask2 &= ~0x40000000u; return;
-                case "horse": if (present) _jsKeyMask2 |= 0x80000000u; else _jsKeyMask2 &= ~0x80000000u; return;
-                case "dv": if (present) _jsKeyMask3 |= 0x00000001u; else _jsKeyMask3 &= ~0x00000001u; return;
-                case "block": if (present) _jsKeyMask3 |= 0x00000002u; else _jsKeyMask3 &= ~0x00000002u; return;
-                case "rider": if (present) _jsKeyMask3 |= 0x00000004u; else _jsKeyMask3 &= ~0x00000004u; return;
-                case "pushed": if (present) _jsKeyMask3 |= 0x00000008u; else _jsKeyMask3 &= ~0x00000008u; return;
-                case "hoofSpeed": if (present) _jsKeyMask3 |= 0x00000010u; else _jsKeyMask3 &= ~0x00000010u; return;
-                case "crawling": if (present) _jsKeyMask3 |= 0x00000020u; else _jsKeyMask3 &= ~0x00000020u; return;
-                case "horseJolt": if (present) _jsKeyMask3 |= 0x00000040u; else _jsKeyMask3 &= ~0x00000040u; return;
-                case "helmet": if (present) _jsKeyMask3 |= 0x00000080u; else _jsKeyMask3 &= ~0x00000080u; return;
-                case "kicked": if (present) _jsKeyMask3 |= 0x00000100u; else _jsKeyMask3 &= ~0x00000100u; return;
-                case "travelled": if (present) _jsKeyMask3 |= 0x00000200u; else _jsKeyMask3 &= ~0x00000200u; return;
-                case "slam": if (present) _jsKeyMask3 |= 0x00000400u; else _jsKeyMask3 &= ~0x00000400u; return;
-                case "corner": if (present) _jsKeyMask3 |= 0x00000800u; else _jsKeyMask3 &= ~0x00000800u; return;
-                case "leap": if (present) _jsKeyMask3 |= 0x00001000u; else _jsKeyMask3 &= ~0x00001000u; return;
-                case "ratio": if (present) _jsKeyMask3 |= 0x00002000u; else _jsKeyMask3 &= ~0x00002000u; return;
-                case "throwable": if (present) _jsKeyMask3 |= 0x00004000u; else _jsKeyMask3 &= ~0x00004000u; return;
-                case "felt": if (present) _jsKeyMask3 |= 0x00008000u; else _jsKeyMask3 &= ~0x00008000u; return;
-                case "ladder": if (present) _jsKeyMask3 |= 0x00010000u; else _jsKeyMask3 &= ~0x00010000u; return;
-                case "up": if (present) _jsKeyMask3 |= 0x00020000u; else _jsKeyMask3 &= ~0x00020000u; return;
-                case "fighters": if (present) _jsKeyMask3 |= 0x00040000u; else _jsKeyMask3 &= ~0x00040000u; return;
-                case "onto": if (present) _jsKeyMask3 |= 0x00080000u; else _jsKeyMask3 &= ~0x00080000u; return;
-                case "gun": if (present) _jsKeyMask3 |= 0x00100000u; else _jsKeyMask3 &= ~0x00100000u; return;
-                case "load": if (present) _jsKeyMask3 |= 0x00200000u; else _jsKeyMask3 &= ~0x00200000u; return;
-                case "dir": if (present) _jsKeyMask3 |= 0x00400000u; else _jsKeyMask3 &= ~0x00400000u; return;
-                case "deposited": if (present) _jsKeyMask3 |= 0x00800000u; else _jsKeyMask3 &= ~0x00800000u; return;
-                case "armourTook": if (present) _jsKeyMask3 |= 0x01000000u; else _jsKeyMask3 &= ~0x01000000u; return;
-                case "path": if (present) _jsKeyMask3 |= 0x02000000u; else _jsKeyMask3 &= ~0x02000000u; return;
-                case "jumpKind": if (present) _jsKeyMask3 |= 0x04000000u; else _jsKeyMask3 &= ~0x04000000u; return;
-                case "distance": if (present) _jsKeyMask3 |= 0x08000000u; else _jsKeyMask3 &= ~0x08000000u; return;
-                case "assisted": if (present) _jsKeyMask3 |= 0x10000000u; else _jsKeyMask3 &= ~0x10000000u; return;
-                case "leg": if (present) _jsKeyMask3 |= 0x20000000u; else _jsKeyMask3 &= ~0x20000000u; return;
-                case "big": if (present) _jsKeyMask3 |= 0x40000000u; else _jsKeyMask3 &= ~0x40000000u; return;
-                case "mechanism": if (present) _jsKeyMask3 |= 0x80000000u; else _jsKeyMask3 &= ~0x80000000u; return;
-                case "state": if (present) _jsKeyMask4 |= 0x00000001u; else _jsKeyMask4 &= ~0x00000001u; return;
-                case "stand": if (present) _jsKeyMask4 |= 0x00000002u; else _jsKeyMask4 &= ~0x00000002u; return;
-                case "how": if (present) _jsKeyMask4 |= 0x00000004u; else _jsKeyMask4 &= ~0x00000004u; return;
+                case "trunk": if (present) _jsKeyMask1 |= 0x00400000u; else _jsKeyMask1 &= ~0x00400000u; return;
+                case "debris": if (present) _jsKeyMask1 |= 0x00800000u; else _jsKeyMask1 &= ~0x00800000u; return;
+                case "severed": if (present) _jsKeyMask1 |= 0x01000000u; else _jsKeyMask1 &= ~0x01000000u; return;
+                case "helmetSlip": if (present) _jsKeyMask1 |= 0x02000000u; else _jsKeyMask1 &= ~0x02000000u; return;
+                case "shoved": if (present) _jsKeyMask1 |= 0x04000000u; else _jsKeyMask1 &= ~0x04000000u; return;
+                case "legStopped": if (present) _jsKeyMask1 |= 0x08000000u; else _jsKeyMask1 &= ~0x08000000u; return;
+                case "gap": if (present) _jsKeyMask1 |= 0x10000000u; else _jsKeyMask1 &= ~0x10000000u; return;
+                case "opened": if (present) _jsKeyMask1 |= 0x20000000u; else _jsKeyMask1 &= ~0x20000000u; return;
+                case "answering": if (present) _jsKeyMask1 |= 0x40000000u; else _jsKeyMask1 &= ~0x40000000u; return;
+                case "item": if (present) _jsKeyMask1 |= 0x80000000u; else _jsKeyMask1 &= ~0x80000000u; return;
+                case "icon": if (present) _jsKeyMask2 |= 0x00000001u; else _jsKeyMask2 &= ~0x00000001u; return;
+                case "byPlayer": if (present) _jsKeyMask2 |= 0x00000002u; else _jsKeyMask2 &= ~0x00000002u; return;
+                case "style": if (present) _jsKeyMask2 |= 0x00000004u; else _jsKeyMask2 &= ~0x00000004u; return;
+                case "part": if (present) _jsKeyMask2 |= 0x00000008u; else _jsKeyMask2 &= ~0x00000008u; return;
+                case "reason": if (present) _jsKeyMask2 |= 0x00000010u; else _jsKeyMask2 &= ~0x00000010u; return;
+                case "depth": if (present) _jsKeyMask2 |= 0x00000020u; else _jsKeyMask2 &= ~0x00000020u; return;
+                case "spot": if (present) _jsKeyMask2 |= 0x00000040u; else _jsKeyMask2 &= ~0x00000040u; return;
+                case "piece": if (present) _jsKeyMask2 |= 0x00000080u; else _jsKeyMask2 &= ~0x00000080u; return;
+                case "construction": if (present) _jsKeyMask2 |= 0x00000100u; else _jsKeyMask2 &= ~0x00000100u; return;
+                case "stage": if (present) _jsKeyMask2 |= 0x00000200u; else _jsKeyMask2 &= ~0x00000200u; return;
+                case "blows": if (present) _jsKeyMask2 |= 0x00000400u; else _jsKeyMask2 &= ~0x00000400u; return;
+                case "onOneFoot": if (present) _jsKeyMask2 |= 0x00000800u; else _jsKeyMask2 &= ~0x00000800u; return;
+                case "kept": if (present) _jsKeyMask2 |= 0x00001000u; else _jsKeyMask2 &= ~0x00001000u; return;
+                case "seconds": if (present) _jsKeyMask2 |= 0x00002000u; else _jsKeyMask2 &= ~0x00002000u; return;
+                case "strikerDeltaV": if (present) _jsKeyMask2 |= 0x00004000u; else _jsKeyMask2 &= ~0x00004000u; return;
+                case "strikerShare": if (present) _jsKeyMask2 |= 0x00008000u; else _jsKeyMask2 &= ~0x00008000u; return;
+                case "lodged": if (present) _jsKeyMask2 |= 0x00010000u; else _jsKeyMask2 &= ~0x00010000u; return;
+                case "hold": if (present) _jsKeyMask2 |= 0x00020000u; else _jsKeyMask2 &= ~0x00020000u; return;
+                case "height": if (present) _jsKeyMask2 |= 0x00040000u; else _jsKeyMask2 &= ~0x00040000u; return;
+                case "knock": if (present) _jsKeyMask2 |= 0x00080000u; else _jsKeyMask2 &= ~0x00080000u; return;
+                case "slipped": if (present) _jsKeyMask2 |= 0x00100000u; else _jsKeyMask2 &= ~0x00100000u; return;
+                case "flattened": if (present) _jsKeyMask2 |= 0x00200000u; else _jsKeyMask2 &= ~0x00200000u; return;
+                case "harmed": if (present) _jsKeyMask2 |= 0x00400000u; else _jsKeyMask2 &= ~0x00400000u; return;
+                case "fell": if (present) _jsKeyMask2 |= 0x00800000u; else _jsKeyMask2 &= ~0x00800000u; return;
+                case "aimedAt": if (present) _jsKeyMask2 |= 0x01000000u; else _jsKeyMask2 &= ~0x01000000u; return;
+                case "from": if (present) _jsKeyMask2 |= 0x02000000u; else _jsKeyMask2 &= ~0x02000000u; return;
+                case "to": if (present) _jsKeyMask2 |= 0x04000000u; else _jsKeyMask2 &= ~0x04000000u; return;
+                case "region": if (present) _jsKeyMask2 |= 0x08000000u; else _jsKeyMask2 &= ~0x08000000u; return;
+                case "bounced": if (present) _jsKeyMask2 |= 0x10000000u; else _jsKeyMask2 &= ~0x10000000u; return;
+                case "strength": if (present) _jsKeyMask2 |= 0x20000000u; else _jsKeyMask2 &= ~0x20000000u; return;
+                case "armour": if (present) _jsKeyMask2 |= 0x40000000u; else _jsKeyMask2 &= ~0x40000000u; return;
+                case "plate": if (present) _jsKeyMask2 |= 0x80000000u; else _jsKeyMask2 &= ~0x80000000u; return;
+                case "horse": if (present) _jsKeyMask3 |= 0x00000001u; else _jsKeyMask3 &= ~0x00000001u; return;
+                case "dv": if (present) _jsKeyMask3 |= 0x00000002u; else _jsKeyMask3 &= ~0x00000002u; return;
+                case "block": if (present) _jsKeyMask3 |= 0x00000004u; else _jsKeyMask3 &= ~0x00000004u; return;
+                case "rider": if (present) _jsKeyMask3 |= 0x00000008u; else _jsKeyMask3 &= ~0x00000008u; return;
+                case "pushed": if (present) _jsKeyMask3 |= 0x00000010u; else _jsKeyMask3 &= ~0x00000010u; return;
+                case "hoofSpeed": if (present) _jsKeyMask3 |= 0x00000020u; else _jsKeyMask3 &= ~0x00000020u; return;
+                case "crawling": if (present) _jsKeyMask3 |= 0x00000040u; else _jsKeyMask3 &= ~0x00000040u; return;
+                case "horseJolt": if (present) _jsKeyMask3 |= 0x00000080u; else _jsKeyMask3 &= ~0x00000080u; return;
+                case "helmet": if (present) _jsKeyMask3 |= 0x00000100u; else _jsKeyMask3 &= ~0x00000100u; return;
+                case "kicked": if (present) _jsKeyMask3 |= 0x00000200u; else _jsKeyMask3 &= ~0x00000200u; return;
+                case "travelled": if (present) _jsKeyMask3 |= 0x00000400u; else _jsKeyMask3 &= ~0x00000400u; return;
+                case "slam": if (present) _jsKeyMask3 |= 0x00000800u; else _jsKeyMask3 &= ~0x00000800u; return;
+                case "corner": if (present) _jsKeyMask3 |= 0x00001000u; else _jsKeyMask3 &= ~0x00001000u; return;
+                case "leap": if (present) _jsKeyMask3 |= 0x00002000u; else _jsKeyMask3 &= ~0x00002000u; return;
+                case "ratio": if (present) _jsKeyMask3 |= 0x00004000u; else _jsKeyMask3 &= ~0x00004000u; return;
+                case "throwable": if (present) _jsKeyMask3 |= 0x00008000u; else _jsKeyMask3 &= ~0x00008000u; return;
+                case "felt": if (present) _jsKeyMask3 |= 0x00010000u; else _jsKeyMask3 &= ~0x00010000u; return;
+                case "ladder": if (present) _jsKeyMask3 |= 0x00020000u; else _jsKeyMask3 &= ~0x00020000u; return;
+                case "up": if (present) _jsKeyMask3 |= 0x00040000u; else _jsKeyMask3 &= ~0x00040000u; return;
+                case "fighters": if (present) _jsKeyMask3 |= 0x00080000u; else _jsKeyMask3 &= ~0x00080000u; return;
+                case "onto": if (present) _jsKeyMask3 |= 0x00100000u; else _jsKeyMask3 &= ~0x00100000u; return;
+                case "gun": if (present) _jsKeyMask3 |= 0x00200000u; else _jsKeyMask3 &= ~0x00200000u; return;
+                case "load": if (present) _jsKeyMask3 |= 0x00400000u; else _jsKeyMask3 &= ~0x00400000u; return;
+                case "dir": if (present) _jsKeyMask3 |= 0x00800000u; else _jsKeyMask3 &= ~0x00800000u; return;
+                case "deposited": if (present) _jsKeyMask3 |= 0x01000000u; else _jsKeyMask3 &= ~0x01000000u; return;
+                case "armourTook": if (present) _jsKeyMask3 |= 0x02000000u; else _jsKeyMask3 &= ~0x02000000u; return;
+                case "path": if (present) _jsKeyMask3 |= 0x04000000u; else _jsKeyMask3 &= ~0x04000000u; return;
+                case "jumpKind": if (present) _jsKeyMask3 |= 0x08000000u; else _jsKeyMask3 &= ~0x08000000u; return;
+                case "distance": if (present) _jsKeyMask3 |= 0x10000000u; else _jsKeyMask3 &= ~0x10000000u; return;
+                case "assisted": if (present) _jsKeyMask3 |= 0x20000000u; else _jsKeyMask3 &= ~0x20000000u; return;
+                case "leg": if (present) _jsKeyMask3 |= 0x40000000u; else _jsKeyMask3 &= ~0x40000000u; return;
+                case "big": if (present) _jsKeyMask3 |= 0x80000000u; else _jsKeyMask3 &= ~0x80000000u; return;
+                case "mechanism": if (present) _jsKeyMask4 |= 0x00000001u; else _jsKeyMask4 &= ~0x00000001u; return;
+                case "state": if (present) _jsKeyMask4 |= 0x00000002u; else _jsKeyMask4 &= ~0x00000002u; return;
+                case "stand": if (present) _jsKeyMask4 |= 0x00000004u; else _jsKeyMask4 &= ~0x00000004u; return;
+                case "how": if (present) _jsKeyMask4 |= 0x00000008u; else _jsKeyMask4 &= ~0x00000008u; return;
             }
         }
 

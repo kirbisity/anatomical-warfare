@@ -466,9 +466,9 @@ namespace Hacs.Sim.Physics
             // Only the punch on its way in: after contact the glove's speed is rebound.
             Punch punch = fighter.Punch;
             if (punch == null || punch.Landed || punch.T > N(punch.Spec.ExtendUntil)) return;
-            double speed = V3.Length(RootsFeetPlaceholders.Point(fighter.V, (int)punch.Limb));
-            punch.PeakSpeed = Js.Max(punch.PeakSpeed, speed);
-            fighter.Stats.LastHandSpeed = punch.PeakSpeed;
+            double speed = V3.Length(RootsFeetPlaceholders.Point(fighter.V, (int)(punch.Limb ?? double.NaN)));
+            punch.PeakSpeed = Js.Max(punch.PeakSpeed ?? double.NaN, speed);
+            fighter.Stats.LastHandSpeed = punch.PeakSpeed.Value;
             fighter.Stats.MaxHandSpeed = Js.Max(fighter.Stats.MaxHandSpeed, speed);
         }
     }

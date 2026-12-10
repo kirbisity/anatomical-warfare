@@ -110,11 +110,10 @@ namespace Hacs.Sim.Physics
                 string secondZone = second.Zones[0];
                 double[] secondMark = at ?? Arms.AimPoint(world.Tables, world.Memo, target, secondZone);
                 double[] secondAim = V3.Add(secondMark, V3.Sub(aimed, mark));
-                if (at != null) throw new NotPortedException("physics.js:3045 punch.with.at = a place: With.At is a JsValue in the census (needs/c7-3b.md)");
-                fighter.Punch.With = new With
+                fighter.Punch.With = new Punch
                 {
                     TypeValue = spec.With, Spec = second, Zone = secondZone, T = -(spec.WithDelay ?? 0), Age = 0, Aim = Fighters.ToLocal(fighter, secondAim), Target = target?.Id, Landed = false, Load = 0,
-                    At = JsValue.Null, EdgeTilt = fighter.Punch.EdgeTilt, Heavy = false,
+                    At = at != null ? secondAim : null, EdgeTilt = fighter.Punch.EdgeTilt, Heavy = false,
                 };
                 fighter.Stats.Dual = (fighter.Stats.Dual ?? 0) + 1;
             }
@@ -289,7 +288,7 @@ namespace Hacs.Sim.Physics
             double seconds = rule.Seconds * JsMath.Sqrt(Js.Max(0, heft)) * (spec.Mode == "thrust" ? rule.Thrust : 1);
             fighter.Committed = Js.Max(fighter.Committed ?? 0, seconds);
             fighter.JsSet("committed");
-            DrawStamina(world, fighter, punch.Drain * rule.Breath);
+            DrawStamina(world, fighter, N(punch.Drain) * rule.Breath);
         }
 
         /// <summary>`{ mode: spec.mode }` (:3200): a move with its mode alone, as strokeHeft reads it (no refWeapon: WORLD's reference).</summary>

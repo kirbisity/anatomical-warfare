@@ -42,19 +42,17 @@ namespace Hacs.Sim.Physics
         private static bool FirstLetterIs(string limb, string side) => limb.Length > 0 && side != null && side.Length == 1 && limb[0] == side[0];
 
         /// <summary>
-        /// strokeOf(fighter, weapon) (physics.js:462): the strike in flight if it is that blade's, or null. The second blade's half of a
-        /// two-bladed move (`punch.with`) is a With, not a Punch (the census' two classes of the source's one kind of stroke: a census need),
-        /// so where it would be returned this throws, naming it.
+        /// strokeOf(fighter, weapon) (physics.js:462): the stroke a blade is making now, or null: the strike in flight if it is that blade's,
+        /// or the second blade's half of a two-bladed move (`punch.with`: a Punch too, since B10b merged the census' With into Punch: the
+        /// source returns either as "the stroke", and what reads one reads the other).
         /// </summary>
         public static Punch StrokeOf(Fighter fighter, Weapon weapon)
         {
             Punch punch = fighter.Punch;
             if (punch == null || punch.Spec.Path != "blade" || !Held(weapon)) return null;
             if (BladeFor(fighter, punch.Spec) == weapon) return punch;
-            With second = punch.With;
-            if (second != null && BladeFor(fighter, second.Spec) == weapon)
-                return RootsFeetPlaceholders.CensusGap<Punch>("punch.with as a Punch", "physics.js:466 strokeOf (the second stroke is a With: one kind, two classes)");
-            return null;
+            Punch second = punch.With;
+            return second != null && BladeFor(fighter, second.Spec) == weapon ? second : null;
         }
 
         /// <summary>

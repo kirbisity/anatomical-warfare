@@ -57,8 +57,7 @@ namespace Hacs.Sim.Engine
         double? IPoleWeapon.ChokeLead => ChokeLead;
 
         /// <summary>
-        /// `weapon.gripStroke`: the census types it a Punch, the stroke strokeOf gives (Arms.StrokeOf: a second blade's `punch.with`, a With, is
-        /// thrown there as a census need before it could reach here). Anything else given is that same need, and is thrown.
+        /// `weapon.gripStroke`: the stroke strokeOf gave (Arms.StrokeOf: a Punch, the second blade's `punch.with` too since B10b). Anything else given is thrown.
         /// </summary>
         IStroke IPoleWeapon.GripStroke
         {

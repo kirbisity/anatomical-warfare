@@ -79,7 +79,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>buildCapsules(fighter) (:7937): one capsule per struck part, each a new object.</summary>
-        private static System.Collections.Generic.List<CapsuleCacheList> BuildCapsules(Tables tables, Fighter fighter)
+        internal static System.Collections.Generic.List<CapsuleCacheList> BuildCapsules(Tables tables, Fighter fighter)
         {
             var segments = fighter.Body.Segments;
             var list = new System.Collections.Generic.List<CapsuleCacheList>(StruckCount);

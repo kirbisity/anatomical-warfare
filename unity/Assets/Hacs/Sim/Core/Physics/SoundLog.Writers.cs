@@ -269,15 +269,15 @@ namespace Hacs.Sim.Physics
             if (world.Ear == null) return;
             Punch punch = fighter.Punch;
             OrderedSet<Punch> heard = world.Engine.AudioLog.PunchesHeard;
-            // (`punch.limb === undefined`: the census' Punch.Limb is a number, never undefined: a NaN stands for it.)
-            if (punch == null || punch.Spec.Path == "blade" || punch.Landed || double.IsNaN(punch.Limb) || heard.Contains(punch)) return;
+            // (`punch.limb === undefined`: Punch.Limb is null for a second stroke (a With: no limb), and NaN for a grapple's P[undefined].)
+            if (punch == null || punch.Spec.Path == "blade" || punch.Landed || !punch.Limb.HasValue || double.IsNaN(punch.Limb.Value) || heard.Contains(punch)) return;
             if (punch.T < (punch.Spec.Windup ?? 0)) return;
-            int i = (int)punch.Limb * 3;
+            int i = (int)punch.Limb.Value * 3;
             double speed = JsMath.Hypot(fighter.V[i], fighter.V[i + 1], fighter.V[i + 2]);
             heard.Add(punch);
             string limb = punch.Spec.Limb ?? "";
             bool foot = limb.EndsWith("Foot", System.StringComparison.Ordinal) || limb.EndsWith("Knee", System.StringComparison.Ordinal);
-            SoundEvent(world, "swing", ParticleAt(fighter, (int)punch.Limb), Data(new Sound
+            SoundEvent(world, "swing", ParticleAt(fighter, (int)punch.Limb.Value), Data(new Sound
             {
                 Speed = Js.Max(Js.Max(speed, fighter.Stats?.LastHandSpeed ?? 0), PunchSwingLeast), Length = foot ? 0.9 : 0.7, Mass = foot ? 8 : 2, Head = foot ? "foot" : "fist",
                 Reach = Js.Max(0.12, (punch.Spec.ExtendUntil ?? 0.25) - punch.T), Who = fighter.Id,

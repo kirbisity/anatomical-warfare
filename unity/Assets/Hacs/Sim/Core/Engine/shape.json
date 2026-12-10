@@ -2055,14 +2055,14 @@
   "walks": 230206,
   "objectsInTheLargestWalk": 131490,
   "generatedClasses": 404,
-  "fields": 3311,
+  "fields": 3302,
   "dictionaries": 54,
   "sided": 7,
-  "undecided": 68,
+  "undecided": 63,
   "mixed": 15,
   "nullAndUndefined": 42,
-  "unseen": 1,
-  "added": 36,
+  "unseen": 2,
+  "added": 43,
   "sharedPlaces": 937,
   "fieldTypes": {
    "Aged": 1,
@@ -2207,6 +2207,7 @@
    "HorseHurdle": 1,
    "Hud": 1,
    "IBreed": 1,
+   "IPunished": 1,
    "Inner": 1,
    "Inputs": 1,
    "InputsLook": 1,
@@ -2216,7 +2217,7 @@
    "Inventory": 1,
    "Items": 1,
    "JsFunction": 6,
-   "JsValue": 59,
+   "JsValue": 54,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2267,7 +2268,7 @@
    "List<Ditch>": 1,
    "List<Down>": 1,
    "List<Felt>": 1,
-   "List<Fighter>": 5,
+   "List<Fighter>": 6,
    "List<FighterVessel>": 1,
    "List<FirePatch>": 1,
    "List<FlameBlob>": 2,
@@ -2345,7 +2346,7 @@
    "Mired": 1,
    "Model": 1,
    "Mourn": 1,
-   "MoveSpec": 2,
+   "MoveSpec": 1,
    "NauseaState": 1,
    "Near": 1,
    "NearMisses": 1,
@@ -2396,7 +2397,7 @@
    "OrderedMap<string, double[]>": 2,
    "OrderedMap<string, string>": 4,
    "OrderedSet<JsValue>": 10,
-   "OrderedSet<double>": 7,
+   "OrderedSet<double>": 6,
    "OrderedSet<string>": 8,
    "Outfit": 1,
    "OutfitAssist": 1,
@@ -2484,6 +2485,7 @@
    "Track": 2,
    "TrackRound": 1,
    "Tracks": 1,
+   "TrunkCut": 1,
    "Turn": 1,
    "Turret": 1,
    "UnderArmourSpec": 1,
@@ -2504,7 +2506,6 @@
    "Weather": 1,
    "Wing": 1,
    "Wings": 1,
-   "With": 1,
    "Wobble": 1,
    "Works": 2,
    "WorksState": 1,
@@ -2513,17 +2514,18 @@
    "WorldPress": 1,
    "WornStandard": 1,
    "Yielded": 1,
-   "bool": 109,
-   "bool?": 202,
+   "bool": 106,
+   "bool?": 203,
+   "bool[]": 1,
    "byte[]": 4,
-   "double": 1034,
-   "double?": 525,
+   "double": 1029,
+   "double?": 528,
    "double[]": 331,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 390
+   "string": 389
   }
  },
  "review": {
@@ -2571,14 +2573,6 @@
    {
     "path": "world.fighters[].stowed",
     "seen": "null"
-   },
-   {
-    "path": "world.fighters[].trunkCut",
-    "seen": "undefined"
-   },
-   {
-    "path": "world.fighters[].halves",
-    "seen": "undefined"
    },
    {
     "path": "world.fighters[].fellIn",
@@ -2723,18 +2717,6 @@
    {
     "path": "world.fighters[].body.composition.capped",
     "seen": "null"
-   },
-   {
-    "path": "world.fighters[].punch.with.at",
-    "seen": "null"
-   },
-   {
-    "path": "world.fighters[].punch.with.beaten",
-    "seen": "undefined"
-   },
-   {
-    "path": "world.fighters[].punch.with.through",
-    "seen": "undefined"
    },
    {
     "path": "world.fighters[].jump.model.blocked",
@@ -3183,6 +3165,11 @@
   "emptyRecords": [],
   "unseen": [
    {
+    "name": "TrunkCut",
+    "path": "world.fighters[].trunkCut",
+    "why": "physics.js:10077 severTrunk: no corpus fight cuts a man through the trunk, and simsnapshot.js cannot write the man it leaves (his `halves` are Object.create(him))"
+   },
+   {
     "name": "Headcount",
     "path": "engine.ai.headcount",
     "why": "ai.js:932-942, set and cleared inside thinkEach: null at every step boundary"
@@ -3247,6 +3234,12 @@
     "path": "world.fighters[].cannotWield",
     "type": "string",
     "why": "physics.js:340 armFighter `fighter.cannotWield = style.weapon` (a weapon too heavy for him to hold out, handling.js canHold; needs/c7-1.md)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.events[].trunk",
+    "type": "bool?",
+    "why": "physics.js:10083 the severed event of severTrunk `{ ..., joint, side, trunk: true, along, normal, travel, point, effects }`",
     "compileOnly": "until the census sees it"
    },
    {
@@ -3382,6 +3375,42 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].trunkCut.joint",
+    "type": "string",
+    "why": "physics.js:10077 `joint: section.joint` (waist or chest, trunkSection)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].trunkCut.along",
+    "type": "double",
+    "why": "physics.js:10077 `along: section.along` (the cut height up the trunk, 0 to 1)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].trunkCut.cos",
+    "type": "double",
+    "why": "physics.js:10077 `cos: section.cos` (the cosine of the lean of the blade)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].trunkCut.normal",
+    "type": "double[]",
+    "why": "physics.js:10077 `normal: section.normal` ([forward, up, left] of the cut plane)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].trunkCut.upper",
+    "type": "bool[]",
+    "why": "physics.js:10077 `upper: sides.upper` (trunkSides: by particle, true for the upper part)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].trunkCut.time",
+    "type": "double",
+    "why": "physics.js:10077 `time: world.time`",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "engine.ai.headcount.world",
     "type": "World",
     "why": "ai.js:942 `world` (the world thought for, by reference)",
@@ -3458,6 +3487,13 @@
    },
    {
     "path": "world.events[]",
+    "kind": "severed",
+    "order": "time,kind,fighter,attacker,joint,side,trunk,along,normal,travel,point,effects",
+    "why": "physics.js:10083 severTrunk",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.events[]",
     "kind": "smothered",
     "order": "time,kind,fighter,attacker,point,effects",
     "why": "physics/fieldworks.js:903",
@@ -3515,14 +3551,19 @@
     "why": "physics.js:5001 `fighter.landBruise ??= { l: 0, r: 0 }`, :4770-4778 `= undefined` when healed"
    },
    {
+    "path": "world.fighters[].trunkCut",
+    "type": "TrunkCut",
+    "why": "physics.js:10077 severTrunk `defender.trunkCut = { joint, along, cos, normal, upper, time }`; :9933 trunkSection reads it as a truth"
+   },
+   {
+    "path": "world.fighters[].halves",
+    "type": "List<Fighter>",
+    "why": "physics.js:10165 severTrunk `defender.halves = [trunkHalf(defender, sides, false), trunkHalf(defender, sides, true)]`: the lower part, then the upper"
+   },
+   {
     "path": "world.fighters[].punch.target",
     "type": "double?",
     "why": "physics.js:3012 throwPunch `target: target?.id ?? null`"
-   },
-   {
-    "path": "world.fighters[].punch.with.target",
-    "type": "double?",
-    "why": "physics.js:3045 the second blade's `target: target?.id ?? null`"
    },
    {
     "path": "world.fighters[].holding",
@@ -3531,7 +3572,7 @@
    },
    {
     "path": "world.fighters[].aiPunished",
-    "type": "Punch",
+    "type": "IPunished",
     "why": "ai.js:5191-5192 `fighter.aiPunished !== opened` then `= opened` (a whiff's punch or the other man's jump; held, compared by identity, never read through); physics.js:224 starts it undefined"
    },
    {
@@ -3856,10 +3897,10 @@
    {
     "name": "Punch",
     "path": "world.fighters[].punch",
-    "orders": 5,
-    "keySets": 4,
+    "orders": 10,
+    "keySets": 9,
     "keySetsInTwoOrders": 1,
-    "conflictingPairs": 1,
+    "conflictingPairs": 10,
     "declared": "first seen (the order is the object's history: kept at run time by the slice that makes one)"
    },
    {
@@ -10248,13 +10289,13 @@
     {
      "key": "trunkCut",
      "name": "TrunkCut",
-     "type": "JsValue",
+     "type": "TrunkCut",
      "seen": "undefined"
     },
     {
      "key": "halves",
      "name": "Halves",
-     "type": "JsValue",
+     "type": "List<Fighter>",
      "seen": "undefined"
     },
     {
@@ -10584,7 +10625,7 @@
     {
      "key": "aiPunished",
      "name": "AiPunished",
-     "type": "Punch",
+     "type": "IPunished",
      "seen": "held|undefined"
     },
     {
@@ -12042,6 +12083,12 @@
      "name": "Side",
      "type": "string",
      "seen": "string|absent"
+    },
+    {
+     "key": "trunk",
+     "name": "Trunk",
+     "type": "bool?",
+     "seen": "never (ADDED: physics.js:10083 the severed event of severTrunk `{ ..., joint, side, trunk: true, along, normal, travel, point, effects }`)"
     },
     {
      "key": "debris",
@@ -16036,9 +16083,11 @@
    "path": "world.fighters[].punch",
    "labels": [
     "world.fighters[].punch",
-    "world.fighters[].seenPunch"
+    "world.fighters[].seenPunch",
+    "world.fighters[].seenPunch.with",
+    "world.fighters[].punch.with"
    ],
-   "instances": 428998,
+   "instances": 429126,
    "fields": [
     {
      "key": "type",
@@ -16091,14 +16140,14 @@
     {
      "key": "peakSpeed",
      "name": "PeakSpeed",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
      "key": "limb",
      "name": "Limb",
-     "type": "double",
-     "seen": "number(int)"
+     "type": "double?",
+     "seen": "number(int)|absent"
     },
     {
      "key": "heavy",
@@ -16115,8 +16164,8 @@
     {
      "key": "planted",
      "name": "Planted",
-     "type": "bool",
-     "seen": "boolean"
+     "type": "bool?",
+     "seen": "boolean|absent"
     },
     {
      "key": "at",
@@ -16128,7 +16177,7 @@
      "key": "miss",
      "name": "Miss",
      "type": "double[]",
-     "seen": "array"
+     "seen": "array|absent"
     },
     {
      "key": "edgeTilt",
@@ -16139,110 +16188,110 @@
     {
      "key": "wander",
      "name": "Wander",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
      "key": "riposte",
      "name": "Riposte",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "finisher",
      "name": "Finisher",
      "type": "PunchFinisher",
-     "seen": "undefined|object:PunchFinisher"
+     "seen": "undefined|object:PunchFinisher|absent"
     },
     {
      "key": "with",
      "name": "With",
-     "type": "With",
-     "seen": "undefined|object:With"
+     "type": "Punch",
+     "seen": "undefined|object:Punch|absent"
     },
     {
      "key": "burst",
      "name": "Burst",
      "type": "Burst",
-     "seen": "undefined|object:Burst"
+     "seen": "undefined|object:Burst|absent"
     },
     {
      "key": "drove",
      "name": "Drove",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "stopped",
      "name": "Stopped",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "through",
      "name": "Through",
      "type": "Through",
-     "seen": "undefined|object:Through"
+     "seen": "undefined|object:Through|absent"
     },
     {
      "key": "driven",
      "name": "Driven",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "fired",
      "name": "Fired",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "drawn",
      "name": "Drawn",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "hits",
      "name": "Hits",
      "type": "OrderedSet<JsValue>",
-     "seen": "undefined|Set"
+     "seen": "undefined|Set|absent"
     },
     {
      "key": "line",
      "name": "Line",
      "type": "double[]",
-     "seen": "undefined|array"
+     "seen": "undefined|array|absent"
     },
     {
      "key": "quick",
      "name": "Quick",
      "type": "bool?",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "rideOffset",
      "name": "RideOffset",
      "type": "double?",
-     "seen": "number|undefined"
+     "seen": "number|undefined|absent"
     },
     {
      "key": "low",
      "name": "Low",
      "type": "JsValue",
-     "seen": "boolean|undefined"
+     "seen": "boolean|undefined|absent"
     },
     {
      "key": "rangeOff",
      "name": "RangeOff",
      "type": "double?",
-     "seen": "number|undefined"
+     "seen": "number|undefined|absent"
     },
     {
      "key": "weak",
      "name": "Weak",
      "type": "double?",
-     "seen": "number|undefined"
+     "seen": "number|undefined|absent"
     },
     {
      "key": "beaten",
@@ -16254,13 +16303,13 @@
      "key": "coil",
      "name": "Coil",
      "type": "double?",
-     "seen": "number|undefined"
+     "seen": "number|undefined|absent"
     },
     {
      "key": "drain",
      "name": "Drain",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
      "key": "haftHits",
@@ -23510,113 +23559,6 @@
      "name": "Zone",
      "type": "string",
      "seen": "string|absent"
-    }
-   ]
-  },
-  {
-   "name": "With",
-   "path": "world.fighters[].punch.with",
-   "labels": [
-    "world.fighters[].seenPunch.with",
-    "world.fighters[].punch.with"
-   ],
-   "instances": 128,
-   "fields": [
-    {
-     "key": "type",
-     "name": "TypeValue",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "spec",
-     "name": "Spec",
-     "type": "MoveSpec",
-     "seen": "object:MoveSpec"
-    },
-    {
-     "key": "zone",
-     "name": "Zone",
-     "type": "string",
-     "seen": "string"
-    },
-    {
-     "key": "t",
-     "name": "T",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "age",
-     "name": "Age",
-     "type": "double",
-     "seen": "number"
-    },
-    {
-     "key": "aim",
-     "name": "Aim",
-     "type": "double[]",
-     "seen": "array"
-    },
-    {
-     "key": "target",
-     "name": "Target",
-     "type": "double?",
-     "seen": "number(int)"
-    },
-    {
-     "key": "landed",
-     "name": "Landed",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "load",
-     "name": "Load",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "at",
-     "name": "At",
-     "type": "JsValue",
-     "seen": "null"
-    },
-    {
-     "key": "edgeTilt",
-     "name": "EdgeTilt",
-     "type": "double",
-     "seen": "number(int)"
-    },
-    {
-     "key": "heavy",
-     "name": "Heavy",
-     "type": "bool",
-     "seen": "boolean"
-    },
-    {
-     "key": "beaten",
-     "name": "Beaten",
-     "type": "JsValue",
-     "seen": "undefined"
-    },
-    {
-     "key": "hits",
-     "name": "Hits",
-     "type": "OrderedSet<double>",
-     "seen": "Set|absent"
-    },
-    {
-     "key": "through",
-     "name": "Through",
-     "type": "JsValue",
-     "seen": "undefined|absent"
-    },
-    {
-     "key": "stopped",
-     "name": "Stopped",
-     "type": "bool?",
-     "seen": "boolean|absent"
     }
    ]
   },
@@ -31981,6 +31923,52 @@
      "name": "Sent",
      "type": "bool",
      "seen": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "TrunkCut",
+   "path": "world.fighters[].trunkCut",
+   "labels": [
+    "world.fighters[].trunkCut"
+   ],
+   "instances": 0,
+   "fields": [
+    {
+     "key": "joint",
+     "name": "Joint",
+     "type": "string",
+     "seen": "never (ADDED: physics.js:10077 `joint: section.joint` (waist or chest, trunkSection))"
+    },
+    {
+     "key": "along",
+     "name": "Along",
+     "type": "double",
+     "seen": "never (ADDED: physics.js:10077 `along: section.along` (the cut height up the trunk, 0 to 1))"
+    },
+    {
+     "key": "cos",
+     "name": "Cos",
+     "type": "double",
+     "seen": "never (ADDED: physics.js:10077 `cos: section.cos` (the cosine of the lean of the blade))"
+    },
+    {
+     "key": "normal",
+     "name": "Normal",
+     "type": "double[]",
+     "seen": "never (ADDED: physics.js:10077 `normal: section.normal` ([forward, up, left] of the cut plane))"
+    },
+    {
+     "key": "upper",
+     "name": "Upper",
+     "type": "bool[]",
+     "seen": "never (ADDED: physics.js:10077 `upper: sides.upper` (trunkSides: by particle, true for the upper part))"
+    },
+    {
+     "key": "time",
+     "name": "Time",
+     "type": "double",
+     "seen": "never (ADDED: physics.js:10077 `time: world.time`)"
     }
    ]
   },

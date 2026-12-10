@@ -140,8 +140,8 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public double? MaimFeltAt;
         [Js(Undefined = true)] public OrderedSet<string> CutParts;
         [Js(Undefined = true)] public OrderedMap<string, LimbCut> LimbCuts;
-        [Js(Undefined = true)] public JsValue TrunkCut;
-        [Js(Undefined = true)] public JsValue Halves;
+        [Js(Undefined = true)] public TrunkCut TrunkCut;
+        [Js(Undefined = true)] public List<Fighter> Halves;
         [Js(Undefined = true)] public OrderedSet<string> Fractured;
         [Js(Undefined = true)] public bool? GroundFight;
         [Js(Undefined = true)] public double? DiedAt;
@@ -196,7 +196,7 @@ namespace Hacs.Sim.Engine
         public AiBurst AiBurst;
         public AiRoom AiRoom;
         public double? AiGuardSeen;
-        [Js(Undefined = true)] public Punch AiPunished;
+        [Js(Undefined = true), JsAny(typeof(JumpState), typeof(Punch))] public IPunished AiPunished;
         [Js(Undefined = true)] public AiFelt AiFelt;
         [Js(Undefined = true)] public AiDealt AiDealt;
         [Js(Undefined = true)] public double? AiCrawlAge;
@@ -758,7 +758,7 @@ namespace Hacs.Sim.Engine
         public double FeintOffset;
     }
 
-    /// <summary>world.fighters[].punch (also world.fighters[].seenPunch): 40 keys.</summary>
+    /// <summary>world.fighters[].punch (also world.fighters[].seenPunch, world.fighters[].seenPunch.with, world.fighters[].punch.with): 40 keys.</summary>
     [JsKeys("type,spec,zone,t,age,aim,target,landed,peakSpeed,limb,heavy,load,planted,at,miss,edgeTilt,wander,riposte,finisher,with,burst,drove,stopped,through,driven,fired,drawn,hits,line,quick,rideOffset,low,rangeOff,weak,beaten,coil,drain,haftHits,watchedFrom,dodgeSeen")]
     public sealed partial class Punch
     {
@@ -770,35 +770,35 @@ namespace Hacs.Sim.Engine
         public double[] Aim;
         public double? Target;
         public bool Landed;
-        public double PeakSpeed;
-        public double Limb;
+        [Js(Optional = true)] public double? PeakSpeed;
+        [Js(Optional = true)] public double? Limb;
         public bool Heavy;
         public double Load;
-        public bool Planted;
+        [Js(Optional = true)] public bool? Planted;
         public double[] At;
-        public double[] Miss;
+        [Js(Optional = true)] public double[] Miss;
         public double EdgeTilt;
-        public double Wander;
-        [Js(Undefined = true)] public bool? Riposte;
-        [Js(Undefined = true)] public PunchFinisher Finisher;
-        [Js(Undefined = true)] public With With;
-        [Js(Undefined = true)] public Burst Burst;
-        [Js(Undefined = true)] public bool? Drove;
-        [Js(Undefined = true)] public bool? Stopped;
-        [Js(Undefined = true)] public Through Through;
-        [Js(Undefined = true)] public bool? Driven;
-        [Js(Undefined = true)] public bool? Fired;
-        [Js(Undefined = true)] public bool? Drawn;
-        [Js(Undefined = true)] public OrderedSet<JsValue> Hits;
-        [Js(Undefined = true)] public double[] Line;
-        [Js(Undefined = true)] public bool? Quick;
-        [Js(Undefined = true)] public double? RideOffset;
-        [Js(Undefined = true)] public JsValue Low;
-        [Js(Undefined = true)] public double? RangeOff;
-        [Js(Undefined = true)] public double? Weak;
+        [Js(Optional = true)] public double? Wander;
+        [Js(Optional = true, Undefined = true)] public bool? Riposte;
+        [Js(Optional = true, Undefined = true)] public PunchFinisher Finisher;
+        [Js(Optional = true, Undefined = true)] public Punch With;
+        [Js(Optional = true, Undefined = true)] public Burst Burst;
+        [Js(Optional = true, Undefined = true)] public bool? Drove;
+        [Js(Optional = true, Undefined = true)] public bool? Stopped;
+        [Js(Optional = true, Undefined = true)] public Through Through;
+        [Js(Optional = true, Undefined = true)] public bool? Driven;
+        [Js(Optional = true, Undefined = true)] public bool? Fired;
+        [Js(Optional = true, Undefined = true)] public bool? Drawn;
+        [Js(Optional = true, Undefined = true)] public OrderedSet<JsValue> Hits;
+        [Js(Optional = true, Undefined = true)] public double[] Line;
+        [Js(Optional = true, Undefined = true)] public bool? Quick;
+        [Js(Optional = true, Undefined = true)] public double? RideOffset;
+        [Js(Optional = true, Undefined = true)] public JsValue Low;
+        [Js(Optional = true, Undefined = true)] public double? RangeOff;
+        [Js(Optional = true, Undefined = true)] public double? Weak;
         [Js(Undefined = true)] public double? Beaten;
-        [Js(Undefined = true)] public double? Coil;
-        public double Drain;
+        [Js(Optional = true, Undefined = true)] public double? Coil;
+        [Js(Optional = true)] public double? Drain;
         [Js(Optional = true)] public OrderedSet<double> HaftHits;
         [Js(Optional = true)] public double? WatchedFrom;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
@@ -2231,28 +2231,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public string Zone;
     }
 
-    /// <summary>world.fighters[].punch.with (also world.fighters[].seenPunch.with): 16 keys.</summary>
-    [JsKeys("type,spec,zone,t,age,aim,target,landed,load,at,edgeTilt,heavy,beaten,hits,through,stopped")]
-    public sealed partial class With
-    {
-        [Js("type")] public string TypeValue;
-        public MoveSpec Spec;
-        public string Zone;
-        public double T;
-        public double Age;
-        public double[] Aim;
-        public double? Target;
-        public bool Landed;
-        public double Load;
-        public JsValue At = JsValue.Null;
-        public double EdgeTilt;
-        public bool Heavy;
-        [Js(Undefined = true)] public JsValue Beaten;
-        [Js(Optional = true)] public OrderedSet<double> Hits;
-        [Js(Optional = true, Undefined = true)] public JsValue Through;
-        [Js(Optional = true)] public bool? Stopped;
-    }
-
     /// <summary>world.fighters[].punch.burst: 2 keys.</summary>
     [JsKeys("left,next")]
     public sealed partial class Burst
@@ -2802,5 +2780,23 @@ namespace Hacs.Sim.Engine
         public double[] To;
         public double T;
         public double Seconds;
+    }
+
+    /// <summary>world.fighters[].trunkCut: never seen in the corpus (physics.js:10077 severTrunk: no corpus fight cuts a man through the trunk, and simsnapshot.js cannot write the man it leaves (his `halves` are Object.create(him))). 6 keys from the source's literal (ADDED).</summary>
+    [JsKeys("joint,along,cos,normal,upper,time")]
+    public sealed partial class TrunkCut
+    {
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public string Joint;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double Along;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double Cos;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double[] Normal;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public bool[] Upper;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double Time;
     }
 }

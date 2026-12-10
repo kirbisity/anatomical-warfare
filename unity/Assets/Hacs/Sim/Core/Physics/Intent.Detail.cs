@@ -91,7 +91,7 @@ namespace Hacs.Sim.Physics
                 }
                 // (The contacts' lists of a man not among the bodies are left empty: collideCrowd fills only the bodies'.)
                 if (index < crowdNeighbours.Count && crowdNeighbours[index] != null) crowdNeighbours[index].Clear();
-                if (pose && !JsTruth.Of(fighter.Halves) && fighter.Clinch == null && fighter.Pin == null) continue;
+                if (pose && fighter.Halves == null && fighter.Clinch == null && fighter.Pin == null) continue;
                 state.Bodies.Add(fighter);
                 state.BodyIndex.Add(index);
             }
@@ -390,7 +390,7 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < fighters.Count; i++) // js-for-of
             {
                 Fighter fighter = fighters[i];
-                if (fighter.Detail != FighterDetails.Proxy || fighter.Dormant == true || JsTruth.Of(fighter.Halves)) continue;
+                if (fighter.Detail != FighterDetails.Proxy || fighter.Dormant == true || fighter.Halves != null) continue;
                 if (fighter.Mount != null) CarryProxyRider(world, fighter, dt);
                 else if (ProxyBeat(world, fighter))
                 {
