@@ -1,0 +1,3 @@
+bin/
+obj/
+!Hacs.Battles.csproj
