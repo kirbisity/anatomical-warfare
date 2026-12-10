@@ -61,7 +61,14 @@ namespace Hacs.Sim.Tests.Orc
         /// battles as tools/oracle.js BATTLES has them (`table: true`: sarhu600, wokou400; sarhu60 false), which unity/Tools~/live/orc.mjs's
         /// corpus driver sets (`S.TABLE_DUEL.enabled = Boolean(fight.table)`) and writes in the dense index (`table: true`).
         /// </summary>
-        public static bool TableDuel(string fight) => fight == "corpus-battle-sarhu600" || fight == "corpus-battle-wokou400";
+        public static bool TableDuel(string fight) => Named(fight) == "corpus-battle-sarhu600" || Named(fight) == "corpus-battle-wokou400";
+
+        /// <summary>The fight's name without its seed (orc.mjs `corpus-<key>@<seed>`: the corpus fight at that seed; B10a).</summary>
+        public static string Named(string fight)
+        {
+            int at = fight.IndexOf('@');
+            return at < 0 ? fight : fight.Substring(0, at);
+        }
 
         /// <summary>The tables a fight runs with: <paramref name="tables"/>, or a Clone of its Config with TABLE_DUEL on (<see cref="TableDuel"/>).</summary>
         public static Tables TablesOf(Tables tables, string fight)
@@ -73,10 +80,14 @@ namespace Hacs.Sim.Tests.Orc
         }
 
         /// <summary>A fight made by tools/simcases.js scaledBattle (replay.mjs sarhu60; probe/corpus.mjs battle:&lt;tools/oracle.js BATTLES key&gt;).</summary>
-        private static bool Scaled(string fight) => fight == "sarhu60" || fight == "corpus-battle-sarhu600" || fight == "corpus-battle-wokou400" || fight == "corpus-battle-sarhu60";
+        private static bool Scaled(string fight)
+        {
+            string named = Named(fight);
+            return named == "sarhu60" || named == "corpus-battle-sarhu600" || named == "corpus-battle-wokou400" || named == "corpus-battle-sarhu60";
+        }
 
         /// <summary>A fight made by tools/simcases.js custom (replay.mjs custom500; probe/corpus.mjs custom:100).</summary>
-        private static bool Custom(string fight) => fight == "custom500" || fight == "corpus-custom-100";
+        private static bool Custom(string fight) => Named(fight) == "custom500" || Named(fight) == "corpus-custom-100";
 
         /// <summary>
         /// What a fight does to its world after createWorld, before the recorder is armed. The staff smash (replay.mjs fights :162-171,

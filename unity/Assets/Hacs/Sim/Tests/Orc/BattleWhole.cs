@@ -31,12 +31,26 @@ namespace Hacs.Sim.Tests.Orc
         public int Equal;
         /// <summary>World 0 against step 1's think.json at Carried: null where equal or not read (no think.json); else the count and the first.</summary>
         public string World0;
-        /// <summary>`whole` (every step equal and the verdict), `verdict` (every step equal, the verdict not), `stop` (NotPortedException),
-        /// `throws` (another exception), `differs` (a hash), `not made` (world 0 not made).</summary>
+        /// <summary>`whole` (every step equal and the verdict), `verdict` (every step equal, the verdict not), `ends` (run to its end, a winner
+        /// or the steps asked, with no stop, a hash having differed on the way: D47), `stop` (NotPortedException), `throws` (another exception),
+        /// `not made` (world 0 not made). (The first three run to the end with no stop: D47's goal.)</summary>
         public string Outcome;
-        /// <summary>The step (1-based) and half (`think`, `step`) where it stopped or differed.</summary>
+        /// <summary>The step (1-based) and half (`think`, `step`) where it stopped.</summary>
         public int At;
         public string Half;
+        /// <summary>The first step (1-based) and half whose hash is not the JS's; 0 and null where none of the JS's steps differs (D47: logged, not chased).</summary>
+        public int DiffersAt;
+        public string DiffersHalf;
+        /// <summary>The steps the C# ran (to its winner, the steps asked, or its stop); its winner (boutWinner, null for none); world.time at the end.</summary>
+        public int Ran;
+        public string Winner;
+        public double Seconds;
+        /// <summary>Each side's men not up (state not 'up': down, out, crawling, dead), [red, blue]: every 600 steps (tools/oracle.js's battle
+        /// curve, at 10, 20, 30 s), and at the end.</summary>
+        public List<int[]> Curve = new List<int[]>();
+        public int[] Down;
+        /// <summary>The JS's own end, where its index runs to it (a winner, or as many steps as the C# was asked): its winner, `none` for none; else null.</summary>
+        public string JsWinner;
         /// <summary>The exception's text (a NotPortedException's: `not ported: <site>`), its type, and the C# frame it came from (OrcRunner.SiteOf).</summary>
         public string Stop;
         public string StopType;
@@ -57,11 +71,28 @@ namespace Hacs.Sim.Tests.Orc
             return hashes;
         }
 
+        /// <summary>Each side's men not up (tools/oracle.js:181 `down`): [red, blue].</summary>
+        public static int[] DownOf(World world)
+        {
+            var down = new int[2];
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.State == FighterStates.Up) continue;
+                if (fighter.Corner == "red") down[0]++;
+                else if (fighter.Corner == "blue") down[1]++;
+            }
+            return down;
+        }
+
         /// <summary>
         /// The fight recorded in <paramref name="fightDir"/> (its index.json, world0/, step1/think.json where there is one), run from C#'s
-        /// world 0 to the index's last step or the first stop. <paramref name="say"/> hears a line at the end.
+        /// world 0 as the corpus driver runs it (probe/corpus.mjs stepOut: think then step, to a winner or <paramref name="until"/> steps; the
+        /// index's own length where none is given), each step's hashes compared with the index's while they are equal; past the first that is
+        /// not, it runs on to its end (D47: a battle is judged by running to its verdict with no stop and its outcome by statistics; a hash
+        /// difference is logged, not chased). <paramref name="say"/> hears a line at the end.
         /// </summary>
-        public static BattleWholeRow Run(Tables tables, AiData ai, string fightDir, Action<string> say = null)
+        public static BattleWholeRow Run(Tables tables, AiData ai, string fightDir, Action<string> say = null, int? until = null)
         {
             var clock = Stopwatch.StartNew();
             string fight = Path.GetFileName(fightDir.TrimEnd('/', '\\'));
@@ -104,19 +135,25 @@ namespace Hacs.Sim.Tests.Orc
                 }
             }
             OrderedSet<double> still = OrcFights.Still(fight, world);
+            int steps = until ?? hashes.Count;
+            bool comparing = true;
             int k = 0;
             string half = "think";
             try
             {
-                for (k = 1; k <= hashes.Count; k++)
+                // (stepOut: `for (index < steps && !boutWinner(world))`)
+                while (k < steps && Engine.Sim.BoutWinner(world) == null)
                 {
+                    k++;
                     half = "think";
                     Hacs.Sim.AI.Think.ThinkAll(ai, world, dt, still);
-                    if (Hacs.Game.WorldHash.Of(world) != hashes[k - 1][0]) { row.Outcome = "differs"; break; }
+                    if (comparing && k <= hashes.Count && Hacs.Game.WorldHash.Of(world) != hashes[k - 1][0]) comparing = Differs(row, k, half);
                     half = "step";
                     Stepping.Step(world, dt);
-                    if (Hacs.Game.WorldHash.Of(world) != hashes[k - 1][1]) { row.Outcome = "differs"; break; }
-                    row.Equal = k;
+                    row.Ran = k;
+                    if (comparing && k <= hashes.Count && Hacs.Game.WorldHash.Of(world) != hashes[k - 1][1]) comparing = Differs(row, k, half);
+                    if (comparing && k <= hashes.Count) row.Equal = k;
+                    if (k % 600 == 0) row.Curve.Add(DownOf(world));
                 }
             }
             catch (Exception e)
@@ -126,14 +163,21 @@ namespace Hacs.Sim.Tests.Orc
                 row.StopType = e.GetType().Name;
                 row.Site = OrcRunner.SiteOf(e);
             }
+            row.Winner = Engine.Sim.BoutWinner(world);
+            row.Seconds = world.Time;
+            row.Down = DownOf(world);
+            DataNode last = lines.Count > 0 ? lines[lines.Count - 1] : null;
+            // (the JS ran to its own end: to a winner, or as many steps as the C# was asked)
+            if (last != null && (Named(last, "winner") || hashes.Count >= steps)) row.JsWinner = Named(last, "winner") ? last["winner"].Text() : "none";
             if (row.Outcome != null)
             {
                 row.At = k;
                 row.Half = half;
             }
+            else if (row.DiffersAt > 0 || row.Ran != hashes.Count) row.Outcome = "ends";
             else
             {
-                row.VerdictDiffers = OrcWhole.VerdictDiffers(world, lines[lines.Count - 1], out row.VerdictSaid);
+                row.VerdictDiffers = OrcWhole.VerdictDiffers(world, last, out row.VerdictSaid);
                 row.Outcome = row.VerdictDiffers == null ? "whole" : "verdict";
             }
             row.Ms = clock.Elapsed.TotalMilliseconds;
@@ -141,17 +185,32 @@ namespace Hacs.Sim.Tests.Orc
             return row;
         }
 
+        /// <summary>The first hash not the JS's: noted, and the comparing stops (false).</summary>
+        private static bool Differs(BattleWholeRow row, int k, string half)
+        {
+            row.DiffersAt = k;
+            row.DiffersHalf = half;
+            return false;
+        }
+
+        /// <summary>A line's key holding a non-empty string (the index's `winner`: a corner, or null).</summary>
+        private static bool Named(DataNode line, string key) => line.Has(key) && line[key].IsString && line[key].Text().Length > 0;
+
         /// <summary>The row in a line.</summary>
         public static string Line(BattleWholeRow row)
         {
             string head = row.Fight + " (" + row.Men.ToString(CultureInfo.InvariantCulture) + " men): " + row.Equal.ToString(CultureInfo.InvariantCulture) + " of "
                 + row.Steps.ToString(CultureInfo.InvariantCulture) + " steps equal";
             string at = " at step " + row.At.ToString(CultureInfo.InvariantCulture) + " (" + row.Half + ")";
+            string end = "; ran " + row.Ran.ToString(CultureInfo.InvariantCulture) + " steps, winner " + (row.Winner ?? "none") + ", down "
+                + (row.Down == null ? "?" : row.Down[0].ToString(CultureInfo.InvariantCulture) + "/" + row.Down[1].ToString(CultureInfo.InvariantCulture));
             switch (row.Outcome)
             {
-                case "whole": return head + ", whole (" + row.VerdictSaid + ")";
-                case "verdict": return head + ", the verdict differs: " + row.VerdictDiffers;
-                case "differs": return head + ", the hash differs" + at;
+                case "whole": return head + ", whole (" + row.VerdictSaid + ")" + end;
+                case "verdict": return head + ", the verdict differs: " + row.VerdictDiffers + end;
+                case "ends":
+                    return head + (row.DiffersAt > 0 ? ", the hash differs at step " + row.DiffersAt.ToString(CultureInfo.InvariantCulture) + " (" + row.DiffersHalf + ")" : "")
+                        + ", runs to its end" + end;
                 case "not made": return row.Fight + ": world 0 not made: " + row.StopType + ": " + row.Stop + " @ " + row.Site;
                 default: return head + ", stops" + at + ": " + row.StopType + ": " + row.Stop + " @ " + row.Site;
             }

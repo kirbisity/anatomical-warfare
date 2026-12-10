@@ -34,18 +34,24 @@ namespace Hacs.Sim.Bench
         public const string StopNote = "the C# stops (NotPortedException, its site in `stop`): no figure; unity/Docs~/lead/B10-TABLE.md has each battle's first stop";
 
         /// <summary>
-        /// `whole --fight DIR`: the fight densely recorded in DIR (orc.mjs, its index.json and world0/) run from C#'s world 0 as far as it runs
-        /// equal (BattleWhole.Run), one JSON line: { fight, men, steps, equal, world0, outcome, at, half, stop, stopType, site, verdict,
-        /// verdictDiffers, ms }. unity/Tools~/probes-b10-whole.mjs --table reads it.
+        /// `whole --fight DIR [--until N]`: the fight densely recorded in DIR (orc.mjs, its index.json and world0/) run from C#'s world 0 to its
+        /// end (a winner, or N steps; the index's length where none is given), its hashes compared while equal (BattleWhole.Run), one JSON
+        /// line: { fight, men, steps, equal, world0, outcome, at, half, stop, stopType, site, verdict, verdictDiffers, differsAt, differsHalf,
+        /// ran, winner, seconds, down, curve, jsWinner, ms }. unity/Tools~/probes-b10-whole.mjs --table reads it.
         /// </summary>
         public static int Whole(string[] args)
         {
             string dir = null;
-            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--fight") dir = args[i + 1];
+            int? until = null;
+            for (int i = 0; i + 1 < args.Length; i++)
+            {
+                if (args[i] == "--fight") dir = args[i + 1];
+                if (args[i] == "--until") until = int.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            }
             if (dir == null) { Console.Error.WriteLine("whole: --fight DIR"); return 2; }
             Tables tables = Hacs.Content.HacsPack.LoadTables(file => SimFiles.Read("Data", file));
             AiData ai = AiData.Load(file => SimFiles.Read("Data", file));
-            BattleWholeRow row = BattleWhole.Run(tables, ai, Path.GetFullPath(dir), line => Console.Error.WriteLine(line));
+            BattleWholeRow row = BattleWhole.Run(tables, ai, Path.GetFullPath(dir), line => Console.Error.WriteLine(line), until);
             var text = new MemoryStream();
             using (var json = new System.Text.Json.Utf8JsonWriter(text))
             {
@@ -63,11 +69,32 @@ namespace Hacs.Sim.Bench
                 json.WriteString("site", row.Site);
                 json.WriteString("verdict", row.VerdictSaid);
                 json.WriteString("verdictDiffers", row.VerdictDiffers);
+                json.WriteNumber("differsAt", row.DiffersAt);
+                json.WriteString("differsHalf", row.DiffersHalf);
+                json.WriteNumber("ran", row.Ran);
+                json.WriteString("winner", row.Winner);
+                json.WriteNumber("seconds", row.Seconds);
+                json.WritePropertyName("down");
+                Pair(json, row.Down);
+                json.WritePropertyName("curve");
+                json.WriteStartArray();
+                foreach (int[] at in row.Curve) Pair(json, at); // js-for-of
+                json.WriteEndArray();
+                json.WriteString("jsWinner", row.JsWinner);
                 json.WriteNumber("ms", Math.Round(row.Ms));
                 json.WriteEndObject();
             }
             Console.WriteLine(System.Text.Encoding.UTF8.GetString(text.ToArray()));
             return 0;
+        }
+
+        private static void Pair(System.Text.Json.Utf8JsonWriter json, int[] pair)
+        {
+            if (pair == null) { json.WriteNullValue(); return; }
+            json.WriteStartArray();
+            json.WriteNumberValue(pair[0]);
+            json.WriteNumberValue(pair[1]);
+            json.WriteEndArray();
         }
 
         public static int Cli(string[] args)

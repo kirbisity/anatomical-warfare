@@ -571,9 +571,13 @@ async function fightOf(S, key) {
   }
   if (key.startsWith('corpus-')) {
     const { corpus } = await import('../probe/corpus.mjs');
-    // (the key's `-` as `:`, as stepdump.mjs names corpus fights; only that fight built: the whole list would warm the outfits memos)
-    const corpusKey = key.slice('corpus-'.length).replace(/-/g, ':');
-    const [fight] = corpus(S, corpusKey).filter((candidate) => candidate.key === corpusKey);
+    // (the key's `-` as `:`, as stepdump.mjs names corpus fights; only that fight built: the whole list would warm the outfits memos.
+    // `@<seed>` after it: the fight at that seed, corpus.mjs's `seed` (B10a: the levels at seeds 1 to 4); none, the census' seed 1)
+    const [named, seedText] = key.split('@');
+    const seed = seedText === undefined ? 1 : Number(seedText);
+    if (!Number.isInteger(seed)) throw new Error(`orc: ${key}: the seed after @ is no whole number`);
+    const corpusKey = named.slice('corpus-'.length).replace(/-/g, ':');
+    const [fight] = corpus(S, corpusKey, seed).filter((candidate) => candidate.key === corpusKey);
     if (!fight) throw new Error(`orc: no corpus fight ${key}`);
     return {
       driver: 'corpus',
@@ -595,7 +599,7 @@ async function fightOf(S, key) {
             return result;
           },
         };
-        const [again] = corpus(thinking, fight.key).filter((candidate) => candidate.key === fight.key);
+        const [again] = corpus(thinking, fight.key, seed).filter((candidate) => candidate.key === fight.key);
         try {
           again.drive(world);
         } catch (error) {
