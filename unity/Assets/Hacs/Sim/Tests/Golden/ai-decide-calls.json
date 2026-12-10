@@ -291,7 +291,7 @@
    "ported": true,
    "cs": "AiFns.BattleField",
    "signatures": [
-    "AiFns.BattleField(AiData d, World world, Fighter fighter) [AI/AiFns.Think.cs:112]"
+    "AiFns.BattleField(AiData d, World world, Fighter fighter) [AI/AiFns.Think.cs:137]"
    ],
    "calls": 1,
    "passed": 0,
@@ -619,7 +619,7 @@
    "ported": true,
    "cs": "AiFns.HorseFailing",
    "signatures": [
-    "AiFns.HorseFailing(AiData d, Tables t, Horse horse) [AI/AiFns.Think.cs:103]"
+    "AiFns.HorseFailing(AiData d, Tables t, Horse horse) [AI/AiFns.Think.cs:128]"
    ],
    "calls": 1,
    "passed": 0,
@@ -713,7 +713,7 @@
    "ported": true,
    "cs": "RidingFns.HoldWing",
    "signatures": [
-    "RidingFns.HoldWing(Fighter fighter, double now) [AI/RidingFns.World.cs:164]"
+    "RidingFns.HoldWing(Fighter fighter, double now) [AI/RidingFns.World.cs:189]"
    ],
    "calls": 1,
    "passed": 0,
@@ -1193,7 +1193,7 @@
    "ported": true,
    "cs": "AiFns.InSight",
    "signatures": [
-    "AiFns.InSight(Tables t, Fighter fighter, Fighter other) [AI/AiFns.Think.cs:126]"
+    "AiFns.InSight(Tables t, Fighter fighter, Fighter other) [AI/AiFns.Think.cs:151]"
    ],
    "calls": 2,
    "passed": 0,
