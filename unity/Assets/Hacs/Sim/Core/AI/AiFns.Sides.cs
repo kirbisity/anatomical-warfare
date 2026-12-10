@@ -1,6 +1,6 @@
 // src/ai.js's sides' business at the head of the think (slice C8b part 5): keepLeaders (ai.js:1150), keepSides (:3111), springAmbush (:3484),
-// line for line in the source's order. What is not merged throws where the source reaches it (no stand-ins): physics.js dropWeapon (TA7) and
-// shedStandard (A2), reached only when a side's leader is out with its standard; `standard.lostAt` (the census' field since A6, F5) is written
+// line for line in the source's order. physics.js dropWeapon (TA7, Arms) and shedStandard (A2, RiderReach), reached only when a side's
+// leader is out with its standard, are the ports' own (joined by B10a); `standard.lostAt` (the census' field since A6, F5) is written
 // only when a side with no standard and no general takes a new leader.
 using System;
 using System.Collections.Generic;
@@ -14,13 +14,11 @@ namespace Hacs.Sim.AI
     {
         // ---- ai.js:1150 keepLeaders ---------------------------------------------------------------------------------------------------
 
-        /// <summary>physics.js:519 dropWeapon: not merged (TA7). keepLeaders reaches it only for a leader out with the flag in his hands.</summary>
-        private static void LeaderDropsWeapon(World world, Fighter fighter, string reason) =>
-            throw new NotPortedException("physics.js:519 dropWeapon (TA7), from ai.js:1160 keepLeaders: a fallen leader lets the standard go");
+        /// <summary>physics.js:519 dropWeapon (Arms.DropWeapon, TA7; joined by B10a). keepLeaders reaches it only for a leader out with the flag in his hands.</summary>
+        private static void LeaderDropsWeapon(World world, Fighter fighter, string reason) => Arms.DropWeapon(world, fighter, reason);
 
-        /// <summary>physics.js:2768 shedStandard: not merged (A2). keepLeaders reaches it only for a leader out with the standard on his back.</summary>
-        private static void LeaderShedsStandard(World world, Fighter fighter) =>
-            throw new NotPortedException("physics.js:2768 shedStandard (A2), from ai.js:1161 keepLeaders: a worn standard comes loose");
+        /// <summary>physics.js:2768 shedStandard (RiderReach.ShedStandard, A2; joined by B10a). keepLeaders reaches it only for a leader out with the standard on his back.</summary>
+        private static void LeaderShedsStandard(World world, Fighter fighter) => RiderReach.ShedStandard(world, fighter);
 
         /// <summary>`standard.lostAt` (written only at ai.js:1174): when its bearer was lost, or undefined (null).</summary>
         internal static double? StandardLostAtOf(Standard standard) => standard.LostAt;

@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: corpus-scenario-shiroyama, createWorld call 0",
+ "tables": {
+  "place": "sengoku",
+  "entry": {
+   "own": false,
+   "terrain": {
+    "seed": 37,
+    "layers": [
+     {
+      "from": 0,
+      "length": 40,
+      "height": 1.2,
+      "shape": "roll"
+     },
+     {
+      "from": 0,
+      "length": 6,
+      "height": 0.18,
+      "shape": "roll"
+     },
+     {
+      "from": 70,
+      "length": 620,
+      "height": 170,
+      "shape": "ridge"
+     },
+     {
+      "from": 500,
+      "length": 2000,
+      "height": 560,
+      "shape": "ridge"
+     },
+     {
+      "from": 2600,
+      "length": 4600,
+      "height": 1250,
+      "shape": "ridge"
+     }
+    ]
+   }
+  }
+ }
+}

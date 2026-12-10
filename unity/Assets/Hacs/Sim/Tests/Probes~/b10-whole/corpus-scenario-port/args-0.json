@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: corpus-scenario-port, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "rules",
+   "formation",
+   "place",
+   "climate"
+  ],
+  "seed": 1,
+  "place": "port",
+  "formation": {
+   "red": {
+    "front": 6.75,
+    "spacing": 1.4
+   },
+   "blue": {
+    "front": 6.75,
+    "spacing": 1.3,
+    "loose": 0.4
+   }
+  },
+  "corners": [
+   "red",
+   "red",
+   "red",
+   "red",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue",
+   "blue"
+  ],
+  "kitLevels": [
+   "93 4057400000000000",
+   "45 4046800000000000",
+   "45 4046800000000000",
+   "93 4057400000000000",
+   "12 4028000000000000",
+   "15 402e000000000000",
+   "12 4028000000000000",
+   "60 404e000000000000",
+   "12 4028000000000000",
+   "12 4028000000000000"
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b10-whole.mjs: corpus-scenario-subway (unity/Tools~/live/orc.mjs, its createWorld call)",
+ "fight": "corpus-scenario-subway",
+ "dt": 0.016666666666666666,
+ "steps": 1800,
+ "table": false
+}

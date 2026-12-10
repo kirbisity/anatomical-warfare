@@ -1,0 +1,4223 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b10-whole.mjs --table (B10a, D47): C# from its own world 0 to a winner or the steps asked; down = men not up [red, blue]; curve every 600 steps",
+ "runs": [
+  {
+   "fight": "mounted",
+   "level": null,
+   "seed": 1,
+   "men": 2,
+   "outcome": "whole",
+   "steps": 900,
+   "ran": 900,
+   "seconds": 15.000000000000325,
+   "winner": "red",
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ]
+   ],
+   "jsSteps": 900,
+   "jsWinner": "red",
+   "stop": null
+  },
+  {
+   "fight": "sarhu60",
+   "level": null,
+   "seed": 1,
+   "men": 60,
+   "outcome": "whole",
+   "steps": 1200,
+   "ran": 1200,
+   "seconds": 20.000000000000146,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1200,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "custom500",
+   "level": null,
+   "seed": 1,
+   "men": 500,
+   "outcome": "whole",
+   "steps": 600,
+   "ran": 600,
+   "seconds": 10.000000000000076,
+   "winner": null,
+   "down": [
+    14,
+    0
+   ],
+   "curve": [
+    [
+     14,
+     0
+    ]
+   ],
+   "jsSteps": 600,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-legion",
+   "level": "legion",
+   "seed": 1,
+   "men": 70,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-legion@2",
+   "level": "legion",
+   "seed": 2,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-legion@3",
+   "level": "legion",
+   "seed": 3,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-legion@4",
+   "level": "legion",
+   "seed": 4,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mobei",
+   "level": "mobei",
+   "seed": 1,
+   "men": 69,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     3
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mobei@2",
+   "level": "mobei",
+   "seed": 2,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    5
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     5
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mobei@3",
+   "level": "mobei",
+   "seed": 3,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    5
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     5
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mobei@4",
+   "level": "mobei",
+   "seed": 4,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    4
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-carrhae",
+   "level": "carrhae",
+   "seed": 1,
+   "men": 69,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-carrhae@2",
+   "level": "carrhae",
+   "seed": 2,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    1
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-carrhae@3",
+   "level": "carrhae",
+   "seed": 3,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-carrhae@4",
+   "level": "carrhae",
+   "seed": 4,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-catalaunian",
+   "level": "catalaunian",
+   "seed": 1,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     3,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-catalaunian@2",
+   "level": "catalaunian",
+   "seed": 2,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     5,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-catalaunian@3",
+   "level": "catalaunian",
+   "seed": 3,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-catalaunian@4",
+   "level": "catalaunian",
+   "seed": 4,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rebellion",
+   "level": "rebellion",
+   "seed": 1,
+   "men": 24,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    6
+   ],
+   "curve": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     6
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rebellion@2",
+   "level": "rebellion",
+   "seed": 2,
+   "men": 24,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    8
+   ],
+   "curve": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rebellion@3",
+   "level": "rebellion",
+   "seed": 3,
+   "men": 24,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rebellion@4",
+   "level": "rebellion",
+   "seed": 4,
+   "men": 24,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    4
+   ],
+   "curve": [
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-hattin",
+   "level": "hattin",
+   "seed": 1,
+   "men": 66,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    2
+   ],
+   "curve": [
+    [
+     5,
+     4
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-hattin@2",
+   "level": "hattin",
+   "seed": 2,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    4
+   ],
+   "curve": [
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-hattin@3",
+   "level": "hattin",
+   "seed": 3,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    2
+   ],
+   "curve": [
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-hattin@4",
+   "level": "hattin",
+   "seed": 4,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    1
+   ],
+   "curve": [
+    [
+     3,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     7,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-thirty",
+   "level": "thirty",
+   "seed": 1,
+   "men": 60,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-thirty@2",
+   "level": "thirty",
+   "seed": 2,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    4
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-thirty@3",
+   "level": "thirty",
+   "seed": 3,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-thirty@4",
+   "level": "thirty",
+   "seed": 4,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-agincourt",
+   "level": "agincourt",
+   "seed": 1,
+   "men": 70,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-agincourt@2",
+   "level": "agincourt",
+   "seed": 2,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    1
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-agincourt@3",
+   "level": "agincourt",
+   "seed": 3,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-agincourt@4",
+   "level": "agincourt",
+   "seed": 4,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cerignola",
+   "level": "cerignola",
+   "seed": 1,
+   "men": 70,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cerignola@2",
+   "level": "cerignola",
+   "seed": 2,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cerignola@3",
+   "level": "cerignola",
+   "seed": 3,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cerignola@4",
+   "level": "cerignola",
+   "seed": 4,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pavia",
+   "level": "pavia",
+   "seed": 1,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    4
+   ],
+   "curve": [
+    [
+     4,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     4
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pavia@2",
+   "level": "pavia",
+   "seed": 2,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    3
+   ],
+   "curve": [
+    [
+     4,
+     5
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pavia@3",
+   "level": "pavia",
+   "seed": 3,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    1
+   ],
+   "curve": [
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pavia@4",
+   "level": "pavia",
+   "seed": 4,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    4,
+    2
+   ],
+   "curve": [
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-otumba",
+   "level": "otumba",
+   "seed": 1,
+   "men": 80,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    13
+   ],
+   "curve": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     13
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-otumba@2",
+   "level": "otumba",
+   "seed": 2,
+   "men": 80,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    17
+   ],
+   "curve": [
+    [
+     1,
+     4
+    ],
+    [
+     3,
+     7
+    ],
+    [
+     6,
+     17
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-otumba@3",
+   "level": "otumba",
+   "seed": 3,
+   "men": 80,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    4,
+    14
+   ],
+   "curve": [
+    [
+     0,
+     3
+    ],
+    [
+     3,
+     11
+    ],
+    [
+     4,
+     14
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-otumba@4",
+   "level": "otumba",
+   "seed": 4,
+   "men": 80,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    12
+   ],
+   "curve": [
+    [
+     4,
+     4
+    ],
+    [
+     6,
+     6
+    ],
+    [
+     7,
+     12
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-canton",
+   "level": "canton",
+   "seed": 1,
+   "men": 55,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-canton@2",
+   "level": "canton",
+   "seed": 2,
+   "men": 55,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-canton@3",
+   "level": "canton",
+   "seed": 3,
+   "men": 55,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-canton@4",
+   "level": "canton",
+   "seed": 4,
+   "men": 55,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sanyuanli",
+   "level": "sanyuanli",
+   "seed": 1,
+   "men": 60,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sanyuanli@2",
+   "level": "sanyuanli",
+   "seed": 2,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sanyuanli@3",
+   "level": "sanyuanli",
+   "seed": 3,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sanyuanli@4",
+   "level": "sanyuanli",
+   "seed": 4,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sekigahara",
+   "level": "sekigahara",
+   "seed": 1,
+   "men": 69,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     5,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sekigahara@2",
+   "level": "sekigahara",
+   "seed": 2,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     7,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sekigahara@3",
+   "level": "sekigahara",
+   "seed": 3,
+   "men": 69,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 1622,
+   "seconds": 27.03333333333308,
+   "winner": null,
+   "down": [
+    1,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: ai.js:5096 fighter.aiPunished = opponent.jump (census: fighter.aiPunished is a Punch only; needs/d1.md)"
+  },
+  {
+   "fight": "corpus-scenario-sekigahara@4",
+   "level": "sekigahara",
+   "seed": 4,
+   "men": 69,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nagashino",
+   "level": "nagashino",
+   "seed": 1,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    4
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     4
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nagashino@2",
+   "level": "nagashino",
+   "seed": 2,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    3
+   ],
+   "curve": [
+    [
+     5,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nagashino@3",
+   "level": "nagashino",
+   "seed": 3,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nagashino@4",
+   "level": "nagashino",
+   "seed": 4,
+   "men": 70,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    5
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     5
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pyongyang",
+   "level": "pyongyang",
+   "seed": 1,
+   "men": 0,
+   "outcome": "not made",
+   "steps": 1800,
+   "ran": 0,
+   "seconds": 0,
+   "winner": null,
+   "down": null,
+   "curve": [],
+   "jsSteps": 1800,
+   "jsWinner": null,
+   "stop": "snapshot: world.arena.terrain: row 527 is listed as the table object scenarios.js:SCENARIOS.pyongyang.arena.terrain, which these Tables do not hold"
+  },
+  {
+   "fight": "corpus-scenario-pyongyang@2",
+   "level": "pyongyang",
+   "seed": 2,
+   "men": 0,
+   "outcome": "not made",
+   "steps": 1800,
+   "ran": 0,
+   "seconds": 0,
+   "winner": null,
+   "down": null,
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "snapshot: world.arena.terrain: row 527 is listed as the table object scenarios.js:SCENARIOS.pyongyang.arena.terrain, which these Tables do not hold"
+  },
+  {
+   "fight": "corpus-scenario-pyongyang@3",
+   "level": "pyongyang",
+   "seed": 3,
+   "men": 0,
+   "outcome": "not made",
+   "steps": 1800,
+   "ran": 0,
+   "seconds": 0,
+   "winner": null,
+   "down": null,
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "snapshot: world.arena.terrain: row 527 is listed as the table object scenarios.js:SCENARIOS.pyongyang.arena.terrain, which these Tables do not hold"
+  },
+  {
+   "fight": "corpus-scenario-pyongyang@4",
+   "level": "pyongyang",
+   "seed": 4,
+   "men": 0,
+   "outcome": "not made",
+   "steps": 1800,
+   "ran": 0,
+   "seconds": 0,
+   "winner": null,
+   "down": null,
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "snapshot: world.arena.terrain: row 527 is listed as the table object scenarios.js:SCENARIOS.pyongyang.arena.terrain, which these Tables do not hold"
+  },
+  {
+   "fight": "corpus-scenario-byeokjegwan",
+   "level": "byeokjegwan",
+   "seed": 1,
+   "men": 62,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    11
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     6,
+     11
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-byeokjegwan@2",
+   "level": "byeokjegwan",
+   "seed": 2,
+   "men": 62,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    4,
+    3
+   ],
+   "curve": [
+    [
+     2,
+     1
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-byeokjegwan@3",
+   "level": "byeokjegwan",
+   "seed": 3,
+   "men": 62,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    7
+   ],
+   "curve": [
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     5,
+     7
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-byeokjegwan@4",
+   "level": "byeokjegwan",
+   "seed": 4,
+   "men": 62,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    9
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     6
+    ],
+    [
+     2,
+     9
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ronin47",
+   "level": "ronin47",
+   "seed": 1,
+   "men": 54,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 20,
+   "seconds": 0.3333333333333333,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: physics.js:10071 severTrunk: fighter.trunkCut, fighter.halves (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-ronin47@2",
+   "level": "ronin47",
+   "seed": 2,
+   "men": 54,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    23
+   ],
+   "curve": [
+    [
+     0,
+     12
+    ],
+    [
+     0,
+     21
+    ],
+    [
+     1,
+     23
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ronin47@3",
+   "level": "ronin47",
+   "seed": 3,
+   "men": 54,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    19
+   ],
+   "curve": [
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     14
+    ],
+    [
+     1,
+     19
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ronin47@4",
+   "level": "ronin47",
+   "seed": 4,
+   "men": 54,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    21
+   ],
+   "curve": [
+    [
+     2,
+     7
+    ],
+    [
+     2,
+     15
+    ],
+    [
+     2,
+     21
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-shiroyama",
+   "level": "shiroyama",
+   "seed": 1,
+   "men": 66,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    14,
+    8
+   ],
+   "curve": [
+    [
+     4,
+     0
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     14,
+     8
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-shiroyama@2",
+   "level": "shiroyama",
+   "seed": 2,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    14,
+    4
+   ],
+   "curve": [
+    [
+     6,
+     0
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     14,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-shiroyama@3",
+   "level": "shiroyama",
+   "seed": 3,
+   "men": 66,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 1496,
+   "seconds": 24.9333333333332,
+   "winner": null,
+   "down": [
+    12,
+    4
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     7,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: ai.js:5096 fighter.aiPunished = opponent.jump (census: fighter.aiPunished is a Punch only; needs/d1.md)"
+  },
+  {
+   "fight": "corpus-scenario-shiroyama@4",
+   "level": "shiroyama",
+   "seed": 4,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    15,
+    5
+   ],
+   "curve": [
+    [
+     3,
+     0
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     15,
+     5
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sarhu",
+   "level": "sarhu",
+   "seed": 1,
+   "men": 61,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sarhu@2",
+   "level": "sarhu",
+   "seed": 2,
+   "men": 61,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sarhu@3",
+   "level": "sarhu",
+   "seed": 3,
+   "men": 61,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    2,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-sarhu@4",
+   "level": "sarhu",
+   "seed": 4,
+   "men": 61,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    4,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cajamarca",
+   "level": "cajamarca",
+   "seed": 1,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    11
+   ],
+   "curve": [
+    [
+     0,
+     7
+    ],
+    [
+     1,
+     9
+    ],
+    [
+     1,
+     11
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cajamarca@2",
+   "level": "cajamarca",
+   "seed": 2,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    9
+   ],
+   "curve": [
+    [
+     1,
+     4
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     9
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cajamarca@3",
+   "level": "cajamarca",
+   "seed": 3,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    11
+   ],
+   "curve": [
+    [
+     1,
+     4
+    ],
+    [
+     0,
+     10
+    ],
+    [
+     1,
+     11
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-cajamarca@4",
+   "level": "cajamarca",
+   "seed": 4,
+   "men": 66,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    9
+   ],
+   "curve": [
+    [
+     0,
+     5
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     9
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-zeelandia",
+   "level": "zeelandia",
+   "seed": 1,
+   "men": 44,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 693,
+   "seconds": 11.550000000000153,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-zeelandia@2",
+   "level": "zeelandia",
+   "seed": 2,
+   "men": 44,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-zeelandia@3",
+   "level": "zeelandia",
+   "seed": 3,
+   "men": 44,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    6
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     6
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-zeelandia@4",
+   "level": "zeelandia",
+   "seed": 4,
+   "men": 44,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nanjing",
+   "level": "nanjing",
+   "seed": 1,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    4,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     1
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nanjing@2",
+   "level": "nanjing",
+   "seed": 2,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    2
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nanjing@3",
+   "level": "nanjing",
+   "seed": 3,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-nanjing@4",
+   "level": "nanjing",
+   "seed": 4,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     6,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mohi",
+   "level": "mohi",
+   "seed": 1,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    3
+   ],
+   "curve": [
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     3
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mohi@2",
+   "level": "mohi",
+   "seed": 2,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    7
+   ],
+   "curve": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mohi@3",
+   "level": "mohi",
+   "seed": 3,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    4
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     7,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-mohi@4",
+   "level": "mohi",
+   "seed": 4,
+   "men": 68,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    6
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     1,
+     6
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ainJalut",
+   "level": "ainJalut",
+   "seed": 1,
+   "men": 58,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    13,
+    7
+   ],
+   "curve": [
+    [
+     2,
+     1
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     13,
+     7
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ainJalut@2",
+   "level": "ainJalut",
+   "seed": 2,
+   "men": 58,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    8
+   ],
+   "curve": [
+    [
+     1,
+     3
+    ],
+    [
+     5,
+     5
+    ],
+    [
+     7,
+     8
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ainJalut@3",
+   "level": "ainJalut",
+   "seed": 3,
+   "men": 58,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    5,
+    9
+   ],
+   "curve": [
+    [
+     3,
+     3
+    ],
+    [
+     2,
+     7
+    ],
+    [
+     5,
+     9
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-ainJalut@4",
+   "level": "ainJalut",
+   "seed": 4,
+   "men": 58,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    3,
+    12
+   ],
+   "curve": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     3,
+     12
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-tumu",
+   "level": "tumu",
+   "seed": 1,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    5
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     6,
+     5
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-tumu@2",
+   "level": "tumu",
+   "seed": 2,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    4
+   ],
+   "curve": [
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     2
+    ],
+    [
+     6,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-tumu@3",
+   "level": "tumu",
+   "seed": 3,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    7,
+    4
+   ],
+   "curve": [
+    [
+     6,
+     2
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     7,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-tumu@4",
+   "level": "tumu",
+   "seed": 4,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    6,
+    4
+   ],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     6,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rhodes",
+   "level": "rhodes",
+   "seed": 1,
+   "men": 65,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    1,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rhodes@2",
+   "level": "rhodes",
+   "seed": 2,
+   "men": 65,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rhodes@3",
+   "level": "rhodes",
+   "seed": 3,
+   "men": 65,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-rhodes@4",
+   "level": "rhodes",
+   "seed": 4,
+   "men": 65,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    4
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-malta",
+   "level": "malta",
+   "seed": 1,
+   "men": 75,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-malta@2",
+   "level": "malta",
+   "seed": 2,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-malta@3",
+   "level": "malta",
+   "seed": 3,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-malta@4",
+   "level": "malta",
+   "seed": 4,
+   "men": 75,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-wokou",
+   "level": "wokou",
+   "seed": 1,
+   "men": 60,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 1366,
+   "seconds": 22.766666666666655,
+   "winner": null,
+   "down": [
+    7,
+    11
+   ],
+   "curve": [
+    [
+     1,
+     2
+    ],
+    [
+     5,
+     8
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-wokou@2",
+   "level": "wokou",
+   "seed": 2,
+   "men": 60,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    11,
+    13
+   ],
+   "curve": [
+    [
+     3,
+     1
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     11,
+     13
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-wokou@3",
+   "level": "wokou",
+   "seed": 3,
+   "men": 60,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 1113,
+   "seconds": 18.550000000000228,
+   "winner": null,
+   "down": [
+    2,
+    10
+   ],
+   "curve": [
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-wokou@4",
+   "level": "wokou",
+   "seed": 4,
+   "men": 60,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 310,
+   "seconds": 5.166666666666654,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-qiJiguang",
+   "level": "qiJiguang",
+   "seed": 1,
+   "men": 50,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    9,
+    0
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ],
+    [
+     8,
+     1
+    ],
+    [
+     9,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-qiJiguang@2",
+   "level": "qiJiguang",
+   "seed": 2,
+   "men": 50,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    8,
+    1
+   ],
+   "curve": [
+    [
+     3,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     8,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-qiJiguang@3",
+   "level": "qiJiguang",
+   "seed": 3,
+   "men": 50,
+   "outcome": "stop",
+   "steps": 1800,
+   "ran": 472,
+   "seconds": 7.866666666666644,
+   "winner": null,
+   "down": [
+    1,
+    0
+   ],
+   "curve": [],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+  },
+  {
+   "fight": "corpus-scenario-qiJiguang@4",
+   "level": "qiJiguang",
+   "seed": 4,
+   "men": 50,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    10,
+    1
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     10,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-port",
+   "level": "port",
+   "seed": 1,
+   "men": 10,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1396,
+   "seconds": 23.266666666666627,
+   "winner": "red",
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1396,
+   "jsWinner": "red",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-port@2",
+   "level": "port",
+   "seed": 2,
+   "men": 10,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1119,
+   "seconds": 18.650000000000222,
+   "winner": "red",
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-port@3",
+   "level": "port",
+   "seed": 3,
+   "men": 10,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1272,
+   "seconds": 21.200000000000077,
+   "winner": "red",
+   "down": [
+    0,
+    3
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     3
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-port@4",
+   "level": "port",
+   "seed": 4,
+   "men": 10,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1241,
+   "seconds": 20.68333333333344,
+   "winner": "red",
+   "down": [
+    0,
+    2
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pride",
+   "level": "pride",
+   "seed": 1,
+   "men": 2,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pride@2",
+   "level": "pride",
+   "seed": 2,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1793,
+   "seconds": 29.883333333332917,
+   "winner": "blue",
+   "down": [
+    1,
+    1
+   ],
+   "curve": [
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pride@3",
+   "level": "pride",
+   "seed": 3,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-pride@4",
+   "level": "pride",
+   "seed": 4,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    1
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-subway",
+   "level": "subway",
+   "seed": 1,
+   "men": 2,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-subway@2",
+   "level": "subway",
+   "seed": 2,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1051,
+   "seconds": 17.516666666666953,
+   "winner": "blue",
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-subway@3",
+   "level": "subway",
+   "seed": 3,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-scenario-subway@4",
+   "level": "subway",
+   "seed": 4,
+   "men": 2,
+   "outcome": "ends",
+   "steps": 1800,
+   "ran": 928,
+   "seconds": 15.466666666667015,
+   "winner": "blue",
+   "down": [
+    1,
+    0
+   ],
+   "curve": [
+    [
+     1,
+     0
+    ]
+   ],
+   "jsSteps": 1,
+   "jsWinner": null,
+   "stop": null
+  },
+  {
+   "fight": "corpus-battle-sarhu600",
+   "level": null,
+   "seed": 1,
+   "men": 600,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    30,
+    5
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     30,
+     5
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-battle-wokou400",
+   "level": null,
+   "seed": 1,
+   "men": 400,
+   "outcome": "whole",
+   "steps": 1800,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
+   "winner": null,
+   "down": [
+    21,
+    20
+   ],
+   "curve": [
+    [
+     6,
+     0
+    ],
+    [
+     15,
+     9
+    ],
+    [
+     21,
+     20
+    ]
+   ],
+   "jsSteps": 1800,
+   "jsWinner": "none",
+   "stop": null
+  },
+  {
+   "fight": "corpus-custom-100",
+   "level": null,
+   "seed": 1,
+   "men": 100,
+   "outcome": "whole",
+   "steps": 600,
+   "ran": 600,
+   "seconds": 10.000000000000076,
+   "winner": null,
+   "down": [
+    0,
+    0
+   ],
+   "curve": [
+    [
+     0,
+     0
+    ]
+   ],
+   "jsSteps": 600,
+   "jsWinner": "none",
+   "stop": null
+  }
+ ]
+}

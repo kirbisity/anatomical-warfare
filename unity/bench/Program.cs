@@ -42,12 +42,16 @@ namespace Hacs.Sim.Bench
             // - alloc [--fight F]: bytes a step and a substep, by phase (StepAllocations.cs)
             // - sites [--fight F] [--top N]: the same in the counting build (unity/bench/count), by site, the roadmap's suspects, the field writes
             // - keylog [--writes N]: a field write against a key-logging property (KeyLogWriteBench.cs)
+            // - battlestat --world0 DIR [--name F] ...: a battle's cost a step (BattleBench.cs)
+            // - whole --fight DIR: a densely recorded fight from C#'s world 0, as far as it runs equal (Tests/Orc/BattleWhole.cs), one JSON line
             if (args.Length > 0)
             {
                 switch (args[0])
                 {
                     case "steps": return StepBench.Cli(args);
                     case "battle": return StepBench.Battle(args);
+                    case "battlestat": return BattleBench.Cli(args);
+                    case "whole": return BattleBench.Whole(args);
                     case "alloc": return StepAllocations.Cli(args, false);
                     case "sites": return StepAllocations.Cli(args, true);
                     case "keylog": return KeyLogWriteBench.Cli(args);

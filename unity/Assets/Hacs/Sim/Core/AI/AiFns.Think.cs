@@ -13,8 +13,10 @@ namespace Hacs.Sim.AI
     /// ai.js:1102 perceptionOf's result: the man played (`id`, -1 for a camera's watch), where he stands (`at`), the eye and the way it
     /// looks (`eye`, `ahead`), the cosine of the half view (`cos`) and the men fighting him (`engaged`, a Set of ids: his stroke at nobody
     /// has a null target, physics.js:3012, and the Set holds that null). A local object of the source, never kept on the world.
+    /// It is the view ai.js:1004 hands tableduel.js keptInFull (`keptInFull(world, view, perceivedBy)`): the same object, read as
+    /// IPerceptionView (B10a).
     /// </summary>
-    public sealed class Perception
+    public sealed class Perception : IPerceptionView
     {
         public double Id;
         public double[] At;
@@ -22,6 +24,29 @@ namespace Hacs.Sim.AI
         public double[] Ahead;
         public double Cos;
         public OrderedSet<double?> Engaged;
+
+        double[] IPerceptionView.At => At;
+        double[] IPerceptionView.Eye => Eye;
+
+        /// <summary>
+        /// keptInFull's `view.engaged?.has(fighter.id)`: the ids of <see cref="Engaged"/>, its null left out (a man's id is a number, so `has`
+        /// of one never meets the null: the same answer for every id), made once on the first read.
+        /// </summary>
+        OrderedSet<double> IPerceptionView.Engaged
+        {
+            get
+            {
+                if (Engaged == null) return null;
+                if (_engagedIds == null)
+                {
+                    _engagedIds = new OrderedSet<double>();
+                    foreach (double? id in Engaged) if (id != null) _engagedIds.Add(id.Value); // js-for-of
+                }
+                return _engagedIds;
+            }
+        }
+
+        private OrderedSet<double> _engagedIds;
     }
 
     public static partial class AiFns

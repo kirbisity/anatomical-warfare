@@ -129,12 +129,12 @@ const BATTLE_STEPS = 1800;
 
 /**
  * The corpus: { key, make() -> world, drive(world) }, as the oracle fights them. `only`: just the fight of that key (a key of the whole
- * list), built without running any source code first: a process that runs one fight starts as a fresh one would.
+ * list), built without running any source code first: a process that runs one fight starts as a fresh one would. `seed`: the fights'
+ * seed (1, the census'; B10a's battles table runs the levels at seeds 1 to 4, PLAN-b2 O2-4b), where a fight takes it from here.
  */
-export function corpus(S, only = null) {
+export function corpus(S, only = null, seed = 1) {
   const { MATRIX, PAIRS, STAFF_SMASH, BATTLES } = S.oracle;
   const fights = [];
-  const seed = 1;
   for (const weapon of MATRIX.weapons) {
     for (const armour of MATRIX.armours) {
       const mine = { style: weapon, outfit: armour };

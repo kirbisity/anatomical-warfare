@@ -128,8 +128,9 @@ namespace Hacs.Sim.AI
         {
             WeaponShot shot = fighter.Weapon?.Spec.Shot;
             if (shot == null || formation.Drill.AtWill == true || (formation.Drill.Squad == true && fighter.InFront == true)) return true;
-            if (formation.Volley == null)
-                throw new NotPortedException("formation.js:349 `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }`: census, Volley.rank is a number but starts null (needs/c8b.md)");
+            // (formation.js:349 `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }`: Volley.rank is the census' double? since
+            // shape-overrides typed it (needs/c8b.md); B10a swapped the stand-in for the line.)
+            if (formation.Volley == null) formation.Volley = new Volley { Opened = double.NegativeInfinity, Rank = null, Ranks = null };
             Volley volley = formation.Volley;
             if (volley.Ranks == null) volley.Ranks = ShotRanks(d, world, formation).ToArray();
             int rank = RankOf(volley.Ranks, fighter.Slot);
