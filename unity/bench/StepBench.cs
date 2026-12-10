@@ -273,9 +273,7 @@ namespace Hacs.Sim.Bench
                 Console.WriteLine(name + ": world 0 not made: " + e.GetType().Name + ": " + e.Message + " @ " + OrcRunner.SiteOf(e));
                 return 1;
             }
-            Fighter lastRed = null;
-            foreach (Fighter f in world.Fighters) if (f.Corner == "red") lastRed = f;
-            world.Perceiver = lastRed?.Id;
+            // (the man played and the rest of the fight's set-up after createWorld: OrcFights.SetUp's, as the JS makes the fight)
             OrderedSet<double> still = OrcFights.Still(name, world);
             int k = 0;
             string half = "think";
@@ -305,9 +303,6 @@ namespace Hacs.Sim.Bench
             for (int run = -Warmups; run < Runs; run++)
             {
                 world = OrcFights.Made(tables, ai, name, dir, out SnapshotCodec _);
-                lastRed = null;
-                foreach (Fighter f in world.Fighters) if (f.Corner == "red") lastRed = f;
-                world.Perceiver = lastRed?.Id;
                 still = OrcFights.Still(name, world);
                 GC.Collect();
                 GC.WaitForPendingFinalizers();

@@ -15,8 +15,8 @@ namespace Hacs.Sim.Bench
 {
     /// <summary>
     /// The biggest-battle measure (RACE 2 phase 1a step 1): `battlestat --world0 DIR [--name custom500] [--steps 600] [--warm 60] [--check N]`.
-    /// World 0 is made from the recorded createWorld call (DIR: orc.mjs --dense --fight custom500 --steps 1 --out D, then D/custom500/world0),
-    /// world.LargeBattle set as tools/simcases.js custom sets it (TableDuelFns.LargeBattleOf), the perceiver the red lead. --check N: the first N
+    /// World 0 is made from the recorded createWorld call (DIR: orc.mjs --fight custom500 --steps 1,600 --dense-record --every 100000 --out D, then
+    /// D/custom500/world0), and the fight's set-up after it (OrcFights.SetUp: world.largeBattle and the man played). --check N: the first N
     /// steps' two hashes against the dense index beside DIR first (untimed). Then a fresh world: `warm` untimed steps, `steps` timed ones,
     /// each step's think and step timed with Stopwatch and its allocated bytes (GC.GetAllocatedBytesForCurrentThread) taken; one run, one thread.
     /// </summary>
@@ -27,19 +27,49 @@ namespace Hacs.Sim.Bench
         private static double Q(double[] sorted, double p) => sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * p))];
         private static double Mean(double[] x) { double s = 0; foreach (double v in x) s += v; return s / x.Length; }
 
-        private static World Made(Tables tables, AiData ai, string name, string dir)
-        {
-            World world = OrcFights.Made(tables, ai, name, dir, out SnapshotCodec _);
-            world.LargeBattle = TableDuelFns.LargeBattleOf(world);
-            Fighter lead = null;
-            // (simcases.js custom: leadOf red 0, the first; scaledBattle (sarhu60): the last of red's men)
-            foreach (Fighter f in world.Fighters) if (f.Corner == "red") { lead = f; if (name.StartsWith("custom", StringComparison.Ordinal)) break; }
-            world.Perceiver = lead?.Id;
-            return world;
-        }
+        // (the fight's own set-up after createWorld, as the JS makes it, is OrcFights.SetUp's: simcases.js custom's world.largeBattle and red's
+        // lead as the man played, scaledBattle's last red man)
+        private static World Made(Tables tables, AiData ai, string name, string dir) => OrcFights.Made(tables, ai, name, dir, out SnapshotCodec _);
 
         public const string Custom500Stop = "custom500 (500 men, the game's biggest): the C# stops in the think, NotPortedException ai.js:1004 keptInFull(world, view, perceivedBy): "
             + "TableDuelFns.KeptInFull takes an IPerceptionView, which AiFns.Perception is not (Think.cs:108 ThinkEachMan): the large-battle perception path is not ported, so no figure";
+
+        /// <summary>
+        /// `whole --fight DIR`: the fight densely recorded in DIR (orc.mjs, its index.json and world0/) run from C#'s world 0 as far as it runs
+        /// equal (BattleWhole.Run), one JSON line: { fight, men, steps, equal, world0, outcome, at, half, stop, stopType, site, verdict,
+        /// verdictDiffers, ms }. unity/Tools~/probes-b10-whole.mjs --table reads it.
+        /// </summary>
+        public static int Whole(string[] args)
+        {
+            string dir = null;
+            for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--fight") dir = args[i + 1];
+            if (dir == null) { Console.Error.WriteLine("whole: --fight DIR"); return 2; }
+            Tables tables = Hacs.Content.HacsPack.LoadTables(file => SimFiles.Read("Data", file));
+            AiData ai = AiData.Load(file => SimFiles.Read("Data", file));
+            BattleWholeRow row = BattleWhole.Run(tables, ai, Path.GetFullPath(dir), line => Console.Error.WriteLine(line));
+            var text = new MemoryStream();
+            using (var json = new System.Text.Json.Utf8JsonWriter(text))
+            {
+                json.WriteStartObject();
+                json.WriteString("fight", row.Fight);
+                json.WriteNumber("men", row.Men);
+                json.WriteNumber("steps", row.Steps);
+                json.WriteNumber("equal", row.Equal);
+                json.WriteString("world0", row.World0);
+                json.WriteString("outcome", row.Outcome);
+                json.WriteNumber("at", row.At);
+                json.WriteString("half", row.Half);
+                json.WriteString("stop", row.Stop);
+                json.WriteString("stopType", row.StopType);
+                json.WriteString("site", row.Site);
+                json.WriteString("verdict", row.VerdictSaid);
+                json.WriteString("verdictDiffers", row.VerdictDiffers);
+                json.WriteNumber("ms", Math.Round(row.Ms));
+                json.WriteEndObject();
+            }
+            Console.WriteLine(System.Text.Encoding.UTF8.GetString(text.ToArray()));
+            return 0;
+        }
 
         public static int Cli(string[] args)
         {

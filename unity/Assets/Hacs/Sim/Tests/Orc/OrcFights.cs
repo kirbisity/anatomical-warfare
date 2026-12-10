@@ -45,23 +45,64 @@ namespace Hacs.Sim.Tests.Orc
         }
 
         /// <summary>
-        /// A replay fight's world 0: createWorld call 0 of <paramref name="argsDir"/> made again (World0Args), then the fight's set-up
-        /// (<see cref="SetUp"/>). <paramref name="codec"/> saves it.
+        /// A replay fight's world 0, or a corpus fight's (B10a: orc.mjs records a think-then-step corpus fight densely too): createWorld call 0
+        /// of <paramref name="argsDir"/> made again (World0Args) with the tables the fight runs with (<see cref="TableDuel"/>), then the fight's
+        /// set-up (<see cref="SetUp"/>). <paramref name="codec"/> saves it.
         /// </summary>
         public static World Made(Tables tables, AiData ai, string fight, string argsDir, out SnapshotCodec codec)
         {
-            World world = World0Args.Make(tables, argsDir, 0, out codec);
+            World world = World0Args.Make(TablesOf(tables, fight), argsDir, 0, out codec);
             SetUp(ai, fight, world);
             return world;
         }
 
         /// <summary>
-        /// What a replay fight does to its world after createWorld, before the recorder is armed (replay.mjs fights): only the staff smash
-        /// has a set-up (:162-171, tools/oracle.js:156-165 with gap 1.5 and the knight parrying): the monk and the knight placed 1.5 m apart,
-        /// 0.3 s advanced with the think (the monk left out), the monk's cooldown 9, the smash thrown at the head.
+        /// Whether the fight runs with the table duel switched on (TABLE_DUEL.enabled, set before its world is made): the census corpus's
+        /// battles as tools/oracle.js BATTLES has them (`table: true`: sarhu600, wokou400; sarhu60 false), which unity/Tools~/live/orc.mjs's
+        /// corpus driver sets (`S.TABLE_DUEL.enabled = Boolean(fight.table)`) and writes in the dense index (`table: true`).
+        /// </summary>
+        public static bool TableDuel(string fight) => fight == "corpus-battle-sarhu600" || fight == "corpus-battle-wokou400";
+
+        /// <summary>The tables a fight runs with: <paramref name="tables"/>, or a Clone of its Config with TABLE_DUEL on (<see cref="TableDuel"/>).</summary>
+        public static Tables TablesOf(Tables tables, string fight)
+        {
+            if (!TableDuel(fight)) return tables;
+            Config config = tables.Config.Clone();
+            config.TableDuel.Enabled = true;
+            return tables.With(config);
+        }
+
+        /// <summary>A fight made by tools/simcases.js scaledBattle (replay.mjs sarhu60; probe/corpus.mjs battle:&lt;tools/oracle.js BATTLES key&gt;).</summary>
+        private static bool Scaled(string fight) => fight == "sarhu60" || fight == "corpus-battle-sarhu600" || fight == "corpus-battle-wokou400" || fight == "corpus-battle-sarhu60";
+
+        /// <summary>A fight made by tools/simcases.js custom (replay.mjs custom500; probe/corpus.mjs custom:100).</summary>
+        private static bool Custom(string fight) => fight == "custom500" || fight == "corpus-custom-100";
+
+        /// <summary>
+        /// What a fight does to its world after createWorld, before the recorder is armed. The staff smash (replay.mjs fights :162-171,
+        /// tools/oracle.js:156-165 with gap 1.5 and the knight parrying): the monk and the knight placed 1.5 m apart, 0.3 s advanced with the
+        /// think (the monk left out), the monk's cooldown 9, the smash thrown at the head. A scaled battle (tools/simcases.js scaledBattle
+        /// :62-63): the man played, the last of red's men. A custom battle (simcases.js custom :84-85): world.largeBattle (tableduel.js
+        /// largeBattleOf), then the man played, red's lead (muster.js leadOf(fighters, 'red', 0): red's first man). A scenario level
+        /// (scenarios.js scenarioWorld) has none: its world is createWorld's.
         /// </summary>
         public static void SetUp(AiData ai, string fight, World world)
         {
+            if (Scaled(fight))
+            {
+                Fighter last = null;
+                for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == "red") last = world.Fighters[i];
+                world.Perceiver = last.Id;
+                return;
+            }
+            if (Custom(fight))
+            {
+                world.LargeBattle = TableDuelFns.LargeBattleOf(world);
+                Fighter lead = null;
+                for (int i = 0; i < world.Fighters.Count && lead == null; i++) if (world.Fighters[i].Corner == "red") lead = world.Fighters[i];
+                world.Perceiver = lead.Id;
+                return;
+            }
             if (fight != "staff") return;
             Fighter monk = world.Fighters[0];
             Engine.Sim.PlaceFighter(world.Fighters[0], -0.75, 0);

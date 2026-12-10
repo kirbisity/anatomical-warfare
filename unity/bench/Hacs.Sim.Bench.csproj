@@ -33,6 +33,7 @@
     <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\ThinkParity.cs" Link="Linked\Orc\ThinkParity.cs" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcChain.cs" Link="Linked\Orc\OrcChain.cs" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\OrcFights.cs" Link="Linked\Orc\OrcFights.cs" />
+    <Compile Include="..\Assets\Hacs\Sim\Tests\Orc\BattleWhole.cs" Link="Linked\Orc\BattleWhole.cs" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\World0Args.cs" Link="Linked\World0Args.cs" />
     <Compile Include="..\Assets\Hacs\Sim\Tests\SimFiles.cs" Link="Linked\SimFiles.cs" />
     <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
