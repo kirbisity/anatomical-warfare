@@ -32,10 +32,22 @@ namespace Hacs.Content
             foreach (KeyValuePair<string, DataNode> theme in tables.Tables["ARMY_THEMES"].Members) // js-for-of
             {
                 DataNode every = theme.Value.IsObject && theme.Value.Has("every") ? theme.Value["every"] : null;
+                string at = "ARMY_THEMES." + theme.Key + ".every";
                 ArmyThemes[theme.Key] = new ArmyThemeObjects(every == null || !every.IsObject ? null : new ArmyThemeEvery(
-                    every.Has("crest") && every["crest"].IsObject ? BodyOutfitCrest.Read(every["crest"], links) : null,
-                    every.Has("badge") && every["badge"].IsObject ? BodyOutfitBadge.Read(every["badge"], links) : null));
+                    every.Has("crest") && every["crest"].IsObject && !Foreign(tables, at + ".crest") ? BodyOutfitCrest.Read(every["crest"], links) : null,
+                    every.Has("badge") && every["badge"].IsObject && !Foreign(tables, at + ".badge") ? BodyOutfitBadge.Read(every["badge"], links) : null));
             }
+        }
+
+        /// <summary>Whether gen-armythemes.mjs lists the object at <paramref name="path"/> (or one above it) as another module's.</summary>
+        private static bool Foreign(ArmyThemesTables tables, string path)
+        {
+            for (int i = 0; i < tables.Foreign.Count; i++)
+            {
+                string at = tables.Foreign[i][0].Text();
+                if (at == path || path.StartsWith(at + ".", StringComparison.Ordinal)) return true;
+            }
+            return false;
         }
     }
 
@@ -87,25 +99,31 @@ namespace Hacs.Content
                     for (int i = 0; i < n["fighters"].Count; i++)
                     {
                         DataNode man = n["fighters"][i];
+                        string fighter = "SCENARIOS." + level.Key + ".fighters[" + i + "]";
                         fighters.Add(new ScenarioFighterObjects(
-                            man.Has("outfit") && man["outfit"].IsObject ? BodyOutfit.Read(man["outfit"], links) : null,
-                            man.Has("accessories") && man["accessories"].IsArray ? PackReaders.Strings(man["accessories"]) : null));
+                            man.Has("outfit") && man["outfit"].IsObject && !HoldsGetter(tables, fighter + ".outfit") ? BodyOutfit.Read(man["outfit"], links) : null,
+                            man.Has("accessories") && man["accessories"].IsArray && !HoldsGetter(tables, fighter + ".accessories") ? PackReaders.Strings(man["accessories"]) : null));
                     }
                 }
                 Scenarios[level.Key] = new ScenarioObjects(arena, rules, fighters);
             }
         }
 
-        /// <summary>Whether the data lists a getter at <paramref name="path"/> or below it (gen-scenarios.mjs `getters`).</summary>
+        /// <summary>
+        /// Whether the object at <paramref name="path"/> is not the module's own whole: the data lists a getter at or below it (not called), or
+        /// an object at or below it is another module's (gen-scenarios.mjs `foreign`: SCENARIOS.subway.arena is props/arenasize.js
+        /// SUBWAY_ARENA, which a record lists there and the content never claims at its own path).
+        /// </summary>
         private static bool HoldsGetter(ScenariosTables tables, string path)
         {
             for (int i = 0; i < tables.Getters.Count; i++)
-            {
-                string getter = tables.Getters[i].Text();
-                if (getter == path || getter.StartsWith(path + ".", StringComparison.Ordinal)) return true;
-            }
+                if (AtOrBelow(tables.Getters[i].Text(), path)) return true;
+            for (int i = 0; i < tables.Foreign.Count; i++)
+                if (AtOrBelow(tables.Foreign[i][0].Text(), path)) return true;
             return false;
         }
+
+        private static bool AtOrBelow(string at, string path) => at == path || at.StartsWith(path + ".", StringComparison.Ordinal) || at.StartsWith(path + "[", StringComparison.Ordinal);
 
         /// <summary>The engine's object a node reads as; the node itself where the reader holds no field for a key of it (NotPorted).</summary>
         private static object Typed(DataNode node, Func<DataNode, object> read)

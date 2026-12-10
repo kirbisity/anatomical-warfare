@@ -12,13 +12,51 @@ namespace Hacs.Game
 {
     public static class SimSetup
     {
-        /// <summary>sim.js:62 simLevel(setup): the level a bout fights, null in the sandbox's ring (no `scenario`).</summary>
+        /// <summary>sim.js:62 simLevel(setup): the level a bout fights, null in the sandbox's ring (no `scenario`); a level needs the content (the overload below).</summary>
         public static IBoutLevel SimLevel(BoutSetup setup)
         {
             if (string.IsNullOrEmpty(setup.Scenario)) return null;
-            // :64-65 `simBattleNamed(setup.scenario, setup.muster)` (:57: custombattle.js customLevel or scenarios.js battleOf), then
-            // muster.js musterLevel when mustered.
-            throw new NotPortedException("sim.js:64 simLevel: scenarios.js battleOf, custombattle.js customLevel, muster.js musterLevel (the levels: after the flagship duels)");
+            throw new NotPortedException("sim.js:64 simLevel: a level's setup needs the content's scenarios (SimLevel(setup, scenarios))");
+        }
+
+        /// <summary>
+        /// sim.js:62 simLevel(setup): the level a bout fights, null in the sandbox's ring (no `scenario`): :64 simBattleNamed (:57: the custom
+        /// battle's customLevel, else scenarios.js battleOf), then :65 musterLevel when mustered.
+        /// </summary>
+        public static IBoutLevel SimLevel(BoutSetup setup, Scenarios scenarios)
+        {
+            if (string.IsNullOrEmpty(setup.Scenario)) return null;
+            // :57 `key === CUSTOM_BATTLE.key ? customLevel(muster.battle) : battleOf(key)` (custombattle.js:32 CUSTOM_BATTLE.key 'custom').
+            if (setup.Scenario == "custom") throw new NotPortedException("sim.js:57 custombattle.js customLevel (B6b)");
+            IBoutLevel level = new ScenarioBoutLevel(scenarios.BattleOf(setup.Scenario), scenarios);
+            if (setup.Muster != null) throw new NotPortedException("sim.js:65 muster.js musterLevel (B6b)");
+            return level;
+        }
+
+        /// <summary>A level of scenarios.js as createSim reads it: its floor, rules and formation as the engine takes them, made once.</summary>
+        public sealed class ScenarioBoutLevel : IBoutLevel
+        {
+            public readonly ScenarioLevel Level;
+            private readonly Arena _arena;
+            private readonly Rules _rules;
+            private readonly LevelFormation _formation;
+
+            public ScenarioBoutLevel(ScenarioLevel level, Scenarios scenarios)
+            {
+                Level = level;
+                _arena = scenarios.ArenaOf(level);
+                _rules = scenarios.RulesOf(level);
+                _formation = LevelWorld.FormationOf(level.Formation, level.Key);
+            }
+
+            public Arena Arena => _arena;
+            public Rules Rules => _rules;
+            public object Formation => _formation;
+            public string Climate => Level.Climate;
+            /// <summary>A level of scenarios.js is no custom battle.</summary>
+            public bool Custom => false;
+            public object Guards => Level.Data["guards"].IsNullish ? null : Level.Data["guards"];
+            public object Stage => Level.Stage.IsNullish ? null : Level.Stage;
         }
 
         /// <summary>sim.js:78-80: the floor (the level's, else the place's), the rules, and createWorld's arguments.</summary>

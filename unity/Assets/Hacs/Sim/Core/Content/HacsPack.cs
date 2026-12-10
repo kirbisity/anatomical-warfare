@@ -31,7 +31,18 @@ namespace Hacs.Content
         /// <summary>The engine's Tables with HACS's pack (<see cref="Tables.Load(Func{string, string}, ITablesPack)"/>).</summary>
         public static Tables LoadTables(Func<string, string> readData) => Tables.Load(readData, new HacsPack());
 
-        private const string Levels = "a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
+        /// <summary>
+        /// SCENARIOS' table objects as these Tables hold them (the very objects the codec binds a record's rows to, so a world the content makes
+        /// holds them as the JS's does and a save lists them); a module of its own where the Tables were loaded without the pack.
+        /// </summary>
+        public static OrderedMap<string, ScenarioObjects> ScenariosOf(Tables t, ScenariosTables tables) =>
+            new SnapshotCodec(t).TableObjectAt("scenarios.js:SCENARIOS") as OrderedMap<string, ScenarioObjects> ?? new ScenariosModule(tables).Scenarios;
+
+        /// <summary>ARMY_THEMES' table objects as these Tables hold them (as <see cref="ScenariosOf"/>).</summary>
+        public static OrderedMap<string, ArmyThemeObjects> ArmyThemesOf(Tables t, ArmyThemesTables tables) =>
+            new SnapshotCodec(t).TableObjectAt("armythemes.js:ARMY_THEMES") as OrderedMap<string, ArmyThemeObjects> ?? new ArmyThemesModule(tables).ArmyThemes;
+
+        private const string Levels ="a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
         private const string StoryBattles = "a story battle's own table (its arena, ground and water); the story battles are not ported yet (C9)";
 
         public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)

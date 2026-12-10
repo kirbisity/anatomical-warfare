@@ -6,14 +6,17 @@
 // places/pyongyang.js) is listed as a getter and never called: the level is B7's (parked).
 
 import { CHECK } from './genfile.mjs';
-import { bindingsOf, liveModule, writeContentTables } from './contentlive.mjs';
+import { bindingsOf, foreignObjects, liveModule, writeContentTables } from './contentlive.mjs';
 
 const MODULE = 'src/scenarios.js';
 const live = await liveModule(MODULE);
 const { tables, skipped } = bindingsOf(live, {});
+// SCENARIOS' objects a record lists at another module's path (PackModules.cs leaves them to it): SCENARIOS.subway.arena is SUBWAY_ARENA.
+const foreign = await foreignObjects(live.module.SCENARIOS, 'SCENARIOS', 'scenarios.js:');
+console.log(`gen-scenarios.mjs: foreign ${foreign.map(([path, listed]) => `${path} = ${listed}`).join(', ') || 'none'}`);
 const ok = writeContentTables({
   generator: 'gen-scenarios.mjs', module: MODULE, cls: 'ScenariosTables', out: 'Content/Scenarios/ScenariosTables.g.cs',
   summary: "The data of src/scenarios.js: SCENARIOS' levels, ARMIES, SPREAD and the levels' own tables, as the module holds them once loaded.",
-  tables, skipped,
+  tables, skipped, foreign,
 });
 if (CHECK && !ok) process.exitCode = 1;
