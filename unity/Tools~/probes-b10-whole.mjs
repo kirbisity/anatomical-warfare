@@ -10,7 +10,7 @@
 //        against step 1's think.json, and "whole", or the first stop (the NotPorted text and its site), or the first differing step and half;
 //        then the stops by how many fights each stops. (--only: those fights run, the table's other rows kept as they were.)
 //   node unity/Tools~/probes-b10-whole.mjs              writes unity/Assets/Hacs/Sim/Tests/Probes~/b10-whole/<fight>/ for the rows: sarhu60,
-//        mounted and each fight the committed table shows whole (BattleWholeTests runs them)
+//        mounted and each level the committed table shows whole (BattleWholeTests runs them)
 //   node unity/Tools~/probes-b10-whole.mjs --check      writes them again into a temporary folder; exit 1 unless byte for byte the same
 //   node unity/Tools~/probes-b10-whole.mjs --row F --steps N --out DIR   one fight's row (what the modes above run per fight): scouted to N
 //        or its end, then recorded with its last step's record alone, each in a process of its own
@@ -208,10 +208,13 @@ async function table() {
   console.log(`probes-b10-whole: ${relative(ROOT, TABLE)} written (${rows.filter((row) => row.outcome === 'whole').length} of ${rows.length} whole)`);
 }
 
-/** The rows: sarhu60, mounted, and each fight the committed table shows whole (at the steps it asked). */
+/**
+ * The rows: sarhu60, mounted, and each level the committed table shows whole (at the steps it asked). (The large battles, custom500,
+ * sarhu600, wokou400 and the custom 100, stay in the table only: a last record of hundreds of men is too big a fixture.)
+ */
 async function rowList() {
   const asked = new Map((await fights()).map(({ fight, steps }) => [fight, steps]));
-  const whole = tableRows().filter((row) => row.outcome === 'whole').map((row) => row.fight);
+  const whole = tableRows().filter((row) => row.outcome === 'whole' && row.fight.startsWith('corpus-scenario-')).map((row) => row.fight);
   return [...new Set([...ROWS, ...whole])].map((fight) => ({ fight, steps: asked.get(fight) }));
 }
 
