@@ -168,14 +168,15 @@ namespace Hacs.Player
             if (Asked == LiveProducer.CSharp && LiveSim.Started != 0) throw new InvalidOperationException("a sidecar was started on the C# producer (" + LiveSim.Started + ")");
         }
 
-        /// <summary>The C#'s cost per tick on the frame's thread, and its input with every status, written beside the recording (session.json).</summary>
+        /// <summary>The C#'s cost per tick on its worker thread (slice B4b; B4 stepped it on the frame's), its warm-up, and its input with every status, written beside the recording (session.json).</summary>
         private void CSharpTicks(LiveWatch live)
         {
             CSharpSim cs = live.Sim as CSharpSim ?? (live.Sim as LiveTwin)?.CSharp;
             if (cs == null) return;
             var bytes = new List<float>();
             foreach (long b in cs.TickBytes) bytes.Add(b);
-            Line("the C#'s ticks on the frame's thread: " + Spread(cs.TickMs, " ms") + "; cut by the budget " + cs.Cuts + "; managed bytes per tick " + Spread(bytes, " B") + " (" + cs.Collected + " ticks with a collection inside, left out)");
+            Line("the C#'s ticks on its worker thread: " + Spread(cs.TickMs, " ms") + "; cut by the budget " + cs.Cuts + "; managed bytes per tick (" + cs.BytesMeasure + ") " + Spread(bytes, " B") + " (" + cs.Collected + " ticks with a collection inside, left out)");
+            Line("the C#'s warm-up: " + cs.WarmUpLine() + "; the first tick that stepped: " + (cs.FirstSteppingTick() ?? "none"));
             string session = cs.SessionJson();
             if (session != null)
             {

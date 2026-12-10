@@ -115,6 +115,67 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// Slice B4b: a warm-up (LiveHost.WarmUp: a throwaway bout of the session's own start, stepped and stopped, before the real one) leaves the
+        /// bout after it as it was. Every answer is still the sidecar's (the golden's kinds and digests), and the recording is the very text a host
+        /// with no warm-up makes (both are the C#'s, so equal by bytes, which holds D41's by-value rule and more).
+        /// </summary>
+        private static IEnumerable<TestCaseData> WarmRuns()
+        {
+            IReadOnlyList<DataNode> runs = Golden["runs"].Items;
+            for (int i = 0; i < runs.Count; i++) yield return new TestCaseData(i).SetName("WarmUpThenLivePackets(" + runs[i]["session"].Text() + ")");
+        }
+
+        [TestCaseSource(nameof(WarmRuns)), Timeout(600000)]
+        public void AWarmUpLeavesTheBoutAfterItAsItWas(int index)
+        {
+            DataNode run = Golden["runs"].Items[index];
+            string session = run["session"].Text();
+            DataNode file = Data.ParseJson(File.ReadAllText(Path.Combine(Dir, session + ".json")), session + ".json");
+            IReadOnlyList<DataNode> ticks = file["ticks"].Items;
+            string[] kinds = run["kinds"].Text().Split(' ');
+            string digests = run["digests"].Text();
+            byte[] start = StartJson(file["start"]);
+
+            LiveWarmUp warm = LiveHost.WarmUp(HostData.Value, start, start.Length, LiveHost.WarmUpSteps);
+            Assert.That(warm.Error, Is.Null, session + ": the throwaway bout's start");
+            Assert.That(warm.Steps, Is.GreaterThanOrEqualTo(LiveHost.WarmUpSteps), session + ": the throwaway bout stepped");
+            Assert.That(warm.Stopped, Is.False);
+
+            string warmed = null, cold = null;
+            foreach (bool afterWarmUp in new[] { true, false })
+            {
+                var packets = new List<Packet>();
+                var host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
+                {
+                    var copy = new byte[length];
+                    Buffer.BlockCopy(payload, 0, copy, 0, length);
+                    packets.Add(new Packet { Kind = kind, Payload = copy });
+                });
+                string recording = null;
+                for (int i = 0; i < kinds.Length; i++)
+                {
+                    packets.Clear();
+                    if (i == 0) host.Receive(LivePackets.Start, start, start.Length);
+                    else if (i <= ticks.Count)
+                    {
+                        byte[] tick = TickPayload(ticks[i - 1]);
+                        host.Receive(LivePackets.Tick, tick, tick.Length);
+                    }
+                    else host.Receive(LivePackets.Stop, new byte[0], 0);
+                    foreach (Packet p in packets.Where(p => p.Kind == LivePackets.Recording)) recording = Encoding.UTF8.GetString(p.Payload); // js-for-of
+                    if (!afterWarmUp) continue;
+                    string[] made = Answer(packets);
+                    Assert.That(made[0] + " " + made[1], Is.EqualTo(kinds[i] + " " + digests.Substring(i * 16, 16)),
+                        session + ": answer " + i + " after a warm-up of " + warm.Steps + " steps (the sidecar's kinds and digest)");
+                }
+                if (afterWarmUp) warmed = recording;
+                else cold = recording;
+            }
+            Assert.That(warmed, Is.Not.Null.And.Not.Empty, session + ": the recording after the warm-up");
+            Assert.That(warmed, Is.EqualTo(cold), session + ": the recording after a warm-up and with none");
+        }
+
         // ---- the twin's pairing (LivePacketPairs: the comparison the viewer's LiveTwin makes, proven here with no Unity) ----
 
         private static byte[] Bytes(params byte[] b) => b;

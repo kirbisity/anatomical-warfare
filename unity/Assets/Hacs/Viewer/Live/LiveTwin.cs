@@ -80,6 +80,8 @@ namespace Hacs.Viewer
 
         public bool Tick(double dt, double speed, double realNow, int flags = 0, string json = null)
         {
+            // (slice B4b: the C# answers on its worker, so a tick given to one producer alone, out of the twin, is answered before the next goes to both)
+            _cs.WaitStatus(WaitMs);
             bool node = _node.Tick(dt, speed, realNow, flags, json);
             bool cs = _cs.Tick(dt, speed, realNow, flags, json);
             if (node != cs) Differ("a tick went to one producer and not the other (node " + node + ", csharp " + cs + ")");
@@ -92,15 +94,18 @@ namespace Hacs.Viewer
             _node.StopBout();
             _cs.StopBout();
             _node.WaitRecording(WaitMs);
+            _cs.WaitRecording(WaitMs);
             _node.Pump();
             _cs.Pump();
             _pairs.Settle("the stop");
         }
 
-        // (one tick in flight on each, answered before the next goes: the two streams stay in step)
+        // (one tick in flight on each, answered before the next goes: the two streams stay in step. Both are waited for: the sidecar in its
+        // process, the C# on its worker, slice B4b)
         private void Lockstep()
         {
             if (!_node.WaitStatus(WaitMs) && _node.Failure == null) Differ("the sidecar did not answer in " + WaitMs + " ms");
+            if (!_cs.WaitStatus(WaitMs) && _cs.Failure == null) Differ("the C# did not answer in " + WaitMs + " ms");
             _node.Pump();
             _cs.Pump();
             // (both answers are whole now: a packet left on one side is one sent more)

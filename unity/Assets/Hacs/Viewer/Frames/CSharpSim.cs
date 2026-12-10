@@ -1,23 +1,35 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading;
 using Hacs.Game.Host;
 using Hacs.Sim.Foundation;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// A live fight stepped by the C# simulation in this process (slice B4, the swap): the sidecar's place taken with no Node. It owns a
-    /// <see cref="LiveHost"/> (Core/Game/Host: livesim.mjs in C#, over SimHost, HostPad and the C# frame records), hands it the input packets the
-    /// sidecar would get (a start's JSON; a tick's dt, speed, the player's clock, its flags and the keys form's JSON; a stop) and applies what it
-    /// answers to the bout's <see cref="LiveJsFrames"/> through <see cref="LiveReceiver"/>, as <see cref="LiveSim"/> applies the sidecar's. A tick is
-    /// stepped where it is sent, on the main thread, so it is answered before <see cref="Tick"/> returns; <see cref="Pump"/> applies the answer.
-    /// <para>The clock: SimHost reads it only for SIM_WORKER.budgetMs (a tick's stepping past 45 ms drops the time left). Here it is a
-    /// <see cref="Stopwatch"/> in ms, performance.now's twin (monotonic, read inside the tick after each step); clock-free (a proof's run, the twin)
-    /// it reads 0, so no tick is ever cut and the steps hang on the input alone.</para>
+    /// A live fight stepped by the C# simulation in this process (slice B4, the swap), on a thread of its own (slice B4b): the sidecar's place taken
+    /// with no Node. A worker thread owns a <see cref="LiveHost"/> (Core/Game/Host: livesim.mjs in C#, over SimHost, HostPad and the C# frame
+    /// records) as the sidecar's process owns livesim.mjs. The frame thread hands it the input packets the sidecar would get (a start's JSON; a tick's
+    /// dt, speed, the player's clock, its flags and the keys form's JSON; a stop) and takes back its answers in order (<see cref="Pump"/>), applied to
+    /// the bout's <see cref="LiveJsFrames"/> through <see cref="LiveReceiver"/> as <see cref="LiveSim"/> applies the sidecar's. One tick in flight,
+    /// the frames' seconds owed meanwhile and sent with the next (simhost.js), as with the sidecar.
+    /// <para>The two threads share two queues and nothing else. The frame thread writes each input into an array of its own and never touches it
+    /// again. From its making, the worker alone reads the LiveHost, its bout's world and the host's data. An answer is every packet the host sent for
+    /// one input, each payload a fresh array (HrplWriter.Done, Encoding.GetBytes) that nothing writes again. It is handed over whole once the host has
+    /// returned, so the frame thread applies finished answers only and never sees a tick half answered.</para>
+    /// <para>The clock: SimHost reads it only for SIM_WORKER.budgetMs (a tick's stepping past 45 ms drops the time left), on the worker, after each
+    /// step. It is the worker's own <see cref="Stopwatch"/> in ms, performance.now's twin. Clock-free (a proof's run, the twin) it reads 0, so no
+    /// tick is ever cut and the steps hang on the input alone.</para>
+    /// <para>The warm-up (B4b): at the first start, before it, the worker fights a throwaway bout of that start (<see cref="LiveHost.WarmUp"/>), so
+    /// the runtime's first compile of the sim (Mono's JIT in the player: 97-118 ms inside the first tick that stepped, which the budget cut) is paid
+    /// at load and not in the fight. Its packets go nowhere and its world is its own.</para>
     /// </summary>
     public sealed class CSharpSim : ILiveHost
     {
@@ -31,7 +43,11 @@ namespace Hacs.Viewer
             {
                 lock (DataLock)
                 {
-                    return _data ??= new LiveHostData(name => File.ReadAllText(Path.Combine(DataDir, name)), PackFile);
+                    if (_data != null) return _data;
+                    // (the folder read here, on the thread that makes the data: Application.dataPath is the main thread's, and the worker reads files
+                    // of it at each start, FlagshipDuels.Create)
+                    string dir = DataDir;
+                    return _data = new LiveHostData(name => File.ReadAllText(Path.Combine(dir, name)), PackFile);
                 }
             }
         }
@@ -49,42 +65,111 @@ namespace Hacs.Viewer
             return File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "assets", path)));
         }
 
+        /// <summary>The warm-up's most wall time (ms): past it its ticks stop (a tick begun is finished), so a slow machine's load waits no longer.</summary>
+        public const double WarmUpMostMs = 300;
+
+        /// <summary>The warm-up's steps asked: <c>-hacsWarmUp N</c> on the command line (0: none), else <see cref="LiveHost.WarmUpSteps"/>.</summary>
+        public static int WarmUpAsked()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsWarmUp");
+            return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps >= 0
+                ? steps : LiveHost.WarmUpSteps;
+        }
+
+        /// <summary>
+        /// The worker's priority: <c>-hacsSimPriority normal|above|highest</c> on the command line, else normal, the frame thread's. B4b's player runs
+        /// on sengoku measured no gain above it: 2 and 6 ticks cut by the budget above normal, 5, 8 and 9 at normal, all in the bout's first second,
+        /// where the scene's load allocates; in the runs that counted them, every cut tick had 1-3 collections inside it (Boehm's: they stop every thread).
+        /// </summary>
+        public static System.Threading.ThreadPriority PriorityAsked()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsSimPriority");
+            switch (at >= 0 && at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : "")
+            {
+                case "above": return System.Threading.ThreadPriority.AboveNormal;
+                case "highest": return System.Threading.ThreadPriority.Highest;
+                default: return System.Threading.ThreadPriority.Normal;
+            }
+        }
+
         private struct Packet { public byte Kind; public byte[] Payload; public int Length; }
 
-        private readonly LiveReceiver _in = new LiveReceiver { Name = "csharp" };
-        private readonly Queue<Packet> _queue = new Queue<Packet>();
-        private readonly Stopwatch _clock = Stopwatch.StartNew();
-        private readonly byte[] _out = new byte[1 << 12];
-        private LiveHost _host;
-        private bool _disposed;
+        /// <summary>An input packet, numbered from 1 in the order given; its payload is the worker's from the hand-off.</summary>
+        private struct Input { public int Seq; public byte Kind; public byte[] Payload; }
 
-        /// <summary>Each packet as it is applied, its kind, payload and length (main thread; the twin's); null: none.</summary>
+        /// <summary>What the host sent for one input (or its hello), whole; for a tick, what the tick cost the worker; the warm-up, with the first start's.</summary>
+        private sealed class Answer
+        {
+            /// <summary>The input answered (its <see cref="Input.Seq"/>; 0: the hello).</summary>
+            public int Seq;
+            public readonly List<Packet> Packets = new List<Packet>();
+            public bool Tick;
+            public double Ms;
+            /// <summary>The tick's managed bytes; −1: the heap shrank over it (a collection inside), left out.</summary>
+            public long Bytes = -1;
+            public bool BytesOwn;
+            /// <summary>Collections (generation 0, any thread's) during the tick.</summary>
+            public int Collections;
+            public string PortFailure;
+            public LiveWarmUp WarmUp;
+            public double WarmUpMs;
+        }
+
+        private readonly LiveReceiver _in = new LiveReceiver { Name = "csharp" };
+        private readonly Stopwatch _frameClock = Stopwatch.StartNew();
+        // (the hand-offs: the inputs to the worker, under their own lock; the answers back)
+        private readonly Queue<Input> _inbox = new Queue<Input>();
+        private readonly ConcurrentQueue<Answer> _answers = new ConcurrentQueue<Answer>();
+        private readonly AutoResetEvent _answered = new AutoResetEvent(false);
+        private readonly Thread _worker;
+        private readonly int _warmUpSteps;
+        private volatile bool _stopping, _workerEnded;
+        private bool _disposed;
+        private double _sentAt;
+
+        /// <summary>Each packet as it is applied, its kind, payload and length (frame thread; the twin's); null: none.</summary>
         public Action<byte, byte[], int> Tap;
         public bool ClockFree { get; }
+        /// <summary>The worker's managed thread id (the frame thread's is never it).</summary>
+        public int WorkerThreadId => _worker.ManagedThreadId;
+        /// <summary>The warm-up, once the first start's answer is applied (null before, or with none asked) and its wall time (ms).</summary>
+        public LiveWarmUp WarmedUp { get; private set; }
+        public double WarmUpMs { get; private set; }
 
-        // ---- what a tick costs on this thread (the sim steps on the frame's thread now) ----
+        // ---- what a tick costs the worker (B4: on the frame's thread; B4b: on its own) ----
 
-        /// <summary>Each tick's time (ms) in <see cref="LiveHost.Receive"/>, the managed heap's growth over it (bytes; a tick in which it shrank, a
-        /// collection inside, is left out and counted in <see cref="Collected"/>), and the ticks the budget cut (their status' flag).</summary>
+        /// <summary>Each tick's time (ms) in <see cref="LiveHost.Receive"/> on the worker and its managed bytes (<see cref="BytesMeasure"/>: the worker's
+        /// own allocations where the runtime counts them per thread, else the heap's growth over the tick, a tick in which it shrank, a collection inside,
+        /// left out and counted in <see cref="Collected"/>), and the ticks the budget cut (their status' flag).</summary>
         public readonly List<float> TickMs = new List<float>();
         public readonly List<long> TickBytes = new List<long>();
         public int Collected { get; private set; }
         public int Cuts { get; private set; }
+        public string BytesMeasure { get; private set; } = "none yet";
 
         // ---- the input as sent and what each status said, for the JS to fight again (Tools~/live/replay-ticks.mjs) ----
 
-        private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; }
+        private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; public double Ms; public int Gc; }
         private string _startJson;
         private readonly List<SentTick> _sent = new List<SentTick>();
         private int _statuses;
+        // (the inputs given, and the bout's start among them: an answer to an input before it, the bout before's tick still in flight at the start
+        // (the HUD's Again, the R key), is applied as the sidecar's is, but its status is not the new bout's)
+        private int _given, _boutSeq;
 
-        public CSharpSim(bool clockFree = false)
+        /// <param name="clockFree">No tick cut by the budget (a proof's run, the twin).</param>
+        /// <param name="warmUpSteps">The throwaway bout's steps before the first start (0: none); null: <see cref="WarmUpAsked"/>.</param>
+        public CSharpSim(bool clockFree = false, int? warmUpSteps = null)
         {
             ClockFree = clockFree;
-            Func<double> clock = clockFree ? (Func<double>)(() => 0) : () => _clock.Elapsed.TotalMilliseconds;
-            _host = new LiveHost(Data, clock, (kind, payload, length) => _queue.Enqueue(new Packet { Kind = kind, Payload = payload, Length = length }));
-            // (the status' memory: the managed heap, the C# producer having no process of its own)
-            _host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
+            _warmUpSteps = warmUpSteps ?? WarmUpAsked();
+            // (the data read here, once a process: a missing file fails the making, as before the worker)
+            LiveHostData data = Data;
+            _worker = new Thread(() => Work(data)) { IsBackground = true, Name = "HACS C# sim", Priority = PriorityAsked() };
+            Register(this);
+            _worker.Start();
         }
 
         public string Producer => "csharp";
@@ -99,59 +184,186 @@ namespace Hacs.Viewer
         public bool InFlight => _in.Outstanding > 0;
         public double Owed { get; private set; }
         public string Failure => _in.Failure;
-        public bool Exited => _disposed;
+        public bool Exited => _disposed || _workerEnded;
+        /// <summary>The last round trip (ms): a start or tick handed to the worker to its status applied here.</summary>
         public double RoundTripMs { get; private set; }
         public int Ticks { get; private set; }
+
+        // ---- the worker -----------------------------------------------------------------------------------------------------------------
+
+        private void Work(LiveHostData data)
+        {
+            var clock = Stopwatch.StartNew();
+            Func<double> budget = ClockFree ? (Func<double>)(() => 0) : () => clock.Elapsed.TotalMilliseconds;
+            var making = new Answer();
+            LiveHost host;
+            try
+            {
+                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }));
+                // (the status' memory: the managed heap, the C# producer having no process of its own)
+                host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
+            }
+            catch (Exception e)
+            {
+                making.PortFailure = "csharp: making the host: " + e;
+                Hand(making);
+                _workerEnded = true;
+                _answered.Set();
+                return;
+            }
+            Hand(making);
+            bool warmed = _warmUpSteps <= 0;
+            try
+            {
+                for (;;)
+                {
+                    Input input;
+                    lock (_inbox)
+                    {
+                        while (_inbox.Count == 0 && !_stopping) Monitor.Wait(_inbox);
+                        if (_stopping) break;
+                        input = _inbox.Dequeue();
+                    }
+                    making = new Answer { Seq = input.Seq, Tick = input.Kind == LivePackets.Tick };
+                    if (input.Kind == LivePackets.Start && !warmed)
+                    {
+                        warmed = true;
+                        double began = clock.Elapsed.TotalMilliseconds;
+                        try
+                        {
+                            making.WarmUp = LiveHost.WarmUp(data, input.Payload, input.Payload.Length, _warmUpSteps, () => !_stopping && clock.Elapsed.TotalMilliseconds - began < WarmUpMostMs);
+                        }
+                        catch (Exception e) when (!(e is ThreadAbortException))
+                        {
+                            // (the real start answers for itself: a start the port cannot make fails there, by its name)
+                            making.WarmUp = new LiveWarmUp { Error = e.GetType().Name + ": " + e.Message };
+                        }
+                        making.WarmUpMs = clock.Elapsed.TotalMilliseconds - began;
+                    }
+                    double at = clock.Elapsed.TotalMilliseconds;
+                    long heap = making.Tick ? GC.GetTotalMemory(false) : 0, own = making.Tick ? ThreadBytes() : 0;
+                    int collections = GC.CollectionCount(0);
+                    try
+                    {
+                        host.Receive(input.Kind, input.Payload, input.Payload.Length);
+                        if (making.Tick)
+                        {
+                            making.Ms = clock.Elapsed.TotalMilliseconds - at;
+                            long mine = ThreadBytes() - own, grew = GC.GetTotalMemory(false) - heap;
+                            making.BytesOwn = mine > 0;
+                            making.Bytes = mine > 0 ? mine : grew >= 0 ? grew : -1;
+                            making.Collections = GC.CollectionCount(0) - collections;
+                        }
+                    }
+                    catch (Exception e) when (!(e is ThreadAbortException))
+                    {
+                        // (the host answers the source's errors itself; what reaches here is the port's own stop, a NotPortedException among them)
+                        making.PortFailure = "csharp: " + LivePackets.Name(input.Kind) + ": " + e;
+                    }
+                    Hand(making);
+                }
+            }
+            catch (Exception e) when (!(e is ThreadAbortException))
+            {
+                // (the worker's own fault, outside any input's answer: said, and the producer ends)
+                Hand(new Answer { PortFailure = "csharp: the sim's worker: " + e });
+            }
+            finally
+            {
+                _workerEnded = true;
+                _answered.Set();
+            }
+        }
+
+        private void Hand(Answer answer)
+        {
+            _answers.Enqueue(answer);
+            _answered.Set();
+        }
+
+        // (GC.GetAllocatedBytesForCurrentThread: the worker's own allocations, where the runtime counts them; 0 where it does not, Boehm's Mono)
+        private static bool _noThreadBytes;
+
+        private static long ThreadBytes()
+        {
+            if (_noThreadBytes) return 0;
+            try { return GC.GetAllocatedBytesForCurrentThread(); }
+            catch (Exception) { _noThreadBytes = true; return 0; }
+        }
+
+        // ---- the frame thread -----------------------------------------------------------------------------------------------------------
+
+        /// <summary>Hand an input to the worker; its number (0: none handed, the producer disposed).</summary>
+        private int Give(byte kind, byte[] payload)
+        {
+            if (_disposed) return 0;
+            int seq = ++_given;
+            lock (_inbox)
+            {
+                _inbox.Enqueue(new Input { Seq = seq, Kind = kind, Payload = payload });
+                Monitor.Pulse(_inbox);
+            }
+            _sentAt = _frameClock.Elapsed.TotalMilliseconds;
+            return seq;
+        }
 
         public int Pump()
         {
             int statuses = 0;
-            while (_queue.Count > 0)
+            while (_answers.TryDequeue(out Answer answer))
             {
-                Packet p = _queue.Dequeue();
-                Tap?.Invoke(p.Kind, p.Payload, p.Length);
-                if (!_in.Apply(p.Kind, p.Payload, p.Length)) continue;
-                statuses++;
-                LiveStatus status = Frames?.Status;
-                bool cut = status != null && (status.Flags & LiveStatus.FlagCut) != 0;
-                if (cut) Cuts++;
-                // (status 0 answers the start, status k the tick k-1)
-                if (_statuses > 0 && _statuses - 1 < _sent.Count && status != null)
+                if (answer.WarmUp != null)
                 {
-                    SentTick t = _sent[_statuses - 1];
-                    t.Steps = status.Steps;
-                    t.Cut = cut;
-                    t.Hash = status.HashText;
-                    _sent[_statuses - 1] = t;
+                    WarmedUp = answer.WarmUp;
+                    WarmUpMs = answer.WarmUpMs;
+                    Debug.Log("[csharp] warm-up before the first bout: " + WarmUpLine());
                 }
-                _statuses++;
-            }
-            return statuses;
-        }
-
-        private void Send(byte kind, byte[] payload, int length)
-        {
-            if (_disposed) return;
-            double at = _clock.Elapsed.TotalMilliseconds;
-            long heap = kind == LivePackets.Tick ? GC.GetTotalMemory(false) : 0;
-            try
-            {
-                _host.Receive(kind, payload, length);
-                if (kind == LivePackets.Tick)
+                int sentIndex = -1;
+                foreach (Packet p in answer.Packets)
                 {
-                    TickMs.Add((float)(_clock.Elapsed.TotalMilliseconds - at));
-                    long grew = GC.GetTotalMemory(false) - heap;
-                    if (grew >= 0) TickBytes.Add(grew);
+                    Tap?.Invoke(p.Kind, p.Payload, p.Length);
+                    if (!_in.Apply(p.Kind, p.Payload, p.Length)) continue;
+                    statuses++;
+                    RoundTripMs = _frameClock.Elapsed.TotalMilliseconds - _sentAt;
+                    LiveStatus status = Frames?.Status;
+                    bool cut = status != null && (status.Flags & LiveStatus.FlagCut) != 0;
+                    if (cut) Cuts++;
+                    // (the bout before's, answering an input given before this bout's start: none of this bout's session)
+                    if (answer.Seq < _boutSeq) continue;
+                    // (status 0 answers the start, status k the tick k-1)
+                    if (_statuses > 0 && _statuses - 1 < _sent.Count && status != null)
+                    {
+                        SentTick t = _sent[_statuses - 1];
+                        t.Steps = status.Steps;
+                        t.Cut = cut;
+                        t.Hash = status.HashText;
+                        _sent[_statuses - 1] = t;
+                        sentIndex = _statuses - 1;
+                    }
+                    _statuses++;
+                }
+                if (answer.PortFailure != null)
+                {
+                    _in.Fail(answer.PortFailure);
+                    _in.Outstanding = 0;
+                }
+                else if (answer.Tick)
+                {
+                    TickMs.Add((float)answer.Ms);
+                    if (sentIndex >= 0)
+                    {
+                        SentTick t = _sent[sentIndex];
+                        t.Ms = answer.Ms;
+                        t.Gc = answer.Collections;
+                        _sent[sentIndex] = t;
+                    }
+                    if (answer.Bytes >= 0) TickBytes.Add(answer.Bytes);
                     else Collected++;
+                    BytesMeasure = answer.BytesOwn ? "the worker's own allocations" : "the heap's growth over the tick (any thread's)";
                 }
             }
-            catch (Exception e)
-            {
-                // (the host answers the source's errors itself; what reaches here is the port's own stop, a NotPortedException among them)
-                _in.Fail("csharp: " + LivePackets.Name(kind) + ": " + e);
-                _in.Outstanding = 0;
-            }
-            RoundTripMs = _clock.Elapsed.TotalMilliseconds - at;
+            if (_workerEnded && !_disposed && Failure == null) _in.Fail("csharp: the sim's worker ended");
+            return statuses;
         }
 
         public void StartBout(string json)
@@ -160,9 +372,8 @@ namespace Hacs.Viewer
             _startJson = json;
             _sent.Clear();
             _statuses = 0;
-            byte[] text = Encoding.UTF8.GetBytes(json);
             _in.Sent();
-            Send(LivePackets.Start, text, text.Length);
+            _boutSeq = Give(LivePackets.Start, Encoding.UTF8.GetBytes(json));
         }
 
         public bool Tick(double dt, double speed, double realNow, int flags = 0, string json = null)
@@ -170,40 +381,54 @@ namespace Hacs.Viewer
             Owed += dt;
             if (InFlight || Exited || Frames == null) return false;
             byte[] text = json != null ? Encoding.UTF8.GetBytes(json) : null;
-            int length = 8 + 8 + 8 + 1 + (text?.Length ?? 0);
-            byte[] payload = length <= _out.Length ? _out : new byte[length];
+            // (an array of its own: the worker's once given, never written here again)
+            var payload = new byte[8 + 8 + 8 + 1 + (text?.Length ?? 0)];
             int at = 0;
             WriteF64(payload, ref at, Owed);
             WriteF64(payload, ref at, speed);
             WriteF64(payload, ref at, realNow);
             payload[at++] = (byte)flags;
-            if (text != null) { Array.Copy(text, 0, payload, at, text.Length); at += text.Length; }
+            if (text != null) Array.Copy(text, 0, payload, at, text.Length);
             _sent.Add(new SentTick { Dt = Owed, Speed = speed, RealNow = realNow, Flags = flags, Json = json });
             Owed = 0;
             _in.Sent();
             Ticks++;
-            Send(LivePackets.Tick, payload, at);
+            Give(LivePackets.Tick, payload);
             return true;
         }
 
-        public void StopBout() => Send(LivePackets.Stop, Array.Empty<byte>(), 0);
+        public void StopBout() => Give(LivePackets.Stop, Array.Empty<byte>());
 
-        public bool WaitStatus(int timeoutMs)
+        /// <summary>Wait (up to <paramref name="timeoutMs"/>) for the start or tick in flight to be answered, applying what comes. False on a timeout.</summary>
+        public bool WaitStatus(int timeoutMs) => Wait(timeoutMs, () => !InFlight);
+
+        public bool WaitHello(int timeoutMs) => Wait(timeoutMs, () => HelloCame);
+
+        public string WaitRecording(int timeoutMs)
         {
-            Pump();
-            return !InFlight;
+            Wait(timeoutMs, () => Frames?.Recording != null);
+            return Frames?.Recording;
         }
 
-        public bool WaitHello(int timeoutMs)
+        private bool Wait(int timeoutMs, Func<bool> done)
         {
-            Pump();
-            return HelloCame;
+            var wait = Stopwatch.StartNew();
+            for (;;)
+            {
+                Pump();
+                if (done()) return true;
+                if (Exited) { Pump(); return done(); }
+                long left = timeoutMs - wait.ElapsedMilliseconds;
+                if (left <= 0) return false;
+                _answered.WaitOne((int)Math.Min(left, 50));
+            }
         }
 
         /// <summary>
         /// The bout's input as sent, in the sessions' form (Tools~/live/sessions: `start`, `ticks`), each tick with what it sent (dt, speed, the
         /// player's clock, flags, the keys form's JSON) and what its status said (steps, cut, worldHash): Tools~/live/replay-ticks.mjs gives the
-        /// same ticks to the sidecar and compares every status. Null before a start.
+        /// same ticks to the sidecar and compares every status. Each tick also says what it cost the worker (`ms`) and the collections during it
+        /// (`gc`), the machine's, which replay-ticks.mjs does not read. Null before a start.
         /// </summary>
         public string SessionJson()
         {
@@ -215,15 +440,28 @@ namespace Hacs.Viewer
                 if (i > 0) text.Append(',');
                 text.Append("{\"dt\":").Append(JsJson.NumberText(t.Dt)).Append(",\"speed\":").Append(JsJson.NumberText(t.Speed)).Append(",\"realNow\":").Append(JsJson.NumberText(t.RealNow))
                     .Append(",\"flags\":").Append(t.Flags).Append(",\"json\":").Append(t.Json ?? "null")
-                    .Append(",\"steps\":").Append(t.Steps).Append(",\"cut\":").Append(t.Cut ? "true" : "false").Append(",\"hash\":").Append(t.Hash == null ? "null" : "\"" + t.Hash + "\"").Append('}');
+                    .Append(",\"steps\":").Append(t.Steps).Append(",\"cut\":").Append(t.Cut ? "true" : "false").Append(",\"hash\":").Append(t.Hash == null ? "null" : "\"" + t.Hash + "\"")
+                    .Append(",\"ms\":").Append(JsJson.NumberText(Math.Round(t.Ms, 3))).Append(",\"gc\":").Append(t.Gc).Append('}');
             }
             return text.Append("]}").ToString();
         }
 
-        public string WaitRecording(int timeoutMs)
+        /// <summary>The warm-up in words: its steps, ticks and wall time, the packets it dropped, whether its time stopped it, its error ("none" with none).</summary>
+        public string WarmUpLine()
         {
-            Pump();
-            return Frames?.Recording;
+            LiveWarmUp w = WarmedUp;
+            if (w == null) return "none";
+            return w.Steps + " steps in " + w.Ticks + " ticks, " + WarmUpMs.ToString("F1", CultureInfo.InvariantCulture) + " ms, " + w.Packets + " packets dropped"
+                + (w.Stopped ? ", stopped at its time" : "") + (w.Error != null ? "; its error: " + w.Error.Split('\n')[0] : "");
+        }
+
+        /// <summary>The bout's first tick that stepped: its index, its time on the worker, its steps, and whether the budget cut it (null before one).</summary>
+        public string FirstSteppingTick()
+        {
+            for (int i = 0; i < _sent.Count; i++)
+                if (_sent[i].Steps > 0)
+                    return "tick " + i + ": " + _sent[i].Ms.ToString("F2", CultureInfo.InvariantCulture) + " ms, " + _sent[i].Steps + " steps, " + (_sent[i].Cut ? "cut by the budget" : "not cut");
+            return null;
         }
 
         private static void WriteF64(byte[] into, ref int at, double value)
@@ -232,11 +470,63 @@ namespace Hacs.Viewer
             for (int k = 0; k < 8; k++) into[at++] = (byte)(bits >> (8 * k));
         }
 
+        /// <summary>The worker stopped: told to end, its tick in hand finished (waited for up to <see cref="StopWaitMs"/>), the answers not applied dropped. Idempotent.</summary>
         public void Dispose()
         {
+            if (_disposed) return;
             _disposed = true;
-            _host = null;
-            _queue.Clear();
+            Unregister(this);
+            lock (_inbox)
+            {
+                _stopping = true;
+                _inbox.Clear();
+                Monitor.PulseAll(_inbox);
+            }
+            if (Thread.CurrentThread != _worker && _worker.IsAlive && !_worker.Join(StopWaitMs))
+                Debug.LogWarning("[csharp] the sim's worker did not stop in " + StopWaitMs + " ms (a tick still stepping); it is a background thread and ends with the process");
+            while (_answers.TryDequeue(out _)) { }
         }
+
+        /// <summary>How long <see cref="Dispose"/> waits for the worker's tick in hand (ms).</summary>
+        public const int StopWaitMs = 5000;
+
+        // ---- every worker this process started, stopped by the hooks (leaving Play, a domain reload, quitting), as LiveSim's sidecars ----
+
+        private static readonly List<CSharpSim> Alive = new List<CSharpSim>();
+
+        /// <summary>The C# producers whose worker runs now.</summary>
+        public static int Running { get { lock (Alive) return Alive.Count; } }
+
+        private static void Register(CSharpSim sim) { lock (Alive) Alive.Add(sim); }
+
+        private static void Unregister(CSharpSim sim) { lock (Alive) Alive.Remove(sim); }
+
+        /// <summary>Stop every worker.</summary>
+        public static void StopAll()
+        {
+            CSharpSim[] all;
+            lock (Alive) all = Alive.ToArray();
+            foreach (CSharpSim sim in all) sim.Dispose();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void HookQuit()
+        {
+            Application.quitting -= StopAll;
+            Application.quitting += StopAll;
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void HookEditor()
+        {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += StopAll;
+            UnityEditor.EditorApplication.quitting += StopAll;
+            UnityEditor.EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode) StopAll();
+            };
+        }
+#endif
     }
 }
