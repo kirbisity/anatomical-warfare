@@ -66,7 +66,6 @@ const NAMED = {
 
 const pelvisOf = (man) => physics.point(man.x, P.pelvis);
 const request = (fields) => (ctx) => ({ orders: { requests: [{ strength: 'quick', ...fields, at: ctx.world.time }] } });
-const actions = (...list) => () => ({ actions: list });
 /** A pad move (a request's `move`): the first strike of his style's attacks. */
 const padMove = (zone) => (ctx) => {
   const move = Object.keys(STYLES[ctx.me().style]?.attacks ?? {}).find((name) => MOVES[name]?.kind === 'strike');
@@ -137,7 +136,9 @@ const SESSIONS = {
     react: [
       ['down', (ctx) => ctx.foe() && ctx.foe().state !== 'up', () => ({ command: { autopilot: false } })],
       ['low', (ctx) => ctx.once.has('down') && ctx.foe().state !== 'up' && !ctx.me().punch, request({ line: 'low' })],
-      ['finish', (ctx) => ctx.once.has('low') && control.contextAction(ctx.world, ctx.me()) === 'finish', actions('finish')],
+      // (the special action as the pad's F puts it, in the orders' actions: a tick's `actions` are applyAction's objects, and a bare 'finish'
+      // there is no action, B4a's finding; B4 re-recorded this session for it)
+      ['finish', (ctx) => ctx.once.has('low') && control.contextAction(ctx.world, ctx.me()) === 'finish', () => ({ orders: { actions: ['finish'] } })],
       ['pin', (ctx) => ctx.once.has('low') && ctx.foe().state !== 'up' && ctx.world.time > ctx.at.low + 2, (ctx) => ({ orders: { holds: [pelvisOf(ctx.foe())] } })],
     ],
   },

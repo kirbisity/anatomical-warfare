@@ -1,0 +1,210 @@
+// hrpl.mjs createEncoder as the live sidecar uses it (`live: true`), and woundLog with `keep: false` (slice B4): the C# frame records of B2-3, B2b
+// and CUES (Game/Frames), each proven alone byte for byte by the frames harness (Tests/Frames/FrameRecordTests.cs), put together in the order
+// hrpl.mjs writes them. The header (writeHeader: ARENA, the tables as they stand, COUNT, each man's FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE,
+// TACK, CROWD), a frame (writeFrame: each man's head and channels, absolute on frame 0 and on a keyframe, i16 deltas else, a delta that does not
+// fit making the frame a keyframe live; then the EXPR block), the new kept events (collect) and the wounds a frame added (woundLog's frame).
+// Nothing is kept for a file: the live packets are all that is written.
+using System;
+using System.Collections.Generic;
+using Hacs.Game.Frames;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Game.Host
+{
+    /// <summary>One bout's encoder (hrpl.mjs createEncoder over the world as made, `live: true`).</summary>
+    public sealed class LiveEncoder
+    {
+        private readonly Tables _t;
+        private readonly World _world;
+        private readonly HrplSpec _spec;
+        private readonly HrplArena _arena;
+        private readonly int[] _templates;
+        private readonly HrplFaceRecord[] _faces;
+        private readonly HrplCrowdKeys _crowdKeys;
+        private readonly int[] _exprMen;
+        private readonly HrplFaceState[] _expr;
+
+        /// <summary>The weapon and shield tables, each man's channels as last written, the mounts as made, the arms' drawing state.</summary>
+        public readonly HrplFrameState State;
+        /// <summary>The events' kind and text tables and how far the world's events are collected.</summary>
+        public readonly HrplEventState Events = new HrplEventState();
+
+        public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces)
+        {
+            _t = t;
+            _world = world;
+            _spec = spec;
+            IBoutView bout = world;
+            _arena = HrplHeaderRecords.Arena(bout, spec);
+            int[] mounts = HrplFrames.MountsAtStart(bout);
+            State = new HrplFrameState { MountOf = mounts, Previous = new int[bout.Men.Count][] };
+            for (int i = 0; i < bout.Men.Count; i++)
+            {
+                int channels = 0;
+                foreach (int count in HrplFrames.Layout(bout, State, i)) channels += count; // js-for-of
+                State.Previous[i] = new int[channels];
+            }
+            _crowdKeys = new HrplCrowdKeys(t);
+            _templates = HrplBody.Firsts(bout, _crowdKeys, true);
+            _faces = HrplFaceRecords.Records(t, bout, faces, _crowdKeys);
+            // (v8, G5c: each man drawn in full has his face's state, created from his id, which is his index)
+            bool[] full = HrplBody.DrawnInFull(bout);
+            var men = new List<int>();
+            for (int i = 0; i < full.Length; i++) if (full[i]) men.Add(i);
+            _exprMen = men.ToArray();
+            _expr = new HrplFaceState[_exprMen.Length];
+            for (int m = 0; m < _exprMen.Length; m++)
+            {
+                if (bout.Men[_exprMen[m]].Id != _exprMen[m]) throw new InvalidOperationException("replay: fighter " + _exprMen[m] + " has id " + bout.Men[_exprMen[m]].Id + "; the EXPR block's seeds are the indices");
+                _expr[m] = HrplFace.Create(_exprMen[m]);
+            }
+        }
+
+        /// <summary>hrpl.mjs writeHeader(out, frames): "HRPL" to the last man's CROWD, the tables as they stand. Returns where WEAPONS' count is.</summary>
+        public int WriteHeader(HrplWriter out_, double frames)
+        {
+            IBoutView bout = _world;
+            HrplHeaderRecords.WriteArena(out_, _spec, frames, _arena);
+            int tablesAt = out_.At;
+            HrplHeaderRecords.WriteWeapons(out_, State);
+            HrplHeaderRecords.WriteShields(out_, State);
+            HrplHeader.WriteCount(out_, bout);
+            for (int who = 0; who < bout.Men.Count; who++)
+            {
+                IFighterView man = bout.Men[who];
+                IMountView horse = State.MountOf[who] >= 0 ? bout.Mounts[State.MountOf[who]] : null;
+                HrplHeaderRecords.WriteFighter(out_, bout, man, horse);
+                HrplBody.Write(out_, HrplBody.Record(bout, man), _templates[who]);
+                HrplBody.WriteBase(out_, bout, who);
+                if (horse != null) HrplHeader.WriteHorse(out_, horse);
+                HrplDress.Write(out_, bout, man);
+                HrplFaceRecords.Write(out_, _faces[who]);
+                if (horse != null) HrplHeader.WriteTack(out_, horse);
+                HrplBody.WriteCrowd(out_, bout, _crowdKeys, who);
+            }
+            return tablesAt;
+        }
+
+        /// <summary>hrpl.mjs collect(frame): the world's new kept events given to `frame` (the tables grown); with each its event.</summary>
+        public List<HrplEvent> Collect(int frame, List<SimEvent> kept)
+        {
+            int from = Events.Seen;
+            List<HrplEvent> fresh = HrplEvents.Collect(_world, Events, frame);
+            for (int e = from; e < Events.Seen; e++) if (HrplEvents.IsKept(_world.Events[e].Kind)) kept.Add(_world.Events[e]);
+            return fresh;
+        }
+
+        /// <summary>hrpl.mjs writeFrame(frame, out, { key }) with `live`: returns whether the frame is absolute (frame 0, a keyframe asked for, or a delta that does not fit).</summary>
+        public bool WriteFrame(int frame, HrplWriter out_, bool key)
+        {
+            IBoutView bout = _world;
+            int men = bout.Men.Count;
+            var heads = new HrplHead[men];
+            var channels = new double[men][];
+            for (int index = 0; index < men; index++)
+            {
+                // (in the source's order: the head's weapons enter the table as the held channels are made, then the arms' shield)
+                heads[index] = HrplFrames.Head(bout, State, index);
+                var all = new List<double>(State.Previous[index].Length);
+                for (int s = 0; s < 5; s++) all.AddRange(HrplFrames.Channels(bout, State, index, (HrplSection)s));
+                if (all.Count != State.Previous[index].Length) throw new InvalidOperationException("replay: fighter " + index + " has " + all.Count + " channels, expected " + State.Previous[index].Length);
+                channels[index] = all.ToArray();
+            }
+            bool absolute = frame == 0 || key;
+            for (int index = 0; index < men && !absolute; index++)
+            {
+                double[] channel = channels[index];
+                int[] last = State.Previous[index];
+                for (int i = 0; i < channel.Length; i++)
+                {
+                    double delta = channel[i] - last[i];
+                    if (delta <= 32767 && delta >= -32768) continue;
+                    absolute = true;
+                    break;
+                }
+            }
+            for (int index = 0; index < men; index++)
+            {
+                HrplFrames.WriteHead(out_, heads[index]);
+                HrplFrames.WriteChannels(out_, channels[index], State.Previous[index], 0, absolute);
+            }
+            // (v8: the EXPR block, after the last man; frame 0 the state as created, each later frame stepped by the frame's own time)
+            for (int m = 0; m < _exprMen.Length; m++) HrplFace.WriteFrame(out_, _t, bout, _expr[m], _exprMen[m], frame == 0 ? 0 : _spec.Stride / HrplHeaderRecords.StepHz);
+            return absolute;
+        }
+    }
+
+    /// <summary>A severed piece the wounds log has met (hrpl.mjs woundLog's pieces).</summary>
+    public sealed class LivePiece
+    {
+        public double Id, Owner, Radius;
+        public string Joint, Side;
+        public double[] Cut;
+    }
+
+    /// <summary>hrpl.mjs woundLog(world, bloodMl, { keep: false }): what each frame added, for the live wounds packet.</summary>
+    public sealed class LiveWounds
+    {
+        private readonly World _world;
+        private readonly OrderedMap<double, LivePiece> _pieces = new OrderedMap<double, LivePiece>();
+        private int _seen;
+        /// <summary>Each man's blood (ml) as the fight was made.</summary>
+        public readonly double[] Ml;
+
+        public LiveWounds(Tables t, World world)
+        {
+            _world = world;
+            Ml = new double[world.Fighters.Count];
+            for (int i = 0; i < Ml.Length; i++) Ml[i] = Maiming.BloodMl(t, world.Fighters[i]);
+        }
+
+        /// <summary>The wound events (WOUND_EVENTS) logged since the last frame.</summary>
+        public List<SimEvent> Fresh = new List<SimEvent>();
+        /// <summary>Each man's blood lost now (`bloodLost ?? 0`).</summary>
+        public double[] Lost;
+        /// <summary>The pieces now, each with its row (x then q) and whether it is first met this frame.</summary>
+        public List<(LivePiece Piece, double[] Row, bool Fresh)> Pieces = new List<(LivePiece, double[], bool)>();
+
+        /// <summary>woundLog's frame(frame): after each frame's steps.</summary>
+        public void Frame()
+        {
+            Fresh = new List<SimEvent>();
+            for (; _seen < _world.Events.Count; _seen++)
+            {
+                SimEvent e = _world.Events[_seen];
+                if (HrplEvents.IsWoundEvent(e.Kind)) Fresh.Add(e);
+            }
+            Lost = new double[_world.Fighters.Count];
+            for (int i = 0; i < Lost.Length; i++) Lost[i] = _world.Fighters[i].BloodLost ?? 0;
+            Pieces = new List<(LivePiece, double[], bool)>();
+            if (_world.Debris == null) return;
+            foreach (Debris debris in _world.Debris) // js-for-of
+            {
+                if (debris.Kind != "piece") continue;
+                bool isNew = !_pieces.TryGetValue(debris.Id, out LivePiece piece);
+                if (isNew)
+                {
+                    piece = new LivePiece { Id = debris.Id, Owner = debris.Owner ?? 0, Joint = debris.Joint ?? "", Side = debris.Side ?? "", Radius = debris.Radius, Cut = (double[])debris.Cut.Clone() };
+                    _pieces[debris.Id] = piece;
+                }
+                var row = new double[debris.X.Length + debris.Q.Length];
+                Array.Copy(debris.X, row, debris.X.Length);
+                Array.Copy(debris.Q, 0, row, debris.X.Length, debris.Q.Length);
+                Pieces.Add((piece, row, isNew));
+            }
+        }
+
+        /// <summary>hrpl.mjs writePieceStatic.</summary>
+        public static void WritePiece(HrplWriter out_, LivePiece piece)
+        {
+            out_.U16(piece.Id);
+            out_.U16(piece.Owner);
+            out_.Str(piece.Joint);
+            out_.Str(piece.Side);
+            out_.F64(piece.Radius);
+            foreach (double value in piece.Cut) out_.F64(value); // js-for-of
+        }
+    }
+}

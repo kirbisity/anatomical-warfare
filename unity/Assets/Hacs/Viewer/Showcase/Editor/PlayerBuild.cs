@@ -18,7 +18,8 @@ namespace Hacs.Viewer.Showcase.Editor
     /// <c>Unity.exe -batchmode -quit -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildWindows -logFile ...</c>
     /// (-hacsOut &lt;dir&gt; to build elsewhere). The default output is C:\Users\zyn_z\workspace\hacs-builds\windows, outside the repo.
     /// IL2CPP is used only if its Windows module is installed in the editor (this one has Mono only), otherwise the player is Mono.
-    /// After the player is built the sidecar is put beside its data (StreamingAssets/sidecar: the install's node.exe, its licence, the sidecar's scripts
+    /// The fight runs in the player's process (slice B4: CSharpSim, the C# live host; its sim data and the face manifest are copied beside the player's data).
+    /// After the player is built the sidecar is put beside its data, for the debug producers (-hacsProducer node|twin) (StreamingAssets/sidecar: the install's node.exe, its licence, the sidecar's scripts
     /// and every file of src/ and tools/ they import, as listed in Tools~/build/sidecar-files.txt plus all of src's .js: the "~" of Tools~ cannot be a folder of
     /// Assets, so it is copied as Tools), and the third-party notes are written next to the exe.
     /// </summary>
@@ -44,6 +45,29 @@ namespace Hacs.Viewer.Showcase.Editor
             catch (Exception e)
             {
                 Debug.LogError("[build] failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>
+        /// -executeMethod, before a build in a worktree whose Library was copied from another (slice B4, after V3e's finding): the game's assets and
+        /// Steam Audio imported again, forced, so the build gathers their scripts (a copied Library's builds had 13 "script is missing" lines and a
+        /// silent player until one forced reimport). Exits non-zero on failure.
+        /// </summary>
+        public static void ReimportCopiedLibrary()
+        {
+            try
+            {
+                foreach (string folder in new[] { "Assets/Hacs/GameAssets", "Assets/Plugins/SteamAudio" })
+                {
+                    if (!AssetDatabase.IsValidFolder(folder)) { Debug.Log("[build] no " + folder + " to reimport"); continue; }
+                    AssetDatabase.ImportAsset(folder, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceSynchronousImport);
+                    Debug.Log("[build] reimported " + folder);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[build] reimport failed: " + e);
                 EditorApplication.Exit(1);
             }
         }
@@ -122,9 +146,17 @@ namespace Hacs.Viewer.Showcase.Editor
 
             string data = Path.Combine(output, Path.GetFileNameWithoutExtension(ExeName) + "_Data");
             string sidecar = Path.Combine(data, "StreamingAssets", "sidecar");
-            PutSidecar(repo, sidecar);
+            // (slice B4: -hacsNoSidecar builds the player with no node.exe and no sidecar scripts, so a sidecar start in it could only fail: the
+            // proof that the C# plays with no node, by absence)
+            bool withSidecar = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsNoSidecar") < 0;
+            if (withSidecar) PutSidecar(repo, sidecar);
+            else
+            {
+                if (Directory.Exists(sidecar)) Directory.Delete(sidecar, true);
+                Debug.Log("[build] no sidecar (-hacsNoSidecar): no node.exe in the player");
+            }
             PutData(repo, data);
-            PutNotes(repo, output, il2cpp);
+            PutNotes(repo, output, il2cpp, withSidecar);
             Debug.Log("[build] done: " + exe);
         }
 
@@ -334,6 +366,9 @@ namespace Hacs.Viewer.Showcase.Editor
                     count++;
                 }
             }
+            // (slice B4: the C# live host, CSharpSim, reads the face manifest from the game's pack, as the sidecar reads assets/faces/manifest.json)
+            Copy(Path.Combine(repo, "assets", "faces", "manifest.json"), Path.Combine(data, "Hacs", "Pack", "faces", "manifest.json"));
+            count++;
             Debug.Log("[build] data files: " + count + " in " + data);
         }
 
@@ -371,19 +406,23 @@ namespace Hacs.Viewer.Showcase.Editor
             return count;
         }
 
-        private static void PutNotes(string repo, string output, bool il2cpp)
+        private static void PutNotes(string repo, string output, bool il2cpp, bool withSidecar)
         {
             string polyHaven = File.ReadAllText(Path.Combine(repo, "unity", "THIRD-PARTY.md"));
             var text = new StringBuilder();
             text.AppendLine("HACS - third-party notes");
             text.AppendLine("========================");
             text.AppendLine();
-            text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
-            text.AppendLine("--------------------------------------------------------------------------------");
-            text.AppendLine("The simulation runs in a Node.js 22 process this game starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe,");
-            text.AppendLine("unmodified, from the official Windows build (https://nodejs.org). Node's own licence, with the licences of everything it carries,");
-            text.AppendLine("is NODE-LICENSE.txt beside this file (and in that folder).");
-            text.AppendLine();
+            if (withSidecar)
+            {
+                text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
+                text.AppendLine("--------------------------------------------------------------------------------");
+                text.AppendLine("The simulation runs in the game's own process. A Node.js 22 sidecar is shipped for the debug producers (-hacsProducer node or twin),");
+                text.AppendLine("a process the game then starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe, unmodified, from the official Windows");
+                text.AppendLine("build (https://nodejs.org). Node's own licence, with the licences of everything it carries, is NODE-LICENSE.txt beside this file");
+                text.AppendLine("(and in that folder).");
+                text.AppendLine();
+            }
             text.AppendLine("Poly Haven assets (CC0 1.0, public domain: no credit is required, given here for the record)");
             text.AppendLine("--------------------------------------------------------------------------------------------");
             text.AppendLine("The forest's trees, plants, rocks and ground, and the Colosseum's sand, stone and sky, are from Poly Haven (https://polyhaven.com),");
@@ -397,7 +436,7 @@ namespace Hacs.Viewer.Showcase.Editor
             text.AppendLine("-----");
             text.AppendLine("The player is made with Unity " + Application.unityVersion + " (" + (il2cpp ? "IL2CPP" : "Mono") + " scripting) and its Universal Render Pipeline and Input System packages, under the Unity licence terms of the build's maker.");
             File.WriteAllText(Path.Combine(output, "THIRD-PARTY.txt"), text.ToString());
-            Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(output, "NODE-LICENSE.txt"));
+            if (withSidecar) Copy(Path.Combine(repo, "unity", "Tools~", "build", "NODE-LICENSE.txt"), Path.Combine(output, "NODE-LICENSE.txt"));
             string readme = Path.Combine(repo, "unity", "Tools~", "build", "README-PLAYER.txt");
             if (File.Exists(readme)) Copy(readme, Path.Combine(output, "README.txt"));
         }

@@ -157,11 +157,40 @@ namespace Hacs.Player
                 when, Profiler.GetTotalAllocatedMemoryLong() / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, Profiler.GetAllocatedMemoryForGraphicsDriver() / 1048576.0, GC.GetTotalMemory(false) / 1048576.0));
         }
 
-        private static int NodeCount()
+        // (slice B4) The producer asked for (-hacsProducer, HACS_PRODUCER; the C# by default) and, on the C#, the proof that no sidecar ran: LiveSim's
+        // starts, a count that never falls, 0 at the end (by absence; the build has no node.exe either with -hacsNoSidecar). proctree.mjs watches
+        // the process tree from outside as a second witness.
+        private static LiveProducer Asked => LiveProducers.Asked(out _);
+
+        private void NoSidecar(string when)
         {
-            int n = 0;
-            foreach (Process p in Process.GetProcessesByName("node")) { n++; p.Dispose(); }
-            return n;
+            Line("sidecar starts " + when + ": " + LiveSim.Started + " (the producer asked: " + Asked + ")");
+            if (Asked == LiveProducer.CSharp && LiveSim.Started != 0) throw new InvalidOperationException("a sidecar was started on the C# producer (" + LiveSim.Started + ")");
+        }
+
+        /// <summary>The C#'s cost per tick on the frame's thread, and its input with every status, written beside the recording (session.json).</summary>
+        private void CSharpTicks(LiveWatch live)
+        {
+            CSharpSim cs = live.Sim as CSharpSim ?? (live.Sim as LiveTwin)?.CSharp;
+            if (cs == null) return;
+            var bytes = new List<float>();
+            foreach (long b in cs.TickBytes) bytes.Add(b);
+            Line("the C#'s ticks on the frame's thread: " + Spread(cs.TickMs, " ms") + "; cut by the budget " + cs.Cuts + "; managed bytes per tick " + Spread(bytes, " B") + " (" + cs.Collected + " ticks with a collection inside, left out)");
+            string session = cs.SessionJson();
+            if (session != null)
+            {
+                File.WriteAllText(Path.Combine(_dir, "session.json"), session);
+                Line("the bout's input and statuses: " + cs.Ticks + " ticks, written to session.json (Tools~/live/replay-ticks.mjs gives them to the sidecar)");
+            }
+        }
+
+        private static string Spread(List<float> values, string unit)
+        {
+            if (values.Count == 0) return "none";
+            var sorted = new List<float>(values);
+            sorted.Sort();
+            float At(double q) => sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))];
+            return string.Format(CultureInfo.InvariantCulture, "{0} ticks: median {1:F2}{4}, p99 {2:F2}{4}, worst {3:F2}{4}", values.Count, At(0.5), At(0.99), sorted[sorted.Count - 1], unit);
         }
 
         private static string Percentiles(List<float> values)
@@ -194,7 +223,7 @@ namespace Hacs.Player
 
         private IEnumerator Body(string fight)
         {
-            Line("player " + Application.version + " unity " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + "), " + Screen.width + "x" + Screen.height + ", vsync " + QualitySettings.vSyncCount + ", sidecar node " + LiveSim.NodePath + ", script " + LiveSim.ScriptPath);
+            Line("player " + Application.version + " unity " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + "), " + Screen.width + "x" + Screen.height + ", vsync " + QualitySettings.vSyncCount + ", producer " + Asked + (Asked == LiveProducer.CSharp ? " (in this process)" : ", sidecar node " + LiveSim.NodePath + ", script " + LiveSim.ScriptPath));
             Duel duel = Duels.Find(fight);
             if (duel == null || !duel.Live) throw new InvalidOperationException("no live duel " + fight);
 
@@ -244,7 +273,8 @@ namespace Hacs.Player
             }
             LiveGame.Configure = null;
             if (live.Failure != null) throw new InvalidOperationException(live.Failure);
-            Line("bout started: " + duel.Key + ", seed " + live.Seed + ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version + ", sidecars running " + LiveSim.Running);
+            Line("bout started: " + duel.Key + ", seed " + live.Seed + ", producer " + live.Sim.Producer + (live.Sim.Pid >= 0 ? ", sidecar pid " + live.Sim.Pid + ", node " + live.Sim.NodeVersion + ", V8 " + live.Sim.V8Version : ", runtime " + live.Sim.NodeVersion) + ", sidecars running " + LiveSim.Running);
+            if (Asked == LiveProducer.CSharp && live.Sim.Producer != "csharp") throw new InvalidOperationException("the C# was asked for and the watch runs " + live.Sim.Producer);
             int pid = live.Sim.Pid;
             Memory("bout start");
             // (slice V2: the bout's first drawn frame and what its HUD's clock reads: the page's clock is the world's own time, main.js 2562, and so is this one)
@@ -289,11 +319,19 @@ namespace Hacs.Player
             if (_play)
             {
                 yield return Shot("5-played");
+                // (slice B4: the played bout stopped and its recording kept, so the pad in this player's runtime is compared: the JS fights it again)
+                live.Sim.StopBout();
+                string played = live.Sim.WaitRecording(15000);
+                if (string.IsNullOrEmpty(played)) throw new InvalidOperationException("no recording came with the played bout's stop");
+                File.WriteAllText(Path.Combine(_dir, "recording.json"), played);
+                Line("the played bout's recording: " + played.Length + " characters, written to recording.json; last status hash " + live.Shown.Status.HashText + " at frame " + live.Shown.Status.Frames);
+                CSharpTicks(live);
                 LiveGame.Menu();
                 yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && Object.FindAnyObjectByType<MenuRouter>() != null, 60, "back at the menu");
                 yield return new WaitForSecondsRealtime(1.5f);
-                Line("back at the menu: sidecars " + LiveSim.Running + ", node.exe processes " + NodeCount());
+                Line("back at the menu: sidecars " + LiveSim.Running);
                 if (LiveSim.Running != 0) throw new InvalidOperationException("the sidecar is not gone at the menu");
+                NoSidecar("at the end");
                 yield break;
             }
             Line("banner: '" + live.Shown.Banner.text + "'; the status at the banner: world time " + status.Time.ToString("R", CultureInfo.InvariantCulture) + " s, hash " + status.HashText + ", frames " + status.Frames + ", winner " + status.Winner + " (" + status.How + "), sidecar RSS " + status.Rss.ToString("F0", CultureInfo.InvariantCulture) + " MB, round trip " + live.Sim.RoundTripMs.ToString("F1", CultureInfo.InvariantCulture) + " ms");
@@ -318,16 +356,19 @@ namespace Hacs.Player
             if (string.IsNullOrEmpty(recording)) throw new InvalidOperationException("no recording came with the stop");
             File.WriteAllText(Path.Combine(_dir, "recording.json"), recording);
             Line("the bout's recording: " + recording.Length + " characters, written to recording.json");
-            Line("sidecars alive before the way back: " + LiveSim.Running + ", node.exe processes on the machine: " + NodeCount());
+            CSharpTicks(live);
+            Line("sidecars alive before the way back: " + LiveSim.Running);
 
             // the way back
             LiveGame.Menu();
             yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && Object.FindAnyObjectByType<MenuRouter>() != null, 60, "back at the menu");
             yield return new WaitForSecondsRealtime(1.5f);
             bool gone;
-            try { using Process p = Process.GetProcessById(pid); gone = p.HasExited; } catch (ArgumentException) { gone = true; } catch (InvalidOperationException) { gone = true; }
-            Line("back at the menu: sidecars " + LiveSim.Running + ", the sidecar's process " + pid + (gone ? " gone" : " STILL ALIVE") + ", node.exe processes " + NodeCount());
+            if (pid < 0) gone = true;   // (no process of its own: the C# producer; Process.GetProcessById(-1) would throw)
+            else try { using Process p = Process.GetProcessById(pid); gone = p.HasExited; } catch (ArgumentException) { gone = true; } catch (InvalidOperationException) { gone = true; }
+            Line("back at the menu: sidecars " + LiveSim.Running + (pid >= 0 ? ", the sidecar's process " + pid + (gone ? " gone" : " STILL ALIVE") : ", no sidecar process (the C# ran in this one)"));
             if (!gone || LiveSim.Running != 0) throw new InvalidOperationException("the sidecar is not gone at the menu");
+            NoSidecar("at the end");
             Memory("back at the menu");
             Line(string.Format(CultureInfo.InvariantCulture, "peak sidecar RSS (its own status) {0:F0} MB", _peakSidecarMb));
         }

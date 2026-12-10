@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Hacs.Viewer
 {
     /// <summary>
-    /// A fight watched live (slice LS2): the game's own JS simulation steps it in the sidecar (<see cref="LiveSim"/>), and the viewer draws it as its
+    /// A fight watched live (slice LS2): a producer steps it (B4: <see cref="ILiveHost"/>, the C# in this process by default, or the game's own JS
+    /// simulation in the sidecar, <see cref="LiveSim"/>, or both compared, <see cref="LiveTwin"/>), and the viewer draws it as its
     /// frames come (<see cref="LiveJsFrames"/>), at newest − 1 + since. Each frame: the packets that have come are applied, and a tick goes out with the
     /// frame's seconds at the viewer's speed (paused: 0), one in flight at a time. R starts a new bout at the next seed, as the page's Restart does.
     /// It runs before the viewer each frame (the playhead is pinned before the frame is drawn). The sidecar is closed when this is disabled or destroyed,
@@ -48,7 +49,13 @@ namespace Hacs.Viewer
         /// <summary>A moment (a knockout's slow motion) is still playing out: the page holds the verdict's banner until it has.</summary>
         public bool MomentPlaying => Feel.MomentPlaying(Now);
 
-        public LiveSim Sim { get; private set; }
+        /// <summary>Slice B4: who steps the fight (the C# in this process by default; the JS sidecar; or both, compared). Read when the watch begins: the command line's <c>-hacsProducer</c>, else HACS_PRODUCER, unless a caller set it first (<see cref="ProducerSet"/>).</summary>
+        public LiveProducer Producer = LiveProducer.CSharp;
+        /// <summary>The producer was chosen by a caller (a test, the clip): the command line is not read.</summary>
+        public bool ProducerSet;
+        /// <summary>No tick cut by the budget (a proof's run: the steps hang on the input alone). The twin is always clock-free.</summary>
+        public bool ClockFree;
+        public ILiveHost Sim { get; private set; }
         /// <summary>The bout the viewer shows.</summary>
         public LiveJsFrames Shown { get; private set; }
         /// <summary>Raised when the viewer has opened a bout (the first, or a new one).</summary>
@@ -127,14 +134,19 @@ namespace Hacs.Viewer
             try
             {
                 string log = Path.Combine(Path.GetTempPath(), "hacs-livesim-" + System.Diagnostics.Process.GetCurrentProcess().Id + ".log");
-                Sim = new LiveSim(log);
+                if (!ProducerSet)
+                {
+                    Producer = LiveProducers.Asked(out bool clockFree);
+                    ClockFree |= clockFree;
+                }
+                Sim = LiveProducers.Make(Producer, log, ClockFree);
                 StartBout(Seed);
                 _midStep = FixedDt > 0;
                 if (Viewer != null) Viewer.LiveRestart = _ => NewBout(Seed + 1);
             }
             catch (Exception e)
             {
-                _startFailure = "live: the sidecar would not start: " + e.Message;
+                _startFailure = "live: the " + Producer + " producer would not start: " + e.Message;
                 UnityEngine.Debug.LogError("[live] " + _startFailure);
             }
         }
@@ -203,7 +215,7 @@ namespace Hacs.Viewer
             var inv = CultureInfo.InvariantCulture;
             string verdict = s.Winner == 0 ? "" : "   " + (s.Winner == 1 ? "red wins" : s.Winner == 2 ? "blue wins" : "a draw") + (s.How.Length > 0 ? " (" + s.How + ")" : "");
             return "<color=#e8e8e8><b>LIVE</b> " + Fight + ", seed " + Seed + "   " + s.Time.ToString("0.0", inv) + " s, frame " + (s.Frames - 1) + ", hash " + s.HashText + verdict
-                + "   round trip " + Sim.RoundTripMs.ToString("0.0", inv) + " ms, sidecar " + s.Rss.ToString("0", inv) + " MB   R: a new bout</color>";
+                + "   " + Sim.Producer + ", round trip " + Sim.RoundTripMs.ToString("0.0", inv) + " ms, " + s.Rss.ToString("0", inv) + " MB   R: a new bout</color>";
         }
     }
 }

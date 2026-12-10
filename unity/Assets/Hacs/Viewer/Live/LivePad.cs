@@ -76,9 +76,10 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// One frame's tick out: the keys and the last placed camera's view with it (null JSON while watching and nothing is owed). Returns
-        /// <see cref="LiveSim.Tick"/>'s answer; what it could not carry waits for the next.
+        /// <see cref="ILiveHost.Tick"/>'s answer; what it could not carry waits for the next. The same JSON goes to either producer (B4: the sidecar's
+        /// pad.mjs or the C#'s HostPad makes the keys into the command, the orders and the actions; nothing of the pad is here).
         /// </summary>
-        public bool Tick(LiveSim sim, double dt, double speed, double now)
+        public bool Tick(ILiveHost sim, double dt, double speed, double now)
         {
             if (Played && (Placed || _hasView))
             {

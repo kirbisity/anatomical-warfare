@@ -1,0 +1,58 @@
+// The live sidecar in C# (slice B4, the swap): unity/Tools~/live/livesim.mjs's bout, its packets in and out (PROTOCOL.md), over the C# simulation:
+// the tick and the pad of B4a (SimHost.cs, HostPad.cs), the frame records of B2-3, B2b and CUES (Game/Frames), made into the packets livesim.mjs
+// writes by the encoder hrpl.mjs createEncoder is (LiveEncoder.cs). Given the same input packets it sends the same output packets, byte for
+// byte, but for what LivePackets.cs names as the machine's (the hello's runtime and load time, the status' measured numbers) and the recording's
+// encoding (D41). The viewer applies them as it applies the sidecar's (Viewer/Live/LiveReceiver.cs), so the C# fight is drawn by the reader
+// the JS fight is drawn by.
+using System;
+using Hacs.Content;
+using Hacs.Game.Control;
+using Hacs.Game.Frames;
+using Hacs.Sim.AI;
+using Hacs.Sim.Engine;
+
+namespace Hacs.Game.Host
+{
+    /// <summary>What every bout is made from, loaded once: the tables, the AI's and control's data, the faces' manifest.</summary>
+    public sealed class LiveHostData
+    {
+        public readonly Tables T;
+        public readonly AiData Ai;
+        public readonly ControlPlay Play;
+        public readonly Func<string, string> ReadData;
+        public readonly HrplFaceManifest Faces;
+
+        /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
+        public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
+        {
+            ReadData = readData ?? throw new ArgumentNullException(nameof(readData));
+            T = HacsPack.LoadTables(readData);
+            Ai = AiData.Load(readData);
+            Play = ControlPlay.Load(readData, Ai);
+            Faces = HrplFaceManifest.Read(readPack ?? throw new ArgumentNullException(nameof(readPack)));
+        }
+    }
+
+    /// <summary>
+    /// livesim.mjs: the hello on making, then each input packet answered (<see cref="Receive"/>) with its output packets, handed to
+    /// <c>send(kind, payload, length)</c> in the order the sidecar writes them (each payload a fresh array). One bout at a time; a start ends the
+    /// one before. The clock (ms) is the budget's, as SimHost's: the caller's.
+    /// </summary>
+    public sealed partial class LiveHost
+    {
+        private readonly LiveHostData _data;
+        private readonly Func<double> _clock;
+        private readonly Action<byte, byte[], int> _send;
+
+        /// <summary>The runtime the hello names (livesim's: Node's version, V8's).</summary>
+        public const string Runtime = "hacs-csharp";
+
+        public LiveHost(LiveHostData data, Func<double> clock, Action<byte, byte[], int> send)
+        {
+            _data = data ?? throw new ArgumentNullException(nameof(data));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _send = send ?? throw new ArgumentNullException(nameof(send));
+            SendHello();
+        }
+    }
+}

@@ -105,6 +105,19 @@ namespace Hacs.Viewer.Showcase.PlayTests
             Assert.IsFalse(LiveLaunch.Pending);
         }
 
+        // (slice B4: the live watch runs the C# by default; these follow the node sidecar's life, so they ask for it, as -hacsProducer node does)
+        private string _producerBefore;
+
+        [SetUp]
+        public void AskForTheSidecar()
+        {
+            _producerBefore = Environment.GetEnvironmentVariable("HACS_PRODUCER");
+            Environment.SetEnvironmentVariable("HACS_PRODUCER", "node");
+        }
+
+        [TearDown]
+        public void PutTheProducerBack() => Environment.SetEnvironmentVariable("HACS_PRODUCER", _producerBefore);
+
         [UnityTest, Timeout(600000)]
         public IEnumerator The_Colosseum_duel_watched_from_the_menu_two_bouts_then_back()
         {
