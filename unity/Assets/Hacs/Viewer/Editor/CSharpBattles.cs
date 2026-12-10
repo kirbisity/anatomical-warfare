@@ -314,7 +314,8 @@ namespace Hacs.Viewer.Editor
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < columns; c++) graph.Append("[v").Append(r * columns + c).Append(']');
-                graph.Append("hstack=inputs=").Append(columns).Append("[r").Append(r).Append(']').Append(r + 1 < rows ? ";" : "");
+                // (hstack takes two or more: one still alone passes through)
+                graph.Append(columns > 1 ? "hstack=inputs=" + columns : "null").Append("[r").Append(r).Append(']').Append(r + 1 < rows ? ";" : "");
             }
             string output = "[r0]";
             if (rows > 1)

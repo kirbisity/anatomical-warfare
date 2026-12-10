@@ -1,9 +1,9 @@
 // Slice G10: what a watcher of the C#'s battle would see go wrong, read off the world after each step without writing to it (record
 // --watch writes watch.json beside cs.json; the viewer's batch run makes a still of the first of each kind, watch.jpg):
-//   frozen    a man up and on his feet, not dormant (a man who fled is dormant, not moved by design: ai.js:3749 leaveField), whose 15
-//             particles have not moved by a single bit for 3 s (a body no longer stepped);
-//   floating  a man not on a horse, not on a ladder and not dormant, up or fallen, every particle at least 0.3 m above the floor under
-//             it, for 2 s;
+//   frozen    a man up and on his feet, not dormant and not asleep (a man who fled is dormant, not moved by design: ai.js:3749
+//             leaveField; physics.js:7080 asleep), whose 15 particles have not moved by a single bit for 3 s (a body no longer stepped);
+//   floating  a man not on a horse, not on a ladder, not dormant or asleep, up or fallen, every particle at least 0.3 m above the floor
+//             the ground contact has under it (physics.js floorUnder on world.arena: a place's lie, terrain, works), for 2 s;
 //   still     a side none of whose men has gone 1 m from where he started, by the end (a side that never moves).
 // A candidate, not a verdict: each is looked at in its still before it is called an engine bug.
 using System;
@@ -46,19 +46,14 @@ namespace Hacs.Battles
 
         private static string F(double x) => x.ToString("0.00", CultureInfo.InvariantCulture);
 
-        /// <summary>The floor under a point, read without the world's memo (a fieldworks floor is not read: NaN).</summary>
-        private static double Floor(World world, Fighter fighter, double x, double y, double z)
-        {
-            Arena arena = fighter.Arena;
-            if (arena?.Terrain != null)
-            {
-                double floor = Terrain.FloorAt(arena.Terrain, x, z, y + world.Tables.Config.World.Terrain.StepUp);
-                return floor == double.NegativeInfinity ? arena.Terrain.Sea : floor;
-            }
-            if (arena?.Works != null) return double.NaN;
-            Drop drop = arena?.Drop;
-            return drop != null && z > drop.At ? drop.Floor : 0;
-        }
+        /// <summary>
+        /// The floor under a point as the sim's ground contact has it: physics.js floorUnder on the world's arena (SolverPhases collides every
+        /// man with world.arena, whose works carry a place's lie; a fighter's own arena is the one before the lie). On fieldworks its compiled
+        /// works are the world's memo, which the ground contact has already made, so the read writes nothing (the records with --watch and
+        /// without are the same bytes).
+        /// </summary>
+        private static double Floor(World world, double x, double y, double z) =>
+            GroundContact.FloorUnder(world.Tables.Config, world.Arena, z, x, y, world.Memo);
 
         /// <summary>After a step (the steps so far): each man looked at.</summary>
         public void After(World world)
@@ -81,7 +76,7 @@ namespace Hacs.Battles
                 for (int i = 0; i < 45 && same; i++) same = fighter.X[i] == man.Last[i];
                 Array.Copy(fighter.X, man.Last, 45);
                 // (a man dormant, as one who fled is, is not moved by design: ai.js:3749 leaveField, "not drawn or moved")
-                bool dormant = fighter.Dormant == true || fighter.Fled == true;
+                bool dormant = fighter.Dormant == true || fighter.Fled == true || Solver.Asleep(world.Tables, fighter);
                 man.Same = same && fighter.State == "up" && !dormant ? man.Same + 1 : 0;
                 if (man.Same >= FrozenSteps && !man.FrozenSaid)
                 {
@@ -93,8 +88,7 @@ namespace Hacs.Battles
                 for (int i = 0; i < 15 && above; i++)
                 {
                     double x = fighter.X[i * 3], y = fighter.X[i * 3 + 1], z = fighter.X[i * 3 + 2];
-                    double floor = Floor(world, fighter, x, y, z);
-                    if (double.IsNaN(floor)) { above = false; break; }
+                    double floor = Floor(world, x, y, z);
                     double gap = y - fighter.Radius[i] - floor;
                     lowest = Math.Min(lowest, gap);
                     above = gap >= FloatingGap;
