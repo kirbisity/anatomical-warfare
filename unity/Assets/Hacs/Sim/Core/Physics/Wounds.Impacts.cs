@@ -246,7 +246,7 @@ namespace Hacs.Sim.Physics
             // (An edge always glances off plate; a point that bites square does not.)
             bool glanced = skids || (turnsEdge && mix.Cut + mix.Pierce > 0.2 && !(pointLed && mix.Pierce > 0));
             // Glass on steel or hard armour chips.
-            if (Brittle(wspec) && (protection.Cut ?? 0) >= blades.ChipsOn && mix.Cut + mix.Pierce > 0.2) Arms.Chip(world, attacker);
+            if (Brittle(wspec) && (protection.Cut ?? 0) >= blades.ChipsOn && mix.Cut + mix.Pierce > 0.2) Arms.Chip(world, attacker, weapon);   // (FIX-1 Q5: the blade that struck)
             // An edge dulls on what is harder than flesh, and the blade takes the jar of a blow on armour across it (physics/wear.js).
             BrokeWith broke = driven != null && driven.Snapped ? new BrokeWith { Part = driven.Part, Reason = driven.Reason, Driven = true } : null;
             if (!haft)
@@ -615,7 +615,7 @@ namespace Hacs.Sim.Physics
             if (punch == null || punch.Landed || (striker.Weapon == null && punch.Spec.Path == "blade") || (!weaponStrike && punch.Spec.Limb != striker.Key)
                 || (weaponStrike ? punch.T > StrikeLiveUntil(punch.Spec) : punch.T > N(punch.Spec.ExtendUntil) + 0.06) || (weaponStrike && punch.T < N(punch.Spec.Windup))) return;
             // Obsidian on a steel shield chips.
-            if (weaponStrike && defender.Shield?.Spec.Look == "steel") Arms.Chip(world, attacker);
+            if (weaponStrike && defender.Shield?.Spec.Look == "steel") Arms.Chip(world, attacker, striker.Weapon);   // (FIX-1 Q5: the blade that struck)
             MoveSpec spec = punch.Spec;
             double strikeMass;
             double[] strikeVelocity = StrikerVelocity(t, attacker, striker, hit.Along);

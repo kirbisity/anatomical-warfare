@@ -289,8 +289,8 @@ namespace Hacs.Sim.Physics
                 world.Events.Add(parry);
             }
             // Glass against steel: the brittle one chips at each clash.
-            if (Brittle(a.Spec) && !Brittle(b.Spec)) Arms.Chip(world, first);
-            if (Brittle(b.Spec) && !Brittle(a.Spec)) Arms.Chip(world, second);
+            if (Brittle(a.Spec) && !Brittle(b.Spec)) Arms.Chip(world, first, a);   // (FIX-1 Q5: the blade that struck)
+            if (Brittle(b.Spec) && !Brittle(a.Spec)) Arms.Chip(world, second, b);
             // Each weapon is worn by the other (physics/wear.js): an edge dulls on what it met; a metal blade takes the blow across it; a shaft
             // is bent by it and, met on the wood by an edge, hacked.
             double taken = energy;

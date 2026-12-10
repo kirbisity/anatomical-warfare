@@ -339,9 +339,14 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>chip(world, fighter) (physics.js:1134): a brittle edge (obsidian) loses part of its cut, on armour, a shield or a steel blade.</summary>
-        public static void Chip(World world, Fighter fighter)
+        public static void Chip(World world, Fighter fighter) => Chip(world, fighter, fighter.Weapon);
+
+        /// <summary>
+        /// PARITY Deviations, FIX-1 Q5 (D39; oracle2 row fix1-q5-chip-blade): the blade that chips is the blade that struck (`weapon`), where the
+        /// source chips fighter.weapon whichever of his blades met the steel (an obsidian off-hand blade never chipped). No draw.
+        /// </summary>
+        public static void Chip(World world, Fighter fighter, Weapon weapon)
         {
-            Weapon weapon = fighter.Weapon;
             double brittle = weapon?.Spec.Brittle ?? 0;
             if (!(brittle != 0 && !double.IsNaN(brittle))) return;
             weapon.Edge = (weapon.Edge ?? 1) * brittle;
