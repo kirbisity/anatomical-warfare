@@ -18,8 +18,8 @@ namespace Hacs.Sim.AI
 
         // ---- the physics and the rest, not merged on the base --------------------------------------------------------------------------------
 
-        /// <summary>riding.js:207 reinFrom (in no lane's range: riding.js).</summary>
-        private static void ReinFrom(World world, Fighter fighter, double[] toward) => throw new NotPortedException("riding.js:207 reinFrom (no lane)");
+        /// <summary>riding.js:207 reinFrom: RidingFns.ReinFrom (B10a).</summary>
+        private static void ReinFrom(World world, Fighter fighter, double[] toward) => RidingFns.ReinFrom(world, fighter, toward);
 
         /// <summary>
         /// `world.stage?.escape?.(world, fighter, opponent)` (levelmode/awareness.js, a function the stage carries): none without a stage; with

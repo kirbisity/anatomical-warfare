@@ -160,6 +160,31 @@ namespace Hacs.Sim.AI
             return distance <= within ? horse.Paces.Gallop : horse.Paces.Canter;
         }
 
+        // ---- riding.js:207 reinFrom (B10a) --------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// riding.js:207 reinFrom: a rider held from going nearer the enemy (ai.js keepWithHisMen: a leader out ahead of his men): of the way his
+        /// horse is set to go, the part towards them (`toward`, [x, z], a unit way) is taken out, and he rides on across it at the pace he had;
+        /// set to ride straight at them, he reins in to a stand.
+        /// </summary>
+        public static void ReinFrom(World world, Fighter fighter, double[] toward)
+        {
+            Horse horse = fighter.Mount;
+            if (horse?.Goal == null) return;
+            double[] way = AheadOf(horse.Goal.Heading);
+            double into = way[0] * toward[0] + way[2] * toward[1];
+            if (into <= 0) return;
+            double[] across = { way[0] - into * toward[0], way[2] - into * toward[1] };
+            if (JsMath.Hypot(across[0], across[1]) < 0.2)
+            {
+                horse.Goal = new Goal { Heading = horse.Goal.Heading, Speed = 0 };
+                horse.JsSet("goal");
+                return;
+            }
+            horse.Goal = new Goal { Heading = Mounted.SteerInside(world, horse, HeadingOf(across[0], across[1])), Speed = horse.Goal.Speed };
+            horse.JsSet("goal");
+        }
+
         /// <summary>A wing of horse held on the flank: his horse stands, facing as it is.</summary>
         public static void HoldWing(Fighter fighter, double now)
         {
