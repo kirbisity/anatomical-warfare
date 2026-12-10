@@ -136,13 +136,15 @@ namespace Hacs.Sim.Tests.Orc
             }
             OrderedSet<double> still = OrcFights.Still(fight, world);
             int steps = until ?? hashes.Count;
+            // (a corpus fight's driver stops at a side's win, stepOut; a replay's runs its length on past it, as the JS recorded)
+            bool toWinner = !index.Has("driver") || index["driver"].Text() == "corpus";
             bool comparing = true;
             int k = 0;
             string half = "think";
             try
             {
                 // (stepOut: `for (index < steps && !boutWinner(world))`)
-                while (k < steps && Engine.Sim.BoutWinner(world) == null)
+                while (k < steps && !(toWinner && Engine.Sim.BoutWinner(world) != null))
                 {
                     k++;
                     half = "think";

@@ -143,6 +143,7 @@ function stopKey(row) {
 /** The first hash not the JS's (D47: logged, not chased): its step and half, none in the JS's steps, or not compared past step 1. */
 function firstDifference(row) {
   if (row.differsAt) return `step ${row.differsAt} (${row.differsHalf})`;
+  if (row.jsError) return `not compared past step 1: ${row.jsError}`;
   if (!ENDS.has(row.outcome) && row.outcome !== 'stop' && row.outcome !== 'throws') return '';
   return row.steps > 1 ? `none in ${row.equal}` : `none at step 1 (the JS recorded to 1)`;
 }
@@ -240,8 +241,17 @@ async function table() {
     const started = Date.now();
     let row;
     try {
-      record(fight, steps, scratch, whole);
-      row = { ...csharp(scratch, fight, steps), level, seed, asked: steps };
+      // (a JS recorder that cannot record the whole run, a world holding what it cannot write: the call and step 1, and the C# alone after)
+      let jsError;
+      try {
+        record(fight, steps, scratch, whole);
+      } catch (error) {
+        if (!whole) throw error;
+        jsError = String(error.message ?? error).split('\n')[0];
+        rmSync(join(scratch, fight), { recursive: true, force: true });
+        record(fight, steps, scratch, false);
+      }
+      row = { ...csharp(scratch, fight, steps), level, seed, asked: steps, ...(jsError ? { jsError } : {}) };
     } catch (error) {
       row = { fight, level, seed, asked: steps, outcome: 'not run', error: String(error.message ?? error).split('\n')[0] };
     }
