@@ -189,28 +189,31 @@ namespace Hacs.Content
             return keys.ToArray();
         }
 
-        /// <summary>An `arena` as the engine's Arena, its keys logged in the node's order.</summary>
+        /// <summary>
+        /// An `arena` as the engine's Arena, its keys logged in the node's order: an empty log, then each key logged where it is written (a
+        /// null too, as JS holds the key), through the properties (keylog-scan: no storage field outside the codec).
+        /// </summary>
         public static Arena ArenaOf(DataNode n, string at)
         {
             var arena = new Arena();
+            arena.JsKeysFrom();
             string[] keys = KeysOf(n);
-            ((IJsKeyLogged)arena).JsKeysFrom(keys);
             for (int i = 0; i < keys.Length; i++)
             {
                 DataNode v = n[keys[i]];
                 switch (keys[i])
                 {
-                    case "halfX": arena.HalfX = v.Number(); break;
-                    case "halfZ": arena.HalfZ = v.Number(); break;
-                    case "ring": arena.StoredRing = Flag(v); break;
-                    case "camps": arena.StoredCamps = Flag(v); break;
-                    case "forts": arena.StoredForts = Flag(v); break;
-                    case "paddies": arena.StoredPaddies = Flag(v); break;
-                    case "storm": arena.StoredStorm = Flag(v); break;
-                    case "open": arena.StoredOpen = Flag(v); break;
-                    case "drop": arena.StoredDrop = DropOf(v, at + ".drop"); break;
-                    case "ride": arena.StoredRide = RideOf(v, at + ".ride"); break;
-                    case "works": arena.StoredWorks = WorksOf(v, at + ".works"); break;
+                    case "halfX": arena.HalfX = v.Number(); arena.JsSet("halfX"); break;
+                    case "halfZ": arena.HalfZ = v.Number(); arena.JsSet("halfZ"); break;
+                    case "ring": arena.Ring = Flag(v); arena.JsSet("ring"); break;
+                    case "camps": arena.Camps = Flag(v); arena.JsSet("camps"); break;
+                    case "forts": arena.Forts = Flag(v); arena.JsSet("forts"); break;
+                    case "paddies": arena.Paddies = Flag(v); arena.JsSet("paddies"); break;
+                    case "storm": arena.Storm = Flag(v); arena.JsSet("storm"); break;
+                    case "open": arena.Open = Flag(v); arena.JsSet("open"); break;
+                    case "drop": arena.Drop = DropOf(v, at + ".drop"); arena.JsSet("drop"); break;
+                    case "ride": arena.Ride = RideOf(v, at + ".ride"); arena.JsSet("ride"); break;
+                    case "works": arena.Works = WorksOf(v, at + ".works"); arena.JsSet("works"); break;
                     default: throw Unread(at, keys[i]);
                 }
             }
@@ -303,25 +306,25 @@ namespace Hacs.Content
         private static Soft SoftOf(DataNode n, string at)
         {
             var soft = new Soft();
+            soft.JsKeysFrom();
             string[] keys = KeysOf(n);
-            ((IJsKeyLogged)soft).JsKeysFrom(keys);
             for (int i = 0; i < keys.Length; i++)
             {
                 DataNode v = n[keys[i]];
                 switch (keys[i])
                 {
-                    case "x": soft.X = Numbers(v); break;
-                    case "z": soft.Z = Numbers(v); break;
-                    case "depth": soft.Depth = v.Number(); break;
-                    case "firm": soft.Firm = v.Number(); break;
-                    case "viscosity": soft.Viscosity = v.Number(); break;
-                    case "footing": soft.Footing = v.Number(); break;
-                    case "surface": soft.Surface = v.Text(); break;
-                    case "edge": soft.Edge = v.Number(); break;
-                    case "water": soft.Water = v.Number(); break;
-                    case "shape": soft.StoredShape = v.IsNull ? null : v.Text(); break;
-                    case "murk": soft.StoredMurk = v.IsNull ? null : v.Text(); break;
-                    case "bare": soft.StoredBare = Flag(v); break;
+                    case "x": soft.X = Numbers(v); soft.JsSet("x"); break;
+                    case "z": soft.Z = Numbers(v); soft.JsSet("z"); break;
+                    case "depth": soft.Depth = v.Number(); soft.JsSet("depth"); break;
+                    case "firm": soft.Firm = v.Number(); soft.JsSet("firm"); break;
+                    case "viscosity": soft.Viscosity = v.Number(); soft.JsSet("viscosity"); break;
+                    case "footing": soft.Footing = v.Number(); soft.JsSet("footing"); break;
+                    case "surface": soft.Surface = v.Text(); soft.JsSet("surface"); break;
+                    case "edge": soft.Edge = v.Number(); soft.JsSet("edge"); break;
+                    case "water": soft.Water = v.Number(); soft.JsSet("water"); break;
+                    case "shape": soft.Shape = v.IsNull ? null : v.Text(); soft.JsSet("shape"); break;
+                    case "murk": soft.Murk = v.IsNull ? null : v.Text(); soft.JsSet("murk"); break;
+                    case "bare": soft.Bare = Flag(v); soft.JsSet("bare"); break;
                     default: throw Unread(at, keys[i]);
                 }
             }
