@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests.Orc
@@ -93,12 +94,17 @@ namespace Hacs.Sim.Tests.Orc
         /// <summary>
         /// Every recorded step of HACS_ORC_DIR (orc.mjs --corpus --walk): each is equal or stopped by a named placeholder. A step that ran whole and
         /// differs, in a value or in the codec's classes, or threw, or could not be loaded, fails here with its first difference: that is a port gap.
+        /// The one exception is a step a deviation row names in its `orc` list (a D39 fix moves it by design): a step that ran and differs there is
+        /// excused, counted and named in the output with its row; a listed step that is equal, stopped, or not in the corpus fails, so an excusal
+        /// cannot go stale. A step that threw or could not be loaded is never excused.
         /// </summary>
         [Test]
         public void EveryRecordedStepIsEqualOrStoppedByAPlaceholder()
         {
             string dir = Environment.GetEnvironmentVariable("HACS_ORC_DIR");
             if (string.IsNullOrEmpty(dir)) Assert.Ignore("HACS_ORC_DIR not set (node unity/Tools~/live/orc.mjs --corpus --walk --out <dir>)");
+            Dictionary<string, string> excusable = ExcusedSteps();
+            var excusedHere = new Dictionary<string, string>();
             var runner = new OrcRunner(T);
             var gaps = new List<string>();
             int count = 0;
@@ -106,11 +112,48 @@ namespace Hacs.Sim.Tests.Orc
             {
                 OrcStepResult result = runner.Run(step);
                 count += 1;
-                if (result.Outcome == OrcOutcome.Equal || result.Outcome == OrcOutcome.Stopped) continue;
-                gaps.Add(result.Fight + "@" + result.Step + " " + result.Outcome + ": " + (OrcClass.Ran(result.Outcome) ? result.Differences[0].ToString() : result.Phase + " " + result.Reason + " @ " + result.Site));
+                string key = result.Fight + "@" + result.Step;
+                if (result.Outcome == OrcOutcome.Equal || result.Outcome == OrcOutcome.Stopped)
+                {
+                    if (excusable.TryGetValue(key, out string stale)) gaps.Add(key + " is excused by " + stale + " but is " + result.Outcome + ": the excusal is stale");
+                    continue;
+                }
+                if (OrcClass.Ran(result.Outcome) && excusable.TryGetValue(key, out string row))
+                {
+                    excusedHere[key] = row;
+                    continue;
+                }
+                gaps.Add(key + " " + result.Outcome + ": " + (OrcClass.Ran(result.Outcome) ? result.Differences[0].ToString() : result.Phase + " " + result.Reason + " @ " + result.Site));
             }
             Assert.That(count, Is.GreaterThan(0), "no recorded steps in " + dir);
+            foreach (KeyValuePair<string, string> excusal in excusable)
+                if (!excusedHere.ContainsKey(excusal.Key) && !gaps.Exists(g => g.StartsWith(excusal.Key + " "))) gaps.Add(excusal.Key + " is excused by " + excusal.Value + " but is not in the corpus: the excusal is stale");
+            foreach (KeyValuePair<string, string> excusal in excusedHere) TestContext.WriteLine("excused: " + excusal.Key + " by " + excusal.Value + " (ran and differs, by a declared fix)");
+            TestContext.WriteLine(count + " recorded steps, " + excusedHere.Count + " excused by deviation rows");
             Assert.That(gaps, Is.Empty, string.Join("\n", gaps));
+        }
+
+        /// <summary>
+        /// The ORC steps the deviation rows excuse (unity/oracle2/deviations/*.json, D39: a fix the C# makes on purpose differs from the JS record
+        /// there, and the row says which recorded steps it moves, `"orc": ["fight@step", ...]`): "fight@step" -> the row's file.
+        /// </summary>
+        private static Dictionary<string, string> ExcusedSteps()
+        {
+            string dir = null;
+            for (var d = new DirectoryInfo(SimFiles.Root); d != null && dir == null; d = d.Parent)
+            {
+                string at = Path.Combine(d.FullName, "oracle2", "deviations");
+                if (Directory.Exists(at)) dir = at;
+            }
+            if (dir == null) throw new DirectoryNotFoundException("oracle2/deviations not found above " + SimFiles.Root);
+            var excused = new Dictionary<string, string>();
+            foreach (string file in Directory.GetFiles(dir, "*.json"))
+            {
+                DataNode row = Data.ParseJson(File.ReadAllText(file), Path.GetFileName(file));
+                if (!row.Has("orc")) continue;
+                foreach (DataNode item in row["orc"].Items) excused[item.Text()] = Path.GetFileName(file);
+            }
+            return excused;
         }
     }
 }

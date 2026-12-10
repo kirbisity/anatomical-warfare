@@ -4,6 +4,7 @@
  "covers": [
   { "event": "accessory", "phase": "step" }
  ],
+ "orc": ["oracle-katana-footman-24@55"],
  "sites": [],
  "readings": []
 }
