@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: corpus-scenario-cajamarca, createWorld call 0",
+ "tables": {
+  "place": "cajamarca",
+  "entry": {
+   "own": true,
+   "terrain": null
+  }
+ }
+}

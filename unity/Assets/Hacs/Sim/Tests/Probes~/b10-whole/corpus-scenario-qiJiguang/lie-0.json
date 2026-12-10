@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: corpus-scenario-qiJiguang, createWorld call 0",
+ "tables": {
+  "place": "jiangnan",
+  "entry": {
+   "own": true,
+   "terrain": null
+  }
+ }
+}

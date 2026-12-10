@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: mounted, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "place"
+  ],
+  "seed": 3,
+  "place": "field",
+  "corners": [
+   "red",
+   "blue"
+  ],
+  "kitLevels": [
+   "66.0375 4050826666666666",
+   "18.3975 403265c28f5c28f6"
+  ]
+ }
+}

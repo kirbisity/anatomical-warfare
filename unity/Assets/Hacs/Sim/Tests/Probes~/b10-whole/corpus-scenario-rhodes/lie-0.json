@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/live/orc.mjs: corpus-scenario-rhodes, createWorld call 0",
+ "tables": {
+  "place": "hospitallerFort",
+  "entry": {
+   "own": true,
+   "terrain": null
+  }
+ }
+}
