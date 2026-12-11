@@ -36,8 +36,8 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            // A robot dog's turret laid (mounted.js:742 turretLaid, its weapon.turret branch): Mounted's, not ported yet.
-            { "gunfight mirror:dogVision60 #135", "not ported: mounted.js:742 turretLaid: weapon.turret" },
+            // (Empty since B9r ported a robot dog's turret, mounted.js:742 turretLaid: gunfight mirror:dogVision60 #135 runs and is compared
+            // with its record.)
         };
 
         /// <summary>

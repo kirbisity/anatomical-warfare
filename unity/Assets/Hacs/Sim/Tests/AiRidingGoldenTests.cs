@@ -35,9 +35,8 @@ namespace Hacs.Sim.Tests
         /// <summary>The rows that stop at a placeholder, "fn fight #n", and the placeholder (the start of its NotPortedException message).</summary>
         private static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            // A robot dog's jump (mounted.js:510 mountJumpOf, a robot's knees): Mounted's census placeholder, the physics' (not B5's).
-            { "robotJumps ride:dogGo2 #0", "not ported: mounted.js:511 mountJumpOf" },
-            { "robotJumps ride:dogVision60 #0", "not ported: mounted.js:511 mountJumpOf" },
+            // (Empty since B9r ported the robot dog's jump, mounted.js:510 mountJumpOf: robotJumps ride:dogGo2 #0 and ride:dogVision60 #0 run
+            // and are compared with their records.)
         };
 
         /// <summary>
