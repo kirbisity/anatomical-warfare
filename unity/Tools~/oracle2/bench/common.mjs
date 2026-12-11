@@ -21,6 +21,7 @@ export async function benchSource() {
     ranged: await import(at('src/physics/ranged.js')),
     pose: await import(at('src/pose.js')),
     terrain: await import(at('src/physics/terrain.js')),
+    roster: await import(at('src/roster.js')),
   };
 }
 

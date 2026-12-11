@@ -1,7 +1,7 @@
 // ORACLE-2 (slice O2-3, part B): the bench (PLAN-b2 section 4, C) in the C#. Its cells are unity/oracle2/bench/index.json
 // (unity/Tools~/oracle2/bench.mjs): per cell its probe, its prescribed input (`cell`), its createWorld call (`args`, and `rec` the record file
 // of the objects among its arguments: OracleX1.Make's way) and the JS's numbers (`out`). Each cell's world is that call made again, its drive
-// below is the probe's (bench/c1-point.mjs, c3-blunt.mjs, c4-drop.mjs, c7-kick.mjs) line for line, and its numbers are written as the JS
+// below is the probe's (bench/c1-point, c2-edge, c3-blunt, c4-drop, c5-rise, c6-helmet, c7-kick, c10-staff .mjs) line for line; its numbers, as the JS
 // writes them (JSON.stringify's text, the same keys in the same order): the cell is the JS's when the two texts are the same, number for
 // number. No think and no shared random stream: the world's own, seeded.
 //
@@ -74,9 +74,13 @@ namespace Hacs.Sim.Tests.Oracle
             switch (probe)
             {
                 case "C1": return Point(cell, world);
+                case "C2": return Edge(cell, world);
                 case "C3": return Blunt(cell, world);
                 case "C4": return Drop(cell, world);
+                case "C5": return Rising(cell, world);
+                case "C6": return Helmet(cell, world);
                 case "C7": return Kick(cell, world);
+                case "C10": return Staff(cell, world);
                 default: throw new NotSupportedException("bench: no drive for probe " + probe);
             }
         }
@@ -181,6 +185,35 @@ namespace Hacs.Sim.Tests.Oracle
                 .Json();
         }
 
+        /// <summary>C2 (bench/c2-edge.mjs): a katana's cut at an aim on a man of a kit.</summary>
+        private static string Edge(DataNode cell, World world)
+        {
+            Fighter me = world.Fighters[0], him = world.Fighters[1];
+            double gap = cell["gap"].Number();
+            string move = cell["move"].Text();
+            Engine.Sim.PlaceFighter(me, -gap / 2, 0);
+            Engine.Sim.PlaceFighter(him, gap / 2, 0);
+            Engine.Sim.Advance(world, 0.6);
+            int from = world.Events.Count;
+            bool thrown = IntentFns.ThrowPunch(world, me, move, null, at: Aim(cell["aim"].Text(), him));
+            Engine.Sim.Advance(world, world.Tables.Moves.All[move].Duration.Value + 0.25);
+            SimEvent hit = Find(world, from, e => LandedOrBlocked(e, me, him));
+            string part = TargetOf(hit);
+            return new Out()
+                .Put("thrown", thrown)
+                .Put("hit", hit?.Kind)
+                .Put("target", part)
+                .Put("harm", hit?.Harm)
+                .Put("energy", hit?.Energy)
+                .Put("cut", hit?.Cut)
+                .Put("effects", Words(hit))
+                .Put("damage", string.IsNullOrEmpty(part) ? null : DamageOf(him.Damage, part))
+                .Put("bleed", him.Bleed)
+                .Put("broken", BrokenOf(him))
+                .Put("state", him.State)
+                .Json();
+        }
+
         /// <summary>C3 (bench/c3-blunt.mjs): a blow at an aim on a man of a kit.</summary>
         private static string Blunt(DataNode cell, World world)
         {
@@ -245,6 +278,148 @@ namespace Hacs.Sim.Tests.Oracle
                 .Put("x", me.X[0])
                 .Json();
         }
+
+        /// <summary>The rise's stages (rising.js), in the order the probe writes their seconds.</summary>
+        private static readonly string[] RiseStages = { "gather", "roll", "push", "step", "kneel", "stand" };
+
+        /// <summary>C5 (bench/c5-rise.mjs): a man shoved over, fresh or spent, and his rise (tools/getting-up.js riseAlone).</summary>
+        private static string Rising(DataNode cell, World world)
+        {
+            Fighter man = world.Fighters[0], other = world.Fighters[1];
+            Engine.Sim.PlaceFighter(other, 4);
+            Engine.Sim.Advance(world, 0.5);
+            double shove = 0;
+            foreach (double mass in man.Body.Masses) shove += mass; // js-for-of
+            shove *= 3.5;
+            double angle = cell["angle"].Number();
+            Knocks.DeliverImpulse(world.Tables, new Impulse
+            {
+                Fighter = man,
+                Shares = new List<double[]> { new double[] { P.Neck, 1 }, new double[] { P.LShoulder, 0.5 }, new double[] { P.RShoulder, 0.5 }, new double[] { P.Pelvis, 0.3 } },
+                Direction = new[] { JsMath.Cos(angle), 0.1, JsMath.Sin(angle) },
+                ImpulseValue = shove,
+            });
+            var seconds = new double[RiseStages.Length];
+            double? fellAt = null, stoodAt = null, riseTime = null, started = null;
+            string stage = null;
+            double tries = 0, stalls = 0;
+            bool set = false, braced = false, crawled = false;
+            bool spent = cell["condition"].Text() == "spent";
+            for (double elapsed = 0; elapsed < 15; elapsed += 1.0 / 60)
+            {
+                Engine.Sim.Advance(world, 1.0 / 60);
+                if (man.State == "down") fellAt = fellAt ?? elapsed;
+                if (fellAt != null && !set)
+                {
+                    if (spent) man.Stamina = 0;
+                    set = true;
+                }
+                if (man.State == "rising" && man.Rise != null)
+                {
+                    if (stage == null) tries += 1;
+                    started = started ?? elapsed;
+                    stage = man.Rise.Stage;
+                    int at = Array.IndexOf(RiseStages, stage);
+                    if (at < 0) throw new InvalidOperationException("C5: a stage of the rise the probe does not know: " + stage);
+                    seconds[at] += 1.0 / 60;
+                    if (man.Rise.Braced) braced = true;
+                }
+                else if (stage != null)
+                {
+                    if (man.State == "up" && man.Crawling != true)
+                    {
+                        stoodAt = elapsed;
+                        riseTime = elapsed - started.Value;
+                        break;
+                    }
+                    if (man.Crawling == true) crawled = true;
+                    stalls += 1;
+                    stage = null;
+                }
+            }
+            Out numbers = new Out().Put("fellAt", fellAt).Put("tries", tries);
+            for (int i = 0; i < RiseStages.Length; i++) numbers.Put(RiseStages[i], seconds[i]);
+            return numbers
+                .Put("stalls", stalls)
+                .Put("braced", braced)
+                .Put("crawled", crawled)
+                .Put("stoodAt", stoodAt)
+                .Put("riseTime", riseTime)
+                .Put("stamina", man.Stamina)
+                .Put("state", man.State)
+                .Json();
+        }
+
+        /// <summary>C6 (bench/c6-helmet.mjs): a blow at the head of a man in a helmet.</summary>
+        private static string Helmet(DataNode cell, World world)
+        {
+            Fighter me = world.Fighters[0], him = world.Fighters[1];
+            double gap = cell["gap"].Number();
+            string move = cell["move"].Text();
+            Engine.Sim.PlaceFighter(me, -gap / 2, 0);
+            Engine.Sim.PlaceFighter(him, gap / 2, 0);
+            Engine.Sim.Advance(world, 0.6);
+            int from = world.Events.Count;
+            bool thrown = IntentFns.ThrowPunch(world, me, move, null, at: Fighters.Point(him.X, P.Head));
+            Engine.Sim.Advance(world, world.Tables.Moves.All[move].Duration.Value + 0.25);
+            SimEvent hit = Find(world, from, e => LandedOrBlocked(e, me, him));
+            return new Out()
+                .Put("thrown", thrown)
+                .Put("hit", hit?.Kind)
+                .Put("target", TargetOf(hit))
+                .Put("harm", hit?.Harm)
+                .Put("force", hit?.Force)
+                .Put("headDeltaV", hit?.HeadDeltaV)
+                .Put("effects", Words(hit))
+                .Put("head", DamageOf(him.Damage, "head"))
+                .Put("helmetOff", him.HelmetOff != null)
+                .Put("state", him.State)
+                .Json();
+        }
+
+        /// <summary>C10 (bench/c10-staff.mjs): the monk's staff smash at a standing man (tools/oracle.js's staff job, no think).</summary>
+        private static string Staff(DataNode cell, World world)
+        {
+            Fighter monk = world.Fighters[0], man = world.Fighters[1];
+            double gap = cell["gap"].Number();
+            Engine.Sim.PlaceFighter(monk, -gap / 2, 0);
+            Engine.Sim.PlaceFighter(man, gap / 2, 0);
+            Engine.Sim.Advance(world, 0.3);
+            monk.Cooldown = 9;
+            man.Cooldown = 9;
+            bool thrown = IntentFns.ThrowPunch(world, monk, "staffSmash", cell["zone"].Text());
+            int from = world.Events.Count;
+            Engine.Sim.Advance(world, 1.4);
+            SimEvent landed = null;
+            double speed = 0, clash = 0;
+            bool broke = false;
+            for (int i = from; i < world.Events.Count; i++)
+            {
+                SimEvent e = world.Events[i];
+                if (e.Kind == "landed" && e.Attacker == monk.Id && e.Punch == "staffSmash")
+                {
+                    landed = landed ?? e;
+                    speed = JsMax(speed, e.Speed);
+                }
+                if (e.Kind == "clash" && (e.Fighter == monk.Id || e.Other == monk.Id)) clash = JsMax(clash, e.Energy ?? 0);
+                if (e.Kind == "weaponBroke" && e.Fighter == monk.Id) broke = true;
+            }
+            return new Out()
+                .Put("thrown", thrown)
+                .Put("landed", landed != null)
+                .Put("speed", landed != null ? speed : (double?)null)
+                .Put("clash", clash)
+                .Put("broke", broke)
+                .Put("target", TargetOf(landed))
+                .Put("harm", landed?.Harm)
+                .Put("force", landed?.Force)
+                .Put("effects", Words(landed))
+                .Put("state", man.State)
+                .Json();
+        }
+
+        /// <summary>Math.max(a, b) with b possibly undefined (NaN then, as the JS's Math.max of undefined).</summary>
+        private static double JsMax(double a, double? b) => b.HasValue ? Math.Max(a, b.Value) : double.NaN;
 
         /// <summary>C7 (bench/c7-kick.mjs): a kick at a man of a kit, or one checking it.</summary>
         private static string Kick(DataNode cell, World world)

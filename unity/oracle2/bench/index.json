@@ -5187,6 +5187,1878 @@
    }
   },
   {
+   "id": "C2/kesagiri/head/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/commoner/1.2",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.4,
+    "energy": 97.80420503533931,
+    "cut": 118.16663841980478,
+    "effects": "deep cut",
+    "damage": 1,
+    "bleed": 0.00081483472744137,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/commoner/1.5",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.4,
+    "energy": 90.74572562296704,
+    "cut": 109.4883873036265,
+    "effects": "deep cut",
+    "damage": 1,
+    "bleed": 0.0007822455631774972,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/footman/1.2",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.18,
+    "energy": 96.15381695691633,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.03700545491221497,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/footman/1.5",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.18,
+    "energy": 78.52100431879475,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.03021934621984852,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/samurai/1.2",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.13999999999999999,
+    "energy": 96.25008245665367,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.02881083593811891,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/samurai/1.5",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.13999999999999999,
+    "energy": 76.10411068449045,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.02278047967527453,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/knight/1.2",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.15200000000000002,
+    "energy": 94.60868808974209,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.030746899033230822,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/head/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/head/knight/1.5",
+    "move": "kesagiri",
+    "aim": "head",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.15200000000000002,
+    "energy": 71.18465047698496,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.023134315728546632,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/commoner/1.2",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 83.80693240551572,
+    "cut": 102.7682127199756,
+    "effects": "driven through the arm; deep cut",
+    "damage": 1,
+    "bleed": 0.0009727595355814778,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/commoner/1.5",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.4,
+    "energy": 35.524412690368315,
+    "cut": 113.70333992875635,
+    "effects": "deep cut; beheaded: dead",
+    "damage": 1,
+    "bleed": 0.04644129702336531,
+    "broken": "",
+    "state": "out"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/footman/1.2",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 83.02869898184197,
+    "cut": 102.72276029361433,
+    "effects": "driven through the arm; deep cut",
+    "damage": 1,
+    "bleed": 0.0005768925218903996,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/footman/1.5",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.43716351663912334,
+    "energy": 35.66952768470723,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.03334018328827205,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/samurai/1.2",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4193685756925092,
+    "energy": 82.17621418628873,
+    "cut": 36.03633759082145,
+    "effects": "driven through the arm; cut; the bone cut into",
+    "damage": 1,
+    "bleed": null,
+    "broken": "lElbow",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/samurai/1.5",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.3400109509846941,
+    "energy": 35.721383765112535,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.025968561469054536,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/knight/1.2",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.07999999999999999,
+    "energy": 81.72963551264222,
+    "cut": 0,
+    "effects": "driven through the arm; glanced off the plate",
+    "damage": 0.012632225649994649,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/chest/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/chest/knight/1.5",
+    "move": "kesagiri",
+    "aim": "chest",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.15200000000000002,
+    "energy": 35.71070729800061,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.011605630876684078,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/commoner/1.2",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.4,
+    "energy": 21.701650097636055,
+    "cut": 43.089727501827646,
+    "effects": "deep cut",
+    "damage": 0.5237086627276951,
+    "bleed": 0.00005848873838282581,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/commoner/1.5",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 44.61791030904128,
+    "cut": 79.15017495131643,
+    "effects": "deep cut",
+    "damage": 1,
+    "bleed": 0.0004661749100191339,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/footman/1.2",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.27999999999999997,
+    "energy": 21.319149934741183,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.009884334586040081,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/footman/1.5",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 44.60800457655731,
+    "cut": 79.11701905545084,
+    "effects": "deep cut",
+    "damage": 0.9783537416307972,
+    "bleed": 0.0004659604847664042,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/samurai/1.2",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.55,
+    "energy": 20.913774496793508,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.019046475966584143,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/samurai/1.5",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4537510308525338,
+    "energy": 44.607455694535496,
+    "cut": 25.411440666456095,
+    "effects": "cut",
+    "damage": 0.3394769193923509,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/knight/1.2",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.07999999999999999,
+    "energy": 20.70849903924817,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.002743204166946919,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/kesagiri/thigh/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/kesagiri/thigh/knight/1.5",
+    "move": "kesagiri",
+    "aim": "thigh",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.07999999999999999,
+    "energy": 44.60749278256689,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.006894584944315943,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/commoner/1.2",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.4,
+    "energy": 67.8877146626317,
+    "cut": 83.54912435845476,
+    "effects": "deep cut; beheaded: dead",
+    "damage": 1,
+    "bleed": 0.04627466056029855,
+    "broken": "",
+    "state": "out"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/commoner/1.5",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.4,
+    "energy": 102.92595583455892,
+    "cut": 126.16273307266857,
+    "effects": "deep cut; beheaded: dead",
+    "damage": 1,
+    "bleed": 0.046661801159923307,
+    "broken": "",
+    "state": "out"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/footman/1.2",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.18,
+    "energy": 54.58297068203273,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.021006630048329297,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/footman/1.5",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "energy": 103.70980579447549,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.09978357239842206,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/samurai/1.2",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.13999999999999999,
+    "energy": 52.043721100375265,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.015578408578583773,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/samurai/1.5",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "energy": 103.98304856011846,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.07781392171170876,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/knight/1.2",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.15200000000000002,
+    "energy": 47.15289582951825,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.015324230326705515,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/head/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/head/knight/1.5",
+    "move": "yokogiri",
+    "aim": "head",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.15200000000000002,
+    "energy": 103.91243646747954,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.03377052633191541,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/commoner/1.2",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 83.10634709110593,
+    "cut": 111.85297704142447,
+    "effects": "driven through the arm; deep cut",
+    "damage": 1,
+    "bleed": 0.0012452621512359097,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/commoner/1.5",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 51.259571372755275,
+    "cut": 114.86366779985153,
+    "effects": "deep cut",
+    "damage": 1,
+    "bleed": 0.001127329740295265,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/footman/1.2",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 82.53810179807688,
+    "cut": 111.85952288827103,
+    "effects": "driven through the arm; deep cut",
+    "damage": 1,
+    "bleed": 0.0006032574112482775,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/footman/1.5",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.4,
+    "energy": 50.01673670133533,
+    "cut": 114.8303187580198,
+    "effects": "deep cut",
+    "damage": 1,
+    "bleed": 0.000610654594072537,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/samurai/1.2",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.55,
+    "energy": 82.05315746576959,
+    "cut": 0,
+    "effects": "driven through the arm",
+    "damage": 0.07492664626408721,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/samurai/1.5",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.55,
+    "energy": 49.25438458464306,
+    "cut": 0,
+    "effects": "",
+    "damage": 0.04485667818518982,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/knight/1.2",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.07999999999999999,
+    "energy": 81.80186188559487,
+    "cut": 0,
+    "effects": "driven through the arm; glanced off the plate",
+    "damage": 0.010864983489424171,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/chest/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/chest/knight/1.5",
+    "move": "yokogiri",
+    "aim": "chest",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lUpperArm",
+    "harm": 0.07999999999999999,
+    "energy": 48.76258478828234,
+    "cut": 0,
+    "effects": "glanced off the plate",
+    "damage": 0.0064594602210810426,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/commoner/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/commoner/1.2",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "commoner",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.4,
+    "energy": 99.44195002748727,
+    "cut": 131.4435992533573,
+    "effects": "leg struck; deep cut; the bone cut into; the blade held in the bone",
+    "damage": 1,
+    "bleed": 0.000641495814188733,
+    "broken": "lHip",
+    "state": "down"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/commoner/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/commoner/1.5",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "commoner",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "0.7 3fe6666666666666"
+    ]
+   },
+   "rec": "C2/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.4,
+    "energy": 101.0942353198282,
+    "cut": 132.12340397318368,
+    "effects": "leg struck; deep cut; the bone cut into; the blade held in the bone",
+    "damage": 1,
+    "bleed": 0.0006424723942169273,
+    "broken": "lHip",
+    "state": "down"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/footman/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/footman/1.2",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.4,
+    "energy": 99.72487715316828,
+    "cut": 131.7981308695767,
+    "effects": "leg struck; deep cut; the bone cut into; the blade held in the bone",
+    "damage": 1,
+    "bleed": 0.0006420074862749877,
+    "broken": "lHip",
+    "state": "down"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/footman/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/footman/1.5",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "footman",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C2/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.32000000000000006,
+    "energy": 101.3292981702032,
+    "cut": 64.48754211240923,
+    "effects": "leg struck; glanced off the plate; deep cut",
+    "damage": 1,
+    "bleed": 0.0003483741291443166,
+    "broken": "lHip",
+    "state": "down"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/samurai/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/samurai/1.2",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.55,
+    "energy": 99.93139337074142,
+    "cut": 0,
+    "effects": "leg struck",
+    "damage": 0.22003929309435813,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/samurai/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/samurai/1.5",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "samurai",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C2/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.55,
+    "energy": 101.5088118358256,
+    "cut": 0,
+    "effects": "leg struck",
+    "damage": 0.22351261646415654,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/knight/1.2",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/knight/1.2",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.07999999999999999,
+    "energy": 100.03638820791588,
+    "cut": 0,
+    "effects": "leg struck; glanced off the plate",
+    "damage": 0.03203934277854619,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C2/yokogiri/thigh/knight/1.5",
+   "probe": "C2",
+   "cell": {
+    "id": "C2/yokogiri/thigh/knight/1.5",
+    "move": "yokogiri",
+    "aim": "thigh",
+    "armour": "knight",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "15 402e000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C2/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "lThigh",
+    "harm": 0.07999999999999999,
+    "energy": 101.5998691317628,
+    "cut": 0,
+    "effects": "leg struck; glanced off the plate",
+    "damage": 0.03254008957822808,
+    "bleed": null,
+    "broken": "",
+    "state": "up"
+   }
+  },
+  {
    "id": "C3/street/head/commoner/0.6",
    "probe": "C3",
    "cell": {
@@ -10107,6 +11979,1630 @@
    }
   },
   {
+   "id": "C5/light/bare/0/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/bare/0/fresh",
+    "build": "light",
+    "kit": "bare",
+    "angle": 0,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-0.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0,
+    "push": 0.44999999999999996,
+    "step": 0.26666666666666666,
+    "kneel": 0.26666666666666666,
+    "stand": 0.7000000000000005,
+    "stalls": 0,
+    "braced": false,
+    "crawled": false,
+    "stoodAt": 4.149999999999991,
+    "riseTime": 1.9166666666666603,
+    "stamina": 0.9998249803881277,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/bare/0/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/bare/0/spent",
+    "build": "light",
+    "kit": "bare",
+    "angle": 0,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-0.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0,
+    "push": 0.5166666666666666,
+    "step": 0.36666666666666664,
+    "kneel": 0.3833333333333333,
+    "stand": 0.8666666666666677,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.599999999999989,
+    "riseTime": 2.3666666666666587,
+    "stamina": 0.16558622129813352,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/bare/2.4/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/bare/2.4/fresh",
+    "build": "light",
+    "kit": "bare",
+    "angle": 2.4,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-0.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0.39999999999999997,
+    "push": 0.4333333333333333,
+    "step": 0.26666666666666666,
+    "kneel": 0.26666666666666666,
+    "stand": 0.6666666666666671,
+    "stalls": 0,
+    "braced": false,
+    "crawled": false,
+    "stoodAt": 3.9666666666666575,
+    "riseTime": 2.2666666666666586,
+    "stamina": 0.9998330392395349,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/bare/2.4/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/bare/2.4/spent",
+    "build": "light",
+    "kit": "bare",
+    "angle": 2.4,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-0.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0.39999999999999997,
+    "push": 0.4666666666666666,
+    "step": 0.35,
+    "kneel": 0.3833333333333333,
+    "stand": 1.0666666666666678,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.599999999999989,
+    "riseTime": 2.89999999999999,
+    "stamina": 0.16393970621619824,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/plate/0/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/plate/0/fresh",
+    "build": "light",
+    "kit": "plate",
+    "angle": 0,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-1.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 0.5166666666666666,
+    "step": 0.31666666666666665,
+    "kneel": 0.44999999999999996,
+    "stand": 1.183333333333334,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.849999999999988,
+    "riseTime": 2.6833333333333242,
+    "stamina": 0.9998226363813523,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/plate/0/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/plate/0/spent",
+    "build": "light",
+    "kit": "plate",
+    "angle": 0,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-1.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 0.8166666666666675,
+    "step": 0.7000000000000005,
+    "kneel": 0.44999999999999996,
+    "stand": 1.4,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.749999999999985,
+    "riseTime": 3.583333333333321,
+    "stamina": 0.20836963830986377,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/plate/2.4/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/plate/2.4/fresh",
+    "build": "light",
+    "kit": "plate",
+    "angle": 2.4,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-1.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 0.55,
+    "step": 0.31666666666666665,
+    "kneel": 0.44999999999999996,
+    "stand": 1.0500000000000012,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.2833333333333234,
+    "riseTime": 2.5833333333333246,
+    "stamina": 0.9998232517377331,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/light/plate/2.4/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/light/plate/2.4/spent",
+    "build": "light",
+    "kit": "plate",
+    "angle": 2.4,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-1.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 0.850000000000001,
+    "step": 0.7166666666666672,
+    "kneel": 0.44999999999999996,
+    "stand": 1.3833333333333333,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.316666666666653,
+    "riseTime": 3.6166666666666543,
+    "stamina": 0.1937865181865202,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/bare/0/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/bare/0/fresh",
+    "build": "heavy",
+    "kit": "bare",
+    "angle": 0,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-2.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0,
+    "push": 0.5666666666666668,
+    "step": 0.31666666666666665,
+    "kneel": 0.3833333333333333,
+    "stand": 0.9166666666666679,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.116666666666657,
+    "riseTime": 2.4166666666666585,
+    "stamina": 0.9997988526083738,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/bare/0/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/bare/0/spent",
+    "build": "heavy",
+    "kit": "bare",
+    "angle": 0,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-2.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0,
+    "push": 1.016666666666668,
+    "step": 0.7833333333333341,
+    "kneel": 0.3833333333333333,
+    "stand": 1.3333333333333335,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.449999999999986,
+    "riseTime": 3.749999999999987,
+    "stamina": 0.13205197660931983,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/bare/2.4/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/bare/2.4/fresh",
+    "build": "heavy",
+    "kit": "bare",
+    "angle": 2.4,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-2.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0.16666666666666666,
+    "push": 0.6000000000000002,
+    "step": 0.3,
+    "kneel": 0.36666666666666664,
+    "stand": 0.850000000000001,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 4.266666666666657,
+    "riseTime": 2.516666666666658,
+    "stamina": 0.9998045737387162,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/bare/2.4/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/bare/2.4/spent",
+    "build": "heavy",
+    "kit": "bare",
+    "angle": 2.4,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-2.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.2333333333333333,
+    "roll": 0.16666666666666666,
+    "push": 0.9000000000000011,
+    "step": 0.7166666666666672,
+    "kneel": 0.36666666666666664,
+    "stand": 1.183333333333334,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.316666666666653,
+    "riseTime": 3.5666666666666544,
+    "stamina": 0.15134706076615953,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/plate/0/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/plate/0/fresh",
+    "build": "heavy",
+    "kit": "plate",
+    "angle": 0,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-3.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 0.8000000000000008,
+    "step": 0.6333333333333336,
+    "kneel": 0.44999999999999996,
+    "stand": 1.5999999999999992,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.399999999999986,
+    "riseTime": 3.6999999999999873,
+    "stamina": 0.9996999866361056,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/plate/0/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/plate/0/spent",
+    "build": "heavy",
+    "kit": "plate",
+    "angle": 0,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-3.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0,
+    "push": 2.5666666666666624,
+    "step": 1.483333333333333,
+    "kneel": 0.6000000000000002,
+    "stand": 2.5999999999999956,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 9.166666666666702,
+    "riseTime": 7.466666666666702,
+    "stamina": 0.13641665397160505,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/plate/2.4/fresh",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/plate/2.4/fresh",
+    "build": "heavy",
+    "kit": "plate",
+    "angle": 2.4,
+    "condition": "fresh"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-3.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0.35,
+    "push": 0.7833333333333341,
+    "step": 0.6000000000000002,
+    "kneel": 0.44999999999999996,
+    "stand": 1.4166666666666665,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 5.516666666666652,
+    "riseTime": 3.8166666666666536,
+    "stamina": 0.9997110750999781,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C5/heavy/plate/2.4/spent",
+   "probe": "C5",
+   "cell": {
+    "id": "C5/heavy/plate/2.4/spent",
+    "build": "heavy",
+    "kit": "plate",
+    "angle": 2.4,
+    "condition": "spent"
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "60.400000000000006 404e333333333334",
+     "10 4024000000000000"
+    ]
+   },
+   "rec": "C5/argsrec-3.json",
+   "out": {
+    "fellAt": 0,
+    "tries": 1,
+    "gather": 0.21666666666666665,
+    "roll": 0.35,
+    "push": 2.3499999999999965,
+    "step": 1.35,
+    "kneel": 0.5833333333333335,
+    "stand": 2.2166666666666637,
+    "stalls": 0,
+    "braced": true,
+    "crawled": false,
+    "stoodAt": 8.766666666666682,
+    "riseTime": 7.066666666666682,
+    "stamina": 0.15913701838593086,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/knight/1.1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/knight/1.1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "knight",
+    "gap": 1.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.19999999999999996,
+    "force": 4281.989283255027,
+    "headDeltaV": 4.547986022357429,
+    "effects": "guard beaten in; staggered (7 s); dazed",
+    "head": 0.14148240774050125,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/knight/1.3",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/knight/1.3",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "knight",
+    "gap": 1.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.19999999999999996,
+    "force": 4105.196760854065,
+    "headDeltaV": 4.236475617060714,
+    "effects": "guard beaten in; staggered (6 s); dazed",
+    "head": 0.131791691462804,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/footman/1.1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/footman/1.1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "footman",
+    "gap": 1.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 1,
+    "force": 10193.304418323469,
+    "headDeltaV": 4.677995806690359,
+    "effects": "Dave from Accounts: broken hand; guard beaten in; knockdown (one clean shot)",
+    "head": 0.17233443556092237,
+    "helmetOff": false,
+    "state": "down"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/footman/1.3",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/footman/1.3",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "footman",
+    "gap": 1.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 1,
+    "force": 9721.384857371891,
+    "headDeltaV": 4.361017870575615,
+    "effects": "Dave from Accounts: broken hand; guard beaten in; knockdown (one clean shot)",
+    "head": 0.16065716692646242,
+    "helmetOff": false,
+    "state": "down"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/samurai/1.1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/samurai/1.1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "samurai",
+    "gap": 1.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.8,
+    "force": 10194.839001649045,
+    "headDeltaV": 4.425713369610734,
+    "effects": "Dave from Accounts: broken hand; guard beaten in; staggered (7 s); dazed",
+    "head": 0.1268092844591566,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerOverhead/samurai/1.3",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerOverhead/samurai/1.3",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerOverhead",
+    "helmet": "samurai",
+    "gap": 1.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "lForearm",
+    "harm": 0.8,
+    "force": 9717.83954553633,
+    "headDeltaV": 4.123676580910734,
+    "effects": "Dave from Accounts: broken hand; guard beaten in; staggered (6 s); dazed",
+    "head": 0.11815507080890451,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/knight/1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/knight/1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "knight",
+    "gap": 1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.38,
+    "force": 2236.602326211587,
+    "headDeltaV": 2.119531343756647,
+    "effects": "staggered (2 s); dazed",
+    "head": 0.07288758433044777,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/knight/1.2",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/knight/1.2",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "knight",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.38,
+    "force": 1018.4013278114305,
+    "headDeltaV": 1.1425580435247225,
+    "effects": "glanced off the helmet",
+    "head": 0.03808981251782535,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/footman/1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/footman/1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "footman",
+    "gap": 1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "force": 2677.235553913889,
+    "headDeltaV": 2.1789365143967068,
+    "effects": "dazed",
+    "head": 0.0857116034044629,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/footman/1.2",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/footman/1.2",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "footman",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "force": 1350.2503547062465,
+    "headDeltaV": 1.4183023292899006,
+    "effects": "dazed",
+    "head": 0.05121822048352662,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/samurai/1",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/samurai/1",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "samurai",
+    "gap": 1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "force": 2450.5628291835915,
+    "headDeltaV": 2.0521214352449406,
+    "effects": "staggered (2 s); dazed",
+    "head": 0.06748206984264277,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hammerSide/samurai/1.2",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hammerSide/samurai/1.2",
+    "style": "warhammer",
+    "attacker": "veteran",
+    "move": "hammerSide",
+    "helmet": "samurai",
+    "gap": 1.2
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-2.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "force": 1205.2731636974472,
+    "headDeltaV": 1.2668515432909946,
+    "effects": "",
+    "head": 0.03660242826926444,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/knight/1.6",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/knight/1.6",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "knight",
+    "gap": 1.6
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "rUpperArm",
+    "harm": 0.19999999999999996,
+    "force": 467.90401949438,
+    "headDeltaV": 0,
+    "effects": "",
+    "head": null,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/knight/1.9",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/knight/1.9",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "knight",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-3.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.38,
+    "force": 254.38001960248505,
+    "headDeltaV": 0.14573965029298547,
+    "effects": "glanced off the helmet",
+    "head": 0.009038277573530094,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/footman/1.6",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/footman/1.6",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "footman",
+    "gap": 1.6
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-4.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "rForearm",
+    "harm": 1,
+    "force": 327.7315711376784,
+    "headDeltaV": 0,
+    "effects": "",
+    "head": null,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/footman/1.9",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/footman/1.9",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "footman",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-4.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "force": 392.28933328603193,
+    "headDeltaV": 0.25748086315697505,
+    "effects": "glanced off the helmet",
+    "head": 0.014918619625386752,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/samurai/1.6",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/samurai/1.6",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "samurai",
+    "gap": 1.6
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-5.json",
+   "out": {
+    "thrown": true,
+    "hit": "blocked",
+    "target": "rUpperArm",
+    "harm": 0.55,
+    "force": 953.7855331229596,
+    "headDeltaV": 0,
+    "effects": "",
+    "head": null,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/staffChop/samurai/1.9",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/staffChop/samurai/1.9",
+    "style": "staff",
+    "attacker": "veteran",
+    "move": "staffChop",
+    "helmet": "samurai",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "12 4028000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-5.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "force": 332.8572540012756,
+    "headDeltaV": 0.20317214892329585,
+    "effects": "glanced off the helmet",
+    "head": 0.009855454018837553,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/knight/0.55",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/knight/0.55",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "knight",
+    "gap": 0.55
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-6.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.38,
+    "force": 773.2690281197752,
+    "headDeltaV": 1.3385159132121023,
+    "effects": "",
+    "head": 0.04142435371442484,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/knight/0.7",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/knight/0.7",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "knight",
+    "gap": 0.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "60.400000000000006 404e333333333334"
+    ]
+   },
+   "rec": "C6/argsrec-6.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.38,
+    "force": 1320.6670399249651,
+    "headDeltaV": 2.455561351858844,
+    "effects": "",
+    "head": 0.07074870014367139,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/footman/0.55",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/footman/0.55",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "footman",
+    "gap": 0.55
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-7.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "force": 997.1673296919894,
+    "headDeltaV": 1.490830626095654,
+    "effects": "",
+    "head": 0.05318458338009733,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/footman/0.7",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/footman/0.7",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "footman",
+    "gap": 0.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "9.799999999999999 4023999999999999"
+    ]
+   },
+   "rec": "C6/argsrec-7.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.44999999999999996,
+    "force": 1620.8234146234133,
+    "headDeltaV": 2.5379213861276804,
+    "effects": "kettle hat knocked off",
+    "head": 0.08644769586071355,
+    "helmetOff": true,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/samurai/0.55",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/samurai/0.55",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "samurai",
+    "gap": 0.55
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-8.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "force": 885.3184978366469,
+    "headDeltaV": 1.360946887512991,
+    "effects": "",
+    "head": 0.03810734020477469,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C6/hook/samurai/0.7",
+   "probe": "C6",
+   "cell": {
+    "id": "C6/hook/samurai/0.7",
+    "style": "street",
+    "attacker": "street",
+    "move": "hook",
+    "helmet": "samurai",
+    "gap": 0.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "10 4024000000000000",
+     "9.43269230769231 4022dd89d89d89da"
+    ]
+   },
+   "rec": "C6/argsrec-8.json",
+   "out": {
+    "thrown": true,
+    "hit": "landed",
+    "target": "head",
+    "harm": 0.35,
+    "force": 1472.7053501466173,
+    "headDeltaV": 2.3914267224906367,
+    "effects": "",
+    "head": 0.0633906147183926,
+    "helmetOff": false,
+    "state": "up"
+   }
+  },
+  {
    "id": "C7/lowKick/flesh/0.75",
    "probe": "C7",
    "cell": {
@@ -11064,6 +14560,746 @@
     "legR": 0.039402917998084826,
     "kickerBroken": "",
     "targetState": "up"
+   }
+  },
+  {
+   "id": "C10/plate/head/1.5",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/head/1.5",
+    "man": "plate",
+    "zone": "head",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 16.907441656019532,
+    "clash": 26.000601412904892,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1198.6706544252932,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/head/1.7",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/head/1.7",
+    "man": "plate",
+    "zone": "head",
+    "gap": 1.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 20.143004330452886,
+    "clash": 3.993519882726642,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1691.34936030656,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/head/1.9",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/head/1.9",
+    "man": "plate",
+    "zone": "head",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 20.629025206189105,
+    "clash": 2.0649020647417684,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1706.293534116322,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/head/2.1",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/head/2.1",
+    "man": "plate",
+    "zone": "head",
+    "gap": 2.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 23.280305995407705,
+    "clash": 61.7662816254156,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1782.561449790689,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/head/2.3",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/head/2.3",
+    "man": "plate",
+    "zone": "head",
+    "gap": 2.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 23.719035369979697,
+    "clash": 28.565702264393103,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1509.329744234776,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/body/1.5",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/body/1.5",
+    "man": "plate",
+    "zone": "body",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 0,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/body/1.7",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/body/1.7",
+    "man": "plate",
+    "zone": "body",
+    "gap": 1.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 23.76029585620906,
+    "clash": 59.329572860519406,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1794.7113326751007,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/body/1.9",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/body/1.9",
+    "man": "plate",
+    "zone": "body",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 25.07596878193213,
+    "clash": 76.2895294511359,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1452.4005942885306,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/body/2.1",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/body/2.1",
+    "man": "plate",
+    "zone": "body",
+    "gap": 2.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 26.14253226587944,
+    "clash": 103.2660915596568,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1501.172425840573,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/plate/body/2.3",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/plate/body/2.3",
+    "man": "plate",
+    "zone": "body",
+    "gap": 2.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C10/argsrec-0.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 26.492643333002576,
+    "clash": 1.631399695235226,
+    "broke": false,
+    "target": "head",
+    "harm": 0.38,
+    "force": 1563.763163013506,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/head/1.5",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/head/1.5",
+    "man": "tosei",
+    "zone": "head",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 12.451713033213373,
+    "clash": 0,
+    "broke": false,
+    "target": "head",
+    "harm": 0.30000000000000004,
+    "force": 1020.6048519917138,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/head/1.7",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/head/1.7",
+    "man": "tosei",
+    "zone": "head",
+    "gap": 1.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 4.014485130447364,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/head/1.9",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/head/1.9",
+    "man": "tosei",
+    "zone": "head",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 0,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/head/2.1",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/head/2.1",
+    "man": "tosei",
+    "zone": "head",
+    "gap": 2.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 38.53946760135433,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/head/2.3",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/head/2.3",
+    "man": "tosei",
+    "zone": "head",
+    "gap": 2.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 24.478334307462944,
+    "clash": 24.54231741629549,
+    "broke": false,
+    "target": "head",
+    "harm": 0.30000000000000004,
+    "force": 1711.756399222406,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/body/1.5",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/body/1.5",
+    "man": "tosei",
+    "zone": "body",
+    "gap": 1.5
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 0,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/body/1.7",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/body/1.7",
+    "man": "tosei",
+    "zone": "body",
+    "gap": 1.7
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 21.69157898470487,
+    "clash": 50.24782131660039,
+    "broke": false,
+    "target": "head",
+    "harm": 0.30000000000000004,
+    "force": 1921.8045203283154,
+    "effects": "dazed",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/body/1.9",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/body/1.9",
+    "man": "tosei",
+    "zone": "body",
+    "gap": 1.9
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 19.015979925705263,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/body/2.1",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/body/2.1",
+    "man": "tosei",
+    "zone": "body",
+    "gap": 2.1
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": false,
+    "speed": null,
+    "clash": 1.301998279585696,
+    "broke": false,
+    "target": null,
+    "harm": null,
+    "force": null,
+    "effects": "",
+    "state": "up"
+   }
+  },
+  {
+   "id": "C10/tosei/body/2.3",
+   "probe": "C10",
+   "cell": {
+    "id": "C10/tosei/body/2.3",
+    "man": "tosei",
+    "zone": "body",
+    "gap": 2.3
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "0.4615384615384616 3fdd89d89d89d89f",
+     "11.177884615384617 40265b13b13b13b2"
+    ]
+   },
+   "rec": "C10/argsrec-1.json",
+   "out": {
+    "thrown": true,
+    "landed": true,
+    "speed": 25.771302226247112,
+    "clash": 3.1284096893295277,
+    "broke": false,
+    "target": "head",
+    "harm": 0.30000000000000004,
+    "force": 1623.5210986050633,
+    "effects": "",
+    "state": "up"
    }
   }
  ]

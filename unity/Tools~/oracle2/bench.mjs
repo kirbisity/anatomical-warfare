@@ -35,14 +35,10 @@ const MATRIX_JSON = join(REPO, 'unity', 'oracle2', 'bench-matrix.json');
 export const FACTOR = 0.95;
 
 /** The probes, in order (PLAN-b2 section 4's C1 to C10; those not yet built are named in BENCH.md). */
-export const PROBE_FILES = ['c1-point.mjs', 'c3-blunt.mjs', 'c4-drop.mjs', 'c7-kick.mjs'];
+export const PROBE_FILES = ['c1-point.mjs', 'c2-edge.mjs', 'c3-blunt.mjs', 'c4-drop.mjs', 'c5-rise.mjs', 'c6-helmet.mjs', 'c7-kick.mjs', 'c10-staff.mjs'];
 const NOT_BUILT = [
-  ['C2', 'an edge against armour (EDGE_PROOF: a staged cut, the measured energy)'],
-  ['C5', 'the rise (WORLD.rise: prone and supine, stamina, a leg hurt, bare and plate)'],
-  ['C6', 'a blow on the helmet (WORLD.helmet: the glance, the helmet off)'],
   ['C8', 'a couched lance (the couched form, WEAPONS.lance: energy delivered, unhorsed, broken)'],
   ['C9', 'a shot at range (BALLISTICS: energy at range, drop, through or stopped)'],
-  ['C10', "the staff smash (WEAPONS.staff: the oracle's 64 jobs' set-up)"],
 ];
 
 /**
