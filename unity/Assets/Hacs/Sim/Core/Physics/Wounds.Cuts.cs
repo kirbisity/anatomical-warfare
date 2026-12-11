@@ -431,12 +431,14 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < built.Count; i++) defender.SeveredCapsules.Add(built[i].Key);
             Fighter attacker = FighterAt(world, simEvent.Attacker) ?? defender;
             simEvent.Severed = section.Joint;
+            simEvent.JsSet("severed");
             var severed = new SimEvent
             {
                 Time = world.Time, Kind = "severed", Fighter = defender.Id, Attacker = simEvent.Attacker, Joint = section.Joint, Side = "", Trunk = true,
                 Along = JsValue.Of(section.Along.Value), Normal = sides.Normal, Travel = V3.Normalize(bladeVelocity), Point = sides.Origin,
                 Effects = new List<string> { part.Label },
             };
+            severed.JsKeysFrom("time", "kind", "fighter", "attacker", "joint", "side", "trunk", "along", "normal", "travel", "point", "effects");
             world.Events.Add(severed);
             if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, defender, "cut", 1, sides.Origin);
             if (!defender.DiedAt.HasValue) defender.DiedAt = world.Time;

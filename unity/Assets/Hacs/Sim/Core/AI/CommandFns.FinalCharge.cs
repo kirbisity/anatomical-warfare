@@ -57,8 +57,8 @@ namespace Hacs.Sim.AI
             {
                 // (`fighter: by?.id ?? null`: the key is there with null for the side's own, set in this order: time, kind, corner, fighter, effects.)
                 var simEvent = new SimEvent { Time = world.Time, Kind = "finalCharge", Corner = corner, Fighter = by?.Id };
-                if (by == null) simEvent.JsSet("fighter");
                 simEvent.Effects = new List<string> { auto ? "the last charge: every man at the enemy" : "orders the last charge" };
+                simEvent.JsKeysFrom("time", "kind", "corner", "fighter", "effects");
                 world.Events.Add(simEvent);
             }
             return record;
