@@ -1,6 +1,7 @@
 // src/sim.js:56-97 (slice C9a): a bout's level and world from its setup, line for line, as far as the ported modules reach. The world itself
 // is physics.js createWorld (C7.1 part 1: Physics/Worlds.cs, behind Engine/Sim.cs CreateWorld), which CreateSim still takes as an argument. What is not ported is thrown
-// where the source reaches it (NotPortedException): a level (simBattleNamed, musterLevel), Battle Mode (armGenerals), the posts (standPosts).
+// where the source reaches it (NotPortedException): a level (simBattleNamed, musterLevel), the posts (standPosts). Battle Mode (armGenerals, B5r)
+// is the caller's ArmGeneralsCall, as createWorld is (it reads the content).
 // Where the source names content here (the game may: ENGINE-ARCHITECTURE.md section 2): :57-58 CUSTOM_BATTLE.key, customLevel and battleOf;
 // :78 PLACE_ARENAS; :87 randomarmy.js guardRetainer.
 using System;
@@ -79,18 +80,31 @@ namespace Hacs.Game
             };
         }
 
-        /// <summary>sim.js:77 createSim(setup): <see cref="CreateSim(BoutSetup, IBoutLevel, PlaceArenas, Func{WorldCall, World})"/> of simLevel(setup).</summary>
-        public static World CreateSim(BoutSetup setup, PlaceArenas places, Func<WorldCall, World> createWorld) => CreateSim(setup, SimLevel(setup), places, createWorld);
+        /// <summary>
+        /// sim.js:87 armGenerals' call (battlegeneral.js armGenerals, B5r: AI/BattleGeneralFns.Arm.cs), handed in by the caller as createWorld is:
+        /// it reads the content (the kit level guards are drawn by, armycost.js noBetterKit; a custom battle's retainers, randomarmy.js
+        /// guardRetainer). `playerCorner`, `playerIndex`: the setup's general's; `custom`: the level's; `guards`: the level's own counts, or null.
+        /// </summary>
+        public delegate void ArmGeneralsCall(World world, string playerCorner, double playerIndex, bool custom, object guards);
+
+        /// <summary>sim.js:77 createSim(setup): <see cref="CreateSim(BoutSetup, IBoutLevel, PlaceArenas, Func{WorldCall, World}, ArmGeneralsCall)"/> of simLevel(setup).</summary>
+        public static World CreateSim(BoutSetup setup, PlaceArenas places, Func<WorldCall, World> createWorld, ArmGeneralsCall armGenerals = null) =>
+            CreateSim(setup, SimLevel(setup), places, createWorld, armGenerals);
 
         /// <summary>
         /// sim.js:77 createSim(setup, level): the bout's world, made by <paramref name="createWorld"/> (physics.js:2321) from <see cref="WorldCallOf"/>,
-        /// then the two keys createSim adds to it, each last, in the source's order (:88 largeBattle, :91 simQuality: key-logged, A5a-null-2).
+        /// Battle Mode's generals by <paramref name="armGenerals"/> (:87; none handed in: not ported, it throws), then the two keys createSim adds
+        /// to it, each last, in the source's order (:88 largeBattle, :91 simQuality: key-logged, A5a-null-2).
         /// </summary>
-        public static World CreateSim(BoutSetup setup, IBoutLevel level, PlaceArenas places, Func<WorldCall, World> createWorld)
+        public static World CreateSim(BoutSetup setup, IBoutLevel level, PlaceArenas places, Func<WorldCall, World> createWorld, ArmGeneralsCall armGenerals = null)
         {
             World world = createWorld(WorldCallOf(setup, level, places));
             // Battle Mode: each side's commander, his bump and his guards (:87 armGenerals, guards of randomarmy.js guardRetainer).
-            if (setup.BattleMode) throw new NotPortedException("sim.js:87 battlegeneral.js armGenerals");
+            if (setup.BattleMode)
+            {
+                if (armGenerals == null) throw new NotPortedException("sim.js:87 battlegeneral.js armGenerals (no ArmGeneralsCall handed in: it reads the content)");
+                armGenerals(world, setup.General?.Corner, setup.General?.Index ?? 0, level?.Custom ?? false, level?.Guards);
+            }
             world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world));
             // :91 the quality tier the simulation's budget is read by (detailload.js SIM_BUDGET; none: 'high').
             world.SimQuality = setup.SimQuality ?? "high";
