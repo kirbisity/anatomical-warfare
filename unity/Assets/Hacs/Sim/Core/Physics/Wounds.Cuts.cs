@@ -40,6 +40,8 @@ namespace Hacs.Sim.Physics
         public double Hi;
         /// <summary>trunkSection's plane normal in the trunk's frame ([forward, up, left]); null for a level section (trunkLevelAt).</summary>
         public double[] Normal;
+        /// <summary>cutOff's `where.travel`: the blade's travel for a cut made for the tools and tests (null: [0, -1, -3]).</summary>
+        public double[] Travel;
     }
 
     /// <summary>limbResistance's and trunkResistance's `{ flesh, bone, boneWhole, notched, broken }` (skullLeft's: flesh and bone).</summary>
@@ -700,7 +702,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// physics.js:10240 cutOff(world, fighter, where, attacker, joules = 0): a limb (or the head) cut off as a blade's blow does it, for the
-        /// tools and the tests. The trunk's (`where.joint` waist or chest) goes to severTrunk (a census gap). Returns the severed event.
+        /// tools and the tests. The trunk's (`where.joint` waist or chest) goes to severTrunk. Returns the severed event.
         /// </summary>
         public static SimEvent CutOff(World world, Fighter fighter, CutWhere where, Fighter attacker, double joules = 0)
         {
@@ -709,7 +711,12 @@ namespace Hacs.Sim.Physics
             if (SeverPartOf(where.Joint).Trunk)
             {
                 if (fighter.TrunkCut != null) return null;
-                SeverTrunk(world, fighter, where, simEvent, new double[] { 0, -1, -3 });
+                // (`where.along` up the pelvis-to-neck line, by a plane of `where.normal` in the trunk's frame, level unless given.)
+                double[] normal = V3.Normalize(where.Normal ?? new double[] { 0, 1, 0 });
+                double along = where.Along ?? (where.Joint == "waist" ? 0.3 : 0.6);
+                double reach = (fighter.Body.Segments["trunk"].SkinRadius * JsMath.Sqrt(1 - normal[1] * normal[1])) / normal[1] / fighter.Body.Lengths.Trunk;
+                SeverTrunk(world, fighter, new CutWhere { Joint = where.Joint, Side = "", Along = along, Cos = normal[1], Lo = along - reach, Hi = along + reach, Normal = normal }, simEvent, where.Travel ?? new double[] { 0, -1, -3 });
+                for (int at = world.Events.Count - 1; at >= 0; at--) if (world.Events[at].Kind == "severed") return world.Events[at];
                 return null;
             }
             if (joules > 0) Wound(t, fighter, "cut", joules, where.Joint == "neck" ? "head" : "limb", attacker);
