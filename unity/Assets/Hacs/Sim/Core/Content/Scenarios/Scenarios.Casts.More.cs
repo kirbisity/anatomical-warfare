@@ -49,7 +49,7 @@ namespace Hacs.Content
             });
             double every = _d["WOKOU_RAIDERS_ORDER"]["perRow"].Number() / ronin.Count;
             for (int index = 0; index < ronin.Count; index++)
-                japanese.Insert((int)Math.Min(japanese.Count, Math.Floor(index * every + every / 2)), ronin[index]); // splice(at, 0, man)
+                japanese.Insert((int)Js.Min(japanese.Count, Math.Floor(index * every + every / 2)), ronin[index]); // splice(at, 0, man)
             return Join(japanese, Company(mix["chinese"], style => c.WokouRaider(random, style, "chinese")));
         }
 

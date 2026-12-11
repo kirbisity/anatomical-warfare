@@ -13,7 +13,7 @@ namespace Hacs.Content
     {
         private BodyInputs Preset(string key) => _t.Body.Presets[key];
 
-        private static readonly RosterTables UnitNames = RosterTables.Load(null);
+        private readonly RosterTables _unitNames = RosterTables.Load(null);
 
         /// <summary>
         /// `PRESETS[key].name` as the game reads it once roster.js has loaded: roster.js:172 unitNamed renames the PRESETS entry a warrior was made from
@@ -23,7 +23,7 @@ namespace Hacs.Content
         /// </summary>
         private string RosterName(string key)
         {
-            string unit = UnitNames.UnitNames[key];
+            string unit = _unitNames.UnitNames[key];
             return string.IsNullOrEmpty(unit) ? Preset(key).Name : unit;
         }
 

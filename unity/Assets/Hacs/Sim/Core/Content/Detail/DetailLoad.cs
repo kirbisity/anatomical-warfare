@@ -5,6 +5,7 @@
 // state is DetailLoadState here and the caller (the step) keeps one per world until Engine/World.Fields has it (unity/Docs~/lead/needs/b6b.md).
 using System;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Content
 {
@@ -36,7 +37,7 @@ namespace Hacs.Content
             return cost.Base + cost.Full * load.Full + cost.Unseen * load.Unseen + cost.Coarse * load.Coarse + cost.Pose * load.Pose + cost.HorseFull * load.HorseFull + cost.HorseCoarse * load.HorseCoarse;
         }
 
-        private static double Round(double share) => Math.Round(share * 1000, MidpointRounding.AwayFromZero) / 1000;
+        private static double Round(double share) => Js.Round(share * 1000) / 1000;
 
         /// <summary>:85 keepDetailLoad(load, cost, seconds, budget): one step's measure; the share after it (`load.Share`, changed in place).</summary>
         public double Keep(DetailLoadState load, double cost, double seconds, SimBudget budget)
@@ -48,12 +49,12 @@ namespace Hacs.Content
             load.EasyFor = load.Smoothed <= budget.Ms * config.EasyShare ? load.EasyFor + seconds : 0;
             if (load.SlowFor >= config.SlowSeconds && load.Share > budget.Floor)
             {
-                load.Share = Round(Math.Max(budget.Floor, load.Share - config.By));
+                load.Share = Round(Js.Max(budget.Floor, load.Share - config.By));
                 load.SlowFor = 0;
             }
             else if (load.EasyFor >= config.EasySeconds && load.Share < 1)
             {
-                load.Share = Round(Math.Min(1, load.Share + config.By));
+                load.Share = Round(Js.Min(1, load.Share + config.By));
                 load.EasyFor = 0;
             }
             return load.Share;
