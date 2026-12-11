@@ -1,0 +1,206 @@
+/* A war's own screen (src/menu.js branchScreen(): boxer.css L1288-1299, L1746-1759 and L2674-2676). The cards share LevelsScreen.uss's (.card, .thumb, .kicker, .name,
+   .corners); what is here is what the war screen adds: the level card's wrapper, its Set up pill, its info button, the pop-up of its story, and the two shadows
+   USS has none of (drawn: Shadows.cs, shown on hover here). Sizes that follow the panel are set in WarScreen.cs (WarLayout). */
+
+/* .choices.levels.branch-battles: the block of tracks is centred (its width is set in WarScreen.cs); the last row starts at its left */
+.battles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-self: center;
+}
+
+/* .level-card: the card, with its two buttons laid over it */
+.level-card {
+    position: relative;
+}
+
+/* the hover shadow of .choice:hover (L2140): the drawn shadow and the gold bar along the foot, shown only while the card is hovered or focused */
+.shadow {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.card:hover .shadow, .card:focus .shadow {
+    opacity: 1;
+}
+
+.hover-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background-color: var(--gold);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.card:hover .hover-bar, .card:focus .hover-bar {
+    opacity: 1;
+}
+
+/* a card with a picture has no glyph (L1302); .thumb's own margins and border are LevelsScreen.uss's */
+.card.has-thumb .glyph {
+    display: none;
+}
+
+/* the card's text: the kicker and the title only (`quiet`: its line is its tooltip) */
+.level-card .words {
+    padding-right: 34px;                                /* .choices.levels .info-pick .choice .words (L1295) */
+}
+
+/* .level-setup (L1289, L1946): the pill over the picture's top right */
+.level-setup {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    margin: 0;
+    padding: 7px 12px;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.45);
+    border-radius: var(--r-pill);
+    background-color: rgba(12, 11, 9, 0.82);
+}
+
+.level-setup:hover, .level-setup:focus {
+    background-color: rgba(216, 178, 94, 0.16);
+}
+
+.setup-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--display-semibold);
+    font-size: 11.5px;
+    color: var(--gold);
+}
+
+/* .info-btn (L1748, L1947): the round button at the card's foot right; its size and inset are set in WarScreen.cs (L1294) */
+.info-btn {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 50%;
+    background-color: rgba(236, 229, 211, 0.06);        /* rgba(var(--ink), 0.06) */
+}
+
+.info-btn:hover, .info-btn:focus {
+    border-color: var(--gold);
+}
+
+.info-glyph {
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+}
+
+.info-btn:hover .info-glyph, .info-btn:focus .info-glyph {
+    color: var(--gold);
+}
+
+/* .emblem: the drawn drop-shadow (Shadows.Emblem): a black copy one pixel down, under the emblem */
+.emblem {
+    width: 28px;
+    height: 28px;
+    margin-right: 4px;
+}
+
+.emblem-shade, .emblem-face {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* .info-pop (L1751): the veil, the card, the cross */
+.info-pop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(12, 11, 9, 0.62);            /* rgba(var(--pit), 0.62) */
+}
+
+.info-pop-card {
+    position: relative;
+    width: 560px;
+    max-width: 100%;
+    max-height: 100%;
+    padding: 18px 18px 16px 18px;                       /* L1948 */
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: var(--r-plate);
+    background-color: var(--panel-solid);
+}
+
+.info-pop-close {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: var(--r);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--muted);
+    font-size: 17px;
+}
+
+.info-pop-close:hover, .info-pop-close:focus {
+    color: var(--gold);
+}
+
+/* .story-info (L1296-1299): the kicker, the title, the paragraphs */
+.story-info {
+    max-width: 520px;
+    padding-right: 30px;
+}
+
+.story-title {
+    margin: 8px 0 0 0;
+    -unity-font-definition: var(--title);
+    font-size: 24px;
+    color: #ffffff;
+    white-space: normal;
+}
+
+.story-line {
+    margin: 8px 0 0 0;
+    -unity-font-definition: var(--body);
+    font-size: 14.5px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+/* (max-width: 760px): a phone */
+.narrow .level-setup {
+    right: 6px;
+    top: 6px;
+    padding: 4px 9px;
+}
+
+.narrow .setup-label {
+    font-size: 12px;
+}
+
+.narrow .level-card .words {
+    padding-right: 28px;
+}
+
+.narrow .info-pop {
+    padding: 8px 16px;
+}

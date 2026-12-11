@@ -24,6 +24,7 @@ namespace Hacs.Menu.UI
         [SerializeField] private VisualTreeAsset homeLayout;
         [SerializeField] private VisualTreeAsset levelsLayout;
         [SerializeField] private VisualTreeAsset duelLayout;
+        [SerializeField] private VisualTreeAsset warLayout;
         [SerializeField] private TextAsset uiStrings;
         [SerializeField] private TextAsset names;
         [SerializeField] private TextAsset catalog;
@@ -41,7 +42,8 @@ namespace Hacs.Menu.UI
         private VisualElement _stage;
         private HomeScreen _home;
         private Texture2D _ground;   // the ground of the screens that have none of their own (Gradients.ScreenGround)
-        private TutorialPart? _tutorialPart;   // the tutorial card's part, for the session (menu.js `tutorialPart`)
+        private BranchMemory _branch;   // the war open last (menu.js openBranch), kept in the player's prefs
+        private TutorialPart? _tutorialPart;  // the tutorial card's part, for the session (menu.js `tutorialPart`)
         private float _start;
 
         /// <summary>The picture behind the screens; null until Open.</summary>
@@ -131,14 +133,48 @@ namespace Hacs.Menu.UI
         {
             // menu.js `tutorialPart ??= tutorialDone() ? 'battle' : 'yard'`: worked out at the first visit, kept for the session
             _tutorialPart ??= PlayerPrefs.GetInt(TutorialDoneKey, 0) == 1 ? TutorialPart.Battle : TutorialPart.Yard;
+            // menu.js levels(): the war kept last opens at once (`openBranch`), else the wars are listed
+            _branch ??= new BranchMemory(() => PlayerPrefs.HasKey(BranchMemory.StorageKey) ? PlayerPrefs.GetString(BranchMemory.StorageKey) : null,
+                key => { if (key == null) PlayerPrefs.DeleteKey(BranchMemory.StorageKey); else PlayerPrefs.SetString(BranchMemory.StorageKey, key); });
             var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, _tutorialPart.Value);
             levels.TutorialPartChanged += part => _tutorialPart = part;
             levels.Back += Back;
             levels.CustomChosen += () => Debug.Log("[menu] custom battle: no screen yet");
             levels.TutorialStarted += part => Debug.Log("[menu] tutorial " + part + ": not in the menu yet");
-            levels.WarChosen += war => Debug.Log("[menu] war " + war + ": no screen yet");
+            levels.WarChosen += OpenWar;
             levels.DuelChosen += OpenDuel;
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
+            War kept = _branch.Resolve(_catalog.Wars());
+            if (kept != null) OpenWar(kept.Key);
+        }
+
+        // A war's own screen (menu.js branchScreen): its battles. Pressing the war keeps it (keepBranch(key)), Back forgets it (keepBranch(null)) and shows the wars.
+        private void OpenWar(string key)
+        {
+            War war = null;
+            foreach (War each in _catalog.Wars()) if (each.Key == key) war = each;
+            if (war == null) return;
+            _branch.Keep(key);
+            var screen = new WarScreen(warLayout, _strings, _catalog, war, _images);
+            screen.Back += () => { _branch.Keep(null); Back(); };
+            screen.BattleChosen += battle => OpenBattle(screen, battle);
+            screen.SetupChosen += battle => screen.Note(null, _strings.T("menu.levels.setup"),
+                "The setup screen (the armies, their order, the man played) is not in the Unity menu yet.");
+            Push(screen.Root, LevelsScreen.PosterGroup, screen);
+        }
+
+        // game.level(key): this port plays only the duels of Duels from the menu; a battle with a card there goes to it, the others say so.
+        private void OpenBattle(WarScreen screen, string key)
+        {
+            switch (BattleRoutes.For(key))
+            {
+                case BattleRoute.LiveDuel: OpenDuel(key); break;
+                case BattleRoute.NotLive: screen.Note(null, Duels.Find(key).Title, Duels.Find(key).Why); break;
+                default:
+                    screen.Note(null, _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key,
+                        "This battle cannot be fought in the Unity game yet: the live game runs duels, and a battle of armies is a later slice.");
+                    break;
+            }
         }
 
         // A duel's start screen (slice LS5): who plays, then Start hands the duel to the live scene.

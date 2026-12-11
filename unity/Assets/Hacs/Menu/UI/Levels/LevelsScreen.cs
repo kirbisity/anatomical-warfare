@@ -21,6 +21,7 @@ namespace Hacs.Menu.UI
         public const string PosterGroup = "battles";
 
         private const float HoverCornerLength = 24f;   // .choice:hover { --corner-len: 24px }
+        private const float PlateRadius = 3f;          // --r-plate
 
         private readonly Strings _strings;
         private readonly MenuCatalog _catalog;
@@ -35,7 +36,7 @@ namespace Hacs.Menu.UI
         private readonly List<Label> _counts = new List<Label>();
         private readonly List<VisualElement> _topCards = new List<VisualElement>();
         private readonly List<VisualElement> _duelCards = new List<VisualElement>();
-        private readonly List<(VisualElement Card, Image Thumb)> _warCards = new List<(VisualElement, Image)>();
+        private readonly List<(VisualElement Card, VisualElement Thumb)> _warCards = new List<(VisualElement, VisualElement)>();
         private TutorialPart _part;
         private float _width, _height;
 
@@ -68,6 +69,11 @@ namespace Hacs.Menu.UI
             // The theme's own button look is not wanted: the cards and buttons are styled by LevelsScreen.uss alone.
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
 
+            foreach (VisualElement top in new[] { _customCard, _tutorialCard })
+            {
+                top.Insert(0, Shadows.CardShadow());   // the hover shadow and the gold bar of .choice:hover (L2140), drawn
+                top.Add(Shadows.HoverBar());
+            }
             _customCard.Q<CornerBrackets>().GrowOn(_customCard, HoverCornerLength);
             _tutorialCard.Q<CornerBrackets>().GrowOn(_tutorialCard, HoverCornerLength);
             ((Button)_customCard).clicked += () => CustomChosen?.Invoke();
@@ -132,9 +138,10 @@ namespace Hacs.Menu.UI
                 _customCard.Q<Label>(className: "name").text = _strings.Name(custom.Title);
                 _customCard.tooltip = note;
                 bool picture = _images.TryGetValue(custom.Key, out Texture2D image);
-                Image thumb = _customCard.Q<Image>("custom-thumb");
-                thumb.image = image;
-                thumb.scaleMode = ScaleMode.ScaleAndCrop;
+                VisualElement thumb = _customCard.Q("custom-thumb");
+                thumb.style.backgroundImage = image;
+                thumb.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+                thumb.style.borderTopLeftRadius = thumb.style.borderTopRightRadius = PlateRadius;   // L1303: the picture's top corners are the card's
                 thumb.style.display = picture ? DisplayStyle.Flex : DisplayStyle.None;
                 _customCard.Q("custom-glyph").style.display = picture ? DisplayStyle.None : DisplayStyle.Flex;   // .has-thumb .glyph { display: none }
                 _topCards.Add(_customCard);
@@ -166,6 +173,7 @@ namespace Hacs.Menu.UI
                 card.AddToClassList("card");
                 card.AddToClassList(duel.Live ? "gold" : "off");
                 card.tooltip = duel.Live ? duel.Note : duel.Why;
+                if (duel.Live) card.Add(Shadows.CardShadow());   // .choice.soon: box-shadow none
                 var corners = new CornerBrackets();
                 corners.AddToClassList("corners");
                 card.Add(corners);
@@ -186,6 +194,7 @@ namespace Hacs.Menu.UI
                 note.AddToClassList("note");
                 words.Add(note);
                 card.Add(words);
+                if (duel.Live) card.Add(Shadows.HoverBar());
                 if (duel.Live) { string key = duel.Key; card.clicked += () => DuelChosen?.Invoke(key); }
                 _duels.Add(card);
                 _duelCards.Add(card);
@@ -223,6 +232,7 @@ namespace Hacs.Menu.UI
                 card.RemoveFromClassList(Button.ussClassName);
                 card.AddToClassList("card");
                 card.tooltip = war.Blurb.Pick(_strings.Lang);
+                card.Add(Shadows.CardShadow());
                 var corners = new CornerBrackets();
                 corners.AddToClassList("corners");
                 card.Add(corners);
@@ -234,11 +244,10 @@ namespace Hacs.Menu.UI
                 string years = war.Years.Pick(_strings.Lang);
 
                 Texture2D picture = war.BattleKeys.Concat(new[] { war.Poster }).Where(key => key != null && _images.ContainsKey(key)).Select(key => _images[key]).FirstOrDefault();
-                Image thumb = null;
+                VisualElement thumb = null;
                 if (picture != null)
                 {
-                    thumb = new Image { image = picture, scaleMode = ScaleMode.ScaleAndCrop };
-                    thumb.AddToClassList("thumb");
+                    thumb = Shadows.Picture(picture, PlateRadius);   // the card's rounded top, as the page's border-radius on the picture
                     card.Add(thumb);
                 }
                 else Debug.LogWarning("[menu] war " + war.Key + " has no picture among its battles or its poster");
@@ -264,6 +273,7 @@ namespace Hacs.Menu.UI
                 pill.userData = count.ToUpperInvariant();
                 _counts.Add(pill);
                 card.Add(pill);
+                card.Add(Shadows.HoverBar());
 
                 _wars.Add(card);
                 _warCards.Add((card, thumb));
@@ -282,17 +292,9 @@ namespace Hacs.Menu.UI
                     Debug.LogWarning("[menu] war " + war.Key + ": emblem " + key + " has no cell in the sheet: left out");
                     continue;
                 }
-                var emblem = new Image
-                {
-                    image = _emblemSheet,
-                    // uv is the texture's fraction from its bottom left; the sheet's cells count from its top
-                    uv = new Rect((float)x / _emblems.SheetWidth, 1f - (float)(y + _emblems.CellSize) / _emblems.SheetHeight,
-                        (float)_emblems.CellSize / _emblems.SheetWidth, (float)_emblems.CellSize / _emblems.SheetHeight),
-                    scaleMode = ScaleMode.StretchToFill,
-                    pickingMode = PickingMode.Ignore,
-                };
-                emblem.AddToClassList("emblem");
-                row.Add(emblem);
+                // uv is the texture's fraction from its bottom left; the sheet's cells count from its top. The emblem has its drop-shadow (Shadows.Emblem).
+                row.Add(Shadows.Emblem(_emblemSheet, new Rect((float)x / _emblems.SheetWidth, 1f - (float)(y + _emblems.CellSize) / _emblems.SheetHeight,
+                    (float)_emblems.CellSize / _emblems.SheetWidth, (float)_emblems.CellSize / _emblems.SheetHeight)));
             }
             return row;
         }
@@ -313,7 +315,7 @@ namespace Hacs.Menu.UI
             Flow(_warCards.Select(c => (c.Card, 1)).ToList(), columns, card, gap);
             foreach (var war in _warCards)
                 if (war.Thumb != null) war.Thumb.style.height = LevelsLayout.ThumbHeight(card);
-            Image custom = _customCard.Q<Image>("custom-thumb");
+            VisualElement custom = _customCard.Q("custom-thumb");
             custom.style.height = LevelsLayout.ThumbHeight(card);
             Track();
         }
