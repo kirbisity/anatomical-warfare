@@ -1,7 +1,7 @@
 // src/command.js's giveFinalCharge (:638), line for line (B10b: the judge's last charge, battleend.js lastChargeDue; it stopped shiroyama,
 // sekigahara and nagashino judged as the page judges). It writes world.orderCount, commands, groupCommands, holdFire and finalCharge, in
-// that order as the JS makes them, and every man of the side's holdFire and wing. Given by a man (`by`: the button) it first rallies him
-// (command.js:293 rally), which a side's own last charge (`by` null) never does: that part is not reached by the judge and is not ported.
+// that order as the JS makes them, and every man of the side's holdFire and wing. Given by a man (`by`: the button, sim.js SIM_ACTIONS
+// finalCharge) it first rallies him (command.js:293 rally, B5r's CommandFns.Give.cs), which a side's own last charge (`by` null) never does.
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -21,7 +21,7 @@ namespace Hacs.Sim.AI
             // (A side that fights by doctrine makes no last charge, given or of itself: doctrine.js.)
             if (!string.IsNullOrEmpty(DoctrineFns.SideDoctrine(d, world, corner))) return null;
             if (by != null && (by.Corner != corner || !BattleGeneralFns.IsCommander(world, by))) return null;
-            if (by != null) throw new NotPortedException("command.js:293 rally(world, by): a final charge given by a man (the button) is the player's, not reached by the judge");
+            if (by != null) Rally(d, world, by);
             world.OrderCount = (world.OrderCount ?? 0) + 1;
             var men = new List<Fighter>();
             for (int i = 0; i < world.Fighters.Count; i++) if (world.Fighters[i].Corner == corner && world.Fighters[i].State != "out") men.Add(world.Fighters[i]);
@@ -44,6 +44,7 @@ namespace Hacs.Sim.AI
                 Fighter fighter = world.Fighters[i];
                 if (fighter.Corner != corner) continue;
                 fighter.HoldFire = false;
+                fighter.JsSet("holdFire");
                 if (fighter.Mount != null && fighter.Wing != null)
                 {
                     fighter.Wing.Held = false;
