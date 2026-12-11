@@ -26,7 +26,7 @@ namespace Hacs.Sim.AI
             command.Base = marchBase;
             command.Offset = new double[] { 0, 0 };
             var places = new List<double[]>();
-            foreach (KeyValuePair<string, double[]> entry in marchBase) places.Add(entry.Value); // (Object.values: the ids' order)
+            foreach (KeyValuePair<string, double[]> entry in marchBase) places.Add(entry.Value); // js-for-of (Object.values: the ids' order)
             double[] centre = MeanOf(places) ?? CommandAt(by);
             command.Heading = WayToEnemy(world, by.Corner, centre) ?? (double[])command.Dir.Clone();
             Formation formation = FormationNamed(world, by.Corner);
@@ -97,7 +97,7 @@ namespace Hacs.Sim.AI
             }
             double back = spec.FallBack * dressing * dt;
             if (back <= 0) return;
-            foreach (double[] place in places) if (ShutBehind(d, world, place, heading)) return; // js-some
+            foreach (double[] place in places) if (ShutBehind(d, world, place, heading)) return; // js-for-of (some)
             command.Offset = new[] { command.Offset[0] - heading[0] * back, command.Offset[1] - heading[1] * back };
         }
 

@@ -20,7 +20,7 @@ namespace Hacs.Sim.AI
         {
             var spec = d.BattleGeneral.BattleGeneral;
             double ring = spec.Ring;
-            foreach (BodyInputs inputs in riders) ring = Js.Max(ring, Mounted.MountFootprintOf(world.Tables, world.Memo, inputs).Length * spec.Horse); // (Math.max(ring, ...lengths))
+            foreach (BodyInputs inputs in riders) ring = Js.Max(ring, Mounted.MountFootprintOf(world.Tables, world.Memo, inputs).Length * spec.Horse); // js-for-of (Math.max(ring, ...lengths))
             return ring;
         }
 
@@ -68,18 +68,18 @@ namespace Hacs.Sim.AI
             bool SameArm(Fighter fighter) => (fighter.Mount != null) == (general.Mount != null);
             // Men no better equipped than he is first; a side with too few of them makes up the rest from its better men.
             var fits = new OrderedMap<double, bool>();
-            foreach (Fighter fighter in men) fits[fighter.Id] = noBetterKit(fighter.Body.Inputs, general.Body.Inputs); // js-map
+            foreach (Fighter fighter in men) fits[fighter.Id] = noBetterKit(fighter.Body.Inputs, general.Body.Inputs); // js-for-of (map)
             double Fit(Fighter fighter) => fits[fighter.Id] ? 1 : 0;
             double Or(double a, Func<double> b) => a != 0 && !double.IsNaN(a) ? a : b();
             Js.StableSort(men, (a, b) => Or(Fit(b) - Fit(a), () => Or((SameArm(b) ? 1 : 0) - (SameArm(a) ? 1 : 0), () => Apart(a) - Apart(b))));
-            var guards = men.GetRange(0, (int)Math.Min(Math.Max(0, count), men.Count));
+            var guards = men.GetRange(0, (int)Js.Min(Js.Max(0, count), men.Count)); // (men.slice(0, count): a fraction truncated, as slice does)
             foreach (Fighter guard in guards) // js-for-of
             {
                 Formation formation = guard.Slot != null && world.Formations != null && guard.Formation != null && world.Formations.TryGetValue(guard.Formation, out Formation found) ? found : null;
                 if (formation != null)
                 {
                     var members = new List<double>();
-                    foreach (double id in formation.Members) if (id != guard.Id) members.Add(id); // js-filter
+                    foreach (double id in formation.Members) if (id != guard.Id) members.Add(id); // js-for-of (filter)
                     formation.Members = members.ToArray();
                 }
                 guard.Slot = null;
@@ -141,7 +141,7 @@ namespace Hacs.Sim.AI
                 {
                     var riders = new List<BodyInputs>();
                     if (general.Mount != null) riders.Add(general.Body.Inputs);
-                    foreach (Fighter guard in guards) if (guard.Mount != null) riders.Add(guard.Body.Inputs);
+                    foreach (Fighter guard in guards) if (guard.Mount != null) riders.Add(guard.Body.Inputs); // js-for-of
                     ring = GuardRing(d, world, riders);
                 }
                 for (int index = 0; index < guards.Count; index++)

@@ -176,7 +176,7 @@ namespace Hacs.Sim.AI
             if (FinalChargeMade(world, by.Corner)) return null;
             if (kind == "form" && !(world.FormPlaces != null && world.FormPlaces.TryGetValue(by.Corner, out OrderedMap<string, double[]> own) && own != null)) return null;
             bool listed = false;
-            foreach (CommandOrdersTableItem entry in OrdersFor(d, world, by.Corner, group)) if (entry.Kind == kind) { listed = true; break; } // js-some
+            foreach (CommandOrdersTableItem entry in OrdersFor(d, world, by.Corner, group)) if (entry.Kind == kind) { listed = true; break; } // js-for-of (some)
             if (!listed) return null;
             Rally(d, world, by);
             if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = new GroupCommand();
@@ -300,36 +300,36 @@ namespace Hacs.Sim.AI
             {
                 ShapeLayout layout = ShapeLayoutOf(d, kind, men.Count, scale);
                 var drawn = new List<double[]>(layout.Local.Count);
-                foreach (double[] local in layout.Local) drawn.Add(new[] { at[0] + way[0] * local[0] + left[0] * local[1], at[1] + way[1] * local[0] + left[1] * local[1] }); // js-map
+                foreach (double[] local in layout.Local) drawn.Add(new[] { at[0] + way[0] * local[0] + left[0] * local[1], at[1] + way[1] * local[0] + left[1] * local[1] }); // js-for-of (map)
                 double Inward(int axis, double half)
                 {
                     double limit = half - edge;
                     double low = double.PositiveInfinity, high = double.NegativeInfinity;
-                    foreach (double[] place in drawn) low = Js.Min(low, place[axis]); // (Math.min(...drawn.map(...)))
-                    foreach (double[] place in drawn) high = Js.Max(high, place[axis]);
+                    foreach (double[] place in drawn) low = Js.Min(low, place[axis]); // js-for-of (Math.min(...drawn.map(...)))
+                    foreach (double[] place in drawn) high = Js.Max(high, place[axis]); // js-for-of
                     if (high - low > 2 * limit) return -(high + low) / 2;
                     return high > limit ? limit - high : low < -limit ? -limit - low : 0;
                 }
                 double[] shift = arena != null && drawn.Count > 0 ? new[] { Inward(0, arena.HalfX), Inward(1, arena.HalfZ) } : new double[] { 0, 0 };
                 var places = new List<double[]>(drawn.Count);
-                foreach (double[] place in drawn) places.Add(new[] { place[0] + shift[0], place[1] + shift[1] }); // js-map
+                foreach (double[] place in drawn) places.Add(new[] { place[0] + shift[0], place[1] + shift[1] }); // js-for-of (map)
                 double Over(double value, double half) => Js.Max(0, Math.Abs(value) - (half - edge));
                 double off = 0;
-                if (arena != null) foreach (double[] place in places) off = off + Over(place[0], arena.HalfX) + Over(place[1], arena.HalfZ); // js-reduce
+                if (arena != null) foreach (double[] place in places) off = off + Over(place[0], arena.HalfX) + Over(place[1], arena.HalfZ); // js-for-of (reduce)
                 return new Laid { Places = places, Fronts = layout.Fronts, Off = off };
             }
             Laid close = Placed(1);
             double foot = world.Tables.Config.Spacing.Foot;
             Laid[] tries = { Placed(foot), Placed((foot + 1) / 2) };
             Laid chosen = null;
-            foreach (Laid laid in tries) if (laid.Off <= close.Off + 1e-6) { chosen = laid; break; } // js-find
+            foreach (Laid laid in tries) if (laid.Off <= close.Off + 1e-6) { chosen = laid; break; } // js-for-of (find)
             chosen = chosen ?? close;
             // The front places first; the shooters to the front rank of a line, and of a crescent more than one rank deep.
             var order = new List<(double[] Place, double Ahead)>();
             for (int index = 0; index < chosen.Places.Count; index++) order.Add((chosen.Places[index], chosen.Fronts[index]));
             Js.StableSort(order, (a, b) => b.Ahead - a.Ahead);
             var ranks = new OrderedSet<double>();
-            foreach (double front in chosen.Fronts) ranks.Add(front == 0 ? 0 : front); // (new Set(fronts): -0 and 0 one rank, as SameValueZero)
+            foreach (double front in chosen.Fronts) ranks.Add(front == 0 ? 0 : front); // js-for-of (new Set(fronts): -0 and 0 one rank, as SameValueZero)
             bool shotFirst = kind == "line" || (kind == "crescent" && ranks.Count > 1);
             int Shot(Fighter fighter) => shotFirst && GroupOf(fighter) == "shot" ? 0 : 1;
             var waiting = new List<Fighter>(men);
@@ -421,7 +421,7 @@ namespace Hacs.Sim.AI
                 // (At a man's room, SPACING.foot.)
                 double radius = (spec.First + ring * spec.Gap) * foot;
                 double room = Js.Max(4, Math.Floor((2 * Math.PI * radius) / (spec.Spacing * foot)));
-                int take = (int)Math.Min(room, men.Count);
+                int take = (int)Js.Min(room, men.Count);
                 List<(Fighter Fighter, double[] At)> these = men.GetRange(0, take);
                 men.RemoveRange(0, take);
                 double AngleOf((Fighter Fighter, double[] At) entry) => JsMath.Atan2(entry.At[1] - centre[1], entry.At[0] - centre[0]);
@@ -459,7 +459,7 @@ namespace Hacs.Sim.AI
         /// <summary>command.js:738 keepsFormation: whether any of the men To me goes to has his slot in the ranks, a place in a shape, or is on the march.</summary>
         private static bool KeepsFormation(AiData d, World world, Fighter by, string group)
         {
-            foreach (Fighter fighter in MenOf(world, by, group)) // js-some
+            foreach (Fighter fighter in MenOf(world, by, group)) // js-for-of (some)
             {
                 if (fighter.Slot != null && FormationNamed(world, fighter.Formation) != null) return true;
                 Command standing = CommandOfRaw(world, fighter);
