@@ -23,6 +23,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="BattleStarts.cs" />
     <Compile Include="Watch.cs" />
+    <Compile Include="Src1Trace.cs" />
     <Compile Include="..\..\Assets\Hacs\Viewer\Replays\BattleRecorder.cs" Link="Linked\BattleRecorder.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\OrcRunner.cs" Link="Linked\Orc\OrcRunner.cs" />
     <Compile Include="..\..\Assets\Hacs\Sim\Tests\Orc\ThinkParity.cs" Link="Linked\Orc\ThinkParity.cs" />

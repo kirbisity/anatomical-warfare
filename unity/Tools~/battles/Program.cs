@@ -78,6 +78,17 @@ namespace Hacs.Battles
                     watch.After(world);
                 };
             }
+            // --trace-man N [--trace-from A --trace-to B --trace-every K]: SRC-1's trace of one man (Src1Trace.cs)
+            if (Arg(args, "--trace-man") is string traceMan)
+            {
+                var trace = new Src1Trace(int.Parse(traceMan, CultureInfo.InvariantCulture), Int(args, "--trace-from", 1), Int(args, "--trace-to", 1 << 30), Int(args, "--trace-every", 1));
+                Action<World> stepped = start.Step;
+                start.Step = world =>
+                {
+                    stepped(world);
+                    trace.After(world);
+                };
+            }
             List<string> js = null;
             if (Arg(args, "--js") is string jsFile)
             {
