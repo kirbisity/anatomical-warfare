@@ -21,7 +21,11 @@ namespace Hacs.Content
         public DataNode Look;
     }
 
-    public sealed class Factions
+    /// <summary>
+    /// src/factions.js as loaded: POLITIES and the regions, and its functions. (Named FactionBook, not Factions: the engine's Gear/OutfitsTables
+    /// holds a member `Factions`, and no engine file may name a Content type: ArchitectureTests.EngineNeverNamesContent.)
+    /// </summary>
+    public sealed class FactionBook
     {
         private readonly Tables _t;
         private readonly DataNode _d;
@@ -32,7 +36,7 @@ namespace Hacs.Content
         private readonly OrderedMap<string, string> _firstHome = new OrderedMap<string, string>();
         private readonly OrderedMap<string, string> _armyPolity = new OrderedMap<string, string>();
 
-        public Factions(Tables t, FactionsTables tables)
+        public FactionBook(Tables t, FactionsTables tables)
         {
             _t = t;
             _d = tables.Tables;

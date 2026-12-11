@@ -17,7 +17,7 @@ namespace Hacs.Sim.Tests
     public class FactionsTests
     {
         internal static readonly Tables T = HacsPack.LoadTables(name => SimFiles.Read("Data", name));
-        internal static readonly Factions F = new Factions(T, FactionsTables.Load());
+        internal static readonly FactionBook F = new FactionBook(T, FactionsTables.Load());
         internal static readonly RosterCards R = new RosterCards(T, F, RosterCardsTables.Load(), name => SimFiles.Read("Data", name));
         private static readonly string[] Eras = { "ancient", "medieval", "earlyModern", "modern", "beasts" };
 

@@ -38,13 +38,13 @@ namespace Hacs.Content
     public sealed class RosterCards
     {
         private readonly Tables _t;
-        private readonly Factions _factions;
+        private readonly FactionBook _factions;
         private readonly List<RosterCard> _warriors = new List<RosterCard>();
         private readonly List<RosterCard> _cards = new List<RosterCard>();
         private readonly DataNode _ratingTypes;
 
         /// <param name="readData">the text of a file of Sim/Data by its name (ratings.json: RATINGS).</param>
-        public RosterCards(Tables t, Factions factions, RosterCardsTables tables, Func<string, string> readData)
+        public RosterCards(Tables t, FactionBook factions, RosterCardsTables tables, Func<string, string> readData)
         {
             _t = t;
             _factions = factions;
