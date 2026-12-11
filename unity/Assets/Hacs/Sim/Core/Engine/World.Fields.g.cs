@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 96 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups")]
+    /// <summary>world: 98 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups,fireSerial,fireBy")]
     public sealed partial class World : IJsKeyMasked
     {
         public double Time;
@@ -179,6 +179,12 @@ namespace Hacs.Sim.Engine
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js("orderGroups", Optional = true)] public OrderedMap<string, string> StoredOrderGroups;
         public OrderedMap<string, string> OrderGroups { get => StoredOrderGroups; set { StoredOrderGroups = value; if (value is not null && (_jsKeyMask2 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000020u, "orderGroups"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js("fireSerial", Optional = true)] public OrderedMap<string, double> StoredFireSerial;
+        public OrderedMap<string, double> FireSerial { get => StoredFireSerial; set { StoredFireSerial = value; if (value is not null && (_jsKeyMask2 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000040u, "fireSerial"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js("fireBy", Optional = true)] public OrderedMap<string, double> StoredFireBy;
+        public OrderedMap<string, double> FireBy { get => StoredFireBy; set { StoredFireBy = value; if (value is not null && (_jsKeyMask2 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000080u, "fireBy"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0, _jsKeyMask1, _jsKeyMask2;
@@ -264,6 +270,8 @@ namespace Hacs.Sim.Engine
                 case "detailShare": if (present) _jsKeyMask2 |= 0x00000008u; else _jsKeyMask2 &= ~0x00000008u; return;
                 case "chaseQuietSince": if (present) _jsKeyMask2 |= 0x00000010u; else _jsKeyMask2 &= ~0x00000010u; return;
                 case "orderGroups": if (present) _jsKeyMask2 |= 0x00000020u; else _jsKeyMask2 &= ~0x00000020u; return;
+                case "fireSerial": if (present) _jsKeyMask2 |= 0x00000040u; else _jsKeyMask2 &= ~0x00000040u; return;
+                case "fireBy": if (present) _jsKeyMask2 |= 0x00000080u; else _jsKeyMask2 &= ~0x00000080u; return;
             }
         }
 
@@ -422,13 +430,15 @@ namespace Hacs.Sim.Engine
         public List<List<double>> Near;
     }
 
-    /// <summary>world.wings: 3 keys.</summary>
-    [JsKeys("release,by,review")]
+    /// <summary>world.wings: 4 keys.</summary>
+    [JsKeys("release,by,review,ordered")]
     public sealed partial class Wings
     {
         public double Release;
         public double By;
         public double Review;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public bool? Ordered;
     }
 
     /// <summary>world.nearMisses: 2 keys.</summary>
@@ -1444,11 +1454,15 @@ namespace Hacs.Sim.Engine
         }
     }
 
-    /// <summary>world.commands&lt;&gt; (also world.commands.red, world.groupCommands.red.foot, world.groupCommands.red.shot): 17 keys.</summary>
-    [JsKeys("kind,final,by,giver,at,dir,since,serial,group,base,offset,heading,anchor,places,shootWithin,engage,leash")]
+    /// <summary>world.commands&lt;&gt; (also world.commands.red, world.groupCommands.red.foot, world.groupCommands.red.shot): 19 keys.</summary>
+    [JsKeys("kind,fromAdvance,ref,final,by,giver,at,dir,since,serial,group,base,offset,heading,anchor,places,shootWithin,engage,leash")]
     public sealed partial class Command
     {
         public string Kind;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double? FromAdvance;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js(Optional = true)] public double[] Ref;
         [Js(Optional = true)] public bool? Final;
         public double? By;
         [Js(Optional = true)] public JsValue Giver;
