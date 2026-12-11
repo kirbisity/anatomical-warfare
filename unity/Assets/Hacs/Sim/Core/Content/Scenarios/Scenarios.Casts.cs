@@ -208,6 +208,9 @@ namespace Hacs.Content
             _levelCasts["port"] = random => CastSides.Of(
                 new List<BodyInputs> { c.SwatOfficer(random, "handgun"), c.SwatOfficer(random, "baton"), c.SwatOfficer(random, "baton"), c.SwatOfficer(random, "handgun") },
                 new List<BodyInputs> { c.Yakuza(random, "knife"), c.Yakuza(random, "katana"), c.Yakuza(random, "knife"), c.Yakuza(random, "handgun"), c.Yakuza(random, "knife"), c.Yakuza(random, "knife") });
+
+            // B6b: the seventeen levels B6a left (Scenarios.Casts.More.cs).
+            CastsMore();
         }
 
         /// <summary>

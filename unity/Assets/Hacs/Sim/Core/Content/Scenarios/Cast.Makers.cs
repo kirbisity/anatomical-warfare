@@ -20,6 +20,9 @@ namespace Hacs.Content
         /// <summary>A side's `tint` (scenarios.js SEKIGAHARA_EAST.tint, a table's object), as the outfit holds it; null for null.</summary>
         public BodyOutfitTint TintOf(DataNode tint) => tint == null || tint.IsNull ? null : BodyOutfitTint.Read(tint, NoLinks);
 
+        /// <summary>A man's `arms: { second }` as scenarios.js:1119 writes it (the lead maul at the belt).</summary>
+        public BodyInputsArms ArmsOf(string second) => BodyInputsArms.Read(Hacs.Sim.Foundation.Data.ParseJson("{\"second\":\"" + second + "\"}", "scenarios.js arms"), NoLinks);
+
         private bool Ranged(string style) => style != null && _t.Moves.Styles.TryGetValue(style, out StyleSpec spec) && spec.Ranged != null;
 
         private string[] Names(string table, int index) => Strings(_d[table][index]);
