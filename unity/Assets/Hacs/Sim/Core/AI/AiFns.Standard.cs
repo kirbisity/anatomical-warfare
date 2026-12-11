@@ -1,8 +1,7 @@
 // src/ai.js 1297-1518 (slice C8b6, A10): the general and the standard as a man weighs them and keeps by them, and his place after his think:
 // guardingAgainst (ai.js:1297), generalFear (:1309), takeUpStandard (:1343), keepPlace (:1375), keepByGeneral (:1413), generalCharging (:1467),
 // drawAfterVolley (:1500); nearestTo (:1326) and holdsFire (:1486) are AiFns.World.cs's. Line for line in the source's order. fighter.guardOf,
-// fighter.guardWay and world.commands are the census' fields since A6 (F5): keepByGeneral is false for a man of no guard, and a standing guard's
-// duty throws NotPorted (needs/c8b6.md). formation.drill.sidearm, a key the census never saw, is read as absent (D19, AiStandInTests).
+// fighter.guardWay and world.commands are the census' fields since A6 (F5); keepByGeneral's standing guard's duty is B5r's port. formation.drill.sidearm, a key the census never saw, is read as absent (D19, AiStandInTests).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -128,15 +127,75 @@ namespace Hacs.Sim.AI
         // ---- ai.js:1413 keepByGeneral, :1467 generalCharging ----------------------------------------------------------------------------
 
         /// <summary>
-        /// ai.js:1413 keepByGeneral: one of a general's standing guard (Battle Mode: fighter.guardOf) keeps by him after his own decision. A man
-        /// of no guard: false. The duty (the way back dropped and given again, his place round the general: battlegeneral.js guardSlot) is not
-        /// ported, so a guard reaches a throw.
+        /// ai.js:1413 keepByGeneral (B5r): one of a general's standing guard (Battle Mode: fighter.guardOf), after his own decision, while that
+        /// general fights: an enemy upon the general his first (guardingAgainst); with a man on him or the general charging he fights where he
+        /// is, but no further than BATTLE_GENERAL `keep` m from him; with nothing to do he goes to his own place round him (guardSlot) and
+        /// stands there, at a run from further than `keep`. Returns whether he is on that duty.
         /// </summary>
         public static bool KeepByGeneral(AiData d, World world, Fighter fighter)
         {
-            if (GuardWayOf(fighter) != null) throw new NotPortedException("ai.js:1415 keepByGeneral: fighter.guardWay dropped (`= undefined`), the duty's way back (needs/c8b6.md)");
+            // (The way back to his place given last time is dropped: given again below if he still needs it.)
+            if (GuardWayOf(fighter) != null)
+            {
+                if (ReferenceEquals(fighter.GoTo, fighter.GuardWay)) fighter.GoTo = null;
+                fighter.GuardWay = null;
+                fighter.JsSetUndefined("guardWay");
+            }
             if (GuardOfOf(fighter) == null) return false;
-            throw new NotPortedException("ai.js:1420 keepByGeneral: a standing guard's duty (Battle Mode; battlegeneral.js guardSlot; needs/c8b6.md)");
+            Fighter general = JsObj.At(world.Fighters, GuardOfOf(fighter).Value);
+            if (general == null || !(general.Player == true ? IntentFns.InFight(general) : StillFighting(general))) return false;
+            if (fighter.State != "up" || fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null || fighter.Panicked == true || fighter.Crawling == true) return true;
+            var spec = d.BattleGeneral.BattleGeneral;
+            double[] Where(Fighter man) => man.Mount != null ? man.Mount.At : new[] { man.X[P.Pelvis * 3], man.X[P.Pelvis * 3 + 2] };
+            double[] at = Where(general);
+            double[] me = Where(fighter);
+            double apart = JsMath.Hypot(at[0] - me[0], at[1] - me[1]);
+            if (GuardingAgainst(world, fighter) != null)
+            {
+                KeepElbowRoom(d, world, fighter);
+                return true;
+            }
+            Fighter foe = fighter.Focus == null ? null : JsObj.At(world.Fighters, fighter.Focus.Value);
+            bool onMe = foe != null && foe.State == "up"
+                && JsMath.Hypot(foe.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], foe.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]) < Wounding.ReachOf(fighter) + Wounding.ReachOf(foe) + d.Ai.Ai.General.Engaged;
+            if ((onMe || GeneralCharging(world, general)) && apart <= spec.Keep)
+            {
+                KeepElbowRoom(d, world, fighter);
+                return true;
+            }
+            Horse horse = fighter.Mount;
+            double[] place = BattleGeneralFns.GuardSlot(d, at, general.Mount != null ? general.Mount.Yaw : general.Yaw, fighter.GuardIndex ?? 0, fighter.GuardRing ?? spec.Ring);
+            double off = JsMath.Hypot(place[0] - me[0], place[1] - me[1]);
+            if (off <= (horse != null ? spec.SettleRider : spec.Settle))
+            {
+                // At his place with nothing to do: he stands (still facing whoever he would fight).
+                fighter.GoTo = null;
+                fighter.Move = 0;
+                fighter.Strafe = 0;
+                fighter.JsSet("strafe");
+                fighter.Running = false;
+                fighter.JsSet("running");
+                if (horse != null)
+                {
+                    horse.GoalAt = world.Time;
+                    horse.Goal = new Goal { Heading = horse.Yaw, Speed = 0 };
+                }
+                return true;
+            }
+            if (horse != null)
+            {
+                horse.GoalAt = world.Time;
+                horse.Goal = new Goal { Heading = JsMath.Atan2(-(place[1] - me[1]), place[0] - me[0]), Speed = apart > spec.Keep ? horse.Paces.Canter : off > 2 * spec.SettleRider ? horse.Paces.Trot : horse.Paces.Walk };
+                return true;
+            }
+            fighter.GuardWay = new[] { place[0], 0, place[1] };
+            fighter.GoTo = fighter.GuardWay;
+            fighter.Move = 1;
+            fighter.Strafe = 0;
+            fighter.JsSet("strafe");
+            fighter.Running = apart > spec.Keep;
+            fighter.JsSet("running");
+            return true;
         }
 
         /// <summary>
