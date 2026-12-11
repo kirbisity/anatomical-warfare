@@ -2,7 +2,7 @@
 // step profile (sculpt.js:73 sculptProfile), the trunk's profiles (sculpt.js:149 trunkProfiles), the rules' smooth profile (skinrules.js:82
 // rulesProfile) and what rulesTraits (skinrules.js:116) makes of the traits (dev, ribs). Each the source's own arithmetic, in its order.
 // (The one C# copy in the Core: the producer's HrplBody read its own until B2b. The viewer's Armour/Loft/BuildSculpt.cs holds another, until a
-// lane that may write Hacs.Viewer points it here.)
+// lane that may write the viewer points it here.)
 using System;
 using Hacs.Sim.Foundation;
 

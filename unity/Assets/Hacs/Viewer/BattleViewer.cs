@@ -98,6 +98,12 @@ namespace Hacs.Viewer
         /// <summary>The blended frame the last <see cref="DrawFrame"/> drew (for the editor's captures and tests).</summary>
         public FrameBuffer Drawn => _mix;
 
+        /// <summary>
+        /// Slice G10: the seconds the camera's easing takes a drawn frame to last, in place of the real time between frames (null: the real time).
+        /// A clip made frame by frame in a batch editor sets it to the fight's time a clip frame covers, so the camera follows as it would at play speed.
+        /// </summary>
+        public float? CameraDt;
+
         // ---- setup
 
         public void Configure(TextAsset[] fights, Material mat, Material skinMat, Camera cam, Material propMat = null, TextAsset weaponMeshFile = null)
@@ -303,7 +309,7 @@ namespace Hacs.Viewer
             _source.ReadFrame(Mathf.Min(frame + 1, _source.FrameCount - 1), _b);
             _mix.Blend(_a, _b, _playback.Fraction);
             OrbitRig.Frame(_mix, out Vector2 centre, out float spread);
-            _rig.Update(Time.unscaledDeltaTime, centre, spread, _snap);
+            _rig.Update(CameraDt ?? Time.unscaledDeltaTime, centre, spread, _snap);
             _snap = false;
             _rig.Place(viewCamera.transform);
             FrameCost.Lap("frames");
