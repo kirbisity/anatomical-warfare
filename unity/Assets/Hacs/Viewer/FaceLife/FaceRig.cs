@@ -44,7 +44,7 @@ namespace Hacs.Viewer
         /// </summary>
         public static uint DrawViewSeed()
         {
-            uint v = (uint)new Random(unchecked((int)(DateTime.UtcNow.Ticks ^ Environment.TickCount64 ^ Guid.NewGuid().GetHashCode()))).Next(1, int.MaxValue);
+            uint v = (uint)new Random(unchecked((int)(DateTime.UtcNow.Ticks ^ Environment.TickCount ^ Guid.NewGuid().GetHashCode()))).Next(1, int.MaxValue);
             return v;
         }
 
