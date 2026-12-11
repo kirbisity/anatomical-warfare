@@ -46,29 +46,13 @@ namespace Hacs.Sim.AI
                 }
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
             }
-            // An order whose giver is out of the fight lapses (`world.fighters[command.by]`: by null or a number naming no man reads undefined).
-            if (world.GroupCommands != null)
-                foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands)   // js-for-of (Object.values: read only; the deletes are the arm's own keys)
-                {
-                    if (arms.Value == null) continue;
-                    if (GiverGone(world, arms.Value.Foot)) arms.Value.Foot = null;
-                    if (GiverGone(world, arms.Value.Shot)) arms.Value.Shot = null;
-                    if (GiverGone(world, arms.Value.Horse)) arms.Value.Horse = null;
-                }
+            // (A standing order nobody gave, `by` null, never lapses: standingHold, and the judge's last charge, command.js giveFinalCharge. One a man
+            // gave lapses with him (`world.fighters[command.by]` out), marches (marchOn) and is anchored: not ported, and no battle of the corpus
+            // holds one, so it stays a throw. A group's command (an arm's) lapses at once where its `by` is null: the final charge leaves none.)
+            if (GroupCommandsOf(world)) throw new NotPortedException("command.js:981 keepOrders: an order standing in world.groupCommands (lapse, marchOn, anchor; needs/c8b6.md)");
             if (world.Commands != null)
-            {
-                // (A standing order nobody gave, `by` null, never lapses: standingHold.)
-                var lapsed = new List<string>();
-                foreach (KeyValuePair<string, Command> standing in world.Commands) if (standing.Value.By != null && GiverGone(world, standing.Value)) lapsed.Add(standing.Key); // js-for-of (Object.entries: a copy, read only)
-                for (int i = 0; i < lapsed.Count; i++) world.Commands.Remove(lapsed[i]);
-            }
-            // The march: each standing one's offset moved on (an advance may become a charge): marchOn (command.js) is not ported, and no order a
-            // judge or a stop gives has an offset.
-            if (world.Commands != null) foreach (KeyValuePair<string, Command> standing in world.Commands) if (standing.Value.Offset != null) throw new NotPortedException("command.js:1004 marchOn: an order on the march (needs/c8b6.md)"); // js-for-of (read only)
-            if (world.GroupCommands != null)
-                foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands)   // js-for-of (read only)
-                    foreach (Command marching in new[] { arms.Value?.Foot, arms.Value?.Shot, arms.Value?.Horse })   // js-for-of (read only)
-                        if (marching != null && marching.Offset != null) throw new NotPortedException("command.js:1004 marchOn: an order on the march (needs/c8b6.md)");
+                foreach (KeyValuePair<string, Command> standing in world.Commands)   // js-for-of (read only)
+                    if (standing.Value.By != null) throw new NotPortedException("command.js:981 keepOrders: an order a man gave, standing in world.commands (lapse, marchOn; needs/c8b6.md)");
             string[] sides = { "red", "blue" };
             for (int s = 0; s < sides.Length; s++)
             {
@@ -88,14 +72,6 @@ namespace Hacs.Sim.AI
                     fighter.JsSet("shieldPose");
                 }
             }
-        }
-
-        /// <summary>`const giver = world.fighters[command.by]; !giver || giver.state === 'out'`: an order's giver gone (none to give: by null).</summary>
-        private static bool GiverGone(World world, Command command)
-        {
-            if (command == null) return false;
-            if (command.By == null || command.By < 0 || command.By >= world.Fighters.Count || command.By != System.Math.Floor(command.By.Value)) return true;
-            return world.Fighters[(int)command.By.Value].State == "out";
         }
 
         // (command.js:941 orderFor and :1108 orderKeepsPlace: CommandFns.Orders.cs, B5's.)
