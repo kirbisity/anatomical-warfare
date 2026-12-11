@@ -253,7 +253,7 @@ namespace Hacs.Content
                 return CastSides.Of(red, blue);
             };
 
-            // :2598 rhodes.cast
+            // :2654 rhodes.cast
             DataNode rhodes = _d["RHODES"];
             _levelCasts["rhodes"] = random =>
             {
@@ -300,7 +300,7 @@ namespace Hacs.Content
             // :2633 nanjing.wings.cast
             _wingsCasts["nanjing"] = (random, sides) => CastSides.Of(sides["red"], Join(sides["blue"], Company(nanjing["bayara"], style => c.Bannerman(random, style, "bayara", null, true))));
 
-            // :2654 zeelandia.cast
+            // :2598 zeelandia.cast
             DataNode zeelandia = _d["ZEELANDIA"];
             _levelCasts["zeelandia"] = random =>
             {
