@@ -1,0 +1,9 @@
+{
+ "row": "FIX-2 Q7 (PARITY Deviations, D39): on fieldworks a foot's floor is read where the foot is (physics.js floorBelow :4765; Feet.cs FloorBelow)",
+ "note": "Written before the run. floorBelow (a jump's own floor reads: the fall short of a ledge :4846, the landing :4878, running off the drop while gathering :4906) calls floorUnder(fighter.arena, z), so on fieldworks looseFloor(works, 0, z) reads the relief on the field's centre line for a part anywhere. The fix passes the part's x and y (floorUnder(arena, z, x, y); y counts only on terrain, which floorBelow takes first). No random draw is added, removed or moved. Expected: only x1's works/*-jump jobs differ, the only jobs that jump on works. All 8 of works/cerignola-jump (the floor at the jumper's x is -0.49 to -1.2 in the ditch at seeds 1-4, +0.26 to +0.70 on the bank at 5-8, against 0 at x 0), and those of the 8 works/nagashino-jump whose landing step the 1.4 cm moves (the floor 0.000 at x -3.5 to -7 against the stream's -0.014 at x 0: about a third, any of 0 to 8, each landing a step sooner). None else: Agincourt's mud lies level (-0.031 at x 0 and at the jumpers' -8.5 to -12), the works pairs never jump, no other job stands on works. The first differing step is a step (these jobs think none) with the jumper in his jump: Cerignola 5-7 at the crouch's first step (on the 0.64-0.70 m bank the source's overTheDrop reads 0 under both feet and launches him at once), 1-4 at the apex (the source lands him there, or he falls short of the ledge), 8 and Nagashino at the landing. No site can be one way: the land event's time and speed move up in the ditch (1-3) and at 7 and down at 5, 8 and Nagashino; each one-way group is 8 jobs or fewer (least two-sided sign-test p 0.0078, over 0.001). B: no reading moves: no reading counts 'land', and the falls (Cerignola 4 and 7) are 2 jobs, under the 8 a test needs.",
+ "covers": [
+  { "flag": "jump", "phase": "step" }
+ ],
+ "sites": [],
+ "readings": []
+}

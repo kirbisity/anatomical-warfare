@@ -835,7 +835,9 @@ namespace Hacs.Sim.Physics
         {
             TerrainData terrain = fighter.Arena.Terrain;
             if (terrain != null) return Terrain.FloorAt(terrain, x, z, y + config.World.Terrain.StepUp);
-            return GroundContact.FloorUnder(config, fighter.Arena, z, 0, 0, memo);
+            // PARITY Deviations, FIX-2 Q7 (D39; oracle2 row fix2-q7-floor-below): the floor is read where the part is, (x, y) passed on
+            // (the source's floorUnder(fighter.arena, z) reads fieldworks' relief at x 0).
+            return GroundContact.FloorUnder(config, fighter.Arena, z, x, y, memo);
         }
 
         /// <summary>healLandBruise(fighter, dt) (:4769): a landing's bruise heals at WORLD.jump.land.heal (leg damage per s).</summary>
