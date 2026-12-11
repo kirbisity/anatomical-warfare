@@ -99,6 +99,13 @@ namespace Hacs.Sim.Physics
             // The share of its turn the trunk is wound back first (`coil`: a weapon art's, or the player's blow from a side, control.js).
             punch.Coil = JsValueRead.Truthy(coil) ? coil : JsValueRead.Truthy(spec.Coil) ? spec.Coil : null;
             punch.Drain = drain;
+            // (physics.js:3015's literal: every key a stroke gains as it goes is named in it, holding undefined, "so that every stroke has one shape".)
+            punch.JsKeysFrom("type", "spec", "zone", "t", "age", "aim", "target", "landed", "peakSpeed", "limb", "heavy", "load", "planted", "at", "miss", "edgeTilt", "wander",
+                "riposte", "finisher", "with", "burst", "drove", "stopped", "through", "driven", "fired", "drawn", "hits", "line", "quick", "rideOffset", "low", "rangeOff",
+                "weak", "beaten", "coil", "drain");
+            foreach (string unset in new[] { "riposte", "finisher", "with", "burst", "drove", "stopped", "through", "driven", "fired", "drawn", "hits", "line", "quick", "rideOffset", "low", "rangeOff", "weak", "beaten" }) // js-for-of (a list of this literal's keys)
+                punch.JsSetUndefined(unset);
+            if (punch.Coil == null) punch.JsSetUndefined("coil");
             fighter.Punch = punch;
             // A riposte: struck as the other blade (or the guard) takes his.
             if (riposte) fighter.Punch.Riposte = true;
@@ -115,6 +122,10 @@ namespace Hacs.Sim.Physics
                     TypeValue = spec.With, Spec = second, Zone = secondZone, T = -(spec.WithDelay ?? 0), Age = 0, Aim = Fighters.ToLocal(fighter, secondAim), Target = target?.Id, Landed = false, Load = 0,
                     At = at != null ? secondAim : null, EdgeTilt = fighter.Punch.EdgeTilt, Heavy = false,
                 };
+                // (physics.js:3045's literal: type, spec, zone, t, age, aim, target, landed, load, at, edgeTilt, heavy, beaten: undefined.)
+                fighter.Punch.With.JsKeysFrom("type", "spec", "zone", "t", "age", "aim", "target", "landed", "load", "at", "edgeTilt", "heavy", "beaten");
+                fighter.Punch.With.JsSetUndefined("beaten");
+                fighter.Punch.JsSet("with");
                 fighter.Stats.Dual = (fighter.Stats.Dual ?? 0) + 1;
             }
             if (blade != null && blade == fighter.OffWeapon) fighter.Stats.OffStrikes = (fighter.Stats.OffStrikes ?? 0) + 1;

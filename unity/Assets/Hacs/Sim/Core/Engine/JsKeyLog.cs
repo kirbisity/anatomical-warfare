@@ -162,6 +162,11 @@ namespace Hacs.Sim.Engine
     public sealed partial class Weapon : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
     public sealed partial class Soft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
     public sealed partial class GridWorksSoft : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
+    // B10b: a stroke (fighter.punch and its `with`, one class since the census' MERGE of punch.with into punch): the first holds every key a stroke
+    // gains as it goes "named here (unset) so that every stroke has one shape" (physics.js:3024, each undefined), the second only its literal's
+    // (physics.js:3045), so a C# null cannot say whether the key is there; the creating code logs each literal's keys (Physics/Intent.Punches.cs).
+    public sealed partial class Punch : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
+
     // A4f (engine-review RULING-6 R6.3): one class for every stance, each holding some of its keys (Engine/Stance.cs).
     public sealed partial class Stance : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
 

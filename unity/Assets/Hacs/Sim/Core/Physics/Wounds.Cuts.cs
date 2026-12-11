@@ -466,7 +466,7 @@ namespace Hacs.Sim.Physics
         private const double HalfPhantom = 0.004, HalfStubMass = 0.25, HalfStubRadius = 0.6, HalfNoFloor = -1e3;
 
         private static double Gap(double[] x, int i, int j) =>
-            System.Math.Sqrt(System.Math.Pow(x[i * 3] - x[j * 3], 2) + System.Math.Pow(x[i * 3 + 1] - x[j * 3 + 1], 2) + System.Math.Pow(x[i * 3 + 2] - x[j * 3 + 2], 2));
+            JsMath.Hypot(x[i * 3] - x[j * 3], x[i * 3 + 1] - x[j * 3 + 1], x[i * 3 + 2] - x[j * 3 + 2]);
 
         /// <summary>
         /// physics.js:10069 trunkHalf(defender, sides, upper): one part of a man cut through the trunk, as a limp body of its own: his whole
@@ -491,7 +491,8 @@ namespace Hacs.Sim.Physics
             half.LimbCache = null;
             var real = new List<int>();
             for (int index = 0; index < count; index++) if (sides.Upper[index] == upper) real.Add(index);
-            var mine = new HashSet<int>(real);
+            var mine = new OrderedSet<int>();
+            for (int r = 0; r < real.Count; r++) mine.Add(real[r]);
             int stub = upper ? P.Pelvis : P.Neck;
             int anchor = upper ? P.Neck : P.Pelvis;
             // The other end's phantoms go with the stub to the cut; a phantom at this part's own end (the other shoulder of a shoulder-to-hip
@@ -507,7 +508,8 @@ namespace Hacs.Sim.Physics
                     half.Prev[moved[m] * 3 + axis] += shift[axis];
                 }
             // The bones and braces as they were, those between a moved particle and one that stayed as long as they are now.
-            var isMoved = new HashSet<int>(moved);
+            var isMoved = new OrderedSet<int>();
+            for (int r = 0; r < moved.Count; r++) isMoved.Add(moved[r]);
             half.Constraints = new List<Constraint>(defender.Constraints.Count);
             for (int c = 0; c < defender.Constraints.Count; c++)
             {
@@ -579,7 +581,7 @@ namespace Hacs.Sim.Physics
                 for (int r = 0; r < real.Length; r++)
                 {
                     int at = real[r] * 3;
-                    fastest = Js.Max(fastest, System.Math.Sqrt(System.Math.Pow(half.V[at], 2) + System.Math.Pow(half.V[at + 1], 2) + System.Math.Pow(half.V[at + 2], 2)));
+                    fastest = Js.Max(fastest, JsMath.Hypot(half.V[at], half.V[at + 1], half.V[at + 2]));
                 }
                 half.StillFor = fastest < t.Config.World.Ragdoll.SleepSpeed ? (half.StillFor ?? 0) + h : 0;
                 for (int r = 0; r < real.Length; r++)

@@ -760,7 +760,7 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.fighters[].punch (also world.fighters[].seenPunch, world.fighters[].seenPunch.with, world.fighters[].punch.with): 40 keys.</summary>
     [JsKeys("type,spec,zone,t,age,aim,target,landed,peakSpeed,limb,heavy,load,planted,at,miss,edgeTilt,wander,riposte,finisher,with,burst,drove,stopped,through,driven,fired,drawn,hits,line,quick,rideOffset,low,rangeOff,weak,beaten,coil,drain,haftHits,watchedFrom,dodgeSeen")]
-    public sealed partial class Punch
+    public sealed partial class Punch : IJsKeyMasked
     {
         [Js("type")] public string TypeValue;
         public MoveSpec Spec;
@@ -770,39 +770,117 @@ namespace Hacs.Sim.Engine
         public double[] Aim;
         public double? Target;
         public bool Landed;
-        [Js(Optional = true)] public double? PeakSpeed;
-        [Js(Optional = true)] public double? Limb;
+        [Js("peakSpeed", Optional = true)] public double? StoredPeakSpeed;
+        public double? PeakSpeed { get => StoredPeakSpeed; set { StoredPeakSpeed = value; if (value is not null && (_jsKeyMask0 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000001u, "peakSpeed"); } }
+        [Js("limb", Optional = true)] public double? StoredLimb;
+        public double? Limb { get => StoredLimb; set { StoredLimb = value; if (value is not null && (_jsKeyMask0 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000002u, "limb"); } }
         public bool Heavy;
         public double Load;
-        [Js(Optional = true)] public bool? Planted;
+        [Js("planted", Optional = true)] public bool? StoredPlanted;
+        public bool? Planted { get => StoredPlanted; set { StoredPlanted = value; if (value is not null && (_jsKeyMask0 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000004u, "planted"); } }
         public double[] At;
-        [Js(Optional = true)] public double[] Miss;
+        [Js("miss", Optional = true)] public double[] StoredMiss;
+        public double[] Miss { get => StoredMiss; set { StoredMiss = value; if (value is not null && (_jsKeyMask0 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000008u, "miss"); } }
         public double EdgeTilt;
-        [Js(Optional = true)] public double? Wander;
-        [Js(Optional = true, Undefined = true)] public bool? Riposte;
-        [Js(Optional = true, Undefined = true)] public PunchFinisher Finisher;
-        [Js(Optional = true, Undefined = true)] public Punch With;
-        [Js(Optional = true, Undefined = true)] public Burst Burst;
-        [Js(Optional = true, Undefined = true)] public bool? Drove;
-        [Js(Optional = true, Undefined = true)] public bool? Stopped;
-        [Js(Optional = true, Undefined = true)] public Through Through;
-        [Js(Optional = true, Undefined = true)] public bool? Driven;
-        [Js(Optional = true, Undefined = true)] public bool? Fired;
-        [Js(Optional = true, Undefined = true)] public bool? Drawn;
-        [Js(Optional = true, Undefined = true)] public OrderedSet<JsValue> Hits;
-        [Js(Optional = true, Undefined = true)] public double[] Line;
-        [Js(Optional = true, Undefined = true)] public bool? Quick;
-        [Js(Optional = true, Undefined = true)] public double? RideOffset;
-        [Js(Optional = true, Undefined = true)] public JsValue Low;
-        [Js(Optional = true, Undefined = true)] public double? RangeOff;
-        [Js(Optional = true, Undefined = true)] public double? Weak;
+        [Js("wander", Optional = true)] public double? StoredWander;
+        public double? Wander { get => StoredWander; set { StoredWander = value; if (value is not null && (_jsKeyMask0 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000010u, "wander"); } }
+        [Js("riposte", Optional = true, Undefined = true)] public bool? StoredRiposte;
+        public bool? Riposte { get => StoredRiposte; set { StoredRiposte = value; if (value is not null && (_jsKeyMask0 & 0x00000020u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000020u, "riposte"); } }
+        [Js("finisher", Optional = true, Undefined = true)] public PunchFinisher StoredFinisher;
+        public PunchFinisher Finisher { get => StoredFinisher; set { StoredFinisher = value; if (value is not null && (_jsKeyMask0 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000040u, "finisher"); } }
+        [Js("with", Optional = true, Undefined = true)] public Punch StoredWith;
+        public Punch With { get => StoredWith; set { StoredWith = value; if (value is not null && (_jsKeyMask0 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000080u, "with"); } }
+        [Js("burst", Optional = true, Undefined = true)] public Burst StoredBurst;
+        public Burst Burst { get => StoredBurst; set { StoredBurst = value; if (value is not null && (_jsKeyMask0 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000100u, "burst"); } }
+        [Js("drove", Optional = true, Undefined = true)] public bool? StoredDrove;
+        public bool? Drove { get => StoredDrove; set { StoredDrove = value; if (value is not null && (_jsKeyMask0 & 0x00000200u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000200u, "drove"); } }
+        [Js("stopped", Optional = true, Undefined = true)] public bool? StoredStopped;
+        public bool? Stopped { get => StoredStopped; set { StoredStopped = value; if (value is not null && (_jsKeyMask0 & 0x00000400u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000400u, "stopped"); } }
+        [Js("through", Optional = true, Undefined = true)] public Through StoredThrough;
+        public Through Through { get => StoredThrough; set { StoredThrough = value; if (value is not null && (_jsKeyMask0 & 0x00000800u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000800u, "through"); } }
+        [Js("driven", Optional = true, Undefined = true)] public bool? StoredDriven;
+        public bool? Driven { get => StoredDriven; set { StoredDriven = value; if (value is not null && (_jsKeyMask0 & 0x00001000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00001000u, "driven"); } }
+        [Js("fired", Optional = true, Undefined = true)] public bool? StoredFired;
+        public bool? Fired { get => StoredFired; set { StoredFired = value; if (value is not null && (_jsKeyMask0 & 0x00002000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00002000u, "fired"); } }
+        [Js("drawn", Optional = true, Undefined = true)] public bool? StoredDrawn;
+        public bool? Drawn { get => StoredDrawn; set { StoredDrawn = value; if (value is not null && (_jsKeyMask0 & 0x00004000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00004000u, "drawn"); } }
+        [Js("hits", Optional = true, Undefined = true)] public OrderedSet<JsValue> StoredHits;
+        public OrderedSet<JsValue> Hits { get => StoredHits; set { StoredHits = value; if (value is not null && (_jsKeyMask0 & 0x00008000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00008000u, "hits"); } }
+        [Js("line", Optional = true, Undefined = true)] public double[] StoredLine;
+        public double[] Line { get => StoredLine; set { StoredLine = value; if (value is not null && (_jsKeyMask0 & 0x00010000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00010000u, "line"); } }
+        [Js("quick", Optional = true, Undefined = true)] public bool? StoredQuick;
+        public bool? Quick { get => StoredQuick; set { StoredQuick = value; if (value is not null && (_jsKeyMask0 & 0x00020000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00020000u, "quick"); } }
+        [Js("rideOffset", Optional = true, Undefined = true)] public double? StoredRideOffset;
+        public double? RideOffset { get => StoredRideOffset; set { StoredRideOffset = value; if (value is not null && (_jsKeyMask0 & 0x00040000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00040000u, "rideOffset"); } }
+        [Js("low", Optional = true, Undefined = true)] public JsValue StoredLow;
+        public JsValue Low { get => StoredLow; set { StoredLow = value; if (!value.IsNullish && (_jsKeyMask0 & 0x00080000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00080000u, "low"); } }
+        [Js("rangeOff", Optional = true, Undefined = true)] public double? StoredRangeOff;
+        public double? RangeOff { get => StoredRangeOff; set { StoredRangeOff = value; if (value is not null && (_jsKeyMask0 & 0x00100000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00100000u, "rangeOff"); } }
+        [Js("weak", Optional = true, Undefined = true)] public double? StoredWeak;
+        public double? Weak { get => StoredWeak; set { StoredWeak = value; if (value is not null && (_jsKeyMask0 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00200000u, "weak"); } }
         [Js(Undefined = true)] public double? Beaten;
-        [Js(Optional = true, Undefined = true)] public double? Coil;
-        [Js(Optional = true)] public double? Drain;
-        [Js(Optional = true)] public OrderedSet<double> HaftHits;
-        [Js(Optional = true)] public double? WatchedFrom;
+        [Js("coil", Optional = true, Undefined = true)] public double? StoredCoil;
+        public double? Coil { get => StoredCoil; set { StoredCoil = value; if (value is not null && (_jsKeyMask0 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00400000u, "coil"); } }
+        [Js("drain", Optional = true)] public double? StoredDrain;
+        public double? Drain { get => StoredDrain; set { StoredDrain = value; if (value is not null && (_jsKeyMask0 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00800000u, "drain"); } }
+        [Js("haftHits", Optional = true)] public OrderedSet<double> StoredHaftHits;
+        public OrderedSet<double> HaftHits { get => StoredHaftHits; set { StoredHaftHits = value; if (value is not null && (_jsKeyMask0 & 0x01000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x01000000u, "haftHits"); } }
+        [Js("watchedFrom", Optional = true)] public double? StoredWatchedFrom;
+        public double? WatchedFrom { get => StoredWatchedFrom; set { StoredWatchedFrom = value; if (value is not null && (_jsKeyMask0 & 0x02000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x02000000u, "watchedFrom"); } }
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
-        [Js(Optional = true)] public double? DodgeSeen;
+        [Js("dodgeSeen", Optional = true)] public double? StoredDodgeSeen;
+        public double? DodgeSeen { get => StoredDodgeSeen; set { StoredDodgeSeen = value; if (value is not null && (_jsKeyMask0 & 0x04000000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x04000000u, "dodgeSeen"); } }
+
+        // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
+        private uint _jsKeyMask0;
+
+        partial void KeyMaskFrom(JsKeyLog log)
+        {
+            _jsKeyMask0 = 0;
+            if (log == null) return;
+            for (int i = 0; i < log.Count; i++) ((IJsKeyMasked)this).KeyPresent(log.KeyAt(i), true);
+        }
+
+        void IJsKeyMasked.KeyPresent(string key, bool present)
+        {
+            switch (key)
+            {
+                case "peakSpeed": if (present) _jsKeyMask0 |= 0x00000001u; else _jsKeyMask0 &= ~0x00000001u; return;
+                case "limb": if (present) _jsKeyMask0 |= 0x00000002u; else _jsKeyMask0 &= ~0x00000002u; return;
+                case "planted": if (present) _jsKeyMask0 |= 0x00000004u; else _jsKeyMask0 &= ~0x00000004u; return;
+                case "miss": if (present) _jsKeyMask0 |= 0x00000008u; else _jsKeyMask0 &= ~0x00000008u; return;
+                case "wander": if (present) _jsKeyMask0 |= 0x00000010u; else _jsKeyMask0 &= ~0x00000010u; return;
+                case "riposte": if (present) _jsKeyMask0 |= 0x00000020u; else _jsKeyMask0 &= ~0x00000020u; return;
+                case "finisher": if (present) _jsKeyMask0 |= 0x00000040u; else _jsKeyMask0 &= ~0x00000040u; return;
+                case "with": if (present) _jsKeyMask0 |= 0x00000080u; else _jsKeyMask0 &= ~0x00000080u; return;
+                case "burst": if (present) _jsKeyMask0 |= 0x00000100u; else _jsKeyMask0 &= ~0x00000100u; return;
+                case "drove": if (present) _jsKeyMask0 |= 0x00000200u; else _jsKeyMask0 &= ~0x00000200u; return;
+                case "stopped": if (present) _jsKeyMask0 |= 0x00000400u; else _jsKeyMask0 &= ~0x00000400u; return;
+                case "through": if (present) _jsKeyMask0 |= 0x00000800u; else _jsKeyMask0 &= ~0x00000800u; return;
+                case "driven": if (present) _jsKeyMask0 |= 0x00001000u; else _jsKeyMask0 &= ~0x00001000u; return;
+                case "fired": if (present) _jsKeyMask0 |= 0x00002000u; else _jsKeyMask0 &= ~0x00002000u; return;
+                case "drawn": if (present) _jsKeyMask0 |= 0x00004000u; else _jsKeyMask0 &= ~0x00004000u; return;
+                case "hits": if (present) _jsKeyMask0 |= 0x00008000u; else _jsKeyMask0 &= ~0x00008000u; return;
+                case "line": if (present) _jsKeyMask0 |= 0x00010000u; else _jsKeyMask0 &= ~0x00010000u; return;
+                case "quick": if (present) _jsKeyMask0 |= 0x00020000u; else _jsKeyMask0 &= ~0x00020000u; return;
+                case "rideOffset": if (present) _jsKeyMask0 |= 0x00040000u; else _jsKeyMask0 &= ~0x00040000u; return;
+                case "low": if (present) _jsKeyMask0 |= 0x00080000u; else _jsKeyMask0 &= ~0x00080000u; return;
+                case "rangeOff": if (present) _jsKeyMask0 |= 0x00100000u; else _jsKeyMask0 &= ~0x00100000u; return;
+                case "weak": if (present) _jsKeyMask0 |= 0x00200000u; else _jsKeyMask0 &= ~0x00200000u; return;
+                case "coil": if (present) _jsKeyMask0 |= 0x00400000u; else _jsKeyMask0 &= ~0x00400000u; return;
+                case "drain": if (present) _jsKeyMask0 |= 0x00800000u; else _jsKeyMask0 &= ~0x00800000u; return;
+                case "haftHits": if (present) _jsKeyMask0 |= 0x01000000u; else _jsKeyMask0 &= ~0x01000000u; return;
+                case "watchedFrom": if (present) _jsKeyMask0 |= 0x02000000u; else _jsKeyMask0 &= ~0x02000000u; return;
+                case "dodgeSeen": if (present) _jsKeyMask0 |= 0x04000000u; else _jsKeyMask0 &= ~0x04000000u; return;
+            }
+        }
+
+        private void JsKeyAdded(ref uint mask, uint bit, string key)
+        {
+            if (_keyLog == null) return;
+            _keyLog.Added(key);
+            mask |= bit;
+        }
     }
 
     /// <summary>world.fighters[].defence (also world.fighters[].press.others[].defence): 7 keys.</summary>
