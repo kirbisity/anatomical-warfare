@@ -2,8 +2,8 @@
 // the command applied and every man thought for (thinkStep), one step (stepSim), and the player's actions between steps (SIM_ACTIONS,
 // applyAction). What a flagship duel cannot reach throws NotPortedException where the source reaches it, with its owner: a big battle's
 // detail share (detailload.js), level mode's stage and levelThink (b3), the tutorial's and a story scene's hooks (the page's), the Last Gate
-// (its own slice), a side's orders (order, fire, finalCharge, group, clearOrders: command.js, B5), and level mode's item, interact and
-// respawn (b3). conclude is BattleEnd's concludeBattle. The page's `hooks` are none here: a mode that needs one throws.
+// (its own slice), and level mode's item, interact and respawn (b3). A side's orders (order, fire, finalCharge, group: command.js) are
+// B5r's CommandFns, clearOrders B1b's; conclude is BattleEnd's concludeBattle. The page's `hooks` are none here: a mode that needs one throws.
 using System;
 using System.Collections.Generic;
 using Hacs.Game.Control;
@@ -58,6 +58,56 @@ namespace Hacs.Game
         public string Move;
         public string Zone;
         public bool On;
+        /// <summary>`order`: the order's kind (command.js COMMAND_ORDERS).</summary>
+        public string Order;
+        /// <summary>`order`: the way a charge goes ([x, z]), or null (undefined: giveOrder's default).</summary>
+        public double[] Dir;
+        /// <summary>`order`: the arm it goes to (undefined: giveOrder's default 'all').</summary>
+        public string Group = "all";
+        /// <summary>`fire`: Hold fire (true) or Fire at will (`Boolean(hold)`).</summary>
+        public bool Hold;
+        /// <summary>`group`: +1 or -1 through the arms (a number), or null where `StepKey` names one.</summary>
+        public double? StepBy;
+        /// <summary>`group`: a key of COMMAND_GROUPS (a string step), or null.</summary>
+        public string StepKey;
+
+        /// <summary>
+        /// An action as the page sends it (plain JSON): its kind's keys read (B5r: an order's `order`, `dir` and `group`, a fire order's `hold`, a
+        /// group's `step`); a key no kind reads throws.
+        /// </summary>
+        public static SimAction Read(DataNode v)
+        {
+            var action = new SimAction();
+            foreach (KeyValuePair<string, DataNode> member in v.Members) // js-for-of
+            {
+                DataNode x = member.Value;
+                switch (member.Key)
+                {
+                    case "kind": action.Kind = x.Text(); break;
+                    case "fighter": action.Fighter = x.Int(); break;
+                    case "move": action.Move = x.Text(); break;
+                    case "zone": action.Zone = x.Text(); break;
+                    case "on": action.On = x.Bool(); break;
+                    case "order": action.Order = x.IsNull ? null : x.Text(); break;
+                    case "dir":
+                        if (x.IsNull) action.Dir = null;
+                        else
+                        {
+                            action.Dir = new double[x.Items.Count];
+                            for (int i = 0; i < x.Items.Count; i++) action.Dir[i] = x.Items[i].Number();
+                        }
+                        break;
+                    case "group": action.Group = x.IsNull ? null : x.Text(); break;
+                    case "hold": action.Hold = x.IsBool ? x.Bool() : !x.IsNull && (x.IsNumber ? x.Number() != 0 && !double.IsNaN(x.Number()) : x.Text().Length > 0); break;
+                    case "step":
+                        if (x.IsNumber) action.StepBy = x.Number();
+                        else if (x.IsString) action.StepKey = x.Text();
+                        break;
+                    default: throw new FormatException("an action's " + member.Key + " (" + (v.Has("kind") ? v["kind"].Text() : "?") + "): a key no action reads");
+                }
+            }
+            return action;
+        }
     }
 
     public static class SimStep
@@ -271,12 +321,14 @@ namespace Hacs.Game
                 case "stop":
                     world.Fighters[action.Fighter].Move = 0;
                     return null;
-                // A side's orders (command.js giveOrder, giveFireOrder, giveFinalCharge, chooseGroup).
-                case "order":
-                case "fire":
-                case "finalCharge":
-                case "group":
-                    throw new NotPortedException("sim.js:316 SIM_ACTIONS." + action.Kind + ": command.js (a side's orders: B5)");
+                // An order to the side (command.js giveOrder: `dir` the way a charge goes, `group` the arm).
+                case "order": return CommandFns.GiveOrder(k.Ai, world, world.Fighters[action.Fighter], action.Order, action.Dir, action.Group);
+                // Hold fire, or fire at will (command.js giveFireOrder).
+                case "fire": return CommandFns.GiveFireOrder(k.Ai, world, world.Fighters[action.Fighter], action.Hold);
+                // The last charge, every man at the enemy, once a battle (command.js giveFinalCharge: its button).
+                case "finalCharge": return CommandFns.GiveFinalCharge(k.Ai, world, world.Fighters[action.Fighter].Corner, world.Fighters[action.Fighter]);
+                // The arm the orders go to (command.js chooseGroup).
+                case "group": return CommandFns.ChooseGroup(k.Ai, world, world.Fighters[action.Fighter], action.StepBy, action.StepKey);
                 // Orders given while playing taken back (watching again: command.js clearOrders, B1b's by the lead's ruling).
                 case "clearOrders":
                     CommandFns.ClearOrders(world);
