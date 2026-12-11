@@ -105,7 +105,8 @@ namespace Hacs.Sim.Tests
             IReadOnlyList<DataNode> ticks = file["ticks"].Items;
             Assert.That(ticks.Count, Is.EqualTo(run["ticks"].Int()), session + ": the key log's ticks");
 
-            World world = FlagshipDuels.Create(T, ReadData, start["fight"].Text(), start["seed"].Number());
+            // (a flagship duel, NAMED; or a band's setup, B5r: SessionWorlds)
+            World world = SessionWorlds.Of(start, T, Ai, ReadData);
             SimHost host = null;
             // (the golden's recorded clock: the steps taken times stepMs, the rest of a tick free)
             Func<double> clock = () => host.Steps * stepMs;
