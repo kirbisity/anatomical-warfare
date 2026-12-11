@@ -652,7 +652,7 @@ namespace Hacs.Sim.Physics
                 double[] line = V3.Normalize(V3.Sub(stroke.Aim, Fighters.ToLocal(fighter, Point(fighter.X, Fighters.ParticleIndex(world.Tables, weapon.Main + "Hand")))));
                 if (stroke.Spec.Couched != null)
                 {
-                    if (stroke.Driven != true || stroke.Line == null || fighter.Mount != null) { stroke.Line = fighter.Mount != null ? line : WithinSwing(line, N(stroke.Spec.Couched.Swing)); stroke.JsSet("line"); }
+                    if (stroke.Driven != true || stroke.Line == null || fighter.Mount != null) { stroke.Line = fighter.Mount != null ? line : WithinSwing(line, N(stroke.Spec.Couched.Swing)); }
                     target.Dir = stroke.Line;
                 }
                 else target.Dir = stroke.Spec.HiltTruthy ? V3.Scale(line, -1) : line;
