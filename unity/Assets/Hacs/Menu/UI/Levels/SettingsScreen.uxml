@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="LevelsScreen.uss" />
+    <ui:Style src="WarScreen.uss" />
+    <ui:Style src="SettingsScreen.uss" />
+    <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
+    <!-- src/menu.js settings(): the head, then the rows the Unity menu has of it: the language and the reduced-motion choice. Built by SettingsScreen.cs. -->
+    <ui:ScrollView name="settings" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
+        <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement name="rows" class="rows" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

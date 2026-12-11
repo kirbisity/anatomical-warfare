@@ -125,7 +125,7 @@ namespace Hacs.Menu.UI
         {
             var thumb = new VisualElement { pickingMode = PickingMode.Ignore };
             thumb.AddToClassList("thumb");
-            thumb.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+            thumb.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);   // object-fit: cover
             thumb.style.borderTopLeftRadius = radius;
             thumb.style.borderTopRightRadius = radius;
             if (image != null) thumb.style.backgroundImage = image;

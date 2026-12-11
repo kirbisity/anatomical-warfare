@@ -25,6 +25,7 @@ namespace Hacs.Menu.UI
         [SerializeField] private VisualTreeAsset levelsLayout;
         [SerializeField] private VisualTreeAsset duelLayout;
         [SerializeField] private VisualTreeAsset warLayout;
+        [SerializeField] private VisualTreeAsset settingsLayout;
         [SerializeField] private TextAsset uiStrings;
         [SerializeField] private TextAsset names;
         [SerializeField] private TextAsset catalog;
@@ -42,6 +43,8 @@ namespace Hacs.Menu.UI
         private VisualElement _stage;
         private HomeScreen _home;
         private Texture2D _ground;   // the ground of the screens that have none of their own (Gradients.ScreenGround)
+        private MotionSetting _motion;   // the player's reduced-motion choice (D9), kept in the prefs
+        private Tooltips _tooltips;
         private BranchMemory _branch;   // the war open last (menu.js openBranch), kept in the player's prefs
         private TutorialPart? _tutorialPart;  // the tutorial card's part, for the session (menu.js `tutorialPart`)
         private float _start;
@@ -55,11 +58,19 @@ namespace Hacs.Menu.UI
 
         private void OnDestroy() => Release();
 
-        /// <summary>Loads the data, builds the backdrop and shows the home screen. `backdropSeed` fixes the backdrop's random picks.</summary>
-        public void Open(int backdropSeed)
+        private const string MotionKey = "hacs.motion";
+
+        /// <summary>
+        /// Loads the data, builds the backdrop and shows the home screen. `backdropSeed` fixes the backdrop's random picks. The language is the stored one, else the
+        /// system's (Chinese or English: LangChoice); the motion setting the stored one (Auto). `lang` and `motion` set them for this opening (captures, tests).
+        /// </summary>
+        public void Open(int backdropSeed, Lang? lang = null, MotionSetting? motion = null)
         {
             Release();
-            _strings = Strings.FromJson(uiStrings.text, names.text, Lang.En);
+            _motion = motion ?? Motion.FromStored(PlayerPrefs.GetInt(MotionKey, (int)MotionSetting.Auto));
+            Lang language = lang ?? LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
+            CjkFonts.Install(document.panelSettings);   // Chinese needs the font whichever language is up now: it can be switched to
+            _strings = Strings.FromJson(uiStrings.text, names.text, language);
             _catalog = MenuCatalog.FromJson(catalog.text);
             _emblems = Emblems.FromJson(emblems.text);
             IconElement.Icons = IconSet.FromJson(icons.text);
@@ -69,11 +80,12 @@ namespace Hacs.Menu.UI
             root.Clear();
             root.styleSheets.Add(theme);
             root.RegisterCallback<GeometryChangedEvent>(e => SetBreakpoints(root, e.newRect.width, e.newRect.height));
-            Backdrop = new MenuBackdrop(Posters.FromJson(posters.text), _images, backdropSeed);
+            Backdrop = new MenuBackdrop(Posters.FromJson(posters.text), _images, backdropSeed, Motion.IsReduced(_motion, OsMotion.Reduced()));
             root.Add(Backdrop);
             _stage = new VisualElement();
             _stage.StretchToParentSize();
             root.Add(_stage);
+            _tooltips = new Tooltips(root);
 
             _start = Time.unscaledTime;
             _ground = Gradients.ScreenGround();
@@ -120,12 +132,14 @@ namespace Hacs.Menu.UI
             _stage.Clear();
             _stage.Add(screen);
             Backdrop.SetGroup(posterGroup);
+            _tooltips?.ToFront();
         }
 
         /// <summary>What a press on the home screen does: Battle Mode opens its screen; the others are the next slices', logged until they exist.</summary>
         public void OnHomeChosen(HomeAction action)
         {
             if (action == HomeAction.Battle) OpenLevels();
+            else if (action == HomeAction.Settings) OpenSettings();
             else Debug.Log("[menu] " + action + ": no screen yet");
         }
 
@@ -146,6 +160,25 @@ namespace Hacs.Menu.UI
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
             War kept = _branch.Resolve(_catalog.Wars());
             if (kept != null) OpenWar(kept.Key);
+        }
+
+        // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
+        private void OpenSettings()
+        {
+            var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced());
+            screen.Back += Back;
+            screen.LangPicked += lang =>
+            {
+                PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
+                _strings.SetLang(lang);
+            };
+            screen.MotionPicked += motion =>
+            {
+                _motion = motion;
+                PlayerPrefs.SetInt(MotionKey, (int)motion);
+                Backdrop.SetReduced(Motion.IsReduced(_motion, OsMotion.Reduced()));
+            };
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
         }
 
         // A war's own screen (menu.js branchScreen): its battles. Pressing the war keeps it (keepBranch(key)), Back forgets it (keepBranch(null)) and shows the wars.

@@ -140,7 +140,7 @@ namespace Hacs.Menu.UI
                 bool picture = _images.TryGetValue(custom.Key, out Texture2D image);
                 VisualElement thumb = _customCard.Q("custom-thumb");
                 thumb.style.backgroundImage = image;
-                thumb.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+                thumb.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);   // object-fit: cover
                 thumb.style.borderTopLeftRadius = thumb.style.borderTopRightRadius = PlateRadius;   // L1303: the picture's top corners are the card's
                 thumb.style.display = picture ? DisplayStyle.Flex : DisplayStyle.None;
                 _customCard.Q("custom-glyph").style.display = picture ? DisplayStyle.None : DisplayStyle.Flex;   // .has-thumb .glyph { display: none }

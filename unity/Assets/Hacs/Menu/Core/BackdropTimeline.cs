@@ -48,6 +48,13 @@ namespace Hacs.Menu
             return new SlideState(alpha, Lerp(ScaleFrom, ScaleTo, drift), Lerp(way[0], way[2], drift), Lerp(way[1], way[3], drift));
         }
 
+        /// <summary>
+        /// A poster when motion is reduced (prefers-reduced-motion: `transition: none; animation: none`): in full at once while it is in front, gone at once when
+        /// the next is, at the resting scale 1.1 (`transform: var(--kb-from, scale(1.1))`: no drift's variable is set), not moved.
+        /// </summary>
+        public static SlideState Still(float age, float sinceNext) =>
+            new SlideState(age <= 0 || sinceNext >= 0 ? 0f : 1f, 1.1f, 0f, 0f);
+
         /// <summary>CSS `ease-in-out`, cubic-bezier(0.42, 0, 0.58, 1), of a time fraction (clamped to 0..1).</summary>
         public static float EaseInOut(float t)
         {

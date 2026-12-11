@@ -57,12 +57,12 @@ namespace Hacs.Menu.UI
             _left.style.marginRight = gap;
             _right.style.marginLeft = gap;
 
-            // text-wrap: balance, for a line of two: when the text is wider than 52ch it breaks at the space nearest its middle
+            // text-wrap: balance, as the browser computes it (TextBalance): the lines of the text within 52ch, at the narrowest width that keeps their number
             // (52ch is measured as 52 zeros: one "0" alone is rounded up to a whole pixel)
             float max = Measure(_lede, new string('0', LedeCharacters));
             if (max <= 0f) return;
             _lede.style.maxWidth = max;
-            _lede.text = Measure(_lede, _ledeText) > max ? HomeLayout.Balanced(_ledeText) : _ledeText;
+            _lede.text = Measure(_lede, _ledeText) > max ? TextBalance.Balanced(_ledeText, line => Measure(_lede, line), max) : _ledeText;
         }
 
         private static float Measure(Label label, string text) =>
