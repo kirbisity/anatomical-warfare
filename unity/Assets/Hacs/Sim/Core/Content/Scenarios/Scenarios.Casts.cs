@@ -13,6 +13,20 @@ namespace Hacs.Content
     {
         private BodyInputs Preset(string key) => _t.Body.Presets[key];
 
+        private static readonly RosterTables UnitNames = RosterTables.Load(null);
+
+        /// <summary>
+        /// `PRESETS[key].name` as the game reads it once roster.js has loaded: roster.js:172 unitNamed renames the PRESETS entry a warrior was made from
+        /// (`base.name = unit`) when he wears its name, so PRESETS.centurion is named 'Centurion' and PRESETS.hanCrossbow 'Han Crossbowman' (not body.js's
+        /// 'Marcus Caelius', 'Li Ling'). The Tables' PRESETS stay as body.js has them (Roster.cs head); the one place the content reads a preset's name
+        /// (scenarios.js:34-35 legionSides) takes it here, for the keys whose roster entry keeps the preset's name (roster.js:215 hanCrossbow, :292 centurion).
+        /// </summary>
+        private string RosterName(string key)
+        {
+            string unit = UnitNames.UnitNames[key];
+            return string.IsNullOrEmpty(unit) ? Preset(key).Name : unit;
+        }
+
         private void Casts()
         {
             CastMakers c = _cast;
@@ -248,11 +262,11 @@ namespace Hacs.Content
             double century = legion["century"].Number();
             var red = new List<BodyInputs>(count);
             for (int index = 0; index < count; index++)
-                red.Add(_cast.DrilledSoldier(index % century == 0 ? Preset("centurion") : Preset("legionary"), random, index == 0 ? Preset("centurion").Name : null));
+                red.Add(_cast.DrilledSoldier(index % century == 0 ? Preset("centurion") : Preset("legionary"), random, index == 0 ? RosterName("centurion") : null));
             var blue = new List<BodyInputs>(count);
             int named = (int)Math.Floor(legion["ranks"]["perRow"].Number() / 2);
             for (int index = 0; index < count; index++)
-                blue.Add(_cast.DrilledSoldier(Preset("hanCrossbow"), random, index == named ? Preset("hanCrossbow").Name : null));
+                blue.Add(_cast.DrilledSoldier(Preset("hanCrossbow"), random, index == named ? RosterName("hanCrossbow") : null));
             return CastSides.Of(red, blue);
         }
     }
