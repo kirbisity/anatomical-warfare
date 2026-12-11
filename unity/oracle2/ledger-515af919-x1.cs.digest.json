@@ -4,7 +4,7 @@
  "source": "dotnet run --project unity/dotnet-sim/oracle -- --set x1 --ledger FILE; unity/Tools~/oracle2/digest.mjs --set x1 --digest-of FILE (the C#'s own digest)",
  "ledger": "hacs-oracle2-ledger/1",
  "set": "x1",
- "jobs": 439,
+ "jobs": 440,
  "digests": {
   "pair/muayThai/plate/1": "d804af12daa2ada877fa35014c03d1e2c35077e01f4d554b55f8f6a420ab0b89",
   "pair/muayThai/plate/2": "32fc20913ed9514461db36b05815744daa1f7434018d234422a279b66251e70b",
@@ -426,6 +426,7 @@
   "mech/torch/2": "201158d49c069e9df9dd10b9138c4e656435fa8dd4db1dbb569dcc48f6253364",
   "mech/torch/3": "4a9e2adf0a6c10dd5ecb317c65dffc26e8092e546239f0bf6c67ccbba3f15191",
   "mech/torch/4": "bec1102d4e725e51e04217de5060e32ba2cb8cefcd2876d128ca15dba93b10fd",
+  "mech/torch/5": "50e90b09a0e8ee7e7dcb3f0c9d3216f939ef0e718154ad196c42e99717ecb4b2",
   "mech/torch/6": "ac705409db29b695e944b2c8f0c8c88a2cdaebb8ffdb3429300337358b133101",
   "mech/torch/7": "26c4b306055c12f4f8d2a49613647e8d030526a26ae980609218e32eedc3c940",
   "mech/torch/8": "99fb77ad5b46f4fad9052080aa181972b31efae122828bc249a5101a6356adf7",
