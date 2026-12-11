@@ -28,11 +28,24 @@ namespace Hacs.Viewer
         private double _blinkIn, _blinking, _gazeIn = 1;
 
         /// <summary>A rig for the man <paramref name="seed"/> (his id). <paramref name="blinks"/> false: no blink and no gaze wander (a test's, to follow the page's easing alone).</summary>
-        public FaceRig(int seed, bool blinks = true)
+        public FaceRig(int seed, bool blinks = true, uint viewSeed = 0)
         {
             _blinks = blinks;
             _state = unchecked((uint)(FaceExpression.Hash(seed, 7777) * 4294967296.0) | 1u);
+            // (a view's own draw is mixed in as a whole word: 0, the fixed seam, leaves the man's own state as it always was)
+            if (viewSeed != 0) { _state ^= viewSeed * 2654435761u; _state = _state == 0 ? 1u : _state; for (int i = 0; i < 4; i++) Next(); }
             _blinkIn = 1 + Next() * 3;
+        }
+
+        /// <summary>
+        /// The seam for a view's seed (D27): the page's blinks and gaze differ each view, since they come from Math.random. A live view draws one value here, once
+        /// (from the system clock through a System.Random); a recorder, a golden or a test passes <c>viewSeed: 0</c> (or sets <see cref="HeadRenderer.ViewSeed"/>) and
+        /// has the man's own fixed sequence, the same every run.
+        /// </summary>
+        public static uint DrawViewSeed()
+        {
+            uint v = (uint)new Random(unchecked((int)(DateTime.UtcNow.Ticks ^ Environment.TickCount64 ^ Guid.NewGuid().GetHashCode()))).Next(1, int.MaxValue);
+            return v;
         }
 
         /// <summary>The seeded draw standing for Math.random: xorshift32 to [0, 1).</summary>
