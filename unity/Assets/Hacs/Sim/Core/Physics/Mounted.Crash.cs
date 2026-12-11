@@ -736,9 +736,11 @@ namespace Hacs.Sim.Physics
                 double urgency = (1 - miss / clear) * (1 - when / spec.Ahead);
                 double side = way[0] * rel[1] - way[1] * rel[0];
                 turn += (side > 0 ? 1 : -1) * spec.Swerve * urgency;
-                // In the path ahead: no faster than him. (The width of the path is `spec.clear` itself, not the scaled `clear`: as the source has it.)
+                // In the path ahead: no faster than him.
+                // PARITY Deviations, FIX-2 Q8a (D39; oracle2 row fix2-q8a-path-width): the path's width is the scaled `clear` (m), as every
+                // other test here (the source compares `side`, in metres, with the unscaled `spec.clear`).
                 double along = way[0] * rel[0] + way[1] * rel[1];
-                if (along > 0 && Math.Abs(side) < spec.Clear)
+                if (along > 0 && Math.Abs(side) < clear)
                     speed = Js.Min(speed, Js.Max(0, other.Speed * (way[0] * JsMath.Cos(other.Yaw) - way[1] * JsMath.Sin(other.Yaw))) + spec.Gain);
             }
             horse.Avoid = new Avoid { At = world.Time, Turn = Js.Max(-spec.Swerve, Js.Min(spec.Swerve, turn)), Speed = speed };

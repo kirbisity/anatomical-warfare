@@ -1,0 +1,9 @@
+{
+ "row": "FIX-2 Q8a (PARITY Deviations, D39): a comrade's horse is in the path ahead within the scaled clearance (mounted.js friendlyAvoid :2239; Mounted.Crash.cs FriendlyAvoid)",
+ "note": "Written before the run. friendlyAvoid's in-the-path test `Math.abs(side) < spec.clear` compares a sideways distance in metres with the unscaled factor (1.8); every other test in the function uses clear = spec.clear * SPACING.horse (2.88 m: :2214, :2225, :2232). The fix uses `clear`: a comrade ahead and within 2.88 m to the side, swerved from already, is now also followed at his pace along the way plus `gain` (before, only within 1.8 m). No random draw is added, removed or moved. Expected: only jobs with two horses of one side up can differ, and in x1 that is riders/abreast alone (riders/knight-saladin has one a side; the 1,056 have none); of its 16, only the 7 where the test answers otherwise in the source (REACH.md: seeds 1, 4, 7, 8, 12, 14, 16), and of those only where the cap binds (below the pace the horse is urged to: its goal, the ground, a hedge, its startle): expected 1 to 7. The first differing step is a step (stepHorse reads friendlyAvoid each substep; nothing in the think reads horse.avoid). Cover: the phase alone. The dense step's record names each man's state and flags, none of them a horse or a seat, so no narrower cover is measurable: this row covers a difference at any step's step half, and goes to the owner for that. No site can be one way at 7 jobs or fewer (least two-sided sign-test p 0.0156, over 0.001); B judges no test with fewer than 8 non-zero differences, so no reading moves.",
+ "covers": [
+  { "phase": "step" }
+ ],
+ "sites": [],
+ "readings": []
+}
