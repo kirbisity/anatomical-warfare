@@ -162,7 +162,7 @@ function tableText(rows, command) {
     + '(boutWinner) or N steps; both hashes compared while they are the JS\'s). `Down`: each side\'s men not up at the end, red/blue (tools/oracle.js\'s battle count). '
     + '`World 0`: C#\'s world 0 against step 1\'s think.json as documents, exactly. Replay fights (mounted, sarhu60, custom500) at their own length; the levels '
     + `(probe/corpus.mjs scenario:<key>, scenarios.js scenarioWorld) at seeds ${SEEDS.join(', ')} and the oracle's battles (battle:<key>, the table duel as tools/oracle.js `
-    + `BATTLES sets it) to ${CORPUS_STEPS} steps; the custom 100 to ${CUSTOM_STEPS}. Each run's outcome is in B10-OUTCOMES.json.`);
+    + `BATTLES sets it) to ${CORPUS_STEPS} steps; the custom 100 to ${CUSTOM_STEPS}. These runs are this table's alone; B10-OUTCOMES.json (unity/Tools~/oracle2/battles.mjs --outcomes) holds the levels' and the oracle's battles' outcomes over seeds, the JS's and the C#'s, judged in mode \`other\`.`);
   md.push('');
   const ends = rows.filter((row) => ENDS.has(row.outcome));
   const exact = rows.filter((row) => row.outcome === 'whole' && row.steps === row.ran).length;

@@ -4,7 +4,8 @@
 // fight alone fails on that fight's own test; the permutation law is exact (three runs against three, set apart: p = 2/20); runs that stopped
 // are left out with their pairs and named, a fight short of pairs is not judged, and either makes the verdict INCOMPLETE (exit 2), so a change
 // hidden by stops that go with it (the review's case) never passes; and the false-alarm rate on 200 made-up null pairs at alpha 0.01. The
-// made-up numbers come from the judge's own seeded SHA-256 bit stream, so the test gives the same result each run.
+// winner is a category (draws against wins are a change); the made-up numbers come from the judge's own seeded SHA-256 bit stream, so the
+// test gives the same result each run.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -13,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { exitCodeOf, judgeBattles, midRanks, rankSum } from './battlejudge.mjs';
+import { contingency, exitCodeOf, judgeBattles, midRanks, rankSum } from './battlejudge.mjs';
 import { bitStream } from './judge.mjs';
 
 const JUDGE = join(dirname(fileURLToPath(import.meta.url)), 'battlejudge.mjs');
@@ -100,6 +101,24 @@ test('opposite shifts (red down x1.5 in half the fights, x0.5 in the other half,
     assert.equal(report.verdict, 'FAIL', report.first);
     assert.ok(report.moved.some((one) => one.id === 'sign-free | down.red' && one.direction === 'either'), JSON.stringify(report.moved));
   }
+});
+
+test('the winner is a category: 8 draws against 4 red and 4 blue wins is a change (the ordered code gave z 0)', () => {
+  const random = uniforms('winner');
+  const ref = rows(random);
+  const cand = rows(random, { seedBase: 101 });
+  // (every run ends at the steps asked, so the steps cannot tell; the men down from one law on both sides)
+  for (const row of [...ref.rows, ...cand.rows]) row.ran = 1800;
+  for (const row of cand.rows) row.winner = row.seed % 2 ? 'red' : 'blue';
+  for (const row of ref.rows) row.winner = null;
+  const report = judgeBattles(ref, cand, OPTIONS);
+  assert.equal(report.verdict, 'FAIL', report.first);
+  assert.equal(report.moved[0].id, 'sign-free | winner');
+  assert.equal(report.moved[0].direction, 'either');
+  const one = report.fights[0].tests.winner;
+  // 2 x 3 table, n1 = n2 = 8: the candidate's (4, 4, 0) against the totals (4, 4, 8): X² = (4/4 + 4/4 + 16/8) x 256/64 = 16 on 2 degrees.
+  assert.ok(Math.abs(one.x2 - 16) < 1e-12 && one.df === 2, JSON.stringify(one));
+  assert.ok(Math.abs(contingency([1, 1, 2], [1, 2, 2]).x2 - 2 / 3) < 1e-12);
 });
 
 test('a change in one fight alone (12 seeds a side): FAIL on that fight\'s own test', () => {

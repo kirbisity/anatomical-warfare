@@ -7647,10 +7647,10 @@
    }
   },
   {
-   "id": "C3/street/head/commoner/0.6",
+   "id": "C3/street/at-head/commoner/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/commoner/0.6",
+    "id": "C3/street/at-head/commoner/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7690,10 +7690,10 @@
    }
   },
   {
-   "id": "C3/street/head/commoner/0.75",
+   "id": "C3/street/at-head/commoner/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/commoner/0.75",
+    "id": "C3/street/at-head/commoner/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7733,10 +7733,10 @@
    }
   },
   {
-   "id": "C3/street/head/footman/0.6",
+   "id": "C3/street/at-head/footman/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/footman/0.6",
+    "id": "C3/street/at-head/footman/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7776,10 +7776,10 @@
    }
   },
   {
-   "id": "C3/street/head/footman/0.75",
+   "id": "C3/street/at-head/footman/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/footman/0.75",
+    "id": "C3/street/at-head/footman/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7819,10 +7819,10 @@
    }
   },
   {
-   "id": "C3/street/head/samurai/0.6",
+   "id": "C3/street/at-head/samurai/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/samurai/0.6",
+    "id": "C3/street/at-head/samurai/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7862,10 +7862,10 @@
    }
   },
   {
-   "id": "C3/street/head/samurai/0.75",
+   "id": "C3/street/at-head/samurai/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/samurai/0.75",
+    "id": "C3/street/at-head/samurai/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7905,10 +7905,10 @@
    }
   },
   {
-   "id": "C3/street/head/knight/0.6",
+   "id": "C3/street/at-head/knight/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/knight/0.6",
+    "id": "C3/street/at-head/knight/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7948,10 +7948,10 @@
    }
   },
   {
-   "id": "C3/street/head/knight/0.75",
+   "id": "C3/street/at-head/knight/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/head/knight/0.75",
+    "id": "C3/street/at-head/knight/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -7991,10 +7991,10 @@
    }
   },
   {
-   "id": "C3/street/chest/commoner/0.6",
+   "id": "C3/street/at-chest/commoner/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/commoner/0.6",
+    "id": "C3/street/at-chest/commoner/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8034,10 +8034,10 @@
    }
   },
   {
-   "id": "C3/street/chest/commoner/0.75",
+   "id": "C3/street/at-chest/commoner/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/commoner/0.75",
+    "id": "C3/street/at-chest/commoner/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8077,10 +8077,10 @@
    }
   },
   {
-   "id": "C3/street/chest/footman/0.6",
+   "id": "C3/street/at-chest/footman/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/footman/0.6",
+    "id": "C3/street/at-chest/footman/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8120,10 +8120,10 @@
    }
   },
   {
-   "id": "C3/street/chest/footman/0.75",
+   "id": "C3/street/at-chest/footman/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/footman/0.75",
+    "id": "C3/street/at-chest/footman/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8163,10 +8163,10 @@
    }
   },
   {
-   "id": "C3/street/chest/samurai/0.6",
+   "id": "C3/street/at-chest/samurai/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/samurai/0.6",
+    "id": "C3/street/at-chest/samurai/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8206,10 +8206,10 @@
    }
   },
   {
-   "id": "C3/street/chest/samurai/0.75",
+   "id": "C3/street/at-chest/samurai/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/samurai/0.75",
+    "id": "C3/street/at-chest/samurai/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8249,10 +8249,10 @@
    }
   },
   {
-   "id": "C3/street/chest/knight/0.6",
+   "id": "C3/street/at-chest/knight/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/knight/0.6",
+    "id": "C3/street/at-chest/knight/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8292,10 +8292,10 @@
    }
   },
   {
-   "id": "C3/street/chest/knight/0.75",
+   "id": "C3/street/at-chest/knight/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/chest/knight/0.75",
+    "id": "C3/street/at-chest/knight/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8335,10 +8335,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/commoner/0.6",
+   "id": "C3/street/at-thigh/commoner/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/commoner/0.6",
+    "id": "C3/street/at-thigh/commoner/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8378,10 +8378,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/commoner/0.75",
+   "id": "C3/street/at-thigh/commoner/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/commoner/0.75",
+    "id": "C3/street/at-thigh/commoner/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8421,10 +8421,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/footman/0.6",
+   "id": "C3/street/at-thigh/footman/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/footman/0.6",
+    "id": "C3/street/at-thigh/footman/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8464,10 +8464,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/footman/0.75",
+   "id": "C3/street/at-thigh/footman/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/footman/0.75",
+    "id": "C3/street/at-thigh/footman/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8507,10 +8507,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/samurai/0.6",
+   "id": "C3/street/at-thigh/samurai/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/samurai/0.6",
+    "id": "C3/street/at-thigh/samurai/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8550,10 +8550,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/samurai/0.75",
+   "id": "C3/street/at-thigh/samurai/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/samurai/0.75",
+    "id": "C3/street/at-thigh/samurai/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8593,10 +8593,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/knight/0.6",
+   "id": "C3/street/at-thigh/knight/0.6",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/knight/0.6",
+    "id": "C3/street/at-thigh/knight/0.6",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8636,10 +8636,10 @@
    }
   },
   {
-   "id": "C3/street/thigh/knight/0.75",
+   "id": "C3/street/at-thigh/knight/0.75",
    "probe": "C3",
    "cell": {
-    "id": "C3/street/thigh/knight/0.75",
+    "id": "C3/street/at-thigh/knight/0.75",
     "style": "street",
     "attacker": "street",
     "move": "cross",
@@ -8679,10 +8679,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/commoner/1.1",
+   "id": "C3/warhammer/at-head/commoner/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/commoner/1.1",
+    "id": "C3/warhammer/at-head/commoner/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8722,10 +8722,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/commoner/1.3",
+   "id": "C3/warhammer/at-head/commoner/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/commoner/1.3",
+    "id": "C3/warhammer/at-head/commoner/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8765,10 +8765,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/footman/1.1",
+   "id": "C3/warhammer/at-head/footman/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/footman/1.1",
+    "id": "C3/warhammer/at-head/footman/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8808,10 +8808,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/footman/1.3",
+   "id": "C3/warhammer/at-head/footman/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/footman/1.3",
+    "id": "C3/warhammer/at-head/footman/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8851,10 +8851,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/samurai/1.1",
+   "id": "C3/warhammer/at-head/samurai/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/samurai/1.1",
+    "id": "C3/warhammer/at-head/samurai/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8894,10 +8894,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/samurai/1.3",
+   "id": "C3/warhammer/at-head/samurai/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/samurai/1.3",
+    "id": "C3/warhammer/at-head/samurai/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8937,10 +8937,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/knight/1.1",
+   "id": "C3/warhammer/at-head/knight/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/knight/1.1",
+    "id": "C3/warhammer/at-head/knight/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -8980,10 +8980,10 @@
    }
   },
   {
-   "id": "C3/warhammer/head/knight/1.3",
+   "id": "C3/warhammer/at-head/knight/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/head/knight/1.3",
+    "id": "C3/warhammer/at-head/knight/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9023,10 +9023,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/commoner/1.1",
+   "id": "C3/warhammer/at-chest/commoner/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/commoner/1.1",
+    "id": "C3/warhammer/at-chest/commoner/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9066,10 +9066,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/commoner/1.3",
+   "id": "C3/warhammer/at-chest/commoner/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/commoner/1.3",
+    "id": "C3/warhammer/at-chest/commoner/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9109,10 +9109,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/footman/1.1",
+   "id": "C3/warhammer/at-chest/footman/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/footman/1.1",
+    "id": "C3/warhammer/at-chest/footman/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9152,10 +9152,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/footman/1.3",
+   "id": "C3/warhammer/at-chest/footman/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/footman/1.3",
+    "id": "C3/warhammer/at-chest/footman/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9195,10 +9195,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/samurai/1.1",
+   "id": "C3/warhammer/at-chest/samurai/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/samurai/1.1",
+    "id": "C3/warhammer/at-chest/samurai/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9238,10 +9238,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/samurai/1.3",
+   "id": "C3/warhammer/at-chest/samurai/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/samurai/1.3",
+    "id": "C3/warhammer/at-chest/samurai/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9281,10 +9281,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/knight/1.1",
+   "id": "C3/warhammer/at-chest/knight/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/knight/1.1",
+    "id": "C3/warhammer/at-chest/knight/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9324,10 +9324,10 @@
    }
   },
   {
-   "id": "C3/warhammer/chest/knight/1.3",
+   "id": "C3/warhammer/at-chest/knight/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/chest/knight/1.3",
+    "id": "C3/warhammer/at-chest/knight/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9367,10 +9367,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/commoner/1.1",
+   "id": "C3/warhammer/at-thigh/commoner/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/commoner/1.1",
+    "id": "C3/warhammer/at-thigh/commoner/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9410,10 +9410,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/commoner/1.3",
+   "id": "C3/warhammer/at-thigh/commoner/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/commoner/1.3",
+    "id": "C3/warhammer/at-thigh/commoner/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9453,10 +9453,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/footman/1.1",
+   "id": "C3/warhammer/at-thigh/footman/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/footman/1.1",
+    "id": "C3/warhammer/at-thigh/footman/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9496,10 +9496,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/footman/1.3",
+   "id": "C3/warhammer/at-thigh/footman/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/footman/1.3",
+    "id": "C3/warhammer/at-thigh/footman/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9539,10 +9539,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/samurai/1.1",
+   "id": "C3/warhammer/at-thigh/samurai/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/samurai/1.1",
+    "id": "C3/warhammer/at-thigh/samurai/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9582,10 +9582,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/samurai/1.3",
+   "id": "C3/warhammer/at-thigh/samurai/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/samurai/1.3",
+    "id": "C3/warhammer/at-thigh/samurai/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9625,10 +9625,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/knight/1.1",
+   "id": "C3/warhammer/at-thigh/knight/1.1",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/knight/1.1",
+    "id": "C3/warhammer/at-thigh/knight/1.1",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9668,10 +9668,10 @@
    }
   },
   {
-   "id": "C3/warhammer/thigh/knight/1.3",
+   "id": "C3/warhammer/at-thigh/knight/1.3",
    "probe": "C3",
    "cell": {
-    "id": "C3/warhammer/thigh/knight/1.3",
+    "id": "C3/warhammer/at-thigh/knight/1.3",
     "style": "warhammer",
     "attacker": "veteran",
     "move": "hammerSide",
@@ -9711,10 +9711,10 @@
    }
   },
   {
-   "id": "C3/staff/head/commoner/1.5",
+   "id": "C3/staff/at-head/commoner/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/commoner/1.5",
+    "id": "C3/staff/at-head/commoner/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9754,10 +9754,10 @@
    }
   },
   {
-   "id": "C3/staff/head/commoner/1.8",
+   "id": "C3/staff/at-head/commoner/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/commoner/1.8",
+    "id": "C3/staff/at-head/commoner/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9797,10 +9797,10 @@
    }
   },
   {
-   "id": "C3/staff/head/footman/1.5",
+   "id": "C3/staff/at-head/footman/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/footman/1.5",
+    "id": "C3/staff/at-head/footman/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9840,10 +9840,10 @@
    }
   },
   {
-   "id": "C3/staff/head/footman/1.8",
+   "id": "C3/staff/at-head/footman/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/footman/1.8",
+    "id": "C3/staff/at-head/footman/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9883,10 +9883,10 @@
    }
   },
   {
-   "id": "C3/staff/head/samurai/1.5",
+   "id": "C3/staff/at-head/samurai/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/samurai/1.5",
+    "id": "C3/staff/at-head/samurai/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9926,10 +9926,10 @@
    }
   },
   {
-   "id": "C3/staff/head/samurai/1.8",
+   "id": "C3/staff/at-head/samurai/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/samurai/1.8",
+    "id": "C3/staff/at-head/samurai/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -9969,10 +9969,10 @@
    }
   },
   {
-   "id": "C3/staff/head/knight/1.5",
+   "id": "C3/staff/at-head/knight/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/knight/1.5",
+    "id": "C3/staff/at-head/knight/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10012,10 +10012,10 @@
    }
   },
   {
-   "id": "C3/staff/head/knight/1.8",
+   "id": "C3/staff/at-head/knight/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/head/knight/1.8",
+    "id": "C3/staff/at-head/knight/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10055,10 +10055,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/commoner/1.5",
+   "id": "C3/staff/at-chest/commoner/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/commoner/1.5",
+    "id": "C3/staff/at-chest/commoner/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10098,10 +10098,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/commoner/1.8",
+   "id": "C3/staff/at-chest/commoner/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/commoner/1.8",
+    "id": "C3/staff/at-chest/commoner/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10141,10 +10141,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/footman/1.5",
+   "id": "C3/staff/at-chest/footman/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/footman/1.5",
+    "id": "C3/staff/at-chest/footman/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10184,10 +10184,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/footman/1.8",
+   "id": "C3/staff/at-chest/footman/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/footman/1.8",
+    "id": "C3/staff/at-chest/footman/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10227,10 +10227,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/samurai/1.5",
+   "id": "C3/staff/at-chest/samurai/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/samurai/1.5",
+    "id": "C3/staff/at-chest/samurai/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10270,10 +10270,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/samurai/1.8",
+   "id": "C3/staff/at-chest/samurai/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/samurai/1.8",
+    "id": "C3/staff/at-chest/samurai/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10313,10 +10313,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/knight/1.5",
+   "id": "C3/staff/at-chest/knight/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/knight/1.5",
+    "id": "C3/staff/at-chest/knight/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10356,10 +10356,10 @@
    }
   },
   {
-   "id": "C3/staff/chest/knight/1.8",
+   "id": "C3/staff/at-chest/knight/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/chest/knight/1.8",
+    "id": "C3/staff/at-chest/knight/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10399,10 +10399,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/commoner/1.5",
+   "id": "C3/staff/at-thigh/commoner/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/commoner/1.5",
+    "id": "C3/staff/at-thigh/commoner/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10442,10 +10442,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/commoner/1.8",
+   "id": "C3/staff/at-thigh/commoner/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/commoner/1.8",
+    "id": "C3/staff/at-thigh/commoner/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10485,10 +10485,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/footman/1.5",
+   "id": "C3/staff/at-thigh/footman/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/footman/1.5",
+    "id": "C3/staff/at-thigh/footman/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10528,10 +10528,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/footman/1.8",
+   "id": "C3/staff/at-thigh/footman/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/footman/1.8",
+    "id": "C3/staff/at-thigh/footman/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10571,10 +10571,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/samurai/1.5",
+   "id": "C3/staff/at-thigh/samurai/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/samurai/1.5",
+    "id": "C3/staff/at-thigh/samurai/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10614,10 +10614,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/samurai/1.8",
+   "id": "C3/staff/at-thigh/samurai/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/samurai/1.8",
+    "id": "C3/staff/at-thigh/samurai/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10657,10 +10657,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/knight/1.5",
+   "id": "C3/staff/at-thigh/knight/1.5",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/knight/1.5",
+    "id": "C3/staff/at-thigh/knight/1.5",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",
@@ -10700,10 +10700,10 @@
    }
   },
   {
-   "id": "C3/staff/thigh/knight/1.8",
+   "id": "C3/staff/at-thigh/knight/1.8",
    "probe": "C3",
    "cell": {
-    "id": "C3/staff/thigh/knight/1.8",
+    "id": "C3/staff/at-thigh/knight/1.8",
     "style": "staff",
     "attacker": "veteran",
     "move": "staffChop",

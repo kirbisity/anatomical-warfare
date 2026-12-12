@@ -3,19 +3,19 @@
 // runs are two samples (the test and its permutations take them unpaired), and the question is whether they come from one law. The runs are
 // paired only for the coverage (below): what one side loses at a seed, the other loses too.
 //
-// The measures of a run: `winner` (red +1, no side 0, blue -1: the winner share, ordered), `down.red` and `down.blue` (each side's men not up at
-// the end) and `steps` (the steps to the verdict; the steps asked where no side won). Per fight and measure, the Wilcoxon-Mann-Whitney rank sum
-// of the candidate's runs (mid-ranks for ties), standardised by its exact permutation mean and variance (tie-corrected): z. Pooled per measure
-// over the fights (a change the battles share), two ways: Stouffer's sum of the fights' z over the root of their number, each fight one vote
-// (a change in one direction everywhere), and sign-free, the sum of the fights' z squared as Wilson and Hilferty's normal score (a change
-// whose direction differs by fight: red and blue are roles that differ from fight to fight, so signed sums can cancel). The null
-// law is made by permutation, not assumed: in each of 9,999 permutations every fight's runs are dealt again to the two sides (the sizes kept),
-// within the fight, from the judge's seeded SHA-256 bit stream (judge.mjs bitStream: two runs give the same p), and every z and pooled z taken
-// again. The multiple-comparison control across fights and measures is Westfall and Young's single-step maxT, as judge.mjs's B: a test's
-// adjusted p is the share of permutations whose largest size over all tests (|z|; a sign-free score as it is) reaches its own. Family-wise
-// alpha 0.01 (judge.mjs ALPHA_B).
-// Under the permutation the winner's test is exact and conditional on the margins (Fisher's exact test where only red wins), the down counts'
-// and the steps' are exact rank tests: no normal law is assumed anywhere.
+// The measures of a run: `winner` (red, blue or none: a category, so a draw is not half a win), `down.red` and `down.blue` (each side's men
+// not up at the end) and `steps` (the steps to the verdict; the steps asked where no side won). Per fight and counted measure, the
+// Wilcoxon-Mann-Whitney rank sum of the candidate's runs (mid-ranks for ties), standardised by its exact permutation mean and variance
+// (tie-corrected): z. Per fight, the winner: Pearson's X² of the 2 x k table of wins, as Wilson and Hilferty's normal score (sign-free).
+// Pooled per measure over the fights (a change the battles share), two ways: Stouffer's sum of the fights' z over the root of their number,
+// each fight one vote (a change in one direction everywhere; the counted measures), and sign-free, the sum of the fights' z squared (the
+// winner's X²) as Wilson and Hilferty's normal score (a change whose direction differs by fight: red and blue are roles that differ from
+// fight to fight, so signed sums can cancel). The null law is made by permutation, not assumed: in each of 9,999 permutations every fight's
+// runs are dealt again to the two sides (the sizes kept), within the fight, from the judge's seeded SHA-256 bit stream (judge.mjs bitStream:
+// two runs give the same p), and every test taken again. The multiple-comparison control across fights and measures is Westfall and Young's
+// single-step maxT, as judge.mjs's B: a test's adjusted p is the share of permutations whose largest size over all tests (|z|; a sign-free
+// score as it is) reaches its own. Family-wise alpha 0.01 (judge.mjs ALPHA_B). Under the permutation every test is exact and conditional on
+// the margins (the normal scores only put the tests on one scale): no normal law is assumed anywhere.
 //
 // A test whose values are all equal across both sides (no spread: a level where no man falls) is not judged, and counted (testsNoSpread).
 //
@@ -41,12 +41,12 @@ import { ALPHA_B, BadRun, bitStream } from './judge.mjs';
 export const ALPHA = ALPHA_B;
 export const MIN_RUNS = 4;
 
-/** The measures of a run, in the report's order. */
+/** The measures of a run, in the report's order: the winner a category (red, blue, none), the others counted (ranked). */
 export const MEASURES = [
-  { name: 'winner', of: (row) => (row.winner === 'red' ? 1 : row.winner === 'blue' ? -1 : 0) },
-  { name: 'down.red', of: (row) => row.down[0] },
-  { name: 'down.blue', of: (row) => row.down[1] },
-  { name: 'steps', of: (row) => row.ran },
+  { name: 'winner', kind: 'categorical', of: (row) => row.winner ?? 'none' },
+  { name: 'down.red', kind: 'rank', of: (row) => row.down[0] },
+  { name: 'down.blue', kind: 'rank', of: (row) => row.down[1] },
+  { name: 'steps', kind: 'rank', of: (row) => row.ran },
 ];
 
 /** Mid-ranks (1-based) of `values`: tied values share the mean of the ranks they span. */
@@ -79,6 +79,34 @@ export function rankSum(a, b) {
   let sum = 0;
   for (let i = a.length; i < n; i += 1) sum += centred[i];
   return { centred, sd, z: sum / sd };
+}
+
+/** Pearson's X² of the 2 x k table the candidate's category counts make with the totals (n runs, n1 the reference's, n2 the candidate's). */
+function pearson(counts, totals, n, n1, n2) {
+  let x2 = 0;
+  for (let c = 0; c < totals.length; c += 1) {
+    const d = counts[c] - (totals[c] * n2) / n;
+    x2 += (d * d * n * n) / (totals[c] * n1 * n2);
+  }
+  return x2;
+}
+
+/**
+ * The categorical test's parts for a reference sample `a` and a candidate `b` of categories (the winner: red, blue, none): each run's
+ * category code (the reference's first), the totals, Pearson's X² on k - 1 degrees and its normal score z (chiScore; null where every run
+ * is one category: no spread). A draw is not half a win: 8 draws against 4 red and 4 blue wins is a change.
+ */
+export function contingency(a, b) {
+  const values = [...a, ...b];
+  const n = values.length;
+  const categories = [...new Set(values)].sort();
+  if (categories.length < 2 || !a.length || !b.length) return { codes: null, totals: null, x2: null, df: 0, z: null };
+  const codes = Int32Array.from(values, (value) => categories.indexOf(value));
+  const totals = categories.map((_, c) => codes.filter((code) => code === c).length);
+  const counts = new Array(categories.length).fill(0);
+  for (let i = a.length; i < n; i += 1) counts[codes[i]] += 1;
+  const x2 = pearson(counts, totals, n, a.length, b.length);
+  return { codes, totals, x2, df: categories.length - 1, z: chiScore(x2, categories.length - 1) };
 }
 
 /** Uniform whole numbers in [0, n) from a bit stream (rejection: no bias). */
@@ -183,43 +211,48 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
   }
   const judgedFights = fights.filter((entry) => !entry.notJudged);
   if (!judgedFights.length) throw new BadRun(`no fight holds ${minRuns} runs on both sides that reached their end`);
-  // The tests: per fight and measure (z), then per measure pooled (Stouffer over the fights it is judged in).
+  // The tests: per fight and measure (z: the rank sum's; the winner's, its X² as a normal score), then per measure pooled.
   const tests = [];
   let noSpread = 0;
   for (const entry of judgedFights) {
     for (const measure of MEASURES) {
-      const { centred, sd, z } = rankSum(entry.a.map(measure.of), entry.b.map(measure.of));
-      entry.tests[measure.name] = { z, p: null };
-      if (z === null) {
+      const a = entry.a.map(measure.of);
+      const b = entry.b.map(measure.of);
+      const made = measure.kind === 'categorical' ? contingency(a, b) : rankSum(a, b);
+      entry.tests[measure.name] = measure.kind === 'categorical' ? { x2: made.x2, df: made.df, z: made.z, p: null } : { z: made.z, p: null };
+      if (made.z === null) {
         noSpread += 1;
         continue;
       }
-      tests.push({ id: `${entry.fight} | ${measure.name}`, fight: entry.fight, measure: measure.name, centred, sd, n1: entry.a.length, z, entry });
+      tests.push({ id: `${entry.fight} | ${measure.name}`, kind: measure.kind, fight: entry.fight, measure: measure.name, ...made, n1: entry.a.length, entry });
     }
   }
-  // Pooled per measure, two ways over the same fights: Stouffer's signed sum (a change every fight shares in one direction), and the sign-free
-  // sum of the fights' z squared (a change whose direction differs by fight: red is a role that differs from fight to fight, so a change that
-  // helps armoured men lowers down.red where they are red and down.blue where they are blue, and the signed sums cancel). The sign-free sum
-  // enters the maxT family as Wilson and Hilferty's normal score of its mean (one-sided: only a large sum is a change), so the family's one
-  // null law (the same permutations) controls both.
+  // Pooled per measure, two ways over the same fights: Stouffer's signed sum (a change every fight shares in one direction; the counted
+  // measures), and the sign-free sum of the fights' z squared (the winner's: their X², on the sum of their degrees) (a change whose direction
+  // differs by fight: red is a role that differs from fight to fight, so a change that helps armoured men lowers down.red where they are red
+  // and down.blue where they are blue, and the signed sums cancel). The sign-free sum enters the maxT family as Wilson and Hilferty's normal
+  // score of its mean (one-sided: only a large sum is a change), so the family's one null law (the same permutations) controls both.
+  const chiOf = (test, z, x2) => (test.kind === 'categorical' ? x2 : z * z);
   const pooled = MEASURES.flatMap((measure) => {
     const parts = tests.filter((test) => test.measure === measure.name);
     if (!parts.length) return [];
     const k = parts.length;
-    const q = parts.reduce((sum, test) => sum + test.z * test.z, 0);
-    return [
-      { id: `pooled | ${measure.name}`, kind: 'stouffer', measure: measure.name, parts, fights: k, z: parts.reduce((sum, test) => sum + test.z, 0) / Math.sqrt(k) },
-      { id: `sign-free | ${measure.name}`, kind: 'sign-free', measure: measure.name, parts, fights: k, q, df: k, z: chiScore(q, k) },
-    ];
+    const q = parts.reduce((sum, test) => sum + chiOf(test, test.z, test.x2), 0);
+    const df = parts.reduce((sum, test) => sum + (test.kind === 'categorical' ? test.df : 1), 0);
+    const signFree = { id: `sign-free | ${measure.name}`, kind: 'sign-free', measure: measure.name, parts, fights: k, q, df, z: chiScore(q, df) };
+    if (measure.kind === 'categorical') return [signFree];
+    return [{ id: `pooled | ${measure.name}`, kind: 'stouffer', measure: measure.name, parts, fights: k, z: parts.reduce((sum, test) => sum + test.z, 0) / Math.sqrt(k) }, signFree];
   });
-  // A test's size in the family: |z| for the signed tests, the score itself for the sign-free (a small sum is no sign of a change).
-  const sizeOf = (test, z) => (test.kind === 'sign-free' ? z : Math.abs(z));
+  // A test's size in the family: |z| for the signed tests, the score itself for the sign-free ones (a small sum is no sign of a change).
+  const signed = (test) => test.kind === 'stouffer' || test.kind === 'rank';
+  const sizeOf = (test, z) => (signed(test) ? Math.abs(z) : z);
   const all = [...pooled, ...tests];
   // The permutation law: each judged fight's runs dealt again (within the fight), every z again, the largest size kept.
   const next = intsOf(bitStream(seed));
   const maxes = new Float64Array(perms);
   const byFight = new Map(judgedFights.map((entry) => [entry.fight, { n: entry.a.length + entry.b.length, n2: entry.b.length, index: Int32Array.from({ length: entry.a.length + entry.b.length }, (_, i) => i), tests: tests.filter((test) => test.fight === entry.fight) }]));
   const zNow = new Map();
+  const chiNow = new Map();
   for (let p = 0; p < perms; p += 1) {
     let most = 0;
     for (const deal of byFight.values()) {
@@ -231,17 +264,27 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
         index[j] = swap;
       }
       for (const test of deal.tests) {
+        if (test.kind === 'categorical') {
+          const counts = new Array(test.totals.length).fill(0);
+          for (let k = 0; k < n2; k += 1) counts[test.codes[index[k]]] += 1;
+          const x2 = pearson(counts, test.totals, n, n - n2, n2);
+          const score = chiScore(x2, test.df);
+          chiNow.set(test, x2);
+          if (score > most) most = score;
+          continue;
+        }
         let sum = 0;
         for (let k = 0; k < n2; k += 1) sum += test.centred[index[k]];
         const z = sum / test.sd;
         zNow.set(test, z);
+        chiNow.set(test, z * z);
         if (Math.abs(z) > most) most = Math.abs(z);
       }
     }
     for (const test of pooled) {
       let sum = 0;
       if (test.kind === 'sign-free') {
-        for (const part of test.parts) sum += zNow.get(part) ** 2;
+        for (const part of test.parts) sum += chiNow.get(part);
         const score = chiScore(sum, test.df);
         if (score > most) most = score;
         continue;
@@ -259,10 +302,16 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     for (let p = 0; p < perms; p += 1) if (maxes[p] >= size - 1e-9) count += 1;
     return (count + 1) / (perms + 1);
   };
+  // The size a test must pass for its adjusted p to be under `level`: p = (count + 1) / (perms + 1) < level when fewer than
+  // level x (perms + 1) - 1 permutations reach it, so above sorted[perms - m], m that many (9,999 at 0.01: above sorted[9900]).
+  const critical = (level) => {
+    const m = Math.ceil(level * (perms + 1) - 1e-9) - 1;
+    return m >= 1 ? sorted[perms - m] : null;
+  };
   for (const test of all) test.p = adjusted(sizeOf(test, test.z));
   for (const test of tests) test.entry.tests[test.measure].p = test.p;
   const moved = all.filter((test) => test.p < alpha).sort((x, y) => sizeOf(y, y.z) - sizeOf(x, x.z))
-    .map(({ id, z, p, kind }) => ({ id, z, p, direction: kind === 'sign-free' ? 'either' : z > 0 ? 'up' : 'down' }));
+    .map((test) => ({ id: test.id, z: test.z, p: test.p, direction: signed(test) ? (test.z > 0 ? 'up' : 'down') : 'either' }));
   const maxT = all.reduce((most, test) => Math.max(most, sizeOf(test, test.z)), 0);
   const whole = !notJudgedFights.length && !runsLeftOut.length;
   const verdict = !whole ? 'INCOMPLETE' : moved.length ? 'FAIL' : 'PASS';
@@ -280,8 +329,8 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     notJudged: notJudgedFights.length,
     maxT,
     p: adjusted(maxT),
-    null95: perms ? sorted[Math.floor(perms * 0.95)] : null,
-    null99: perms ? sorted[Math.floor(perms * 0.99)] : null,
+    null95: critical(0.05),
+    null99: critical(0.01),
     moved,
     pooled: pooled.map(({ id, kind, measure, fights: count, q, df, z, p }) => ({ id, kind, measure, fights: count, ...(kind === 'sign-free' ? { q, df } : {}), z, p })),
     fightsJudged: judgedFights.length,
@@ -324,7 +373,7 @@ function leftOutText(runsLeftOut) {
 /** The report as text: the verdict line first. */
 export function reportLines(report) {
   const lines = [report.first, ''];
-  lines.push(`Per fight: the reference's runs against the candidate's (mean down red/blue, wins red/blue/none, mean steps); z of each measure (+: the candidate's higher), adjusted p.`, '');
+  lines.push(`Per fight: the reference's runs against the candidate's (mean down red/blue, wins red/blue/none, mean steps); z of each counted measure (+: the candidate's higher), the winner's X² as a normal score (sign-free), adjusted p.`, '');
   lines.push('| fight | ref runs | cand runs | ref down r/b | cand down r/b | ref wins r/b/- | cand wins r/b/- | ref steps | cand steps | z winner | z down.red | z down.blue | z steps | least p |');
   lines.push('|---|---:|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|');
   for (const entry of report.fights) {

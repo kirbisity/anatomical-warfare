@@ -1,6 +1,7 @@
 // C3: a blunt blow (physics/blunt.js BLUNT; tools/wounds.js's blunt section, its pair and blowAt). A man of the style (a brawler's bare
 // fist; a veteran's war hammer and staff) and a man standing in his boxing guard in a kit, `gap` m apart, settled 0.6 s with no think; one
-// blow of the move thrown at a place on him (his head, his chest, his left thigh: wounds.js's aims), the move's length and 0.25 s watched
+// blow of the move aimed at a place on him (his head, his chest, his left thigh: wounds.js's aims; standing in his guard he takes many on a
+// forearm or upper arm, so a cell is named by its aim, `at-<aim>`, and the part met is read), the move's length and 0.25 s watched
 // with no think. Read: the blow's landing (or block): the part, force, harm, energy, the head's speed change, its words (a fracture, a
 // concussion); the struck man's damage and trauma at that part, his broken joints and his state.
 
@@ -22,7 +23,7 @@ export const PROBE = {
   id: 'C3',
   name: 'a blunt blow',
   why: 'BLUNT: armour turns an edge and still passes the blow; 68 of 91 readings were moved by no mutation, the blunt ones first',
-  cells: () => BLOWS.flatMap(([style, attacker, move, gaps]) => Object.keys(AIMS).flatMap((aim) => ARMOURS.flatMap((armour) => gaps.map((gap) => ({ id: `C3/${style}/${aim}/${armour}/${gap}`, style, attacker, move, aim, armour, gap }))))),
+  cells: () => BLOWS.flatMap(([style, attacker, move, gaps]) => Object.keys(AIMS).flatMap((aim) => ARMOURS.flatMap((armour) => gaps.map((gap) => ({ id: `C3/${style}/at-${aim}/${armour}/${gap}`, style, attacker, move, aim, armour, gap }))))),
   world: (S, cell) => ({
     entries: [{ inputs: inputsOf(S, cell.attacker, { style: cell.style }), corner: 'red' }, { inputs: inputsOf(S, 'amateur', { style: 'boxing', outfit: cell.armour }), corner: 'blue' }],
     options: { seed: 1 },
