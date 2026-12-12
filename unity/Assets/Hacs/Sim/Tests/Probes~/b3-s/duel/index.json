@@ -9,6 +9,7 @@
     "before": "0cb099e797b4af7e053e9671c161a6d8ffedf75a7e8bf08391b4995fc9535c0f",
     "fighter": 0,
     "inputs": "d5085fffea3c5423e6eec82069e79ffedc0c774dbc75b3bb985dc5e27f571992",
+    "inputsShared": [],
     "options": {
      "at": [
       "-1 bff0000000000000",
@@ -19,7 +20,9 @@
      "shield": null
     },
     "after": "eaa4b9b1fe8ae6a2d4716a9c12dec5a1e92b87e0a3ad1ccd9ea6627120cb0fb5",
-    "afterValue": "c83db1e03c57b0e2ab66ab9b508d8fd2494faea5f11156f566cbf733eb6dc92e"
+    "afterValue": "c83db1e03c57b0e2ab66ab9b508d8fd2494faea5f11156f566cbf733eb6dc92e",
+    "afterShared": "55d25610113cd9d4c829fbac26c2d85dc2db7adbd50a973acf4c9f3316506b13",
+    "afterAliases": 2430
    },
    {
     "name": "reviveFighter",
@@ -27,6 +30,7 @@
     "before": "eaa4b9b1fe8ae6a2d4716a9c12dec5a1e92b87e0a3ad1ccd9ea6627120cb0fb5",
     "fighter": 1,
     "inputs": "1de3e45ad8e4ebab2fd70d5689a04aea30f261ab6f412f1ef2b92481a9b852d1",
+    "inputsShared": [],
     "options": {
      "at": [
       "1.2 3ff3333333333333",
@@ -37,7 +41,9 @@
      "shield": "heater"
     },
     "after": "65221678c0890dd6d2257d05ba5b5e5665eea3cc19cfe453be630c6ffb2e7aaa",
-    "afterValue": "3a2f7a5872efc6528dd450473bccfea56570302c3394018fe9732e13c875811b"
+    "afterValue": "3a2f7a5872efc6528dd450473bccfea56570302c3394018fe9732e13c875811b",
+    "afterShared": "442d689460c89683afcac4e3dfea75fe57133959eab23fbc54190afcb57ca764",
+    "afterAliases": 2376
    },
    {
     "name": "reviveFighter",
@@ -45,6 +51,7 @@
     "before": "65221678c0890dd6d2257d05ba5b5e5665eea3cc19cfe453be630c6ffb2e7aaa",
     "fighter": 0,
     "inputs": "768ee43252384e66fd2f5a07a52e83cd1e98bf454012be5d5438b1666be89ecf",
+    "inputsShared": [],
     "options": {
      "at": [
       "-1.5 bff8000000000000",
@@ -54,7 +61,9 @@
      "shield": "roundShield"
     },
     "after": "7ad11008ee92d304bb0e9c031f6d38d18e5276fa9c3453c776c3c555d6608eb5",
-    "afterValue": "e5703a700becb32207ecf01cdee972ff6e67a0fdb703e54917fc6a7c839eb862"
+    "afterValue": "e5703a700becb32207ecf01cdee972ff6e67a0fdb703e54917fc6a7c839eb862",
+    "afterShared": "63eee31519f465e887ddb2f46154e2c7d5a4178eb7789c6c24cb29305e219b04",
+    "afterAliases": 2377
    },
    {
     "name": "reviveFighter",
@@ -62,6 +71,7 @@
     "before": "4dd78ca8c4d31044fa0957952cb4b6ddbddab25a645f13d3072238e85240e3d7",
     "fighter": 1,
     "inputs": "851f8cd74fd4a11a49b18e6efa0e11afb3abc7ce34e56d00f269224f9c738fd8",
+    "inputsShared": [],
     "options": {
      "at": [
       "1 3ff0000000000000",
@@ -70,7 +80,9 @@
      ]
     },
     "after": "79c13030de3c0dcfda6d8b70ee02cedcc597398be7d2c50f61fd3eddef1e212a",
-    "afterValue": "e3bede3fa2ec43e854f99368c26c76eb28a7ef10f33d3c01222c05786613d3c5"
+    "afterValue": "e3bede3fa2ec43e854f99368c26c76eb28a7ef10f33d3c01222c05786613d3c5",
+    "afterShared": "d677db642f5952a801127039963e5b4a1c56e40e72aa7f7c495f1dc145fdf41e",
+    "afterAliases": 2398
    },
    {
     "name": "reclothe",
@@ -78,8 +90,14 @@
     "before": "9a9a04d06fb2ed1ff3526b2040cc1058f3f60ca78db6ee42cbbb05406274bc9c",
     "fighter": 0,
     "inputs": "f75a617d2b649651d788d82e621aa1eed6f6371f0e476b9150b53a3c608cc237",
+    "inputsShared": [
+     "/o/look",
+     "/o/accessories"
+    ],
     "after": "7726b4cc364c4820c7bfb426f4b585640c895d16ee221237d0460b68135fef22",
-    "afterValue": "3f44d71eb92f5c8c5c423ac1d78d80fbebd6c7b05ca0daba90e4d9cfd655671d"
+    "afterValue": "3f44d71eb92f5c8c5c423ac1d78d80fbebd6c7b05ca0daba90e4d9cfd655671d",
+    "afterShared": "46bbe40c2f8b96c1e2ac88241b8b75f1a75fb4605b84b79bf61e73b85516c65d",
+    "afterAliases": 2417
    }
   ]
  }

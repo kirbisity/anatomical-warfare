@@ -29,20 +29,27 @@ namespace Hacs.Game
         /// <summary>tname({ en, zh }) (words.js:40): a word the data gives in both languages, picked.</summary>
         public static string TName(string en, string zh) => Pick(en, zh);
 
-        /// <summary>t(key) (words.js:30) with no vars: the key's text as it is, or the key itself where the table has none.</summary>
-        public static string T(string key) => WordsTables.English(key) ?? key;
+        /// <summary>t(key) (words.js:30) with no vars: the key's text as it is. A key outside WordsTables throws (NotTaken).</summary>
+        public static string T(string key) => WordsTables.English(key) ?? throw NotTaken(key);
 
         /// <summary>
         /// t(key, vars) (words.js:30): the key's text with each `{name}` the vars hold filled by String(value) (fillVars :26, `/\{(\w+)\}/g`
-        /// left to right; a name the vars lack is left as written); the key itself where the table has none. A value is a string, a number
-        /// (written as JS writes it), a bool, null or JsValue.Undefined.
+        /// left to right; a name the vars lack is left as written). A value is a string, a number (written as JS writes it), a bool, null or
+        /// JsValue.Undefined. A key outside WordsTables throws (NotTaken).
         /// </summary>
         public static string T(string key, params (string Name, object Value)[] vars)
         {
-            string template = WordsTables.English(key);
-            if (template == null) return key;
+            string template = WordsTables.English(key) ?? throw NotTaken(key);
             return FillVars(template, vars);
         }
+
+        /// <summary>
+        /// A key outside WordsTables (the 35 gen-words.mjs takes from the modes' t calls): the source gives UI's text for it, or the key
+        /// itself where UI has none (words.js:30 `const entry = UI[key]; if (!entry) return key;`); neither is ported, so it is refused (the
+        /// lead, 2026-12-12), never answered with the key.
+        /// </summary>
+        private static NotPortedException NotTaken(string key) =>
+            new NotPortedException("i18n/words.js:30 t('" + key + "'): a key unity/Tools~/gen-words.mjs did not take from the modes (Game/Words/WordsTables.g.cs)");
 
         /// <summary>fillVars(template, vars) (words.js:26): `template.replace(/\{(\w+)\}/g, ...)` as a scan (JS's \w: [A-Za-z0-9_]).</summary>
         private static string FillVars(string template, (string Name, object Value)[] vars)

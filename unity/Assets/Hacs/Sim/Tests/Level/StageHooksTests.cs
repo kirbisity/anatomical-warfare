@@ -1,6 +1,7 @@
 // Slice B3-S: the IStage seam (Engine/IStage.cs, Engine/Stage.Hooks.cs). With no stage every read is the source's with no stage (so the seam
-// changes nothing for a world that has none); a stage that holds the source's functions with no hooks bound refuses the reads that need them;
-// a bound stage is asked, each read as the source reads its function or value. And PLAN-B3 risk 3: a recorded level world (the respawn
+// changes nothing for a world that has none); a stage with no hooks bound is refused by every read the same way (NotPorted, naming
+// StageHooks.BindHooks: the level's code is not bound, as it is not ported, the lead 2026-12-12); a bound stage is asked, each read as the
+// source reads its function or value. And PLAN-B3 risk 3: a recorded level world (the respawn
 // case's record, Tests/Probes~/b3-s) loads with its stage's functions held (JsFunction.Held) and no hooks, refuses until they are bound
 // again, is asked once bound, and saves to its own bytes whether bound or not (the hooks are not a key of the source's stage).
 using System;
@@ -93,34 +94,28 @@ namespace Hacs.Sim.Tests
             Assert.Throws<InvalidOperationException>(() => StageHooks.BindHooks(world, new StandIn()), "no stage to bind to");
         }
 
+        /// <summary>An unbound stage, with its functions or without, is refused by every ask the same way: NotPorted, naming BindHooks.</summary>
         [Test]
-        public void AStageWithoutItsFunctionsHasNoneToAsk()
+        public void AnUnboundStageIsRefusedTheSameWayByEveryAsk()
         {
-            World world = Duel();
-            world.Stage = new Stage();
-            Fighter a = world.Fighters[0];
-            Fighter b = world.Fighters[1];
-            Assert.That(StageHooks.AskRout(world, a, b), Is.False);
-            Assert.That(StageHooks.AskEscape(world, a, b), Is.Null);
-            Assert.That(StageHooks.AskDamp(world), Is.Null, "no hooks: no stage sets a damp, no record holds one");
-        }
-
-        [Test]
-        public void AStageHoldingItsFunctionsRefusesUntilBound()
-        {
-            World world = Duel();
-            world.Stage = new Stage { Rout = JsFunction.Held, Escape = JsFunction.Held };
-            Fighter a = world.Fighters[0];
-            Fighter b = world.Fighters[1];
-            string[] refusals =
+            Stage[] stages = { new Stage(), new Stage { Rout = JsFunction.Held, Escape = JsFunction.Held } };
+            for (int s = 0; s < stages.Length; s++)
             {
-                Assert.Throws<InvalidOperationException>(() => StageHooks.AskRout(world, a, b)).Message,
-                Assert.Throws<InvalidOperationException>(() => StageHooks.AskEscape(world, a, b)).Message,
-                Assert.Throws<InvalidOperationException>(() => StageHooks.AskHasMayTarget(world, a)).Message,
-                Assert.Throws<InvalidOperationException>(() => StageHooks.AskMayTarget(world, a, b)).Message,
-                Assert.Throws<InvalidOperationException>(() => StageHooks.AskWaterUnder(world, 0, 0, 0)).Message,
-            };
-            for (int i = 0; i < refusals.Length; i++) Assert.That(refusals[i], Does.Contain("StageHooks.BindHooks"), "the refusal says what to do");
+                World world = Duel();
+                world.Stage = stages[s];
+                Fighter a = world.Fighters[0];
+                Fighter b = world.Fighters[1];
+                string[] refusals =
+                {
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskRout(world, a, b)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskEscape(world, a, b)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskHasMayTarget(world, a)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskMayTarget(world, a, b)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskDamp(world)).Message,
+                    Assert.Throws<NotPortedException>(() => StageHooks.AskWaterUnder(world, 0, 0, 0)).Message,
+                };
+                for (int i = 0; i < refusals.Length; i++) Assert.That(refusals[i], Does.Contain("StageHooks.BindHooks"), "stage " + s + ", ask " + i + ": the refusal says what to do");
+            }
         }
 
         [Test]
@@ -144,7 +139,7 @@ namespace Hacs.Sim.Tests
             Assert.That(StageHooks.AskMayTarget(world, a, b), Is.False, "holds one that forbids");
             hooks.Allows = true;
             Assert.That(StageHooks.AskMayTarget(world, a, b), Is.True, "holds one that allows");
-            // (A stage with neither function is not asked for them, bound or not: `?.`.)
+            // (A bound stage with neither function is not asked for them: `?.`. So a level's maker sets Rout and Escape to JsFunction.Held.)
             world.Stage.Rout = null;
             world.Stage.Escape = null;
             int asked = hooks.Asked;
@@ -168,7 +163,7 @@ namespace Hacs.Sim.Tests
             Assert.That(StageHooks.HooksBound(world), Is.False, "nothing binds a loaded stage's hooks by itself");
             Fighter a = world.Fighters[0];
             Fighter b = world.Fighters[1];
-            Assert.Throws<InvalidOperationException>(() => StageHooks.AskRout(world, a, b), "a loaded level never runs without its hooks");
+            Assert.Throws<NotPortedException>(() => StageHooks.AskRout(world, a, b), "a loaded level never runs without its hooks");
             Assert.That(ReviveGoldenTests.Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(id), "unbound, it saves to the record");
             var hooks = new StandIn { Routs = true };
             StageHooks.BindHooks(world, hooks);

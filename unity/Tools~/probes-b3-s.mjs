@@ -248,6 +248,7 @@ async function runCase(key) {
       [, , inputs, given] = args;
     }
     call.inputs = keep(record({ fighters: [{ body: { inputs } }] }));
+    call.inputsShared = sharedWithWorld(world, inputs);
     if (name !== 'reclothe') call.options = optionsOf(given);
     inside = true;
     let result;
@@ -260,10 +261,15 @@ async function runCase(key) {
     const after = record(world);
     call.after = sha(after);
     call.afterValue = valueHash(after);
+    const man = `/o/world/o/fighters/a/${name === 'joinWorld' ? call.result : call.fighter}/o/body/o/inputs`;
+    const aliases = aliasesOf(after, call.inputsShared.map((at) => man + at));
+    call.afterShared = sha(aliases.join('\n'));
+    call.afterAliases = aliases.length;
     // (B3S_AFTER_DIR: each record after its call, as text, to diff against ReviveGoldenTests' HACS_B3S_DUMP; the fixtures are the same.)
     if (process.env.B3S_AFTER_DIR) {
       mkdirSync(process.env.B3S_AFTER_DIR, { recursive: true });
       writeFileSync(join(process.env.B3S_AFTER_DIR, `${key}-${calls.length}-${name}.json`), after);
+      writeFileSync(join(process.env.B3S_AFTER_DIR, `${key}-${calls.length}-${name}.aliases.txt`), aliases.join('\n'));
     }
     calls.push(call);
     return result;
@@ -329,12 +335,102 @@ export function valueHash(text) {
   const rows = rowTexts(text);
   const memo = new Array(rows.length);
   const hashOf = (index) => {
+    if (memo[index] === null) throw new Error(`probes-b3-s: row ${index} refers to itself through its rows (a cycle)`);
     if (memo[index] === undefined) {
+      memo[index] = null;
       memo[index] = sha(rows[index].replace(/\{"r":(\d+)\}/g, (whole, n) => `{"h":"${hashOf(Number(n))}"}`));
     }
     return memo[index];
   };
   return hashOf(0);
+}
+
+/**
+ * The sharing allowed to differ (PARITY D16: a reload separates a module's constant objects, handed out by reference, from the module; a
+ * body or horse made after a load holds the module's, the loaded ones their own copy). An alias is let go where its path and the path of
+ * the row it refers to both end so, and the row is the constant's literal (where given). Tests/Level/RecordValues.cs D16 is the same list.
+ */
+export const D16 = [
+  // outfits.js:38 NO_PROTECTION's `bullet`: gearTraits spreads `{ ...NO_PROTECTION, ...spec.protection }`, the bullet object kept.
+  { suffix: '/o/protection/o/bullet', text: '{"o":{"head":0,"torso":0,"limb":0}}' },
+  // outfits.js:4308 NO_HELMET, a bare head's gear.helmet.
+  { suffix: '/o/gear/o/helmet', text: '{"o":{"mass":0,"padding":0,"curve":0}}' },
+  // physics/mounted.js:67 GAITS, createHorse :136 `gaits: breed.gaits ?? GAITS`.
+  { suffix: '/o/mount/o/gaits', text: null },
+];
+
+/**
+ * A record's aliases: walking the rows depth first from the root (each row's references in its text's order), a reference to a row met
+ * before is an alias, `<its path> -> <the row's first path>`; a path is the JSON path through the rows' text (`/o/world/o/fighters/a/0`).
+ * Let go: D16's, and any whose either path is at or under one of `exempt` (the call's inputs' objects the JS run shares with its world,
+ * and what is below them: the inputs load from a record of their own, which cannot hold that). Sorted (by UTF-16 code unit, as C#'s
+ * ordinal). Tests/Level/RecordValues.cs Aliases is the same.
+ */
+export function aliasesOf(text, exempt) {
+  const rows = rowTexts(text);
+  const paths = new Array(rows.length);
+  const out = [];
+  const visit = (index, path) => {
+    paths[index] = path;
+    // (A value inside a row is a reference where it is `{"r":N}`; the row's own body, `{"o":{...}}`'s object, never is.)
+    const walk = (value, at) => {
+      if (Array.isArray(value)) {
+        value.forEach((item, i) => walk(item, `${at}/${i}`));
+        return;
+      }
+      if (!value || typeof value !== 'object') return;
+      const keys = Object.keys(value);
+      if (keys.length === 1 && keys[0] === 'r' && typeof value.r === 'number') {
+        const target = value.r;
+        if (paths[target] === undefined) visit(target, at);
+        else {
+          const to = paths[target];
+          const known = D16.some((d) => at.endsWith(d.suffix) && to.endsWith(d.suffix) && (d.text === null || rows[target] === d.text));
+          const under = (p) => exempt.some((top) => p === top || p.startsWith(`${top}/`));
+          if (!known && !under(at) && !under(to)) out.push(`${at} -> ${to}`);
+        }
+        return;
+      }
+      for (const key of keys) walk(value[key], `${at}/${key}`);
+    };
+    const row = JSON.parse(rows[index]);
+    for (const tag of Object.keys(row)) {
+      const body = row[tag];
+      if (Array.isArray(body)) body.forEach((item, i) => walk(item, `${path}/${tag}/${i}`));
+      else if (body && typeof body === 'object') for (const key of Object.keys(body)) walk(body[key], `${path}/${tag}/${key}`);
+    }
+  };
+  visit(0, '');
+  return out.sort();
+}
+
+/**
+ * The relative paths (as aliasesOf's) of the objects reachable from a call's inputs that are its world's own (===) before the call, not
+ * looked into further: what the inputs' own record cannot share with the world.
+ */
+function sharedWithWorld(world, inputs) {
+  const seen = new Set();
+  const stack = [world];
+  while (stack.length) {
+    const value = stack.pop();
+    if (!value || typeof value !== 'object' || seen.has(value)) continue;
+    seen.add(value);
+    if (value instanceof Map) for (const [k, v] of value) stack.push(k, v);
+    else if (value instanceof Set) for (const v of value) stack.push(v);
+    else if (!ArrayBuffer.isView(value)) for (const v of Object.values(value)) stack.push(v);
+  }
+  const found = [];
+  const walk = (value, at) => {
+    if (!value || typeof value !== 'object') return;
+    if (seen.has(value)) {
+      found.push(at);
+      return;
+    }
+    if (Array.isArray(value)) value.forEach((item, i) => walk(item, `${at}/a/${i}`));
+    else for (const key of Object.keys(value)) walk(value[key], `${at}/o/${key}`);
+  };
+  walk(inputs, '');
+  return found;
 }
 
 const committedText = (path) => (path.endsWith('.gz') ? gunzipSync(readFileSync(path)).toString('utf8') : readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));

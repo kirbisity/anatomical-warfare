@@ -7,8 +7,9 @@
 // - the stage's water under a foot (surface.js:103-112: water.js stageWaters, waterAt, waterDepth over `world.stage.def`).
 // The engine may not name Game's code (rule 2: the level is Game's), so it reads them through this interface, which Game's level stage
 // implements (B3-A3's LevelStage). The source's functions are closures the codec holds as JsFunction.Held (no record can carry one), so a
-// stage's hooks are bound to it at its making and again after every load (Stage.Hooks.cs); a stage that holds the functions with no hooks
-// bound refuses to be read rather than run without them (PLAN-B3 risk 3).
+// stage's hooks are bound to it at its making and again after every load (Stage.Hooks.cs); a stage with no hooks bound is refused by every
+// read the same way (NotPortedException, naming StageHooks.BindHooks) rather than run without them (PLAN-B3 risk 3). A bound stage is asked
+// for rout and escape only where it holds them (`?.`), so the level's maker sets Stage.Rout and Stage.Escape (JsFunction.Held).
 using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Engine

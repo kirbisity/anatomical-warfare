@@ -40,6 +40,45 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
+        /// reviveFighter's kept keys on a level man (physics.js:2236 and :2250 `Object.assign(fighter, fresh, { arena, spawn, dormant, walking,
+        /// player })`): his post (`spawn`, an object) and `dormant`, kept by reference. createFighter's literal holds both undefined (:233), so
+        /// each keeps the literal's place in his keys and holds his value after. A live check without the codec: the respawn record's level
+        /// men, who carry a post, do not load yet (ReviveGoldenTests.Unloadable, needs/b3-s.md); the Last Gate's wakes carry `dormant: true`
+        /// and are held by value and sharing there.
+        /// </summary>
+        [Test]
+        public void ALevelMansPostAndSleepAreKeptInTheLiteralsPlaces()
+        {
+            World world = Duel(3);
+            Fighter man = world.Fighters[1];
+            JsKeyLog literal = ((IJsKeyLogged)Duel(3).Fighters[1]).KeyLog.Copy();
+            var post = new Spawn { Id = "yard-sentry", Role = "sentry", Tier = 2, Section = "yard" };
+            man.Spawn = post;
+            man.JsSet("spawn");
+            man.Dormant = true;
+            man.JsSet("dormant");
+            Revive.ReviveFighter(world, man, BodyInputsClone.Of(T.Body.Presets["sumo"]), new double[] { 1, 0, 0 }, null, Revive.ShieldChoice.AsStyled);
+            Assert.That(man.Spawn, Is.SameAs(post), "his post, kept by reference");
+            Assert.That(man.Dormant, Is.EqualTo(true), "his sleep, kept");
+            JsKeyLog after = ((IJsKeyLogged)man).KeyLog;
+            string[] kept = { "spawn", "dormant" };
+            for (int k = 0; k < kept.Length; k++)
+            {
+                int was = IndexOf(literal, kept[k]);
+                Assert.That(was, Is.GreaterThanOrEqualTo(0), kept[k] + ": a key of createFighter's literal");
+                Assert.That(literal.UndefinedAt(was), Is.True, kept[k] + ": undefined in the literal");
+                Assert.That(IndexOf(after, kept[k]), Is.EqualTo(was), kept[k] + ": in the literal's place after the revive");
+                Assert.That(after.UndefinedAt(was), Is.False, kept[k] + ": holding his value after the revive");
+            }
+        }
+
+        private static int IndexOf(JsKeyLog log, string key)
+        {
+            for (int i = 0; i < log.Count; i++) if (log.KeyAt(i) == key) return i;
+            return -1;
+        }
+
+        /// <summary>
         /// reclothe's radii are particleRadii(buildBody(inputs)) (physics.js:2204), made by RevivePending's copy of Fighters.ParticleRadii: a man
         /// put in his own clothes again has, on every particle, the radius createFighter gave him (physics.js:140 through Fighters), bit for bit,
         /// for every preset (each made alone by createFighter on a world of his own, as createWorld makes a man on foot).

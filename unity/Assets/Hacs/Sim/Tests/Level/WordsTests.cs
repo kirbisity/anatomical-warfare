@@ -1,7 +1,8 @@
 // Slice B3-S: src/i18n/words.js t, pick, tname and getLang (Game/Words/Words.cs GameWords, over WordsTables.g.cs) against the JS by key
 // (Tests/Golden/words.json, written by unity/Tools~/golden/words.mjs): every key the modes ask for, with each kind of var t meets, with
-// none and with no vars; a name the vars lack; an unknown key; pick and tname of a string, of nothing and of { en, zh }. The language is
-// the source's default, 'en', which the simulation keeps (delegated 2026-12-11).
+// none and with no vars; a name the vars lack; pick and tname of a string, of nothing and of { en, zh }. The language is the source's
+// default, 'en', which the simulation keeps (delegated 2026-12-11). The golden's unknown key (the JS gives the key itself) is held to a
+// NotPorted throw instead: any key outside WordsTables is refused, never answered with the key (the lead, 2026-12-12).
 using Hacs.Game;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -50,20 +51,30 @@ namespace Hacs.Sim.Tests
         {
             DataNode cases = Golden["cases"];
             Assert.That(cases.Count, Is.GreaterThan(0));
+            int refusedKeys = 0;
             for (int i = 0; i < cases.Count; i++)
             {
                 DataNode c = cases[i];
                 string key = c["key"].Text();
-                string text;
-                if (c["vars"].IsNull) text = GameWords.T(key);
-                else
+                (string Name, object Value)[] vars = null;
+                if (!c["vars"].IsNull)
                 {
-                    var vars = new (string Name, object Value)[c["vars"].Count];
+                    vars = new (string Name, object Value)[c["vars"].Count];
                     for (int k = 0; k < vars.Length; k++) vars[k] = Var(c["vars"][k]);
-                    text = GameWords.T(key, vars);
                 }
+                if (WordsTables.English(key) == null)
+                {
+                    // (The JS gives the key itself; the C# refuses a key it did not take, with or without vars.)
+                    string refused = vars == null ? Assert.Throws<NotPortedException>(() => GameWords.T(key)).Message
+                        : Assert.Throws<NotPortedException>(() => GameWords.T(key, vars)).Message;
+                    Assert.That(refused, Does.Contain("i18n/words.js:30 t('" + key + "')"), "case " + i);
+                    refusedKeys++;
+                    continue;
+                }
+                string text = vars == null ? GameWords.T(key) : GameWords.T(key, vars);
                 Assert.That(text, Is.EqualTo(c["text"].Text()), "case " + i + ": " + key);
             }
+            Assert.That(refusedKeys, Is.EqualTo(2), "the golden's two calls of an unknown key (no.such.key, with vars and without) are refused");
         }
 
         [Test]

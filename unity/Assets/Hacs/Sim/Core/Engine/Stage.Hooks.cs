@@ -2,9 +2,11 @@
 //
 // The binding (delegated 2026-12-11, the cheapest generic option): explicit. Whoever makes a level's stage, or loads a world that has one
 // (a save, a probe record, a checkpoint's world), binds its hooks: StageHooks.BindHooks(world, hooks). Nothing binds them by itself, because the
-// engine cannot name the level's code and the codec makes a stage with no knowledge of the mode. So a stage that holds the source's functions
-// (`rout`, `escape`: JsFunction.Held after a load) and has no hooks bound refuses every read that needs them, naming what to do; it never
-// runs as if it had none. With no stage every read is the source's own with no stage (none of these reads changes a world that has none).
+// engine cannot name the level's code and the codec makes a stage with no knowledge of the mode. So a stage with no hooks bound is refused
+// by every read the same way, a NotPortedException naming what to do (the level's code is not bound, as anything not ported: the lead,
+// 2026-12-12); it never runs as if it had none. With no stage every read is the source's own with no stage (none of these reads changes a
+// world that has none). A bound stage is asked as the source asks it: `world.stage?.rout?.(...)` asks only where the stage holds `rout`,
+// so a level's maker sets Stage.Rout and Stage.Escape (JsFunction.Held), as a load does.
 //
 // The hooks are not a key of the source's stage: a private field, which the codec does not bind (it binds public instance fields only).
 using System;
@@ -45,16 +47,18 @@ namespace Hacs.Sim.Engine
         public static bool AskRout(World world, Fighter fighter, Fighter opponent)
         {
             Stage stage = world.Stage;
-            if (stage?.Rout == null) return false;
-            return HooksOf(stage, "world.stage.rout").Rout(world, fighter, opponent);
+            if (stage == null) return false;
+            IStage hooks = HooksOf(stage, "world.stage.rout");
+            return stage.Rout != null && hooks.Rout(world, fighter, opponent);
         }
 
         /// <summary>ai.js:4504 `world.stage?.escape?.(world, fighter, opponent)`: the point he runs for, null for none.</summary>
         public static double[] AskEscape(World world, Fighter fighter, Fighter opponent)
         {
             Stage stage = world.Stage;
-            if (stage?.Escape == null) return null;
-            return HooksOf(stage, "world.stage.escape").Escape(world, fighter, opponent);
+            if (stage == null) return null;
+            IStage hooks = HooksOf(stage, "world.stage.escape");
+            return stage.Escape == null ? null : hooks.Escape(world, fighter, opponent);
         }
 
         /// <summary>ai.js:1978 `fighter.mayTarget ? ...`: whether he holds one (only level mode's awareness sets one, so never with no stage).</summary>
@@ -76,13 +80,12 @@ namespace Hacs.Sim.Engine
 
         /// <summary>
         /// ranged.js:891 `world.stage.damp ?? WORLD.damp`'s first half: the stage's damp, null where it sets none. Read on a stage only (the
-        /// source reads `world.stage.damp` with no `?.`). No stage of the source sets one and no record holds one, so a stage with no hooks
-        /// bound has none; a bound stage says.
+        /// source reads `world.stage.damp` with no `?.`). No stage of the source sets one and no record holds one; a bound stage says.
         /// </summary>
         public static CfgWorldDamp AskDamp(World world)
         {
             Stage stage = world.Stage ?? throw new InvalidOperationException("ranged.js:891 reads world.stage.damp only on a stage");
-            return stage.Hooks?.Damp(world);
+            return HooksOf(stage, "world.stage.damp").Damp(world);
         }
 
         /// <summary>
@@ -96,8 +99,8 @@ namespace Hacs.Sim.Engine
             return HooksOf(stage, "the stage's water (water.js)").WaterUnder(world, x, y, z);
         }
 
-        /// <summary>The stage's hooks, or a refusal naming the read: a stage with none bound would run without its level's code.</summary>
+        /// <summary>The stage's hooks, or the one refusal every read makes: a stage with none bound would run without its level's code.</summary>
         private static IStage HooksOf(Stage stage, string read) =>
-            stage.Hooks ?? throw new InvalidOperationException(read + " is asked of a stage with no hooks bound: bind the level's IStage when the stage is made and after every load (StageHooks.BindHooks)");
+            stage.Hooks ?? throw new NotPortedException(read + " asked of a stage with no hooks bound (the level's IStage: bind it when the stage is made and after every load, StageHooks.BindHooks)");
     }
 }

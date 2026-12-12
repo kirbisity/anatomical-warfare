@@ -8,6 +8,7 @@
     "before": "7d2a500a28d5ba6c0b4d1a0800b6c23f51a7b3296ad17ef8ff8b186b056836d4",
     "fighter": 0,
     "inputs": "32ee560ac19243c262fefdf022dafbdf967d3e94d92bf8514a4eb173a44cda87",
+    "inputsShared": [],
     "options": {
      "at": [
       "0 0000000000000000",
@@ -17,7 +18,9 @@
      "yaw": "0 0000000000000000"
     },
     "after": "eee6cee5916686f7d05f83584e23d7a2995e2de6bf6d3798d5f5ea3864b19e7a",
-    "afterValue": "f2d0523a3beccc72be056b1d7da8fc4800d3b7d270c59d66dc7393cbc5c2154e"
+    "afterValue": "f2d0523a3beccc72be056b1d7da8fc4800d3b7d270c59d66dc7393cbc5c2154e",
+    "afterShared": "5510f9ca7bf014737992b9a614e77a25fe1426d65d07e00691085a0b6a96bc78",
+    "afterAliases": 2357
    }
   ]
  }

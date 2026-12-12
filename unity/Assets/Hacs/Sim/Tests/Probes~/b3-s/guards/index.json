@@ -7,6 +7,9 @@
     "name": "joinWorld",
     "before": "bdbfd00271d8b157652e67ef026584ffa02981112e200f253e17cb728f5c8628",
     "inputs": "5aa5aa94f6b0bea69842c9e2e2be3bbf060d5889deaaf26e87da912940b74204",
+    "inputsShared": [
+     "/o/outfit/o/badge"
+    ],
     "options": {
      "corner": "red",
      "at": [
@@ -17,12 +20,17 @@
     },
     "result": 40,
     "after": "2d9fdd8275dafdcb48a14c672f1d0ea694793a5fb2acf4f0d591b8f21528c4a6",
-    "afterValue": "95187ebc1c855eecddc115ef459ba1eaa6793f9c71e76c11b7db32ce9232b7bd"
+    "afterValue": "95187ebc1c855eecddc115ef459ba1eaa6793f9c71e76c11b7db32ce9232b7bd",
+    "afterShared": "c849bdf3b342fce813eb3a27baae756a59d9546add931300d74c3304e641f93a",
+    "afterAliases": 2700
    },
    {
     "name": "joinWorld",
     "before": "8ca07ca6a40b96b88b80b9dcfcaad65ed03bc54c4482652a352bcd9690e93bd7",
     "inputs": "b94823bc7221c77022627037c06d680f64a6f8e39ba6fce867935b0160f429ba",
+    "inputsShared": [
+     "/o/outfit/o/badge"
+    ],
     "options": {
      "corner": "red",
      "at": [
@@ -33,12 +41,17 @@
     },
     "result": 41,
     "after": "5eb7d0a8144ec92a7dd5e22d2ce6fd03b090b79e5401893c4fed918a66eb051d",
-    "afterValue": "d003de075f84a40b97f35102234165303cdbcb7ee05d3463f74a9682b6fab42d"
+    "afterValue": "d003de075f84a40b97f35102234165303cdbcb7ee05d3463f74a9682b6fab42d",
+    "afterShared": "d155672dadee0f580a7048b54964404d7c951cd292bb67cb340b6e01c36e21c8",
+    "afterAliases": 2717
    },
    {
     "name": "joinWorld",
     "before": "5126f1be29d47252bdeb185900335eaa916eee3d3f7c9e098b043f8f64856238",
     "inputs": "c69b0521cd0022272ed8d78c08aad08ab94bd4bb08070966dd6dec1b640da2ff",
+    "inputsShared": [
+     "/o/outfit/o/crest"
+    ],
     "options": {
      "corner": "blue",
      "at": [
@@ -49,7 +62,9 @@
     },
     "result": 42,
     "after": "3e6372fe70a628eb411b5b8e91c6175fc2b28d7fa79d1c8bbf3805d440ee4ff9",
-    "afterValue": "18660e6a6df0e20898b766d403c7176fbdb5658f2e76b75669ef78141fa023e5"
+    "afterValue": "18660e6a6df0e20898b766d403c7176fbdb5658f2e76b75669ef78141fa023e5",
+    "afterShared": "610cf484a534dd7f6bea450a768bcb66920552057b3dbe36365493b29e4ae195",
+    "afterAliases": 2724
    }
   ]
  }

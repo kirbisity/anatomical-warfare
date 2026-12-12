@@ -4,8 +4,10 @@
 // call is replayed on the probe record it was entered with (gzipped, by sha256): the record loads and saves back to its own bytes; the
 // inputs load from their own record; the man and the options are the call's. Then the whole record after the call by value (RecordValues,
 // the probe's `afterValue`): every object it touched, the revived man's keys in the JS's order included (reviveFighter's delete-then-assign,
-// PLAN-B3 risk 4), and the stream's draws. Which places share one object is held by the record's sha256 (`after`) where the C# can share as
-// the JS does; where it cannot (PARITY D16's reloaded memo objects; inputs loaded from a record of their own), the count says so.
+// PLAN-B3 risk 4), and the stream's draws. Then which places share one object: the record's bytes (`after`) where the C# shares as the JS
+// does; else its aliases (RecordValues.Aliases, the probe's `afterShared`), every one held but D16's named constants (NO_PROTECTION's
+// bullet, NO_HELMET, GAITS: a body or horse made after a load holds the module's object, the loaded ones their copy) and the call's inputs'
+// objects the JS run shares with its world (found by identity there: the inputs load from a record of their own, which cannot hold that).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -169,10 +171,11 @@ namespace Hacs.Sim.Tests
                     continue;
                 }
                 string after = codec.SaveProbe(world, Lifetime.Step).ToJson();
-                if (RecordValues.ValueHash(after) != call["afterValue"].Text())
+                string dump = Environment.GetEnvironmentVariable("HACS_B3S_DUMP");
+                var values = new RecordValues(after);
+                if (values.Hash(0) != call["afterValue"].Text())
                 {
                     failures.Add(where + ": the world after it is not the JS's by value");
-                    string dump = Environment.GetEnvironmentVariable("HACS_B3S_DUMP");
                     if (!string.IsNullOrEmpty(dump))
                     {
                         Directory.CreateDirectory(dump);
@@ -180,8 +183,29 @@ namespace Hacs.Sim.Tests
                     }
                     continue;
                 }
-                if (Sha256(after) == call["after"].Text()) exact++;
-                else byValue++;
+                if (Sha256(after) == call["after"].Text())
+                {
+                    exact++;
+                    continue;
+                }
+                // Not the JS's bytes: the same by value, so its sharing is what differs. Held to the JS's but for D16's named constants and
+                // the call's inputs' objects the JS run shares with its world (RecordValues.Aliases).
+                string man = "/o/world/o/fighters/a/" + (int)call[name == "joinWorld" ? "result" : "fighter"].Number() + "/o/body/o/inputs";
+                var exempt = new List<string>();
+                DataNode shared = call["inputsShared"];
+                for (int k = 0; k < shared.Count; k++) exempt.Add(man + shared[k].Text());
+                List<string> aliases = values.Aliases(exempt);
+                if (Sha256(string.Join("\n", aliases)) != call["afterShared"].Text())
+                {
+                    failures.Add(where + ": the world after it is the JS's by value, but not its sharing (" + aliases.Count + " aliases, the JS's " + call["afterAliases"].Number() + ")");
+                    if (!string.IsNullOrEmpty(dump))
+                    {
+                        Directory.CreateDirectory(dump);
+                        File.WriteAllText(Path.Combine(dump, key + "-" + i + "-" + name + ".aliases.txt"), string.Join("\n", aliases));
+                    }
+                    continue;
+                }
+                byValue++;
             }
             foreach (KeyValuePair<string, string> entry in Stops) // js-for-of
             {
@@ -193,8 +217,8 @@ namespace Hacs.Sim.Tests
                 if (!entry.Key.StartsWith(key + " ", StringComparison.Ordinal)) continue;
                 if (!seen.Contains(entry.Key) || !unloaded.Contains(entry.Key)) failures.Add(entry.Key + ": an entry of Unloadable whose record loads now: take it out");
             }
-            TestContext.WriteLine("b3-s " + key + ": " + calls.Count + " calls, " + exact + " exact by the whole record (bits and sharing), " + byValue
-                + " exact by value (their sharing not the JS's), " + uncheckedCalls.Count + " unchecked");
+            TestContext.WriteLine("b3-s " + key + ": " + calls.Count + " calls, " + exact + " exact by the whole record's bytes, " + byValue
+                + " exact by value and by sharing but D16's and the inputs' (RecordValues.Aliases), " + uncheckedCalls.Count + " unchecked");
             for (int k = 0; k < failures.Count; k++) TestContext.WriteLine("b3-s MISMATCH " + failures[k]);
             Assert.That(failures, Is.Empty, failures.Count + " calls differ from the JS");
             if (uncheckedCalls.Count > 0) Assert.Inconclusive(uncheckedCalls.Count + " of " + calls.Count + " calls unchecked: " + string.Join("; ", uncheckedCalls));
