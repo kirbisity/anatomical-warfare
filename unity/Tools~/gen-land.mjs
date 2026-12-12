@@ -5,7 +5,7 @@
 //   unity/Assets/Hacs/Sim/Core/Content/Land/<place>.hland.json   the recipe's hash, the file's hash, the grade statistics
 //   unity/Assets/Hacs/Sim/Core/Content/Places/PlaceLandTables.g.cs   the place -> file/floor table (all recipes)
 // --check regenerates all of it in memory and compares it with the checked-in bytes (exit 1 on any difference).
-// Determinism: integer-hash value noise, + - * / sqrt and sin only (the engine's own fdlibm sin), loops in a fixed order, no Date or Math.random.
+// Determinism: integer-hash value noise, + - * / and Math.sin (V8's port of fdlibm, the same on every platform node runs on; the grade statistics also use Math.hypot, rounded to 5 places), loops in a fixed order, no Date or Math.random.
 //
 // Format (little-endian), as LandField.cs: "HLND", u32 version 1, u32 nu, u32 nv, f64 cell, f64 originX, f64 originZ, f64 range, f64 zero,
 // then ushort[(nu+1)*(nv+1)] row-major (i + j*(nu+1)). Height = h16 * (range / 65535) - zero.

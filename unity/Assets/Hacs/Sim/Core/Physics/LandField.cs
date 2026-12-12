@@ -44,18 +44,39 @@ namespace Hacs.Sim.Physics
             return heights;
         }
 
+        // The heights built once (the same maths as Heights()), rebuilt only if the field it was built from changed.
+        private double[] _cache;
+        private double _cacheRange, _cacheZero;
+        private int _cacheLength;
+
+        private double[] Cached()
+        {
+            if (_cache == null || _cacheLength != Samples.Length || _cacheRange != Range || _cacheZero != Zero)
+            {
+                _cache = Heights();
+                _cacheRange = Range;
+                _cacheZero = Zero;
+                _cacheLength = Samples.Length;
+            }
+            return _cache;
+        }
+
         /// <summary>The height at (x, z), as ReliefAt reads this field: 0 outside its box, else Terrain.FieldHeight on the corners.</summary>
         public double Sample(double x, double z)
         {
             if (x < OriginX || x > OriginX + SizeX || z < OriginZ || z > OriginZ + SizeZ) return 0;
-            return Terrain.FieldHeight(Heights(), Nu, Nv, (x - OriginX) / SizeX, (z - OriginZ) / SizeZ);
+            return Terrain.FieldHeight(Cached(), Nu, Nv, (x - OriginX) / SizeX, (z - OriginZ) / SizeZ);
         }
 
         /// <summary>Whether the field's box holds the floor (half sizes, about the world's origin) and <paramref name="margin"/> beyond it.</summary>
         public bool Covers(double halfX, double halfZ, double margin) =>
             OriginX <= -halfX - margin && OriginX + SizeX >= halfX + margin && OriginZ <= -halfZ - margin && OriginZ + SizeZ >= halfZ + margin;
 
-        /// <summary>The field as fieldworks `ground` (Worlds' seam lays this where EnvLie.Of's field went).</summary>
+        /// <summary>
+        /// The field as fieldworks `ground` (Worlds' seam lays this where EnvLie.Of's field went). Base is 0 where EnvLie.Field's is the mean it took
+        /// off (nothing in Physics reads Ground.Base). The seam does not level soft works as EnvLie.Levelled does: a land with mud or water must be
+        /// made level there by its recipe.
+        /// </summary>
         public Ground ToGround() => new Ground
         {
             At = new[] { OriginX + SizeX / 2, OriginZ + SizeZ / 2 },

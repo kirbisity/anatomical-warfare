@@ -6,7 +6,10 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Content
 {
-    /// <summary>One row of the table: where a place's land lives and what floor it was made for.</summary>
+    /// <summary>
+    /// One row of the table: where a place's land lives and the floor it was made for. HalfX and HalfZ are the INTENDED arena: the seam does not
+    /// enforce them (it uses the arena's own half sizes and only requires the field to cover them), so they are data until a place opts in (T4).
+    /// </summary>
     public sealed class PlaceLandRow
     {
         public string File;

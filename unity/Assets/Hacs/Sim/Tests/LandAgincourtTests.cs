@@ -127,6 +127,30 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheFloorIsStillTheWebs_TheEnlargementIsTheTablesUntilT4OptsIn()
+        {
+            // The sim's arena of agincourt is PLACE_ARENAS' (50 x 11.5); the land row is the intended 100 x 60 and the seam does not enforce it.
+            var arenas = new PlaceArenas(ArenaSizeTables.Load(name => SimFiles.Read("Data", name)));
+            Arena web = arenas.Of("agincourt");
+            Assert.That(web.HalfX, Is.EqualTo(50.0));
+            Assert.That(web.HalfZ, Is.EqualTo(11.5));
+            Assert.That(Row().HalfX, Is.EqualTo(100.0));
+            Assert.That(Row().HalfZ, Is.EqualTo(60.0));
+            // With PlaceLand null the world's arena is that 50 one (and keeps the lie's route: agincourt has no near layer, so no ground).
+            BodyInputs man = BodyInputsClone.Of(BodyInputs.JsLiteral(("sex", "male"), ("heightCm", 182.0), ("frame", "medium"), ("age", 24.0), ("exercise", 0.9), ("bodyFat", 0.1), ("style", "boxing")));
+            var entries = new List<WorldEntry>
+            {
+                new WorldEntry { Inputs = BodyInputsClone.Of(man), Corner = "red" },
+                new WorldEntry { Inputs = BodyInputsClone.Of(man), Corner = "blue" },
+            };
+            World world = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0, Place = "agincourt", Arena = web, PlaceLie = PlaceLieTables.Load().Of });
+            Assert.That(world.Arena.HalfX, Is.EqualTo(50.0));
+            Assert.That(world.Arena.HalfZ, Is.EqualTo(11.5));
+            // The web's floor lies inside the land: opting in at 50 x 11.5 would work, at 100 x 60 too.
+            Assert.That(Land().Covers(web.HalfX, web.HalfZ, 2), Is.True);
+        }
+
+        [Test]
         public void TheSimStandsOnIt()
         {
             LandField land = Land();
