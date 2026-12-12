@@ -465,6 +465,9 @@ namespace Hacs.Sim.Physics
         private static bool TrunkParticle(int index) =>
             index == P.Pelvis || index == P.Neck || index == P.LShoulder || index == P.RShoulder || index == P.LHip || index == P.RHip;
 
+        // TRUNK_PARTICLES_ALL in its order (the pelvis first): trunkHalf sums a part's trunk mass in it.
+        private static readonly int[] TrunkParticlesAll = { P.Pelvis, P.Neck, P.LShoulder, P.RShoulder, P.LHip, P.RHip };
+
         private const double HalfPhantom = 0.004, HalfStubMass = 0.25, HalfStubRadius = 0.6, HalfNoFloor = -1e3;
 
         private static double Gap(double[] x, int i, int j) =>
@@ -522,7 +525,7 @@ namespace Hacs.Sim.Physics
                 half.Constraints.Add(new Constraint { I = constraint.I, J = constraint.J, Rest = was > 1e-6 ? (constraint.Rest * Gap(half.X, (int)constraint.I, (int)constraint.J)) / was : constraint.Rest, Compliance = constraint.Compliance });
             }
             double trunkMass = 0;
-            for (int index = 0; index < count; index++) if (TrunkParticle(index) && mine.Contains(index)) trunkMass += 1 / defender.InvMass[index];
+            for (int k = 0; k < TrunkParticlesAll.Length; k++) if (mine.Contains(TrunkParticlesAll[k])) trunkMass += 1 / defender.InvMass[TrunkParticlesAll[k]];
             for (int index = 0; index < count; index += 1)
             {
                 if (mine.Contains(index))
