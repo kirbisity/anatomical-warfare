@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": "src/horses.js",
+  "tables": {},
+  "links": {
+    "shared": [
+      ["horses.json.tables.BARDING.lamellar.parts.neck", "horses.json.tables.BARDING.lamellar.parts.head"],
+      ["horses.json.tables.BARDING.lamellar.parts.chest", "horses.json.tables.BARDING.lamellar.parts.head"],
+      ["horses.json.tables.BARDING.lamellar.parts.body", "horses.json.tables.BARDING.lamellar.parts.head"],
+      ["horses.json.tables.BARDING.lamellar.parts.legs", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.brigandine.parts.neck", "horses.json.tables.BARDING.brigandine.parts.head"],
+      ["horses.json.tables.BARDING.brigandine.parts.chest", "horses.json.tables.BARDING.brigandine.parts.head"],
+      ["horses.json.tables.BARDING.brigandine.parts.body", "horses.json.tables.BARDING.brigandine.parts.head"],
+      ["horses.json.tables.BARDING.brigandine.parts.legs", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.mingFront.parts.head", "horses.json.tables.BARDING.plate.parts.head"],
+      ["horses.json.tables.BARDING.mingFront.parts.body", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.mingFront.parts.legs", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.bare.parts.head", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.bare.parts.neck", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.bare.parts.chest", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.bare.parts.body", "horses.json.tables.BARDING.plate.parts.legs"],
+      ["horses.json.tables.BARDING.bare.parts.legs", "horses.json.tables.BARDING.plate.parts.legs"]
+    ],
+    "undefined": []
+  }
+}

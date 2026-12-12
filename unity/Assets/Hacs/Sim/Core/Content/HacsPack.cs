@@ -43,8 +43,8 @@ namespace Hacs.Content
         /// <summary>The engine's Tables with HACS's pack (<see cref="Tables.Load(Func{string, string}, ITablesPack)"/>).</summary>
         public static Tables LoadTables(Func<string, string> readData) => Tables.Load(readData, new HacsPack());
 
-        /// <summary>The engine's Tables with HACS's pack read from <paramref name="content"/>.</summary>
-        public static Tables LoadTables(Func<string, string> readData, DataFolder content) => Tables.Load(readData, new HacsPack(content));
+        /// <summary>The engine's Tables with HACS's pack read from <paramref name="content"/>, its items (the item tables' own data, K-PACK) as well.</summary>
+        public static Tables LoadTables(Func<string, string> readData, DataFolder content) => Tables.Load(readData, content, new HacsPack(content));
 
         /// <summary>
         /// SCENARIOS' table objects as these Tables hold them (the very objects the codec binds a record's rows to, so a world the content makes
