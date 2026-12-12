@@ -6,7 +6,7 @@
 //   wings' arena, each `get terrain()`), the solids moved by -PY_TOWN_FIGHT.at (pyongyang-city.js:41), made once: one TerrainData per
 //   Pyongyang, as the module keeps one (`pyTownTerrainMade`).
 // - pyongyangPlan().outside: the field of ground before the west wall, a works' `ground` (story/battles/03-pyongyang.js:183,
-//   custombattle.js:214), the engine's Ground; made once with the plan, so one object per Pyongyang.
+//   custombattle.js:214), the engine's Ground; made once with the plan, so one object per PyongyangTown.
 // - PYONGYANG_PLACE and PYONGYANG_WEATHER: the module's tables a world holds objects of (the night level's `townWeather`), held as the
 //   module's data nodes by PyongyangModule, the holder the content pack registers for places/pyongyang.js (PlacesPack).
 // What the town kit draws (pyongyang.js's builders, townkit/*) is the viewer's.
@@ -20,13 +20,13 @@ using Hacs.Sim.Physics;
 namespace Hacs.Content
 {
     /// <summary>places/pyongyang.js as the sim reads it: the place's solids, the town fight's floor and the field before the wall.</summary>
-    public sealed class Pyongyang
+    public sealed class PyongyangTown
     {
         private readonly PyongyangTables _tables;
         private TerrainData _townTerrain;
         private Ground _outside;
 
-        public Pyongyang(PyongyangTables tables)
+        public PyongyangTown(PyongyangTables tables)
         {
             _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         }

@@ -1,7 +1,7 @@
 // Slice B7: the source's tests of Battle Mode's Pyongyang (scenarios.js:2510) on its town floor, with identical cases, assertions and
 // tolerances. Each world is scenarioWorld('pyongyang', seed) as the JS made it: its createWorld call recorded (Tests/Probes~/b7-pyongyang,
 // unity/Tools~/probes-b7-pyongyang.mjs; probe/corpus.mjs `scenario:pyongyang` is scenarios.js:2786 scenarioWorld at the seed) and made again
-// by C#'s createWorld with the places' Tables (Content/Places/PlacesPack), its floor the Tables' own (Pyongyang.TownTerrain), bound to the
+// by C#'s createWorld with the places' Tables (Content/Places/PlacesPack), its floor the Tables' own (PyongyangTown.TownTerrain), bound to the
 // record's by value. (C#'s own battleOf cannot make the level yet: its cast, scenarios.js:145 pyongyangSides and the wings' :2532, is
 // Content/Scenarios' to port: unity/Docs~/lead/needs/b7.md.)
 // Each test loads Tables of its own, as each JS test file runs in a process of its own: the town's floor is one object per run

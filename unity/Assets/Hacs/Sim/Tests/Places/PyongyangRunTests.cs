@@ -2,7 +2,7 @@
 // Fixtures: Tests/Probes~/b7-pyongyang/<fight>/, written by unity/Tools~/probes-b7-pyongyang.mjs from ORC's recorder (the fight's createWorld
 // call, world0/, and its dense index, index.json: every step's two worldHashes to the JS's end).
 // - TheFloorIsTheTablesOwn: the record lists the floor at scenarios.js:SCENARIOS.pyongyang.arena.terrain, its 931 solids, the three fields'
-//   heights and its normal; the codec binds each to the Tables' own (Pyongyang.TownTerrain), each matched against its row by value
+//   heights and its normal; the codec binds each to the Tables' own (PyongyangTown.TownTerrain), each matched against its row by value
 //   (SnapshotCodec.BindListed, its `grid` a Map matched entry by entry), and none loads unfit.
 // - World0AndItsFirstStepAreTheJs: world 0 made again by C# (World0Args), then the driver's think and step: both of step 1's worldHashes
 //   are the JS's (the world by value, through sim.js:347 worldHash).

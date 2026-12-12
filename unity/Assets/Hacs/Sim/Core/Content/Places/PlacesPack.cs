@@ -1,7 +1,7 @@
 // The places' table objects on HACS's pack (slice B7): what HacsPack registers, with the places' own in.
 // - places/pyongyang.js: its holder (PyongyangModule: PYONGYANG_PLACE, PYONGYANG_WEATHER), where HacsPack registers NoTableYet.
 // - scenarios.js: SCENARIOS.pyongyang's arena (scenarios.js:2521 `{ halfX: 14, halfZ: 9, get terrain() { return pyongyangTownTerrain(); } }`)
-//   as the engine's Arena with its floor, pyongyang.js:906 pyongyangTownTerrain() (Pyongyang.TownTerrain): the module's data holds the
+//   as the engine's Arena with its floor, pyongyang.js:906 pyongyangTownTerrain() (PyongyangTown.TownTerrain): the module's data holds the
 //   arena's halfX and halfZ and lists the getter (gen-scenarios.mjs, not called), so ScenariosModule leaves it a data node; a probe record
 //   lists the floor at `scenarios.js:SCENARIOS.pyongyang.arena.terrain` (world.arena is battleOf's drawn-apart copy, scenarios.js:1036
 //   `{ ...level.arena, halfX }` of the wings' arena, the getter's value copied into it), so the codec binds the record's terrain, its
@@ -23,7 +23,7 @@ namespace Hacs.Content
 
         public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
         {
-            var places = new Places(readData);
+            var places = new PlacedModules(readData);
             new HacsPack().RegisterIdentityModules((file, holder) => register(file, places.Placed(file, holder)), readData);
         }
 
@@ -31,17 +31,17 @@ namespace Hacs.Content
         /// The places a run's Tables hold (one of each per Tables, as the source makes each once), and the holder a module is registered with
         /// once they are in: HacsPack's registration passes each (file, holder) through <see cref="Placed"/>.
         /// </summary>
-        public sealed class Places
+        public sealed class PlacedModules
         {
             /// <summary>physics/config.js's WORLD.terrain (the cell and margin createTerrain grids by), read from the Tables' own data.</summary>
             private readonly Config _config;
 
-            public readonly Pyongyang Pyongyang;
+            public readonly PyongyangTown Pyongyang;
 
-            public Places(Func<string, string> readData)
+            public PlacedModules(Func<string, string> readData)
             {
                 _config = Config.Read(Data.Parse(readData("physics-config.json"), "physics-config.json"));
-                Pyongyang = new Pyongyang(PyongyangTables.Load());
+                Pyongyang = new PyongyangTown(PyongyangTables.Load());
             }
 
             /// <summary>The holder <paramref name="file"/> is registered with: the places' own for places/pyongyang.js, scenarios.js's with its floors in.</summary>
