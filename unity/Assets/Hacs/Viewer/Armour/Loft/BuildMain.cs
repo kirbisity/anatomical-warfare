@@ -1074,11 +1074,13 @@ namespace Hacs.Viewer
                 if (legReach[1] > 0 && !skirted && !plate)
                 {
                     bool gathered = bottomKind == "joggers" || bottomKind == "trackPants";
-                    if (gathered || Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers gathered, flared or broken");
+                    if (Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers flared or broken");
                     double reachTo = legReach[1];
                     ArmourRings straight = Along(knee, foot, shinForward, Count(8), -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
-                    double trouserInflate = bottomKind == "tights" ? 1.0 : bottomKind == "bunker" ? 1.32 : 1.22;
+                    double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : bottomKind == "bunker" ? 1.32 : 1.22;
                     Loft(mesh, Tagged(side + "Shin", straight), sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false);
+                    // (:6140 joggers and track pants gathered into a cuff)
+                    if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
                 // :6142 suneate: splinted shin guards
                 if (lamellar) TablePiece(ShinRings(0.04, 0.86, Count(5)), 1.3, tables.Get("SPLINTED_SHIN"), null, null, "shin", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SHIN")));
@@ -1127,7 +1129,9 @@ namespace Hacs.Viewer
                         : ShinRings(shaft[0], 0.98, Count(3));
                     Loft(mesh, shaftRings, sides, color: "boot", inflate: shaft[1], capStart: false, capEnd: false);
                 }
-                if (Js2.Truthy(feet.Get("socks")) || Js2.Truthy(feet.Get("ankles"))) throw Unported("socks or ankle supports");
+                // :6168-6170 a sock's top round the calf; a Muay Thai fighter's ankle supports
+                if (Js2.Truthy(feet.Get("socks"))) Loft(mesh, ShinRings(0.66, 0.75, 1), sides, color: "sock", inflate: 1.28, capStart: false, capEnd: false);
+                if (Js2.Truthy(feet.Get("ankles"))) Loft(mesh, ShinRings(0.82, 0.99, Count(3)), sides, color: "sock", inflate: 1.12, capStart: false, capEnd: false);
             }
             return mesh;
         }
