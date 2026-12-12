@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "sarhu",
+  "surface": "grass",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 24,
+      "halfZ": 14,
+      "soft": [
+        {
+          "x": [-18, 18],
+          "z": [-6, 6],
+          "depth": 0.12,
+          "firm": 0.15,
+          "viscosity": 2,
+          "footing": 0.7,
+          "surface": "mud",
+          "edge": 0.6,
+          "water": 0.02
+        }
+      ]
+    }
+  }
+}
