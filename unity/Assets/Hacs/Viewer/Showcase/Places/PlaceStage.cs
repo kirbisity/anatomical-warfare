@@ -29,6 +29,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The Terrains' grids, sized by the floor (PlaceRelief.NearFor and FarFor).</summary>
         public PlaceRelief.Grid Near { get; private set; }
         public PlaceRelief.Grid Far { get; private set; }
+        /// <summary>The Terrains are a person's authored land (PlaceAuthoredLand), not made here.</summary>
+        public bool Authored { get; private set; }
         public string Family { get; private set; }
         /// <summary>The plants stood on the near Terrain (PlacePlants: the source's planting and grass in the wood's models), or null where the place has no land.</summary>
         public PlacePlants Plants { get; private set; }
@@ -44,12 +46,13 @@ namespace Hacs.Viewer.Showcase.Places
         private PlaceStage(string key) => Key = key;
 
         /// <summary>Stand <paramref name="key"/> round a floor of half sizes (m), lit for <paramref name="camera"/> with <paramref name="sun"/>, under <paramref name="parent"/>;
-        /// <paramref name="viewerFloor"/> (the viewer's own floor for a place it does not draw: ArenaView's slab and field) is hidden while the stage stands.</summary>
-        public static PlaceStage Stand(string key, double halfX, double halfZ, Camera camera, Light sun, Transform parent, GameObject viewerFloor = null)
+        /// <paramref name="viewerFloor"/> (the viewer's own floor for a place it does not draw: ArenaView's slab and field) is hidden while the stage stands.
+        /// <paramref name="live"/> false: the ground only, without the open air and the plants (PlaceAuthoring's, to save).</summary>
+        public static PlaceStage Stand(string key, double halfX, double halfZ, Camera camera, Light sun, Transform parent, GameObject viewerFloor = null, bool live = true)
         {
             var stage = new PlaceStage(key) { _camera = camera };
             if (viewerFloor != null && viewerFloor.activeSelf) { viewerFloor.SetActive(false); stage._viewerFloor = viewerFloor; }
-            if (EnvPlaces.Place(key) != null)
+            if (live && EnvPlaces.Place(key) != null)
             {
                 stage.Rig = new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
                 stage.Rig.Apply(key, camera, sun);
@@ -68,8 +71,12 @@ namespace Hacs.Viewer.Showcase.Places
                 ground = (x, z) => height.At(x, -z);
             }
             stage.Family = PlaceLookApplier.Resolve(key).Family;
-            stage.StandTerrain(ground, halfX, halfZ, parent);
-            if (stage.Land != null && PlacePlants.PlantedOf(key) is Hacs.Viewer.Env.Plants.PlantPlace planted)
+            // (a place a person has authored (PARITY D57) is its saved land as painted; the ground is made only for a place without one)
+            if (ShowcaseForest.Load?.Invoke(PlaceAuthored.LandPath(key), typeof(PlaceAuthoredLand)) is PlaceAuthoredLand authored && authored.Near != null)
+                stage.StandAuthored(authored, parent);
+            else
+                stage.StandTerrain(ground, halfX, halfZ, parent);
+            if (live && stage.Land != null && PlacePlants.PlantedOf(key) is Hacs.Viewer.Env.Plants.PlantPlace planted)
             {
                 // (the day's sun the source plants for: the open air's, else the place's own)
                 double[] day = stage.OpenAir ? stage.Rig.Air.Sun : EnvAir.SunWay(planted.SunAzimuth, planted.SunElevation);
@@ -78,6 +85,22 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.Plants = new PlacePlants(key, stage.Land.Height, stage.Land.Map, day, halfX, halfZ, at => near.SampleHeight(at) + near.GetPosition().y, share);
             }
             return stage;
+        }
+
+        /// <summary>The authored land stood as it is: copies of its saved Terrains' data (the stage never writes the assets), where they were saved to lie.</summary>
+        private void StandAuthored(PlaceAuthoredLand authored, Transform parent)
+        {
+            Authored = true;
+            bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
+            _data = UnityEngine.Object.Instantiate(authored.Near);
+            _data.hideFlags = HideFlags.DontSave;
+            Terrain = Place("Place stage terrain " + Key + " (authored)", _data, authored.NearAt, phone ? 8 : 3, true, parent);
+            if (authored.Far != null)
+            {
+                _farData = UnityEngine.Object.Instantiate(authored.Far);
+                _farData.hideFlags = HideFlags.DontSave;
+                FarTerrain = Place("Place stage far terrain " + Key + " (authored)", _farData, authored.FarAt, phone ? 16 : 6, false, parent);
+            }
         }
 
         private void StandTerrain(Func<double, double, double> ground, double halfX, double halfZ, Transform parent)
@@ -122,9 +145,15 @@ namespace Hacs.Viewer.Showcase.Places
                 data.terrainLayers = _layers;
                 data.SetAlphamaps(0, 0, PlaceGround.ToLayers(roles, _layers));
             }
+            return Place(name, data, new Vector3((float)(-size / 2), (float)low, (float)(-size / 2)), pixelError, shadows, parent);
+        }
+
+        /// <summary>A Terrain of <paramref name="data"/> with its corner at <paramref name="at"/> (m from the floor's middle) under <paramref name="parent"/>.</summary>
+        private Terrain Place(string name, TerrainData data, Vector3 at, float pixelError, bool shadows, Transform parent)
+        {
             var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3((float)(-size / 2), (float)low, (float)(-size / 2));
+            go.transform.localPosition = at;
             Terrain terrain = go.AddComponent<Terrain>();
             terrain.terrainData = data;
             if (_material == null)
