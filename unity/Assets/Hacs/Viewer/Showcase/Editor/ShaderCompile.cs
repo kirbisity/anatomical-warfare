@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -15,14 +14,24 @@ namespace Hacs.Viewer.Showcase.Editor
         /// <summary>The compiler's errors for a shader (empty when it compiles), over all its variants for the editor's platform.</summary>
         public static string Errors(Shader shader)
         {
-            MethodInfo open = typeof(ShaderUtil).GetMethod("OpenCompiledShader", BindingFlags.NonPublic | BindingFlags.Static);
-            if (open != null)
-            {
-                // (the editor's platform, every variant; the compiled text goes to a temp file the editor would open)
-                try { open.Invoke(null, new object[] { shader, 1, 1 << (int)UnityEditor.Rendering.ShaderCompilerPlatform.D3D11, true, false, true }); }
-                catch (Exception e) { Debug.LogWarning("[showcase] OpenCompiledShader: " + e.Message); }
-            }
+            // Every pass compiled now for the editor's platform, through ShaderData (no editor window: OpenCompiledShader opened Visual Studio on each shader).
             var errors = new StringBuilder();
+            ShaderData data = ShaderUtil.GetShaderData(shader);
+            for (int s = 0; s < data.SubshaderCount; s++)
+            {
+                ShaderData.Subshader sub = data.GetSubshader(s);
+                for (int p = 0; p < sub.PassCount; p++)
+                {
+                    ShaderData.Pass pass = sub.GetPass(p);
+                    foreach (UnityEditor.Rendering.ShaderType stage in new[] { UnityEditor.Rendering.ShaderType.Vertex, UnityEditor.Rendering.ShaderType.Fragment })
+                    {
+                        ShaderData.VariantCompileInfo info = pass.CompileVariant(stage, Array.Empty<string>(), UnityEditor.Rendering.ShaderCompilerPlatform.D3D11, BuildTarget.StandaloneWindows64);
+                        foreach (ShaderMessage message in info.Messages)
+                            if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                                errors.Append(message.file).Append(" (").Append(message.line).Append("): ").Append(message.message).Append('\n');
+                    }
+                }
+            }
             foreach (ShaderMessage message in ShaderUtil.GetShaderMessages(shader))
                 if (message.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
                     errors.Append(message.file).Append(" (").Append(message.line).Append("): ").Append(message.message).Append('\n');
