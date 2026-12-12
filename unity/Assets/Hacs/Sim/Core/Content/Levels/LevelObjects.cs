@@ -52,14 +52,11 @@ namespace Hacs.Content
         public readonly List<string> UntypedExports = new List<string>();
 
         /// <summary>
-        /// The modules' objects from the generated data, made once per process as the JS makes each module's objects once (at its import): every
-        /// Tables with HACS's pack holds these, and LevelTables' lookups without the pack read them. The level code never writes them (what it
-        /// changes it copies first: stage.js:380 a seal, `{ ...seal, sealed: false }`).
+        /// The modules' objects from the generated data, made anew each call: a pack's tables are built by its Load and live on the Tables, never
+        /// in a static (EngineArchitectureTests.EveryTypeIsEngineOrContent_AndContentHoldsNoStaticState), so HacsPack makes one per Tables and
+        /// LevelTables' lookups read the Tables' own (a load of their own only for Tables without the pack).
         /// </summary>
-        public static LevelObjects Load() => Once.Value;
-
-        private static readonly Lazy<LevelObjects> Once =
-            new Lazy<LevelObjects>(() => new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
+        public static LevelObjects Load() => new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs);
 
         internal LevelObjects(string doc, string places, string typedAs)
         {
