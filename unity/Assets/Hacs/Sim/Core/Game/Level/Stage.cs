@@ -345,6 +345,7 @@ namespace Hacs.Game
             }
             // An open arena: the box is a far limit, the terrain the floor.
             var arena = new Arena { HalfX = Far, HalfZ = Far, Open = true };
+            arena.JsKeysFrom("halfX", "halfZ", "open", "terrain");
             // (Its air, `climate`: a key of WORLD.heat.climates; temperate where it names none.)
             World world = Sim.Engine.Sim.CreateWorld(t, entries, new WorldOptions { Seed = options.Seed, Arena = arena, Rules = new Rules { NoStandards = true }, Climate = stage.Climate });
             // (Its ground chills a man crawling or lying on it, `groundChill`: a stage that asks.)
@@ -364,11 +365,13 @@ namespace Hacs.Game
             var home = new OrderedMap<string, bool>(true);
             if (stage.HomeGround != null) for (int i = 0; i < stage.HomeGround.Count; i++) home[stage.HomeGround[i]] = true;
             world.HomeGround = home;
+            world.JsSet("homeGround");
             var mechanisms = new OrderedMap<string, string>(true);
             List<StageMechanism> all = MechanismsOf(stage);
             for (int i = 0; i < all.Count; i++) mechanisms[all[i].Id] = all[i].State;
             world.Stage = new Stage { Def = stage, Active = new List<string>(), Mechanisms = mechanisms, Steps = 0 };
             arena.Terrain = StageTerrain(t.Config, stage, new List<string>(), world.Stage.Mechanisms);
+            arena.JsSet("terrain");
             // Who has noticed whom, and what the unaware do (levelmode/awareness.js); `awareness: false` leaves every man to the fight AI.
             if (options.Awareness) StagePending.CreateAwareness(world);
             UpdateStage(world, true);
@@ -653,7 +656,11 @@ namespace Hacs.Game
             var keyed = new List<string>();
             for (int i = 0; i < ids.Count; i++) if (HasSolids(SectionById(run.Def, ids[i]))) keyed.Add(ids[i]);
             string solidKey = string.Join(",", keyed);
-            if (solidKey != run.SolidKey || world.Arena.Terrain == null) world.Arena.Terrain = StageTerrain(world.Tables.Config, run.Def, ids, run.Mechanisms);
+            if (solidKey != run.SolidKey || world.Arena.Terrain == null)
+            {
+                world.Arena.Terrain = StageTerrain(world.Tables.Config, run.Def, ids, run.Mechanisms);
+                world.Arena.JsSet("terrain");
+            }
             run.SolidKey = solidKey;
             double awake = 0;
             for (int i = 0; i < world.Fighters.Count; i++)
@@ -689,6 +696,7 @@ namespace Hacs.Game
                     {
                         piece.Resting = piece.Sleeping.Resting;
                         piece.Sleeping = null;
+                        piece.JsSetUndefined("sleeping");
                     }
                 }
                 else if (AnyHolds(gone, piece.X) && !AnyActiveHolds(run, ids, piece.X))
@@ -788,7 +796,10 @@ namespace Hacs.Game
             if (!force && SealLocks(world, id)) return false;
             run.Mechanisms[id] = state;
             world.Arena.Terrain = StageTerrain(world.Tables.Config, run.Def, run.Active, run.Mechanisms);
-            world.Events.Add(new SimEvent { Time = world.Time, Kind = "mechanism", Mechanism = id, State = state, Effects = new List<string> { id + " " + state } });
+            world.Arena.JsSet("terrain");
+            var moved = new SimEvent { Time = world.Time, Kind = "mechanism", Mechanism = id, State = state, Effects = new List<string> { id + " " + state } };
+            moved.JsKeysFrom("time", "kind", "mechanism", "state", "effects");
+            world.Events.Add(moved);
             if (world.Ear != null) MechanismSound(world, id, state);
             return true;
         }
