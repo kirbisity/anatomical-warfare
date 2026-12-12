@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs the places' look preset system's pure half outside Unity (slice L0): `dotnet test unity/dotnet-places`.
+       Linked (not copied): the open air's pure tables and rules (Viewer/Env/Air), the land's pure height field and lie (Viewer/Env/Land), the classic look's rig
+       (Viewer/Place/PlaceSpec.cs), the places' pure files (Showcase/Places: no UnityEngine) and their pure tests (Showcase/Places/Tests/Pure), so Unity and
+       dotnet run the same files. The simulation core is the Hacs.Sim project, as Unity builds it. -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Hacs.Places.Tests</AssemblyName>
+    <RootNamespace>Hacs.Places.Tests</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvConfig.g.cs" Link="Env\Air\EnvConfig.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvTypes.cs" Link="Env\Air\EnvTypes.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvPlaces.cs" Link="Env\Air\EnvPlaces.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvAir.cs" Link="Env\Air\EnvAir.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvTone.cs" Link="Env\Air\EnvTone.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Place\PlaceSpec.cs" Link="Place\PlaceSpec.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Place\PlaceGeometry.cs" Link="Place\PlaceGeometry.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLevelTypes.cs" Link="Places\PlaceLevelTypes.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLevels.g.cs" Link="Places\PlaceLevels.g.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLookResolver.cs" Link="Places\PlaceLookResolver.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceRelief.cs" Link="Places\PlaceRelief.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>

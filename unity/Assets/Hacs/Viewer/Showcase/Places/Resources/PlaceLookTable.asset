@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8710b1473d0fde183aeb530e2f4d0777, type: 3}
+  m_Name: PlaceLookTable
+  m_EditorClassIdentifier: Hacs.Viewer.Showcase::Hacs.Viewer.Showcase.Places.PlaceLookTable
+  Families:
+  - {fileID: 11400000, guid: dc76e68f153153244b246643062fd258, type: 2}
+  - {fileID: 11400000, guid: c6805e8294e7d1246a2165f818ae8469, type: 2}
+  - {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+  Rows:
+  - Key: ring
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: subway
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: colosseum
+    Planned: Dust
+    Family: {fileID: 11400000, guid: dc76e68f153153244b246643062fd258, type: 2}
+    Override: {fileID: 0}
+  - Key: meadow
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: stadium
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: town
+    Planned: Town
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: port
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: sengoku
+    Planned: Mist
+    Family: {fileID: 11400000, guid: c6805e8294e7d1246a2165f818ae8469, type: 2}
+    Override: {fileID: 0}
+  - Key: canaltown
+    Planned: Town
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: pyongyang
+    Planned: Snow
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: pyongyangtown
+    Planned: Snow
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: plain
+    Planned: Dust
+    Family: {fileID: 11400000, guid: dc76e68f153153244b246643062fd258, type: 2}
+    Override: {fileID: 0}
+  - Key: field
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: coastFort
+    Planned: Coast
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: coastVillage
+    Planned: Coast
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: hospitallerFort
+    Planned: Coast
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: jiangnan
+    Planned: Town
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: cajamarca
+    Planned: Town
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: edoMansion
+    Planned: Snow
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: mobei
+    Planned: Dust
+    Family: {fileID: 11400000, guid: dc76e68f153153244b246643062fd258, type: 2}
+    Override: {fileID: 0}
+  - Key: catalaunian
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: carrhae
+    Planned: Dust
+    Family: {fileID: 11400000, guid: dc76e68f153153244b246643062fd258, type: 2}
+    Override: {fileID: 0}
+  - Key: sarhu
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: agincourt
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: cerignola
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: pearlRiver
+    Planned: Field
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: lastgate
+    Planned: Mist
+    Family: {fileID: 11400000, guid: c6805e8294e7d1246a2165f818ae8469, type: 2}
+    Override: {fileID: 0}
+  - Key: stage
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  - Key: dunnottar
+    Planned: Night
+    Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
+    Override: {fileID: 0}
+  PhonePipeline: {fileID: 11400000, guid: d7a0ff2e7b4a05d48b89a7711d921eee, type: 2}

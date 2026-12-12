@@ -129,3 +129,13 @@ The spatializer of the port's sound (D32): occlusion and reflections over the sc
 | Binaries/macOS/audioplugin_phonon.bundle/Contents/MacOS/audioplugin_phonon | 243760 | `d2712bc1750d43a607923e7493b8680742a97622a192a8adafc3fe43d5d033bb` |
 
 (The bundles' Info.plist and _CodeSignature/CodeResources files are pinned in the script too.) The Windows files were committed before (D32) and are byte-identical to the release's; the iOS and macOS ones were never in git and are the release's, unchanged. Their `.meta` files stay in git, for the GUIDs and import settings; the iOS and macOS metas are the package's own.
+
+## The place families (slice L0, `Tools~/fetch-assets.mjs`)
+
+Fetched by their SHA-256 from `Tools~/assets/place-assets.json`, as published (CC0 1.0: no attribution required, given here for the record).
+
+| Asset | Kind | URL |
+|---|---|---|
+| Ground054 | texture (2K-JPG) | https://ambientcg.com/view?id=Ground054 |
+| Grass004 | texture (2K-JPG) | https://ambientcg.com/view?id=Grass004 |
+| Rock030 | texture (2K-JPG) | https://ambientcg.com/view?id=Rock030 |

@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84cabfabd055b7aca22db1072c61b973, type: 3}
+  m_Name: Field
+  m_EditorClassIdentifier: Hacs.Viewer.Showcase::Hacs.Viewer.Showcase.Places.PlaceFamily
+  Id: Field
+  Root: field
+  RootLook: 4
+  Look:
+    Name: Golden hour
+    SunColour: {r: 1, g: 0.78, b: 0.52, a: 1}
+    SunIntensity: 1.75
+    SunElevation: 7
+    SunAzimuth: 300
+    ShadowStrength: 0.86
+    AmbientSky: {r: 0.39100003, g: 0.45900002, b: 0.629, a: 0.85}
+    AmbientEquator: {r: 0.5148, g: 0.4212, b: 0.32759997, a: 0.78}
+    AmbientGround: {r: 0.21000001, g: 0.182, b: 0.119, a: 0.7}
+    FogColour: {r: 0.86, g: 0.71, b: 0.55, a: 1}
+    FogDensity: 0.0019
+    SkyTint: {r: 0.46, g: 0.42, b: 0.68, a: 1}
+    SkyGround: {r: 0.8, g: 0.68, b: 0.55, a: 1}
+    Atmosphere: 1.05
+    SunSize: 0.03
+    Exposure: 1.15
+    Torches: 0
+    SunFromAir: 1
+    Air:
+      Extinction: 1
+      Height: 30
+      Forward: 0.6
+      Sun: 0.6
+      Sky: 0
+      Dims: 0
+      Reach: 90
+      Steps: 40
+      SkyShare: 0.6
+      Shade: 0.4
+      Even: 0
+      Wisp: 0
+      WispScale: 0
+    MistSky: 0
+    AirTone: {r: 0, g: 0, b: 0, a: 0}
+    SkyZenith: {r: 0, g: 0, b: 0, a: 0}
+    SkyHorizon: {r: 0, g: 0, b: 0, a: 0}
+    SkyGlow: {r: 0, g: 0, b: 0, a: 0}
+    SkyGlowTight: 0
+    SkyCloud: 0
+    GoboSize: 0
+    GoboLit: 0.3
+    GoboShade: 0.15
+    GoboSoft: 0.04
+    GoboSway: 0.25
+    GoboSeed: 3
+    GoboHero: 0
+    SunLift: 0
+  Post:
+    BloomThreshold: 0.82
+    BloomIntensity: 0.45
+    BloomScatter: 0.72
+    BloomTint: {r: 1, g: 0.86, b: 0.66, a: 1}
+    BloomTinted: 1
+    Exposure: 0.25
+    Contrast: 12
+    Saturation: 2
+    Filter: {r: 1, g: 0.98, b: 0.95, a: 1}
+    Filtered: 1
+    Temperature: 5
+    Tint: 6
+    Vignette: 0.28
+    VignetteColour: {r: 0.08, g: 0.04, b: 0.02, a: 1}
+    VignetteColoured: 1
+    Grain: 0.12
+    Shadows: {x: 0.88, y: 0.95, z: 1.1, w: 0}
+    Midtones: {x: 1, y: 1, z: 1, w: 0}
+    Highlights: {x: 1.06, y: 1, z: 0.93, w: 0}
+  Sky:
+    Kind: 0
+    Hdri: 
+    Exposure: 1
+    Turn: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  Gobo: 0
+  KeptLook: mist-look.json
+  HazeFollow: 1
+  PhoneCaps:
+    GrassShare: 0.25
+    MarchSteps: 24
+    MarchHalf: 1
+    Cascades: 2
+    ShadowResolution: 2048
+    Msaa: 1
+    TerrainResolution: 513
+    NoSsao: 1
+    RenderScale: 0.8
+  Effects: []
+  Ground: []
+  Plants: []

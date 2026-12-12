@@ -67,6 +67,8 @@ namespace Hacs.Viewer.Showcase
     public sealed class ShowcaseForest
     {
         public const string Root = "Assets/ThirdParty/PolyHaven/";
+        /// <summary>The wood's sky: a Poly Haven HDRI's id (the Mist family's, L0's PlaceFamily.SkyOf).</summary>
+        public const string SkyMap = "misty_pines";
         /// <summary>Loads an asset by its project path (the editor's AssetDatabase; a player build has no wood yet).</summary>
         public static Func<string, Type, UnityEngine.Object> Load;
 
@@ -315,7 +317,7 @@ namespace Hacs.Viewer.Showcase
 
             Floor(look, ground, halfX, halfZ, wear);
             Hide(true);
-            if (look.HdriSky && Load != null && Load(Root + "misty_pines/misty_pines_4k.hdr", typeof(Texture)) is Texture hdri)
+            if (look.HdriSky && Load != null && Load(Root + SkyMap + "/" + SkyMap + "_4k.hdr", typeof(Texture)) is Texture hdri)
             {
                 _sky = new Material(Shader.Find("Skybox/Panoramic")) { hideFlags = HideFlags.DontSave };
                 _owned.Add(_sky);
