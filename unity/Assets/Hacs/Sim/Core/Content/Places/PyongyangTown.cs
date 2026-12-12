@@ -4,7 +4,7 @@
 //   (PyongyangTables, gen-pyongyang.mjs), and compiled here by the engine's createTerrain (Physics/Terrain.cs), as the source compiles them.
 // - pyongyang.js:906-912 pyongyangTownTerrain(): the town fight's floor (scenarios.js:2521, :2529, SCENARIOS.pyongyang's arena and its
 //   wings' arena, each `get terrain()`), the solids moved by -PY_TOWN_FIGHT.at (pyongyang-city.js:41), made once: one TerrainData per
-//   Pyongyang, as the module keeps one (`pyTownTerrainMade`).
+//   PyongyangTown, as the module keeps one (`pyTownTerrainMade`).
 // - pyongyangPlan().outside: the field of ground before the west wall, a works' `ground` (story/battles/03-pyongyang.js:183,
 //   custombattle.js:214), the engine's Ground; made once with the plan, so one object per PyongyangTown.
 // - PYONGYANG_PLACE and PYONGYANG_WEATHER: the module's tables a world holds objects of (the night level's `townWeather`), held as the
