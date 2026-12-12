@@ -346,6 +346,15 @@ namespace Hacs.Sim.Tests
             Assert.That(SideOf(world, "red").Count, Is.EqualTo(20));
             Assert.That(world.Fighters.All(NoGuardOf));
             foreach (Fighter fighter in world.Fighters) Assert.That(fighter.Body.Skill, Is.EqualTo(BuildBody(world, fighter.Body.Inputs).Skill)); // js-for-of
+        }
+
+        /// <summary>
+        /// :244's second half (review-b5s.md 4: it needs no custom battle), split from the case above so that it runs once the level does:
+        /// setBattle('agincourt') without Battle Mode, then armGenerals on that same world.
+        /// </summary>
+        [Test]
+        public void WithoutBattleModeArmGeneralsOnThePlainLevelMakesItsCommandersBumpAndGuards()
+        {
             World plain = SetBattle("agincourt", battleMode: false);
             Assert.That(plain.Commanders, Is.Null);
             Assert.That(BattleGeneralFns.IsCommander(plain, plain.Fighters[0]), "anyone may command outside Battle Mode");
@@ -535,6 +544,76 @@ namespace Hacs.Sim.Tests
         public void TheHandOffAfterTheCommanderFellNeverTheAiSuccessorLeadingTheSideThoughHeStandsNearest()
         {
             (World world, Fighter fallen, List<Fighter> near, _) = HandOffField(1, 2, 3);
+            // The commander (the man played) fell and is demoted; the AI appointed the man nearest him as its general (ai.js keepGenerals).
+            fallen.State = "out";
+            BattleGeneralFns.Demote(world, "red");
+            world.Generals = new OrderedMap<string, General>(jsObjectKeys: true) { ["red"] = new General { Id = near[0].Id, FellAt = null, FellWhere = null, Threat = null, Guards = new double[0] } };
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen), Is.SameAs(near[1]), "the nearest who is not the AI general");
+        }
+
+        /// <summary>
+        /// handOffField on command.test.js's legion() (OrdersTool.Legion: 12 a side, seed 3) where the custom battle waits on B6d (review-b5s.md
+        /// 5): red's first man `fallen` at (40, 40), the men named at `distances` m east of him, the rest of the side some 50 m off in its ranks;
+        /// world.commanders as armGenerals leaves a Battle Mode custom battle (red's general its first man, battlegeneral.js:197-204), the field
+        /// the three hand-off cases below read.
+        /// </summary>
+        private static (World World, Fighter Fallen, List<Fighter> Near, List<Fighter> Red) LegionHandOffField(params double[] distances)
+        {
+            (World world, _, _) = Legion();
+            List<Fighter> red = SideOf(world, "red");
+            world.Commanders = new OrderedMap<string, double?>(jsObjectKeys: true) { ["red"] = red[0].Id, ["blue"] = null };
+            Fighter fallen = red[0];
+            StandAt(world, fallen, 40, 40);
+            var near = new List<Fighter>();
+            for (int index = 0; index < distances.Length; index++)
+            {
+                Fighter man = red[index + 1];
+                StandAt(world, man, 40 + distances[index], 40);
+                near.Add(man);
+            }
+            return (world, fallen, near, red);
+        }
+
+        /// <summary>:392 on legion()'s field (LegionHandOffField), its assertions the case's.</summary>
+        [Test]
+        public void TheHandOffOnLegionTheNearestOfHisSideStillOnHisFeetNeverTheFledTheCrawlingOrTheOutNoneLeftNobody()
+        {
+            (World world, Fighter fallen, List<Fighter> near, List<Fighter> red) = LegionHandOffField(1, 1.5, 2, 2.5, 3);
+            fallen.State = "out";
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen), Is.SameAs(near[0]), "the nearest");
+            near[0].Fled = true;
+            near[1].Crawling = true;
+            near[2].State = "out";
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen), Is.SameAs(near[3]), "past the fled, the crawling and the out");
+            near[3].State = "down";
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen), Is.SameAs(near[4]), "nor one lying down");
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen).Corner, Is.Not.EqualTo("blue"));
+            foreach (Fighter man in red) if (!ReferenceEquals(man, fallen)) man.State = "out"; // js-for-of
+            Assert.That(BattleGeneralFns.HandOffTarget(world, fallen), Is.Null, "his whole side gone: nobody to wake as");
+        }
+
+        /// <summary>:407 on legion()'s field (LegionHandOffField), its assertions the case's.</summary>
+        [Test]
+        public void TheHandOffOnLegionOfAManWhoBeganAsAnOrdinaryFighterTheNearestTheSameWayNeverHisLivingGeneral()
+        {
+            (World world, _, List<Fighter> near, _) = LegionHandOffField(1, 2, 4);
+            Fighter general = Commander(world, "red");
+            // (He plays the man 2 m east of the corner; his general stands half a metre from him, the next man 1 m off, the last 2 m.)
+            Fighter played = near[1];
+            StandAt(world, general, 42.5, 40);
+            Assert.That(BattleGeneralFns.IsCommander(world, played), Is.False);
+            played.State = "out";
+            Fighter next = BattleGeneralFns.HandOffTarget(world, played);
+            Assert.That(next != null && !ReferenceEquals(next, general) && next.Corner == "red", "an ordinary soldier, not the general");
+            Assert.That(next, Is.SameAs(near[0]), "the nearest after the general");
+            Assert.That(BattleGeneralFns.IsCommander(world, next), Is.False);
+        }
+
+        /// <summary>:421 on legion()'s field (LegionHandOffField), its assertions the case's.</summary>
+        [Test]
+        public void TheHandOffOnLegionAfterTheCommanderFellNeverTheAiSuccessorLeadingTheSideThoughHeStandsNearest()
+        {
+            (World world, Fighter fallen, List<Fighter> near, _) = LegionHandOffField(1, 2, 3);
             // The commander (the man played) fell and is demoted; the AI appointed the man nearest him as its general (ai.js keepGenerals).
             fallen.State = "out";
             BattleGeneralFns.Demote(world, "red");

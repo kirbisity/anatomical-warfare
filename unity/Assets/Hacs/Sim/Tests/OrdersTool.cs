@@ -85,8 +85,11 @@ namespace Hacs.Sim.Tests
             return (world, player, men);
         }
 
-        /// <summary>orders.js runOrders(world, player, seconds): run with the player standing where he is (not thought for), `seconds` long.</summary>
-        internal static void RunOrders(World world, Fighter player, double seconds)
+        /// <summary>
+        /// orders.js runOrders(world, player, seconds): run with the player standing where he is (not thought for), `seconds` long; `tick`, if
+        /// given, is called at the end of each tick's callback (RallyWalkGoldenTests' recording).
+        /// </summary>
+        internal static void RunOrders(World world, Fighter player, double seconds, Action<World> tick = null)
         {
             var players = new OrderedSet<double> { player.Id };
             Engine.Sim.Advance(world, seconds, (current, dt) =>
@@ -94,6 +97,7 @@ namespace Hacs.Sim.Tests
                 Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, players);
                 player.Move = 0;
                 player.Strafe = 0;
+                tick?.Invoke(current);
             });
         }
 
@@ -105,6 +109,54 @@ namespace Hacs.Sim.Tests
             double length = Apart(middle, At(player));
             if (length == 0 || double.IsNaN(length)) length = 1;
             return new[] { (middle[0] - At(player)[0]) / length, (middle[1] - At(player)[1]) / length };
+        }
+
+        // ---- test/command.test.js's own helpers (legion, walkPlayer), shared by CommandSourceTests and RallyWalkGoldenTests -------------------
+
+        /// <summary>
+        /// `SCENARIOS[key]`, the level as the module holds it (Scenarios' Source), not battleOf's: legion()'s arena and formation are the
+        /// module's own (the legion's: halfX 26, red's front 14), where battleOf draws the sides apart (halfX 59.5, front 31.5).
+        /// </summary>
+        internal static ScenarioLevel SourceLevel(string key)
+        {
+            LevelPlain source = Levels.BattleOf(key).Source;
+            return new ScenarioLevel { Key = key, Data = source, Source = source };
+        }
+
+        /// <summary>command.test.js:16 legion(count, seed): Rome against Han, `count` a side (the player the legion's lead), quicker than the level's thirty-five.</summary>
+        internal static (World World, Fighter Player, List<Fighter> Men) Legion(int count = 12, int seed = 3)
+        {
+            CastSides sides = Levels.LegionSidesOf(Rng.Seeded(seed), count);
+            ScenarioLevel level = SourceLevel("legion");
+            var entries = new List<WorldEntry>();
+            foreach (BodyInputs inputs in sides["red"]) entries.Add(new WorldEntry { Inputs = inputs, Corner = "red" }); // js-for-of (map)
+            foreach (BodyInputs inputs in sides["blue"]) entries.Add(new WorldEntry { Inputs = inputs, Corner = "blue" }); // js-for-of (map)
+            World world = Engine.Sim.CreateWorld(T, entries, WorldContent.Load(T).Given(new WorldOptions
+            {
+                Seed = Js.ToUint32(seed),
+                Arena = Levels.ArenaOf(level),
+                Formation = Hacs.Content.LevelWorld.FormationOf(level.Formation, "legion")?.Orders,
+            }));
+            Fighter player = world.Fighters.Find(fighter => fighter.Corner == "red");
+            return (world, player, world.Fighters.FindAll(fighter => fighter.Corner == "red" && !ReferenceEquals(fighter, player)));
+        }
+
+        /// <summary>
+        /// command.test.js:44 walkPlayer(world, player, yaw, seconds): run with the player walking the way `yaw` faces (not thought for),
+        /// `seconds` long; `tick`, if given, is called at the end of each tick's callback (RallyWalkGoldenTests' recording).
+        /// </summary>
+        internal static void WalkPlayer(World world, Fighter player, double yaw, double seconds, Action<World> tick = null)
+        {
+            var players = new OrderedSet<double> { player.Id };
+            Engine.Sim.Advance(world, seconds, (current, dt) =>
+            {
+                Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, players);
+                player.Yaw = yaw;
+                player.Move = 1;
+                player.Strafe = 0;
+                player.Running = false;
+                tick?.Invoke(current);
+            });
         }
     }
 }

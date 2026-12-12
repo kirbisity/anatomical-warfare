@@ -27,34 +27,6 @@ namespace Hacs.Sim.Tests
 
         private static List<Fighter> Hearing(IEnumerable<Fighter> men) => men.Where(fighter => fighter.State == "up" && fighter.Panicked != true && fighter.Crawling != true).ToList();
 
-        /// <summary>
-        /// `SCENARIOS[key]`, the level as the module holds it (Scenarios' Source), not battleOf's: legion()'s arena and formation are the
-        /// module's own (the legion's: halfX 26, red's front 14), where battleOf draws the sides apart (halfX 59.5, front 31.5).
-        /// </summary>
-        private static ScenarioLevel SourceLevel(string key)
-        {
-            LevelPlain source = Levels.BattleOf(key).Source;
-            return new ScenarioLevel { Key = key, Data = source, Source = source };
-        }
-
-        /// <summary>Rome against Han, `count` a side (the player the legion's lead), quicker than the level's thirty-five.</summary>
-        private static (World World, Fighter Player, List<Fighter> Men) Legion(int count = 12, int seed = 3)
-        {
-            CastSides sides = Levels.LegionSidesOf(Rng.Seeded(seed), count);
-            ScenarioLevel level = SourceLevel("legion");
-            var entries = new List<WorldEntry>();
-            foreach (BodyInputs inputs in sides["red"]) entries.Add(new WorldEntry { Inputs = inputs, Corner = "red" }); // js-for-of (map)
-            foreach (BodyInputs inputs in sides["blue"]) entries.Add(new WorldEntry { Inputs = inputs, Corner = "blue" }); // js-for-of (map)
-            World world = Engine.Sim.CreateWorld(T, entries, WorldContent.Load(T).Given(new WorldOptions
-            {
-                Seed = Js.ToUint32(seed),
-                Arena = Levels.ArenaOf(level),
-                Formation = LevelWorld.FormationOf(level.Formation, "legion")?.Orders,
-            }));
-            Fighter player = world.Fighters.Find(fighter => fighter.Corner == "red");
-            return (world, player, world.Fighters.FindAll(fighter => fighter.Corner == "red" && !ReferenceEquals(fighter, player)));
-        }
-
         private static Command Give(World world, Fighter by, string kind, double[] dir = null, string group = "all") => CommandFns.GiveOrder(Ai, world, by, kind, dir, group);
 
         private static string Standing(World world, string corner, string group = "all") => CommandFns.StandingOrder(world, corner, group);
@@ -86,20 +58,6 @@ namespace Hacs.Sim.Tests
 
         /// <summary>(On foot: the horse are not marched.)</summary>
         private static Dictionary<Fighter, double[]> PlacesNow(List<Fighter> men) => Hearing(men).Where(fighter => fighter.Mount == null).ToDictionary(fighter => fighter, At);
-
-        /// <summary>Run with the player walking the way `yaw` faces (not thought for), `seconds` long.</summary>
-        private static void WalkPlayer(World world, Fighter player, double yaw, double seconds)
-        {
-            var players = new OrderedSet<double> { player.Id };
-            Engine.Sim.Advance(world, seconds, (current, dt) =>
-            {
-                Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, players);
-                player.Yaw = yaw;
-                player.Move = 1;
-                player.Strafe = 0;
-                player.Running = false;
-            });
-        }
 
         [Test]
         public void ToMeWithAFormationItComesToHimWholeAndFollowsHimAsHeGoesEveryManMovedAlike()
@@ -469,23 +427,48 @@ namespace Hacs.Sim.Tests
             return world;
         }
 
-        [Test, Ignore(FailsInTheSource + " (node --test test/command.test.js: 'Hold fire': shots(true) is 5, not 0; the C# 5)")]
+        /// <summary>
+        /// The JS's own result of :340's run at 515af919 (scratchpad/b5s/probe-holdfire.mjs, review-b5s.md 4): each of red's five bowmen's
+        /// stats.thrown after 8 s, Hold fire given (every man's holdFire true) and not.
+        /// </summary>
+        private static readonly double[] JsThrownHolding = { 0, 1, 3, 1, 0 };
+        private static readonly double[] JsThrownFree = { 6, 7, 6, 6, 3 };
+
+        /// <summary>:340 shots(hold) by man: each of red's bowmen's stats.thrown after 8 s of the bows world, Hold fire given or not.</summary>
+        private static double[] ThrownByMan(bool hold)
+        {
+            World world = Bows("samurai");
+            Fighter player = world.Fighters[0];
+            CommandFns.GiveFireOrder(Ai, world, player, hold);
+            Assert.That(CommandFns.HoldingFire(world, "red"), Is.EqualTo(hold));
+            var players = new OrderedSet<double> { player.Id };
+            Engine.Sim.Advance(world, 8, (current, dt) => Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, players));
+            return world.Fighters.Where(fighter => fighter.Corner == "red" && !ReferenceEquals(fighter, player)).Select(fighter => fighter.Stats.Thrown).ToArray();
+        }
+
+        [Test, Ignore(FailsInTheSource + " (node --test test/command.test.js: 'Hold fire': shots(true) is 5, not 0: red's bowmen threw 0, 1, 3, 1, 0, each"
+            + " holdFire true; shots(false) 6, 7, 6, 6, 3. The C#'s split is pinned to the JS's by HoldFireTheCSharpThrowsAsTheJsDoesManByMan)")]
         public void HoldFireHisBowsLooseNothingTillFireAtWill()
         {
             double Shots(bool hold)
             {
-                World world = Bows("samurai");
-                Fighter player = world.Fighters[0];
-                CommandFns.GiveFireOrder(Ai, world, player, hold);
-                Assert.That(CommandFns.HoldingFire(world, "red"), Is.EqualTo(hold));
-                var players = new OrderedSet<double> { player.Id };
-                Engine.Sim.Advance(world, 8, (current, dt) => Hacs.Sim.AI.Think.ThinkAll(Ai, current, dt, players));
                 double sum = 0;
-                foreach (Fighter fighter in world.Fighters) if (fighter.Corner == "red" && !ReferenceEquals(fighter, player)) sum = sum + fighter.Stats.Thrown; // js-for-of (reduce)
+                foreach (double thrown in ThrownByMan(hold)) sum = sum + thrown; // js-for-of (reduce)
                 return sum;
             }
             Assert.That(Shots(true), Is.EqualTo(0));
             Assert.That(Shots(false) > 5);
+        }
+
+        /// <summary>
+        /// Not the source's: :340's run fails in the JS (above), so its result is pinned instead, man by man: the C#'s bowmen throw what the
+        /// JS's throw, Hold fire given (0, 1, 3, 1, 0: a total of 5, not the case's 0) and not (6, 7, 6, 6, 3).
+        /// </summary>
+        [Test]
+        public void HoldFireTheCSharpThrowsAsTheJsDoesManByMan()
+        {
+            Assert.That(ThrownByMan(true), Is.EqualTo(JsThrownHolding), "Hold fire given: each bowman's stats.thrown, the JS's at 515af919");
+            Assert.That(ThrownByMan(false), Is.EqualTo(JsThrownFree), "Fire at will: each bowman's stats.thrown, the JS's at 515af919");
         }
 
         [Test]
