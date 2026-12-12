@@ -16,8 +16,10 @@
 // - armythemes.js: B6a, ARMY_THEMES' crests and badges a battle's men hold in their outfit inputs (PackModules.cs ArmyThemesModule).
 // - props/arenasize.js: ArenaSizeTables (gen-arenasize), COLOSSEUM, SUBWAY_ARENA, PLACE_ARENAS; a world's arena is one of them (scenario
 //   subway, a place's createSim), which is the engine's Arena (census) there, so those rows load unfit until the places hold an Arena (C9).
-// - levelmode/awareness.js, levelmode/presets.js, places/pyongyang.js, the five story battles and the nine level stages: no table yet; their
-//   objects are held in the levels (world.stage) and a story battle's arena, which C9 ports.
+// - levelmode/awareness.js, levelmode/presets.js and the nine level stages: B3-T, Levels/LevelTables.cs's holders over one LevelObjects
+//   (gen-stages.mjs), each object the class of the place a world holds it at (world.stage.def, world.stage.aware.config, ...).
+// - places/pyongyang.js (B7's place, which pyongyang-night.js's town weather holds) and the five story battles (a story battle's arena, C9):
+//   no table yet.
 // - scenarios.js, as E4b part 2 left it.
 // A module's rows that load unfit are reported (SnapshotCodec.UnfitTableRows) and listed again on save; none is bound to a copy.
 using System;
@@ -42,7 +44,6 @@ namespace Hacs.Content
         public static OrderedMap<string, ArmyThemeObjects> ArmyThemesOf(Tables t, ArmyThemesTables tables) =>
             new SnapshotCodec(t).TableObjectAt("armythemes.js:ARMY_THEMES") as OrderedMap<string, ArmyThemeObjects> ?? new ArmyThemesModule(tables).ArmyThemes;
 
-        private const string Levels ="a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
         private const string StoryBattles = "a story battle's own table (its arena, ground and water); the story battles are not ported yet (C9)";
 
         public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)

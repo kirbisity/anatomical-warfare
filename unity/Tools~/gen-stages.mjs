@@ -76,6 +76,16 @@ for (const file of MODULES) {
   const live = await import(pathToFileURL(join(root, 'src', file)).href);
   const text = lf(readFileSync(join(root, 'src', file), 'utf8'));
   const at = (name) => text.search(new RegExp(`^export const ${name}\\b`, 'm'));
+  // Every export is one of: `export const NAME` (data, or a function value: code), `export function` / `export class` (code), or a name an
+  // `export { ... } from` re-exports (another module's: identity.mjs exportedTables' rule, dunnottar.js's DN_Y). Any other form (`export let`,
+  // `var`, `default`, a destructured `export const {`, a local `export { x }`) would be skipped by the rule above: thrown instead.
+  const reexported = new Set();
+  for (const match of text.matchAll(/^export\s*\{([^}]*)\}\s*from\s/gm)) for (const part of match[1].split(',')) if (part.trim()) reexported.add(part.trim().split(/\s+as\s+/).pop());
+  for (const name of Object.keys(live)) {
+    if (at(name) >= 0 || reexported.has(name)) continue;
+    if (new RegExp(`^export (?:async\\s+)?(?:function\\s*\\*?|class)\\s*${name}\\b`, 'm').test(text) && typeof live[name] === 'function') continue;
+    throw new Error(`${file}: export ${name} is neither \`export const\` nor code nor a re-export (gen-stages.mjs reads \`export const\` only)`);
+  }
   const names = Object.keys(live).filter((name) => at(name) >= 0 && typeof live[name] !== 'function').sort((a, b) => at(a) - at(b));
   const exports = {};
   const fields = [];
