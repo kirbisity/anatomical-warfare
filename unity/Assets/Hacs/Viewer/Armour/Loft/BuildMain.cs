@@ -555,7 +555,8 @@ namespace Hacs.Viewer
             }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             if (skirted) throw Unported("a skirt");
-            if (bottom.Get("kind").AsString() == "hakama") throw Unported("hakama");
+            // (hakama worn long, LOFT.hakama: pleated, the legs cut straight and flattened, its board behind: not ported; worn short they are trousers, below)
+            if (bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"))) throw Unported("long hakama");
             // :5459-5463 the plate harness's fauld
             if (plate)
             {
@@ -1022,6 +1023,8 @@ namespace Hacs.Viewer
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], Count(Math.Max(3, Js.Round(9 * legReach[0]))));
                     Loft(mesh, thighCloth, sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
                 }
+                // :6091 hakama bloused out at the knee, where they are tied over the shin guards
+                if (bottomKind == "hakama" && !skirted) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
                 if (bottomKind == "bloomers") throw Unported("bloomers");
                 if (lamellar) ArmorPiece(ThighRings(0.25, 0.85, Count(5)), 1.3, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel"); // :6094 haidate
                 else if (hoplomachus) ArmorPiece(ThighRings(0.68, 1.05, Count(3)), 1.34, "steel"); // :6097 ocreae, high greaves up over the knee
