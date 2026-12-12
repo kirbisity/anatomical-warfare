@@ -1,0 +1,165 @@
+// src/command.js's march (slice B5r): startMarch (:767), marchOn (:828), frontOf (:886) and becomeCharge (:911), line for line in the source's
+// order. Advance and Fall back, and To me where there is a formation to keep: every man's place in the shape the side stands in, moved by one
+// offset the order shares; keepOrders (CommandFns.Keep.cs) moves it on once a step. marchPlace (:815) is CommandFns.Orders.cs', meanOf,
+// turnedToward CommandFns.cs', enemyLine, wayToEnemy and shutBehind CommandFns.World.cs'. `command.ref` and `fromAdvance` are ADDED keys
+// (needs/b5r.md).
+using System.Collections.Generic;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Sim.AI
+{
+    public static partial class CommandFns
+    {
+        // ---- command.js:767 startMarch -----------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// command.js:767 startMarch: on its command, every man's place in the shape the side stands in (`base`, by id), the offset they share
+        /// (`offset`), the way to the enemy (`heading`); the formation's anchor where the order goes to its ranks; To me's `ref`, so the
+        /// formation keeps where it stands to him (brought up first till its nearest man's place is COMMAND.march.near m from him).
+        /// </summary>
+        private static void StartMarch(AiData d, World world, Fighter by, Command command)
+        {
+            var spec = d.Command.Command.March;
+            var marchBase = new OrderedMap<string, double[]>(jsObjectKeys: true);
+            foreach (Fighter fighter in MenOf(world, by, command.Group)) marchBase[Js.NumberToString(fighter.Id)] = PlaceInShape(d, world, fighter); // js-for-of
+            command.Base = marchBase;
+            command.Offset = new double[] { 0, 0 };
+            var places = new List<double[]>();
+            foreach (KeyValuePair<string, double[]> entry in marchBase) places.Add(entry.Value); // js-for-of (Object.values: the ids' order)
+            double[] centre = MeanOf(places) ?? CommandAt(by);
+            command.Heading = WayToEnemy(world, by.Corner, centre) ?? (double[])command.Dir.Clone();
+            Formation formation = FormationNamed(world, by.Corner);
+            if (formation != null && (command.Group == "all" || command.Group == "foot")) command.Anchor = (double[])formation.Anchor.Clone();
+            if (command.Kind != "rally") return;
+            double[] him = CommandAt(by);
+            double[] nearest = null;
+            foreach (double[] place in places) if (nearest == null || CommandApart(place, him) < CommandApart(nearest, him)) nearest = place; // js-for-of
+            double apart = nearest != null ? CommandApart(nearest, him) : 0;
+            double shortOf = apart > spec.Near ? 1 - spec.Near / apart : 0;
+            // (The offset is to come to `him now - ref`: nothing, standing at it; the way to him less `near`, from afar.)
+            command.Ref = nearest != null ? new[] { him[0] - (him[0] - nearest[0]) * shortOf, him[1] - (him[1] - nearest[1]) * shortOf } : him;
+        }
+
+        // ---- command.js:828 marchOn ----------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// command.js:828 marchOn: once a step, a march's offset moved on: the men on it, how far on the median each is from his place (the
+        /// dressing), then by the order: Advance and Fall back along the way to the enemy (turned toward it at `turn` rad/s), the advance a
+        /// charge once its front is within `chargeAt` m of their line, the fall back halted where any man's way back is shut; To me toward
+        /// where it should stand to him.
+        /// </summary>
+        internal static void MarchOn(AiData d, World world, string corner, Command command, double dt)
+        {
+            var spec = d.Command.Command.March;
+            var places = new List<double[]>();
+            var lags = new List<double>();
+            OrderGiven given = OrderGiven.Of(command);
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                if (fighter.Corner != corner || !ReferenceEquals(CommandOver(world, fighter), command) || OrderFor(d, world, fighter) == null) continue;
+                double[] place = MarchPlace(world, given, fighter);
+                if (place == null) continue;
+                places.Add(place);
+                lags.Add(CommandApart(place, CommandAt(fighter)));
+            }
+            if (places.Count == 0 || dt <= 0) return;
+            Js.StableSort(lags, (a, b) => a - b);
+            double lag = lags[lags.Count / 2];
+            double dressing = Js.Max(0, Js.Min(1, (2 * spec.Dressed - lag) / spec.Dressed));
+            if (command.Kind == "rally")
+            {
+                double[] him = CommandAt(world.Fighters[(int)command.By.Value]);
+                double[] shortOf = { him[0] - command.Ref[0] - command.Offset[0], him[1] - command.Ref[1] - command.Offset[1] };
+                double distance = JsMath.Hypot(shortOf[0], shortOf[1]);
+                if (distance < 1e-6) return;
+                double stepBy = Js.Min(distance, (distance > spec.RunFrom ? spec.Run : spec.RallyWalk) * dressing * dt);
+                command.Offset = new[] { command.Offset[0] + (shortOf[0] / distance) * stepBy, command.Offset[1] + (shortOf[1] / distance) * stepBy };
+                return;
+            }
+            double[] centre = MeanOf(places);
+            double[] want = WayToEnemy(world, corner, centre);
+            if (want == null) return;
+            command.Heading = TurnedToward(command.Heading, want, spec.Turn * dt);
+            double[] heading = command.Heading;
+            if (command.Kind == "advance")
+            {
+                Front front = FrontOf(d, world, corner, command, places, centre);
+                if (front.Gap <= spec.ChargeAt)
+                {
+                    BecomeCharge(d, world, corner, command, centre, front);
+                    return;
+                }
+                double forward = spec.Advance * dressing * dt;
+                command.Offset = new[] { command.Offset[0] + heading[0] * forward, command.Offset[1] + heading[1] * forward };
+                return;
+            }
+            double back = spec.FallBack * dressing * dt;
+            if (back <= 0) return;
+            foreach (double[] place in places) if (ShutBehind(d, world, place, heading)) return; // js-for-of (some)
+            command.Offset = new[] { command.Offset[0] - heading[0] * back, command.Offset[1] - heading[1] * back };
+        }
+
+        // ---- command.js:886 frontOf, :911 becomeCharge ---------------------------------------------------------------------------------------
+
+        /// <summary>frontOf's answer: how far ahead the march's foremost place stands, how wide it is either side, and the gap to the enemy (Infinity: none).</summary>
+        private struct Front
+        {
+            public double Ahead;
+            public double Half;
+            public double Gap;
+        }
+
+        /// <summary>
+        /// command.js:886 frontOf: the march's front against the enemy, along its heading from the middle of its places, and the gap from its
+        /// front to the nearest of the enemy's line ahead of it and no further aside than its width and a charge's run.
+        /// </summary>
+        private static Front FrontOf(AiData d, World world, string corner, Command command, List<double[]> places, double[] centre)
+        {
+            double[] heading = command.Heading;
+            double[] left = { -heading[1], heading[0] };
+            double ahead = double.NegativeInfinity;
+            double half = 0;
+            foreach (double[] place in places) // js-for-of
+            {
+                double[] offset = { place[0] - centre[0], place[1] - centre[1] };
+                ahead = Js.Max(ahead, offset[0] * heading[0] + offset[1] * heading[1]);
+                half = Js.Max(half, System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]));
+            }
+            double gap = double.PositiveInfinity;
+            foreach (Fighter foe in EnemyLine(world, corner)) // js-for-of
+            {
+                double[] offset = { foe.X[P.Pelvis * 3] - centre[0], foe.X[P.Pelvis * 3 + 2] - centre[1] };
+                double along = offset[0] * heading[0] + offset[1] * heading[1];
+                if (along < 0 || System.Math.Abs(offset[0] * left[0] + offset[1] * left[1]) > half + d.Command.Command.March.ChargeAt) continue;
+                gap = Js.Min(gap, along - ahead);
+            }
+            return new Front { Ahead = ahead, Half = half, Gap = gap };
+        }
+
+        /// <summary>
+        /// command.js:911 becomeCharge: the advance become a charge the way it was going, a new order of the same giver to the same arm; its
+        /// point set back behind the line's middle far enough that the charge's widening way takes in the enemy before the whole of its front.
+        /// </summary>
+        private static void BecomeCharge(AiData d, World world, string corner, Command command, double[] centre, Front front)
+        {
+            var spec = d.Command.Command.Charge;
+            double back = Js.Max(0, (front.Half - spec.Width) / spec.Spread - Js.Max(0, front.Gap) - front.Ahead);
+            world.OrderCount = (world.OrderCount ?? 0) + 1;
+            var charge = new Command
+            {
+                Kind = "charge",
+                By = command.By,
+                At = new[] { centre[0] - command.Heading[0] * back, centre[1] - command.Heading[1] * back },
+                Dir = (double[])command.Heading.Clone(),
+                Since = world.Time,
+                Serial = world.OrderCount.Value,
+                Group = command.Group,
+                FromAdvance = command.Serial,
+            };
+            if (command.Group == "all") world.Commands[corner] = charge;
+            else SetArm(world.GroupCommands[corner], command.Group, charge);
+        }
+    }
+}

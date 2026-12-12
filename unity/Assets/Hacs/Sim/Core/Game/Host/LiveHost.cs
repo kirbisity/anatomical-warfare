@@ -21,6 +21,11 @@ namespace Hacs.Game.Host
         public readonly ControlPlay Play;
         public readonly Func<string, string> ReadData;
         public readonly HrplFaceManifest Faces;
+        // (slice B5s: the content's levels, made the first time a start's setup names one, scenarios.js battleOf)
+        private readonly Lazy<Scenarios> _levels;
+
+        /// <summary>The content's levels (scenarios.js), made once when a start's setup first names one.</summary>
+        public Scenarios Levels => _levels.Value;
 
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
@@ -30,6 +35,8 @@ namespace Hacs.Game.Host
             Ai = AiData.Load(readData);
             Play = ControlPlay.Load(readData, Ai);
             Faces = HrplFaceManifest.Read(readPack ?? throw new ArgumentNullException(nameof(readPack)));
+            Tables t = T;
+            _levels = new Lazy<Scenarios>(() => new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load())));
         }
     }
 

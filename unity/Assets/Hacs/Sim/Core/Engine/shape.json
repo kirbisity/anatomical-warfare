@@ -2055,14 +2055,14 @@
   "walks": 230206,
   "objectsInTheLargestWalk": 131490,
   "generatedClasses": 404,
-  "fields": 3302,
+  "fields": 3307,
   "dictionaries": 54,
   "sided": 7,
   "undecided": 63,
   "mixed": 15,
   "nullAndUndefined": 42,
   "unseen": 2,
-  "added": 43,
+  "added": 48,
   "sharedPlaces": 937,
   "fieldTypes": {
    "Aged": 1,
@@ -2392,7 +2392,7 @@
    "OrderedMap<string, Train>": 1,
    "OrderedMap<string, WalkField>": 1,
    "OrderedMap<string, bool>": 4,
-   "OrderedMap<string, double>": 13,
+   "OrderedMap<string, double>": 15,
    "OrderedMap<string, double?>": 3,
    "OrderedMap<string, double[]>": 2,
    "OrderedMap<string, string>": 4,
@@ -2515,12 +2515,12 @@
    "WornStandard": 1,
    "Yielded": 1,
    "bool": 106,
-   "bool?": 203,
+   "bool?": 204,
    "bool[]": 1,
    "byte[]": 4,
    "double": 1029,
-   "double?": 528,
-   "double[]": 331,
+   "double?": 529,
+   "double[]": 332,
    "float[]": 8,
    "int": 1,
    "int?": 1,
@@ -3195,6 +3195,24 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fireSerial",
+    "type": "OrderedMap<string, double>",
+    "why": "command.js:623-624 giveFireOrder `world.fireSerial ??= {}; world.fireSerial[by.corner] = world.orderCount` (audio/firecall.js reads it)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fireBy",
+    "type": "OrderedMap<string, double>",
+    "why": "command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.wings.ordered",
+    "type": "bool?",
+    "why": "command.js:373 orderHorse `world.wings ??= { release: 0, by: Infinity, review: 0, ordered: true }` (Hold to the horse of a side with no wing waiting); :380 reads `!world.wings.ordered`",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.view.at",
     "type": "double[]",
     "why": "sim.js:110 newCommand `view: { eye, ahead, half, at }` (`at`: what the camera looks at, [x, z]); ai.js:1110 `camera.at` (needs/c8b2.md)",
@@ -3264,6 +3282,18 @@
     "path": "world.standards<>.lostAt",
     "type": "double?",
     "why": "ai.js:1174 keepLeaders `standard.lostAt = world.time` (a new leader takes it with no general; :1189 reads `standard.lostAt ?? -Infinity`; needs/c8b2.md)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.commands<>.fromAdvance",
+    "type": "double?",
+    "why": "command.js:923 becomeCharge `{ kind: 'charge', by, at, dir, since, serial, group, fromAdvance: command.serial }` (an advance become a charge: its front within COMMAND.march.chargeAt of the enemy)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.commands<>.ref",
+    "type": "double[]",
+    "why": "command.js:784 startMarch `command.ref = ...` (To me keeping the formation: the offset comes to `him now - ref`; marchOn :845 reads it)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -8589,6 +8619,18 @@
      "name": "OrderGroups",
      "type": "OrderedMap<string, string>",
      "seen": "never (ADDED: command.js:236-237 chooseGroup `world.orderGroups ??= {}; world.orderGroups[by.corner] = next` (an arm's name by corner), :689 clearOrders `world.orderGroups = {}`; :227 reads `world?.orderGroups?.[by?.corner] ?? 'all'`)"
+    },
+    {
+     "key": "fireSerial",
+     "name": "FireSerial",
+     "type": "OrderedMap<string, double>",
+     "seen": "never (ADDED: command.js:623-624 giveFireOrder `world.fireSerial ??= {}; world.fireSerial[by.corner] = world.orderCount` (audio/firecall.js reads it))"
+    },
+    {
+     "key": "fireBy",
+     "name": "FireBy",
+     "type": "OrderedMap<string, double>",
+     "seen": "never (ADDED: command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js))"
     }
    ]
   },
@@ -8975,6 +9017,12 @@
      "name": "Review",
      "type": "double",
      "seen": "number"
+    },
+    {
+     "key": "ordered",
+     "name": "Ordered",
+     "type": "bool?",
+     "seen": "never (ADDED: command.js:373 orderHorse `world.wings ??= { release: 0, by: Infinity, review: 0, ordered: true }` (Hold to the horse of a side with no wing waiting); :380 reads `!world.wings.ordered`)"
     }
    ]
   },
@@ -15268,6 +15316,18 @@
      "name": "Kind",
      "type": "string",
      "seen": "string"
+    },
+    {
+     "key": "fromAdvance",
+     "name": "FromAdvance",
+     "type": "double?",
+     "seen": "never (ADDED: command.js:923 becomeCharge `{ kind: 'charge', by, at, dir, since, serial, group, fromAdvance: command.serial }` (an advance become a charge: its front within COMMAND.march.chargeAt of the enemy))"
+    },
+    {
+     "key": "ref",
+     "name": "Ref",
+     "type": "double[]",
+     "seen": "never (ADDED: command.js:784 startMarch `command.ref = ...` (To me keeping the formation: the offset comes to `him now - ref`; marchOn :845 reads it))"
     },
     {
      "key": "final",

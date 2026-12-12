@@ -207,6 +207,18 @@ namespace Hacs.Game.Host
                 if (json.Has("move") && json["move"].IsString) action.Move = json["move"].Text();
                 if (json.Has("zone") && json["zone"].IsString) action.Zone = json["zone"].Text();
                 if (json.Has("on") && json["on"].IsBool) action.On = json["on"].Bool();
+                // (B5r: a side's orders, sim.js SIM_ACTIONS order, fire and group: an order's kind, way and arm, Hold fire, the arm's step)
+                if (json.Has("order") && json["order"].IsString) action.Order = json["order"].Text();
+                if (json.Has("dir") && json["dir"].IsArray)
+                {
+                    IReadOnlyList<DataNode> dir = json["dir"].Items;
+                    action.Dir = new double[dir.Count];
+                    for (int i = 0; i < dir.Count; i++) action.Dir[i] = dir[i].IsNumber ? dir[i].Number() : double.NaN;
+                }
+                if (json.Has("group")) action.Group = json["group"].IsString ? json["group"].Text() : null;
+                if (json.Has("hold")) action.Hold = json["hold"].IsBool ? json["hold"].Bool() : json["hold"].IsNumber ? json["hold"].Number() != 0 && !double.IsNaN(json["hold"].Number()) : json["hold"].IsString && json["hold"].Text().Length > 0;
+                if (json.Has("step") && json["step"].IsNumber) action.StepBy = json["step"].Number();
+                else if (json.Has("step") && json["step"].IsString) action.StepKey = json["step"].Text();
             }
             Act(action, HostRecorder.Json(json));
         }

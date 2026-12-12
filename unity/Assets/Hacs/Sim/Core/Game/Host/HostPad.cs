@@ -352,27 +352,33 @@ namespace Hacs.Game.Host
 
         private bool CanCommand(Fighter fighter) => CommandFns.CanCommand(_k.Ai, _world, fighter);
 
-        /// <summary>command.js:669 canFinalCharge: he commands his side and its last charge is not made (finalChargeMade: past canCommand, B5's).</summary>
-        private bool CanFinalCharge(Fighter by)
-        {
-            if (by == null || !CanCommand(by)) return false;
-            throw new NotPortedException("command.js:670 canFinalCharge's finalChargeMade (world.finalCharge, a census stand-in: a side's orders, B5)");
-        }
+        /// <summary>command.js:669 canFinalCharge: he commands his side and its last charge is not made (B5r: CommandFns.CanFinalCharge).</summary>
+        private bool CanFinalCharge(Fighter by) => CommandFns.CanFinalCharge(_k.Ai, _world, by);
 
         /// <summary>main.js chooseOrderGroup 455-459.</summary>
         private void ChooseOrderGroup(int step)
         {
             Fighter fighter = Me();
             if (!CanCommand(fighter)) return;
-            _act(new SimAction { Kind = "group", Fighter = fighter.Id }, new JsJson().Open().Value("kind", "group").Value("fighter", fighter.Id).Value("step", step).Close().Text);
+            _act(new SimAction { Kind = "group", Fighter = fighter.Id, StepBy = step }, new JsJson().Open().Value("kind", "group").Value("fighter", fighter.Id).Value("step", step).Close().Text);
         }
 
-        /// <summary>main.js orderSide 462-474: an order to his side; past canCommand, chosenGroup is not ported here (B5).</summary>
+        /// <summary>
+        /// main.js orderSide 462-474 (pad.mjs:199): an order to his side (the arm chosen, command.js chosenGroup); a charge goes the way the camera
+        /// looks (`view.ahead`), or at the man he is locked on. No view and no lock: nothing.
+        /// </summary>
         private void OrderSide(string kind)
         {
             Fighter fighter = Me();
             if (!CanCommand(fighter)) return;
-            throw new NotPortedException("pad.mjs:206 orderSide's command.js chosenGroup (a side's orders: B5) for '" + kind + "'");
+            Fighter locked = _orders.Lock != null && _orders.Lock.Value >= 0 && _orders.Lock.Value < _world.Fighters.Count ? _world.Fighters[_orders.Lock.Value] : null;
+            double[] dir = locked != null
+                ? new[] { locked.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], locked.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2] }
+                : _hasView ? (double[])_viewAhead.Clone() : null;
+            if (dir == null) return;
+            string group = CommandFns.ChosenGroup(_k.Ai, _world, fighter);
+            _act(new SimAction { Kind = "order", Fighter = fighter.Id, Order = kind, Dir = dir, Group = group },
+                new JsJson().Open().Value("kind", "order").Value("fighter", fighter.Id).Value("order", kind).Value("dir", dir).Value("group", group).Close().Text);
         }
 
         /// <summary>main.js toggleFire 477-481.</summary>
@@ -380,12 +386,9 @@ namespace Hacs.Game.Host
         {
             Fighter fighter = Me();
             if (!CanCommand(fighter) || !CommandFns.HasShot(_world, fighter)) return;
-            bool hold = !HoldingFire(fighter.Corner);
-            _act(new SimAction { Kind = "fire", Fighter = fighter.Id }, new JsJson().Open().Value("kind", "fire").Value("fighter", fighter.Id).Value("hold", hold).Close().Text);
+            bool hold = !CommandFns.HoldingFire(_world, fighter.Corner);
+            _act(new SimAction { Kind = "fire", Fighter = fighter.Id, Hold = hold }, new JsJson().Open().Value("kind", "fire").Value("fighter", fighter.Id).Value("hold", hold).Close().Text);
         }
-
-        /// <summary>command.js:674 holdingFire: whether his side's shot is told to hold its fire.</summary>
-        private bool HoldingFire(string corner) => _world.HoldFire != null && corner != null && _world.HoldFire.TryGetValue(corner, out bool hold) && hold;
 
         /// <summary>main.js orderFinalCharge 484-488.</summary>
         private void OrderFinalCharge()

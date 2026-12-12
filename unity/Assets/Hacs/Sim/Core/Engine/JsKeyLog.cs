@@ -189,6 +189,11 @@ namespace Hacs.Sim.Engine
     // grappling.js:42 sets null (the key kept, null), and whose `biteAt` grappling.js:133 adds (`??=`) in a hold: keys that come with the
     // fight's history (keylog-scan's row Physics/Grappling.cs `clinch.art = null`: a C# null wrote no key where the source has `art: null`).
     public sealed partial class Clinch : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
+    // B5s (the review of B5r, N1): a side's arms' orders (world.groupCommands[corner]: command.js:327 `??= {}`, :349 `arms[group] = command`,
+    // `delete arms[group]`, :640 giveFinalCharge's `{}`), whose keys come in the order the arms were given orders since each was last taken
+    // back: keepOrders walks them so (:995 `Object.values(arms)`), and two arms' advances that become charges in one step take their serials
+    // in that order (becomeCharge, :913).
+    public sealed partial class GroupCommand : IJsKeyLogged { private JsKeyLog _keyLog; JsKeyLog IJsKeyLogged.KeyLog { get => _keyLog; set { _keyLog = value; KeyMaskFrom(value); } } partial void KeyMaskFrom(JsKeyLog log); }
 
     // A5a: MOVES' entries and the objects in them (MoveSpec, MovePlace, MoveMass, MoveFits, MoveCouched: Hacs.Sim's, so declared IJsKeyLogged
     // where gen-moves.mjs generates them, MovesTypes.g.cs OWN_KEYS, not here): each holds some of its class's keys (MOVES.lunge 19 of 66), and a

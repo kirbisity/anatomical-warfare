@@ -4,6 +4,54 @@
  "edition": 1,
  "sessions": [
   {
+   "name": "band-general",
+   "steps": 1200,
+   "bytes": 6950344,
+   "events": {
+    "arrowhit": 4,
+    "clash": 7,
+    "clatter": 10,
+    "draw": 7,
+    "hit": 34,
+    "shot": 9,
+    "step": 1725,
+    "swing": 44,
+    "voice": 9,
+    "wound": 5
+   },
+   "ear": {
+    "x": -0.0033975856942766837,
+    "y": 1.6,
+    "z": -0.0809103168968627,
+    "radius": 20
+   }
+  },
+  {
+   "name": "band-orders",
+   "steps": 1320,
+   "bytes": 5521877,
+   "events": {
+    "arrowhit": 12,
+    "clash": 8,
+    "clatter": 25,
+    "draw": 19,
+    "fall": 3,
+    "hit": 37,
+    "shot": 22,
+    "step": 1258,
+    "swing": 60,
+    "voice": 24,
+    "whizz": 1,
+    "wound": 8
+   },
+   "ear": {
+    "x": -0.00038641329999146635,
+    "y": 1.6,
+    "z": 0,
+    "radius": 20
+   }
+  },
+  {
    "name": "colosseum-murmillo",
    "steps": 781,
    "bytes": 517546,

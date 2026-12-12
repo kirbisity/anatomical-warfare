@@ -42,7 +42,8 @@ namespace Hacs.Sim.Tests
         internal static int Replay(DataNode file, Action<World> made, Action<World, int> beforeStep, Action<World, int> afterStep)
         {
             DataNode start = file["start"];
-            World world = Flagship(start["fight"].Text(), start["seed"].Number());
+            // (a flagship duel; or a band's setup, B5r: SessionWorlds, the content's lie and kit level)
+            World world = start.Has("fight") ? Flagship(start["fight"].Text(), start["seed"].Number()) : SessionWorlds.Of(start, T, Ai, ReadData);
             ControlPlay k = Play.Fresh();
             var orders = new ControlOrders();
             SimCommand command = SimStep.NewCommand();
@@ -205,24 +206,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>An action of the stream (sim.js SIM_ACTIONS' plain data).</summary>
-        private static SimAction ActionOf(DataNode v)
-        {
-            var action = new SimAction();
-            foreach (KeyValuePair<string, DataNode> member in v.Members) // js-for-of
-            {
-                DataNode x = member.Value;
-                switch (member.Key)
-                {
-                    case "kind": action.Kind = x.Text(); break;
-                    case "fighter": action.Fighter = x.Int(); break;
-                    case "move": action.Move = x.Text(); break;
-                    case "zone": action.Zone = x.Text(); break;
-                    case "on": action.On = x.Bool(); break;
-                    default: throw new FormatException("an action's " + member.Key + " (" + v["kind"].Text() + "): a key this replay does not know");
-                }
-            }
-            return action;
-        }
+        private static SimAction ActionOf(DataNode v) => SimAction.Read(v); // (B5r: a side's orders' keys too; a key no action reads throws)
 
         /// <summary>sim.js:445 `command = { ...command, ...entry.s }` (detailShare's null is undefined): each key the change holds replaced whole.</summary>
         private static void PatchCommand(SimCommand c, DataNode change)

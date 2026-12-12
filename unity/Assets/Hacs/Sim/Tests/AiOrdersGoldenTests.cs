@@ -202,7 +202,7 @@ namespace Hacs.Sim.Tests
             foreach (string arm in new[] { "foot", "shot", "horse" })
             {
                 Assert.That(arms, Does.Contain(arm), "GroupCommand." + arm + ": the census binds it (CENSUS-3), CommandFns.CommandOf reads it");
-                Assert.That(typeof(GroupCommand).GetField(char.ToUpperInvariant(arm[0]) + arm.Substring(1)).FieldType, Is.EqualTo(typeof(Command)),
+                Assert.That(typeof(GroupCommand).GetProperty(char.ToUpperInvariant(arm[0]) + arm.Substring(1)).PropertyType, Is.EqualTo(typeof(Command)),
                     "an arm's order is the side's kind, Command (shape-overrides MERGE)");
             }
         }

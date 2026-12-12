@@ -43,6 +43,9 @@ export const NAMES = {
   // B2-3 (15c259e4) declares `partial class Command : IOrderView` (Engine/Views.cs): named here, else the generator reserves the name and calls
   // world.commands<> WorldCommand (CORE-FIX-1: the base's `--census census-3/census.json` was out of date by this one name).
   'world.commands<>': 'Command',
+  // B5s (the review of B5r, N1) declares `partial class GroupCommand : IJsKeyLogged` (Engine/JsKeyLog.cs: a side's arms in the order they were
+  // given orders, command.js:995 `Object.values(arms)`): named here, else the generator reserves the name and calls it WorldGroupCommand.
+  'world.groupCommands<>': 'GroupCommand',
   // B1b-2 r2 (fe503efe) declares `partial class Clinch : IJsKeyLogged` (Engine/JsKeyLog.cs:149): named here, else the generator reserves the
   // name and calls world.fighters[].clinch FighterClinch (SRC-MOVE-4: the first gen-shape run since; the lead's ruling, as Command and Debris).
   'world.fighters[].clinch': 'Clinch',
@@ -397,6 +400,9 @@ export const ADDED = {
     chaseQuietSince: { type: 'double?', why: 'battleend.js:308 `world.chaseQuietSince = null`, :311 `world.chaseQuietSince ??= world.time` (chaseOver, each step after the verdict)' },
     // B1b-2: the arm a side's orders go to (no source test chooses one; clearOrders, the Watch/Play switch, writes it empty).
     orderGroups: { type: 'OrderedMap<string, string>', why: 'command.js:236-237 chooseGroup `world.orderGroups ??= {}; world.orderGroups[by.corner] = next` (an arm\'s name by corner), :689 clearOrders `world.orderGroups = {}`; :227 reads `world?.orderGroups?.[by?.corner] ?? \'all\'`' },
+    // B5r: giveFireOrder's two side maps (needs/b5r.md).
+    fireSerial: { type: 'OrderedMap<string, double>', why: 'command.js:623-624 giveFireOrder `world.fireSerial ??= {}; world.fireSerial[by.corner] = world.orderCount` (audio/firecall.js reads it)' },
+    fireBy: { type: 'OrderedMap<string, double>', after: 'fireSerial', why: 'command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js)' },
   },
   // E4c (C8b): a standard's bearer lost (no corpus fight's leader falls with no general to take the standard).
   'world.standards<>': {
@@ -430,6 +436,14 @@ export const ADDED = {
     piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },
     construction: { type: 'string', after: 'piece', why: 'physics/armourwear.js:309 (the fallen piece\'s construction)' },
     width: { type: 'double?', after: 'half', why: 'physics/armourwear.js:311 `half: length / 2, width, plate: true, resting: false` (Debris declares plate later: a C#-made armour debris writes plate out of the literal\'s place)' },
+  },
+  // B5r (a side's orders, end to end): keys the orders write that no census fight reaches (needs/b5r.md).
+  'world.commands<>': {
+    fromAdvance: { type: 'double?', after: 'group', why: 'command.js:923 becomeCharge `{ kind: \'charge\', by, at, dir, since, serial, group, fromAdvance: command.serial }` (an advance become a charge: its front within COMMAND.march.chargeAt of the enemy)' },
+    ref: { type: 'double[]', after: 'anchor', why: 'command.js:784 startMarch `command.ref = ...` (To me keeping the formation: the offset comes to `him now - ref`; marchOn :845 reads it)' },
+  },
+  'world.wings': {
+    ordered: { type: 'bool?', after: 'review', why: 'command.js:373 orderHorse `world.wings ??= { release: 0, by: Infinity, review: 0, ordered: true }` (Hold to the horse of a side with no wing waiting); :380 reads `!world.wings.ordered`' },
   },
 };
 

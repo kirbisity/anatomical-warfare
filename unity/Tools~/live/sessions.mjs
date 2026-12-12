@@ -59,6 +59,33 @@ const NAMED = {
   }),
 };
 
+// (B5r: a band's battle with orders. livesim.mjs NAMED holds the duels only, so a band's start hands livesim the setup itself (its `setup`,
+// livesim.mjs boutOf), made from the roster as NAMED makes a duel: each man `structuredClone(WARRIOR.get(key))`, the red side's first the man
+// played (`general`: its general in Battle Mode). The start keeps the band's roster keys (`cast`, which livesim does not read) as a record
+// of who fights; a port reads the men from the setup itself.)
+const BANDS = {
+  // Sengoku foot: a samurai and his ashigaru (spears, two bows) against an odachi man's (spears, two matchlocks), in the sengoku clearing.
+  'band-sengoku': {
+    place: 'sengoku',
+    red: ['tosei', 'ashigaruSpear', 'ashigaruSpear', 'ashigaruSpear', 'ashigaruSpear', 'ashigaruBow', 'ashigaruBow'],
+    blue: ['odachi', 'ashigaruSpear', 'ashigaruSpear', 'ashigaruSpear', 'ashigaruSpear', 'teppo', 'teppo'],
+  },
+  // The same, ten a side: in Battle Mode each general has a guard (battlegeneral.js guardCount: one from ten men).
+  'band-sengoku-ten': {
+    place: 'sengoku',
+    red: ['tosei', ...Array(6).fill('ashigaruSpear'), ...Array(3).fill('ashigaruBow')],
+    blue: ['odachi', ...Array(6).fill('ashigaruSpear'), ...Array(3).fill('teppo')],
+  },
+};
+
+/** The band's setup (createSim's plain data, as main.js newBoutSteps makes a battle's): `battleMode` arms each side's general. */
+function bandSetup(band, seed, battleMode) {
+  const cast = BANDS[band];
+  const entries = [...cast.red.map((key) => ({ key, corner: 'red' })), ...cast.blue.map((key) => ({ key, corner: 'blue' }))]
+    .map(({ key, corner }) => ({ inputs: structuredClone(S.cases.WARRIOR.get(key)), corner }));
+  return { mode: 'sandbox', scenario: null, muster: null, entries, seed, place: cast.place, general: { corner: 'red', index: 0 }, battleMode, simQuality: 'high' };
+}
+
 // ---- The sessions ----------------------------------------------------------------------------------------------------------------------------
 //
 // keys: [t, key, held s] pressed at t (the player's clock) and let go at t + held; at: [t, (ctx) => tick JSON] once at t; react: [name,
@@ -181,6 +208,23 @@ const SESSIONS = {
     keys: [[0.3, 'w', 2.0], [5.4, 'w', 1.5]],
     at: [[3.0, () => ({ play: { player: null } })], [5.0, () => ({ play: { player: 0 } })]],
   },
+  // B5r: a side's orders by the order bar's keys (command.js COMMAND_ORDERS), the samurai commanding his band (not Battle Mode: anyone
+  // leads a side of four or more): To me as he walks off (the march keeping the formation), Advance, Hold, the four shapes and Original,
+  // Fall back, Free, a Charge the way the camera looks, Hold fire and Fire at will.
+  'band-orders': {
+    band: 'band-sengoku', seed: 3, battleMode: false, player: 0, seconds: 22,
+    keys: [[0.4, '7', 0.05], [0.8, 'w', 1.6], [3.0, '6', 0.05], [5.0, '9', 0.05], [6.4, 'z', 0.05], [7.8, 'x', 0.05], [9.2, 'b', 0.05],
+      [10.6, ';', 0.05], [12.0, '=', 0.05], [13.6, '5', 0.05], [15.4, '0', 0.05], [16.2, 'h', 0.05], [17.0, '8', 0.05], [19.0, 'h', 0.05], [20.0, '9', 0.05]],
+  },
+  // B5r: the arms and the last charge in Battle Mode (battlegeneral.js armGenerals: the samurai his side's general, his guard, the rally
+  // gesture with each order): the arm chosen with ] and [ (the foot, the shot, all), an arm's Hold and Advance, Hold fire, To me to all, the
+  // last charge (') and an order refused after it.
+  'band-general': {
+    band: 'band-sengoku-ten', seed: 5, battleMode: true, player: 0, seconds: 20,
+    keys: [[0.5, ']', 0.05], [0.9, '9', 0.05], [2.0, ']', 0.05], [2.4, '6', 0.05], [4.2, 'h', 0.05], [5.0, '[', 0.05], [5.3, '[', 0.05],
+      [5.8, '7', 0.05], [6.2, 'w', 1.2], [9.0, ']', 0.05], [9.4, '8', 0.05], [11.0, '[', 0.05], [11.5, 'b', 0.05], [13.0, "'", 0.05], [14.5, '9', 0.05],
+      [15.0, "'", 0.05]],
+  },
 };
 
 // ---- The rehearsal: livesim.mjs's start and tick, here ------------------------------------------------------------------------------------
@@ -219,12 +263,23 @@ function viewOf(world, id) {
 }
 
 function startOf(session) {
-  return { fight: session.fight, seed: session.seed, command: { player: session.player, ...(session.command ?? {}) }, hashEvery: 1 };
+  const command = { player: session.player, ...(session.command ?? {}) };
+  // (B5r: a band's start gives livesim the setup itself, and keeps its roster keys as a record)
+  if (session.band) return { setup: bandSetup(session.band, session.seed, session.battleMode), cast: { band: session.band, ...BANDS[session.band] }, command, hashEvery: 1 };
+  return { fight: session.fight, seed: session.seed, command, hashEvery: 1 };
+}
+
+/** The setup a start makes (livesim.mjs boutOf): a named fight's, or the start's own (a copy, its `seed` over the setup's where given). */
+function setupOf(start) {
+  if (start.fight) return NAMED[start.fight](start.seed);
+  const setup = structuredClone(start.setup);
+  if (start.seed !== undefined) setup.seed = start.seed;
+  return setup;
 }
 
 function rehearse(session) {
   const start = startOf(session);
-  const setup = NAMED[start.fight](start.seed);
+  const setup = setupOf(start);
   const world = sim.createSim(setup);
   const orders = control.newOrders();
   const command = Object.assign(sim.newCommand(), { mode: setup.mode ?? null }, commandPatch(start.command));
