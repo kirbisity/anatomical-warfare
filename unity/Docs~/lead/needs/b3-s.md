@@ -21,18 +21,18 @@ Heat keeps no key log, and freshHeat's literal (physics/heat.js:15 `{ core, last
 ## The IStage seam: what swaps to it at the join
 
 The hooks are bound **explicitly** (delegated, the cheapest generic option): whoever makes a level's stage, or loads a world that has one, calls
-`StageHooks.Bind(world, hooks)`. Nothing binds by itself: the engine cannot name the level's code, and the codec makes a stage without the
+`StageHooks.BindHooks(world, hooks)`. Nothing binds by itself: the engine cannot name the level's code, and the codec makes a stage without the
 mode. A stage holding `rout`/`escape` (JsFunction.Held after a load) with no hooks bound refuses every read that needs them, naming
-`StageHooks.Bind`; it never runs as if it had none. A Game-side binder (the host's load, LevelStage's maker, the harnesses that load level
+`StageHooks.BindHooks`; it never runs as if it had none. A Game-side binder (the host's load, LevelStage's maker, the harnesses that load level
 records) is B3-A3's and the host's to write.
 
 | Stop today | Swaps to | Owner |
 |---|---|---|
-| AI/AiFns.MindPending.cs StageRout (ai.js:3809) | `StageHooks.Rout(world, fighter, opponent)` | B3-A3 (LevelStage implements IStage) |
-| AI/AiFns.FeetPending.cs StageEscape (ai.js:4504) | `StageHooks.Escape(world, fighter, opponent)` | B3-A3 |
-| AI/AiFns.BladePending.cs MayTargetAbsent (ai.js:1898, :1978) | `StageHooks.MayTarget` / `StageHooks.HasMayTarget` | B3-A3, after B3-C's census |
-| Physics/ShotShared.cs CensusGap.Stage(world).Damp (ranged.js:891) | `StageHooks.Damp(world) ?? WORLD.damp` | the join (no source stage sets a damp) |
-| Physics/Surface.cs:204-210 the stage water's placeholders (surface.js:103-112) | `StageHooks.WaterUnder(world, x, y, z)` (the depth, null for none; Surface keeps `> WADE_FROM`) | B3-L2 (water.js) |
+| AI/AiFns.MindPending.cs StageRout (ai.js:3809) | `StageHooks.AskRout(world, fighter, opponent)` | B3-A3 (LevelStage implements IStage) |
+| AI/AiFns.FeetPending.cs StageEscape (ai.js:4504) | `StageHooks.AskEscape(world, fighter, opponent)` | B3-A3 |
+| AI/AiFns.BladePending.cs MayTargetAbsent (ai.js:1898, :1978) | `StageHooks.AskMayTarget` / `StageHooks.AskHasMayTarget` | B3-A3, after B3-C's census |
+| Physics/ShotShared.cs CensusGap.Stage(world).Damp (ranged.js:891) | `StageHooks.AskDamp(world) ?? WORLD.damp` | the join (no source stage sets a damp) |
+| Physics/Surface.cs:204-210 the stage water's placeholders (surface.js:103-112) | `StageHooks.AskWaterUnder(world, x, y, z)` (the depth, null for none; Surface keeps `> WADE_FROM`) | B3-L2 (water.js) |
 
 ## Census keys none of the corpus saw
 

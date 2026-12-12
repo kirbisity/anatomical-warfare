@@ -13,7 +13,7 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>A level's stage as the engine asks it (see the file's head). Implemented by Game's level stage; bound with <see cref="StageHooks.Bind"/>.</summary>
+    /// <summary>A level's stage as the engine asks it (see the file's head). Implemented by Game's level stage; bound with <see cref="StageHooks.BindHooks"/>.</summary>
     public interface IStage
     {
         /// <summary>`world.stage.rout(world, fighter, opponent)` (awareness.js:330): whether <paramref name="fighter"/> breaks and runs.</summary>
