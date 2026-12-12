@@ -1,4 +1,4 @@
-// Story mode: one Ming conscript's life, 1587-1621 (the spec: working-memory/projects/historically-accurate-combat-simulator/specs/2026-11-07-story-mode-conscript.md).
+// Story mode: one Ming conscript's life, 1587-1621 (the spec: working-memory/projects/anatomical-warfare/specs/2026-11-07-story-mode-conscript.md).
 // This is the life's state and nothing else: pure, no DOM, run in Node by test/story-life.test.js.
 //
 //   life = { hero: { name, born, inputs, natural }, chapter, year, rank, grade, merit, meritThis, withheld, promotions, place, kit,
