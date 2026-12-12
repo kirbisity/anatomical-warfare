@@ -23,14 +23,25 @@ namespace Hacs.Menu.Tests
             Assert.That(names, Is.EquivalentTo(new[]
             {
                 "anatomical-warfare.battleBranch", "anatomical-warfare.customBattle.v1", "anatomical-warfare.story.lang",
-                "anatomical-warfare.story.v1", "anatomical-warfare.tutorialDone",
+                "anatomical-warfare.story.v1", "anatomical-warfare.tutorialDone", "anatomical-warfare.lang", "anatomical-warfare.motion",
+                "anatomical-warfare.audio", "anatomical-warfare.audioPageMix",
+            }));
+            Assert.That(PrefKeys.Lang, Is.EqualTo("anatomical-warfare.lang"));
+            Assert.That(PrefKeys.Motion, Is.EqualTo("anatomical-warfare.motion"));
+            Assert.That(PrefKeys.Audio, Is.EqualTo("anatomical-warfare.audio"));
+            Assert.That(PrefKeys.AudioPageMix, Is.EqualTo("anatomical-warfare.audioPageMix"));
+            var olds = new List<string>();
+            foreach (PrefKey key in PrefKeys.All) olds.Add(key.Legacy);
+            Assert.That(olds, Is.EquivalentTo(new[]
+            {
+                "gladiator.battleBranch", "gladiator.customBattle.v1", "gladiator.story.lang", "gladiator.story.v1", "gladiator.tutorialDone",
+                "hacs.lang", "hacs.motion", "gladiator-audio", "hacs-audio-page-mix",
             }));
             Assert.That(PrefKeys.BattleBranch, Is.EqualTo("anatomical-warfare.battleBranch"));
             Assert.That(PrefKeys.TutorialDone, Is.EqualTo("anatomical-warfare.tutorialDone"));
             Assert.That(PrefKeys.CustomBattle, Is.EqualTo("anatomical-warfare.customBattle.v1"));
             Assert.That(PrefKeys.StoryLang, Is.EqualTo("anatomical-warfare.story.lang"));
             Assert.That(PrefKeys.StoryLife, Is.EqualTo("anatomical-warfare.story.v1"));
-            foreach (PrefKey key in PrefKeys.All) Assert.That(key.Legacy, Is.EqualTo("gladiator." + key.Name));
         }
 
         [Test]
@@ -84,7 +95,8 @@ namespace Hacs.Menu.Tests
             var prefs = new FakePrefs();
             prefs.SetString("gladiator.story.v1", "{}");
             prefs.SetInt("gladiator.tutorialDone", 1);
-            Assert.That(PrefKeys.Migrate(prefs), Is.EqualTo(2));
+            prefs.SetString("gladiator-audio", "{}");
+            Assert.That(PrefKeys.Migrate(prefs), Is.EqualTo(3));
             var after = new Dictionary<string, object>(prefs.Kept);
             Assert.That(PrefKeys.Migrate(prefs), Is.EqualTo(0));
             Assert.That(prefs.Kept, Is.EquivalentTo(after));

@@ -19,15 +19,16 @@ namespace Hacs.Menu
     /// <summary>One pref the game keeps: its key now and the key the game was named for before.</summary>
     public readonly struct PrefKey
     {
-        public PrefKey(string name, PrefKind kind) { Name = name; Kind = kind; }
+        public PrefKey(string name, string legacy, PrefKind kind) { Name = name; Legacy = legacy; Kind = kind; }
         public string Name { get; }
         public PrefKind Kind { get; }
         public string Current => PrefKeys.Prefix + Name;
-        public string Legacy => PrefKeys.LegacyPrefix + Name;
+        /// <summary>The key the pref was kept under before the rename.</summary>
+        public string Legacy { get; }
     }
 
     /// <summary>
-    /// The keys of the player's prefs under the game's name (Anatomical Warfare), and the one-time copy from the keys of the old name (`gladiator.*`).
+    /// The keys of the player's prefs under the game's name (Anatomical Warfare), and the one-time copy from the keys of the old names (`gladiator.*`, `hacs.*`, the audio's two).
     /// The old keys are kept, never removed.
     /// </summary>
     public static class PrefKeys
@@ -40,15 +41,23 @@ namespace Hacs.Menu
         public const string StoryLang = Prefix + "story.lang";
         public const string StoryLife = Prefix + "story.v1";
         public const string TutorialDone = Prefix + "tutorialDone";
+        public const string Lang = Prefix + "lang";
+        public const string Motion = Prefix + "motion";
+        public const string Audio = Prefix + "audio";
+        public const string AudioPageMix = Prefix + "audioPageMix";
 
         /// <summary>Every pref that was kept under the old prefix.</summary>
         public static readonly IReadOnlyList<PrefKey> All = new[]
         {
-            new PrefKey("battleBranch", PrefKind.String),
-            new PrefKey("customBattle.v1", PrefKind.String),
-            new PrefKey("story.lang", PrefKind.String),
-            new PrefKey("story.v1", PrefKind.String),
-            new PrefKey("tutorialDone", PrefKind.Int),
+            new PrefKey("battleBranch", LegacyPrefix + "battleBranch", PrefKind.String),
+            new PrefKey("customBattle.v1", LegacyPrefix + "customBattle.v1", PrefKind.String),
+            new PrefKey("story.lang", LegacyPrefix + "story.lang", PrefKind.String),
+            new PrefKey("story.v1", LegacyPrefix + "story.v1", PrefKind.String),
+            new PrefKey("tutorialDone", LegacyPrefix + "tutorialDone", PrefKind.Int),
+            new PrefKey("lang", "hacs.lang", PrefKind.String),
+            new PrefKey("motion", "hacs.motion", PrefKind.Int),
+            new PrefKey("audio", "gladiator-audio", PrefKind.String),
+            new PrefKey("audioPageMix", "hacs-audio-page-mix", PrefKind.Int),
         };
 
         /// <summary>

@@ -11,7 +11,16 @@ namespace Hacs.Viewer.Audio
     /// </summary>
     public sealed class HacsAudioSettings
     {
-        public const string Key = "gladiator-audio", PageMixKey = "hacs-audio-page-mix";
+        public const string Key = Hacs.Menu.PrefKeys.Audio, PageMixKey = Hacs.Menu.PrefKeys.AudioPageMix;
+
+        private sealed class PlayerPrefsStore : Hacs.Menu.IPrefsStore
+        {
+            public bool HasKey(string key) => PlayerPrefs.HasKey(key);
+            public string GetString(string key) => PlayerPrefs.GetString(key, "");
+            public void SetString(string key, string value) => PlayerPrefs.SetString(key, value);
+            public int GetInt(string key) => PlayerPrefs.GetInt(key, 0);
+            public void SetInt(string key, int value) => PlayerPrefs.SetInt(key, value);
+        }
 
         public float Master = 0.8f, Effects = 1, Ambience = 0.8f, Music = 0.6f, Voices = 1;
         /// <summary>The page's `speakers`: null for the machine's own (HRTF on a desktop), true for stereo speakers, false for headphones.</summary>
@@ -39,6 +48,7 @@ namespace Hacs.Viewer.Audio
         public static HacsAudioSettings Load()
         {
             var settings = new HacsAudioSettings();
+            Hacs.Menu.PrefKeys.Migrate(new PlayerPrefsStore()); // the old keys' copy, before any read (idempotent; the menu does it too)
             try
             {
                 string kept = PlayerPrefs.GetString(Key, null);

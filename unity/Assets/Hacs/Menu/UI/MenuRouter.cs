@@ -58,7 +58,7 @@ namespace Hacs.Menu.UI
 
         private void OnDestroy() => Release();
 
-        private const string MotionKey = "hacs.motion";
+        private const string MotionKey = PrefKeys.Motion;
 
         private static bool _prefsMigrated;
 
