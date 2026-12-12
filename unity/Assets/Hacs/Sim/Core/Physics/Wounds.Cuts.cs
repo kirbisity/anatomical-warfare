@@ -5,8 +5,9 @@
 // (finisherPress, bladeStrike, thrustBodyShare, armsPaced, bodyPace, strikeLiveUntil, edgeAlongPart, edgeSlant).
 //
 // A man cut in two: fighter.trunkCut (a TrunkCut) and fighter.halves (trunkHalf's `Object.create(defender)`, a prototype the snapshot cannot
-// write: simsnapshot.js throws on it, so no JS record holds one: each half is a Fighter.AsHalf copy of him, its own arrays and its HalfPart) are
-// typed from shape-overrides (B10b: severTrunk, trunkHalf and stepHalves ported; halfPoints draws, and is the view's).
+// write: simsnapshot.js throws on it, so no JS record holds one: each half is a Fighter.AsHalf copy of him, its own arrays and its HalfPart,
+// reading the rest of him live) are typed from shape-overrides (B10b: severTrunk, trunkHalf and stepHalves ported; B10d: halfPoints, the
+// view's drawing of a part, which trunkcut.test.js asserts on).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -602,6 +603,21 @@ namespace Hacs.Sim.Physics
                         fighter.Prev[at] = half.Prev[at];
                     }
             }
+        }
+
+        /// <summary>
+        /// physics.js:10125 halfPoints(half): a part's particles as it is drawn, each a whole skeleton again: its trunk's line told on from the
+        /// anchor through the cut end (`stub`) to its whole length (`rebuild.scale`), the other end's phantoms (`moved`) carried out with it.
+        /// Fresh points.
+        /// </summary>
+        public static double[][] HalfPoints(Fighter half)
+        {
+            HalfPart rebuild = half.Part;
+            var points = new double[P.Count][];
+            for (int index = 0; index < P.Count; index++) points[index] = RootsFeetPlaceholders.Point(half.X, index);
+            double[] @out = V3.Scale(V3.Sub(points[rebuild.Stub], points[rebuild.Anchor]), rebuild.Scale - 1);
+            for (int m = 0; m < rebuild.Moved.Length; m++) points[rebuild.Moved[m]] = V3.Add(points[rebuild.Moved[m]], @out);
+            return points;
         }
 
         /// <summary>physics.js:10140 vital(defender, capsule, contactPoint): into the chest or the head, where a deep stab kills.</summary>

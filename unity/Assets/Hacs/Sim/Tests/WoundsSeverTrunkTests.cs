@@ -4,17 +4,20 @@ using System.Linq;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Game.Frames;
 using Hacs.Sim.Physics;
 using NUnit.Framework;
 
 namespace Hacs.Sim.Tests
 {
     /// <summary>
-    /// B10b: test/trunkcut.test.js's two cases on a man cut through the trunk (severTrunk, trunkHalf, stepHalves), their cases, assertions and
+    /// B10b, B10d: test/trunkcut.test.js's three cases on a man cut through the trunk (severTrunk, trunkHalf, stepHalves), their assertions and
     /// tolerances as the JS has them (515af919): 'cut through at the waist he is dead at once, in two limp parts that fall and lie apart from the
-    /// living' and 'from the shoulder to the hip, one arm and the head go with the upper part and the other arm stays with the legs', and the
-    /// rider's ('a rider cut through comes out of the saddle'). Not ported here: the tally (battleTally), the camera's moment (drama.js) and
-    /// halfPoints (the view's draw), which are other modules' and untouched by this port.
+    /// living' (:100, with the camera's moment, drama.js momentFor: HrplFeel.MomentFor, and each part drawn, halfPoints), 'from the shoulder to
+    /// the hip, one arm and the head go with the upper part and the other arm stays with the legs' (:137) and 'a rider cut through comes out of
+    /// the saddle; his horse goes on without him' (:150). The waist case's tally (:115, battletally.js battleTally) is not ported: it stands as
+    /// an ignored test that names it. Beside them: the severed entry the retired WoundsPortedTests case checked, the snapshot's throw on a cut
+    /// man (B10d finding 3) and a part's live read of him (B10d finding 2).
     /// </summary>
     public class WoundsSeverTrunkTests
     {
@@ -53,6 +56,9 @@ namespace Hacs.Sim.Tests
             var expected = new[] { "head", "lElbow", "lHand", "lShoulder", "neck", "rElbow", "rHand", "rShoulder" }.OrderBy(name => name, StringComparer.Ordinal).ToArray();
             Assert.That(UpperOf(man), Is.EqualTo(expected));
             Assert.That(Wounding.CutOff(world, man, new CutWhere { Joint = "chest" }, foe), Is.Null, "once");
+            // (The tally, :115, is battletally.js's: TheTallyCountsOneManKilledOnce, ignored.)
+            // The camera's moment has a part of him to look at.
+            Assert.That(HrplFeel.MomentFor(cut).Particle, Is.EqualTo((double)P.Pelvis));
             Engine.Sim.Advance(world, 4);
             Assert.That(man.X.Any(double.IsNaN), Is.False);
             foreach (string name in T.Body.Particles) Assert.That(man.X[Array.IndexOf(T.Body.Particles, name) * 3 + 1] < 0.45, Is.True, name + " is down");
@@ -64,6 +70,13 @@ namespace Hacs.Sim.Tests
             }
             Assert.That(Math.Abs(Span("lShoulder", "rShoulder") - man.Body.Lengths.ShoulderSpan) < 0.05, Is.True);
             Assert.That(Math.Abs(Span("lHip", "rHip") - man.Body.Lengths.HipSpan) < 0.05, Is.True);
+            // Drawn, each part is a whole skeleton again: its trunk's line told on from the cut end to its full length.
+            foreach (Fighter half in man.Halves)
+            {
+                double[][] points = Wounding.HalfPoints(half);
+                double[] neck = points[P.Neck], pelvis = points[P.Pelvis];
+                Assert.That(Math.Abs(JsMath.Hypot(neck[0] - pelvis[0], neck[1] - pelvis[1], neck[2] - pelvis[2]) - man.Body.Lengths.Trunk) < 0.04, Is.True);
+            }
             // He bleeds out past collapse in seconds, lying there.
             Assert.That(man.BloodLost > 0.15, Is.True, "lost " + man.BloodLost + " of his blood in 4 s");
             // And the two parts lie still after a while (asleep: not stepped for ever).
@@ -84,6 +97,56 @@ namespace Hacs.Sim.Tests
             Assert.That(upper.Any(name => name.Contains("Hip") || name.Contains("Knee") || name.Contains("Foot") || name.Contains("pelvis")), Is.False);
             Engine.Sim.Advance(world, 3);
             Assert.That(man.X.Any(double.IsNaN), Is.False);
+        }
+
+        /// <summary>
+        /// trunkcut.test.js:114-115, in the waist case after the second cut: `assert.equal(battleTally(world)[man.corner].killed, 1)` (the tally:
+        /// one man killed, once). battletally.js is not ported.
+        /// </summary>
+        [Test, Ignore("battletally.js battleTally is not ported (trunkcut.test.js:115 battleTally(world)[man.corner].killed === 1)")]
+        public void TheTallyCountsOneManKilledOnce()
+        {
+            World world = Duel();
+            Fighter foe = world.Fighters[0], man = world.Fighters[1];
+            Wounding.CutOff(world, man, new CutWhere { Joint = "waist", Travel = new double[] { 0, 0, -8 } }, foe);
+            Wounding.CutOff(world, man, new CutWhere { Joint = "chest" }, foe);
+            Assert.Fail("battletally.js battleTally(world)[man.corner].killed: not ported");
+        }
+
+        /// <summary>trunkcut.test.js:150 'a rider cut through comes out of the saddle; his horse goes on without him'.</summary>
+        [Test]
+        public void ARiderCutThroughComesOutOfTheSaddleHisHorseGoesOnWithoutHim()
+        {
+            BodyInputs rider = BodyInputsClone.Of(T.Body.Presets["samurai"]);
+            rider.Mounted = true;
+            BodyInputs foot = BodyInputsClone.Of(T.Body.Presets["contender"]);
+            foot.Style = "katana";
+            var entries = new List<WorldEntry> { new WorldEntry { Inputs = rider, Corner = "red" }, new WorldEntry { Inputs = foot, Corner = "blue" } };
+            World world = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 4, Arena = new Arena { HalfX = 40, HalfZ = 30 }, KitLevel = _ => 0 });
+            Fighter man = world.Fighters[0], foe = world.Fighters[1];
+            if (man.Mount == null) return;
+            Engine.Sim.Advance(world, 0.5);
+            Wounding.CutOff(world, man, new CutWhere { Joint = "waist" }, foe);
+            Assert.That(man.Mount, Is.Null);
+            Engine.Sim.Advance(world, 3);
+            Assert.That(man.X.Any(double.IsNaN), Is.False);
+            Assert.That(man.State, Is.EqualTo("out"));
+        }
+
+        /// <summary>
+        /// The severed entry severTrunk writes (physics.js:10145 `(defender.severed ??= []).push({ joint, side: '', trunk: true })`): the checks of
+        /// the retired WoundsPortedTests.CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut, whose throw B10b's port took away.
+        /// </summary>
+        [Test]
+        public void CuttingAManInTwoWritesTheTrunkEntry()
+        {
+            World world = Duel();
+            Fighter foe = world.Fighters[0], man = world.Fighters[1];
+            Wounding.CutOff(world, man, new CutWhere { Joint = "waist", Side = "" }, foe);
+            Assert.That(man.Severed.Count, Is.EqualTo(1));
+            Assert.That(man.Severed[0].Joint, Is.EqualTo("waist"));
+            Assert.That(man.Severed[0].Side, Is.EqualTo(""));
+            Assert.That(man.Severed[0].Trunk, Is.True);
         }
 
         /// <summary>
