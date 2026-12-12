@@ -12,7 +12,8 @@
 //   2. the exports typed as a place they are not held at (StagesTables.TypedAs: AWARE as world.stage.aware.config), tried: where a key of it has
 //      no field, it is left to 3 and the reason kept (Untyped);
 //   3. the rest as the codec makes a row no class types (Reader.MakeObject and MakeArray with `object`): an object an OrderedMap<string, JsValue>
-//      in its key order, an array a List<JsValue>.
+//      in its key order, an array a List<JsValue>. The exports made so (no place of 1 or 2 reaches them: the builders' inputs, DN_CAVE,
+//      NIGHT_ROUTE, ..., which a world never holds, and LEVEL_PRESETS, STAGES) are listed (UntypedExports; LevelTablesTests names them).
 // The rules of a value are the codec's own (Reader.Value, Any, MakeObject, MakeArray): a JsValue field's object is its [JsAny] class (the first
 // that takes the row's kind) or untyped, and below it untyped; an array's elements and a map's values take the field's [JsAny]; a key no field
 // binds, a kind the declared type cannot hold, or a row met again where another class is declared, is a failure, named with its path. A failure
@@ -44,8 +45,21 @@ namespace Hacs.Content
         /// <summary>The exports StagesTables.TypedAs tried and could not type, each with why (kept untyped).</summary>
         public readonly List<string> Untyped = new List<string>();
 
-        /// <summary>The modules' objects from the generated data.</summary>
-        public static LevelObjects Load() => new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs);
+        /// <summary>
+        /// The object exports no census place nor TypedAs reaches (`<module>:<EXPORT>`, in the modules' order), made as step 3 of the file's
+        /// head makes them: an OrderedMap&lt;string, JsValue&gt; or a List&lt;JsValue&gt; (what is below them a census class where a place reaches it).
+        /// </summary>
+        public readonly List<string> UntypedExports = new List<string>();
+
+        /// <summary>
+        /// The modules' objects from the generated data, made once per process as the JS makes each module's objects once (at its import): every
+        /// Tables with HACS's pack holds these, and LevelTables' lookups without the pack read them. The level code never writes them (what it
+        /// changes it copies first: stage.js:380 a seal, `{ ...seal, sealed: false }`).
+        /// </summary>
+        public static LevelObjects Load() => Once.Value;
+
+        private static readonly Lazy<LevelObjects> Once =
+            new Lazy<LevelObjects>(() => new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
         internal LevelObjects(string doc, string places, string typedAs)
         {
@@ -65,6 +79,9 @@ namespace Hacs.Content
                 string why = Try(parts[0], parts);
                 if (why != null) Untyped.Add(parts[0] + " as " + parts[1] + ": " + why);
             }
+            foreach (KeyValuePair<string, SnapshotRow> module in _modules) // js-for-of
+                for (int i = 0; i < module.Value.Keys.Count; i++)
+                    if (module.Value.Values[i].Kind == SnapshotValueKind.Ref && _made[module.Value.Values[i].Row] == null) UntypedExports.Add(module.Key + ":" + module.Value.Keys[i]);
             // (A failure is listed, never thrown: HACS's pack makes these at every Tables load, and every test of the pack's Tables would fail.)
             foreach (KeyValuePair<string, SnapshotRow> module in _modules) // js-for-of
                 for (int i = 0; i < module.Value.Keys.Count; i++)

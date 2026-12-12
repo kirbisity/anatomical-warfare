@@ -4,8 +4,9 @@
 //     and Untyped empty), and every node of census-byref.json's level modules resolves in the pack's Tables to an object of each place's class;
 //   - every corpus world that holds a level module's object (Tests/Probes~/b3-t, probes-b3-t.mjs: the five census fights at their first step)
 //     loads with the pack's Tables with each row listed at a level module's path bound to the pack's own object, checked by the codec equal to
-//     the recorded row through every row below it with the sharing the same (SnapshotCodec.BindListed); loaded unfit only what holds
-//     places/pyongyang.js's weather (B7, parked), and saved back as the record;
+//     the recorded row through every row below it with the sharing the same (SnapshotCodec.BindListed); loaded unfit exactly the rows of
+//     pyongyang-night.js's town that hold B7's (UnfitAsOfB7), and saved back as the record;
+//   - the exports no census place reaches, made untyped, named (UntypedAsOfToday);
 //   - the stage definitions by value (Tests/Golden/stage-defs.json, golden/stage-defs.mjs): every export's canonical text, and each stage's
 //     sections, solids, spawns and mechanisms, against the live modules.
 using System;
@@ -126,12 +127,12 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// The corpus worlds that hold the level modules' objects: every row listed at a level module's path loads as the pack's own object there
-        /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit only
-        /// places/pyongyang.js's weather (B7's NoTableYet) and a level row that holds, below it, a row the record lists at places/pyongyang.js or
-        /// scenarios.js (pyongyang-night.js's town: its townWeather holds the place's fog and mist, its sections the pyongyang arena's terrain heights),
-        /// "lacks the source's sharing below it"; and the save is the record. level-pyongyangNight is read without its scenarios.js listing (its
-        /// rows then load as new objects, as without Tables): the pack's ScenariosModule does not hold the pyongyang arena's terrain (B6/B7:
-        /// ThePyongyangNightRecordStillLacksTheScenariosTerrain).
+        /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit exactly
+        /// <see cref="UnfitAsOfB7"/>: none but in level-pyongyangNight, whose town holds B7's rows (its townWeather the place's fog and mist,
+        /// places/pyongyang.js's, a NoTableYet; its sections[3].terrain the pyongyang arena's heights, scenarios.js's), which the pack's objects
+        /// do not share (needs/b3-t.md); and the save is the record. level-pyongyangNight is read without its scenarios.js listing (its rows then
+        /// load as new objects, as without Tables): the pack's ScenariosModule does not hold the pyongyang arena's terrain (B6/B7:
+        /// ThePyongyangNightRecordStillLacksTheScenariosTerrain). When B7 lands, the set changes and this fails: pin it again.
         /// </summary>
         [Test]
         public void TheRecordedLevelWorldsBindTheLevelRowsToThePacksObjects()
@@ -141,23 +142,22 @@ namespace Hacs.Sim.Tests
             foreach (string name in Records()) // js-for-of
             {
                 string text = RecordText(name);
-                OrderedSet<int> holdingB7 = RowsHolding(SnapshotDoc.Parse(text), "places/pyongyang.js:", "scenarios.js:");
                 SnapshotDoc doc = name == "level-pyongyangNight.json.gz" ? WithoutListed(text, "scenarios.js") : SnapshotDoc.Parse(text);
                 if (name == "level-pyongyangNight.json.gz") text = doc.ToJson();
-                OrderedMap<string, int> rowAt = ListedRows(doc);
                 var codec = new SnapshotCodec(Packed);
                 World world = codec.LoadProbe(doc);
                 var unfitPaths = new OrderedSet<string>();
+                var unfitHere = new List<string>();
                 foreach (string report in codec.UnfitTableRows) // js-for-of
                 {
                     int from = report.IndexOf(" = ", StringComparison.Ordinal) + 3;
                     string path = report.Substring(from, report.IndexOf(": ", from, StringComparison.Ordinal) - from);
+                    string why = report.Substring(report.IndexOf(": ", from, StringComparison.Ordinal) + 2);
                     unfitPaths.Add(path);
-                    unfit.Add(path + ": " + report.Substring(report.IndexOf(": ", from, StringComparison.Ordinal) + 2));
-                    bool weather = path.StartsWith("places/pyongyang.js:", StringComparison.Ordinal);
-                    bool holder = rowAt.TryGetValue(path, out int listedRow) && holdingB7.Contains(listedRow) && report.EndsWith("lacks the source's sharing below it", StringComparison.Ordinal);
-                    Assert.That(weather || holder, Is.True, name + ": loaded unfit: " + report);
+                    unfit.Add(path + ": " + why);
+                    unfitHere.Add(path + ": " + (why.StartsWith("no table on these Tables yet", StringComparison.Ordinal) ? "no table on these Tables yet" : why));
                 }
+                Assert.That(unfitHere, Is.EquivalentTo(name == "level-pyongyangNight.json.gz" ? UnfitAsOfB7 : new string[0]), name + ": the rows loaded unfit");
                 int levelRows = 0;
                 foreach (KeyValuePair<object, string> listed in codec.ListedObjects) // js-for-of
                 {
@@ -178,35 +178,63 @@ namespace Hacs.Sim.Tests
             Assert.That(KeysOf(bound), Is.EquivalentTo(LevelModules), "every level module's rows bind in some record");
         }
 
-        /// <summary>The rows a record's `tables` lists, by path.</summary>
-        private static OrderedMap<string, int> ListedRows(SnapshotDoc doc)
+        /// <summary>
+        /// What level-pyongyangNight loads unfit until B7 lands (needs/b3-t.md rows 2-4): places/pyongyang.js's two rows its town weather holds
+        /// (no table yet), and the level rows down to them and down to the pyongyang arena's three terrain heights (scenarios.js's in the source,
+        /// equal copies here): PYONGYANG_NIGHT, its townWeather, its sections, sections[3], its terrain and the terrain's three solids.
+        /// </summary>
+        private static readonly string[] UnfitAsOfB7 =
         {
-            SnapshotRow root = doc.Rows[doc.Root];
-            SnapshotRow list = doc.Rows[root.Values[root.Keys.IndexOf("tables")].Row];
-            var rows = new OrderedMap<string, int>();
-            for (int i = 0; i + 1 < list.Values.Count; i += 2) rows[list.Values[i + 1].Text] = list.Values[i].Row;
-            return rows;
-        }
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT: the Tables' Def lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather: the Tables' TownWeather lacks the source's sharing below it",
+            "places/pyongyang.js:PYONGYANG_WEATHER.night.mist: no table on these Tables yet",
+            "places/pyongyang.js:PYONGYANG_PLACE.fog: no table on these Tables yet",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections: the Tables' List`1 lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3]: the Tables' Section lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain: the Tables' List`1 lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[0]: the Tables' SectionTerrain lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[1]: the Tables' SectionTerrain lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[2]: the Tables' SectionTerrain lacks the source's sharing below it",
+        };
 
-        /// <summary>Every row of a record that holds, at any depth below it, a row it lists at a path starting with one of <paramref name="prefixes"/>.</summary>
-        private static OrderedSet<int> RowsHolding(SnapshotDoc doc, params string[] prefixes)
+        /// <summary>
+        /// The level modules' object exports no census place nor StagesTables.TypedAs reaches (no corpus world holds them: the builders' inputs
+        /// the stages are made from, LEVEL_PRESETS (levelPreset copies), STAGES), made untyped: an OrderedMap&lt;string, JsValue&gt; or a List&lt;JsValue&gt;
+        /// (needs/b3-t.md: what would type them). 35 of the 48.
+        /// </summary>
+        private static readonly string[] UntypedAsOfToday =
         {
-            var parents = new List<int>[doc.Rows.Count];
-            for (int r = 0; r < doc.Rows.Count; r++)
-                foreach (SnapshotValue v in doc.Rows[r].Values) // js-for-of
-                    if (v.Kind == SnapshotValueKind.Ref) (parents[v.Row] ??= new List<int>()).Add(r);
-            var holding = new OrderedSet<int>();
-            var todo = new List<int>();
-            foreach (KeyValuePair<string, int> listed in ListedRows(doc)) // js-for-of
-                foreach (string prefix in prefixes) if (listed.Key.StartsWith(prefix, StringComparison.Ordinal)) todo.Add(listed.Value); // js-for-of
-            while (todo.Count > 0)
+            "levelmode/presets.js:LEVEL_PRESETS", "levelmode/presets.js:LEVEL_PRESET_KEYS",
+            "levelmode/stages/dnbuild.js:DN_Y", "levelmode/stages/dnbuild.js:Y", "levelmode/stages/dnbuild.js:DN_FACE", "levelmode/stages/dnbuild.js:DIRS",
+            "levelmode/stages/dunnottar-sewer.js:DN_CAVE", "levelmode/stages/dunnottar-sewer.js:DN_CAVE_STAIR", "levelmode/stages/dunnottar-sewer.js:DN_CESSPOOL",
+            "levelmode/stages/dunnottar-sewer.js:DN_CESSPOOL_SEAL", "levelmode/stages/dunnottar-sewer.js:DN_REST", "levelmode/stages/dunnottar-sewer.js:DN_POCKET",
+            "levelmode/stages/dunnottar-sewer.js:DN_SEAGATE_DOOR",
+            "levelmode/stages/dunnottar-chapel.js:DN_CHAPEL", "levelmode/stages/dunnottar-chapel.js:DN_HORDE", "levelmode/stages/dunnottar-chapel.js:DN_GARDEROBE",
+            "levelmode/stages/dunnottar-vault.js:DN_SHAFT", "levelmode/stages/dunnottar-vault.js:DN_SHAFT_SPIRAL", "levelmode/stages/dunnottar-vault.js:DN_SHAFT_ROUTE",
+            "levelmode/stages/dunnottar-light.js:DN_INTERIOR",
+            "levelmode/stages/dunnottar.js:DN_RAVINE", "levelmode/stages/dunnottar.js:DN_BRIDGE", "levelmode/stages/dunnottar.js:DN_BARBICAN",
+            "levelmode/stages/dunnottar.js:DN_LOOPS", "levelmode/stages/dunnottar.js:DN_ARCH_BAR", "levelmode/stages/dunnottar.js:DN_TEAM",
+            "levelmode/stages/dunnottar.js:DUNNOTTAR_ROUTE", "levelmode/stages/dunnottar.js:DUNNOTTAR_SEWER_ROUTE", "levelmode/stages/dunnottar.js:DUNNOTTAR_SHORTCUTS",
+            "levelmode/stages/dunnottar.js:DUNNOTTAR_BRANCHES",
+            "levelmode/stages/pyongyang-night.js:NIGHT_CAST", "levelmode/stages/pyongyang-night.js:NIGHT_GAP", "levelmode/stages/pyongyang-night.js:NIGHT_START",
+            "levelmode/stages/pyongyang-night.js:NIGHT_ROUTE",
+            "levelmode/stages.js:STAGES",
+        };
+
+        /// <summary>
+        /// The untyped exports are these and no more (each untyped as the codec makes a row no class types), so a lane that reads one as a class
+        /// learns it here, not at a late cast: an export a census place or a TypedAs line comes to reach leaves the list, and this fails.
+        /// </summary>
+        [Test]
+        public void TheUntypedExportsAreTheseAndNoMore()
+        {
+            LevelObjects objects = LevelObjects.Load();
+            Assert.That(objects.UntypedExports, Is.EqualTo(UntypedAsOfToday), "the object exports no census place nor TypedAs reaches, in the modules' order");
+            foreach (string export in objects.UntypedExports) // js-for-of
             {
-                int r = todo[todo.Count - 1];
-                todo.RemoveAt(todo.Count - 1);
-                if (parents[r] == null) continue;
-                foreach (int parent in parents[r]) if (holding.Add(parent)) todo.Add(parent); // js-for-of
+                object made = objects.Export(export.Substring(0, export.IndexOf(':')), export.Substring(export.IndexOf(':') + 1));
+                Assert.That(made is OrderedMap<string, JsValue> || made is List<JsValue>, Is.True, export + " is untyped: a " + made.GetType().Name);
             }
-            return holding;
         }
 
         /// <summary>A probe record's text with the rows its `tables` lists at <paramref name="module"/>'s paths no longer listed.</summary>

@@ -45,12 +45,12 @@ namespace Hacs.Content
             Stages = new StagesModule(objects);
         }
 
-        /// <summary>The level modules' holders from the generated data (once per Tables: HacsPack makes one at Load).</summary>
+        /// <summary>The level modules' holders over the process's one <see cref="LevelObjects"/> (HacsPack registers them at every Tables load).</summary>
         public static LevelTables Load() => new LevelTables(LevelObjects.Load());
 
         /// <summary>
         /// stages.js STAGES[key] as <paramref name="t"/> hold it: with HACS's pack, the pack's own Def (the object a loaded level world holds at
-        /// world.stage.def), at the identity path gen-stages.mjs found for it (StagesTables.Stages); without it, one of a load of its own. Null for
+        /// world.stage.def), at the identity path gen-stages.mjs found for it (StagesTables.Stages); without it, LevelObjects.Load()'s. Null for
         /// a key STAGES lacks.
         /// </summary>
         public static Def Stage(Tables t, string key)
@@ -78,6 +78,10 @@ namespace Hacs.Content
     /// <summary>levelmode/presets.js: Level Mode's cast, apart from body.js PRESETS.</summary>
     public static class LevelPresets
     {
+        /// <summary>presets.js's data (StagesTables.Presets) parsed once per process, as LevelObjects is made: read here, never written.</summary>
+        private static readonly Lazy<DataNode> Parsed =
+            new Lazy<DataNode>(() => Data.ParseJson(StagesTables.Presets, "presets.js"), System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
+
         /// <summary>
         /// presets.js:259 levelPreset(key): `normaliseInputs(structuredClone(LEVEL_PRESETS[key]))`, a character of the stage completed and safe
         /// to change (a copy). The preset is read from the module's data as body inputs (BodyInputs.Read: the class body.js PRESETS are read as),
@@ -86,7 +90,7 @@ namespace Hacs.Content
         /// </summary>
         public static BodyInputs Preset(Tables t, string key)
         {
-            DataNode presets = Data.ParseJson(StagesTables.Presets, "presets.js")["LEVEL_PRESETS"];
+            DataNode presets = Parsed.Value["LEVEL_PRESETS"];
             if (!presets.Has(key)) throw new ArgumentException("no level preset named " + key);
             BodyInputs preset = BodyInputs.Read(presets[key], new TableLinks());
             return Bodies.NormaliseInputs(t, BodyInputsClone.Of(preset));
@@ -98,7 +102,7 @@ namespace Hacs.Content
         /// </summary>
         public static BodyInputs Inputs(string key)
         {
-            DataNode presets = Data.ParseJson(StagesTables.Presets, "presets.js")["LEVEL_PRESETS"];
+            DataNode presets = Parsed.Value["LEVEL_PRESETS"];
             if (!presets.Has(key)) throw new ArgumentException("no level preset named " + key);
             return BodyInputs.Read(presets[key], new TableLinks());
         }
@@ -106,7 +110,7 @@ namespace Hacs.Content
         /// <summary>presets.js:256 LEVEL_PRESET_KEYS: the ids of the cast, in the module's order.</summary>
         public static string[] Keys()
         {
-            DataNode keys = Data.ParseJson(StagesTables.Presets, "presets.js")["LEVEL_PRESET_KEYS"];
+            DataNode keys = Parsed.Value["LEVEL_PRESET_KEYS"];
             var list = new string[keys.Count];
             for (int i = 0; i < list.Length; i++) list[i] = keys[i].Text();
             return list;
