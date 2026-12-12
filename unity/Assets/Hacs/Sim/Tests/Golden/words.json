@@ -1,0 +1,2001 @@
+{
+  "version": 1,
+  "source": "unity/Tools~/golden/words.mjs",
+  "tables": {
+    "lang": "en",
+    "keys": [
+      "level.actionInterrupted",
+      "level.cannotUse.bandage",
+      "level.cannotUse.tonic",
+      "level.carryNoMore.bandage",
+      "level.carryNoMore.tonic",
+      "level.taken.bandage",
+      "level.taken.tonic",
+      "level.putOn",
+      "level.comradeFallen",
+      "level.comradeStruck",
+      "squad.shareLine",
+      "squad.poster.over",
+      "squad.poster.fell",
+      "squad.poster.by",
+      "squad.poster.title",
+      "squad.foe.unarmed",
+      "squad.foe.staff",
+      "squad.foe.ragSpear",
+      "squad.foe.spear",
+      "squad.foe.ashigaru",
+      "squad.foe.ronin",
+      "squad.foe.sohei",
+      "squad.foe.samurai",
+      "squad.foe.peasant",
+      "squad.foe.footman",
+      "squad.foe.manAtArms",
+      "squad.foe.knight",
+      "squad.foe.hammerKnight",
+      "squad.foe.mingGarrison",
+      "squad.foe.mingGarrisonDao",
+      "squad.foe.mingBrigandine",
+      "squad.foe.mingShield",
+      "squad.foe.mingElite",
+      "squad.foe.android",
+      "squad.you"
+    ],
+    "cases": [
+      {
+        "key": "level.actionInterrupted",
+        "vars": null,
+        "text": "{action} interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [],
+        "text": "{action} interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "b",
+            true
+          ]
+        ],
+        "text": "true interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "null",
+            null
+          ]
+        ],
+        "text": "null interrupted"
+      },
+      {
+        "key": "level.actionInterrupted",
+        "vars": [
+          [
+            "action",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined interrupted"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": null,
+        "text": "Cannot use bandage: {reason}"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [],
+        "text": "Cannot use bandage: {reason}"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Cannot use bandage: Wat the Miller"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "Cannot use bandage: 3"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "Cannot use bandage: 0.30000000000000004"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "Cannot use bandage: 0"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "Cannot use bandage: 1e+21"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "b",
+            true
+          ]
+        ],
+        "text": "Cannot use bandage: true"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "null",
+            null
+          ]
+        ],
+        "text": "Cannot use bandage: null"
+      },
+      {
+        "key": "level.cannotUse.bandage",
+        "vars": [
+          [
+            "reason",
+            "u",
+            null
+          ]
+        ],
+        "text": "Cannot use bandage: undefined"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": null,
+        "text": "Cannot use tonic: {reason}"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [],
+        "text": "Cannot use tonic: {reason}"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Cannot use tonic: Wat the Miller"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "Cannot use tonic: 3"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "Cannot use tonic: 0.30000000000000004"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "Cannot use tonic: 0"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "Cannot use tonic: 1e+21"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "b",
+            true
+          ]
+        ],
+        "text": "Cannot use tonic: true"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "null",
+            null
+          ]
+        ],
+        "text": "Cannot use tonic: null"
+      },
+      {
+        "key": "level.cannotUse.tonic",
+        "vars": [
+          [
+            "reason",
+            "u",
+            null
+          ]
+        ],
+        "text": "Cannot use tonic: undefined"
+      },
+      {
+        "key": "level.carryNoMore.bandage",
+        "vars": null,
+        "text": "You cannot carry more bandages"
+      },
+      {
+        "key": "level.carryNoMore.bandage",
+        "vars": [],
+        "text": "You cannot carry more bandages"
+      },
+      {
+        "key": "level.carryNoMore.bandage",
+        "vars": [],
+        "text": "You cannot carry more bandages"
+      },
+      {
+        "key": "level.carryNoMore.tonic",
+        "vars": null,
+        "text": "You cannot carry more tonics"
+      },
+      {
+        "key": "level.carryNoMore.tonic",
+        "vars": [],
+        "text": "You cannot carry more tonics"
+      },
+      {
+        "key": "level.carryNoMore.tonic",
+        "vars": [],
+        "text": "You cannot carry more tonics"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": null,
+        "text": "Bandage taken ({count})"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [],
+        "text": "Bandage taken ({count})"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Bandage taken (Wat the Miller)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "Bandage taken (3)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "Bandage taken (0.30000000000000004)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "Bandage taken (0)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "Bandage taken (1e+21)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "b",
+            true
+          ]
+        ],
+        "text": "Bandage taken (true)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "null",
+            null
+          ]
+        ],
+        "text": "Bandage taken (null)"
+      },
+      {
+        "key": "level.taken.bandage",
+        "vars": [
+          [
+            "count",
+            "u",
+            null
+          ]
+        ],
+        "text": "Bandage taken (undefined)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": null,
+        "text": "Tonic taken ({count})"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [],
+        "text": "Tonic taken ({count})"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Tonic taken (Wat the Miller)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "Tonic taken (3)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "Tonic taken (0.30000000000000004)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "Tonic taken (0)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "Tonic taken (1e+21)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "b",
+            true
+          ]
+        ],
+        "text": "Tonic taken (true)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "null",
+            null
+          ]
+        ],
+        "text": "Tonic taken (null)"
+      },
+      {
+        "key": "level.taken.tonic",
+        "vars": [
+          [
+            "count",
+            "u",
+            null
+          ]
+        ],
+        "text": "Tonic taken (undefined)"
+      },
+      {
+        "key": "level.putOn",
+        "vars": null,
+        "text": "You put on the {outfit}"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [],
+        "text": "You put on the {outfit}"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "You put on the Wat the Miller"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "You put on the 3"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "You put on the 0.30000000000000004"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "You put on the 0"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "You put on the 1e+21"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "b",
+            true
+          ]
+        ],
+        "text": "You put on the true"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "null",
+            null
+          ]
+        ],
+        "text": "You put on the null"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "outfit",
+            "u",
+            null
+          ]
+        ],
+        "text": "You put on the undefined"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": null,
+        "text": "{name} has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [],
+        "text": "{name} has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "b",
+            true
+          ]
+        ],
+        "text": "true has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "null",
+            null
+          ]
+        ],
+        "text": "null has fallen"
+      },
+      {
+        "key": "level.comradeFallen",
+        "vars": [
+          [
+            "name",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined has fallen"
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": null,
+        "text": "{name}: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [],
+        "text": "{name}: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "b",
+            true
+          ]
+        ],
+        "text": "true: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "null",
+            null
+          ]
+        ],
+        "text": "null: \"Watch it!\""
+      },
+      {
+        "key": "level.comradeStruck",
+        "vars": [
+          [
+            "name",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined: \"Watch it!\""
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": null,
+        "text": "{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [],
+        "text": "{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "label",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "kills",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "foes",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "felled",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "mine",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "clock",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller as the Wat the Miller: Wat the Miller Wat the Miller Wat the Miller (Wat the Miller by my hand), Wat the Miller. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "label",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "kills",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "foes",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "felled",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "mine",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "clock",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 as the 3: 3 3 3 (3 by my hand), 3. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "label",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "kills",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "foes",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "felled",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "mine",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "clock",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 as the 0.30000000000000004: 0.30000000000000004 0.30000000000000004 0.30000000000000004 (0.30000000000000004 by my hand), 0.30000000000000004. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "label",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "kills",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "foes",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "felled",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "mine",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "clock",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 as the 0: 0 0 0 (0 by my hand), 0. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "label",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "kills",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "foes",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "felled",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "mine",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "clock",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 as the 1e+21: 1e+21 1e+21 1e+21 (1e+21 by my hand), 1e+21. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "b",
+            true
+          ],
+          [
+            "label",
+            "b",
+            true
+          ],
+          [
+            "kills",
+            "b",
+            true
+          ],
+          [
+            "foes",
+            "b",
+            true
+          ],
+          [
+            "felled",
+            "b",
+            true
+          ],
+          [
+            "mine",
+            "b",
+            true
+          ],
+          [
+            "clock",
+            "b",
+            true
+          ]
+        ],
+        "text": "true as the true: true true true (true by my hand), true. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "null",
+            null
+          ],
+          [
+            "label",
+            "null",
+            null
+          ],
+          [
+            "kills",
+            "null",
+            null
+          ],
+          [
+            "foes",
+            "null",
+            null
+          ],
+          [
+            "felled",
+            "null",
+            null
+          ],
+          [
+            "mine",
+            "null",
+            null
+          ],
+          [
+            "clock",
+            "null",
+            null
+          ]
+        ],
+        "text": "null as the null: null null null (null by my hand), null. HACS"
+      },
+      {
+        "key": "squad.shareLine",
+        "vars": [
+          [
+            "title",
+            "u",
+            null
+          ],
+          [
+            "label",
+            "u",
+            null
+          ],
+          [
+            "kills",
+            "u",
+            null
+          ],
+          [
+            "foes",
+            "u",
+            null
+          ],
+          [
+            "felled",
+            "u",
+            null
+          ],
+          [
+            "mine",
+            "u",
+            null
+          ],
+          [
+            "clock",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined as the undefined: undefined undefined undefined (undefined by my hand), undefined. HACS"
+      },
+      {
+        "key": "squad.poster.over",
+        "vars": null,
+        "text": "THE SQUAD STOOD"
+      },
+      {
+        "key": "squad.poster.over",
+        "vars": [],
+        "text": "THE SQUAD STOOD"
+      },
+      {
+        "key": "squad.poster.over",
+        "vars": [],
+        "text": "THE SQUAD STOOD"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": null,
+        "text": "{n} FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [],
+        "text": "{n} FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "b",
+            true
+          ]
+        ],
+        "text": "true FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "null",
+            null
+          ]
+        ],
+        "text": "null FELL"
+      },
+      {
+        "key": "squad.poster.fell",
+        "vars": [
+          [
+            "n",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined FELL"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": null,
+        "text": "{mine} BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [],
+        "text": "{mine} BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "b",
+            true
+          ]
+        ],
+        "text": "true BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "null",
+            null
+          ]
+        ],
+        "text": "null BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.by",
+        "vars": [
+          [
+            "mine",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined BY HIS HAND"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": null,
+        "text": "THE {label} · {weapon}"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [],
+        "text": "THE {label} · {weapon}"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "s",
+            "Wat the Miller"
+          ],
+          [
+            "weapon",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "THE Wat the Miller · Wat the Miller"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "n",
+            "3 4008000000000000"
+          ],
+          [
+            "weapon",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "THE 3 · 3"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ],
+          [
+            "weapon",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "THE 0.30000000000000004 · 0.30000000000000004"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "n",
+            "-0 8000000000000000"
+          ],
+          [
+            "weapon",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "THE 0 · 0"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ],
+          [
+            "weapon",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "THE 1e+21 · 1e+21"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "b",
+            true
+          ],
+          [
+            "weapon",
+            "b",
+            true
+          ]
+        ],
+        "text": "THE true · true"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "null",
+            null
+          ],
+          [
+            "weapon",
+            "null",
+            null
+          ]
+        ],
+        "text": "THE null · null"
+      },
+      {
+        "key": "squad.poster.title",
+        "vars": [
+          [
+            "label",
+            "u",
+            null
+          ],
+          [
+            "weapon",
+            "u",
+            null
+          ]
+        ],
+        "text": "THE undefined · undefined"
+      },
+      {
+        "key": "squad.foe.unarmed",
+        "vars": null,
+        "text": "Starved, bare-handed"
+      },
+      {
+        "key": "squad.foe.unarmed",
+        "vars": [],
+        "text": "Starved, bare-handed"
+      },
+      {
+        "key": "squad.foe.unarmed",
+        "vars": [],
+        "text": "Starved, bare-handed"
+      },
+      {
+        "key": "squad.foe.staff",
+        "vars": null,
+        "text": "Starved, with a staff"
+      },
+      {
+        "key": "squad.foe.staff",
+        "vars": [],
+        "text": "Starved, with a staff"
+      },
+      {
+        "key": "squad.foe.staff",
+        "vars": [],
+        "text": "Starved, with a staff"
+      },
+      {
+        "key": "squad.foe.ragSpear",
+        "vars": null,
+        "text": "Starved, with a spear"
+      },
+      {
+        "key": "squad.foe.ragSpear",
+        "vars": [],
+        "text": "Starved, with a spear"
+      },
+      {
+        "key": "squad.foe.ragSpear",
+        "vars": [],
+        "text": "Starved, with a spear"
+      },
+      {
+        "key": "squad.foe.spear",
+        "vars": null,
+        "text": "Levy spearman"
+      },
+      {
+        "key": "squad.foe.spear",
+        "vars": [],
+        "text": "Levy spearman"
+      },
+      {
+        "key": "squad.foe.spear",
+        "vars": [],
+        "text": "Levy spearman"
+      },
+      {
+        "key": "squad.foe.ashigaru",
+        "vars": null,
+        "text": "Ashigaru"
+      },
+      {
+        "key": "squad.foe.ashigaru",
+        "vars": [],
+        "text": "Ashigaru"
+      },
+      {
+        "key": "squad.foe.ashigaru",
+        "vars": [],
+        "text": "Ashigaru"
+      },
+      {
+        "key": "squad.foe.ronin",
+        "vars": null,
+        "text": "Rōnin"
+      },
+      {
+        "key": "squad.foe.ronin",
+        "vars": [],
+        "text": "Rōnin"
+      },
+      {
+        "key": "squad.foe.ronin",
+        "vars": [],
+        "text": "Rōnin"
+      },
+      {
+        "key": "squad.foe.sohei",
+        "vars": null,
+        "text": "Sōhei"
+      },
+      {
+        "key": "squad.foe.sohei",
+        "vars": [],
+        "text": "Sōhei"
+      },
+      {
+        "key": "squad.foe.sohei",
+        "vars": [],
+        "text": "Sōhei"
+      },
+      {
+        "key": "squad.foe.samurai",
+        "vars": null,
+        "text": "Samurai"
+      },
+      {
+        "key": "squad.foe.samurai",
+        "vars": [],
+        "text": "Samurai"
+      },
+      {
+        "key": "squad.foe.samurai",
+        "vars": [],
+        "text": "Samurai"
+      },
+      {
+        "key": "squad.foe.peasant",
+        "vars": null,
+        "text": "Rebel peasant"
+      },
+      {
+        "key": "squad.foe.peasant",
+        "vars": [],
+        "text": "Rebel peasant"
+      },
+      {
+        "key": "squad.foe.peasant",
+        "vars": [],
+        "text": "Rebel peasant"
+      },
+      {
+        "key": "squad.foe.footman",
+        "vars": null,
+        "text": "Spear footman"
+      },
+      {
+        "key": "squad.foe.footman",
+        "vars": [],
+        "text": "Spear footman"
+      },
+      {
+        "key": "squad.foe.footman",
+        "vars": [],
+        "text": "Spear footman"
+      },
+      {
+        "key": "squad.foe.manAtArms",
+        "vars": null,
+        "text": "Man-at-arms"
+      },
+      {
+        "key": "squad.foe.manAtArms",
+        "vars": [],
+        "text": "Man-at-arms"
+      },
+      {
+        "key": "squad.foe.manAtArms",
+        "vars": [],
+        "text": "Man-at-arms"
+      },
+      {
+        "key": "squad.foe.knight",
+        "vars": null,
+        "text": "Knight"
+      },
+      {
+        "key": "squad.foe.knight",
+        "vars": [],
+        "text": "Knight"
+      },
+      {
+        "key": "squad.foe.knight",
+        "vars": [],
+        "text": "Knight"
+      },
+      {
+        "key": "squad.foe.hammerKnight",
+        "vars": null,
+        "text": "Knight with the war hammer"
+      },
+      {
+        "key": "squad.foe.hammerKnight",
+        "vars": [],
+        "text": "Knight with the war hammer"
+      },
+      {
+        "key": "squad.foe.hammerKnight",
+        "vars": [],
+        "text": "Knight with the war hammer"
+      },
+      {
+        "key": "squad.foe.mingGarrison",
+        "vars": null,
+        "text": "Garrison spearman"
+      },
+      {
+        "key": "squad.foe.mingGarrison",
+        "vars": [],
+        "text": "Garrison spearman"
+      },
+      {
+        "key": "squad.foe.mingGarrison",
+        "vars": [],
+        "text": "Garrison spearman"
+      },
+      {
+        "key": "squad.foe.mingGarrisonDao",
+        "vars": null,
+        "text": "Garrison man with the dao"
+      },
+      {
+        "key": "squad.foe.mingGarrisonDao",
+        "vars": [],
+        "text": "Garrison man with the dao"
+      },
+      {
+        "key": "squad.foe.mingGarrisonDao",
+        "vars": [],
+        "text": "Garrison man with the dao"
+      },
+      {
+        "key": "squad.foe.mingBrigandine",
+        "vars": null,
+        "text": "Brigandine spearman"
+      },
+      {
+        "key": "squad.foe.mingBrigandine",
+        "vars": [],
+        "text": "Brigandine spearman"
+      },
+      {
+        "key": "squad.foe.mingBrigandine",
+        "vars": [],
+        "text": "Brigandine spearman"
+      },
+      {
+        "key": "squad.foe.mingShield",
+        "vars": null,
+        "text": "Brigandine sword and shield"
+      },
+      {
+        "key": "squad.foe.mingShield",
+        "vars": [],
+        "text": "Brigandine sword and shield"
+      },
+      {
+        "key": "squad.foe.mingShield",
+        "vars": [],
+        "text": "Brigandine sword and shield"
+      },
+      {
+        "key": "squad.foe.mingElite",
+        "vars": null,
+        "text": "Elite with the guandao"
+      },
+      {
+        "key": "squad.foe.mingElite",
+        "vars": [],
+        "text": "Elite with the guandao"
+      },
+      {
+        "key": "squad.foe.mingElite",
+        "vars": [],
+        "text": "Elite with the guandao"
+      },
+      {
+        "key": "squad.foe.android",
+        "vars": null,
+        "text": "Service android"
+      },
+      {
+        "key": "squad.foe.android",
+        "vars": [],
+        "text": "Service android"
+      },
+      {
+        "key": "squad.foe.android",
+        "vars": [],
+        "text": "Service android"
+      },
+      {
+        "key": "squad.you",
+        "vars": null,
+        "text": "{label} (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [],
+        "text": "{label} (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "s",
+            "Wat the Miller"
+          ]
+        ],
+        "text": "Wat the Miller (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "n",
+            "3 4008000000000000"
+          ]
+        ],
+        "text": "3 (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "n",
+            "0.30000000000000004 3fd3333333333334"
+          ]
+        ],
+        "text": "0.30000000000000004 (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "n",
+            "-0 8000000000000000"
+          ]
+        ],
+        "text": "0 (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "n",
+            "1e+21 444b1ae4d6e2ef50"
+          ]
+        ],
+        "text": "1e+21 (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "b",
+            true
+          ]
+        ],
+        "text": "true (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "null",
+            null
+          ]
+        ],
+        "text": "null (you)"
+      },
+      {
+        "key": "squad.you",
+        "vars": [
+          [
+            "label",
+            "u",
+            null
+          ]
+        ],
+        "text": "undefined (you)"
+      },
+      {
+        "key": "level.putOn",
+        "vars": [
+          [
+            "other",
+            "s",
+            "x"
+          ]
+        ],
+        "text": "You put on the {outfit}"
+      },
+      {
+        "key": "no.such.key",
+        "vars": null,
+        "text": "no.such.key"
+      },
+      {
+        "key": "no.such.key",
+        "vars": [
+          [
+            "n",
+            "n",
+            "1 3ff0000000000000"
+          ]
+        ],
+        "text": "no.such.key"
+      }
+    ],
+    "picks": [
+      {
+        "en": "Hide",
+        "zh": "藏身",
+        "text": "Hide"
+      },
+      {
+        "en": "",
+        "zh": "空",
+        "text": ""
+      },
+      {
+        "en": null,
+        "zh": "只有中文",
+        "text": ""
+      },
+      {
+        "string": "plain",
+        "text": "plain"
+      },
+      {
+        "string": null,
+        "text": ""
+      }
+    ],
+    "names": [
+      {
+        "name": "Wang Da",
+        "text": "Wang Da"
+      },
+      {
+        "name": "Knights Templar — mail, surcoat and great helm",
+        "text": "Knights Templar — mail, surcoat and great helm"
+      },
+      {
+        "name": null,
+        "text": ""
+      },
+      {
+        "en": "Hide",
+        "zh": "藏身",
+        "text": "Hide"
+      }
+    ]
+  }
+}

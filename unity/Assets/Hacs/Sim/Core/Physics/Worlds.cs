@@ -110,7 +110,7 @@ namespace Hacs.Sim.Physics
                 }
                 // Teams line up closer than a pair.
                 double front = order?.Front ?? (gunFight ? apart : w.TeamStartApart);
-                RoomScale room = SpacedRoom(t, memo, InputsOfAll(team), order, arena, front);
+                RoomScale room = SpacedRoom(t, InputsOfAll(team), order, arena, front, inputs => Riding(t, memo, inputs));
                 double spacing = (order?.Spacing ?? w.TeamSpacing) * room.Across;
                 double rowSpacing = (order?.RowSpacing ?? w.TeamRowSpacing) * room.Deep;
                 double perRow = order?.PerRow ?? Js.Max(1, Math.Floor((2 * (arena.HalfZ - 0.5)) / spacing) + 1);
@@ -381,7 +381,7 @@ namespace Hacs.Sim.Physics
             return made;
         }
 
-        private static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
+        internal static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
 
         // MUSTER_OPEN (physics.js:2145): how far a man placed in a house looks for open ground, and the room he needs there.
         private const double OpenReach = 16, OpenStep = 0.5, OpenRise = 0.6, OpenFoot = 0.4, OpenRider = 1.4, OpenApart = 0.9, OpenHorses = 2.2, OpenAhead = 0.3;
@@ -391,7 +391,7 @@ namespace Hacs.Sim.Physics
         /// open ground by rings of MUSTER_OPEN.step out to its reach, aside or back from his place (never toward the enemy: red faces +x), each a
         /// step clear of every other man (a rider a horse's room clear of every other rider), and stood on its floor.
         /// </summary>
-        private static void OnOpenGround(Tables t, MemoTables memo, List<Fighter> fighters, Arena arena)
+        internal static void OnOpenGround(Tables t, MemoTables memo, List<Fighter> fighters, Arena arena)
         {
             TerrainData terrain = arena.Terrain;
             for (int i = 0; i < fighters.Count; i++)
@@ -510,19 +510,22 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        private sealed class RoomScale
+        public sealed class RoomScale
         {
             public double Across;
             public double Deep;
         }
 
-        /// <summary>spacedRoom(team, order, arena, front, riding) (physics.js:2553): how much wider and deeper than its order a side stands.</summary>
-        private static RoomScale SpacedRoom(Tables t, MemoTables memo, List<BodyInputs> team, SideOrder order, Arena arena, double front)
+        /// <summary>
+        /// spacedRoom(team, order, arena, front, riding) (physics.js:2553): how much wider and deeper than its order a side stands. `riding`
+        /// is the caller's: createWorld's own (Riding), muster.js:219 drawUp's `musterRides` (B6d, from Content).
+        /// </summary>
+        public static RoomScale SpacedRoom(Tables t, List<BodyInputs> team, SideOrder order, Arena arena, double front, Func<BodyInputs, bool> riding)
         {
             if (order?.Placed == true || order?.Ambush != null || team.Count == 0) return new RoomScale { Across = 1, Deep = 1 };
             CfgWorld w = t.Config.World;
             double riders = 0;
-            for (int i = 0; i < team.Count; i++) if (Riding(t, memo, team[i])) riders += 1;
+            for (int i = 0; i < team.Count; i++) if (riding(team[i])) riders += 1;
             double scale = riders * 2 > team.Count ? t.Config.Spacing.Horse : t.Config.Spacing.Foot;
             Func<double, double, double> fits = (wanted, room) => wanted > 1e-6 ? Js.Min(scale, Js.Max(1, room / wanted)) : scale;
             // (A horse needs a length's room from the floor's edge.)
@@ -663,10 +666,26 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// formation.js:539 placeWings(riders, sign, order, foot, arena, place, horse): the riders on the flanks of the foot line (`foot`: its
-        /// front and width), in ranks of `abreast` at a horse's room where the floor lets them, each marked held (`wing`).
+        /// createWorld's call (physics.js:2413) of placeWings over its riders: each put by placeFighter, then marked held (`fighter.wing =
+        /// { held: true, side }`, formation.js:568). A thin caller of the form over plain riders below.
         /// </summary>
-        private static void PlaceWings(Tables t, List<Fighter> riders, double sign, WingsOrder order, double footFront, double footWidth, Arena arena, double horseLength, double horseWidth)
+        internal static void PlaceWings(Tables t, List<Fighter> riders, double sign, WingsOrder order, double footFront, double footWidth, Arena arena, double horseLength, double horseWidth) =>
+            PlaceWings(t, riders.Count, sign, order, footFront, footWidth, arena, (index, x, z) => Fighters.PlaceFighter(riders[index], x, z), horseLength, horseWidth,
+                (index, side) =>
+                {
+                    riders[index].Wing = new Wing { Held = true, Side = side };
+                    riders[index].JsSet("wing");
+                });
+
+        /// <summary>
+        /// formation.js:539 placeWings(riders, sign, order, foot, arena, place, horse = { length: 0, width: 0 }): `riders` men on the flanks of
+        /// the foot line (`foot`: its front and width), in ranks of `abreast` at a horse's room where the floor lets them, each put by
+        /// `place(index, x, z)` and then marked held on `side` (`held(index, side)`: the source's `fighter.wing = { held: true, side }`, on
+        /// whatever the riders are). Over plain riders as muster.js:278 drawUp calls it (B6d, from Content: no horse, 0 by 0; its riders'
+        /// marks are never read, so it may pass no `held`).
+        /// </summary>
+        public static void PlaceWings(Tables t, int riders, double sign, WingsOrder order, double footFront, double footWidth, Arena arena, Action<int, double, double> place,
+            double horseLength = 0, double horseWidth = 0, Action<int, double> held = null)
         {
             // `{ ...WINGS, ...order.wings }`
             AI.WingsTable table = t.Formation.Wings;
@@ -701,21 +720,19 @@ namespace Hacs.Sim.Physics
             Func<double, double> ranks = (side) =>
             {
                 double count = 0;
-                for (int index = 0; index < riders.Count; index++) if (sideOf(index) == side) count += 1;
+                for (int index = 0; index < riders; index++) if (sideOf(index) == side) count += 1;
                 return Math.Ceiling(count / abreast);
             };
             Func<double, double> along = (side) => ranks(side) > 1 ? Js.Max(horseLength, Js.Min(rankBack, (deepest - footFront) / (ranks(side) - 1))) : rankBack;
             Func<double, double> first = (side) => Js.Min(footFront + wingBack, deepest - (ranks(side) - 1) * along(side));
-            for (int index = 0; index < riders.Count; index++)
+            for (int index = 0; index < riders; index++)
             {
-                Fighter fighter = riders[index];
                 double side = sideOf(index);
                 double nth = nthOf(index);
                 double across = Js.Min(room, edge + (nth % abreast) * spacing) * side;
                 double back = first(side) + Math.Floor(nth / abreast) * along(side);
-                Fighters.PlaceFighter(fighter, sign * Js.Min(deepest, back), across);
-                fighter.Wing = new Wing { Held = true, Side = side };
-                fighter.JsSet("wing");
+                place(index, sign * Js.Min(deepest, back), across);
+                held?.Invoke(index, side);
             }
         }
 
@@ -920,7 +937,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>wornProps(fighter) (physics.js:2184): the headgear props his inputs ask for that his outfit allows, worn on his head.</summary>
-        private static void WornProps(Tables t, MemoTables memo, Fighter fighter, List<Prop> into)
+        internal static void WornProps(Tables t, MemoTables memo, Fighter fighter, List<Prop> into)
         {
             string[] accessories = fighter.Body.Inputs.Accessories;
             if (accessories == null) return;
