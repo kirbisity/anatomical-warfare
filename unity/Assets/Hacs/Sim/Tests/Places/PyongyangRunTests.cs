@@ -80,7 +80,7 @@ namespace Hacs.Sim.Tests.Places
         public void World0AndItsFirstStepAreTheJs([ValueSource(nameof(Fights))] string fight)
         {
             BattleWholeRow row = BattleWhole.Run(Fresh(), Ai, FixtureOf(fight), TestContext.Progress.WriteLine, 1);
-            Assert.That(row.Outcome, Is.AnyOf("whole", "verdict", "ends"), row.Outcome + ": " + row.Stop + " @ " + row.Site);
+            Assert.That(row.Outcome, Is.EqualTo("whole").Or.EqualTo("verdict").Or.EqualTo("ends"), row.Outcome + ": " + row.Stop + " @ " + row.Site);
             Assert.That(row.Equal, Is.EqualTo(1), "step 1's two worldHashes, after the think and after the step, are the JS's (first differing: step " + row.DiffersAt + ", " + row.DiffersHalf + ")");
         }
 
@@ -88,7 +88,7 @@ namespace Hacs.Sim.Tests.Places
         public void RunsToItsEnd()
         {
             BattleWholeRow row = BattleWhole.Run(Fresh(), Ai, FixtureOf(Fights[0]), TestContext.Progress.WriteLine, 1800);
-            Assert.That(row.Outcome, Is.AnyOf("whole", "verdict", "ends"), row.Outcome + ": " + row.Stop + " @ " + row.Site);
+            Assert.That(row.Outcome, Is.EqualTo("whole").Or.EqualTo("verdict").Or.EqualTo("ends"), row.Outcome + ": " + row.Stop + " @ " + row.Site);
         }
 
         /// <summary>
