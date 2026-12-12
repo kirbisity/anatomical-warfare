@@ -17,9 +17,13 @@ namespace Hacs.Sim.Tests
         [Test]
         public void ASideWithNoBannerKey_ItsSamuraiHasNone_AsTheJsReadsUndefined()
         {
-            // cast.js:361 `banner: side.banner` of a side `{ tint: {} }` (as the source's walls tests pass it): undefined, not a throw.
-            BodyInputs man = new CastMakers(FactionsTests.T, CastTables.Load()).SengokuWarrior(Rng.Seeded(1), Data.ParseJson("{\"tint\":{}}", "a side with no banner"), "katana");
-            Assert.That(man.Outfit.Banner, Is.Null);
+            // cast.js:361 `banner: side.banner`: of a side `{ tint: {} }` (as the source's walls tests pass it) undefined, not a throw; of
+            // `{ tint: {}, banner: null }` (B3-S1's story units, cast.js:530 wokouSamurai's default side) null; of SEKIGAHARA_EAST
+            // (scenarios.js:83) its colour. physics.js:2734 reads it only through `??`, so undefined and null are one there (held as null).
+            var cast = new CastMakers(FactionsTests.T, CastTables.Load());
+            Assert.That(cast.SengokuWarrior(Rng.Seeded(1), Data.ParseJson("{\"tint\":{}}", "a side with no banner"), "katana").Outfit.Banner, Is.Null);
+            Assert.That(cast.SengokuWarrior(Rng.Seeded(1), Data.ParseJson("{\"tint\":{},\"banner\":null}", "a side with a null banner"), "katana").Outfit.Banner, Is.Null);
+            Assert.That(cast.SengokuWarrior(Rng.Seeded(1), Data.ParseJson("{\"tint\":{\"armor\":\"#9a1f18\",\"lace\":\"#1a1a1d\"},\"banner\":\"#b3161b\"}", "SEKIGAHARA_EAST"), "katana").Outfit.Banner, Is.EqualTo("#b3161b"));
         }
 
         [Test]
