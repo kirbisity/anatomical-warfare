@@ -7,9 +7,7 @@
   3,
   4
  ],
- "waiting": {
-  "pyongyang": "B7 (parked): its floor is places/pyongyang.js pyongyangTownTerrain, a getter the C# Tables do not hold"
- },
+ "waiting": {},
  "levels": {
   "legion": {
    "1": {
@@ -1239,6 +1237,88 @@
     "call": "a94100d7a2c628e65addd1ac096a4856627d790d1a3ff066eda934d8802daa76",
     "worldHash": "369e7ebd",
     "simHash": "369e7ebd"
+   }
+  },
+  "pyongyang": {
+   "1": {
+    "men": {
+     "red": 37,
+     "blue": 37
+    },
+    "general": {
+     "corner": "red",
+     "index": 0
+    },
+    "battleMode": true,
+    "files": {
+     "args-0.json": "fef9c15d7d5124e967d08732d674980c27c8dd37b53dfa45373c7a3a2c7098c6",
+     "argsrec-0.json": "56ec6740bc665887a12c429f13fc3186ca77b1d6bd623d10ee0fdef645c9a4db",
+     "lie-0.json": "7a4a46cf0d990620e0cc815ad4905af6fbfd14d4c773714bea32b2a1ad4ab923",
+     "world0-0.json": "622173ee1de41d092fa7ff2625544bc5286a21c09af4c30fd2c8779946289d64"
+    },
+    "call": "7c39fa7861eafad524d8494c7603e2d63a93b5ee07274c99c293cee1bb45fcc6",
+    "worldHash": "b36ec7f0",
+    "simHash": "b36ec7f0"
+   },
+   "2": {
+    "men": {
+     "red": 37,
+     "blue": 37
+    },
+    "general": {
+     "corner": "red",
+     "index": 0
+    },
+    "battleMode": true,
+    "files": {
+     "args-0.json": "3379e48679c6d95419ffc920bf4151f2447d485f183fb512d3866fd9c2a1e2ff",
+     "argsrec-0.json": "784faa01b06dcb1a93a253138535faa5d9cad634c6527ba2bc6389ab21fd4238",
+     "lie-0.json": "bd2bc031fb1135890edbb0e162091f24250cc7169c0cf3db665640c6ac18d2c2",
+     "world0-0.json": "877633adff1ccc0da999750898576f87996bf3b1764b9da5fdd9f563197c91dc"
+    },
+    "call": "ec23f0ea5746c402d3b04779a8452abcf5173ae2cf059ae9c1185284fc140606",
+    "worldHash": "d812fc6d",
+    "simHash": "d812fc6d"
+   },
+   "3": {
+    "men": {
+     "red": 37,
+     "blue": 37
+    },
+    "general": {
+     "corner": "red",
+     "index": 0
+    },
+    "battleMode": true,
+    "files": {
+     "args-0.json": "843aceecd87e2913fa2b3a9e61d026d09255d5307f05dffa7a5777f79f908c00",
+     "argsrec-0.json": "6acf1606965eb303809de837f05159e09467ba2d038a164d84a9fa79640a69c1",
+     "lie-0.json": "3c2a12902aba8bf2b87bc65449c0930b1e4ebb3169d336ba7289e43c5eb98e65",
+     "world0-0.json": "3cb06e41641f33e92a4a1eb63c5ad9b7d34f18a8c60a40f5d0219cc48f12dde5"
+    },
+    "call": "99f9a1efa4904316d6b0dffcc3008ffe7f828d5afaf45bca6bfb8fb84c5efbf0",
+    "worldHash": "bf36eaaa",
+    "simHash": "bf36eaaa"
+   },
+   "4": {
+    "men": {
+     "red": 37,
+     "blue": 37
+    },
+    "general": {
+     "corner": "red",
+     "index": 0
+    },
+    "battleMode": true,
+    "files": {
+     "args-0.json": "b7199af46ebc0e0e4d77981264b0ea62e729f74fd18916aef7ebd72a8ed6f678",
+     "argsrec-0.json": "c62affbd8bf55826963fd30f905443ab01c0c70bb8b5e1bc44940540de9f9a3b",
+     "lie-0.json": "e24d6e247d3c51b110650a2347368c87049aefb4c5a81bbb48aafaa6c7e946dd",
+     "world0-0.json": "6be091c809fd35a94c25895973745e7f69f1f6b0764c8fce0a498c28ca920230"
+    },
+    "call": "c3c03c92d0b49f26310b4ac3cf1c0b1ab7b1b09a78f5ebecfdc54b96dc58112a",
+    "worldHash": "33bb532f",
+    "simHash": "33bb532f"
    }
   },
   "byeokjegwan": {
