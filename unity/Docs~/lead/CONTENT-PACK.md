@@ -109,7 +109,8 @@ setup's form: he plays the same after the units change). Loading is `SettleBattl
 - Content: the data file is exported once from the generator's last output (the `.g.cs` that gate-lite's `--check` held equal
   to it at 9c2285ca), with the number texts kept as written; the class becomes hand-owned `.cs` reading the file; the embedded
   JSON is deleted after proof (a).
-- Engine: the `.g.cs` becomes `.cs` with the header "hand-owned since D57"; no other change. Code that told generated files by
+- Engine: the `.g.cs` becomes `.cs` with the header "hand-owned since D57"; no other change (where the `.cs` name is a
+  hand-written partial's already, `.Data.cs`: OutfitsTables, ShotTables). Code that told generated files by
   their `.g.cs` name (the architecture tests' "generated" exemption, keylog-scan) tells them by that header too.
 - The generator moves to `unity/Tools~/retired/` (its imports pointed back at `Tools~/`), out of gate-lite's `gen-*.mjs
   --check` loop. It still runs as the one-time exporter it was, against the frozen source; its output is no longer how a table

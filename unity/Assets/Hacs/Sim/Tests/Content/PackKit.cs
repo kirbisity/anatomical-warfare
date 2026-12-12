@@ -72,7 +72,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>World 0 of a custom battle at <paramref name="seed"/> (CustomWorld0Tests.Run).</summary>
-        internal World CustomWorld(LevelPlain battle, int seed)
+        internal World CustomWorld(LevelPlain battle, int seed, Hacs.Sim.AI.AiData generals = null)
         {
             MusterSetup muster = Custom.CustomSetup(battle);
             string playSide = muster.Lead.Truthy ? muster.Lead["corner"].Text() : "red";
@@ -89,7 +89,7 @@ namespace Hacs.Sim.Tests
             setup.Place = level.Scene;
             setup.General = new BoutGeneral { Corner = playSide, Index = lead[playSide] };
             setup.BattleMode = !level.Stage.Truthy;
-            return Made(setup, bout, rosters, seed, content);
+            return Made(setup, bout, rosters, seed, content, generals);
         }
 
         private static readonly string[] Corners = { "red", "blue" };
@@ -105,7 +105,7 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        private World Made(BoutSetup setup, IBoutLevel bout, OrderedMap<string, List<BodyInputs>> rosters, int seed, WorldContent content)
+        private World Made(BoutSetup setup, IBoutLevel bout, OrderedMap<string, List<BodyInputs>> rosters, int seed, WorldContent content, Hacs.Sim.AI.AiData generals = null)
         {
             var entries = new List<BoutEntry>();
             for (int c = 0; c < Corners.Length; c++)
@@ -124,8 +124,12 @@ namespace Hacs.Sim.Tests
             setup.Entries = entries;
             setup.Seed = seed;
             setup.SimQuality = "high";
-            WorldCall call = SimSetup.WorldCallOf(setup, bout, null);
-            return SimWorld.CreateWorld(T, call, content);
+            if (generals == null) return SimWorld.CreateWorld(T, SimSetup.WorldCallOf(setup, bout, null), content);
+            // The whole of createSim (sim.js:77): Battle Mode's generals too (:87 armGenerals), a custom battle's guards made by randomarmy.js
+            // guardRetainer (RandomArmy.GuardRetainer), which SimGenerals.Of leaves to its caller.
+            return SimSetup.CreateSim(setup, bout, null, call => SimWorld.CreateWorld(T, call, content), (world, corner, index, custom, guards) =>
+                Hacs.Sim.AI.BattleGeneralFns.ArmGenerals(generals, world, corner, index, custom, null, (inputs, than) => content.Cost.NoBetterKit(world.Memo, inputs, than),
+                    (general, at) => Armies.GuardRetainer(general, (int)at)));
         }
     }
 }

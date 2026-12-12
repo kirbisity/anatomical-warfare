@@ -34,18 +34,13 @@ namespace Hacs.Content
             Foreign = root["foreign"];
         }
 
-        /// <summary>The module's data, parsed (once per call: keep one per run, as Tables).</summary>
         /// <summary>The content pack's file of these tables.</summary>
         public const string File = "tables/unitedit.json";
 
+        /// <summary>The data from the game's content pack (DataFolder.Content()), parsed once per call: keep one per run.</summary>
         public static UnitEditTables Load() => Load(DataFolder.Content());
 
         /// <summary>The data from <paramref name="content"/>'s tables/unitedit.json (CONTENT-PACK.md).</summary>
         public static UnitEditTables Load(DataFolder content) => new UnitEditTables(content.Parse(File));
-
-        /// <summary>C-CUT proof (a) only: the generator's last text, deleted after the proof.</summary>
-        public static string EmbeddedText => Json;
-
-        private const string Json = @"{""version"":1,""source"":""src/unitedit.js"",""tables"":{""UNIT_EDIT"":{""starvedBmi"":16.5,""fedBmi"":25,""leastBmi"":14,""mostBmi"":32,""calorieStep"":10}},""functions"":[],""getters"":[],""undefined"":[],""skipped"":{},""foreign"":[]}";
     }
 }

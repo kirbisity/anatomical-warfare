@@ -31,7 +31,8 @@ namespace Hacs.Sim.Tests
             public string Code; // comments and string contents blanked
             public List<string> Literals; // the string literals outside comments
             public string Module => Relative.IndexOf('/') < 0 ? "" : Relative.Substring(0, Relative.IndexOf('/'));
-            public bool Generated => Relative.EndsWith(".g.cs", StringComparison.Ordinal);
+            // A table file: generated (.g.cs), or once generated and hand-owned since D57 (CONTENT-PACK.md section 5: its first line says so).
+            public bool Generated => Relative.EndsWith(".g.cs", StringComparison.Ordinal) || Source.StartsWith("// Hand-owned since D57", StringComparison.Ordinal);
         }
 
         private static SourceFile Lexed(string relative, string source)
@@ -229,7 +230,7 @@ namespace Hacs.Sim.Tests
         };
 
         /// <summary>The files at Core's root today (slice R1 moves them to Core/Moves/). No new file goes there.</summary>
-        private static readonly string[] RootFiles = { "Moves.cs", "MovesTap.cs", "MovesTapData.g.cs", "MovesTypes.g.cs" };
+        private static readonly string[] RootFiles = { "Moves.cs", "MovesTap.cs", "MovesTapData.cs", "MovesTypes.cs" };
 
         private static readonly Regex NamespaceLine = new Regex(@"^\s*namespace\s+([A-Za-z_][\w.]*)", RegexOptions.Multiline);
 

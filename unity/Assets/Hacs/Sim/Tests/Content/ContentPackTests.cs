@@ -130,9 +130,10 @@ namespace Hacs.Sim.Tests
             Assert.That(list, Does.Contain(Skirmish), "the battle file is in the list the game offers");
             Assert.That(list.IndexOf(Skirmish), Is.GreaterThanOrEqualTo(kit.Scenarios.Keys().Count), "after SCENARIOS' levels");
             LevelPlain battle = battles.Read(Skirmish, kit.Custom);
-            World world = kit.CustomWorld(battle, 1);
-            Assert.That(world.Fighters.Count, Is.EqualTo(4));
             Hacs.Sim.AI.AiData ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
+            // (the whole createSim, as the game starts a battle: Battle Mode's generals armed)
+            World world = kit.CustomWorld(battle, 1, ai);
+            Assert.That(world.Fighters.Count, Is.GreaterThanOrEqualTo(4), "the four men, and any guards Battle Mode gives the generals");
             const double dt = 1.0 / 60;
             int steps = 0;
             while (steps < 60 * 600 && Engine.Sim.BoutWinner(world) == null)
@@ -143,6 +144,12 @@ namespace Hacs.Sim.Tests
             }
             string winner = Engine.Sim.BoutWinner(world);
             TestContext.Out.WriteLine("(c) " + Skirmish + ": " + steps + " steps, winner " + (winner ?? "none"));
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                TestContext.Out.WriteLine("(c)   " + f.Corner + " #" + i + " in fight " + Hacs.Sim.Physics.IntentFns.InFight(f) + " at "
+                    + f.Root[0].ToString("0.00") + ", " + f.Root[f.Root.Length - 1].ToString("0.00"));
+            }
             Assert.That(winner, Is.Not.Null, "the battle reaches its end within ten minutes");
         }
 

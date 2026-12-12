@@ -34,18 +34,13 @@ namespace Hacs.Content
             Foreign = root["foreign"];
         }
 
-        /// <summary>The module's data, parsed (once per call: keep one per run, as Tables).</summary>
         /// <summary>The content pack's file of these tables.</summary>
         public const string File = "tables/muster.json";
 
+        /// <summary>The data from the game's content pack (DataFolder.Content()), parsed once per call: keep one per run.</summary>
         public static MusterTables Load() => Load(DataFolder.Content());
 
         /// <summary>The data from <paramref name="content"/>'s tables/muster.json (CONTENT-PACK.md).</summary>
         public static MusterTables Load(DataFolder content) => new MusterTables(content.Parse(File));
-
-        /// <summary>C-CUT proof (a) only: the generator's last text, deleted after the proof.</summary>
-        public static string EmbeddedText => Json;
-
-        private const string Json = @"{""version"":1,""source"":""src/muster.js"",""tables"":{""MUSTER"":{""cap"":52,""neutral"":3,""edge"":0.6,""loose"":0.1,""shootersGap"":4,""formations"":{""line"":{""label"":""Line"",""glyph"":""line"",""spacing"":1.2,""rowSpacing"":1.5,""shooters"":""front"",""ranks"":2},""block"":{""label"":""Block"",""glyph"":""block"",""spacing"":1,""rowSpacing"":1.2,""shooters"":""rear"",""square"":true},""wedge"":{""label"":""Wedge"",""glyph"":""wedge"",""spacing"":1.2,""rowSpacing"":1.3,""shooters"":""rear"",""wedge"":true},""skirmish"":{""label"":""Skirmish"",""glyph"":""skirmish"",""spacing"":2.2,""rowSpacing"":2.4,""shooters"":""front"",""ranks"":3,""stagger"":true}},""box"":{""spacing"":1,""rowSpacing"":1.2,""riderSpacing"":2.6,""riderRowSpacing"":3.2}}},""functions"":[],""getters"":[],""undefined"":[],""skipped"":{""MUSTER_SIGN"":""private: a corner's sign, { red: -1, blue: 1 } (Muster.cs)""},""foreign"":[]}";
     }
 }
