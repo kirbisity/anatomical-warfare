@@ -29,10 +29,10 @@ namespace Hacs.Content
         /// <summary>The content pack's file of these tables.</summary>
         public const string File = "tables/roster.json";
 
-        public static RosterTables Load(Func<string, string> readData) => Load(DataFolder.Content());
+        public static RosterTables Load(Func<string, string> readData) => LoadFrom(DataFolder.Content());
 
         /// <summary>The tables from <paramref name="content"/>'s tables/roster.json (CONTENT-PACK.md).</summary>
-        public static RosterTables Load(DataFolder content) => new RosterTables(null, content.Parse(File));
+        public static RosterTables LoadFrom(DataFolder content) => new RosterTables(null, content.Parse(File));
 
         /// <summary>C-CUT proof (a) only: the generator's last text, deleted after the proof.</summary>
         public static string EmbeddedText => Json;

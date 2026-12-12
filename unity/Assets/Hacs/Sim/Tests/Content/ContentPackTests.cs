@@ -132,12 +132,12 @@ namespace Hacs.Sim.Tests
             LevelPlain battle = battles.Read(Skirmish, kit.Custom);
             World world = kit.CustomWorld(battle, 1);
             Assert.That(world.Fighters.Count, Is.EqualTo(4));
-            AI.AiData ai = AI.AiData.Load(name => SimFiles.Read("Data", name));
+            Hacs.Sim.AI.AiData ai = Hacs.Sim.AI.AiData.Load(name => SimFiles.Read("Data", name));
             const double dt = 1.0 / 60;
             int steps = 0;
             while (steps < 60 * 600 && Engine.Sim.BoutWinner(world) == null)
             {
-                AI.Think.ThinkAll(ai, world, dt);
+                Hacs.Sim.AI.Think.ThinkAll(ai, world, dt);
                 Stepping.Step(world, dt);
                 steps++;
             }

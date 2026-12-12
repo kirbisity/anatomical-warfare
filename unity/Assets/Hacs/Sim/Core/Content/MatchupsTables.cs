@@ -29,10 +29,10 @@ namespace Hacs.Content
         /// <summary>The content pack's file of these tables.</summary>
         public const string File = "tables/matchups.json";
 
-        public static MatchupsTables Load(Func<string, string> readData) => Load(DataFolder.Content());
+        public static MatchupsTables Load(Func<string, string> readData) => LoadFrom(DataFolder.Content());
 
         /// <summary>The tables from <paramref name="content"/>'s tables/matchups.json (CONTENT-PACK.md).</summary>
-        public static MatchupsTables Load(DataFolder content) => new MatchupsTables(null, content.Parse(File));
+        public static MatchupsTables LoadFrom(DataFolder content) => new MatchupsTables(null, content.Parse(File));
 
         /// <summary>C-CUT proof (a) only: the generator's last text, deleted after the proof.</summary>
         public static string EmbeddedText => Json;

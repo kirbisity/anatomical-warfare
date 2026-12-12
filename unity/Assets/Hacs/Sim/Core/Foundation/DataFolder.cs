@@ -128,7 +128,7 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>Sorts names by their UTF-16 code units (string.CompareOrdinal), stably.</summary>
-        public static void SortOrdinal(List<string> names) => Js.StableSort(names, (a, b) => string.CompareOrdinal(a, b));
+        public static void SortOrdinal(List<string> names) => Js.StableSort(names, new Comparison<string>((a, b) => string.CompareOrdinal(a, b)));
 
         private string FullPath(string path)
         {
