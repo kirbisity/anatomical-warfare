@@ -293,8 +293,9 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// :1551 harmHorse: harm to a horse (`blunt`, `cut`, `pierce` J on `capsule`): a deep edge or point bleeds it, a point in its chest or neck past
         /// the lethal depth opens the heart or the great vessels, a leg cut or broken cripples it, a point through the brain or a heavy blow to the
-        /// head drops it, and blunt harm summed on its body kills it. Effects go on `evt`. (`{ ...WORLD.mount.horse, ...horse.spec?.harm }`: a horse's
-        /// spec has no `harm`, so the spec is WORLD.mount.horse's, and its `legSever` (a robot's) undefined.)
+        /// head drops it, and blunt harm summed on its body kills it. Effects go on `evt`. (`{ ...WORLD.mount.horse, ...horse.spec?.harm }`: a robot
+        /// dog's own limits (robotdogs.js `harm`: legBreak, legSever, headStun, trunkFatal) over the horse's, RobotHarm; a horse's breed has none,
+        /// and WORLD.mount.horse no `legSever`.)
         /// </summary>
         public static void HarmHorse(World world, Horse horse, Capsule capsule, double blunt, double cut, double pierce, SimEvent evt, Fighter attacker = null)
         {
@@ -318,13 +319,13 @@ namespace Hacs.Sim.Physics
                 evt.Effects.Add("through the heart");
             }
             // A robot's leg link cut right through (robotdogs.js `legSever`): off at the hip; it shorts out, and down it goes.
-            double? legSever = spec.Num("legSever");
+            double? legSever = RobotHarm(horse, "legSever") ?? spec.Num("legSever");
             if (capsule.Part == "legs" && Truthy(legSever) && cut > legSever.Value && !Severed(horse, capsule.Key))
             {
                 SeverMountLeg(world, horse, capsule.Key, evt, attacker);
                 return;
             }
-            if (capsule.Part == "legs" && blunt + cut > spec.LegBreak)
+            if (capsule.Part == "legs" && blunt + cut > (RobotHarm(horse, "legBreak") ?? spec.LegBreak))
             {
                 horse.Lame = true;
                 evt.Effects.Add("its leg broken");
@@ -336,13 +337,13 @@ namespace Hacs.Sim.Physics
                 evt.Effects.Add("through the brain");
                 BringDown(world, horse, "killed through the brain");
             }
-            if (capsule.Part == "head" && blunt > spec.HeadStun)
+            if (capsule.Part == "head" && blunt > (RobotHarm(horse, "headStun") ?? spec.HeadStun))
             {
                 evt.Effects.Add("stunned");
                 BringDown(world, horse, "drops from a blow to the head");
             }
             horse.Trauma += blunt;
-            if (horse.Trauma > spec.TrunkFatal * toughness) BringDown(world, horse, "killed by the blows");
+            if (horse.Trauma > (RobotHarm(horse, "trunkFatal") ?? spec.TrunkFatal) * toughness) BringDown(world, horse, "killed by the blows");
         }
 
         /// <summary>
@@ -363,9 +364,7 @@ namespace Hacs.Sim.Physics
             return V3.Length(V3.Sub(toBrain, V3.Scale(along, depth))) < brain.Radius;
         }
 
-        /// <summary>:1607 severMountLeg: a robot's leg cut off at the hip (its debris, a 'legSevered' event; down on three legs). Only a robot's spec has a `legSever`.</summary>
-        private static void SeverMountLeg(World world, Horse horse, string key, SimEvent evt, Fighter attacker) =>
-            throw Census("mounted.js:1607 severMountLeg: horse.severed, horse.severedDebris and a `dogLeg` debris");
+        // (:1607 severMountLeg, a robot's leg cut off at the hip, is in Mounted.Robot.cs with the robot's other mechanics.)
 
         // ---- health, timers, down (:1632-1675) ----------------------------------------------------------------------------------------------
 
@@ -375,7 +374,7 @@ namespace Hacs.Sim.Physics
             if (horse == null) return null;
             CfgWorldMountHorse spec = t.Config.World.Mount.Horse;
             double blood = horse.BloodLost / CollapseShare(t);
-            double blows = horse.Trauma / (spec.TrunkFatal * t.Body.Body.Toughness);
+            double blows = horse.Trauma / ((RobotHarm(horse, "trunkFatal") ?? spec.TrunkFatal) * t.Body.Body.Toughness);
             bool down = horse.State != "up";
             double harm = down ? 1 : Js.Min(1, Js.Max(Js.Max(blood, blows), horse.Lame == true ? HorseHealthLame : 0));
             return new HorseHealth(harm, !down && horse.Bleed >= HorseHealthFastBleed, horse.Lame == true, down);
