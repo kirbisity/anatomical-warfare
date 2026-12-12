@@ -1,11 +1,18 @@
 using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Land;
 using UnityEngine;
 
 namespace Hacs.Viewer.Showcase.Places
 {
     /// <summary>
-    /// A family's scanned ground on its stage's Terrain (slice L0): three CC0 layers (Poly Haven, ambientCG: unity/THIRD-PARTY.md) for its roles, the ground's own, its
-    /// worn patches and the rock its steep slopes bare, and the splat that lays them by slope and a patch noise. A layer whose files are not there is left out.
+    /// A place's scanned ground on its stage's Terrains (slice L0): four CC0 layers (Poly Haven, ambientCG: unity/THIRD-PARTY.md) for the source's four ground colours
+    /// (PLACE_ENV terrain: grass, its straw, the bare soil and the rock), each tinted so that its mean is the place's own colour, and the splat the source's land shader
+    /// lays them by (HacsLand.shader, ENV_TERRAIN_FRAGMENT): the straw where envDryAt has it (the place's dry share over the noise picture), the bare soil where the
+    /// near map has it worn (its paths, yards, trodden floor and the land's wear) and beyond it the land's far wear, the rock where the ground is too steep to hold soil
+    /// (ENV.terrain.rockFrom..rockTo). The family gives the scanned grain (sand for the dust, mud and leaves for the mist, earth for the field); the place's numbers give
+    /// the colours and where each lies. A place without a land of its own takes its family's root's (the field's where the root has none). A layer whose files are not
+    /// there is left out.
     /// </summary>
     public static class PlaceGround
     {
@@ -16,72 +23,161 @@ namespace Hacs.Viewer.Showcase.Places
             public float Tile;
         }
 
+        /// <summary>The four roles in the splat's order.</summary>
+        public const int Grass = 0, Dry = 1, Soil = 2, Rock = 3;
+        private static readonly string[] Names = { "grass", "dry", "soil", "rock" };
+
         private static Role PolyHaven(string name, string id, float tile) => new Role { Name = name, Colour = "Assets/ThirdParty/PolyHaven/" + id + "/" + id + "_diff_2k.jpg", Normal = "Assets/ThirdParty/PolyHaven/" + id + "/" + id + "_nor_gl_2k.jpg", Tile = tile };
         private static Role AmbientCg(string name, string id, float tile) => new Role { Name = name, Colour = "Assets/ThirdParty/AmbientCG/" + id + "/" + id + "_2K-JPG_Color.jpg", Normal = "Assets/ThirdParty/AmbientCG/" + id + "/" + id + "_2K-JPG_NormalGL.jpg", Tile = tile };
 
-        /// <summary>A family's three roles in the splat's order: the ground, its worn patches, the rock of its steep slopes.</summary>
+        /// <summary>A family's four roles in the splat's order: the grass and its straw (the same blades, tinted apart), the bare soil, the rock.</summary>
         public static Role[] RolesOf(string family)
         {
+            Role grass = AmbientCg("grass", "Grass004", 6f), dry = AmbientCg("dry", "Grass004", 6f);
             switch (family)
             {
-                case PlaceFamilies.Dust: return new[] { PolyHaven("ground", "sand_01", 5f), PolyHaven("worn", "sandy_gravel_02", 4f), PolyHaven("rock", "sandstone_cracks", 9f) };
-                case PlaceFamilies.Mist: return new[] { PolyHaven("ground", "forest_ground_04", 5f), PolyHaven("worn", "brown_mud_leaves_01", 4f), AmbientCg("rock", "Rock030", 9f) };
-                default: return new[] { AmbientCg("ground", "Grass004", 6f), AmbientCg("worn", "Ground054", 5f), AmbientCg("rock", "Rock030", 9f) };
+                case PlaceFamilies.Dust: return new[] { grass, dry, PolyHaven("soil", "sand_01", 5f), PolyHaven("rock", "sandstone_cracks", 9f) };
+                case PlaceFamilies.Mist: return new[] { grass, dry, PolyHaven("soil", "brown_mud_leaves_01", 4f), AmbientCg("rock", "Rock030", 9f) };
+                default: return new[] { grass, dry, AmbientCg("soil", "Ground054", 5f), AmbientCg("rock", "Rock030", 9f) };
             }
         }
 
-        /// <summary>The family's layers (made now; the caller destroys them): each role whose colour map loads (ShowcaseForest.Load: the editor's assets or the player's table).</summary>
-        public static TerrainLayer[] Layers(string family)
+        /// <summary>The land whose numbers a place's ground takes: its own (PLACE_ENV terrain), else its family's root's, else the field's.</summary>
+        public static LandPlace LandOf(string place, string family) =>
+            LandPlaces.Find(place) ?? LandPlaces.Find(PlaceFamilies.RootOf(family)) ?? LandPlaces.Find("field");
+
+        /// <summary>The land's four colours (sRGB, 0..1) in the roles' order: PLACE_ENV's grass, dry, soil and rock.</summary>
+        public static Color[] ColoursOf(LandPlace land) => new[] { Hex(land.Grass), Hex(land.Dry), Hex(land.Soil), Hex(land.Rock) };
+
+        /// <summary>
+        /// The family's layers for a land (made now; the caller destroys them): each role whose colour map loads (ShowcaseForest.Load: the editor's assets or the player's
+        /// table), tinted (TerrainLayer.diffuseRemapMax, URP's _DiffuseRemapScale) by the land's colour over the map's own mean, so the ground's colour is the place's.
+        /// </summary>
+        public static TerrainLayer[] Layers(string family, LandPlace land)
         {
             if (ShowcaseForest.Load == null) return Array.Empty<TerrainLayer>();
             Role[] roles = RolesOf(family);
-            var layers = new System.Collections.Generic.List<TerrainLayer>();
+            Color[] colours = ColoursOf(land);
+            var layers = new List<TerrainLayer>();
             for (int k = 0; k < roles.Length; k++)
             {
                 if (!(ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) is Texture2D colour)) continue;
                 var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile), smoothness = 0.05f, metallic = 0f };
+                layer.diffuseRemapMin = Vector4.zero;
+                layer.diffuseRemapMax = Tint(colours[k], MeanOf(roles[k].Colour, colour));
                 if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = 1f; }
                 layers.Add(layer);
             }
             return layers.ToArray();
         }
 
-        /// <summary>The role (0 the ground, 1 worn, 2 rock) a layer of <see cref="Layers"/> is, by its name.</summary>
-        private static int RoleOf(TerrainLayer layer) => layer == null ? 0 : layer.name == "worn" ? 1 : layer.name == "rock" ? 2 : 0;
+        /// <summary>The scale that brings a map whose mean is <paramref name="mean"/> to <paramref name="want"/> (per channel; 1 where the mean is not known).</summary>
+        public static Vector4 Tint(Color want, Color? mean) =>
+            mean is Color m ? new Vector4(want.r / Mathf.Max(0.02f, m.r), want.g / Mathf.Max(0.02f, m.g), want.b / Mathf.Max(0.02f, m.b), 1f) : new Vector4(1f, 1f, 1f, 1f);
+
+        private static readonly Dictionary<string, Color?> Means = new Dictionary<string, Color?>();
 
         /// <summary>
-        /// The splat (alphamap rows by z, columns by x, a weight a layer): the rock where the ground is steep (rise over run from 0.42 to 0.8: 23 to 39 degrees), worn
-        /// patches over the rest by a patch noise, the ground's own between.
+        /// A colour map's mean as the shader reads it (the project is in gamma: the values as they are), from the GPU: the map drawn to 64 x 64 (each texel its mip-5 mean),
+        /// read back and averaged. Null without a graphics device (batch tests with -nographics): the layer is then left untinted.
         /// </summary>
-        public static float[,,] Splat(TerrainData data, double[] heights, string family)
+        internal static Color? MeanOf(string path, Texture2D map)
         {
-            int a = data.alphamapResolution, n = PlaceRelief.Samples, layers = data.terrainLayers.Length;
-            var splat = new float[a, a, layers];
-            // (a role whose layer is not there is drawn as the first layer's)
-            var at = new int[3];
-            for (int r = 0; r < 3; r++) at[r] = Math.Max(0, Array.FindIndex(data.terrainLayers, l => RoleOf(l) == r));
-            int seed = PlaceRelief.For(family).Seed + 401;
-            for (int az = 0; az < a; az++)
-                for (int ax = 0; ax < a; ax++)
+            if (Means.TryGetValue(path, out Color? known)) return known;
+            Color? mean = null;
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                RenderTexture was = RenderTexture.active;
+                var target = RenderTexture.GetTemporary(64, 64, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                Graphics.Blit(map, target);
+                RenderTexture.active = target;
+                var read = new Texture2D(64, 64, TextureFormat.RGBA32, false, true);
+                read.ReadPixels(new Rect(0, 0, 64, 64), 0, 0);
+                read.Apply(false);
+                RenderTexture.active = was;
+                RenderTexture.ReleaseTemporary(target);
+                double r = 0, g = 0, b = 0;
+                Color32[] pixels = read.GetPixels32();
+                foreach (Color32 p in pixels) { r += p.r; g += p.g; b += p.b; }
+                UnityEngine.Object.DestroyImmediate(read);
+                double count = pixels.Length * 255.0;
+                mean = new Color((float)(r / count), (float)(g / count), (float)(b / count), 1f);
+            }
+            Means[path] = mean;
+            return mean;
+        }
+
+        /// <summary>The near map's reach (ENV.terrain.mapHalf * 2) and where it fades to the far land (envInMap).</summary>
+        private const double MapSpan = 2 * LandTune.TerrainMapHalf;
+
+        /// <summary>
+        /// The splat of a Terrain (alphamap rows by z, columns by x, a weight a role) of <paramref name="samples"/> heights a side over <paramref name="size"/> m centred on
+        /// the floor, at <paramref name="resolution"/> texels a side. In Unity's world the source's z is turned over (LandMeshes): the source's (x, z) is (x, -z) here.
+        /// <paramref name="map"/>: the near map (envBuildNearMap) where the stage has the source's land, its bare share within its reach; null: the land's far wear everywhere.
+        /// </summary>
+        public static float[,,] Splat(int resolution, int samples, double size, double[] heights, LandPlace land, NearMapData map)
+        {
+            var splat = new float[resolution, resolution, 4];
+            double step = size / (samples - 1), half = size / 2;
+            double farWorn = Math.Min(1, Math.Max(0, (land.Wear - 0.5) * 2));
+            for (int az = 0; az < resolution; az++)
+                for (int ax = 0; ax < resolution; ax++)
                 {
-                    int i = Math.Min(n - 1, (int)Math.Round(ax * (n - 1) / (double)(a - 1))), j = Math.Min(n - 1, (int)Math.Round(az * (n - 1) / (double)(a - 1)));
-                    double dx = heights[j * n + Math.Min(n - 1, i + 1)] - heights[j * n + Math.Max(0, i - 1)];
-                    double dz = heights[Math.Min(n - 1, j + 1) * n + i] - heights[Math.Max(0, j - 1) * n + i];
-                    double slope = Math.Sqrt(dx * dx + dz * dz) / 2;
-                    double rock = Smooth(0.42, 0.8, slope);
-                    double x = PlaceRelief.X(i), z = PlaceRelief.X(j);
-                    // (run 3: at 0.75 over 38 m the worn patches read as pale blotches on the far hills; smaller and fainter)
-                    double worn = 0.5 * Smooth(0.15, 0.6, PlaceRelief.Noise(x / 24, z / 24, seed) + 0.35 * PlaceRelief.Noise(x / 7, z / 7, seed + 1));
-                    double[] w = { (1 - rock) * (1 - worn), (1 - rock) * worn, rock };
-                    for (int r = 0; r < 3; r++) splat[az, ax, at[r]] += (float)w[r];
+                    double x = -half + ax * size / (resolution - 1), zUnity = -half + az * size / (resolution - 1), z = -zUnity;
+                    int i = Math.Min(samples - 1, (int)Math.Round((x + half) / step)), j = Math.Min(samples - 1, (int)Math.Round((zUnity + half) / step));
+                    double dx = (heights[j * samples + Math.Min(samples - 1, i + 1)] - heights[j * samples + Math.Max(0, i - 1)]) / (2 * step);
+                    double dz = (heights[Math.Min(samples - 1, j + 1) * samples + i] - heights[Math.Max(0, j - 1) * samples + i]) / (2 * step);
+                    double slope = Math.Sqrt(dx * dx + dz * dz);
+                    double worn = farWorn;
+                    if (map != null)
+                    {
+                        double inMap = 1 - EnvTerrain.Smooth(0.86, 0.98, Math.Max(Math.Abs(x), Math.Abs(z)) / (MapSpan * 0.5));
+                        if (inMap > 0) worn = farWorn + (MapAt(map, x, z, 3) - farWorn) * inMap;
+                    }
+                    double dry = DryAt(x, z, land.DryShare);
+                    double coarse = EnvNoise.At(x / 190.0, z / 190.0, 3);
+                    double rock = EnvTerrain.Smooth(LandTune.TerrainRockFrom, LandTune.TerrainRockTo, slope + (coarse - 0.5) * 0.3);
+                    splat[az, ax, Grass] = (float)((1 - worn) * (1 - dry) * (1 - rock));
+                    splat[az, ax, Dry] = (float)((1 - worn) * dry * (1 - rock));
+                    splat[az, ax, Soil] = (float)(worn * (1 - rock));
+                    splat[az, ax, Rock] = (float)rock;
                 }
             return splat;
         }
 
-        private static double Smooth(double from, double to, double v)
+        /// <summary>The splat for a Terrain whose layers are some of the roles (a role whose layer is not there goes to the first layer's).</summary>
+        public static float[,,] ToLayers(float[,,] roles, TerrainLayer[] layers)
         {
-            double t = Math.Min(1, Math.Max(0, (v - from) / (to - from)));
-            return t * t * (3 - 2 * t);
+            int a = roles.GetLength(0);
+            var at = new int[4];
+            for (int r = 0; r < 4; r++) at[r] = Math.Max(0, Array.FindIndex(layers, l => l != null && l.name == Names[r]));
+            var splat = new float[a, a, Math.Max(1, layers.Length)];
+            for (int az = 0; az < a; az++)
+                for (int ax = 0; ax < a; ax++)
+                    for (int r = 0; r < 4; r++) splat[az, ax, at[r]] += roles[az, ax, r];
+            return splat;
         }
+
+        /// <summary>envDryAt: where the grass has gone to straw, 0..1, at the source's (x, z): broad patches and fine, more of them the drier the land.</summary>
+        public static double DryAt(double x, double z, double dryShare)
+        {
+            double broad = EnvNoise.At(x / 620.0, z / 620.0, 2);
+            double fine = EnvNoise.At(x / 61.0 + 0.13, z / 61.0 + 0.57, 3);
+            return EnvTerrain.Smooth(-0.2, 0.2, broad * 0.6 + fine * 0.4 - 0.75 + 0.5 * dryShare);
+        }
+
+        /// <summary>A channel of the near map at the source's (x, z), read as the shader reads it (bilinear, uv = xz / span + 0.5): 0 the height, 1 the sward's share of the blades' height, 3 the bare share.</summary>
+        public static double MapAt(NearMapData map, double x, double z, int channel)
+        {
+            int n = map.Size;
+            double u = (x / MapSpan + 0.5) * n - 0.5, v = (z / MapSpan + 0.5) * n - 0.5;
+            int u0 = (int)Math.Floor(u), v0 = (int)Math.Floor(v);
+            double fu = u - u0, fv = v - v0;
+            double At(int c, int r) => map.Values[(Math.Min(n - 1, Math.Max(0, r)) * n + Math.Min(n - 1, Math.Max(0, c))) * 4 + channel];
+            double a = At(u0, v0) + (At(u0 + 1, v0) - At(u0, v0)) * fu, b = At(u0, v0 + 1) + (At(u0 + 1, v0 + 1) - At(u0, v0 + 1)) * fu;
+            return a + (b - a) * fv;
+        }
+
+        internal static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
     }
 }

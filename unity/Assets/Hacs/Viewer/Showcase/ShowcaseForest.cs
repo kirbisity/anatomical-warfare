@@ -538,7 +538,7 @@ namespace Hacs.Viewer.Showcase
 
         // a tuft with one in so many of its blades kept (a blade: triangles that share vertices), each kept blade widened about its own middle; made once a mesh
         private static readonly Dictionary<string, Mesh> Thinned = new Dictionary<string, Mesh>();
-        private static Mesh Thin(Mesh mesh, int oneIn, float widen)
+        internal static Mesh Thin(Mesh mesh, int oneIn, float widen)
         {
             string name = mesh.name + "/" + oneIn;
             if (Thinned.TryGetValue(name, out Mesh kept) && kept != null) return kept;
