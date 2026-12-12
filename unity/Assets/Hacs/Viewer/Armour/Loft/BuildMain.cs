@@ -544,7 +544,14 @@ namespace Hacs.Viewer
             {
                 DressValue shellOf = null;
                 if (plate) shellOf = Js2.Number(0);
-                else if (armorKind == "riot" || armorKind == "heavyRiot" || armorKind == "carrier") throw Unported("a modern kit's shell");
+                else if (armorKind == "riot" || armorKind == "heavyRiot" || armorKind == "carrier")
+                {
+                    // (:5648 a modern kit's shell, [from, to, inflate]: a vest, a riot suit's, a carrier's front and back plates over its cloth)
+                    double[] modern = armorKind == "riot" ? new[] { -0.05, 0.97, 1.25 } : armorKind == "heavyRiot" ? new[] { -0.08, 1.12, 1.3 } : new[] { 0.05, 0.9, 1.2 };
+                    bool carrier = armorKind == "carrier";
+                    Loft(mesh, TrunkRings(modern[0], modern[1], Count(12)), sides, paint: (ring, angle, index, step) => carrier && Math.Abs(PageMath.Sin(angle)) >= 0.75 ? "top" : "armor",
+                        inflate: modern[2], capStart: false, capEnd: false, bones: Abdomen);
+                }
                 if (lamellar)
                 {
                     // (the dō: [-0.1, 1.02, 1.2], its laced rows; with the maps the lacing's colour under the kozane's shell, the leather front
@@ -691,7 +698,7 @@ namespace Hacs.Viewer
                 UvMaker mailMaps = kitCollar.AsString() == "mail" && detailMaps && !lowDetail ? ArmourDetail.MailUv(collarRings, 1) : null;
                 Stiffen(mesh, collarRings, hasCollar ? StiffnessOf(kitCollar) : "plate");
                 if (hasCollar) foreach (ArmourRing ring in collarRings) ring.Collar = true;
-                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : lamellar ? RolePaint("armor") : throw Unported("a riot collar");
+                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : RolePaint("armor");
                 Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false, uv: mailMaps);
                 if (plate && brassStrips) GorgetBorder(mesh, collarRings);
             }
@@ -788,7 +795,15 @@ namespace Hacs.Viewer
                 else if (Js2.Truthy(armor) && armorKind != "carrier")
                 {
                     if (Js2.Truthy(armor.Get("joust"))) throw Unported("a jousting harness");
-                    if (!plate) throw Unported("a modern kit's arms");
+                    if (!plate)
+                    {
+                        // (:6008-6026 a modern kit's shoulder pad and forearm guard: {riot 1.6, heavyRiot 1.85}, another kind's at the loft's own 1)
+                        double big = armorKind == "riot" ? 1.6 : armorKind == "heavyRiot" ? 1.85 : 1;
+                        ArmorPiece(UpperArmRings(-0.2, 0.38, Count(3)), big);
+                        ArmorPiece(ForearmRings(0.12, wrist - 0.06, Count(4)), 1.42);
+                    }
+                    else
+                    {
                     DressValue spec = LOFT.Get("pauldron");
                     DressValue flare = spec.Get("flare");
                     ArmourRings cap = UpperArmRings(spec.Get("from").Number, spec.Get("to").Number, Count(6));
@@ -807,6 +822,7 @@ namespace Hacs.Viewer
                     HarnessPiece(UpperArmRings(0.36, 1.0, Count(4)), harness.Get("limb").Number);
                     HarnessPiece(ForearmRings(-0.12, 0.12, Count(2)), harness.Get("cop").Number, harnessEdge.Get("copLames").Number);
                     HarnessPiece(ForearmRings(0.12, wrist - 0.06, Count(4)), harness.Get("limb").Number);
+                    }
                 }
 
                 // :6033-6111 the leg
@@ -889,11 +905,16 @@ namespace Hacs.Viewer
                 }
                 else if (Js2.Truthy(armor))
                 {
-                    if (!plate) throw Unported("a modern kit's legs");
-                    HarnessPiece(ThighRings(-0.05, 0.84, Count(5)), harness.Get("thigh").Number);
-                    DressValue tasset = LOFT.Get("tasset");
-                    if (!Js2.Truthy(armor.Get("over"))) TassetOn(mesh, ThighRings(tasset.Get("from").Number, tasset.Get("to").Number, Count(4)), left ? 1 : -1, tasset.Get("lames").Number);
-                    HarnessPiece(ThighRings(0.82, 1.05, Count(2)), harness.Get("cop").Number, harnessEdge.Get("copLames").Number);
+                    if (plate)
+                    {
+                        HarnessPiece(ThighRings(-0.05, 0.84, Count(5)), harness.Get("thigh").Number);
+                        DressValue tasset = LOFT.Get("tasset");
+                        if (!Js2.Truthy(armor.Get("over"))) TassetOn(mesh, ThighRings(tasset.Get("from").Number, tasset.Get("to").Number, Count(4)), left ? 1 : -1, tasset.Get("lames").Number);
+                    }
+                    // (a heavy riot suit's thigh guard; a modern kit's knee pad)
+                    if (armorKind == "heavyRiot") ArmorPiece(ThighRings(0.05, 0.7, Count(3)), 1.35);
+                    if (plate) HarnessPiece(ThighRings(0.82, 1.05, Count(2)), harness.Get("cop").Number, harnessEdge.Get("copLames").Number);
+                    else ArmorPiece(ThighRings(0.82, 1.05, Count(2)), 1.45, "pad");
                 }
 
                 // :6114-6154 the shin
@@ -926,9 +947,10 @@ namespace Hacs.Viewer
                 }
                 else if (Js2.Truthy(armor))
                 {
-                    if (!plate) throw Unported("a modern kit's shins");
-                    HarnessPiece(ShinRings(-0.12, 0.12, Count(2)), harness.Get("cop").Number);
-                    HarnessPiece(ShinRings(0.1, 0.95, Count(4)), harness.Get("limb").Number);
+                    if (plate) HarnessPiece(ShinRings(-0.12, 0.12, Count(2)), harness.Get("cop").Number);
+                    else ArmorPiece(ShinRings(-0.12, 0.12, Count(2)), 1.45, "pad");
+                    if (plate) HarnessPiece(ShinRings(0.1, 0.95, Count(4)), harness.Get("limb").Number);
+                    else if (armorKind != "carrier") ArmorPiece(ShinRings(0.1, 0.8, Count(4)), 1.35);
                 }
                 // :6156-6170 boot shafts up the shin
                 DressValue feet = female && Js2.Truthy(look.Get("femaleFeet")) ? look.Get("femaleFeet") : Js2.Truthy(look.Get("feet")) ? look.Get("feet") : DressValue.Null;
