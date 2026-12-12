@@ -144,15 +144,16 @@ namespace Hacs.Sim.Body
         }
 
         /// <summary>Baseline lean mass (kg) at baseline fat, for this height, sex, frame and exercise.</summary>
-        public static double BaselineLean(Tables t, BodyInputs inputs, double frameLean = 1)
+        public static double BaselineLean(Tables t, BodyInputs inputs, double frameLean = 1, double? exerciseGiven = null)
         {
             PhysiologyTableFfmi ffmi = t.LeafBody.Physiology.Ffmi;
             double[] row = ffmi.Arr(inputs.Sex) ?? ffmi.Male;
             double bas = row[0], linear = row[1], steep = row[2];
-            double level = Js.Max(0, Js.Min(1, ExerciseOf(inputs)));
+            // (`exerciseGiven`: his inputs with that exercise, `{ ...inputs, exercise }`, read without the copy.)
+            double level = Js.Max(0, Js.Min(1, exerciseGiven ?? ExerciseOf(inputs)));
             double height = inputs.HeightCm / 100;
             // What the years have left of the muscle (aging.js).
-            return (bas + linear * level + steep * JsMath.Pow(level, 5)) * height * height * frameLean * Aging.Ageing(t, inputs).Muscle;
+            return (bas + linear * level + steep * JsMath.Pow(level, 5)) * height * height * frameLean * Aging.Ageing(t, inputs, exerciseGiven: exerciseGiven).Muscle;
         }
 
         private static double ScaledBaselineFat(Tables t, BodyInputs inputs)
@@ -170,9 +171,9 @@ namespace Hacs.Sim.Body
         {
             PhysiologyTable p = t.LeafBody.Physiology;
             double baseline = BaselineLean(t, inputs, frameLean);
-            BodyInputs rested = inputs.Copy();
-            rested.Exercise = 0;
-            double sedentary = BaselineLean(t, rested, frameLean);
+            // (physiology.js:91 `baselineLean({ ...inputs, exercise: 0 })`: the exercise given, not a copy of his inputs: BaselineLean reads
+            // exercise only through ExerciseOf and Ageing, and keeps nothing.)
+            double sedentary = BaselineLean(t, inputs, frameLean, exerciseGiven: 0);
             double q = inputs.HeightCm / 175;
             double slope = p.ForbesC * (q * q);
             double baselineFat = ScaledBaselineFat(t, inputs);

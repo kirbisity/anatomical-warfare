@@ -226,7 +226,7 @@ namespace Hacs.Game
             // A big battle's detail share first (detailload.js): what the cost of its last steps, by the model, leaves it against its quality's
             // budget; or the share the page pins.
             if (command.DetailShare != null) { world.DetailShare = command.DetailShare; world.JsSet("detailShare"); }
-            else if (TableDuelFns.TableOn(world)) { world.DetailShare = k.Detail.WorldDetailShare(world, dt); world.JsSet("detailShare"); }
+            else if (TableDuelFns.TableOn(world)) world.DetailShare = k.Detail.WorldDetailShare(world, dt);   // (a number: the setter logs the key)
             // A level-mode stage (levelmode/stage.js updateStage, level.js levelThink).
             if (world.Stage != null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
             // The intro's legends stand in their guard: nobody to fight.

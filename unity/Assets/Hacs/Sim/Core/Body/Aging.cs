@@ -44,10 +44,11 @@ namespace Hacs.Sim.Body
         /// What age (with sex, training and feeding) leaves of a young adult's body. `starving` 0..1 (from body fat below the healthy floor), `bodyFat` 0..1
         /// (the source's defaults 0.15 and 0).
         /// </summary>
-        public static AgeingResult Ageing(Tables t, BodyInputs inputs, double bodyFat = 0.15, double starving = 0)
+        public static AgeingResult Ageing(Tables t, BodyInputs inputs, double bodyFat = 0.15, double starving = 0, double? exerciseGiven = null)
         {
             AgeingTable ageing = t.LeafBody.Ageing;
-            double exercise = Js.Coalesce(inputs.Exercise, 0.5);
+            // (`exerciseGiven`: his inputs with that exercise, `{ ...inputs, exercise }`, read without the copy.)
+            double exercise = exerciseGiven ?? Js.Coalesce(inputs.Exercise, 0.5);
             // Starved, the body is older than its years.
             double age = Js.Coalesce(inputs.Age, 27) + ageing.StarvedYears * starving;
             double overFat = Js.Max(0, bodyFat - ageing.FatFrom);
