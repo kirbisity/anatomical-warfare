@@ -1,7 +1,7 @@
 {
   "game.title": {
-    "en": "Historically Accurate Combat Simulator",
-    "zh": "历史考据战斗模拟器"
+    "en": "Anatomical Warfare",
+    "zh": "解构战争"
   },
   "common.langSwitch": {
     "en": "Language: English / 中文",
@@ -3156,8 +3156,8 @@
     "zh": "斩敌 {n}"
   },
   "squad.shareLine": {
-    "en": "{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. HACS",
-    "zh": "{title}，我是{label}：{felled}{foes}{kills}名（亲手{mine}名），坚持{clock}。HACS"
+    "en": "{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. Anatomical Warfare",
+    "zh": "{title}，我是{label}：{felled}{foes}{kills}名（亲手{mine}名），坚持{clock}。解构战争"
   },
   "squad.poster.over": {
     "en": "THE SQUAD STOOD",

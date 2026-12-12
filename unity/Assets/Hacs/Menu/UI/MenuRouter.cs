@@ -17,7 +17,7 @@ namespace Hacs.Menu.UI
     public sealed class MenuRouter : MonoBehaviour
     {
         // where a visitor's having been through the tutorial's yard is kept (tutorial.js TUTORIAL.storageKey, '1' when done)
-        private const string TutorialDoneKey = "gladiator.tutorialDone";
+        private const string TutorialDoneKey = PrefKeys.TutorialDone;
 
         [SerializeField] private UIDocument document;
         [SerializeField] private StyleSheet theme;
@@ -60,12 +60,33 @@ namespace Hacs.Menu.UI
 
         private const string MotionKey = "hacs.motion";
 
+        private static bool _prefsMigrated;
+
+        /// <summary>PlayerPrefs as the migration's store.</summary>
+        private sealed class PlayerPrefsStore : IPrefsStore
+        {
+            public bool HasKey(string key) => PlayerPrefs.HasKey(key);
+            public string GetString(string key) => PlayerPrefs.GetString(key, "");
+            public void SetString(string key, string value) => PlayerPrefs.SetString(key, value);
+            public int GetInt(string key) => PlayerPrefs.GetInt(key, 0);
+            public void SetInt(string key, int value) => PlayerPrefs.SetInt(key, value);
+        }
+
+        /// <summary>The one-time copy of the old `gladiator.*` keys to the game's own (PrefKeys), at the first opening, before any read.</summary>
+        private static void MigratePrefs()
+        {
+            if (_prefsMigrated) return;
+            _prefsMigrated = true;
+            if (PrefKeys.Migrate(new PlayerPrefsStore()) > 0) PlayerPrefs.Save();
+        }
+
         /// <summary>
         /// Loads the data, builds the backdrop and shows the home screen. `backdropSeed` fixes the backdrop's random picks. The language is the stored one, else the
         /// system's (Chinese or English: LangChoice); the motion setting the stored one (Auto). `lang` and `motion` set them for this opening (captures, tests).
         /// </summary>
         public void Open(int backdropSeed, Lang? lang = null, MotionSetting? motion = null)
         {
+            MigratePrefs();
             Release();
             _motion = motion ?? Motion.FromStored(PlayerPrefs.GetInt(MotionKey, (int)MotionSetting.Auto));
             Lang language = lang ?? LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());

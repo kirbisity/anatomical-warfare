@@ -46,7 +46,7 @@ namespace Hacs.Player
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "-hacsProof");
             if (at < 0 || at + 1 >= args.Length) return;
-            var go = new GameObject("HACS player proof");
+            var go = new GameObject("Anatomical Warfare player proof");
             DontDestroyOnLoad(go);
             var proof = go.AddComponent<PlayerProof>();
             proof._dir = Path.GetFullPath(args[at + 1]);

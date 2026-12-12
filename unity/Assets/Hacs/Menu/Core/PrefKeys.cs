@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hacs.Menu
+{
+    /// <summary>The player-prefs the game keeps, the part of the store <see cref="PrefKeys"/> reads and writes (the UI hands PlayerPrefs in, a test a dictionary).</summary>
+    public interface IPrefsStore
+    {
+        bool HasKey(string key);
+        string GetString(string key);
+        void SetString(string key, string value);
+        int GetInt(string key);
+        void SetInt(string key, int value);
+    }
+
+    /// <summary>Whether a pref is kept as a string or as an int (PlayerPrefs holds the two apart).</summary>
+    public enum PrefKind { String, Int }
+
+    /// <summary>One pref the game keeps: its key now and the key the game was named for before.</summary>
+    public readonly struct PrefKey
+    {
+        public PrefKey(string name, PrefKind kind) { Name = name; Kind = kind; }
+        public string Name { get; }
+        public PrefKind Kind { get; }
+        public string Current => PrefKeys.Prefix + Name;
+        public string Legacy => PrefKeys.LegacyPrefix + Name;
+    }
+
+    /// <summary>
+    /// The keys of the player's prefs under the game's name (Anatomical Warfare), and the one-time copy from the keys of the old name (`gladiator.*`).
+    /// The old keys are kept, never removed.
+    /// </summary>
+    public static class PrefKeys
+    {
+        public const string Prefix = "anatomical-warfare.";
+        public const string LegacyPrefix = "gladiator.";
+
+        public const string BattleBranch = Prefix + "battleBranch";
+        public const string CustomBattle = Prefix + "customBattle.v1";
+        public const string StoryLang = Prefix + "story.lang";
+        public const string StoryLife = Prefix + "story.v1";
+        public const string TutorialDone = Prefix + "tutorialDone";
+
+        /// <summary>Every pref that was kept under the old prefix.</summary>
+        public static readonly IReadOnlyList<PrefKey> All = new[]
+        {
+            new PrefKey("battleBranch", PrefKind.String),
+            new PrefKey("customBattle.v1", PrefKind.String),
+            new PrefKey("story.lang", PrefKind.String),
+            new PrefKey("story.v1", PrefKind.String),
+            new PrefKey("tutorialDone", PrefKind.Int),
+        };
+
+        /// <summary>
+        /// For each key: if the new key is absent and the old one present, copy the old value over; otherwise nothing. Never overwrites, never removes,
+        /// so running it again changes nothing. Run once at startup, before any read. Returns how many keys it copied.
+        /// </summary>
+        public static int Migrate(IPrefsStore store)
+        {
+            if (store == null) throw new ArgumentNullException(nameof(store));
+            int copied = 0;
+            foreach (PrefKey key in All)
+            {
+                if (store.HasKey(key.Current) || !store.HasKey(key.Legacy)) continue;
+                if (key.Kind == PrefKind.Int) store.SetInt(key.Current, store.GetInt(key.Legacy));
+                else store.SetString(key.Current, store.GetString(key.Legacy));
+                copied++;
+            }
+            return copied;
+        }
+    }
+}

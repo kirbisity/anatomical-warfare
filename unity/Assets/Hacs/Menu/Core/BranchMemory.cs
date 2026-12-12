@@ -11,7 +11,7 @@ namespace Hacs.Menu
     public sealed class BranchMemory
     {
         /// <summary>menu.js BRANCH_KEY.</summary>
-        public const string StorageKey = "gladiator.battleBranch";
+        public const string StorageKey = PrefKeys.BattleBranch;
 
         private readonly Action<string> _write;
 
