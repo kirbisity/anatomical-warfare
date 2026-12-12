@@ -16,6 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Assets\Hacs\Prefs\**\*.cs" Link="Prefs\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Menu\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Menu\Tests\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

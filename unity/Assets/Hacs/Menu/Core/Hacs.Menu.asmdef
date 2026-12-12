@@ -1,7 +1,9 @@
 {
   "name": "Hacs.Menu",
   "rootNamespace": "Hacs.Menu",
-  "references": [],
+  "references": [
+    "Hacs.Prefs"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

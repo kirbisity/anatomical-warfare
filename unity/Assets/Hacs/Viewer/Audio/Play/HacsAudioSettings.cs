@@ -11,9 +11,9 @@ namespace Hacs.Viewer.Audio
     /// </summary>
     public sealed class HacsAudioSettings
     {
-        public const string Key = Hacs.Menu.PrefKeys.Audio, PageMixKey = Hacs.Menu.PrefKeys.AudioPageMix;
+        public const string Key = Hacs.Prefs.PrefKeys.Audio, PageMixKey = Hacs.Prefs.PrefKeys.AudioPageMix;
 
-        private sealed class PlayerPrefsStore : Hacs.Menu.IPrefsStore
+        private sealed class PlayerPrefsStore : Hacs.Prefs.IPrefsStore
         {
             public bool HasKey(string key) => PlayerPrefs.HasKey(key);
             public string GetString(string key) => PlayerPrefs.GetString(key, "");
@@ -48,7 +48,7 @@ namespace Hacs.Viewer.Audio
         public static HacsAudioSettings Load()
         {
             var settings = new HacsAudioSettings();
-            Hacs.Menu.PrefKeys.Migrate(new PlayerPrefsStore()); // the old keys' copy, before any read (idempotent; the menu does it too)
+            Hacs.Prefs.PrefKeys.Migrate(new PlayerPrefsStore()); // the old keys' copy, before any read (idempotent; the menu does it too)
             try
             {
                 string kept = PlayerPrefs.GetString(Key, null);

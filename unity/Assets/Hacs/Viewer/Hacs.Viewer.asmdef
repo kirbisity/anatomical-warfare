@@ -3,8 +3,8 @@
   "rootNamespace": "Hacs.Viewer",
   "references": [
     "Hacs.Sim",
-    "Hacs.Menu",
-    "Hacs.GameAssets"
+    "Hacs.GameAssets",
+    "Hacs.Prefs"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
