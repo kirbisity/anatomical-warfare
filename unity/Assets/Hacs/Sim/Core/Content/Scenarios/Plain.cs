@@ -1,7 +1,8 @@
 // A level's plain data as scenarios.js makes it (slice B6a): an arena, a formation, a camera, read from the module's own tables (DataNode,
 // ScenariosTables) and made over by the level's code (`{ ...level.arena, halfX }`, battleOf's formation by corner) before createWorld takes it.
 // Keys in the JS object's order; a spread's keys as the source's spread gives them; JSON as JSON.stringify writes it (a key holding undefined
-// left out, numbers as Number::toString). Immutable: a change is a new object, as each of the source's spreads is.
+// left out, numbers as Number::toString). Immutable: a change is a new object, as each of the source's spreads is. A man's inputs held in plain
+// data made in code (custombattle.js: a man loaded from a saved setup, `inputs`) are the very BodyInputs (Kinds.Record), as the source's object. An arena's works made in code (custombattle.js customPyongyang) are held the same way.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -11,7 +12,7 @@ namespace Hacs.Content
 {
     public sealed class LevelPlain
     {
-        public enum Kinds { Undefined, Null, Bool, Number, String, Array, Object }
+        public enum Kinds { Undefined, Null, Bool, Number, String, Array, Object, Record }
 
         public readonly Kinds Kind;
         private readonly double _number;
@@ -20,6 +21,20 @@ namespace Hacs.Content
         private readonly List<LevelPlain> _items;
         private readonly List<string> _keys;
         private readonly List<LevelPlain> _values;
+        private readonly Hacs.Sim.Body.BodyInputs _inputs;
+        private readonly Works _works;
+
+        private LevelPlain(Hacs.Sim.Body.BodyInputs inputs)
+        {
+            Kind = Kinds.Record;
+            _inputs = inputs;
+        }
+
+        private LevelPlain(Works works)
+        {
+            Kind = Kinds.Record;
+            _works = works;
+        }
 
         private LevelPlain(Kinds kind, double number = 0, string text = null, bool flag = false, List<LevelPlain> items = null, List<string> keys = null, List<LevelPlain> values = null)
         {
@@ -38,6 +53,18 @@ namespace Hacs.Content
         public static LevelPlain Of(string text) => text == null ? Null : new LevelPlain(Kinds.String, text: text);
         public static LevelPlain Of(bool flag) => new LevelPlain(Kinds.Bool, flag: flag);
         public static LevelPlain Array(List<LevelPlain> items) => new LevelPlain(Kinds.Array, items: items);
+
+        /// <summary>A man's inputs, the object itself (null: null).</summary>
+        public static LevelPlain OfInputs(Hacs.Sim.Body.BodyInputs inputs) => inputs == null ? Null : new LevelPlain(inputs);
+
+        /// <summary>The inputs a Record holds.</summary>
+        public Hacs.Sim.Body.BodyInputs Inputs => Kind == Kinds.Record && _inputs != null ? _inputs : throw new InvalidCastException("LevelPlain: not a man's inputs (" + Kind + ")");
+
+        /// <summary>An arena's works made in code (custombattle.js:203 customPyongyang's `works`), the object itself (null: null).</summary>
+        public static LevelPlain OfWorks(Works works) => works == null ? Null : new LevelPlain(works);
+
+        /// <summary>The works a Record holds, null where it holds none (a plain value, or a man's inputs).</summary>
+        public Works HeldWorks => Kind == Kinds.Record ? _works : null;
 
         /// <summary>An object literal `{ k: v, ... }`, its keys in the order given.</summary>
         public static LevelPlain Object(params (string Key, LevelPlain Value)[] entries)
@@ -122,6 +149,7 @@ namespace Hacs.Content
             Kinds.String => _text.Length > 0,
             Kinds.Array => true,
             Kinds.Object => true,
+            Kinds.Record => true,
             _ => false,
         };
 
@@ -164,6 +192,7 @@ namespace Hacs.Content
                 case Kinds.Bool: sb.Append(v._bool ? "true" : "false"); return;
                 case Kinds.Number: sb.Append(JsJson.NumberText(v._number)); return;
                 case Kinds.String: sb.Append(JsJson.Quoted(v._text)); return;
+                case Kinds.Record: throw new NotPortedException(v._works != null ? "JSON.stringify of an arena's works made in code (custombattle.js:203 customPyongyang: no writer in the port)" : "JSON.stringify of a man's inputs held as an object (savedsetups.js's JSON of BodyInputs: no writer in the port)");
                 case Kinds.Array:
                     sb.Append('[');
                     for (int i = 0; i < v._items.Count; i++)

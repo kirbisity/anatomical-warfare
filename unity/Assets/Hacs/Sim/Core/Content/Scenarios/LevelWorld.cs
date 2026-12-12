@@ -49,7 +49,8 @@ namespace Hacs.Content
                         Strict(v, "drop", "at", "floor", "to", "reason");
                         break;
                     case "works":
-                        arena.Works = works ?? throw new NotPortedException("scenarios.js SCENARIOS." + level + ".arena.works (B6a: no works object given)");
+                        // (The given works, the level's own; else works made in code and held in the plain: custombattle.js customPyongyang's.)
+                        arena.Works = works ?? v.HeldWorks ?? throw new NotPortedException("scenarios.js SCENARIOS." + level + ".arena.works (B6a: no works object given)");
                         arena.JsSet("works");
                         break;
                     default: throw new NotPortedException("scenarios.js SCENARIOS." + level + ".arena." + key + " (B6a: the level's arena reader has no " + key + " yet)");

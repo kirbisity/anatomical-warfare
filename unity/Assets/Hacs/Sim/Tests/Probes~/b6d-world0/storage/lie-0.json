@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6d-world0.mjs: storage seed 1, createWorld call 0",
+ "tables": {
+  "place": "cajamarca",
+  "entry": {
+   "own": true,
+   "terrain": null
+  }
+ }
+}

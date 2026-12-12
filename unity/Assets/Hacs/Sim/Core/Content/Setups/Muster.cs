@@ -2,8 +2,8 @@
 // inZone), a dragged box's places (boxFill), the formations a side may take (formationsOf), a side's discipline (armyDiscipline), the level as
 // mustered (musterLevel) and leadOf (the man a side plays as). MUSTER is MusterTables' (gen-setups.mjs). A level is a ScenarioLevel (scenarios.js's
 // or custombattle.js's: its plain keys, its cast, its own units where it brings them).
-// Not ported, and thrown where reached (NotPortedException): drawUp's 'level' order (physics.js spacedRoom, private to Physics/Worlds.cs) and its
-// riders (formation.js placeWings, private there too): needs/b6c.md. drawUp's other orders for a side of foot are ported.
+// drawUp is ported in full (B6d): its 'level' order and its riders reach physics.js spacedRoom and formation.js placeWings, Physics/Worlds.cs's
+// own (SpacedRoom, PlaceWings: public since B3-S, with the source's arguments).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -35,11 +35,16 @@ namespace Hacs.Content
         public double[] Z;
     }
 
-    /// <summary>muster.js musterLevel's setup: each side's men (`cast`), the places of a side placed by hand (`places[corner]`, or none).</summary>
+    /// <summary>
+    /// muster.js musterLevel's setup: each side's men (`cast`), the places of a side placed by hand (`places[corner]`, or none); a custom battle's
+    /// (custombattle.js customSetup) also the man played (`lead`, `{ corner, index }` or null) and the battle itself (`battle`, its plain data).
+    /// </summary>
     public sealed class MusterSetup
     {
         public CastSides Cast;
         public OrderedMap<string, List<double[]>> Places;
+        public LevelPlain Lead;
+        public LevelPlain Battle;
     }
 
     public sealed class Muster
@@ -253,15 +258,15 @@ namespace Hacs.Content
         }
 
         /// <summary>
-        /// :194 drawUp(level, corner, men, key = 'level'): where each man of a side stands drawn up in a formation, in his side's zone. Ported for
-        /// MUSTER.formations' shapes over a side of foot; the level's own order (physics.js spacedRoom) and the riders (formation.js placeWings)
-        /// are private to Physics/Worlds.cs: thrown (needs/b6c.md).
+        /// :194 drawUp(level, corner, men, key = 'level'): where each man of a side stands drawn up in a formation, in his side's zone: the level's
+        /// own order (`'level'`: spaced as createWorld spaces it, physics.js spacedRoom) or one of MUSTER.formations' shapes; the riders on the
+        /// flanks of the foot (formation.js placeWings). spacedRoom and placeWings are Physics/Worlds.cs's own (SpacedRoom, PlaceWings; B3-S
+        /// made them public). Each reads only the floor's halves of the level's `arena` (Floor).
         /// </summary>
         public List<double[]> DrawUp(ScenarioLevel level, string corner, IReadOnlyList<BodyInputs> men, string key = "level")
         {
             double sign = Sign(corner);
             LevelPlain order = level.Data["formation"][corner];
-            if (key == "level") throw new NotPortedException("muster.js:219 drawUp's level order: physics.js spacedRoom (private to Physics/Worlds.cs, needs/b6c.md)");
             double front = Js.Max(Neutral, order["front"].NumberOrNull ?? _t.Config.World.TeamStartApart);
             SetupZone zone = ZoneOf(level, corner);
             var places = new double[men.Count][];
@@ -285,29 +290,73 @@ namespace Hacs.Content
                 }
                 return row * rowSpacingOf;
             }
-            DataNode spec = _m["formations"][key];
-            double specSpacing = spec["spacing"].Number() * _t.Config.Spacing.Foot;
-            double specRowSpacing = spec["rowSpacing"].Number() * _t.Config.Spacing.Foot;
-            double most = Js.Max(1, Math.Floor(room / specSpacing) + 1);
-            var shooters = new List<int>();
-            var rest = new List<int>();
-            for (int i = 0; i < foot.Count; i++) (Shoots(men[foot[i]]) ? shooters : rest).Add(foot[i]);
-            bool wedge = spec.Has("wedge") && JsTruthy(spec["wedge"]);
-            bool square = spec.Has("square") && JsTruthy(spec["square"]);
-            bool staggered = spec.Has("stagger") && JsTruthy(spec["stagger"]);
-            Func<double, double> PerRowOf(List<int> group) => wedge ? row => Js.Min(most, 2 * row + 1)
-                : square ? (Func<double, double>)(row => Js.Min(most, Js.Max(2, Js.Round(JsMath.Sqrt(group.Count)))))
-                : row => Js.Min(most, Js.Max(1, Math.Ceiling(group.Count / spec["ranks"].Number())));
-            if (spec["shooters"].Text() == "front" && shooters.Count > 0 && rest.Count > 0)
+            if (key == "level")
             {
-                double depth = Rows(shooters, 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
-                Rows(rest, depth - specRowSpacing + _m["shootersGap"].Number(), specSpacing, specRowSpacing, PerRowOf(rest), staggered);
+                // :219 spaced as createWorld spaces the level's order (physics.js spacedRoom: SPACING, as far as the floor holds it), its riders
+                // on the wings (those of the wings' styles, where it names them) and the rest in the ranks.
+                LevelPlain wings = order["wings"];
+                var wingRiders = new List<int>();
+                if (wings.Truthy) for (int r = 0; r < riders.Count; r++) if (!wings["styles"].Truthy || Includes(wings["styles"], men[riders[r]].Style)) wingRiders.Add(riders[r]);
+                var ranked = new List<BodyInputs>();
+                for (int i = 0; i < men.Count; i++) if (!wingRiders.Contains(i)) ranked.Add(men[i]);
+                Worlds.RoomScale widened = Worlds.SpacedRoom(_t, ranked, SideOrderOf(level, corner), Floor(level), order["front"].NumberOrNull ?? _t.Config.World.TeamStartApart, Rides);
+                double spacing = (order["spacing"].NumberOrNull ?? _t.Config.World.TeamSpacing) * widened.Across;
+                double rowSpacing = (order["rowSpacing"].NumberOrNull ?? _t.Config.World.TeamRowSpacing) * widened.Deep;
+                double perRow = order["perRow"].NumberOrNull ?? Js.Max(1, Math.Floor((2 * (level.Data["arena"]["halfZ"].Number() - 0.5)) / spacing) + 1);
+                LevelPlain layout = order["layout"];
+                if (layout.Truthy)
+                {
+                    // :231 each man of the layout in his place (the squads as they stood); any more in rows behind them.
+                    int laid = (int)Js.Min(foot.Count, layout.Count);
+                    for (int index = 0; index < laid; index++)
+                    {
+                        double back = (layout[index][0].NumberOrNull ?? double.NaN) * widened.Deep;
+                        double across = (layout[index][1].NumberOrNull ?? double.NaN) * widened.Across;
+                        places[foot[index]] = new[] { back, sign * across };
+                        width = Js.Max(width, 2 * Math.Abs(across));
+                    }
+                    double deepestLaid = 0;
+                    for (int i = 0; i < layout.Count; i++) deepestLaid = Js.Max(deepestLaid, layout[i][0].NumberOrNull ?? double.NaN);
+                    Rows(foot.GetRange(laid, foot.Count - laid), deepestLaid * widened.Deep + rowSpacing, spacing, rowSpacing, _ => perRow, false);
+                }
+                else if (!order["shootersFront"].IsUndefined)
+                {
+                    var shooting = new List<int>();
+                    var others = new List<int>();
+                    for (int i = 0; i < foot.Count; i++) (Shoots(men[foot[i]]) ? shooting : others).Add(foot[i]);
+                    double depth = shooting.Count > 0 ? Rows(shooting, 0, spacing, rowSpacing, _ => perRow, false) + (order["shootersFront"].NumberOrNull ?? 0) : 0;
+                    Rows(others, depth, spacing, rowSpacing, _ => perRow, false);
+                }
+                else Rows(foot, 0, spacing, rowSpacing, _ => perRow, false);
             }
             else
             {
-                double depth = Rows(rest, 0, specSpacing, specRowSpacing, PerRowOf(rest), staggered);
-                Rows(shooters, rest.Count > 0 ? depth : 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
+                // :247 the shape at a man's room (physics/config.js SPACING.foot).
+                DataNode spec = _m["formations"][key];
+                double specSpacing = spec["spacing"].Number() * _t.Config.Spacing.Foot;
+                double specRowSpacing = spec["rowSpacing"].Number() * _t.Config.Spacing.Foot;
+                double most = Js.Max(1, Math.Floor(room / specSpacing) + 1);
+                var shooters = new List<int>();
+                var rest = new List<int>();
+                for (int i = 0; i < foot.Count; i++) (Shoots(men[foot[i]]) ? shooters : rest).Add(foot[i]);
+                bool wedge = spec.Has("wedge") && JsTruthy(spec["wedge"]);
+                bool square = spec.Has("square") && JsTruthy(spec["square"]);
+                bool staggered = spec.Has("stagger") && JsTruthy(spec["stagger"]);
+                Func<double, double> PerRowOf(List<int> group) => wedge ? row => Js.Min(most, 2 * row + 1)
+                    : square ? (Func<double, double>)(row => Js.Min(most, Js.Max(2, Js.Round(JsMath.Sqrt(group.Count)))))
+                    : row => Js.Min(most, Js.Max(1, Math.Ceiling(group.Count / spec["ranks"].Number())));
+                if (spec["shooters"].Text() == "front" && shooters.Count > 0 && rest.Count > 0)
+                {
+                    double depth = Rows(shooters, 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
+                    Rows(rest, depth - specRowSpacing + _m["shootersGap"].Number(), specSpacing, specRowSpacing, PerRowOf(rest), staggered);
+                }
+                else
+                {
+                    double depth = Rows(rest, 0, specSpacing, specRowSpacing, PerRowOf(rest), staggered);
+                    Rows(shooters, rest.Count > 0 ? depth : 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
+                }
             }
+            // :269 too deep for the zone: the whole drawn up nearer the middle, as far as it must and may.
             double deepest = 0;
             for (int i = 0; i < places.Length; i++) if (places[i] != null) deepest = Js.Max(deepest, places[i][0]);
             double middle = level.Data["middle"].NumberOrNull ?? 0;
@@ -318,8 +367,29 @@ namespace Hacs.Content
                 double[] at = places[foot[i]];
                 places[foot[i]] = IntoZone(level, corner, new[] { middle + sign * (front - forward + at[0]), at[1] });
             }
-            if (riders.Count > 0) throw new NotPortedException("muster.js:278 drawUp's riders: formation.js placeWings (private to Physics/Worlds.cs, needs/b6c.md)");
+            // :277 the riders on the flanks of the foot (as a level's wings stand), or all abreast if there is no foot.
+            if (riders.Count > 0)
+            {
+                // `{ ...(order.wings ?? {}) }`; where there is no foot, the wings' back `wings.back ?? WINGS.back` before the front.
+                WingsOrder wingsOrder = SideOrderOf(level, corner)?.Wings ?? new WingsOrder();
+                double footFront = foot.Count > 0 ? front : front - (wingsOrder.Back ?? _t.Formation.Wings.Back);
+                Worlds.PlaceWings(_t, riders.Count, sign, wingsOrder, footFront, width, Floor(level), (index, x, z) => places[riders[index]] = IntoZone(level, corner, new[] { middle + x, z }));
+            }
             return new List<double[]>(places);
+        }
+
+        /// <summary>The side's order as createWorld reads it (LevelWorld.FormationOf: `level.formation[corner]`), null where none.</summary>
+        private static SideOrder SideOrderOf(ScenarioLevel level, string corner)
+        {
+            LevelFormation formation = LevelWorld.FormationOf(level.Data["formation"], level.Key);
+            return formation != null && formation.Orders.TryGetValue(corner, out SideOrder order) ? order : null;
+        }
+
+        /// <summary>The level's floor as spacedRoom and placeWings read it: `arena.halfX` and `arena.halfZ` (nothing else of it).</summary>
+        private static Arena Floor(ScenarioLevel level)
+        {
+            LevelPlain arena = level.Data["arena"];
+            return new Arena { HalfX = arena["halfX"].NumberOrNull ?? double.NaN, HalfZ = arena["halfZ"].NumberOrNull ?? double.NaN };
         }
 
         /// <summary>

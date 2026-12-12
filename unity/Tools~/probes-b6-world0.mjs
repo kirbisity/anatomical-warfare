@@ -1,5 +1,5 @@
-// World 0 of the scenario levels as the game makes them (slice B6a): for each level of scenarios.js SCENARIOS (less `pyongyang`, parked:
-// its floor's terrain is places/pyongyang*.js, B7's) and each seed 1 to 4, the createWorld call sim.js createSim makes from the game's own
+// World 0 of the scenario levels as the game makes them (slice B6a): for each level of scenarios.js SCENARIOS (pyongyang among them since
+// B7: its floor's terrain is places/pyongyang.js's, PlacesPack in the C#) and each seed 1 to 4, the createWorld call sim.js createSim makes from the game's own
 // setup, as probe/world0.mjs records it, and world 0's worldHash. LevelWorld0Tests (Tests/Content) makes the same call in C# from the same
 // setup (SimSetup.SimLevel, WorldCallOf, SimWorld.CreateWorld) and compares.
 //
@@ -29,7 +29,7 @@
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { register } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -40,7 +40,7 @@ const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'b6-world0');
 const SEEDS = [1, 2, 3, 4];
 /** The levels left out, each with why (the brief: listed as waiting, never skipped as a pass). */
-export const WAITING = { pyongyang: 'B7 (parked): its floor is places/pyongyang.js pyongyangTownTerrain, a getter the C# Tables do not hold' };
+export const WAITING = {};
 const argument = (name) => {
   const at = process.argv.indexOf(name);
   return at >= 0 ? process.argv[at + 1] : undefined;
@@ -53,21 +53,52 @@ const sha256 = (text) => createHash('sha256').update(lf(text), 'utf8').digest('h
 // where `args` is args-k.json's tables, `lie` lie-k.json's tables (null where no place is named) and `world` the probe record's `world`
 // (argsrec-k.json) with its references followed, taken as { fighters: [{ body: { inputs } }], arena, rules } (each where present). Every
 // object's keys sorted (by UTF-16 code unit), arrays in order; numbers as JSON.stringify writes them; the record's tags kept as written
-// ({ u: 1 } undefined, { n: 'NaN' } a number JSON cannot hold, { f: 1 } code); a typed array as { t, v }, a Set as { s }, a Map as { m }.
+// ({ u: 1 } undefined, { n: 'NaN' } a number JSON cannot hold, { f: 1 } code); a typed array as { t, v }, a Set as { s }, a Map as { m }; the arena's
+// terrain (a place's floor) by terrainPlain: its solids once, its grid's cells as indices into them.
 
-/** The record's value `value` with its references followed (rows of `doc`). */
-function plainOf(doc, value, depth = 0) {
+/**
+ * The record's value `value` with its references followed (rows of `doc`); the row `terrain` (the arena's terrain, where it holds one) as
+ * terrainPlain writes it.
+ */
+function plainOf(doc, value, depth = 0, terrain = null) {
   if (depth > 200) throw new Error('canonicalCall: a record nested past 200 levels (a cycle?)');
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) throw new Error('canonicalCall: a bare array in a record');
   if (!('r' in value)) return value;
+  if (value.r === terrain) return terrainPlain(doc, value.r);
   const row = doc.rows[value.r];
-  if (row.o) return Object.fromEntries(Object.entries(row.o).map(([key, v]) => [key, plainOf(doc, v, depth + 1)]));
-  if (row.a) return row.a.map((v) => plainOf(doc, v, depth + 1));
-  if (row.t) return { t: row.t, v: row.v.map((v) => plainOf(doc, v, depth + 1)) };
-  if (row.s) return { s: row.s.map((v) => plainOf(doc, v, depth + 1)) };
-  if (row.m) return { m: row.m.map(([k, v]) => [plainOf(doc, k, depth + 1), plainOf(doc, v, depth + 1)]) };
+  if (row.o) return Object.fromEntries(Object.entries(row.o).map(([key, v]) => [key, plainOf(doc, v, depth + 1, terrain)]));
+  if (row.a) return row.a.map((v) => plainOf(doc, v, depth + 1, terrain));
+  if (row.t) return { t: row.t, v: row.v.map((v) => plainOf(doc, v, depth + 1, terrain)) };
+  if (row.s) return { s: row.s.map((v) => plainOf(doc, v, depth + 1, terrain)) };
+  if (row.m) return { m: row.m.map(([k, v]) => [plainOf(doc, k, depth + 1, terrain), plainOf(doc, v, depth + 1, terrain)]) };
   throw new Error(`canonicalCall: row ${value.r} of no kind`);
+}
+
+/** The row of the call's arena's terrain (physics/terrain.js createTerrain's: a place's floor), null where it holds none. */
+function terrainRowOf(doc, world) {
+  const arena = doc.rows[world.r]?.o?.arena;
+  if (!arena || typeof arena !== 'object' || !('r' in arena)) return null;
+  const terrain = doc.rows[arena.r]?.o?.terrain;
+  return terrain && typeof terrain === 'object' && 'r' in terrain ? terrain.r : null;
+}
+
+/**
+ * A terrain by value, once: its keys followed as plainOf follows them, but its `grid` (a Map of cell to the solids in it, each a reference
+ * to one of `solids`) as each cell's solids' indices in `solids`. (Followed whole, pyongyang's 931 solids in 47,144 cells are 61,264 copies:
+ * past the length a string may have.) LevelCanonical.TerrainOf (the C#) writes the same from the C# world's record.
+ */
+function terrainPlain(doc, r) {
+  const row = doc.rows[r].o;
+  const solids = doc.rows[row.solids.r].a;
+  const indexOf = new Map(solids.map((solid, index) => [solid.r, index]));
+  const index = (solid) => {
+    if (!indexOf.has(solid.r)) throw new Error(`canonicalCall: the terrain's grid holds row ${solid.r}, not one of its solids`);
+    return indexOf.get(solid.r);
+  };
+  return Object.fromEntries(Object.entries(row).map(([key, v]) => [key, key === 'grid'
+    ? { m: doc.rows[v.r].m.map(([cell, list]) => [plainOf(doc, cell), doc.rows[list.r].a.map(index)]) }
+    : plainOf(doc, v)]));
 }
 
 /** JSON with every object's keys sorted. */
@@ -82,7 +113,7 @@ export function canonicalCall(argsText, argsrecText, lieText) {
   const args = JSON.parse(argsText).tables;
   const doc = JSON.parse(argsrecText);
   const root = doc.rows[doc.root].o;
-  const given = plainOf(doc, root.world);
+  const given = plainOf(doc, root.world, 0, terrainRowOf(doc, root.world));
   const world = { fighters: given.fighters.map((fighter) => ({ body: { inputs: fighter.body.inputs } })) };
   if ('arena' in given) world.arena = given.arena;
   if ('rules' in given) world.rules = given.rules;
@@ -206,6 +237,14 @@ function files(dir, under = dir) {
   }).sort();
 }
 
+/** Empties `dir` file by file, then its folders deepest first (no recursive removal: the lanes' brief); `dir` itself is left. */
+function clear(dir) {
+  if (!existsSync(dir)) return;
+  for (const file of files(dir)) unlinkSync(join(dir, file));
+  const folders = (at) => readdirSync(at).filter((name) => statSync(join(at, name)).isDirectory()).flatMap((name) => [...folders(join(at, name)), join(at, name)]);
+  for (const folder of folders(dir)) rmdirSync(folder);
+}
+
 async function main() {
   const level = argument('--level');
   if (level) {
@@ -231,12 +270,13 @@ async function main() {
       process.exitCode = same ? 0 : 1;
       return;
     }
-    rmSync(OUT, { recursive: true, force: true });
+    clear(OUT);
     mkdirSync(OUT, { recursive: true });
     cpSync(made, OUT, { recursive: true });
     console.log(`probes-b6-world0: ${files(OUT).length} files in ${relative(ROOT, OUT)}`);
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    clear(scratch);
+    rmdirSync(scratch);
   }
 }
 

@@ -91,12 +91,9 @@ namespace Hacs.Sim.Tests
                     List<double[]> line = null;
                     foreach (KeyValuePair<string, DataNode> drawn in want["drawn"].Members) // js-for-of
                     {
-                        if (drawn.Value.IsNull)
-                        {
-                            // (A side with riders: formation.js placeWings, not ported: thrown, never guessed.)
-                            Assert.Throws<NotPortedException>(() => muster.DrawUp(level, corner, men, drawn.Key), at + " " + drawn.Key);
-                            continue;
-                        }
+                        // (A side with riders, which this probe left out (null): formation.js placeWings, Worlds.PlaceWings since B3-S; its places,
+                        // riders and all, against the JS's: MusterLevelOrderTests, from probes-b6d-setups.mjs `drawn`.)
+                        if (drawn.Value.IsNull) continue;
                         List<double[]> places = muster.DrawUp(level, corner, men, drawn.Key);
                         Assert.That(Places(places), Is.EqualTo(Places(drawn.Value)), at + " " + drawn.Key);
                         if (drawn.Key == "line") line = places;

@@ -46,6 +46,8 @@ namespace Hacs.Content
         private readonly DataNode _d;
         private readonly ArmyThemes _themes;
         private readonly OrderedSet<string> _functions = new OrderedSet<string>();
+        /// <summary>The getters the levels' data lists, not called (ScenariosTables.Getters): a place's floor (ArenaOf).</summary>
+        private readonly OrderedSet<string> _getters = new OrderedSet<string>();
 
         /// <summary>SCENARIOS' table objects as the Tables hold them (HacsPack.ScenariosOf): what a world holds of a level by reference.</summary>
         private readonly OrderedMap<string, ScenarioObjects> _own;
@@ -59,6 +61,7 @@ namespace Hacs.Content
             _themes = themes;
             _themes.DressFor(cast);
             for (int i = 0; i < tables.Functions.Count; i++) _functions.Add(tables.Functions[i].Text());
+            for (int i = 0; i < tables.Getters.Count; i++) _getters.Add(tables.Getters[i].Text());
             Casts();
         }
 
@@ -162,7 +165,18 @@ namespace Hacs.Content
                     throw new NotPortedException("scenarios.js SCENARIOS." + level.Key + ": a floor's works that are not the level's own arena's (a wings' floor's; the pack holds no wings)");
                 works = table.Works;
             }
-            return LevelWorld.ArenaOf(plain, level.Key, works);
+            Arena arena = LevelWorld.ArenaOf(plain, level.Key, works);
+            // A floor whose `terrain` is a place's getter (ScenariosTables.Getters: SCENARIOS.pyongyang's arena, :2521, and its wings', :2529,
+            // both pyongyangTownTerrain()): `{ ...level.arena, halfX }` (:1036) called it, so the copy holds its value after halfX and halfZ,
+            // the place's one object (PlacesPack.FloorOf). Tables loaded without the places hold none: thrown, never a floor without it.
+            string getter = "SCENARIOS." + level.Key + (level.Source["wings"].IsNullish ? "" : ".wings") + ".arena.terrain";
+            if (arena != null && _getters.Contains(getter))
+            {
+                arena.Terrain = PlacesPack.FloorOf(_t, level.Key)
+                    ?? throw new NotPortedException("scenarios.js " + getter + ": the Tables hold no places (PlacesPack.LoadTables; HacsPack registers them once B3-T's lands, needs/b7.md 1)");
+                arena.JsSet("terrain");
+            }
+            return arena;
         }
 
         /// <summary>The level's rules as createWorld takes them: its own Rules (the Tables') where battleOf kept them (`{ ...scenario }`); null where none.</summary>
