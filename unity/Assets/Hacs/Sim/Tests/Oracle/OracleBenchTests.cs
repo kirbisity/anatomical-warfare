@@ -34,7 +34,7 @@ namespace Hacs.Sim.Tests.Oracle
         {
             var probes = new List<string>(Probes());
             Assert.That(probes, Is.EqualTo(new[] { "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C10" }), "the bench's probes, in order (PLAN-b2 section 4's)");
-            Assert.That(Cells.Count, Is.EqualTo(144 + 48 + 72 + 48 + 16 + 24 + 24 + 20), "C1 144 cells, C2 48, C3 72, C4 48, C5 16, C6 24, C7 24, C10 20");
+            Assert.That(Cells.Count, Is.EqualTo(156 + 48 + 72 + 48 + 16 + 24 + 24 + 20), "C1 156 cells (144 at bounce 0, 12 at ARROW.bounce), C2 48, C3 72, C4 48, C5 16, C6 24, C7 24, C10 20");
         }
 
         [TestCaseSource(nameof(Probes))]

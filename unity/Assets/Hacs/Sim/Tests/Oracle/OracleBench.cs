@@ -156,7 +156,7 @@ namespace Hacs.Sim.Tests.Oracle
 
         // ---- the drives -----------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>C1 (bench/c1-point.mjs): an arrow of `joules` met from behind at the aim.</summary>
+        /// <summary>C1 (bench/c1-point.mjs): an arrow of `joules` met from behind at the aim, at the cell's bounce.</summary>
         private static string Point(DataNode cell, World world)
         {
             Fighter shooter = world.Fighters[0], man = world.Fighters[1];
@@ -170,7 +170,9 @@ namespace Hacs.Sim.Tests.Oracle
             PathHit hit = Ranged.FirstHit(world, shooter, from, to);
             double[] dir = V3.Normalize(V3.Sub(to, from));
             int before = world.Events.Count;
-            if (hit != null) Ranged.ArrowHit(world, shooter, hit, dir, cell["joules"].Number() / world.Tables.Weapons.Arrow.Joules);
+            // (`bounce`: 0, or null for ArrowHit's own, ARROW.bounce)
+            double? bounce = cell["bounce"].IsNumber ? cell["bounce"].Number() : (double?)null;
+            if (hit != null) Ranged.ArrowHit(world, shooter, hit, dir, cell["joules"].Number() / world.Tables.Weapons.Arrow.Joules, bounce);
             SimEvent e = Find(world, before, one => one.Kind == "arrow");
             return new Out()
                 .Put("met", hit?.Target)

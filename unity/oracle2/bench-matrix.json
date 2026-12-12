@@ -18,7 +18,7 @@
   "weapons.js:WEAPONS.staff"
  ],
  "cells": {
-  "C1": 144,
+  "C1": 156,
   "C2": 48,
   "C3": 72,
   "C4": 48,
@@ -32,7 +32,7 @@
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.joules",
    "moved": {
-    "C1": 44
+    "C1": 68
    },
    "error": null
   },
@@ -40,7 +40,7 @@
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.at",
    "moved": {
-    "C1": 43
+    "C1": 66
    },
    "error": null
   },
@@ -48,7 +48,7 @@
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.power",
    "moved": {
-    "C1": 34
+    "C1": 58
    },
    "error": null
   },
@@ -62,7 +62,7 @@
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.after",
    "moved": {
-    "C1": 43
+    "C1": 66
    },
    "error": null
   },
@@ -70,14 +70,16 @@
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.spread",
    "moved": {
-    "C1": 43
+    "C1": 66
    },
    "error": null
   },
   {
    "table": "weapons.js:PUNCTURE",
    "constant": "weapons.js:PUNCTURE.most",
-   "moved": {},
+   "moved": {
+    "C1": 30
+   },
    "error": null
   },
   {
@@ -681,6 +683,7 @@
    "table": "physics/config.js:WORLD.helmet",
    "constant": "physics/config.js:WORLD.helmet.glance",
    "moved": {
+    "C1": 7,
     "C2": 9,
     "C3": 13,
     "C6": 12,
@@ -2146,7 +2149,9 @@
    "weapons.js:PUNCTURE.at",
    "weapons.js:PUNCTURE.power",
    "weapons.js:PUNCTURE.after",
-   "weapons.js:PUNCTURE.spread"
+   "weapons.js:PUNCTURE.spread",
+   "weapons.js:PUNCTURE.most",
+   "physics/config.js:WORLD.helmet.glance"
   ],
   "C2": [
    "weapons.js:EDGE_PROOF.joules",
@@ -2408,7 +2413,6 @@
  "dropped": [],
  "unseen": [
   "weapons.js:PUNCTURE.width",
-  "weapons.js:PUNCTURE.most",
   "weapons.js:EDGE_PROOF.most",
   "physics/blunt.js:BLUNT.cover.head.muscle",
   "physics/blunt.js:BLUNT.bony.shank",

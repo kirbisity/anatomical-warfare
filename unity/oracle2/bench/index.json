@@ -9,7 +9,8 @@
     "id": "C1/commoner/head/20",
     "armour": "commoner",
     "aim": "head",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -45,7 +46,8 @@
     "id": "C1/commoner/head/55",
     "armour": "commoner",
     "aim": "head",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -81,7 +83,8 @@
     "id": "C1/commoner/head/89",
     "armour": "commoner",
     "aim": "head",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -117,7 +120,8 @@
     "id": "C1/commoner/head/124",
     "armour": "commoner",
     "aim": "head",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -153,7 +157,8 @@
     "id": "C1/commoner/head/158",
     "armour": "commoner",
     "aim": "head",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -189,7 +194,8 @@
     "id": "C1/commoner/head/193",
     "armour": "commoner",
     "aim": "head",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -225,7 +231,8 @@
     "id": "C1/commoner/head/227",
     "armour": "commoner",
     "aim": "head",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -261,7 +268,8 @@
     "id": "C1/commoner/head/262",
     "armour": "commoner",
     "aim": "head",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -297,7 +305,8 @@
     "id": "C1/commoner/head/296",
     "armour": "commoner",
     "aim": "head",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -333,7 +342,8 @@
     "id": "C1/commoner/head/331",
     "armour": "commoner",
     "aim": "head",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -369,7 +379,8 @@
     "id": "C1/commoner/head/365",
     "armour": "commoner",
     "aim": "head",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -405,7 +416,8 @@
     "id": "C1/commoner/head/400",
     "armour": "commoner",
     "aim": "head",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -441,7 +453,8 @@
     "id": "C1/commoner/chest/20",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -477,7 +490,8 @@
     "id": "C1/commoner/chest/55",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -513,7 +527,8 @@
     "id": "C1/commoner/chest/89",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -549,7 +564,8 @@
     "id": "C1/commoner/chest/124",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -585,7 +601,8 @@
     "id": "C1/commoner/chest/158",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -621,7 +638,8 @@
     "id": "C1/commoner/chest/193",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -657,7 +675,8 @@
     "id": "C1/commoner/chest/227",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -693,7 +712,8 @@
     "id": "C1/commoner/chest/262",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -729,7 +749,8 @@
     "id": "C1/commoner/chest/296",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -765,7 +786,8 @@
     "id": "C1/commoner/chest/331",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -801,7 +823,8 @@
     "id": "C1/commoner/chest/365",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -837,7 +860,8 @@
     "id": "C1/commoner/chest/400",
     "armour": "commoner",
     "aim": "chest",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -873,7 +897,8 @@
     "id": "C1/commoner/thigh/20",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -909,7 +934,8 @@
     "id": "C1/commoner/thigh/55",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -945,7 +971,8 @@
     "id": "C1/commoner/thigh/89",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -981,7 +1008,8 @@
     "id": "C1/commoner/thigh/124",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1017,7 +1045,8 @@
     "id": "C1/commoner/thigh/158",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1053,7 +1082,8 @@
     "id": "C1/commoner/thigh/193",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1089,7 +1119,8 @@
     "id": "C1/commoner/thigh/227",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1125,7 +1156,8 @@
     "id": "C1/commoner/thigh/262",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1161,7 +1193,8 @@
     "id": "C1/commoner/thigh/296",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1197,7 +1230,8 @@
     "id": "C1/commoner/thigh/331",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1233,7 +1267,8 @@
     "id": "C1/commoner/thigh/365",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1269,7 +1304,8 @@
     "id": "C1/commoner/thigh/400",
     "armour": "commoner",
     "aim": "thigh",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1305,7 +1341,8 @@
     "id": "C1/footman/head/20",
     "armour": "footman",
     "aim": "head",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1341,7 +1378,8 @@
     "id": "C1/footman/head/55",
     "armour": "footman",
     "aim": "head",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1377,7 +1415,8 @@
     "id": "C1/footman/head/89",
     "armour": "footman",
     "aim": "head",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1413,7 +1452,8 @@
     "id": "C1/footman/head/124",
     "armour": "footman",
     "aim": "head",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1449,7 +1489,8 @@
     "id": "C1/footman/head/158",
     "armour": "footman",
     "aim": "head",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1485,7 +1526,8 @@
     "id": "C1/footman/head/193",
     "armour": "footman",
     "aim": "head",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1521,7 +1563,8 @@
     "id": "C1/footman/head/227",
     "armour": "footman",
     "aim": "head",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1557,7 +1600,8 @@
     "id": "C1/footman/head/262",
     "armour": "footman",
     "aim": "head",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1593,7 +1637,8 @@
     "id": "C1/footman/head/296",
     "armour": "footman",
     "aim": "head",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1629,7 +1674,8 @@
     "id": "C1/footman/head/331",
     "armour": "footman",
     "aim": "head",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1665,7 +1711,8 @@
     "id": "C1/footman/head/365",
     "armour": "footman",
     "aim": "head",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1701,7 +1748,8 @@
     "id": "C1/footman/head/400",
     "armour": "footman",
     "aim": "head",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1737,7 +1785,8 @@
     "id": "C1/footman/chest/20",
     "armour": "footman",
     "aim": "chest",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1773,7 +1822,8 @@
     "id": "C1/footman/chest/55",
     "armour": "footman",
     "aim": "chest",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1809,7 +1859,8 @@
     "id": "C1/footman/chest/89",
     "armour": "footman",
     "aim": "chest",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1845,7 +1896,8 @@
     "id": "C1/footman/chest/124",
     "armour": "footman",
     "aim": "chest",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1881,7 +1933,8 @@
     "id": "C1/footman/chest/158",
     "armour": "footman",
     "aim": "chest",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1917,7 +1970,8 @@
     "id": "C1/footman/chest/193",
     "armour": "footman",
     "aim": "chest",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1953,7 +2007,8 @@
     "id": "C1/footman/chest/227",
     "armour": "footman",
     "aim": "chest",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -1989,7 +2044,8 @@
     "id": "C1/footman/chest/262",
     "armour": "footman",
     "aim": "chest",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2025,7 +2081,8 @@
     "id": "C1/footman/chest/296",
     "armour": "footman",
     "aim": "chest",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2061,7 +2118,8 @@
     "id": "C1/footman/chest/331",
     "armour": "footman",
     "aim": "chest",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2097,7 +2155,8 @@
     "id": "C1/footman/chest/365",
     "armour": "footman",
     "aim": "chest",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2133,7 +2192,8 @@
     "id": "C1/footman/chest/400",
     "armour": "footman",
     "aim": "chest",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2169,7 +2229,8 @@
     "id": "C1/footman/thigh/20",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2205,7 +2266,8 @@
     "id": "C1/footman/thigh/55",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2241,7 +2303,8 @@
     "id": "C1/footman/thigh/89",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2277,7 +2340,8 @@
     "id": "C1/footman/thigh/124",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2313,7 +2377,8 @@
     "id": "C1/footman/thigh/158",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2349,7 +2414,8 @@
     "id": "C1/footman/thigh/193",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2385,7 +2451,8 @@
     "id": "C1/footman/thigh/227",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2421,7 +2488,8 @@
     "id": "C1/footman/thigh/262",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2457,7 +2525,8 @@
     "id": "C1/footman/thigh/296",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2493,7 +2562,8 @@
     "id": "C1/footman/thigh/331",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2529,7 +2599,8 @@
     "id": "C1/footman/thigh/365",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2565,7 +2636,8 @@
     "id": "C1/footman/thigh/400",
     "armour": "footman",
     "aim": "thigh",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2601,7 +2673,8 @@
     "id": "C1/samurai/head/20",
     "armour": "samurai",
     "aim": "head",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2637,7 +2710,8 @@
     "id": "C1/samurai/head/55",
     "armour": "samurai",
     "aim": "head",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2673,7 +2747,8 @@
     "id": "C1/samurai/head/89",
     "armour": "samurai",
     "aim": "head",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2709,7 +2784,8 @@
     "id": "C1/samurai/head/124",
     "armour": "samurai",
     "aim": "head",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2745,7 +2821,8 @@
     "id": "C1/samurai/head/158",
     "armour": "samurai",
     "aim": "head",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2781,7 +2858,8 @@
     "id": "C1/samurai/head/193",
     "armour": "samurai",
     "aim": "head",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2817,7 +2895,8 @@
     "id": "C1/samurai/head/227",
     "armour": "samurai",
     "aim": "head",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2853,7 +2932,8 @@
     "id": "C1/samurai/head/262",
     "armour": "samurai",
     "aim": "head",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2889,7 +2969,8 @@
     "id": "C1/samurai/head/296",
     "armour": "samurai",
     "aim": "head",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2925,7 +3006,8 @@
     "id": "C1/samurai/head/331",
     "armour": "samurai",
     "aim": "head",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2961,7 +3043,8 @@
     "id": "C1/samurai/head/365",
     "armour": "samurai",
     "aim": "head",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -2997,7 +3080,8 @@
     "id": "C1/samurai/head/400",
     "armour": "samurai",
     "aim": "head",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3033,7 +3117,8 @@
     "id": "C1/samurai/chest/20",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3069,7 +3154,8 @@
     "id": "C1/samurai/chest/55",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3105,7 +3191,8 @@
     "id": "C1/samurai/chest/89",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3141,7 +3228,8 @@
     "id": "C1/samurai/chest/124",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3177,7 +3265,8 @@
     "id": "C1/samurai/chest/158",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3213,7 +3302,8 @@
     "id": "C1/samurai/chest/193",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3249,7 +3339,8 @@
     "id": "C1/samurai/chest/227",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3285,7 +3376,8 @@
     "id": "C1/samurai/chest/262",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3321,7 +3413,8 @@
     "id": "C1/samurai/chest/296",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3357,7 +3450,8 @@
     "id": "C1/samurai/chest/331",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3393,7 +3487,8 @@
     "id": "C1/samurai/chest/365",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3429,7 +3524,8 @@
     "id": "C1/samurai/chest/400",
     "armour": "samurai",
     "aim": "chest",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3465,7 +3561,8 @@
     "id": "C1/samurai/thigh/20",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 20
+    "joules": 20,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3501,7 +3598,8 @@
     "id": "C1/samurai/thigh/55",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 55
+    "joules": 55,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3537,7 +3635,8 @@
     "id": "C1/samurai/thigh/89",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 89
+    "joules": 89,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3573,7 +3672,8 @@
     "id": "C1/samurai/thigh/124",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 124
+    "joules": 124,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3609,7 +3709,8 @@
     "id": "C1/samurai/thigh/158",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 158
+    "joules": 158,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3645,7 +3746,8 @@
     "id": "C1/samurai/thigh/193",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 193
+    "joules": 193,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3681,7 +3783,8 @@
     "id": "C1/samurai/thigh/227",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 227
+    "joules": 227,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3717,7 +3820,8 @@
     "id": "C1/samurai/thigh/262",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 262
+    "joules": 262,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3753,7 +3857,8 @@
     "id": "C1/samurai/thigh/296",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 296
+    "joules": 296,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3789,7 +3894,8 @@
     "id": "C1/samurai/thigh/331",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 331
+    "joules": 331,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3825,7 +3931,8 @@
     "id": "C1/samurai/thigh/365",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 365
+    "joules": 365,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3861,7 +3968,8 @@
     "id": "C1/samurai/thigh/400",
     "armour": "samurai",
     "aim": "thigh",
-    "joules": 400
+    "joules": 400,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3891,13 +3999,14 @@
    }
   },
   {
-   "id": "C1/knight/head/20",
+   "id": "C1/knight/head/150",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/20",
+    "id": "C1/knight/head/150",
     "armour": "knight",
     "aim": "head",
-    "joules": 20
+    "joules": 150,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3916,24 +4025,25 @@
    "rec": "C1/argsrec-3.json",
    "out": {
     "met": "head",
-    "bounced": true,
+    "bounced": false,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour",
+    "effects": "head: stopped by the armour; flinches (0.5 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/head/55",
+   "id": "C1/knight/head/245",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/55",
+    "id": "C1/knight/head/245",
     "armour": "knight",
     "aim": "head",
-    "joules": 55
+    "joules": 245,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3952,24 +4062,25 @@
    "rec": "C1/argsrec-3.json",
    "out": {
     "met": "head",
-    "bounced": true,
+    "bounced": false,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.1 s)",
+    "effects": "head: stopped by the armour; flinches (0.6 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/head/89",
+   "id": "C1/knight/head/341",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/89",
+    "id": "C1/knight/head/341",
     "armour": "knight",
     "aim": "head",
-    "joules": 89
+    "joules": 341,
+    "bounce": 0
    },
    "args": {
     "options": [
@@ -3988,6 +4099,1264 @@
    "rec": "C1/argsrec-3.json",
    "out": {
     "met": "head",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "head: stopped by the armour; flinches (0.7 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/head/436",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/436",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 436,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "head: stopped by the armour; flinches (0.8 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/head/532",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/532",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 532,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 0.3123649663410779,
+    "pierce": 18.741897980464675,
+    "region": "head",
+    "effects": "head: through the armour; flinches (0.8 s)",
+    "bleed": 0.000340761781462994,
+    "gunshot": 0.3123649663410779,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/head/627",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/627",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 627,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 0.9736328885405614,
+    "pierce": 58.41797331243369,
+    "region": "head",
+    "effects": "head: through the armour; flinches (0.8 s)",
+    "bleed": 0.001062144969316976,
+    "gunshot": 0.9736328885405614,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/head/723",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/723",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 723,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 1.6418615257105664,
+    "pierce": 98.51169154263398,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.0017911216644115268,
+    "gunshot": 1.6418615257105664,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/head/818",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/818",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 818,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 2.3031294479100497,
+    "pierce": 138.18776687460297,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.002512504852265508,
+    "gunshot": 2.3031294479100497,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/head/914",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/914",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 914,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 2.9713580850800545,
+    "pierce": 178.28148510480327,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.0032414815473600592,
+    "gunshot": 2.9713580850800545,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/head/1009",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/1009",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 1009,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 3.632626007279538,
+    "pierce": 217.95756043677227,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.0039628647352140415,
+    "gunshot": 3.632626007279538,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/head/1105",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/1105",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 1105,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 4.300854644449543,
+    "pierce": 258.05127866697256,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.004691841430308592,
+    "gunshot": 4.300854644449543,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/head/1200",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/head/1200",
+    "armour": "knight",
+    "aim": "head",
+    "joules": 1200,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "head",
+    "bounced": false,
+    "harm": 4.962122566649027,
+    "pierce": 297.7273539989416,
+    "region": "head",
+    "effects": "head: through the armour; an arrow through the head",
+    "bleed": 0.0054132246181625735,
+    "gunshot": 4.962122566649027,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/150",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/150",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 150,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "torso: stopped by the armour; flinches (0.5 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/245",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/245",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 245,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "torso: stopped by the armour; flinches (0.6 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/341",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/341",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 341,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "torso: stopped by the armour; flinches (0.7 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/436",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/436",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 436,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "torso: stopped by the armour; flinches (0.8 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/532",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/532",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 532,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "torso: stopped by the armour; flinches (0.8 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/627",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/627",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 627,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 0.6316990821646803,
+    "pierce": 37.90194492988082,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; flinches (0.8 s)",
+    "bleed": 0.005641542783404309,
+    "gunshot": 0.6316990821646803,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/chest/723",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/723",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 723,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 1.2741535777320039,
+    "pierce": 76.44921466392023,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 1.2741535777320039,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/818",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/818",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 818,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 1.9099158389705007,
+    "pierce": 114.59495033823003,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 1.9099158389705007,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/914",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/914",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 914,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 2.5523703345378252,
+    "pierce": 153.1422200722695,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 2.5523703345378252,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/1009",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/1009",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 1009,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 3.188132595776321,
+    "pierce": 191.28795574657926,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 3.188132595776321,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/1105",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/1105",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 1105,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 3.8305870913436464,
+    "pierce": 229.8352254806188,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 3.8305870913436464,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/1200",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/1200",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 1200,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
+    "bounced": false,
+    "harm": 4.466349352582142,
+    "pierce": 267.98096115492854,
+    "region": "torso",
+    "effects": "through the heart's great vessels; torso: through the armour; shot down by arrows",
+    "bleed": 0.005641542783404309,
+    "gunshot": 4.466349352582142,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/150",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/150",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 150,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "limb: stopped by the armour; flinches (0.5 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/245",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/245",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 245,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "limb: stopped by the armour; flinches (0.6 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/341",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/341",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 341,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "limb: stopped by the armour; flinches (0.7 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/436",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/436",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 436,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0,
+    "pierce": null,
+    "region": null,
+    "effects": "limb: stopped by the armour; flinches (0.8 s)",
+    "bleed": null,
+    "gunshot": null,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/532",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/532",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 532,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.0006016846764944993,
+    "pierce": 0.03610108058966996,
+    "region": "limb",
+    "effects": "limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.0000019253909647823976,
+    "gunshot": 0.0006016846764944993,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/627",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/627",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 627,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.16060649424872606,
+    "pierce": 9.636389654923564,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.16060649424872606,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/723",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/723",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 723,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.3222955649743496,
+    "pierce": 19.337733898460975,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.3222955649743496,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/818",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/818",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 818,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.4823003745465812,
+    "pierce": 28.938022472794874,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.4823003745465812,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/914",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/914",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 914,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.6439894452722047,
+    "pierce": 38.63936671633228,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.6439894452722047,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/1009",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/1009",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 1009,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.8039942548444362,
+    "pierce": 48.23965529066617,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.8039942548444362,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/1105",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/1105",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 1105,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 0.9656833255700599,
+    "pierce": 57.94099953420359,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; flinches (0.8 s)",
+    "bleed": 0.003831615688974864,
+    "gunshot": 0.9656833255700599,
+    "state": "up"
+   }
+  },
+  {
+   "id": "C1/knight/thigh/1200",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/thigh/1200",
+    "armour": "knight",
+    "aim": "thigh",
+    "joules": 1200,
+    "bounce": 0
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "lThigh",
+    "bounced": false,
+    "harm": 1.1256881351422912,
+    "pierce": 67.54128810853747,
+    "region": "limb",
+    "effects": "the femoral artery opened; limb: through the armour; shot down by arrows",
+    "bleed": 0.003831615688974864,
+    "gunshot": 1.1256881351422912,
+    "state": "out"
+   }
+  },
+  {
+   "id": "C1/knight/chest/150/own-bounce",
+   "probe": "C1",
+   "cell": {
+    "id": "C1/knight/chest/150/own-bounce",
+    "armour": "knight",
+    "aim": "chest",
+    "joules": 150,
+    "bounce": null
+   },
+   "args": {
+    "options": [
+     "seed"
+    ],
+    "seed": 1,
+    "corners": [
+     "red",
+     "blue"
+    ],
+    "kitLevels": [
+     "30 403e000000000000",
+     "61.400000000000006 404eb33333333334"
+    ]
+   },
+   "rec": "C1/argsrec-3.json",
+   "out": {
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
@@ -3999,13 +5368,14 @@
    }
   },
   {
-   "id": "C1/knight/head/124",
+   "id": "C1/knight/chest/245/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/124",
+    "id": "C1/knight/chest/245/own-bounce",
     "armour": "knight",
-    "aim": "head",
-    "joules": 124
+    "aim": "chest",
+    "joules": 245,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4023,79 +5393,7 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/head/158",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/head/158",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 158
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/head/193",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/head/193",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 193
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
@@ -4107,13 +5405,14 @@
    }
   },
   {
-   "id": "C1/knight/head/227",
+   "id": "C1/knight/chest/341/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/227",
+    "id": "C1/knight/chest/341/own-bounce",
     "armour": "knight",
-    "aim": "head",
-    "joules": 227
+    "aim": "chest",
+    "joules": 341,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4131,7 +5430,7 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "head",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
@@ -4143,13 +5442,14 @@
    }
   },
   {
-   "id": "C1/knight/head/262",
+   "id": "C1/knight/chest/436/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/262",
+    "id": "C1/knight/chest/436/own-bounce",
     "armour": "knight",
-    "aim": "head",
-    "joules": 262
+    "aim": "chest",
+    "joules": 436,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4167,115 +5467,7 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/head/296",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/head/296",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 296
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/head/331",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/head/331",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 331
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/head/365",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/head/365",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 365
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
@@ -4287,409 +5479,14 @@
    }
   },
   {
-   "id": "C1/knight/head/400",
+   "id": "C1/knight/chest/532/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/head/400",
-    "armour": "knight",
-    "aim": "head",
-    "joules": 400
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "head",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.4 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/20",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/20",
+    "id": "C1/knight/chest/532/own-bounce",
     "armour": "knight",
     "aim": "chest",
-    "joules": 20
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/55",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/55",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 55
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.1 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/89",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/89",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 89
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/124",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/124",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 124
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/158",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/158",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 158
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/193",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/193",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 193
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/227",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/227",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 227
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/262",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/262",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 262
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/296",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/296",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 296
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/331",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/331",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 331
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "trunk",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/chest/365",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/chest/365",
-    "armour": "knight",
-    "aim": "chest",
-    "joules": 365
+    "joules": 532,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4719,13 +5516,14 @@
    }
   },
   {
-   "id": "C1/knight/chest/400",
+   "id": "C1/knight/chest/627/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/chest/400",
+    "id": "C1/knight/chest/627/own-bounce",
     "armour": "knight",
     "aim": "chest",
-    "joules": 400
+    "joules": 627,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4748,20 +5546,21 @@
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.4 s)",
+    "effects": "glances off the armour; flinches (0.5 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/20",
+   "id": "C1/knight/chest/723/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/20",
+    "id": "C1/knight/chest/723/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 20
+    "aim": "chest",
+    "joules": 723,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4779,25 +5578,26 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour",
+    "effects": "glances off the armour; flinches (0.5 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/55",
+   "id": "C1/knight/chest/818/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/55",
+    "id": "C1/knight/chest/818/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 55
+    "aim": "chest",
+    "joules": 818,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4815,25 +5615,26 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.1 s)",
+    "effects": "glances off the armour; flinches (0.5 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/89",
+   "id": "C1/knight/chest/914/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/89",
+    "id": "C1/knight/chest/914/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 89
+    "aim": "chest",
+    "joules": 914,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4851,25 +5652,26 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
+    "effects": "glances off the armour; flinches (0.6 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/124",
+   "id": "C1/knight/chest/1009/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/124",
+    "id": "C1/knight/chest/1009/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 124
+    "aim": "chest",
+    "joules": 1009,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4887,25 +5689,26 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
+    "effects": "glances off the armour; flinches (0.6 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/158",
+   "id": "C1/knight/chest/1105/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/158",
+    "id": "C1/knight/chest/1105/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 158
+    "aim": "chest",
+    "joules": 1105,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4923,25 +5726,26 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.2 s)",
+    "effects": "glances off the armour; flinches (0.6 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"
    }
   },
   {
-   "id": "C1/knight/thigh/193",
+   "id": "C1/knight/chest/1200/own-bounce",
    "probe": "C1",
    "cell": {
-    "id": "C1/knight/thigh/193",
+    "id": "C1/knight/chest/1200/own-bounce",
     "armour": "knight",
-    "aim": "thigh",
-    "joules": 193
+    "aim": "chest",
+    "joules": 1200,
+    "bounce": null
    },
    "args": {
     "options": [
@@ -4959,228 +5763,12 @@
    },
    "rec": "C1/argsrec-3.json",
    "out": {
-    "met": "lThigh",
+    "met": "trunk",
     "bounced": true,
     "harm": 0,
     "pierce": null,
     "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/227",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/227",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 227
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/262",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/262",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 262
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/296",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/296",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 296
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/331",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/331",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 331
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.3 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/365",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/365",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 365
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.4 s)",
-    "bleed": null,
-    "gunshot": null,
-    "state": "up"
-   }
-  },
-  {
-   "id": "C1/knight/thigh/400",
-   "probe": "C1",
-   "cell": {
-    "id": "C1/knight/thigh/400",
-    "armour": "knight",
-    "aim": "thigh",
-    "joules": 400
-   },
-   "args": {
-    "options": [
-     "seed"
-    ],
-    "seed": 1,
-    "corners": [
-     "red",
-     "blue"
-    ],
-    "kitLevels": [
-     "30 403e000000000000",
-     "61.400000000000006 404eb33333333334"
-    ]
-   },
-   "rec": "C1/argsrec-3.json",
-   "out": {
-    "met": "lThigh",
-    "bounced": true,
-    "harm": 0,
-    "pierce": null,
-    "region": null,
-    "effects": "glances off the armour; flinches (0.4 s)",
+    "effects": "glances off the armour; flinches (0.6 s)",
     "bleed": null,
     "gunshot": null,
     "state": "up"

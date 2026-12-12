@@ -2,11 +2,11 @@
 
 The bench (PLAN-b2 section 4, C): each probe sets its input on a world of its own making, with no think and no shared random stream, and writes numbers; the C# makes and drives every cell again and must give the same numbers (Tests/Oracle/OracleBench.cs). The matrix: each of the 294 numbers of the named tables (weapons.js:PUNCTURE, weapons.js:EDGE_PROOF, physics/blunt.js:BLUNT, physics/config.js:WORLD.impact, physics/config.js:WORLD.terrain.fall, physics/config.js:WORLD.helmet, physics/config.js:WORLD.rise, physics/config.js:WORLD.strikerRecoil, physics/config.js:WORLD.restitution, physics/config.js:WORLD.mount.coupling, weapons.js:WEAPONS.lance, physics/ballistics.js:BALLISTICS, weapons.js:WEAPONS.staff) x0.95, one at a time, every cell run again in a fresh process; a cell moves when its numbers are not the base's. A probe counts only if the matrix moves it; a constant no probe sees is listed.
 
-**8 of 8 probes counted (moved by the matrix). 110 of 294 constants seen by a probe; 184 seen by none.**
+**8 of 8 probes counted (moved by the matrix). 111 of 294 constants seen by a probe; 183 seen by none.**
 
 | probe | cells | constants that move it |
 |---|---:|---|
-| C1 | 144 | 5: PUNCTURE.joules, PUNCTURE.at, PUNCTURE.power, PUNCTURE.after, PUNCTURE.spread |
+| C1 | 156 | 7: PUNCTURE.joules, PUNCTURE.at, PUNCTURE.power, PUNCTURE.after, PUNCTURE.spread, PUNCTURE.most, WORLD.helmet.glance |
 | C2 | 48 | 36: EDGE_PROOF.joules, EDGE_PROOF.at, EDGE_PROOF.power, EDGE_PROOF.spread, BLUNT.cover.head.skin, BLUNT.cover.head.fat, BLUNT.cover.trunk.skin, BLUNT.cover.trunk.fat, BLUNT.cover.trunk.muscle, BLUNT.cover.upperArm.skin, BLUNT.cover.upperArm.fat, BLUNT.cover.upperArm.muscle, BLUNT.cover.forearm.skin, BLUNT.cover.forearm.fat, BLUNT.cover.forearm.muscle, BLUNT.cover.thigh.skin, BLUNT.cover.thigh.fat, BLUNT.cover.thigh.muscle, BLUNT.give, BLUNT.muscle, BLUNT.bony.head, BLUNT.bony.trunk, BLUNT.bony.upperArm, BLUNT.bony.forearm, BLUNT.bony.thigh, BLUNT.reference.heightCm, BLUNT.reference.exercise, BLUNT.reference.kg, BLUNT.guard.hold, BLUNT.guard.unset, BLUNT.guard.upperArm, BLUNT.meets.fist, BLUNT.meets.edge, BLUNT.meets.flat, WORLD.helmet.glance, WORLD.restitution |
 | C3 | 72 | 47: BLUNT.cover.head.skin, BLUNT.cover.head.fat, BLUNT.cover.trunk.skin, BLUNT.cover.trunk.fat, BLUNT.cover.trunk.muscle, BLUNT.cover.upperArm.skin, BLUNT.cover.upperArm.fat, BLUNT.cover.upperArm.muscle, BLUNT.cover.forearm.skin, BLUNT.cover.forearm.fat, BLUNT.cover.forearm.muscle, BLUNT.cover.thigh.skin, BLUNT.cover.thigh.fat, BLUNT.cover.thigh.muscle, BLUNT.give, BLUNT.muscle, BLUNT.bony.head, BLUNT.bony.trunk, BLUNT.bony.upperArm, BLUNT.bony.forearm, BLUNT.bony.thigh, BLUNT.reference.heightCm, BLUNT.reference.exercise, BLUNT.reference.kg, BLUNT.guard.hold, BLUNT.guard.unset, BLUNT.guard.upperArm, BLUNT.meets.fist, BLUNT.meets.edge, BLUNT.meets.flat, WORLD.helmet.paddingStretch, WORLD.helmet.glance, WORLD.helmet.slide, WORLD.helmet.glancedBelow, WORLD.restitution, WEAPONS.staff.length, WEAPONS.staff.handle, WEAPONS.staff.spacing, WEAPONS.staff.ends, WEAPONS.staff.mass, WEAPONS.staff.balance, WEAPONS.staff.radius, WEAPONS.staff.harm.swing.blunt, WEAPONS.staff.contactSeconds, WEAPONS.staff.rotation, WEAPONS.staff.wrist.omega, WEAPONS.staff.wrist.zeta |
 | C4 | 48 | 29: WORLD.impact.body, WORLD.impact.referenceKg, WORLD.terrain.fall.safe, WORLD.terrain.fall.legs, WORLD.terrain.fall.bodyFrom, WORLD.terrain.fall.body, WORLD.terrain.fall.stumble, WORLD.terrain.fall.ankleTo, WORLD.terrain.fall.compress, WORLD.terrain.fall.compressFrom, WORLD.rise.strengthFrom, WORLD.rise.seconds.gather, WORLD.rise.seconds.push, WORLD.rise.seconds.step, WORLD.rise.reached, WORLD.rise.asks.push, WORLD.rise.legsInPush, WORLD.rise.kneeShare, WORLD.rise.legFatigue, WORLD.rise.pace.easy, WORLD.rise.pace.low, WORLD.rise.pace.k, WORLD.rise.effort, WORLD.rise.oneArmIn, WORLD.rise.kneesBack, WORLD.rise.contact, WORLD.rise.toes, WORLD.rise.pushShare, WORLD.rise.freshStrength |
@@ -21,13 +21,13 @@ The bench (PLAN-b2 section 4, C): each probe sets its input on a world of its ow
 
 | constant | moves |
 |---|---|
-| weapons.js:PUNCTURE.joules | C1 (44) |
-| weapons.js:PUNCTURE.at | C1 (43) |
-| weapons.js:PUNCTURE.power | C1 (34) |
+| weapons.js:PUNCTURE.joules | C1 (68) |
+| weapons.js:PUNCTURE.at | C1 (66) |
+| weapons.js:PUNCTURE.power | C1 (58) |
 | weapons.js:PUNCTURE.width | **none** |
-| weapons.js:PUNCTURE.after | C1 (43) |
-| weapons.js:PUNCTURE.spread | C1 (43) |
-| weapons.js:PUNCTURE.most | **none** |
+| weapons.js:PUNCTURE.after | C1 (66) |
+| weapons.js:PUNCTURE.spread | C1 (66) |
+| weapons.js:PUNCTURE.most | C1 (30) |
 | weapons.js:EDGE_PROOF.joules | C2 (4) |
 | weapons.js:EDGE_PROOF.at | C2 (3) |
 | weapons.js:EDGE_PROOF.power | C2 (3) |
@@ -98,7 +98,7 @@ The bench (PLAN-b2 section 4, C): each probe sets its input on a world of its ow
 | physics/config.js:WORLD.terrain.fall.together | **none** |
 | physics/config.js:WORLD.terrain.fall.footOver | **none** |
 | physics/config.js:WORLD.helmet.paddingStretch | C3 (34), C6 (18), C7 (6), C10 (13) |
-| physics/config.js:WORLD.helmet.glance | C2 (9), C3 (13), C6 (12), C7 (1), C10 (13) |
+| physics/config.js:WORLD.helmet.glance | C1 (7), C2 (9), C3 (13), C6 (12), C7 (1), C10 (13) |
 | physics/config.js:WORLD.helmet.slide | C3 (12), C6 (12), C10 (1) |
 | physics/config.js:WORLD.helmet.glancedBelow | C3 (1), C6 (1) |
 | physics/config.js:WORLD.rise.restSpeed | **none** |
@@ -318,7 +318,7 @@ The bench (PLAN-b2 section 4, C): each probe sets its input on a world of its ow
 
 ## Constants no probe sees
 
-- weapons.js:PUNCTURE: width, most
+- weapons.js:PUNCTURE: width
 - weapons.js:EDGE_PROOF: most
 - physics/blunt.js:BLUNT: cover.head.muscle, bony.shank, bend.broad, bend.thigh, toll.0, toll.1, reference.age, guard.least, guard.shown, guard.beaten, meets.cuff, rebound.sole
 - physics/config.js:WORLD.impact: head, fractureSpeed
