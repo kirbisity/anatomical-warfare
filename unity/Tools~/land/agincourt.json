@@ -1,0 +1,21 @@
+{
+  "place": "agincourt",
+  "file": "agincourt.hland",
+  "note": "Agincourt, 25 Oct 1415: a freshly ploughed field of winter wheat after days of rain, between the woods of Agincourt and Tramecourt, the ground falling gently to the north (-z, the French side's way up the field is south). The fought floor is 2x the web's length (halfX 50 -> 100) and the historical gap between the woods is set as the floor's width (halfZ 60: about 120 m of the field's roughly kilometre, a compression the game's 500-man scale asks for); the woods stand as banks beyond the floor.",
+  "seed": 1415,
+  "cell": 1,
+  "origin": [-256, -256],
+  "cells": [512, 512],
+  "floor": { "halfX": 100, "halfZ": 60 },
+  "slopes": false,
+  "edgeBlend": 48,
+  "erosion": { "talus": 0.35, "passes": 24 },
+  "layers": [
+    { "kind": "tilt", "axis": "z", "perMetre": 0.0125, "clamp": 90 },
+    { "kind": "rolls", "wavelength": 70, "octaves": 3, "amplitude": 0.45 },
+    { "kind": "furrows", "along": "x", "wavelength": 8, "amplitude": 0.07 },
+    { "kind": "hollows", "count": 14, "radius": 9, "depth": -0.14 },
+    { "kind": "bank", "axis": "z", "from": 68, "to": 210, "height": 3.2 },
+    { "kind": "bank", "axis": "x", "from": 112, "to": 230, "height": 1.6 }
+  ]
+}

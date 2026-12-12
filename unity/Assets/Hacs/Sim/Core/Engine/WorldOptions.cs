@@ -121,6 +121,12 @@ namespace Hacs.Sim.Engine
         /// </summary>
         public Func<string, PlaceLie> PlaceLie;
         /// <summary>
+        /// T0 (DESIGN-TERRAIN.md): the place's height field (a .hland: Content/Places/PlaceLandTables.Of), which arenaOnItsGround lays under an
+        /// open-air floor in place of the lie's. Null (the default, and every harness and golden): not asked for, and the world is as it was.
+        /// A function that answers null for a place has no land there, and the lie is taken.
+        /// </summary>
+        public Func<string, Physics.LandField> PlaceLand;
+        /// <summary>
         /// The engine state and identity memos the world starts with (D7: the JS keeps them per process, so a world made after others meets
         /// what they left); null: fresh, as in a new process.
         /// </summary>
