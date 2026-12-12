@@ -5,6 +5,10 @@
 // Each object is made as the engine's class of the place a world holds it at, so the codec binds a record's row listed at its path to it (the
 // place's class: Engine/SnapshotCodec.cs Make, `type.IsInstanceOfType(table)`; the row checked equal to it through every row below, with the
 // sharing the same: BindListed):
+//   0. the objects that are another identity module's (StagesTables.Foreign: pyongyang-night.js's town weather holds places/pyongyang.js's fog
+//      and mist, its town section's terrain the heights of the place's floor) are that module's own, as the Tables hold it (HacsPack: the
+//      places'), each checked equal to its row; with no such module given, a copy made here (OwnCopies), which a world's record would find
+//      lacking the source's sharing;
 //   1. the census' places (StagesTables.Places, census-byref.json), the deepest first: each object a corpus world holds where its holder's
 //      place does not lead (world.stage.level.waters[].size, a decor water's size), and each outermost one, as the class its places declare
 //      (World's fields walked by their snapshot keys, World.Fields.g.cs: `world.stage.def` is a Def; a JsValue place takes any; two classes,
@@ -51,19 +55,40 @@ namespace Hacs.Content
         /// </summary>
         public readonly List<string> UntypedExports = new List<string>();
 
+        /// <summary>The StagesTables.Foreign objects taken from their module (`<level path> = <module's path>`), in its order.</summary>
+        public readonly List<string> FromTheirModules = new List<string>();
+
+        /// <summary>The StagesTables.Foreign objects made here, no module given holding them (`<level path> = <module's path>: why`).</summary>
+        public readonly List<string> OwnCopies = new List<string>();
+
         /// <summary>
         /// The modules' objects from the generated data, made anew each call: a pack's tables are built by its Load and live on the Tables, never
         /// in a static (EngineArchitectureTests.EveryTypeIsEngineOrContent_AndContentHoldsNoStaticState), so HacsPack makes one per Tables and
-        /// LevelTables' lookups read the Tables' own (a load of their own only for Tables without the pack).
+        /// LevelTables' lookups read the Tables' own (a load of their own only for Tables without the pack). With no other module given, the
+        /// objects that are another module's are copies made here (<see cref="OwnCopies"/>).
         /// </summary>
-        public static LevelObjects Load() => new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs);
+        public static LevelObjects Load() => Load(null);
 
-        internal LevelObjects(string doc, string places, string typedAs)
+        /// <summary>
+        /// As <see cref="Load()"/>, the objects that are another identity module's taken from <paramref name="moduleOf"/>(file): the holder the
+        /// Tables hold for that module (HacsPack: the places'), walked as the codec walks a path (an export's field, then a field by its snapshot
+        /// key, a string-keyed map's entry, an element).
+        /// </summary>
+        public static LevelObjects Load(Func<string, object> moduleOf) =>
+            new LevelObjects(StagesTables.Doc, StagesTables.Places, StagesTables.TypedAs, StagesTables.Foreign, moduleOf);
+
+        internal LevelObjects(string doc, string places, string typedAs, string foreign, Func<string, object> moduleOf)
         {
             _doc = SnapshotDoc.Parse(doc);
             _made = new object[_doc.Rows.Count];
             SnapshotRow root = _doc.Rows[_doc.Root];
             for (int i = 0; i < root.Keys.Count; i++) _modules[root.Keys[i]] = _doc.Rows[root.Values[i].Row];
+            foreach (string line in Lines(foreign)) // js-for-of
+            {
+                string[] parts = line.Split('\t');
+                string why = TakeForeign(parts[0], parts[1], moduleOf);
+                if (why != null) OwnCopies.Add(parts[0] + " = " + parts[1] + ": " + why);
+            }
             foreach (string line in Lines(places)) // js-for-of
             {
                 string[] parts = line.Split('\t');
@@ -87,6 +112,115 @@ namespace Hacs.Content
                     string why = MakeUntyped(module.Value.Values[i].Row);
                     if (why != null) Failures.Add(module.Key + ":" + module.Value.Keys[i] + ": " + why);
                 }
+        }
+
+        // ---- step 0: another module's objects -------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The object at <paramref name="levelPath"/> taken from its module's holder, at <paramref name="path"/>: null where taken (or where it
+        /// differs from its row, a failure, listed), else why it is made here.
+        /// </summary>
+        private string TakeForeign(string levelPath, string path, Func<string, object> moduleOf)
+        {
+            string file = path.Substring(0, path.IndexOf(':'));
+            if (moduleOf == null) return "no module given";
+            object holder = moduleOf(file);
+            if (holder == null || holder is NoTableYet) return "no holder of " + file + " given";
+            object own = WalkHolder(holder, path);
+            if (own == null) return file + "'s holder (" + holder.GetType().Name + ") holds nothing there";
+            try
+            {
+                SnapshotValue value = ValueAt(levelPath);
+                if (value.Kind != SnapshotValueKind.Ref) throw new InvalidOperationException("not an object");
+                string differs = Differs(value.Row, own);
+                if (differs != null) throw new InvalidOperationException(differs);
+                Keep(value.Row, own);
+                FromTheirModules.Add(levelPath + " = " + path);
+            }
+            catch (InvalidOperationException e)
+            {
+                Failures.Add(levelPath + " = " + path + ": " + e.Message);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// The object a module's holder holds at <paramref name="path"/> (`<module>.js:<EXPORT>.key[0]...`), walked as the codec walks a table
+        /// path (Engine/SnapshotTables.cs Resolve, Member): the export's field (gen-tables-lib.mjs `camel`), then a DataNode's member, a string-keyed
+        /// map's entry, a plain class's field by its snapshot key ([Js]'s, else the name with a small first letter; [NotInSnapshot] left out),
+        /// an element of an array or a list; a JsValue its object. Null where it holds none.
+        /// </summary>
+        private static object WalkHolder(object holder, string path)
+        {
+            List<string> steps = Steps(path.Substring(path.IndexOf(':') + 1), false);
+            FieldInfo export = holder.GetType().GetField(FieldOfExport(steps[0]), BindingFlags.Public | BindingFlags.Instance);
+            object at = export == null ? null : Unwrap(export.GetValue(holder));
+            for (int s = 1; s < steps.Count && at != null; s++)
+            {
+                string step = steps[s];
+                if (step[0] == '[')
+                {
+                    int index = int.Parse(step.Substring(1, step.Length - 2), System.Globalization.CultureInfo.InvariantCulture);
+                    if (at is DataNode items) at = items.IsArray && index < items.Count ? items[index] : null;
+                    else if (at is IList list) at = index < list.Count ? Unwrap(list[index]) : null;
+                    else at = null;
+                    continue;
+                }
+                Type type = at.GetType();
+                if (at is DataNode node) at = node.IsObject && node.Has(step) ? node[step] : null;
+                else if (IsGeneric(type, typeof(OrderedMap<,>)) && type.GetGenericArguments()[0] == typeof(string))
+                {
+                    var args = new object[] { step, null };
+                    at = (bool)type.GetMethod("TryGetValue").Invoke(at, args) ? Unwrap(args[1]) : null;
+                }
+                else if (at is IEnumerable) at = null;
+                else at = Unwrap(KeyField(type, step)?.GetValue(at));
+            }
+            return at;
+        }
+
+        /// <summary>A class's field that binds <paramref name="key"/> in a snapshot (SnapshotTables.cs KeyFields' rule), or null.</summary>
+        private static FieldInfo KeyField(Type type, string key)
+        {
+            var fields = new List<FieldInfo>(type.GetFields(BindingFlags.Public | BindingFlags.Instance));
+            Js.StableSort(fields, (a, b) => a.MetadataToken - b.MetadataToken);
+            foreach (FieldInfo field in fields) // js-for-of
+            {
+                if (field.IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
+                var js = (JsAttribute)field.GetCustomAttribute(typeof(JsAttribute), false);
+                if ((js != null && js.Key != null ? js.Key : char.ToLowerInvariant(field.Name[0]) + field.Name.Substring(1)) == key) return field;
+            }
+            return null;
+        }
+
+        private static object Unwrap(object value) => value is JsValue any ? (any.Kind == JsKind.Object ? any.Object : null) : value;
+
+        /// <summary>gen-tables-lib.mjs `camel` (SnapshotTables.cs FieldOfExport): PYONGYANG_PLACE -> PyongyangPlace, testVault -> Testvault.</summary>
+        private static string FieldOfExport(string export)
+        {
+            string lower = export.ToLowerInvariant();
+            var field = new char[lower.Length];
+            int length = 0;
+            for (int i = 0; i < lower.Length; i++)
+            {
+                if (lower[i] == '_' && i + 1 < lower.Length) field[length++] = char.ToUpperInvariant(lower[++i]);
+                else field[length++] = i == 0 ? char.ToUpperInvariant(lower[i]) : lower[i];
+            }
+            return new string(field, 0, length);
+        }
+
+        /// <summary>
+        /// Why another module's object is not row <paramref name="row"/>'s value, or null: the level data holds only arrays of numbers of
+        /// another module (the town weather's fog and mist, the floor's heights), each checked number for number; any other is refused.
+        /// </summary>
+        private string Differs(int row, object own)
+        {
+            SnapshotRow data = _doc.Rows[row];
+            if (!(own is double[] numbers)) return "a " + NameOf(own.GetType()) + " (LevelObjects takes another module's arrays of numbers only)";
+            if (data.Kind != SnapshotRowKind.Array || data.Values.Count != numbers.Length) return "the module's " + numbers.Length + " numbers where the row is a " + data.Kind + " of " + data.Values.Count;
+            for (int i = 0; i < numbers.Length; i++)
+                if (data.Values[i].Kind != SnapshotValueKind.Number || !data.Values[i].Number.Equals(numbers[i])) return "differs at [" + i + "]";
+            return null;
         }
 
         private string MakeUntyped(int row)
@@ -193,8 +327,8 @@ namespace Hacs.Content
 
         // ---- a place ------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>The object at <paramref name="path"/> (`<module>.js:<EXPORT>.key[0]...`) made as the class of <paramref name="place"/>.</summary>
-        private void Place(string path, string[] places)
+        /// <summary>The value at <paramref name="path"/> (`<module>.js:<EXPORT>.key[0]...`) in the level data.</summary>
+        private SnapshotValue ValueAt(string path)
         {
             int colon = path.IndexOf(':');
             string module = path.Substring(0, colon);
@@ -218,6 +352,13 @@ namespace Hacs.Content
                     value = row.Values[key];
                 }
             }
+            return value;
+        }
+
+        /// <summary>The object at <paramref name="path"/> (`<module>.js:<EXPORT>.key[0]...`) made as the class of <paramref name="place"/>.</summary>
+        private void Place(string path, string[] places)
+        {
+            SnapshotValue value = ValueAt(path);
             if (value.Kind != SnapshotValueKind.Ref) throw new InvalidOperationException(path + ": not an object");
             // Its class: the one its places declare (a JsValue place takes any); two, it cannot be both (E2), a failure.
             Type type = typeof(JsValue);

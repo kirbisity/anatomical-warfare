@@ -29,8 +29,9 @@ namespace Hacs.Content
         {
             /// <summary>
             /// physics/config.js's WORLD.terrain (the cell and margin createTerrain grids by), read from the Tables' own data: a second Config
-            /// equal to Tables.Config, read again because ITablesPack registers before the Tables exist. When HacsPack calls through
-            /// (needs/b7.md 1), take the Tables' Config here, so a changed config cannot disagree with the floor's grid.
+            /// equal to Tables.Config, read again because ITablesPack registers before the Tables exist and is given only the data source.
+            /// HacsPack calls through now; taking the Tables' Config here needs the engine's seam to pass it (needs/b3-t.md), so a changed
+            /// config could not disagree with the floor's grid.
             /// </summary>
             private readonly Config _config;
 

@@ -4,8 +4,8 @@
 //     and Untyped empty), and every node of census-byref.json's level modules resolves in the pack's Tables to an object of each place's class;
 //   - every corpus world that holds a level module's object (Tests/Probes~/b3-t, probes-b3-t.mjs: the five census fights at their first step)
 //     loads with the pack's Tables with each row listed at a level module's path bound to the pack's own object, checked by the codec equal to
-//     the recorded row through every row below it with the sharing the same (SnapshotCodec.BindListed); loaded unfit exactly the rows of
-//     pyongyang-night.js's town that hold B7's place's (UnfitTillTheLevelSharesThePlace), and saved back as the record;
+//     the recorded row through every row below it with the sharing the same (SnapshotCodec.BindListed); none loaded unfit, pyongyang-night.js's
+//     town holding B7's place's own objects (WhatTheLevelHoldsOfThePlaceIsThePlacesOwn); and saved back as the record;
 //   - the exports no census place reaches, made untyped, named (UntypedAsOfToday);
 //   - the stage definitions by value (Tests/Golden/stage-defs.json, golden/stage-defs.mjs): every export's canonical text, and each stage's
 //     sections, solids, spawns and mechanisms, against the live modules.
@@ -128,9 +128,9 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The corpus worlds that hold the level modules' objects: every row listed at a level module's path loads as the pack's own object there
         /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit exactly
-        /// <see cref="UnfitTillTheLevelSharesThePlace"/>: none but in level-pyongyangNight, whose town holds B7's place's objects (its townWeather
-        /// places/pyongyang.js's fog and mist; its sections[3].terrain the heights of the pyongyang arena's floor, scenarios.js's), which the level
-        /// objects do not share (needs/b3-t.md); and the save is the record. Every record is read whole: with B7 the pack holds the floor.
+        /// none, level-pyongyangNight's town too, which holds B7's place's objects (its townWeather places/pyongyang.js's fog and mist; its
+        /// sections[3].terrain the heights of the pyongyang arena's floor, scenarios.js's), the level objects the place's own
+        /// (<see cref="WhatTheLevelHoldsOfThePlaceIsThePlacesOwn"/>); and the save is the record. Every record is read whole.
         /// </summary>
         [Test]
         public void TheRecordedLevelWorldsBindTheLevelRowsToThePacksObjects()
@@ -154,7 +154,7 @@ namespace Hacs.Sim.Tests
                     unfit.Add(path + ": " + why);
                     unfitHere.Add(path + ": " + (why.StartsWith("no table on these Tables yet", StringComparison.Ordinal) ? "no table on these Tables yet" : why));
                 }
-                Assert.That(unfitHere, Is.EquivalentTo(name == "level-pyongyangNight.json.gz" ? UnfitTillTheLevelSharesThePlace : new string[0]), name + ": the rows loaded unfit");
+                Assert.That(unfitHere, Is.Empty, name + ": the rows loaded unfit");
                 int levelRows = 0;
                 foreach (KeyValuePair<object, string> listed in codec.ListedObjects) // js-for-of
                 {
@@ -176,25 +176,49 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// What level-pyongyangNight loads unfit with B7's place on HACS's pack (needs/b3-t.md rows 3-4): places/pyongyang.js's two rows its town
-        /// weather holds, which PyongyangModule holds as data nodes where the world holds a number array (TownWeather.fog, .mist); and the level
-        /// rows down to them and down to the pyongyang arena's three terrain heights (the place's floor's, bound; LevelObjects' own equal copies):
-        /// PYONGYANG_NIGHT, its townWeather, its sections, sections[3], its terrain and the terrain's three solids. Until LevelObjects takes those
-        /// objects from the places' (and PyongyangModule holds the weather as the world does): then this fails and is set again.
+        /// The level data's objects that are another identity module's (StagesTables.Foreign, gen-stages.mjs: tablePaths gives them that
+        /// module's path), each `<level path>` TAB `<that module's path>`: pyongyang-night.js's town weather holds places/pyongyang.js's fog and
+        /// mist (`{ name: 'night', ...PYONGYANG_WEATHER.night }`), its town section's terrain the heights of the place's floor (pnSolids: the
+        /// place's solids, whose heights pyongyangTownTerrain's moved solids share).
         /// </summary>
-        private static readonly string[] UnfitTillTheLevelSharesThePlace =
+        private static readonly string[] ForeignAsOfToday =
         {
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT: the Tables' Def lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather: the Tables' TownWeather lacks the source's sharing below it",
-            "places/pyongyang.js:PYONGYANG_WEATHER.night.mist: the Tables' DataNode where a Double[] is declared",
-            "places/pyongyang.js:PYONGYANG_PLACE.fog: the Tables' DataNode where a Double[] is declared",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections: the Tables' List`1 lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3]: the Tables' Section lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain: the Tables' List`1 lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[0]: the Tables' SectionTerrain lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[1]: the Tables' SectionTerrain lacks the source's sharing below it",
-            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[2]: the Tables' SectionTerrain lacks the source's sharing below it",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather.mist\tplaces/pyongyang.js:PYONGYANG_WEATHER.night.mist",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather.fog\tplaces/pyongyang.js:PYONGYANG_PLACE.fog",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[0].heights\tscenarios.js:SCENARIOS.pyongyang.arena.terrain.solids[0].heights",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[1].heights\tscenarios.js:SCENARIOS.pyongyang.arena.terrain.solids[1].heights",
+            "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain[2].heights\tscenarios.js:SCENARIOS.pyongyang.arena.terrain.solids[2].heights",
         };
+
+        /// <summary>
+        /// What the level holds of the place is the place's own: the foreign objects are these and no more, and in HACS's Tables each level path
+        /// resolves to the very object of its module's path (HacsPack builds the level modules over the places' holders). LevelObjects says
+        /// which it took: all five, given the places' holders (none failing its check against its row); none without, five copies.
+        /// </summary>
+        [Test]
+        public void WhatTheLevelHoldsOfThePlaceIsThePlacesOwn()
+        {
+            Assert.That(StagesTables.Foreign.Split('\n'), Is.EqualTo(ForeignAsOfToday), "gen-stages.mjs Foreign");
+            var codec = new SnapshotCodec(Packed);
+            foreach (string line in ForeignAsOfToday) // js-for-of
+            {
+                string[] parts = line.Split('\t');
+                object own = codec.TableObjectAt(parts[1]);
+                Assert.That(own, Is.Not.Null, "HACS's Tables hold " + parts[1]);
+                Assert.That(codec.TableObjectAt(parts[0]), Is.SameAs(own), parts[0] + " is " + parts[1]);
+            }
+            var places = new PlacesPack.PlacedModules(name => SimFiles.Read("Data", name));
+            var held = new OrderedMap<string, object>();
+            held["places/pyongyang.js"] = places.Placed("places/pyongyang.js", null);
+            held["scenarios.js"] = places.Placed("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
+            LevelObjects placed = LevelObjects.Load(file => held.TryGetValue(file, out object holder) ? holder : null);
+            Assert.That(placed.Failures, Is.Empty, "each checked equal to its row");
+            Assert.That(placed.OwnCopies, Is.Empty);
+            Assert.That(placed.FromTheirModules.Count, Is.EqualTo(ForeignAsOfToday.Length));
+            LevelObjects alone = LevelObjects.Load();
+            Assert.That(alone.FromTheirModules, Is.Empty);
+            Assert.That(alone.OwnCopies.Count, Is.EqualTo(ForeignAsOfToday.Length), "without the places, each a copy, said");
+        }
 
         /// <summary>
         /// The level modules' object exports no census place nor StagesTables.TypedAs reaches (no corpus world holds them: the builders' inputs

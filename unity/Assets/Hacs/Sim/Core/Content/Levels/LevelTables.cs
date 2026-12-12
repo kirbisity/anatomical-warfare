@@ -1,5 +1,6 @@
 // The level tables (slice B3-T): the holders of the level modules' exported data (StagesTables.g.cs, gen-stages.mjs), made from one
-// LevelObjects so that what the modules share is one object here too, which HacsPack registers as the identity modules they are (a record's
+// LevelObjects so that what the modules share is one object here too (and what they hold of the places is the places' own, HacsPack's
+// Load(moduleOf)), which HacsPack registers as the identity modules they are (a record's
 // row listed at `levelmode/stages/dunnottar.js:DUNNOTTAR` binds to Dunnottar's own Def); and what the level code asks of them: a stage by
 // its key (levelmode/stages.js STAGES), AWARE, LEVEL_PRESETS and presets.js:259 levelPreset.
 using System;
@@ -45,8 +46,14 @@ namespace Hacs.Content
             Stages = new StagesModule(objects);
         }
 
-        /// <summary>The level modules' holders from the generated data (once per Tables: HacsPack makes one at Load).</summary>
+        /// <summary>The level modules' holders from the generated data, what they hold of other modules copies (LevelObjects.OwnCopies).</summary>
         public static LevelTables Load() => new LevelTables(LevelObjects.Load());
+
+        /// <summary>
+        /// The level modules' holders from the generated data, what they hold of other modules that module's own as <paramref name="moduleOf"/>
+        /// gives its holder (once per Tables: HacsPack makes one at Load, over the places' holders).
+        /// </summary>
+        public static LevelTables Load(Func<string, object> moduleOf) => new LevelTables(LevelObjects.Load(moduleOf));
 
         /// <summary>
         /// stages.js STAGES[key] as <paramref name="t"/> hold it: with HACS's pack, the pack's own Def (the object a loaded level world holds at
