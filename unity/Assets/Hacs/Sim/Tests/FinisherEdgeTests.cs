@@ -19,7 +19,9 @@ namespace Hacs.Sim.Tests
         private static readonly WorldContent Content = WorldContent.Load(T);
         private static readonly AiData D = AiData.Load(name => SimFiles.Read("Data", name));
 
-        private static Fighter Armed(string style)
+        private static Fighter Armed(string style) => ArmedWorld(style).Fighters[0];
+
+        private static World ArmedWorld(string style)
         {
             BodyInputs inputs = BodyInputsClone.Of(T.Body.Presets["heavy"]);
             inputs.Style = style;
@@ -28,7 +30,7 @@ namespace Hacs.Sim.Tests
                 new WorldEntry { Inputs = inputs, Corner = "red" },
                 new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["light"]), Corner = "blue" },
             };
-            return Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 })).Fighters[0];
+            return Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 }));
         }
 
         private static Finisher State(string mode) => new Finisher { Mode = mode, Entry = new Entry { Zone = "throat" } };
@@ -53,6 +55,25 @@ namespace Hacs.Sim.Tests
             Assert.That((thrust.Body, thrust.Lean, thrust.Depth, thrust.Blunt, thrust.Gap, thrust.Drive, thrust.Zone),
                 Is.EqualTo((profile.Body, profile.Lean, profile.Depth, profile.Blunt, profile.Gap, profile.Drive, "throat")));
             Assert.That(thrust, Is.Not.SameAs(profile), "`{ ...FINISHER.profile, zone }`: a new object");
+        }
+
+        /// <summary>
+        /// physics.js:10371 (Wounds.Cuts.cs BladeStrike) with an edge's finisher, its `body` absent: `punch.finisher?.body ?? thrustBodyShare(...)
+        /// * bodyPace(...)`, the stroke's own body behind it, as with no finisher at all; a finisher that says nought (`body: 0`) puts none.
+        /// </summary>
+        [Test]
+        public void AnEdgesBlowStrikesWithTheStrokesOwnBodyBehindIt()
+        {
+            World world = ArmedWorld("longsword");
+            Fighter man = world.Fighters[0];
+            MoveSpec stroke = T.Moves.All["mordschlag"];
+            Assert.That(stroke.Mode == "swing" && (stroke.Mass.Body ?? 0) > 0, Is.True, "a swing with the body behind it");
+            double Mass(PunchFinisher finisher) =>
+                Hacs.Sim.Physics.Wounding.BladeStrike(world, man, man.Weapon, new Punch { Spec = stroke, Finisher = finisher }, new double[] { 0, 0, -6 }, 0.8).StrikeMass;
+            PunchFinisher edge = FinisherFns.PunchFinisherOf(FinisherFns.ExecutionProfileOf(D, man, State("swing")));
+            var nought = new PunchFinisher { Body = 0, Lean = 0, Depth = 0, Blunt = 1, Gap = edge.Gap, Drive = 0, Zone = edge.Zone };
+            Assert.That(Mass(edge), Is.EqualTo(Mass(null)), "no body in the finisher: the stroke's own");
+            Assert.That(Mass(edge), Is.GreaterThan(Mass(nought)), "the stroke's own body is some: more than a finisher's nought");
         }
 
         [Test]

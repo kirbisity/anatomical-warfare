@@ -91,24 +91,111 @@ namespace Hacs.Sim.Tests
         {
             World world = Field(
                 new[] { (Man("heavy", "delta"), new double[] { 0, 0 }), (Man("light", "delta"), new double[] { 0, 3 }) },
-                new[] { (Man("heavy"), new double[] { 1.5, 0 }), (Man("light"), new double[] { 1.5, 3 }), (Man("heavy"), new double[] { 40, 0 }) });
+                new[] { (Man("light"), new double[] { 1.5, 0 }), (Man("knight"), new double[] { 1.5, 3 }), (Man("heavy"), new double[] { 40, 0 }) });
+            Fighter light = world.Fighters[2];
+            Fighter knight = world.Fighters[3];
+            Fighter far = world.Fighters[4];
+            Assert.That(world.KitLevel(knight.Body.Inputs), Is.GreaterThan(world.KitLevel(light.Body.Inputs)), "the premise: a knight's kit is dearer than a man in his clothes (armycost.js)");
             DoctrineFns.KeepDoctrine(D, world);
             Doctrine picture = world.Doctrine["red"];
-            Fighter near0 = world.Fighters[2];
-            Fighter near1 = world.Fighters[3];
-            Fighter far = world.Fighters[4];
-            Assert.That(near0.DocWorth, Is.EqualTo(world.KitLevel(near0.Body.Inputs)), "worthOf: `fighter.docWorth ??= kitLevel(inputs)`");
-            Assert.That(near1.DocWorth, Is.EqualTo(world.KitLevel(near1.Body.Inputs)));
+            Assert.That(light.DocWorth, Is.EqualTo(world.KitLevel(light.Body.Inputs)), "worthOf: `fighter.docWorth ??= kitLevel(inputs)`");
+            Assert.That(knight.DocWorth, Is.EqualTo(world.KitLevel(knight.Body.Inputs)));
             Assert.That(far.DocWorth, Is.Null, "a man in no fight is not weighed");
-            var engaged = new List<Fighter> { near0, near1 };
-            Js.StableSort(engaged, (a, b) => DoctrineFns.WorthOf(world, b) - DoctrineFns.WorthOf(world, a));
-            var want = new List<double>();
-            for (int i = 0; i < engaged.Count && i < D.Doctrine.Doctrine.Pods.Alpha.Worthiest; i++) want.Add(engaged[i].Id);
-            Assert.That(picture.Prizes, Is.EqualTo(want), "the engaged, dearest first (the general's worth doubled), the `worthiest` of them");
-            Assert.That(picture.Worn, Is.EqualTo(new double[] { near0.Id, near1.Id }), "worn: in a fight with ours");
+            Assert.That(picture.Prizes, Is.EqualTo(new double[] { knight.Id, light.Id }), "the knight first, though the light man stands first in the field");
+            Assert.That(picture.Worn, Is.EqualTo(new double[] { light.Id, knight.Id }), "worn: in a fight with ours, in the field's order");
             Assert.That(picture.Pinned, Is.Empty, "pinned only on an epsilon's or a beta's point");
             Assert.That(picture.Gap, Is.EqualTo(1.5).Within(1e-9));
             Assert.That(picture.Charge, Is.True, "within `halt` m: the push");
+        }
+
+        [Test]
+        public void HisMenAreSortedByKind_PinnedOnABetasPoint_ARiderInNoFightNearOurFootIsLoose()
+        {
+            BodyInputs rider = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["knight"]), ("mounted", true), ("style", "lance"));
+            World world = Field(
+                new[] { (Man("heavy", "beta"), new double[] { 0, 0 }), (Man("light", "delta"), new double[] { 0, 10 }) },
+                new[] { (Man("light"), new double[] { 1.5, 0 }), (Man("heavy", null, "matchlock"), new double[] { 1.5, 10 }), (Man("light", null, "bow"), new double[] { 40, 0 }), (rider, new double[] { 20, 5 }) });
+            Fighter onBeta = world.Fighters[2];
+            Fighter gunner = world.Fighters[3];
+            Fighter archer = world.Fighters[4];
+            Fighter horseman = world.Fighters[5];
+            Assert.That(horseman.Mount, Is.Not.Null, "on his horse");
+            world.Time = 1;
+            DoctrineFns.KeepDoctrine(D, world);
+            Doctrine picture = world.Doctrine["red"];
+            Assert.That(picture.Pinned, Is.EqualTo(new double[] { onBeta.Id }), "on the beta's point; the man on the delta's is no pinned man");
+            Assert.That(picture.Shot, Is.EqualTo(new double[] { gunner.Id, archer.Id }), "a missile weapon in hand, not spent");
+            Assert.That(picture.Gun, Is.EqualTo(new double[] { gunner.Id }), "the shot of a gun");
+            Assert.That(picture.Bow, Is.EqualTo(new List<JsValue> { JsValue.Of(archer.Id) }), "the shot of a bow");
+            Assert.That(picture.Horse, Is.EqualTo(new List<JsValue> { JsValue.Of(horseman.Id) }));
+            Assert.That(picture.Foot, Is.EqualTo(new double[] { onBeta.Id }));
+            Assert.That(picture.HorseLoose, Is.True, "a rider in no fight within `horseNear` m of our foot");
+
+            Put(horseman, new double[] { 1, 10.5 });
+            world.Time = 1.5;
+            DoctrineFns.KeepDoctrine(D, world);
+            Assert.That(world.Doctrine["red"].HorseLoose, Is.False, "the rider in a fight with ours is no loose one");
+        }
+
+        [Test]
+        public void TheShotIsCountedOffIntoRanks_TheForemostFirst()
+        {
+            World world = Field(
+                new[]
+                {
+                    (Man("heavy", "deltaShot", "matchlock"), new double[] { 0, 0 }), (Man("light", "deltaShot", "matchlock"), new double[] { 1, 0 }),
+                    (Man("heavy", "deltaShot", "matchlock"), new double[] { 2, 0 }), (Man("light", "deltaShot", "matchlock"), new double[] { 3, 0 }),
+                },
+                new[] { (Man("heavy"), new double[] { 40, 0 }) });
+            DoctrineFns.KeepDoctrine(D, world);
+            Doctrine picture = world.Doctrine["red"];
+            Assert.That(picture.Ranks, Is.EqualTo(3), "`min(ranks, shooters)`");
+            var keys = new List<double>();
+            picture.ShotRank.KeysInto(keys);
+            Assert.That(keys, Is.EqualTo(new double[] { 3, 2, 1, 0 }), "the foremost (nearest the enemy along the axis) first");
+            Assert.That(new[] { picture.ShotRank[3], picture.ShotRank[2], picture.ShotRank[1], picture.ShotRank[0] }, Is.EqualTo(new double[] { 0, 0, 1, 2 }),
+                "`floor(index * ranks / shooters)`: four men into three ranks");
+        }
+
+        [Test]
+        public void ALineThatHoldsHaltsInsideHaltGoesOnPastRelease_ItsHeldSinceKept_ItChargesAfterWait()
+        {
+            // (DOCTRINE.line.hold is false in the data: a DOCTRINE of its own, its line holding, the source's switch.)
+            AiData holding = AiData.Load(name => SimFiles.Read("Data", name));
+            DoctrineLine line = holding.Doctrine.Doctrine.Line;
+            typeof(DoctrineLine).GetField("Hold").SetValue(line, true);
+            World world = Field(new[] { (Man("heavy", "delta"), new double[] { 0, 0 }) }, new[] { (Man("light"), new double[] { 25, 0 }) });
+            Fighter foe = world.Fighters[1];
+            world.Time = 1;
+            DoctrineFns.KeepDoctrine(holding, world);
+            Doctrine picture = world.Doctrine["red"];
+            Assert.That((picture.Hold, picture.HeldSince, picture.Charge), Is.EqualTo((false, JsValue.Null, (bool?)false)), "beyond `halt` m: on the move");
+
+            var volley = new DoctrineVolley { Opened = 0, Rank = 0, Count = 5 };
+            world.DoctrineVolley = new OrderedMap<string, DoctrineVolley>(true);
+            world.DoctrineVolley["red"] = volley;
+            Put(foe, new double[] { 15, 0 });
+            world.Time = 2;
+            DoctrineFns.KeepDoctrine(holding, world);
+            picture = world.Doctrine["red"];
+            Assert.That((picture.Hold, picture.HeldSince, picture.Charge), Is.EqualTo((true, JsValue.Of(2), (bool?)false)), "inside `halt`: halted, since now");
+            Assert.That(volley.Count, Is.EqualTo(0), "the halt begun: the side's volleys counted afresh");
+
+            Put(foe, new double[] { line.Release - 3, 0 });
+            world.Time = 3;
+            DoctrineFns.KeepDoctrine(holding, world);
+            picture = world.Doctrine["red"];
+            Assert.That((picture.Hold, picture.HeldSince, picture.Charge), Is.EqualTo((true, JsValue.Of(2), (bool?)false)), "held, past `halt` but inside `release`: still halted since then");
+
+            world.Time = 2 + line.Wait + 0.5;
+            DoctrineFns.KeepDoctrine(holding, world);
+            Assert.That(world.Doctrine["red"].Charge, Is.True, "halted `wait` s: the charge");
+
+            Put(foe, new double[] { line.Release + 1, 0 });
+            world.Time += 0.5;
+            DoctrineFns.KeepDoctrine(holding, world);
+            picture = world.Doctrine["red"];
+            Assert.That((picture.Hold, picture.HeldSince, picture.Charge), Is.EqualTo((false, JsValue.Null, (bool?)false)), "past `release`: on the move again");
         }
 
         [Test]
