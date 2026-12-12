@@ -7,8 +7,8 @@
 // scenario.rules`; scenarioFighters' men their outfits and accessories), so a probe record lists them as `scenarios.js:SCENARIOS.<key>.arena`
 // and below. B6a: the pack holds SCENARIOS' levels as the engine's objects a world holds (Scenarios/PackModules.cs ScenariosModule: the Arena
 // with its Works, the Rules, each man's BodyOutfit and accessories), read from the module's data (ScenariosTables, gen-scenarios.mjs), so a
-// listed row binds to the Tables' object as the engine's own do; what the reader holds no field for (pyongyang's arena terrain, a getter, B7)
-// stays its data node and loads unfit, reported (SnapshotCodec.UnfitTableRows). scenarios.js's other exports (LEGION, WEATHER_MIST, ...) share
+// listed row binds to the Tables' object as the engine's own do; pyongyang's arena terrain, a getter (scenarios.js:2521), is the place's floor
+// that B7's PlacesPack.PlacedModules gives the module (PyongyangTown.TownTerrain). scenarios.js's other exports (LEGION, WEATHER_MIST, ...) share
 // objects with SCENARIOS: such a row is listed at its first path (LEGION.arena) and resolved at SCENARIOS' (identity.mjs NODE_MODULES,
 // TableAliases.g.cs).
 //
@@ -16,8 +16,12 @@
 // - armythemes.js: B6a, ARMY_THEMES' crests and badges a battle's men hold in their outfit inputs (PackModules.cs ArmyThemesModule).
 // - props/arenasize.js: ArenaSizeTables (gen-arenasize), COLOSSEUM, SUBWAY_ARENA, PLACE_ARENAS; a world's arena is one of them (scenario
 //   subway, a place's createSim), which is the engine's Arena (census) there, so those rows load unfit until the places hold an Arena (C9).
-// - levelmode/awareness.js, levelmode/presets.js, places/pyongyang.js, the five story battles and the nine level stages: no table yet; their
-//   objects are held in the levels (world.stage) and a story battle's arena, which C9 ports.
+// - levelmode/awareness.js, levelmode/presets.js and the nine level stages: B3-T, Levels/LevelTables.cs's holders over one LevelObjects
+//   (gen-stages.mjs), each object the class of the place a world holds it at (world.stage.def, world.stage.aware.config, ...).
+// - places/pyongyang.js: B7's place (Places/PlacesPack.cs). Every module registered here passes through its PlacedModules, which gives the
+//   place's own holder (PyongyangModule: PYONGYANG_PLACE, PYONGYANG_WEATHER, which pyongyang-night.js's town weather holds) and scenarios.js's
+//   pyongyang arena its floor; so these Tables are the places' (PlacesPack.LoadTables is LoadTables).
+// - the five story battles (a story battle's arena, C9): no table yet.
 // - scenarios.js, as E4b part 2 left it.
 // A module's rows that load unfit are reported (SnapshotCodec.UnfitTableRows) and listed again on save; none is bound to a copy.
 using System;
@@ -42,31 +46,36 @@ namespace Hacs.Content
         public static OrderedMap<string, ArmyThemeObjects> ArmyThemesOf(Tables t, ArmyThemesTables tables) =>
             new SnapshotCodec(t).TableObjectAt("armythemes.js:ARMY_THEMES") as OrderedMap<string, ArmyThemeObjects> ?? new ArmyThemesModule(tables).ArmyThemes;
 
-        private const string Levels ="a level's own table, held whole at world.stage; levelmode is not ported yet (C9)";
         private const string StoryBattles = "a story battle's own table (its arena, ground and water); the story battles are not ported yet (C9)";
 
         public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
         {
-            register("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load()));
-            register("props/arenasize.js", ArenaSizeTables.Load(readData));
-            register("levelmode/awareness.js", new NoTableYet("AWARE, a level's awareness config (world.stage.aware.config); " + Levels));
-            register("levelmode/presets.js", new NoTableYet("LEVEL_PRESETS, a level's spawned men's inputs; " + Levels));
-            register("places/pyongyang.js", new NoTableYet("PYONGYANG_PLACE and PYONGYANG_WEATHER, a level's town weather; " + Levels));
-            register("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
-            register("story/battles/01-suppression.js", new NoTableYet(StoryBattles));
-            register("story/battles/02-wokou.js", new NoTableYet(StoryBattles));
-            register("story/battles/04-byeokjegwan.js", new NoTableYet(StoryBattles));
-            register("story/battles/06-liaodong.js", new NoTableYet(StoryBattles));
-            register("story/battles/08-hunriver.js", new NoTableYet(StoryBattles));
-            register("levelmode/stages/dnbuild.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-sewer.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-chapel.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-vault.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-light.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar.js", new NoTableYet(Levels));
-            register("levelmode/stages/pyongyang-night.js", new NoTableYet(Levels));
-            register("levelmode/stages/testyard-vault.js", new NoTableYet(Levels));
-            register("levelmode/stages/testyard.js", new NoTableYet(Levels));
+            // B7 (needs/b7.md 1): every holder passes through the places (one PlacedModules per Tables, as the source makes each place once).
+            var places = new PlacesPack.PlacedModules(readData);
+            Action<string, object> put = (file, holder) => register(file, places.Placed(file, holder));
+            put("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load()));
+            put("props/arenasize.js", ArenaSizeTables.Load(readData));
+            // B3-T: the level modules' holders over one LevelObjects (Levels/LevelTables.cs, gen-stages.mjs), so what they share is one object.
+            LevelTables levels = LevelTables.Load();
+            put("levelmode/awareness.js", levels.Awareness);
+            put("levelmode/presets.js", levels.Presets);
+            // The place's own holder is the places' (Placed: PyongyangModule); none here, so a Placed that gave none fails the load.
+            put("places/pyongyang.js", null);
+            put("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
+            put("story/battles/01-suppression.js", new NoTableYet(StoryBattles));
+            put("story/battles/02-wokou.js", new NoTableYet(StoryBattles));
+            put("story/battles/04-byeokjegwan.js", new NoTableYet(StoryBattles));
+            put("story/battles/06-liaodong.js", new NoTableYet(StoryBattles));
+            put("story/battles/08-hunriver.js", new NoTableYet(StoryBattles));
+            put("levelmode/stages/dnbuild.js", levels.Dnbuild);
+            put("levelmode/stages/dunnottar-sewer.js", levels.DunnottarSewer);
+            put("levelmode/stages/dunnottar-chapel.js", levels.DunnottarChapel);
+            put("levelmode/stages/dunnottar-vault.js", levels.DunnottarVault);
+            put("levelmode/stages/dunnottar-light.js", levels.DunnottarLight);
+            put("levelmode/stages/dunnottar.js", levels.Dunnottar);
+            put("levelmode/stages/pyongyang-night.js", levels.PyongyangNight);
+            put("levelmode/stages/testyard-vault.js", levels.TestyardVault);
+            put("levelmode/stages/testyard.js", levels.Testyard);
         }
     }
 }

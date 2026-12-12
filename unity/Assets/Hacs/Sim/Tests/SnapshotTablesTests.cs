@@ -5,6 +5,9 @@ using System.Text.RegularExpressions;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
+using PlacesPack = Hacs.Content.PlacesPack;
+using Solid = Hacs.Sim.Physics.Solid;
+using TerrainData = Hacs.Sim.Physics.TerrainData;
 
 namespace Hacs.Sim.Tests
 {
@@ -72,6 +75,188 @@ namespace Hacs.Sim.Tests
                 Assert.That(Held(T.Outfits.FootCovers, gear.FootCover), Is.True, "gear.footCover is a FOOT_COVERS entry");
             }
             Assert.That(found, Is.GreaterThan(0), "the fixture holds a protection with regions");
+        }
+
+        // ---- B7: a table object that holds a JS Map (places/pyongyang.js:906 pyongyangTownTerrain, its `grid`: a Map of cells to their solids) ----
+        // The record of Battle Mode's Pyongyang (Tests/Probes~/b7-pyongyang, the level's createWorld call) lists the floor at FloorPath, its
+        // solids, their heights and its normal; probe/identity.mjs walks no Map (isPlain), so it lists neither the grid nor a cell's list. Each
+        // case loads Tables of its own: the floor is one object per Tables, and a load binds it.
+
+        private const string FloorPath = "scenarios.js:SCENARIOS.pyongyang.arena.terrain";
+
+        private static SnapshotDoc PyongyangCall() =>
+            SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, "b7-pyongyang", "corpus-scenario-pyongyang", "world0", "argsrec-0.json")));
+
+        private static Tables Placed() => PlacesPack.LoadTables(name => SimFiles.Read("Data", name));
+
+        private static SnapshotRow TableList(SnapshotDoc doc)
+        {
+            SnapshotRow root = doc.Rows[doc.Root];
+            return doc.Rows[root.Values[root.Keys.IndexOf("tables")].Row];
+        }
+
+        /// <summary>The row the record lists at <paramref name="path"/>, or -1.</summary>
+        private static int ListedRow(SnapshotDoc doc, string path)
+        {
+            SnapshotRow list = TableList(doc);
+            for (int i = 0; i < list.Values.Count; i += 2) if (list.Values[i + 1].Text == path) return list.Values[i].Row;
+            return -1;
+        }
+
+        /// <summary>The record with <paramref name="path"/> taken out of its list.</summary>
+        private static void Unlist(SnapshotDoc doc, string path)
+        {
+            SnapshotRow list = TableList(doc);
+            for (int i = 0; i < list.Values.Count; i += 2)
+            {
+                if (list.Values[i + 1].Text != path) continue;
+                list.Values.RemoveRange(i, 2);
+                return;
+            }
+            Assert.Fail("the record lists nothing at " + path);
+        }
+
+        /// <summary>The floor's `grid`: a Map row (key, value, key, value ...), each value a cell's list of solids.</summary>
+        private static SnapshotRow GridRow(SnapshotDoc doc)
+        {
+            SnapshotRow floor = doc.Rows[ListedRow(doc, FloorPath)];
+            return doc.Rows[floor.Values[floor.Keys.IndexOf("grid")].Row];
+        }
+
+        /// <summary>The floor's row with `grid` moved first (TerrainData is a class of fields: its row binds in any key order): the codec then
+        /// meets the cells' solids inside the Map before it meets them in `solids`.</summary>
+        private static void GridFirst(SnapshotDoc doc)
+        {
+            SnapshotRow floor = doc.Rows[ListedRow(doc, FloorPath)];
+            int at = floor.Keys.IndexOf("grid");
+            SnapshotValue grid = floor.Values[at];
+            floor.Keys.RemoveAt(at);
+            floor.Values.RemoveAt(at);
+            floor.Keys.Insert(0, "grid");
+            floor.Values.Insert(0, grid);
+        }
+
+        /// <summary>Whether a cell of the grid holds row <paramref name="row"/>.</summary>
+        private static bool InACell(SnapshotDoc doc, int row)
+        {
+            SnapshotRow grid = GridRow(doc);
+            for (int i = 1; i < grid.Values.Count; i += 2)
+                foreach (SnapshotValue solid in doc.Rows[grid.Values[i].Row].Values) if (solid.Kind == SnapshotValueKind.Ref && solid.Row == row) return true; // js-for-of
+            return false;
+        }
+
+        private static List<string> FloorUnfit(SnapshotCodec codec) => codec.UnfitTableRows.FindAll(row => row.Contains("SCENARIOS.pyongyang"));
+
+        [Test]
+        public void ATableObjectHoldingAMapBindsItEntryForEntryInEitherKeyOrder()
+        {
+            Tables t = Placed();
+            var codec = new SnapshotCodec(t);
+            World world = codec.LoadProbe(PyongyangCall());
+            TerrainData floor = PlacesPack.FloorOf(t, "pyongyang");
+            Assert.That(world.Arena.Terrain, Is.SameAs(floor), "world.arena.terrain is the Tables' floor");
+            Assert.That(world.Arena.Terrain.Grid, Is.SameAs(floor.Grid), "its grid the floor's own");
+            Assert.That(FloorUnfit(codec), Is.Empty);
+            foreach (KeyValuePair<object, string> listed in codec.ListedObjects) Assert.That(listed.Key, Is.Not.SameAs(floor.Grid), "the grid has no table path: the JS lists no Map"); // js-for-of
+            // The grid before the solids: the cells' solids are met first inside the Map, then on their listed paths; it binds the same.
+            Tables again = Placed();
+            SnapshotDoc doc = PyongyangCall();
+            GridFirst(doc);
+            var second = new SnapshotCodec(again);
+            Assert.That(second.LoadProbe(doc).Arena.Terrain, Is.SameAs(PlacesPack.FloorOf(again, "pyongyang")));
+            Assert.That(FloorUnfit(second), Is.Empty);
+        }
+
+        [Test]
+        public void AMapThatIsNotTheTablesFailsTheBindKeyForKeyAndEntryForEntry()
+        {
+            string differs = "is listed as the table object " + FloorPath + " but differs from it";
+            // A cell's key moved.
+            SnapshotDoc moved = PyongyangCall();
+            SnapshotRow grid = GridRow(moved);
+            grid.Values[0] = SnapshotValue.Of(grid.Values[0].Number + 1);
+            Assert.That(Assert.Throws<FormatException>(() => new SnapshotCodec(Placed()).LoadProbe(moved)).Message, Does.Contain(differs), "a key moved");
+            // An entry fewer, and an entry more (its key past the last, its value the last cell's list): the count is checked both ways.
+            SnapshotDoc fewer = PyongyangCall();
+            SnapshotRow cut = GridRow(fewer);
+            cut.Values.RemoveRange(cut.Values.Count - 2, 2);
+            Assert.That(Assert.Throws<FormatException>(() => new SnapshotCodec(Placed()).LoadProbe(fewer)).Message, Does.Contain(differs), "an entry fewer");
+            SnapshotDoc more = PyongyangCall();
+            SnapshotRow added = GridRow(more);
+            double last = double.NegativeInfinity;
+            for (int i = 0; i < added.Values.Count; i += 2) last = Math.Max(last, added.Values[i].Number);
+            SnapshotValue lastCell = added.Values[added.Values.Count - 1];
+            added.Values.Add(SnapshotValue.Of(last + 1));
+            added.Values.Add(lastCell);
+            Assert.That(Assert.Throws<FormatException>(() => new SnapshotCodec(Placed()).LoadProbe(more)).Message, Does.Contain(differs), "an entry more");
+        }
+
+        /// <summary>
+        /// Which rows below a table object a record must list is where probe/identity.mjs's walk goes, not where the codec first meets a row: a
+        /// solid in a cell of the grid, and the heights below it, are reached by a plain path too (`solids[i]`), so the JS lists them, and a record
+        /// that does not is refused, the grid read first or not.
+        /// </summary>
+        [Test]
+        public void ARowAMapMeetsFirstMustBeListedWhereAPlainPathReachesIt()
+        {
+            SnapshotDoc probe = PyongyangCall();
+            int at = -1;
+            for (int i = 0; i < 931 && at < 0; i++)
+                if (ListedRow(probe, FloorPath + ".solids[" + i + "].heights") >= 0 && InACell(probe, ListedRow(probe, FloorPath + ".solids[" + i + "]"))) at = i;
+            Assert.That(at, Is.GreaterThanOrEqualTo(0), "a solid with heights lies in a cell of the grid");
+            string solid = FloorPath + ".solids[" + at + "]", heights = solid + ".heights";
+            foreach (string path in new[] { heights, solid }) // js-for-of
+            {
+                SnapshotDoc doc = PyongyangCall();
+                GridFirst(doc);
+                int row = ListedRow(doc, path);
+                Unlist(doc, path);
+                FormatException e = Assert.Throws<FormatException>(() => new SnapshotCodec(Placed()).LoadProbe(doc), path + " unlisted");
+                Assert.That(e.Message, Does.Contain("row " + row + ", below the table object " + FloorPath + ", is not listed"));
+            }
+        }
+
+        /// <summary>HACS's Tables (the places' in them) with one module more, whose SHARED is a list of solids the test makes one of the floor's grid cells.</summary>
+        private sealed class SharedCellPack : ITablesPack
+        {
+            public sealed class Holder
+            {
+                public readonly List<Solid> Shared = new List<Solid>();
+            }
+
+            public readonly Holder Module = new Holder();
+
+            public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
+            {
+                new Hacs.Content.HacsPack().RegisterIdentityModules(register, readData);
+                register("b7-shared.js", Module);
+            }
+        }
+
+        /// <summary>
+        /// A row only a Map reaches is the JS's own object, never one its tables hold elsewhere: where the C# pairs it with an object the Tables
+        /// hold at a path (a cell's list that is also `b7-shared.js:SHARED`), the C# would share what the JS does not, so the floor loads unfit
+        /// (a new object, reported), as any table object whose sharing differs.
+        /// </summary>
+        [Test]
+        public void AMapsOwnRowPairedWithAnObjectTheTablesHoldElsewhereLoadsUnfit()
+        {
+            var pack = new SharedCellPack();
+            Tables t = Tables.Load(name => SimFiles.Read("Data", name), pack);
+            TerrainData floor = PlacesPack.FloorOf(t, "pyongyang");
+            double first = double.NaN;
+            foreach (KeyValuePair<double, List<Solid>> cell in floor.Grid) // js-for-of
+            {
+                first = cell.Key;
+                break;
+            }
+            pack.Module.Shared.AddRange(floor.Grid[first]);
+            floor.Grid[first] = pack.Module.Shared;
+            Assert.That(new SnapshotCodec(t).TableObjectAt("b7-shared.js:SHARED"), Is.SameAs(pack.Module.Shared), "the Tables hold the cell's list at a path of its own");
+            var codec = new SnapshotCodec(t);
+            World world = codec.LoadProbe(PyongyangCall());
+            Assert.That(world.Arena.Terrain, Is.Not.SameAs(floor), "not bound: the C#'s floor shares a cell's list the JS's does not");
+            Assert.That(FloorUnfit(codec).Exists(row => row.Contains(FloorPath + ": the Tables' TerrainData lacks the source's sharing")), Is.True, "reported: " + string.Join(" | ", FloorUnfit(codec)));
         }
 
         /// <summary>
@@ -417,16 +602,39 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name)));
             Assert.That(codec.TableModulesWithNoTableYet(), Is.EqualTo(new[]
             {
-                "levelmode/awareness.js", "levelmode/presets.js", "places/pyongyang.js",
+                // (B3-T: the level modules' tables, Content/Levels; B7: places/pyongyang.js, Content/Places.)
                 "story/battles/01-suppression.js", "story/battles/02-wokou.js", "story/battles/04-byeokjegwan.js", "story/battles/06-liaodong.js",
-                "story/battles/08-hunriver.js", "levelmode/stages/dnbuild.js", "levelmode/stages/dunnottar-sewer.js", "levelmode/stages/dunnottar-chapel.js",
-                "levelmode/stages/dunnottar-vault.js", "levelmode/stages/dunnottar-light.js", "levelmode/stages/dunnottar.js",
-                "levelmode/stages/pyongyang-night.js", "levelmode/stages/testyard-vault.js", "levelmode/stages/testyard.js",
+                "story/battles/08-hunriver.js",
             }));
             Assert.That(new SnapshotCodec(T).TableModulesWithNoTableYet(), Is.Empty, "the engine's own (A5a-null: finisher.js is Tables.Finisher)");
-            Assert.That(codec.TableObjectAt("levelmode/presets.js:LEVEL_PRESETS"), Is.Null, "a module with no table resolves no path");
+            Assert.That(codec.TableObjectAt("story/battles/01-suppression.js:SUPPRESSION"), Is.Null, "a module with no table resolves no path");
             var tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
             Assert.That(new SnapshotCodec(tables).TableObjectAt("finisher.js:FINISHER.profile"), Is.SameAs(tables.Finisher.Finisher.Profile), "A5a-null: FINISHER.profile is the Tables' own object, a PunchFinisher");
+        }
+
+        /// <summary>
+        /// B3-T (needs/b7.md 1): HACS's pack registers the places (HacsPack through PlacesPack.PlacedModules), so PlacesPack.LoadTables is
+        /// HacsPack.LoadTables: the same modules, the same ones with no table yet, and the places' objects in both, of one class, one per Tables.
+        /// A PlacesPack that wrapped HacsPack again would give scenarios.js its floor twice (WithFloors: "read already") and fail here; a HacsPack
+        /// without the places would hold no PYONGYANG_PLACE and no floor.
+        /// </summary>
+        [Test]
+        public void ThePlacesTablesAreHacsPacksTables()
+        {
+            Func<string, string> read = name => SimFiles.Read("Data", name);
+            var hacs = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(read));
+            var placed = new SnapshotCodec(PlacesPack.LoadTables(read));
+            Assert.That(placed.TableModuleFiles(), Is.EqualTo(hacs.TableModuleFiles()), "the same modules, in the same order");
+            Assert.That(placed.TableModulesWithNoTableYet(), Is.EqualTo(hacs.TableModulesWithNoTableYet()), "the same modules with no table yet");
+            foreach (string path in new[] { "places/pyongyang.js:PYONGYANG_PLACE", "places/pyongyang.js:PYONGYANG_WEATHER", "scenarios.js:SCENARIOS.pyongyang.arena", FloorPath }) // js-for-of
+            {
+                object own = hacs.TableObjectAt(path), other = placed.TableObjectAt(path);
+                Assert.That(own, Is.Not.Null, "HACS's Tables hold " + path);
+                Assert.That(other, Is.Not.Null, "the places' Tables hold " + path);
+                Assert.That(other, Is.Not.SameAs(own), path + ": one per Tables");
+                Assert.That(other.GetType(), Is.EqualTo(own.GetType()), path);
+            }
+            Assert.That(hacs.TableObjectAt(FloorPath) is TerrainData, Is.True, "the pyongyang arena's floor is the place's (PyongyangTown.TownTerrain), not a data node");
         }
 
         /// <summary>
