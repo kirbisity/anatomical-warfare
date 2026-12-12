@@ -56,6 +56,9 @@ namespace Hacs.Viewer
         // tocapu's squares in turn (TOCAPU_ROLES)
         private static readonly string[] TocapuRoles = { "cloth", "gold", "lace", "cloth2", "leather", "cloth", "lace", "gold", "cloth2" };
 
+        // the sode's paint (:5997)
+        private static readonly DressValue SodePaint = PaintJson.Parse("{\"rows\":[\"steel\",\"lace\"],\"board\":{\"wide\":0.3,\"bow\":0.012}}");
+
         private static PaintFunc RolePaint(string role) => (ring, angle, index, step) => role;
 
         /// <summary>paintFor (:1473): a paint as the loft wants it, a role or a function of the ring and its place.</summary>
@@ -290,7 +293,7 @@ namespace Hacs.Viewer
             mesh.ClothOf = detailMaps && !lowDetail ? (Func<string, string>)(role => DetailMaps.ClothMaterialOf(look, role, faction, outfit)) : null;
             bool lamellar = armorKind == "lamellar";
             bool hoplomachus = armorKind == "hoplomachus";
-            if (lamellar || hoplomachus) throw Unported("the " + armorKind + " kit");
+            if (hoplomachus) throw Unported("the " + armorKind + " kit");
             DressValue kit = Js2.Truthy(kitOf) ? kitOf : null;
             double skirtSeam = LOFT.Get("skirtSeam").Number;
 
@@ -417,10 +420,19 @@ namespace Hacs.Viewer
             int[] hanging3 = { Rig.Pelvis, Rig.LThigh, Rig.RThigh };
             // :5295-5332 the top's pattern on the trunk
             string topKind = topLook.Get("kind").AsString();
-            if (Js2.Truthy(topShape.Get("collar"))) throw Unported("a wrapped robe's collar");
+            // (a wrapped robe's collar bands, wrappedCollarOn, are laid as decals (decalOn: not ported), and only where no armour hides them, :5625)
+            bool armoured = Js2.Truthy(look.Get("armor"));
+            bool robeCollar = Js2.Truthy(topShape.Get("collar"));
+            if (robeCollar && !armoured) throw Unported("a wrapped robe's collar");
             foreach (string patterned in new[] { "jacket", "hoodie", "compression", "suit", "waistcoat", "flannel", "aloha", "puffer", "turnout" })
                 if (topKind == patterned) throw Unported("a " + patterned + "'s pattern");
-            PaintFunc topPattern = (ring, angle, index, step) => "top";
+            double topNeckAt = Js2.Truthy(topShape) ? topShape.Get("neck").Number : 0;
+            PaintFunc topPattern = (ring, angle, index, step) =>
+            {
+                // (a wrapped robe's collar round the nape: its own top edge, behind the neck's sides)
+                if (robeCollar && ring.T > topNeckAt - 0.01 && PageMath.Cos(angle) < 0.5) return "trim";
+                return "top";
+            };
             // :5336-5357 (on the base mesh the cloth is not bent; a waist tilted under a hanging belly: none here, belly 0)
             double trunkSpan = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
             // :5361-5368 (mail breeches where the set's groin gap is closed with mail)
@@ -484,6 +496,18 @@ namespace Hacs.Viewer
                 Loft(mesh, fauld, sides, paint: (ring, angle, index, step) => index % 2 != 0 ? "steel2" : "steel", inflate: 1.2, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
                 if (!lowDetail && !Js2.Truthy(armor.Get("over"))) LamesOn(mesh, fauld, 1.2, fauldSpec.Get("lames").Number, (ring, front) => hanging3);
             }
+            // :5464-5468 kusazuri: the laced skirt of plates in panels over the hips and thighs (with the detail maps one stepped shell, the kozane's)
+            bool kozane = lamellar && detailMaps && !lowDetail;
+            if (kozane)
+            {
+                HangingRows("kozane", out double kusaGive, out double kusaBend);
+                ArmourRings kusazuri = Stiffen(mesh, SkirtRings(SkirtTo(0.5), Count(6), 0.45), "rows", (int)LOFT.Get("stiff").Get("panels").Number, false, kusaGive, kusaBend);
+                bool kusaTrim = Js2.Truthy(armor.Get("trim"));
+                LacedShell(mesh, kusazuri, 1.24, (row, count) => row == 0 && kusaTrim ? "gold" : "steel", (ring, front) => hanging3, sides + 6, "kozane");
+            }
+            else if (lamellar)
+                Loft(mesh, Stiffen(mesh, SkirtRings(SkirtTo(0.5), Count(6), 0.45), "rows", (int)LOFT.Get("stiff").Get("panels").Number), sides,
+                    paint: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel", inflate: 1.24, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             // :5471-5604 (a gown, the balteus, a top's inner layer or skirt, a coat's skirt, rags: none here)
             if (bottom.Get("kind").AsString() == "gown" || Js2.Truthy(bottom.Get("gown"))) throw Unported("a gown");
             // :5553 the loincloth's fold hanging in front, from the pelvis and both thighs
@@ -521,6 +545,27 @@ namespace Hacs.Viewer
                 DressValue shellOf = null;
                 if (plate) shellOf = Js2.Number(0);
                 else if (armorKind == "riot" || armorKind == "heavyRiot" || armorKind == "carrier") throw Unported("a modern kit's shell");
+                if (lamellar)
+                {
+                    // (the dō: [-0.1, 1.02, 1.2], its laced rows; with the maps the lacing's colour under the kozane's shell, the leather front
+                    // panel where the bowstring would catch left open in it)
+                    const double shellFrom = -0.1, shellTo = 1.02, shellInflate = 1.2;
+                    bool panel = Js2.Truthy(armor.Get("panel")), trim = Js2.Truthy(armor.Get("trim"));
+                    bool InPanel(double t, double angle) => panel && t > 0.3 && t < 0.86 && PageMath.Cos(angle) > 0.82;
+                    ArmourRings shellRings = TrunkRings(shellFrom, shellTo, Count(15));
+                    if (kozane)
+                    {
+                        Loft(mesh, shellRings, sides, paint: (ring, angle, index, step) => InPanel(ring.T, angle) ? "leather" : "lace", inflate: shellInflate, capStart: false, capEnd: false, bones: Abdomen);
+                        LacedShell(mesh, shellRings, shellInflate, (row, rows) => trim && row == rows - 1 ? "gold" : "steel", Abdomen, sides + 6, "kozane", panel ? InPanel : (HolesFunc)null);
+                    }
+                    else
+                        Loft(mesh, shellRings, sides, paint: (ring, angle, index, step) =>
+                        {
+                            if (InPanel(ring.T, angle)) return "leather";
+                            if (trim && index % 5 == 0) return "gold";
+                            return index % 3 == 2 ? "lace" : "steel";
+                        }, inflate: shellInflate, capStart: false, capEnd: false, bones: Abdomen);
+                }
                 if (shellOf != null)
                 {
                     const double shellFrom = -0.12, shellTo = 1.1, shellInflate = 1.17;
@@ -646,17 +691,19 @@ namespace Hacs.Viewer
                 UvMaker mailMaps = kitCollar.AsString() == "mail" && detailMaps && !lowDetail ? ArmourDetail.MailUv(collarRings, 1) : null;
                 Stiffen(mesh, collarRings, hasCollar ? StiffnessOf(kitCollar) : "plate");
                 if (hasCollar) foreach (ArmourRing ring in collarRings) ring.Collar = true;
-                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : throw Unported("a riot collar");
+                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : lamellar ? RolePaint("armor") : throw Unported("a riot collar");
                 Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false, uv: mailMaps);
                 if (plate && brassStrips) GorgetBorder(mesh, collarRings);
             }
             if (Js2.Truthy(topShape.Get("standCollar"))) throw Unported("a standing collar");
             // :5818-5826 a plate harness's pieces
             double harnessUnder = LOFT.Get("harness").Get("under").Number;
-            void ArmorPiece(ArmourRings rings, double inflate)
+            // :5818 (`role` a role, plate ? 'steel' : 'armor' unless given, or `rows` a function of the ring: then stiff row by row)
+            void ArmorPiece(ArmourRings rings, double inflate, string role = null, PaintFunc rows = null)
             {
-                // (role: plate ? 'steel' : ..., a plate's only here)
-                Loft(mesh, Stiffen(mesh, rings, StiffnessOf(Js2.Text("steel"))), sides, color: "steel", inflate: inflate, capStart: false, capEnd: false);
+                role = role ?? (plate ? "steel" : "armor");
+                if (rows != null) Loft(mesh, Stiffen(mesh, rings, "rows"), sides, paint: rows, inflate: inflate, capStart: false, capEnd: false);
+                else Loft(mesh, Stiffen(mesh, rings, StiffnessOf(Js2.Text(role))), sides, color: role, inflate: inflate, capStart: false, capEnd: false);
             }
             void HarnessPiece(ArmourRings rings, double inflate, double lames = 0)
             {
@@ -731,6 +778,12 @@ namespace Hacs.Viewer
                     }
                 }
                 if (Js2.Truthy(armKit)) TableArms(armKit);
+                else if (lamellar)
+                {
+                    // :5996-5999 sode, the great laced shoulder boards hung beside the arm; kote, armoured cloth sleeves
+                    BoardOn(mesh, UpperArmRings(-0.22, 0.72, Count(4)), left ? 1 : -1, 1.5, SodePaint, kozane ? "kozane" : null, Js2.Num(armor.Get("sode"), 1));
+                    TablePiece(ForearmRings(-0.04, wrist - 0.04, Count(4)), 1.3, tables.Get("SPLINTED_SLEEVE"), null, null, "forearm", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SLEEVE")));
+                }
                 else if (kit != null) TableArms(kit);
                 else if (Js2.Truthy(armor) && armorKind != "carrier")
                 {
@@ -823,7 +876,8 @@ namespace Hacs.Viewer
                     Loft(mesh, thighCloth, sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
                 }
                 if (bottomKind == "bloomers") throw Unported("bloomers");
-                if (kit != null)
+                if (lamellar) ArmorPiece(ThighRings(0.25, 0.85, Count(5)), 1.3, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel"); // :6094 haidate
+                else if (kit != null)
                 {
                     foreach (DressValue piece in ArmorPieces(kit, "thigh", side))
                     {
@@ -860,7 +914,9 @@ namespace Hacs.Viewer
                     double trouserInflate = bottomKind == "tights" ? 1.0 : bottomKind == "bunker" ? 1.32 : 1.22;
                     Loft(mesh, Tagged(side + "Shin", straight), sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false);
                 }
-                if (kit != null)
+                // :6142 suneate: splinted shin guards
+                if (lamellar) TablePiece(ShinRings(0.04, 0.86, Count(5)), 1.3, tables.Get("SPLINTED_SHIN"), null, null, "shin", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SHIN")));
+                else if (kit != null)
                 {
                     foreach (DressValue piece in ArmorPieces(kit, "shin", side))
                     {
