@@ -327,7 +327,13 @@ namespace Hacs.Viewer
                     else throw Unported("lamellae drawn plate by plate (lamellaeOn)");
                     return;
                 }
-                if (Js2.Truthy(paint.Get("scales")) && tile != null && DetailMaps.IsLacedTile(tile)) throw Unported("scales in a laced tile");
+                // (scales painted in rows: a laced shell over their lacing, where the maps are drawn)
+                if (Js2.Truthy(paint.Get("scales")) && tile != null && DetailMaps.IsLacedTile(tile))
+                {
+                    Loft(mesh, rings, sides, color: "lace", inflate: inflate, capStart: false, capEnd: false, bones: bones);
+                    LacedShell(mesh, rings, inflate, (row, count) => "steel", boned, sides + 6, tile);
+                    return;
+                }
                 if (Js2.Truthy(paint.Get("kozane")) && tile != null)
                 {
                     string first = paint.Get("rows")[0].Text;
