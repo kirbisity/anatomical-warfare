@@ -70,7 +70,8 @@ namespace Hacs.Viewer.Showcase.Places
                     double slope = Math.Sqrt(dx * dx + dz * dz) / 2;
                     double rock = Smooth(0.42, 0.8, slope);
                     double x = PlaceRelief.X(i), z = PlaceRelief.X(j);
-                    double worn = 0.75 * Smooth(0.05, 0.55, PlaceRelief.Noise(x / 38, z / 38, seed) + 0.35 * PlaceRelief.Noise(x / 9, z / 9, seed + 1));
+                    // (run 3: at 0.75 over 38 m the worn patches read as pale blotches on the far hills; smaller and fainter)
+                    double worn = 0.5 * Smooth(0.15, 0.6, PlaceRelief.Noise(x / 24, z / 24, seed) + 0.35 * PlaceRelief.Noise(x / 7, z / 7, seed + 1));
                     double[] w = { (1 - rock) * (1 - worn), (1 - rock) * worn, rock };
                     for (int r = 0; r < 3; r++) splat[az, ax, at[r]] += (float)w[r];
                 }
