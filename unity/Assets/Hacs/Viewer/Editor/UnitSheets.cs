@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Editor
     /// Contact sheets of every unit the custom battle offers (GV-UNITS), drawn by the viewer as a battle draws them, so a unit that draws wrong is seen
     /// before the placement screen is built on it:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.UnitSheets.Render -captureOut DIR [-ffmpeg EXE]
-    ///       [-only england,ming,themes] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 6.5]
+    ///       [-only england,ming,themes] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
     /// The units are custombattle.js customUnitsOf's (Content/Setups CustomBattles: each faction's period-army ranks in each style, then its roster cards
     /// on foot and on horse where they ride), each man made as the battle makes the unit's first man (MakeAt(0)) and dressed in his faction's colours as
     /// the red side (armythemes.js factionThemes, themedMan). After them, every ARMY_THEMES theme on a unit of a kit it dresses ("themes"). Up to 8 men
@@ -92,7 +92,9 @@ namespace Hacs.Viewer.Editor
             int perSheet = Math.Max(1, IntArg("-perSheet", 24)), columns = Math.Max(1, IntArg("-columns", 8));
             double budgetMs = IntArg("-budgetMin", 11) * 60000.0;
             string place = Argument("-place") ?? "field";
-            double floorGb = double.TryParse(Argument("-floorGb"), NumberStyles.Float, CultureInfo.InvariantCulture, out double fg) ? fg : 6.5;
+            double floorGb = double.TryParse(Argument("-floorGb"), NumberStyles.Float, CultureInfo.InvariantCulture, out double fg) ? fg : 5.5;
+            int waitSec = IntArg("-waitSec", 120);
+            var waited = new Stopwatch();
             string stoppedBy = null;
             int width = 400, height = 500;
             string cellArg = Argument("-cell");
@@ -373,10 +375,19 @@ namespace Hacs.Viewer.Editor
                         GC.Collect();
                     }
                     double free = FreeGb();
+                    // (under the floor, the next world waits for the memory to come back, as the compilers and import workers of the editor's start let go
+                    // of theirs, up to -waitSec in all; past that the run stops and keeps what it drew)
+                    if (free < floorGb && waited.Elapsed.TotalSeconds < waitSec && clock.Elapsed.TotalMilliseconds <= budgetMs)
+                    {
+                        if (!waited.IsRunning) Debug.Log("[units] free memory " + free.ToString("0.0", CultureInfo.InvariantCulture) + " GB, under the floor: waiting");
+                        waited.Start();
+                        return;
+                    }
+                    if (waited.IsRunning) { waited.Stop(); Debug.Log("[units] free memory " + free.ToString("0.0", CultureInfo.InvariantCulture) + " GB after " + waited.Elapsed.TotalSeconds.ToString("0") + " s of waiting in all"); }
                     if (clock.Elapsed.TotalMilliseconds > budgetMs) stoppedBy = "the budget";
                     else if (free < floorGb) stoppedBy = "free memory " + free.ToString("0.0", CultureInfo.InvariantCulture) + " GB, under the floor";
                     if (next >= worlds.Count || stoppedBy != null) { Finish(); return; }
-                    if (next % 8 == 0) Debug.Log("[units] free memory " + free.ToString("0.0", CultureInfo.InvariantCulture) + " GB, this editor " + (Process.GetCurrentProcess().PrivateMemorySize64 >> 20) + " MB");
+                    Debug.Log("[units] free memory " + free.ToString("0.0", CultureInfo.InvariantCulture) + " GB, this editor " + (Process.GetCurrentProcess().PrivateMemorySize64 >> 20) + " MB");
                     OpenWorld(worlds[next++]);
                 }
                 catch (Exception e)
