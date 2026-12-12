@@ -44,7 +44,7 @@ namespace Hacs.Sim.Tests
         /// 80 (+8); 33 x 8 + 7 x 8 = 320, measured by new T(); with both fields out the count is 190,848,808 B to the byte and the fight's
         /// worldHash unchanged.
         /// </summary>
-        private const long Ceiling = 190849128;
+        private const long Ceiling = 190530528;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe
