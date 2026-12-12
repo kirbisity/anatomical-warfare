@@ -19,8 +19,14 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The second flagship's look (slice C1): the Colosseum's sand at noon under the awning, the air full of dust (its Volume profile is made as it is put on: the scene holds the first six).</summary>
         public const int Dust = 6;
 
-        /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), the dust for the Colosseum's, golden hour elsewhere.</summary>
-        public static int ForPlace(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
+        /// <summary>
+        /// The flagship's look for a place: its family's root look (L0, Places/PlaceLookApplier: the wood in mist for Sekigahara's and the Mist family's, the dust for the
+        /// Colosseum's and the Dust family's, golden hour for the field's and every other place).
+        /// </summary>
+        public static int ForPlace(string place) => Places.PlaceLookApplier.LookFor(place);
+
+        /// <summary>The rule <see cref="ForPlace"/> had before the place families (L0): the A/B's "before" (PlaceLookApplier.Bypass).</summary>
+        public static int ForPlaceBefore(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
 
         /// <summary>The flagship's look for a fight: <see cref="ForPlace"/> of <see cref="PlaceOf"/>, the one way a place is read from a source (a live bout's header names no
         /// place for the Colosseum, as the replay's does not: only its key does), so that a live bout and its replay are given one look.</summary>
@@ -45,6 +51,9 @@ namespace Hacs.Viewer.Showcase
             Tune?.Invoke(look, spec);
             return spec;
         }
+
+        /// <summary>A look's own numbers, before the kept look's (<see cref="Tune"/>): what a place family's asset is made from (L0, PlaceLookBuilder).</summary>
+        public static ShowcaseLook Untuned(int look) => Own(look);
 
         private static ShowcaseLook Own(int look)
         {
@@ -218,9 +227,16 @@ namespace Hacs.Viewer.Showcase
         }
     }
 
-    /// <summary>The numbers of one look (see <see cref="ShowcaseLooks.Spec"/>); its Volume profile is separate (the scene holds the three).</summary>
+    /// <summary>
+    /// The numbers of one look (see <see cref="ShowcaseLooks.Spec"/>); its Volume profile is separate (the scene holds the three). Serializable: a place family's asset
+    /// keeps its look (L0, Places/PlaceFamily).
+    /// </summary>
+    [System.Serializable]
     public sealed class ShowcaseLook
     {
+        /// <summary>A copy (every field a value: the air is a struct).</summary>
+        public ShowcaseLook Clone() => (ShowcaseLook)MemberwiseClone();
+
         public string Name;
         public Color SunColour; public float SunIntensity, SunElevation, SunAzimuth, ShadowStrength;
         public Color AmbientSky, AmbientEquator, AmbientGround;

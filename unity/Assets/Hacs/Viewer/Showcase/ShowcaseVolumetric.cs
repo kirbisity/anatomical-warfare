@@ -130,7 +130,8 @@ namespace Hacs.Viewer.Showcase
         }
     }
 
-    /// <summary>A look's air for the volumetric light (<see cref="ShowcaseVolumetric"/>).</summary>
+    /// <summary>A look's air for the volumetric light (<see cref="ShowcaseVolumetric"/>). Serializable: a place family's asset keeps its look (L0, Places/PlaceFamily).</summary>
+    [System.Serializable]
     public struct ShowcaseAir
     {
         /// <summary>Extinction at the ground (1/m: 3.9 over the visibility in m; in the open air the share of the place's own haze) and the scale height it thins over (m).</summary>

@@ -120,7 +120,8 @@ namespace Hacs.Viewer.Showcase
             int at = Array.IndexOf(names, "Showcase");
             _qualityBefore = QualitySettings.GetQualityLevel();
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
-            if (pipeline != null) QualitySettings.renderPipeline = pipeline;
+            // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
+            if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             ShaderLookup.Override = Resolve;
             Retune();
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
@@ -271,8 +272,14 @@ namespace Hacs.Viewer.Showcase
         public string TunedFile => _tunedFile;
         /// <summary>The kept look's file (Looks/mist-look.json, beside the Volume profiles): the values the live loop arrived at.</summary>
         public static string TuningFile => System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/mist-look.json");
-        /// <summary>The kept look's file for a place (C1): the Colosseum has its own (Looks/colosseum-look.json); every other place the wood's.</summary>
-        public static string TuningFileFor(string place) => place == "colosseum" ? System.IO.Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks/colosseum-look.json") : TuningFile;
+        /// <summary>The kept look's file for a place (C1; L0: its family's): the Colosseum's (Looks/colosseum-look.json) for the dust's places; the wood's for every other.</summary>
+        public static string TuningFileFor(string place) => Places.PlaceLookApplier.TuningFileFor(place);
+
+        /// <summary>The place shown (ShowcaseLooks.PlaceOf the viewer's source), or null.</summary>
+        private string Shown => viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null;
+
+        /// <summary>The look's numbers at the place shown (L0: PlaceLookApplier.Spec; a family's root's are ShowcaseLooks.Spec's, value for value).</summary>
+        private ShowcaseLook LookHere() => Places.PlaceLookApplier.Spec(_look, Shown);
 
         // ---- the Colosseum (C1)
         /// <summary>The amphitheatre's values (the live loop's colosseum.*).</summary>
@@ -384,6 +391,17 @@ namespace Hacs.Viewer.Showcase
                 value.SetValue(parameter, converted);
                 parameter.overrideState = true;
             }
+            // (L0: the kept file's grade is the root's, absolute over the others: a place that is not the root moves it as ApplyGrade moves the look's own)
+            if (profile.TryGet(out ColorAdjustments tuned))
+            {
+                float exposure = tuned.postExposure.value, contrast = tuned.contrast.value, saturation = tuned.saturation.value;
+                Color filter = tuned.colorFilter.value;
+                Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
+                if (tuned.postExposure.overrideState) tuned.postExposure.value = exposure;
+                if (tuned.contrast.overrideState) tuned.contrast.value = contrast;
+                if (tuned.saturation.overrideState) tuned.saturation.value = saturation;
+                if (tuned.colorFilter.overrideState) tuned.colorFilter.value = filter;
+            }
         }
 
         private GameObject _camps;
@@ -453,7 +471,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyLook()
         {
             if (viewer == null) return;
-            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseLook l = LookHere();
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
             sun.enabled = true;
             sun.type = LightType.Directional;
@@ -503,6 +521,8 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.reflectionIntensity = 1f;
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
+            // (L0: the sky a family lends a place that is not its root: the dust's HDRI, as the kept file has the Colosseum's)
+            if (Places.PlaceLookApplier.SkyFor(_look, Shown, ColosseumLook.HdriSky ? ColosseumLook.SkyMap : null, ColosseumLook.SkyTurn, ColosseumLook.SkyExposure, ColosseumLook.SkyTint) is Material lent) RenderSettings.skybox = lent;
             if (_forest != null && _forest.Sky != null) { _forest.Retune(ForestLook); RenderSettings.skybox = _forest.Sky; }
             if (_colosseum != null) { _colosseum.Retune(ColosseumLook); if (_colosseum.Sky != null) RenderSettings.skybox = _colosseum.Sky; }
             // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
@@ -615,7 +635,7 @@ namespace Hacs.Viewer.Showcase
 
         private void ApplyAmbient()
         {
-            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseLook l = LookHere();
             if (!_ambientHave || !Profile.Probes)
             {
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -731,18 +751,22 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsClearCoat", p.ClearCoat ? 1f : 0f);
+            Places.PlaceCaps caps = Places.PlaceLookApplier.CapsFor(Shown);
             if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset urp)
             {
                 _urpOwn ??= (urp.msaaSampleCount, urp.shadowDistance, urp.shadowCascadeCount);
                 urp.msaaSampleCount = p.Msaa > 0 ? p.Msaa : _urpOwn.Value.Item1;
                 urp.shadowDistance = p.ShadowReach > 0 ? p.ShadowReach : _urpOwn.Value.Item2;
                 urp.shadowCascadeCount = p.Cascades > 0 ? p.Cascades : _urpOwn.Value.Item3;
+                // (L0: the tier's caps over the profile's: the iPhone's no MSAA and two cascades; the PC tier caps nothing)
+                if (caps.Msaa > 0) urp.msaaSampleCount = Mathf.Min(urp.msaaSampleCount, caps.Msaa);
+                if (caps.Cascades > 0) urp.shadowCascadeCount = Mathf.Min(urp.shadowCascadeCount, caps.Cascades);
             }
             Shader.SetGlobalVector("_HacsSteel", p.Steel);
             Shader.SetGlobalVector("_HacsGilt", new Vector4(p.Gilt.r, p.Gilt.g, p.Gilt.b, p.Gilt.a));
             Shader.SetGlobalVector("_HacsLacquer", p.Lacquer);
             if (sun != null) sun.shadows = p.SoftShadows ? LightShadows.Soft : LightShadows.Hard;
-            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao); SetAo(ssao, p.Ao); }
+            if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion ssao) { feature.SetActive(p.Ssao && !caps.NoSsao); SetAo(ssao, p.Ao); }
             ApplyGrade();
             if (_leaves != null) _leaves.On = p.Leaves;
             ShowcaseLeaves.Gain = p.LeafGain;
@@ -750,7 +774,7 @@ namespace Hacs.Viewer.Showcase
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
-            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseLook l = LookHere();
             while (_torches.Count < l.Torches)
             {
                 var o = new GameObject("Showcase torch " + _torches.Count) { hideFlags = HideFlags.DontSave };
@@ -795,6 +819,8 @@ namespace Hacs.Viewer.Showcase
             {
                 exposure = own.postExposure.value; saturation = own.saturation.value; contrast = own.contrast.value; filter = own.colorFilter.value;
             }
+            // (L0: a place that is not its family's root: the weathers' grades moved, the place's less the root's; nothing at a root)
+            Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
             _switchAdjust.postExposure.Override(_exposureBase + _meter);
             _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
@@ -807,7 +833,7 @@ namespace Hacs.Viewer.Showcase
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
-            ShowcaseLook l = ShowcaseLooks.Spec(_look);
+            ShowcaseLook l = LookHere();
             ShowcaseAir air = l.Air;
             if (air.Extinction <= 0) return;
             if (OpenAir)
@@ -817,12 +843,17 @@ namespace Hacs.Viewer.Showcase
                 air.Extinction *= haze.y;
                 if (haze.w > 1e-5f) air.Height = 1f / haze.w;
             }
+            // (L0: off the open air, a look whose air is a share of the place's haze takes the place's own from its data, not the share as 1/m)
+            else air = Places.PlaceLookApplier.AirOffTheOpenAir(l, Shown);
             // (air too thin to see a shaft in over the march: not drawn)
             if (air.Extinction * air.Reach < 0.02f) return;
             // (F4: the mist's own light in the shade is the look's fog colour, as the eye sees it: linear here)
             Color sky = l.FogColour.linear;
+            // (L0: the tier's march: the iPhone's at most 24 steps at half resolution)
+            Places.PlaceCaps caps = Places.PlaceLookApplier.CapsFor(Shown);
+            if (caps.MarchSteps > 0) air.Steps = Mathf.Min(air.Steps, caps.MarchSteps);
             _volumetric.Set(air, sun, sky, GroundAt(camera.transform.position), Profile.VolumetricStrength);
-            _volumetric.Half = Profile.VolumetricHalf;
+            _volumetric.Half = Profile.VolumetricHalf || caps.MarchHalf;
             _volumetric.Enqueue(camera);
         }
 
@@ -874,7 +905,7 @@ namespace Hacs.Viewer.Showcase
             for (int i = 0; i < _torches.Count; i++)
             {
                 if (!_torches[i].enabled) continue;
-                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, ShowcaseLooks.Spec(_look).Torches) + 0.6f;
+                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, LookHere().Torches) + 0.6f;
                 _torches[i].transform.position = centre + new Vector3(Mathf.Cos(angle) * radius, 2.3f, Mathf.Sin(angle) * radius);
                 _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
             }
