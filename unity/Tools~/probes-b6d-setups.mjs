@@ -1,0 +1,105 @@
+// Random armies, the unit editor and the custom battle as the JS makes them (slice B6d): node unity/Tools~/probes-b6d-setups.mjs [--check]
+//   -> unity/Assets/Hacs/Sim/Tests/Probes~/b6d-setups/setups.json
+// - armies: eight random armies (randomarmy.js randomArmy: each a faction and its options) at seeds 1 to 8 on the open field (45 x 30 m), red
+//   at the odd seeds and blue at the even: each man as deepEqual weighs him (his own keys in order, a key holding undefined as `undefined`;
+//   JsPlain in the C#), the places, lead, units, grades, era and core, and the general's first three guards (guardRetainer); a roll the JS
+//   throws on is its message.
+// - shares: gradeShares at five tiers over six sets of grades present; pyramids: pyramidCounts of ARMIES.optimal.pyramid over a fixed price
+//   list, by men and by budget.
+// - drawn: muster.js drawUp of each side of every level with a cast (its own cast at seed 7, as probes-b6c-setups.mjs) and of the first
+//   custom battle's two sides (custombattle.js firstBattle, customLevel), in the level's own order ('level') and each of MUSTER.formations'
+//   shapes, riders and all: the places (-0 as -0), or the message the JS throws.
+// SetupsRollTests (Tests/Content) makes the same through the C# port and compares each by value (the drawn places: MusterLevelOrderTests).
+// `--check` writes nothing and exits 1 where the committed file differs.
+
+import { join } from 'node:path';
+import { CHECK, writeGeneratedFile } from './genfile.mjs';
+import { load, root } from './golden/run.mjs';
+
+const RA = await load('src/randomarmy.js');
+const { ARMIES, battleOf, SCENARIOS } = await load('src/scenarios.js');
+const { seededRandom } = await load('src/physics.js');
+const { drawUp, MUSTER } = await load('src/muster.js');
+const { customLevel, firstBattle } = await load('src/custombattle.js');
+const out = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'b6d-setups', 'setups.json');
+
+/** A value as deepEqual weighs it: own keys in order, undefined written, numbers as String writes them (-0 as -0). */
+export const plain = (v) => {
+  if (v === undefined) return 'undefined';
+  if (v === null) return 'null';
+  if (typeof v === 'string') return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  if (typeof v === 'number') return Object.is(v, -0) ? '-0' : String(v);
+  if (typeof v === 'boolean') return String(v);
+  if (Array.isArray(v) || ArrayBuffer.isView(v)) return `[${[...v].map(plain).join(',')}]`;
+  return `{${Object.keys(v).map((key) => `${key}:${plain(v[key])}`).join(',')}}`;
+};
+
+const FIELD = { halfX: 45, halfZ: 30 };
+/** The eight armies: each path of the roll once at least (a rolled period and core, the alt general, a period and core asked, all horse, a
+ * faction of fighters, a budget, an entry of one rank, plate as the core, an old key, a front of its own). */
+export const ROLLS = {
+  england: ['england', { men: 30, tier: 0.5 }],
+  japanese: ['japanese', { men: 24, tier: 1 }],
+  lateMing: ['chinese', { men: 40, tier: 0.8, era: 'lateMing', core: 'ming' }],
+  huns: ['huns', { men: 20, tier: 0.3 }],
+  gladiators: ['gladiators', { men: 15, tier: 0.6 }],
+  jurchenBudget: ['jurchen', { budget: 600, tier: 0.5 }],
+  swiss: ['swiss', { men: 12, front: 14 }],
+  knightsPlate: ['knights', { men: 60, tier: 1, era: 'hundredYears', core: 'england' }],
+};
+
+const armies = {};
+for (const [name, [faction, options]] of Object.entries(ROLLS)) {
+  armies[name] = [];
+  for (let seed = 1; seed <= 8; seed += 1) {
+    const corner = seed % 2 ? 'red' : 'blue';
+    try {
+      const army = RA.randomArmy(faction, { ...options, random: seededRandom(seed), mapArena: FIELD, corner });
+      const guards = army.lead === null ? [] : [0, 1, 2].map((index) => plain(RA.guardRetainer(army.cast[army.lead], index)));
+      armies[name].push({ cast: army.cast.map(plain), places: plain(army.places), lead: army.lead, units: plain(army.units), grades: plain(army.grades), era: army.era, core: army.core, guards });
+    } catch (error) {
+      armies[name].push({ error: String(error.message) });
+    }
+  }
+}
+
+const PRESENT = [['levy', 'line', 'elite'], ['line', 'elite'], ['levy'], ['elite'], ['levy', 'elite'], []];
+const shares = [];
+for (const tier of [0, 0.25, 0.5, 0.75, 1, -1, 2]) for (const present of PRESENT) shares.push({ tier, present, shares: plain(RA.gradeShares(tier, new Set(present))) });
+
+const PRICES = { alpha: 520, beta: 300, gamma: 210, pike: 90, shot: 110, epsilon: 70, lancer: 140 };
+const pyramids = [];
+for (const key of Object.keys(ARMIES.optimal.pyramids)) {
+  const pyramid = ARMIES.optimal.pyramids[key];
+  for (const men of [1, 5, 11, 12, 20, 36, 57, 100]) pyramids.push({ key, men, budget: null, most: men, counts: plain(RA.pyramidCounts(pyramid, { men, most: men, costOf: (rank) => PRICES[rank] })) });
+  for (const budget of [100, 500, 2000, 9000]) pyramids.push({ key, men: null, budget, most: 500, counts: plain(RA.pyramidCounts(pyramid, { budget, most: 500, costOf: (rank) => PRICES[rank] })) });
+}
+
+const SHAPES = ['level', ...Object.keys(MUSTER.formations)];
+/** Each shape's places for a side, or the message the JS throws. */
+const drawnOf = (level, corner, men) => Object.fromEntries(SHAPES.map((shape) => {
+  try {
+    return [shape, plain(drawUp(level, corner, men, shape))];
+  } catch (error) {
+    return [shape, { error: String(error.message) }];
+  }
+}));
+const drawn = {};
+for (const key of Object.keys(SCENARIOS).filter((name) => SCENARIOS[name].cast)) {
+  let level;
+  try {
+    level = battleOf(key);
+  } catch (error) {
+    drawn[key] = { error: String(error.message) };
+    continue;
+  }
+  const cast = level.cast(seededRandom(7));
+  drawn[key] = Object.fromEntries(['red', 'blue'].map((corner) => [corner, drawnOf(level, corner, cast[corner])]));
+}
+const custom = customLevel(firstBattle());
+const customCast = custom.cast();
+drawn['custom:first'] = Object.fromEntries(['red', 'blue'].map((corner) => [corner, drawnOf(custom, corner, customCast[corner])]));
+
+const text = `${JSON.stringify({ version: 1, source: 'unity/Tools~/probes-b6d-setups.mjs: randomarmy.js randomArmy, guardRetainer, gradeShares, pyramidCounts; muster.js drawUp', field: FIELD, rolls: ROLLS, prices: PRICES, armies, shares, pyramids, drawn })}\n`;
+if (!writeGeneratedFile(out, text, { generator: 'probes-b6d-setups.mjs', label: 'Tests/Probes~/b6d-setups/setups.json' })) process.exit(1);
+console.log(`probes-b6d-setups${CHECK ? ' --check' : ''}: setups.json ${CHECK ? 'up to date' : 'written'} (${Object.keys(armies).length} armies x 8 seeds, ${Object.keys(drawn).length} levels drawn up)`);

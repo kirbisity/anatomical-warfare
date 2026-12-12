@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b6d-world0.mjs: set seed 1, createWorld call 0",
+ "tables": {
+  "options": [
+   "seed",
+   "arena",
+   "rules",
+   "formation",
+   "place",
+   "climate",
+   "general"
+  ],
+  "seed": 1,
+  "place": "field",
+  "general": {
+   "corner": "red",
+   "index": 3
+  },
+  "formation": {
+   "red": {
+    "wings": {},
+    "front": 0,
+    "layout": [
+     [
+      6,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      6,
+      0
+     ],
+     [
+      12,
+      -8
+     ]
+    ],
+    "loose": 0.1,
+    "placed": true
+   },
+   "blue": {
+    "wings": {},
+    "front": 0,
+    "layout": [
+     [
+      7,
+      -3
+     ],
+     [
+      7,
+      -3
+     ],
+     [
+      7,
+      -3
+     ],
+     [
+      7,
+      -3
+     ]
+    ],
+    "loose": 0.1,
+    "placed": true
+   }
+  },
+  "corners": [
+   "red",
+   "red",
+   "red",
+   "red",
+   "blue",
+   "blue",
+   "blue",
+   "blue"
+  ],
+  "kitLevels": [
+   "61.400000000000006 404eb33333333334",
+   "61.400000000000006 404eb33333333334",
+   "61.400000000000006 404eb33333333334",
+   "305.08000000000004 40731147ae147ae2",
+   "3.6086538461538464 400cde85e85e85e9",
+   "3.6086538461538464 400cde85e85e85e9",
+   "3.6086538461538464 400cde85e85e85e9",
+   "3.6086538461538464 400cde85e85e85e9"
+  ]
+ }
+}
