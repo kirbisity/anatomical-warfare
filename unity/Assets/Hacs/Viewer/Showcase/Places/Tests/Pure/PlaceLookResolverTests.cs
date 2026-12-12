@@ -306,6 +306,30 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheMensFogFollowsTheHazeButNeverPastThePlacesOwnAir()
+        {
+            // Koschmieder in Unity's exponential squared: 2% of the light left at the visibility
+            double d = PlaceLookResolver.AirFog(380);
+            Assert.That(Math.Exp(-(d * 380) * (d * 380)), Is.EqualTo(0.02).Within(1e-4));
+            // at the root: its own fog
+            Assert.That(PlaceLookResolver.FogFor(0.0019, 1, 1, 18000), Is.EqualTo(0.0019));
+            // the wood's fog (under its air's) moves by the ratio alone: the gate's 150 m against the wood's 200 m
+            ResolvedLook gate = PlaceLookResolver.Resolve("lastgate");
+            Assert.That(PlaceLookResolver.FogFor(0.003, gate.Deltas.FogGain, 1, gate.Data.Visibility), Is.EqualTo(0.003 * gate.Deltas.FogGain).Within(1e-12));
+            // the field's fog (17 times its 18 km air's) in the canal town's 380 m mist: the town's own air, not 47 times the field's
+            ResolvedLook town = PlaceLookResolver.Resolve("canaltown");
+            Assert.That(town.Deltas.FogGain, Is.GreaterThan(40));
+            double fog = PlaceLookResolver.FogFor(0.0019, town.Deltas.FogGain, 1, town.Data.Visibility);
+            Assert.That(fog, Is.EqualTo(PlaceLookResolver.AirFog(town.Data.Visibility)).Within(1e-12));
+            Assert.That(Math.Exp(-(fog * 30) * (fog * 30)), Is.GreaterThan(0.95), "the men 30 m off are not hidden");
+            // a clearer place than the root thins it by the ratio
+            Assert.That(PlaceLookResolver.FogFor(0.0019, 18000.0 / 60000.0, 1, 60000), Is.EqualTo(0.0019 * 0.3).Within(1e-12));
+            // the canopy's mean: the open share at full, the rest at the shade's
+            Assert.That(PlaceLookResolver.CanopyMean(0.3, 0.15), Is.EqualTo(0.405).Within(1e-12));
+            Assert.That(PlaceLookResolver.CanopyMean(1, 0), Is.EqualTo(1));
+        }
+
+        [Test]
         public void ThePhoneTierCapsWhatThePlanSaysAndThePcTierNothing()
         {
             PlaceCaps phone = PlaceCaps.For(PlaceTier.Phone), pc = PlaceCaps.For(PlaceTier.Pc);

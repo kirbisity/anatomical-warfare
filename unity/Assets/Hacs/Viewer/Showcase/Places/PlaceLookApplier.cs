@@ -45,7 +45,6 @@ namespace Hacs.Viewer.Showcase.Places
         private static PlaceTableData _data;
         private static readonly Dictionary<string, ResolvedLook> _resolved = new Dictionary<string, ResolvedLook>();
         private static readonly Dictionary<string, PlaceFamily> _made = new Dictionary<string, PlaceFamily>();
-        private static Material _sky;
         private static string _skyMade = "";
 
         private static PlaceTier TierFromCommandLine()
@@ -132,7 +131,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceFamily family = Family(r.Family);
             ShowcaseLook spec = family.Look != null && !string.IsNullOrEmpty(family.Look.Name) ? family.Look.Clone() : ShowcaseLooks.Untuned(look);
             ShowcaseLooks.Tune?.Invoke(look, spec);
-            if (r.DeltasFromData) Move(spec, r, family.HazeFollow);
+            if (r.DeltasFromData) Move(spec, r, family.HazeFollow, family.Gobo == PlaceGoboKind.Canopy);
             if (!r.Override.IsIdentity) Override(spec, r.Override);
             return spec;
         }
@@ -140,9 +139,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>
         /// What a place's data does to its family's look (PlaceLookResolver's deltas): the root's drawn sun moved by the place's own (elevation and turn; in the open air the
         /// director takes the place's own sun as before, this the way it falls back to), the sun's colour and strength as the page shows them, and the men's fog by the
-        /// haze. The march's air is the open air's own haze where the open air is on (ShowcaseDirector.OnBeginCamera): not moved here.
+        /// haze (<see cref="PlaceLookResolver.FogFor"/>: never past the place's own air). The march's air is the open air's own haze where the open air is on
+        /// (ShowcaseDirector.OnBeginCamera): not moved here. <paramref name="canopy"/>: the family's root stands under the wood's canopy, which a place of it does not: its
+        /// sun (and so the air it lights) is the canopy's mean (<see cref="PlaceLookResolver.CanopyMean"/>), the light the root's floor and air had on the whole.
         /// </summary>
-        public static void Move(ShowcaseLook spec, ResolvedLook r, float hazeFollow = 1f)
+        public static void Move(ShowcaseLook spec, ResolvedLook r, float hazeFollow = 1f, bool canopy = false)
         {
             PlaceDeltas d = r.Deltas;
             PlaceLookResolver.SunFor(spec.SunFromAir, spec.SunLift, spec.SunElevation, spec.SunAzimuth, r.RootData, r.Data, out double elevation, out double yaw);
@@ -150,7 +151,8 @@ namespace Hacs.Viewer.Showcase.Places
             spec.SunAzimuth = (float)yaw;
             spec.SunColour = new Color(spec.SunColour.r * (float)d.SunTint[0], spec.SunColour.g * (float)d.SunTint[1], spec.SunColour.b * (float)d.SunTint[2], spec.SunColour.a);
             spec.SunIntensity *= (float)d.SunGain;
-            spec.FogDensity *= (float)Math.Pow(d.FogGain, hazeFollow);
+            if (canopy) spec.SunIntensity *= (float)PlaceLookResolver.CanopyMean(spec.GoboLit, spec.GoboShade);
+            spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
         }
 
         /// <summary>
@@ -162,7 +164,9 @@ namespace Hacs.Viewer.Showcase.Places
         public static ShowcaseAir AirOffTheOpenAir(ShowcaseLook look, string place)
         {
             ShowcaseAir air = look.Air;
-            if (_bypass || !look.SunFromAir) return air;
+            // (a family whose root the parity look draws in the open air (the wood, the field) tuned its air as a share of the place's haze; the dust's root, the
+            // Colosseum, is not drawn in the open air, so its air is its own, in metres)
+            if (_bypass || !look.SunFromAir || !PlaceSpec.Drawn(PlaceFamilies.RootOf(Resolve(place).Family))) return air;
             PlaceData data = Resolve(place).Data;
             air.Extinction *= (float)(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / data.Visibility);
             air.Height = (float)data.HazeHeight;
@@ -200,32 +204,77 @@ namespace Hacs.Viewer.Showcase.Places
             if (!r.Override.IsIdentity) exposure += r.Override.ExposureStops;
         }
 
-        /// <summary>
-        /// The sky a family lends a place that is not its root (null: the director's own for the look, as before): the scene's skybox for a procedural or mist family
-        /// (the asset's material, if it names one), the HDRI on Skybox/Panoramic for the dust (the kept file's sky: <paramref name="hdri"/>, turn, exposure, tint).
-        /// </summary>
-        public static Material SkyFor(int look, string place, string hdri, float turn, float exposure, Color tint)
+        /// <summary>The post's numbers a look has at a place (its family's, for the family's look: the director's one stack), or null (the look's own profile, as before).</summary>
+        public static ShowcasePost? PostFor(int look, string place)
         {
             if (_bypass) return null;
             ResolvedLook r = Resolve(place);
-            if (r.IsRoot || look != r.RootLook) return null;
-            PlaceFamily family = Family(r.Family);
-            if (family.Sky.Kind != PlaceSkyKind.Hdri) return family.Sky.Material;
-            string id = !string.IsNullOrEmpty(hdri) ? hdri : family.Sky.Hdri;
-            if (string.IsNullOrEmpty(id) || ShowcaseForest.Load == null) return null;
-            if (_skyMade != id || _sky == null)
+            if (look != r.RootLook) return null;
+            return Family(r.Family).Post;
+        }
+
+        /// <summary>The sun's cookie at a place: its family's kind where that kind's stand stands (the canopy where the wood does, the awning where the Colosseum does), else
+        /// none; a look chosen by hand and the A/B's before keep the rule they had (the awning with the Colosseum, else the canopy with the wood).</summary>
+        public static PlaceGoboKind GoboFor(int look, string place, bool woodStands, bool colosseumStands)
+        {
+            PlaceGoboKind before = colosseumStands ? PlaceGoboKind.Awning : woodStands ? PlaceGoboKind.Canopy : PlaceGoboKind.None;
+            if (_bypass) return before;
+            ResolvedLook r = Resolve(place);
+            if (look != r.RootLook) return before;
+            PlaceGoboKind kind = Family(r.Family).Gobo;
+            return kind == PlaceGoboKind.Canopy && woodStands || kind == PlaceGoboKind.Awning && colosseumStands ? kind : PlaceGoboKind.None;
+        }
+
+        /// <summary>The sky's numbers a place's family has now: the asset's, with the kept file's live values for the families whose root a stand tunes (the wood's sky for the
+        /// mist, the Colosseum's for the dust; a kept file that turns the HDRI off gives the mist's own sky and the procedural one).</summary>
+        public static PlaceSky SkyNumbers(string place, ForestLook wood, Colosseum.ColosseumLook colosseum)
+        {
+            PlaceSky sky = FamilyFor(place).Sky;
+            string family = Resolve(place).Family;
+            if (family == PlaceFamilies.Mist && wood != null)
+                return wood.HdriSky ? new PlaceSky { Kind = PlaceSkyKind.Hdri, Hdri = ShowcaseForest.SkyMap, Turn = wood.SkyTurn, Exposure = wood.SkyExposure, Tint = wood.SkyTint } : new PlaceSky { Kind = PlaceSkyKind.Mist };
+            if (family == PlaceFamilies.Dust && colosseum != null)
+                return colosseum.HdriSky ? new PlaceSky { Kind = PlaceSkyKind.Hdri, Hdri = colosseum.SkyMap, Turn = colosseum.SkyTurn, Exposure = colosseum.SkyExposure, Tint = colosseum.SkyTint } : new PlaceSky { Kind = PlaceSkyKind.Procedural };
+            return sky;
+        }
+
+        private static Material _panoramic, _procedural, _mist;
+
+        /// <summary>
+        /// The one sky (L0): a place's sky made from its family's numbers <paramref name="sky"/> (<see cref="SkyNumbers"/>) and its look <paramref name="l"/>, the same way for every
+        /// place: a Poly Haven HDRI on Skybox/Panoramic (its turn, exposure and tint), Unity's Skybox/Procedural (the look's sun size, atmosphere, tints and exposure, as
+        /// ShowcaseBuilder made the scene's), or the mist's (Shaders/MistSky, its colours the look's globals). Null: a look chosen by hand, or the A/B's before (the scene's sky
+        /// and the stands', as before).
+        /// </summary>
+        public static Material SkyFor(int look, string place, ShowcaseLook l, PlaceSky sky)
+        {
+            if (_bypass) return null;
+            ResolvedLook r = Resolve(place);
+            if (look != r.RootLook) return null;
+            if (sky.Kind == PlaceSkyKind.Hdri && !string.IsNullOrEmpty(sky.Hdri) && ShowcaseForest.Load != null)
             {
-                if (!(ShowcaseForest.Load(ShowcaseForest.Root + id + "/" + id + "_4k.hdr", typeof(Texture)) is Texture map)) return null;
                 Shader panoramic = Shader.Find("Skybox/Panoramic");
-                if (panoramic == null) return null;
-                if (_sky == null) _sky = new Material(panoramic) { hideFlags = HideFlags.DontSave };
-                _sky.SetTexture("_MainTex", map);
-                _skyMade = id;
+                if (panoramic != null && (_skyMade == sky.Hdri && _panoramic != null || ShowcaseForest.Load(ShowcaseForest.Root + sky.Hdri + "/" + sky.Hdri + "_4k.hdr", typeof(Texture)) is Texture))
+                {
+                    if (_panoramic == null) _panoramic = new Material(panoramic) { hideFlags = HideFlags.DontSave };
+                    if (_skyMade != sky.Hdri) { _panoramic.SetTexture("_MainTex", (Texture)ShowcaseForest.Load(ShowcaseForest.Root + sky.Hdri + "/" + sky.Hdri + "_4k.hdr", typeof(Texture))); _skyMade = sky.Hdri; }
+                    _panoramic.SetFloat("_Rotation", Mathf.Repeat(sky.Turn, 360f));
+                    _panoramic.SetFloat("_Exposure", sky.Exposure);
+                    _panoramic.SetColor("_Tint", sky.Tint);
+                    return _panoramic;
+                }
             }
-            _sky.SetFloat("_Rotation", Mathf.Repeat(turn, 360f));
-            _sky.SetFloat("_Exposure", exposure);
-            _sky.SetColor("_Tint", tint);
-            return _sky;
+            if (sky.Kind == PlaceSkyKind.Mist && Shader.Find("Hacs/Showcase/MistSky") is Shader mist)
+                return _mist != null ? _mist : _mist = new Material(mist) { hideFlags = HideFlags.DontSave, enableInstancing = true };
+            if (!(Shader.Find("Skybox/Procedural") is Shader procedural)) return null;
+            if (_procedural == null) _procedural = new Material(procedural) { hideFlags = HideFlags.DontSave, enableInstancing = true };
+            _procedural.SetFloat("_SunSize", l.SunSize);
+            _procedural.SetFloat("_SunSizeConvergence", 5f);
+            _procedural.SetFloat("_AtmosphereThickness", l.Atmosphere);
+            _procedural.SetColor("_SkyTint", l.SkyTint);
+            _procedural.SetColor("_GroundColor", l.SkyGround);
+            _procedural.SetFloat("_Exposure", l.Exposure);
+            return _procedural;
         }
 
         /// <summary>The URP asset for the tier: the table's phone asset at the iPhone tier, else <paramref name="pc"/> (the director's).</summary>

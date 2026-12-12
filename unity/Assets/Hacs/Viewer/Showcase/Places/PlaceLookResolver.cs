@@ -456,5 +456,26 @@ namespace Hacs.Viewer.Showcase.Places
             yaw = (YawOf(place.SunAzimuth) + turn) % 360;
             if (yaw < 0) yaw += 360;
         }
+
+        /// <summary>The density of Unity's exponential-squared fog that leaves 2% of the light at <paramref name="visibility"/> metres (Koschmieder: exp(-(d v)^2) = 0.02).</summary>
+        public static double AirFog(double visibility) => Math.Sqrt(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder) / visibility;
+
+        /// <summary>
+        /// The men's fog (Unity's exponential-squared density) at a place from its root's look's <paramref name="rootFog"/>: moved by the haze's ratio
+        /// (<see cref="PlaceDeltas.FogGain"/> to the family's <paramref name="follow"/>) as before, but never thicker than the thicker of the root's own fog and the place's
+        /// own air (<see cref="AirFog"/>). A look whose fog is many times its clear air's (the field's: 17 times its 18 km) does not carry that many times into a thick
+        /// one (the canal town's mist of 380 m, where it hid all past 30 m); a look whose fog is under its air's (the wood's) moves by the ratio alone.
+        /// </summary>
+        public static double FogFor(double rootFog, double fogGain, double follow, double placeVisibility)
+        {
+            double moved = rootFog * Math.Pow(fogGain, follow);
+            return Math.Min(moved, Math.Max(rootFog, AirFog(placeVisibility)));
+        }
+
+        /// <summary>
+        /// The light a root's canopy lets through on the mean (its share open, <paramref name="lit"/>, at full; the rest at <paramref name="shade"/>): the family's sun and
+        /// its air were tuned under it, so a place without the wood is lit by that mean (ShowcaseLook.GoboLit and GoboShade: the wood's 0.3 and 0.15 give 0.405).
+        /// </summary>
+        public static double CanopyMean(double lit, double shade) => Math.Min(1, Math.Max(0, lit + (1 - lit) * shade));
     }
 }

@@ -203,6 +203,8 @@ namespace Hacs.Viewer.Showcase
             _awning?.Destroy(); _awning = null;
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
+            if (_stack != null) { foreach (VolumeComponent c in _stack.components) DestroyImmediate(c); DestroyImmediate(_stack); _stack = null; }
+            _stackMade = false;
             _gobo?.Destroy(); _gobo = null; if (sun != null) sun.cookie = null;
             if (_urpOwn != null && QualitySettings.renderPipeline is UniversalRenderPipelineAsset own) { own.msaaSampleCount = _urpOwn.Value.Item1; own.shadowDistance = _urpOwn.Value.Item2; own.shadowCascadeCount = _urpOwn.Value.Item3; _urpOwn = null; }
             if (_tuneVolume != null) { if (_tuneVolume.sharedProfile != null) DestroyImmediate(_tuneVolume.sharedProfile); DestroyImmediate(_tuneVolume.gameObject); _tuneVolume = null; }
@@ -299,6 +301,8 @@ namespace Hacs.Viewer.Showcase
 
         private VolumeProfile LookProfile(int look)
         {
+            // (L0: a family's look is drawn on one stack, filled from its post's numbers: a family or a place differs from another by numbers only)
+            if (Places.PlaceLookApplier.PostFor(look, Shown) is ShowcasePost post) return Stack(post);
             if (look < lookProfiles.Length && lookProfiles[look] != null) return lookProfiles[look];
             if (look < lookProfiles.Length) return null;
             if (_lookMade.TryGetValue(look, out VolumeProfile made) && made != null) return made;
@@ -307,6 +311,23 @@ namespace Hacs.Viewer.Showcase
             ShowcaseLooks.Fill(made, look);
             _lookMade[look] = made;
             return made;
+        }
+
+        private VolumeProfile _stack;
+        private ShowcasePost _stackPost;
+        private bool _stackMade;
+
+        /// <summary>The one post stack (ShowcaseLooks.Fill) with <paramref name="post"/>'s numbers, filled again only when they change.</summary>
+        private VolumeProfile Stack(ShowcasePost post)
+        {
+            if (_stack == null) { _stack = ScriptableObject.CreateInstance<VolumeProfile>(); _stack.hideFlags = HideFlags.DontSave; _stack.name = "L0 post stack"; }
+            if (_stackMade && _stackPost.Equals(post)) return _stack;
+            foreach (VolumeComponent c in _stack.components) DestroyImmediate(c);
+            _stack.components.Clear();
+            ShowcaseLooks.Fill(_stack, post);
+            _stackPost = post;
+            _stackMade = true;
+            return _stack;
         }
 
         /// <summary>The amphitheatre stood round the Colosseum's sand (the profile's forest switch, as the wood's): built when the place opens or a value of its build has changed.</summary>
@@ -500,11 +521,13 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             _gobo ??= new ShowcaseGobo();
-            if (_colosseum != null) { sun.cookie = null; (_awning ??= new Hacs.Viewer.Showcase.Colosseum.ColosseumGobo()).Apply(sun, ColosseumLook); }
+            // (L0: the cookie is the family's kind, put on where its stand's solids stand: the wood's canopy, the Colosseum's awning)
+            Places.PlaceGoboKind cookie = Places.PlaceLookApplier.GoboFor(_look, Shown, _forest != null, _colosseum != null);
+            if (cookie == Places.PlaceGoboKind.Awning) { sun.cookie = null; (_awning ??= new Hacs.Viewer.Showcase.Colosseum.ColosseumGobo()).Apply(sun, ColosseumLook); }
             else
             {
                 _awning?.Destroy(); _awning = null;
-                _gobo.Apply(sun, _forest != null ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
+                _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = l.SunIntensity;
             RenderSettings.sun = sun;
@@ -521,10 +544,10 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.reflectionIntensity = 1f;
 
             if (_look < skyboxes.Length && skyboxes[_look] != null) RenderSettings.skybox = skyboxes[_look];
-            // (L0: the sky a family lends a place that is not its root: the dust's HDRI, as the kept file has the Colosseum's)
-            if (Places.PlaceLookApplier.SkyFor(_look, Shown, ColosseumLook.HdriSky ? ColosseumLook.SkyMap : null, ColosseumLook.SkyTurn, ColosseumLook.SkyExposure, ColosseumLook.SkyTint) is Material lent) RenderSettings.skybox = lent;
             if (_forest != null && _forest.Sky != null) { _forest.Retune(ForestLook); RenderSettings.skybox = _forest.Sky; }
             if (_colosseum != null) { _colosseum.Retune(ColosseumLook); if (_colosseum.Sky != null) RenderSettings.skybox = _colosseum.Sky; }
+            // (L0: one sky for every place, made from its family's numbers (the kept file's at the root): the HDRI on Skybox/Panoramic, Unity's procedural sky, the mist's)
+            if (Places.PlaceLookApplier.SkyFor(_look, Shown, l, Places.PlaceLookApplier.SkyNumbers(Shown, ForestLook, ColosseumLook)) is Material one) RenderSettings.skybox = one;
             // (F3: the mist's sky reads its light from these: the camera's sky and the probe's are one)
             Vector3 toSun = -sun.transform.forward;
             Shader.SetGlobalVector("_HacsSkyZenith", l.SkyZenith);

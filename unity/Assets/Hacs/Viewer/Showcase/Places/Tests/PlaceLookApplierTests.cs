@@ -117,10 +117,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(family.Root, Is.EqualTo(PlaceFamilies.RootOf(id)));
                 Assert.That(family.RootLook, Is.EqualTo(PlaceFamilies.RootLookOf(id)));
                 AssertSame(ShowcaseLooks.Untuned(family.RootLook), family.Look, id + "'s look");
-                Assert.That(family.Post, Is.Not.Null, id + ": the root look's Volume profile");
-                Assert.That(family.Post.TryGet(out ColorAdjustments _), Is.True, id + ": the profile is a look's (ShowcaseLooks.Fill)");
+                Assert.That(family.Post, Is.EqualTo(ShowcaseLooks.PostOf(family.RootLook)), id + ": the root look's post numbers");
                 Assert.That(File.Exists(Path.Combine(Application.dataPath, "Hacs/Viewer/Showcase/Looks", family.KeptLook)), Is.True, id + ": its kept look file");
-                Assert.That(family.Sky.Kind, Is.EqualTo(PlaceFamily.SkyKindOf(id)));
+                Assert.That(family.Sky, Is.EqualTo(PlaceFamily.SkyOf(id)), id + ": its sky's numbers");
+                Assert.That(family.Gobo, Is.EqualTo(PlaceFamily.GoboOf(id)), id + ": its cookie");
                 Assert.That(family.HazeFollow, Is.EqualTo(1f));
             }
             // the table is the plan's (PlaceTableData.Default): every key once, to the same family
@@ -132,6 +132,77 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(data.Row(row.Key).Planned, Is.EqualTo(row.Planned), row.Key);
                 Assert.That(data.Row(row.Key).Override.IsIdentity, Is.True, row.Key);
             }
+        }
+
+        /// <summary>The one stack (ShowcaseLooks.Fill over a look's post numbers) is each look's profile as the scene holds it, value for value: the families' looks drawn
+        /// on it are drawn as before.</summary>
+        [Test]
+        public void TheOneStackIsEachLooksProfile()
+        {
+            for (int look = 0; look < 6; look++)
+            {
+                string[] found = UnityEditor.AssetDatabase.FindAssets("t:VolumeProfile Look" + look + "-", new[] { "Assets/Hacs/Viewer/Showcase/Looks" });
+                Assert.That(found.Length, Is.EqualTo(1), "Look" + look + "'s profile");
+                var kept = UnityEditor.AssetDatabase.LoadAssetAtPath<VolumeProfile>(UnityEditor.AssetDatabase.GUIDToAssetPath(found[0]));
+                var stack = ScriptableObject.CreateInstance<VolumeProfile>();
+                try
+                {
+                    ShowcaseLooks.Fill(stack, ShowcaseLooks.PostOf(look));
+                    Assert.That(stack.components.Count, Is.EqualTo(kept.components.Count), "look " + look);
+                    for (int c = 0; c < kept.components.Count; c++)
+                    {
+                        VolumeComponent a = kept.components[c], b = stack.components[c];
+                        Assert.That(b.GetType(), Is.EqualTo(a.GetType()), "look " + look);
+                        Assert.That(b.active, Is.EqualTo(a.active));
+                        for (int p = 0; p < a.parameters.Count; p++)
+                        {
+                            string what = "look " + look + " " + a.GetType().Name + " parameter " + p;
+                            Assert.That(b.parameters[p].overrideState, Is.EqualTo(a.parameters[p].overrideState), what);
+                            object va = a.parameters[p].GetType().GetProperty("value").GetValue(a.parameters[p]), vb = b.parameters[p].GetType().GetProperty("value").GetValue(b.parameters[p]);
+                            Assert.That(vb, Is.EqualTo(va), what);
+                        }
+                    }
+                }
+                finally
+                {
+                    foreach (VolumeComponent c in stack.components) UnityEngine.Object.DestroyImmediate(c);
+                    UnityEngine.Object.DestroyImmediate(stack);
+                }
+            }
+        }
+
+        /// <summary>One world rig: a family's sky and cookie are numbers; at the roots they are what the stands put up before (the wood's HDRI and canopy, the Colosseum's
+        /// HDRI and awning, the field's procedural sky and none), and a place of a family without its root's stand has the family's sky and no cookie.</summary>
+        [Test]
+        public void TheSkyAndTheCookieAreTheFamilysNumbers()
+        {
+            var wood = new ForestLook();
+            var colosseum = new Colosseum.ColosseumLook();
+            PlaceSky woodSky = PlaceLookApplier.SkyNumbers("sengoku", wood, colosseum);
+            Assert.That(woodSky.Kind, Is.EqualTo(PlaceSkyKind.Hdri));
+            Assert.That(woodSky.Hdri, Is.EqualTo(ShowcaseForest.SkyMap));
+            Assert.That(woodSky.Turn, Is.EqualTo(wood.SkyTurn));
+            Assert.That(woodSky.Exposure, Is.EqualTo(wood.SkyExposure));
+            Assert.That(PlaceLookApplier.SkyNumbers("lastgate", wood, colosseum).Hdri, Is.EqualTo(ShowcaseForest.SkyMap), "the gate has the wood's sky");
+            PlaceSky dust = PlaceLookApplier.SkyNumbers("carrhae", wood, colosseum);
+            Assert.That(dust.Kind, Is.EqualTo(PlaceSkyKind.Hdri));
+            Assert.That(dust.Hdri, Is.EqualTo(colosseum.SkyMap));
+            Assert.That(PlaceLookApplier.SkyNumbers("field", wood, colosseum).Kind, Is.EqualTo(PlaceSkyKind.Procedural));
+            wood.HdriSky = false;
+            Assert.That(PlaceLookApplier.SkyNumbers("sengoku", wood, colosseum).Kind, Is.EqualTo(PlaceSkyKind.Mist), "the kept file's HDRI off: the mist's own sky, as before");
+
+            Assert.That(PlaceLookApplier.GoboFor(ShowcaseLooks.Mist, "sengoku", true, false), Is.EqualTo(PlaceGoboKind.Canopy));
+            Assert.That(PlaceLookApplier.GoboFor(ShowcaseLooks.Dust, "colosseum", false, true), Is.EqualTo(PlaceGoboKind.Awning));
+            Assert.That(PlaceLookApplier.GoboFor(ShowcaseLooks.GoldenHour, "field", false, false), Is.EqualTo(PlaceGoboKind.None));
+            Assert.That(PlaceLookApplier.GoboFor(ShowcaseLooks.Mist, "lastgate", false, false), Is.EqualTo(PlaceGoboKind.None), "no wood, no canopy");
+            Assert.That(PlaceLookApplier.GoboFor(ShowcaseLooks.Dust, "carrhae", false, false), Is.EqualTo(PlaceGoboKind.None), "no amphitheatre, no awning");
+            // a look chosen by hand keeps the rule it had
+            Assert.That(PlaceLookApplier.GoboFor(0, "sengoku", true, false), Is.EqualTo(PlaceGoboKind.Canopy));
+            Assert.That(PlaceLookApplier.GoboFor(0, "field", false, true), Is.EqualTo(PlaceGoboKind.Awning));
+
+            // the post: the family's numbers for its look, none for a look chosen by hand
+            Assert.That(PlaceLookApplier.PostFor(ShowcaseLooks.Dust, "colosseum"), Is.EqualTo((ShowcasePost?)ShowcaseLooks.PostOf(ShowcaseLooks.Dust)));
+            Assert.That(PlaceLookApplier.PostFor(0, "colosseum"), Is.Null);
         }
 
         [Test]
@@ -169,8 +240,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             ResolvedLook gate = PlaceLookApplier.Resolve("lastgate");
             Assert.That(gate.DeltasFromData, Is.True);
             ShowcaseLook mist = ShowcaseLooks.Spec(ShowcaseLooks.Mist), moved = PlaceLookApplier.Spec(ShowcaseLooks.Mist, "lastgate");
-            Assert.That(moved.FogDensity, Is.EqualTo(mist.FogDensity * (float)gate.Deltas.FogGain).Within(1e-6f));
-            Assert.That(moved.SunIntensity, Is.EqualTo(mist.SunIntensity * (float)gate.Deltas.SunGain).Within(1e-5f));
+            Assert.That(moved.FogDensity, Is.EqualTo((float)PlaceLookResolver.FogFor(mist.FogDensity, gate.Deltas.FogGain, 1, gate.Data.Visibility)).Within(1e-6f));
+            // (the wood's family: its sun the canopy's mean off the wood)
+            Assert.That(moved.SunIntensity, Is.EqualTo(mist.SunIntensity * (float)gate.Deltas.SunGain * (float)PlaceLookResolver.CanopyMean(mist.GoboLit, mist.GoboShade)).Within(1e-5f));
             PlaceLookResolver.SunFor(mist.SunFromAir, mist.SunLift, mist.SunElevation, mist.SunAzimuth, gate.RootData, gate.Data, out double elevation, out double yaw);
             Assert.That(moved.SunElevation, Is.EqualTo((float)elevation));
             Assert.That(moved.SunAzimuth, Is.EqualTo((float)yaw));

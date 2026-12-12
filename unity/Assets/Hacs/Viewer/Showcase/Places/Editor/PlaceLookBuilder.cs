@@ -10,8 +10,8 @@ using UnityEngine.Rendering.Universal;
 namespace Hacs.Viewer.Showcase.Places.Editor
 {
     /// <summary>
-    /// Makes the look preset system's assets (slice L0): the Dust, Mist and Field families from today's flagship values (ShowcaseLooks.Untuned of the roots' looks,
-    /// the Volume profiles and skyboxes ShowcaseBuilder made, the kept look files), the place table (Places/Resources/PlaceLookTable.asset, PlaceTableData.Default),
+    /// Makes the look preset system's assets (slice L0): the Dust, Mist and Field families from today's flagship values, numbers only (ShowcaseLooks.Untuned and PostOf of
+    /// the roots' looks, their skies' and cookies' numbers, the kept look files; nothing of ShowcaseBuilder's is read or written), the place table (Places/Resources/PlaceLookTable.asset, PlaceTableData.Default),
     /// and the iPhone tier's URP asset (Pipeline/ShowcasePhoneURP.asset: 2048 shadows, two cascades, STP in place of MSAA, a Forward+ renderer without SSAO).
     /// Batch: Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceLookBuilder.Build -quit (UNITY-RUN.md).
     /// Idempotent: an asset that is there is updated in place (its GUID kept).
@@ -72,19 +72,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 family.KeptLook = code.KeptLook;
                 family.HazeFollow = 1f;
                 family.PhoneCaps = PlaceCaps.For(PlaceTier.Phone);
-                family.Post = ProfileOf(code.RootLook) ?? throw new InvalidOperationException("no Volume profile for look " + code.RootLook + ": run Hacs/Viewer/Build Showcase first");
-                PlaceSky sky = code.Sky;
-                if (sky.Kind == PlaceSkyKind.Hdri)
-                {
-                    // (the Colosseum's sky as the amphitheatre's code has it; the kept file's turn, exposure and tint are put on at run time, as the root's)
-                    var colosseum = new Hacs.Viewer.Showcase.Colosseum.ColosseumLook();
-                    sky.Hdri = colosseum.SkyMap;
-                    sky.Turn = colosseum.SkyTurn;
-                    sky.Exposure = colosseum.SkyExposure;
-                    sky.Tint = colosseum.SkyTint;
-                }
-                else sky.Material = AssetDatabase.LoadAssetAtPath<Material>(ShowcaseBuilder.Root + "/Looks/Sky" + code.RootLook + ".mat");
-                family.Sky = sky;
+                // (numbers only: the post's (ShowcaseLooks.PostOf), the sky's and the cookie's; no profile or material of ShowcaseBuilder's is needed or touched)
+                family.Post = code.Post;
+                family.Sky = code.Sky;
+                family.Gobo = code.Gobo;
                 EditorUtility.SetDirty(family);
                 return family;
             }
