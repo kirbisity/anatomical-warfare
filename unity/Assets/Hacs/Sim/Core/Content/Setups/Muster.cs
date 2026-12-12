@@ -1,0 +1,442 @@
+// src/muster.js (slice B6c), line for line: a side's units (unitsOf, unitOf, countUnits), the caps (capsOf, roomFor), the zones (zoneOf, intoZone,
+// inZone), a dragged box's places (boxFill), the formations a side may take (formationsOf), a side's discipline (armyDiscipline), the level as
+// mustered (musterLevel) and leadOf (the man a side plays as). MUSTER is MusterTables' (gen-setups.mjs). A level is a ScenarioLevel (scenarios.js's
+// or custombattle.js's: its plain keys, its cast, its own units where it brings them).
+// Not ported, and thrown where reached (NotPortedException): drawUp's 'level' order (physics.js spacedRoom, private to Physics/Worlds.cs) and its
+// riders (formation.js placeWings, private there too): needs/b6c.md. drawUp's other orders for a side of foot are ported.
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+
+namespace Hacs.Content
+{
+    /// <summary>
+    /// A unit of a side (muster.js unitsOf; custombattle.js customUnitsOf): `{ id, army, rank, style, faction, label, mounted, shoots, make,
+    /// matches }`, with a custom battle's `warrior`, `was` and `saved`. `make` is `MakeWith(random)` for unitsOf's and `MakeAt(index)` for the
+    /// custom battle's; `Matches` null where the unit is told by its rank's kit (unitOf).
+    /// </summary>
+    public sealed class SetupUnit
+    {
+        public string Id, Army, Rank, Style, Faction, Label, Warrior, Was;
+        public bool Mounted, Shoots, Saved;
+        public Func<Rng, BodyInputs> MakeWith;
+        public Func<int, BodyInputs> MakeAt;
+        public Func<BodyInputs, bool> Matches;
+    }
+
+    /// <summary>A side's deployment zone: x from X[0] to X[1], z from Z[0] to Z[1] (m).</summary>
+    public sealed class SetupZone
+    {
+        public double[] X;
+        public double[] Z;
+    }
+
+    /// <summary>muster.js musterLevel's setup: each side's men (`cast`), the places of a side placed by hand (`places[corner]`, or none).</summary>
+    public sealed class MusterSetup
+    {
+        public CastSides Cast;
+        public OrderedMap<string, List<double[]>> Places;
+    }
+
+    public sealed class Muster
+    {
+        private readonly Tables _t;
+        private readonly FactionBook _factions;
+        private readonly Scenarios _scenarios;
+        private readonly ArmyThemes _themes;
+        private readonly DataNode _m;
+        private readonly MemoTables _memo = new MemoTables();
+
+        public Muster(Tables t, FactionBook factions, Scenarios scenarios, ArmyThemes themes, MusterTables tables)
+        {
+            _t = t;
+            _factions = factions;
+            _scenarios = scenarios;
+            _themes = themes;
+            _m = tables.Tables["MUSTER"];
+        }
+
+        /// <summary>MUSTER (:24).</summary>
+        public DataNode M => _m;
+
+        public double Cap => _m["cap"].Number();
+        public double Neutral => _m["neutral"].Number();
+
+        /// <summary>:55 MUSTER_SIGN[corner] (`{ red: -1, blue: 1 }`; another corner's undefined, NaN in a sum).</summary>
+        public static double Sign(string corner) => corner == "red" ? -1 : corner == "blue" ? 1 : double.NaN;
+
+        /// <summary>:57 musterShoots(inputs): he shoots.</summary>
+        private bool Shoots(BodyInputs inputs) => inputs.Style != null && _t.Moves.Styles.TryGetValue(inputs.Style, out StyleSpec spec) && spec.Ranged != null;
+
+        /// <summary>:59 musterRides = isMounted.</summary>
+        private bool Rides(BodyInputs inputs) => HorsesFns.IsMounted(_t, _memo, inputs);
+
+        /// <summary>
+        /// :67 unitsOf(level, corner): a side's units, each kind of man its armies have, one to a rank and style (`id` "army.rank.style"), its
+        /// army's faction, whether he rides or shoots, `make(random)`; a level that brings its own (`level.units`) has those.
+        /// </summary>
+        public List<SetupUnit> UnitsOf(ScenarioLevel level, string corner)
+        {
+            if (level.Units != null) return level.Units.TryGetValue(corner, out List<SetupUnit> own) ? own : new List<SetupUnit>();
+            var units = new List<SetupUnit>();
+            LevelPlain armies = level.Data["armies"][corner]; // (`?? []`: an undefined side has no items)
+            for (int a = 0; a < armies.Count; a++)
+            {
+                string armyKey = armies[a].Text();
+                foreach (KeyValuePair<string, DataNode> member in _scenarios.Armies[armyKey]["ranks"].Members) // js-for-of (Object.entries)
+                {
+                    string rankKey = member.Key;
+                    DataNode rank = member.Value;
+                    // (A rank its battle leaves out, `leave`.)
+                    LevelPlain leave = level.Data["leave"][corner];
+                    if (Includes(leave, armyKey + "." + rankKey)) continue;
+                    DataNode styles = rank["styles"];
+                    for (int s = 0; s < styles.Count; s++)
+                    {
+                        string style = styles[s].Text();
+                        string id = armyKey + "." + rankKey + "." + style;
+                        string label = styles.Count > 1 ? rank["label"].Text() + " · " + StyleLabel(style) : rank["label"].Text();
+                        units.Add(new SetupUnit
+                        {
+                            Id = id, Army = armyKey, Faction = _factions.PolityOfArmy(armyKey, rankKey), Rank = rankKey, Style = style, Label = label,
+                            Mounted = rank.Has("mounted") && JsTruthy(rank["mounted"]), Shoots = StyleRanged(style),
+                            MakeWith = random => _scenarios.RankMake(armyKey, rankKey, random, style),
+                        });
+                    }
+                }
+            }
+            return units;
+        }
+
+        private static bool Includes(LevelPlain list, string value)
+        {
+            if (list.Kind != LevelPlain.Kinds.Array) return false;
+            for (int i = 0; i < list.Count; i++) if (list[i].Kind == LevelPlain.Kinds.String && list[i].Text() == value) return true;
+            return false;
+        }
+
+        internal static bool JsTruthy(DataNode n) => !n.IsNull && (n.IsBool ? n.Bool() : n.IsNumber ? n.Number() != 0 && !double.IsNaN(n.Number()) : !n.IsString || n.Text().Length > 0);
+
+        /// <summary>`STYLES[style]?.label ?? style`.</summary>
+        internal string StyleLabel(string style) => style != null && _t.Moves.Styles.TryGetValue(style, out StyleSpec spec) && spec.Label != null ? spec.Label : style;
+
+        /// <summary>`Boolean(STYLES[style]?.ranged)`.</summary>
+        internal bool StyleRanged(string style) => style != null && _t.Moves.Styles.TryGetValue(style, out StyleSpec spec) && spec.Ranged != null;
+
+        /// <summary>:93 unitOf(units, inputs): the unit a man is one of (his armour's kind, his style, on a horse or not), or null.</summary>
+        public SetupUnit UnitOf(List<SetupUnit> units, BodyInputs inputs)
+        {
+            for (int u = 0; u < units.Count; u++)
+            {
+                SetupUnit unit = units[u];
+                if (unit.Matches != null)
+                {
+                    if (unit.Matches(inputs)) return unit;
+                    continue;
+                }
+                DataNode rank = _scenarios.RankOf(unit.Army, unit.Rank);
+                string style = rank.Has("same") && inputs.Style != null && rank["same"].Has(inputs.Style) ? rank["same"][inputs.Style].Text() : inputs.Style;
+                double design = inputs.Outfit?.Design ?? 0;
+                bool designed = !rank.Has("designs") || NumberIn(rank["designs"], design);
+                if (style == unit.Style && StringIn(rank["kinds"], inputs.Outfit?.Kind) && designed && JsTruthy(rank, "mounted") == (inputs.Mounted == true)) return unit;
+            }
+            return null;
+        }
+
+        private static bool JsTruthy(DataNode rank, string key) => rank.Has(key) && JsTruthy(rank[key]);
+
+        private static bool NumberIn(DataNode list, double value)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i].IsNumber && list[i].Number() == value) return true;
+            return false;
+        }
+
+        private static bool StringIn(DataNode list, string value)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i].IsString && list[i].Text() == value) return true;
+            return false;
+        }
+
+        /// <summary>:109 countUnits(units, men): how many of each unit a side has (a man of no unit under `other`), in first-met order.</summary>
+        public OrderedMap<string, int> CountUnits(List<SetupUnit> units, IReadOnlyList<BodyInputs> men)
+        {
+            var counts = new OrderedMap<string, int>();
+            for (int i = 0; i < men.Count; i++)
+            {
+                string id = UnitOf(units, men[i])?.Id ?? "other";
+                counts[id] = (counts.TryGetValue(id, out int had) ? had : 0) + 1;
+            }
+            return counts;
+        }
+
+        /// <summary>:119 capsOf(level): the level's own caps (`level.caps`), else MUSTER.cap a side and no cap in all.</summary>
+        public (double Side, double Total) CapsOf(ScenarioLevel level)
+        {
+            LevelPlain caps = level.Data["caps"];
+            return (caps["side"].NumberOrNull ?? Cap, caps["total"].NumberOrNull ?? double.PositiveInfinity);
+        }
+
+        /// <summary>:124 roomFor(level, sizes, corner, count): how many of `count` more men fit on a side under the level's caps.</summary>
+        public double RoomFor(ScenarioLevel level, double red, double blue, string corner, double count)
+        {
+            (double side, double total) = CapsOf(level);
+            double left = Js.Min(side - (corner == "red" ? red : blue), total - red - blue);
+            return Js.Max(0, Js.Min(count, left));
+        }
+
+        /// <summary>:161 zoneOf(level, corner): a side's deployment zone; the level's own (`level.zones`) where it has one.</summary>
+        public SetupZone ZoneOf(ScenarioLevel level, string corner)
+        {
+            LevelPlain own = level.Data["zones"][corner];
+            // (`return level.zones[corner]`: the level's own, as it is.)
+            if (own.Truthy) return new SetupZone { X = new[] { own["x"][0].Number(), own["x"][1].Number() }, Z = new[] { own["z"][0].Number(), own["z"][1].Number() } };
+            double sign = Sign(corner);
+            double far = level.Data["arena"]["halfX"].Number() - _m["edge"].Number();
+            double near = Js.Min(Neutral, far);
+            double across = level.Data["arena"]["halfZ"].Number() - _m["edge"].Number();
+            return new SetupZone { X = sign < 0 ? new[] { -far, -near } : new[] { near, far }, Z = new[] { -across, across } };
+        }
+
+        /// <summary>:171 intoZone(level, corner, [x, z]): a point brought inside a side's zone.</summary>
+        public double[] IntoZone(ScenarioLevel level, string corner, double[] at)
+        {
+            SetupZone zone = ZoneOf(level, corner);
+            return new[] { Js.Min(zone.X[1], Js.Max(zone.X[0], at[0])), Js.Min(zone.Z[1], Js.Max(zone.Z[0], at[1])) };
+        }
+
+        /// <summary>:177 inZone(level, corner, [x, z], slack = 0).</summary>
+        public bool InZone(ScenarioLevel level, string corner, double[] at, double slack = 0)
+        {
+            SetupZone zone = ZoneOf(level, corner);
+            return at[0] >= zone.X[0] - slack && at[0] <= zone.X[1] + slack && at[1] >= zone.Z[0] - slack && at[1] <= zone.Z[1] + slack;
+        }
+
+        /// <summary>
+        /// :136 boxFill(level, corner, from, to, unit, sizes): the places a box dragged on a side's ground holds for men of `unit`, cut to the
+        /// zone, at MUSTER.box's close order (a rider's wider), the front rank first; no more than the caps let in.
+        /// </summary>
+        public List<double[]> BoxFill(ScenarioLevel level, string corner, double[] from, double[] to, SetupUnit unit, double red = 0, double blue = 0)
+        {
+            SetupZone zone = ZoneOf(level, corner);
+            double[] xs = { Js.Max(zone.X[0], Js.Min(from[0], to[0])), Js.Min(zone.X[1], Js.Max(from[0], to[0])) };
+            double[] zs = { Js.Max(zone.Z[0], Js.Min(from[1], to[1])), Js.Min(zone.Z[1], Js.Max(from[1], to[1])) };
+            var spots = new List<double[]>();
+            if (xs[0] > xs[1] || zs[0] > zs[1]) return spots;
+            DataNode box = _m["box"];
+            CfgSpacing spacing = _t.Config.Spacing;
+            bool mounted = unit != null && unit.Mounted;
+            double step = mounted ? box["riderSpacing"].Number() * spacing.Horse : box["spacing"].Number() * spacing.Foot;
+            double rowStep = mounted ? box["riderRowSpacing"].Number() * spacing.Horse : box["rowSpacing"].Number() * spacing.Foot;
+            double files = Js.Max(1, Js.Round((zs[1] - zs[0]) / step));
+            double ranks = Js.Max(1, Js.Round((xs[1] - xs[0]) / rowStep));
+            double fits = RoomFor(level, red, blue, corner, files * ranks);
+            double sign = Sign(corner);
+            double[] middle = { (xs[0] + xs[1]) / 2, (zs[0] + zs[1]) / 2 };
+            for (double rank = 0; rank < ranks && spots.Count < fits; rank += 1)
+            {
+                double x = middle[0] - sign * ((ranks - 1) / 2 - rank) * rowStep;
+                for (double file = 0; file < files && spots.Count < fits; file += 1) spots.Add(IntoZone(level, corner, new[] { x, middle[1] + (file - (files - 1) / 2) * step }));
+            }
+            return spots;
+        }
+
+        /// <summary>:183 formationsOf(): the level's own first, then MUSTER.formations, `{ key, label, glyph }` each.</summary>
+        public List<(string Key, string Label, string Glyph)> FormationsOf()
+        {
+            var list = new List<(string, string, string)> { ("level", "As the level has it", "star") };
+            foreach (KeyValuePair<string, DataNode> member in _m["formations"].Members) list.Add((member.Key, member.Value["label"].Text(), member.Value["glyph"].Text())); // js-for-of
+            return list;
+        }
+
+        /// <summary>
+        /// :194 drawUp(level, corner, men, key = 'level'): where each man of a side stands drawn up in a formation, in his side's zone. Ported for
+        /// MUSTER.formations' shapes over a side of foot; the level's own order (physics.js spacedRoom) and the riders (formation.js placeWings)
+        /// are private to Physics/Worlds.cs: thrown (needs/b6c.md).
+        /// </summary>
+        public List<double[]> DrawUp(ScenarioLevel level, string corner, IReadOnlyList<BodyInputs> men, string key = "level")
+        {
+            double sign = Sign(corner);
+            LevelPlain order = level.Data["formation"][corner];
+            if (key == "level") throw new NotPortedException("muster.js:219 drawUp's level order: physics.js spacedRoom (private to Physics/Worlds.cs, needs/b6c.md)");
+            double front = Js.Max(Neutral, order["front"].NumberOrNull ?? _t.Config.World.TeamStartApart);
+            SetupZone zone = ZoneOf(level, corner);
+            var places = new double[men.Count][];
+            var foot = new List<int>();
+            var riders = new List<int>();
+            for (int i = 0; i < men.Count; i++) (Rides(men[i]) ? riders : foot).Add(i);
+            double room = zone.Z[1] - zone.Z[0];
+            double width = 0;
+            // :207 rows(group, back, { spacing, rowSpacing, perRow, stagger }): the depth it took.
+            double Rows(List<int> group, double back, double spacingOf, double rowSpacingOf, Func<double, double> perRow, bool stagger)
+            {
+                double row = 0;
+                int placed = 0;
+                while (placed < group.Count)
+                {
+                    double wide = Js.Max(1, Js.Min(perRow(row), group.Count - placed));
+                    for (int file = 0; file < wide; file += 1) places[group[placed + file]] = new[] { back + row * rowSpacingOf, (file - (wide - 1) / 2 + (stagger && row % 2 != 0 ? 0.5 : 0)) * spacingOf };
+                    width = Js.Max(width, (wide - 1) * spacingOf);
+                    placed += (int)wide;
+                    row += 1;
+                }
+                return row * rowSpacingOf;
+            }
+            DataNode spec = _m["formations"][key];
+            double specSpacing = spec["spacing"].Number() * _t.Config.Spacing.Foot;
+            double specRowSpacing = spec["rowSpacing"].Number() * _t.Config.Spacing.Foot;
+            double most = Js.Max(1, Math.Floor(room / specSpacing) + 1);
+            var shooters = new List<int>();
+            var rest = new List<int>();
+            for (int i = 0; i < foot.Count; i++) (Shoots(men[foot[i]]) ? shooters : rest).Add(foot[i]);
+            bool wedge = spec.Has("wedge") && JsTruthy(spec["wedge"]);
+            bool square = spec.Has("square") && JsTruthy(spec["square"]);
+            bool staggered = spec.Has("stagger") && JsTruthy(spec["stagger"]);
+            Func<double, double> PerRowOf(List<int> group) => wedge ? row => Js.Min(most, 2 * row + 1)
+                : square ? (Func<double, double>)(row => Js.Min(most, Js.Max(2, Js.Round(JsMath.Sqrt(group.Count)))))
+                : row => Js.Min(most, Js.Max(1, Math.Ceiling(group.Count / spec["ranks"].Number())));
+            if (spec["shooters"].Text() == "front" && shooters.Count > 0 && rest.Count > 0)
+            {
+                double depth = Rows(shooters, 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
+                Rows(rest, depth - specRowSpacing + _m["shootersGap"].Number(), specSpacing, specRowSpacing, PerRowOf(rest), staggered);
+            }
+            else
+            {
+                double depth = Rows(rest, 0, specSpacing, specRowSpacing, PerRowOf(rest), staggered);
+                Rows(shooters, rest.Count > 0 ? depth : 0, specSpacing, specRowSpacing, PerRowOf(shooters), staggered);
+            }
+            double deepest = 0;
+            for (int i = 0; i < places.Length; i++) if (places[i] != null) deepest = Js.Max(deepest, places[i][0]);
+            double middle = level.Data["middle"].NumberOrNull ?? 0;
+            double over = Js.Max(0, front + deepest - (sign < 0 ? middle - zone.X[0] : zone.X[1] - middle));
+            double forward = Js.Min(over, front - Neutral);
+            for (int i = 0; i < foot.Count; i++)
+            {
+                double[] at = places[foot[i]];
+                places[foot[i]] = IntoZone(level, corner, new[] { middle + sign * (front - forward + at[0]), at[1] });
+            }
+            if (riders.Count > 0) throw new NotPortedException("muster.js:278 drawUp's riders: formation.js placeWings (private to Physics/Worlds.cs, needs/b6c.md)");
+            return new List<double[]>(places);
+        }
+
+        /// <summary>
+        /// :294 armyDiscipline(level, corner, men): the least discipline of the armies a side's men come from (a man of no army, or of an army
+        /// without one, 0); null for a side of no men.
+        /// </summary>
+        public double? ArmyDiscipline(ScenarioLevel level, string corner, IReadOnlyList<BodyInputs> men)
+        {
+            if (men == null || men.Count == 0) return null;
+            List<SetupUnit> units = UnitsOf(level, corner);
+            double least = double.PositiveInfinity;
+            for (int i = 0; i < men.Count; i++)
+            {
+                string army = UnitOf(units, men[i])?.Army;
+                // `(army && ARMIES[army]?.discipline) || 0`
+                double discipline = 0;
+                if (!string.IsNullOrEmpty(army) && _scenarios.Armies.Has(army) && _scenarios.Armies[army].Has("discipline"))
+                {
+                    double d = _scenarios.Armies[army]["discipline"].Number();
+                    discipline = d != 0 && !double.IsNaN(d) ? d : 0;
+                }
+                least = Js.Min(least, discipline);
+            }
+            return least;
+        }
+
+        /// <summary>
+        /// :312 musterLevel(level, setup): the level as set up: its own, but for the cast (`setup.cast`) and, for a side placed by hand
+        /// (`setup.places[corner]`), that side's formation (every man's place a `layout` from no front, `placed`), keeping its drill, discipline,
+        /// train, facing, ambush and wings; each side in its colours (the level's themes, else its armies').
+        /// </summary>
+        public ScenarioLevel MusterLevel(ScenarioLevel level, MusterSetup setup)
+        {
+            LevelPlain given = level.Data["formation"];
+            var formation = new List<(string, LevelPlain)>();
+            for (int k = 0; k < given.Keys.Count; k++) formation.Add((given.Keys[k], given[given.Keys[k]]));
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < corners.Length; c++)
+            {
+                string corner = corners[c];
+                double brought = ArmyDiscipline(level, corner, setup.Cast?[corner]) ?? 0;
+                LevelPlain own = given[corner].IsNullish ? LevelPlain.Object() : given[corner];
+                double ownDiscipline = own["discipline"].IsNullish ? 0 : own["discipline"].Number();
+                if (brought > ownDiscipline) Set(formation, corner, LevelPlain.Spread(Get(formation, corner), LevelPlain.Object(("discipline", LevelPlain.Of(brought)))));
+                List<double[]> places = null;
+                if (setup.Places != null) setup.Places.TryGetValue(corner, out places);
+                if (places == null) continue;
+                double sign = Sign(corner);
+                bool riders = false;
+                List<BodyInputs> side = setup.Cast[corner];
+                for (int i = 0; i < side.Count && !riders; i++) riders = Rides(side[i]);
+                LevelPlain discipline = Get(formation, corner)["discipline"];
+                var entries = new List<(string, LevelPlain)>();
+                if (own["drill"].Truthy) entries.Add(("drill", own["drill"]));
+                if (!discipline.IsUndefined) entries.Add(("discipline", discipline));
+                if (own["train"].Truthy) entries.Add(("train", own["train"]));
+                if (own["facing"].Truthy) entries.Add(("facing", own["facing"]));
+                if (own["ambush"].Truthy) entries.Add(("ambush", own["ambush"]));
+                if (own["wings"].Truthy || riders) entries.Add(("wings", own["wings"].IsNullish ? LevelPlain.Object() : own["wings"]));
+                entries.Add(("front", LevelPlain.Of(0)));
+                var layout = new List<LevelPlain>();
+                for (int i = 0; i < places.Count; i++) layout.Add(LevelPlain.Array(new List<LevelPlain> { LevelPlain.Of(sign * places[i][0]), LevelPlain.Of(sign * places[i][1]) }));
+                entries.Add(("layout", LevelPlain.Array(layout)));
+                entries.Add(("loose", LevelPlain.Of(_m["loose"].Number())));
+                entries.Add(("placed", LevelPlain.Of(true)));
+                Set(formation, corner, LevelPlain.Object(entries.ToArray()));
+            }
+            // (`battleThemes(null, ...)`: BATTLE_THEMES[null] is BATTLE_THEMES["null"], none.)
+            LevelPlain themes = level.Themes ?? _themes.BattleThemes("null", level.Data["armies"]);
+            CastSides cast = setup.Cast;
+            Func<Rng, CastSides> made = random =>
+            {
+                var sides = new CastSides();
+                for (int c = 0; c < corners.Length; c++)
+                {
+                    var men = new List<BodyInputs>();
+                    List<BodyInputs> side = cast[corners[c]];
+                    for (int i = 0; i < side.Count; i++) men.Add(themes != null ? _themes.ThemedMan(BodyInputsClone.Of(side[i]), themes[corners[c]]) : BodyInputsClone.Of(side[i]));
+                    sides[corners[c]] = men;
+                }
+                return sides;
+            };
+            ScenarioLevel mustered = level.With(level.Data.With(("formation", LevelPlain.Object(formation.ToArray())), ("mustered", LevelPlain.Of(true))), made);
+            return mustered;
+        }
+
+        private static LevelPlain Get(List<(string Key, LevelPlain Value)> entries, string key)
+        {
+            for (int i = 0; i < entries.Count; i++) if (entries[i].Key == key) return entries[i].Value;
+            return LevelPlain.Undefined;
+        }
+
+        private static void Set(List<(string Key, LevelPlain Value)> entries, string key, LevelPlain value)
+        {
+            for (int i = 0; i < entries.Count; i++)
+                if (entries[i].Key == key)
+                {
+                    entries[i] = (key, value);
+                    return;
+                }
+            entries.Add((key, value));
+        }
+
+        /// <summary>:347 leadOf(fighters, corner, index = 0): the `index`th of that side's fighters (`cornerOf` each one's corner), else its first; null for none.</summary>
+        public static T LeadOf<T>(IReadOnlyList<T> fighters, Func<T, string> cornerOf, string corner, int index = 0) where T : class
+        {
+            T first = null;
+            int seen = 0;
+            for (int i = 0; i < fighters.Count; i++)
+            {
+                T fighter = fighters[i];
+                if (cornerOf(fighter) != corner) continue;
+                if (seen == index) return fighter;
+                first ??= fighter;
+                seen += 1;
+            }
+            return first;
+        }
+    }
+}
