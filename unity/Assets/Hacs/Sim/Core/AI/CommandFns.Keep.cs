@@ -146,7 +146,7 @@ namespace Hacs.Sim.AI
                 if (known != null && world.Time - known.At < doctrine.Every && world.Time >= known.At) continue;
                 var ours = new List<Fighter>();
                 var theirs = new List<Fighter>();
-                foreach (Fighter fighter in world.Fighters)
+                foreach (Fighter fighter in world.Fighters) // js-for-of
                 {
                     if (!DocUp(fighter) || fighter.Dormant == true || fighter.Corner == "grey") continue;
                     (fighter.Corner == corner ? ours : theirs).Add(fighter);
@@ -168,7 +168,7 @@ namespace Hacs.Sim.AI
                 var spec = doctrine.Pods.Alpha;
                 // (Behind the side's rearmost man on foot, if that is further back.)
                 double rear = 0;
-                foreach (Fighter man in ours) if (man.Mount == null) rear = Js.Min(rear, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1]);
+                foreach (Fighter man in ours) if (man.Mount == null) rear = Js.Min(rear, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1]); // js-for-of
                 double back = Js.Max(spec.Behind, -rear + 6);
                 double[] reserve = { mid[0] - axis[0] * back, mid[1] - axis[1] * back };
                 List<double[]> ourAt = ours.ConvertAll(DocAt);
@@ -188,13 +188,13 @@ namespace Hacs.Sim.AI
                 for (int i = 0; i < engaged.Count && i < spec.Worthiest; i++) prizes.Add(engaged[i].Id);
                 var podsOnPoints = new[] { "epsilon", "beta" };
                 var pinned = new List<double>();
-                foreach (Fighter man in theirs) if (EngagedWith(man, podsOnPoints)) pinned.Add(man.Id);
+                foreach (Fighter man in theirs) if (EngagedWith(man, podsOnPoints)) pinned.Add(man.Id); // js-for-of (Array.prototype.filter: read only)
                 var shot = new List<double>();
                 var gun = new List<double>();
                 var bow = new List<JsValue>();
                 var horse = new List<JsValue>();
                 var foot = new List<double>();
-                foreach (Fighter man in theirs)
+                foreach (Fighter man in theirs) // js-for-of
                 {
                     Weapon weapon = man.Weapon;
                     if (weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true && weapon.Spec.FiresOnce != true)
@@ -212,7 +212,7 @@ namespace Hacs.Sim.AI
                 for (int index = 0; index < ours.Count; index += 1)
                 {
                     if (ours[index].Mount != null) continue;
-                    foreach (double[] there in theirAt) gap = Js.Min(gap, DocApart(ourAt[index], there));
+                    foreach (double[] there in theirAt) gap = Js.Min(gap, DocApart(ourAt[index], there)); // js-for-of
                 }
                 var line = doctrine.Line;
                 bool knownHold = known?.Hold == true;
@@ -235,14 +235,14 @@ namespace Hacs.Sim.AI
                 }
                 // The shot counted off into ranks along the line (DOCTRINE.pods.deltaShot `ranks`), the foremost 0.
                 var shooters = new List<(double Id, double Along)>();
-                foreach (Fighter man in ours) if (PodOf(man) == "deltaShot") shooters.Add((man.Id, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1]));
+                foreach (Fighter man in ours) if (PodOf(man) == "deltaShot") shooters.Add((man.Id, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1])); // js-for-of (filter, then map: read only)
                 Js.StableSort(shooters, (a, b) => b.Along - a.Along);
                 double ranks = Js.Max(1, Js.Min(doctrine.Pods.DeltaShot.Ranks, shooters.Count));
                 var shotRank = new OrderedMap<double, double>();
                 for (int index = 0; index < shooters.Count; index += 1) shotRank[shooters[index].Id] = System.Math.Floor(index * ranks / shooters.Count);
                 // The enemy worn down: in a fight with ours, wounded, or unhorsed (a knight so is the light horse's and the alpha's too).
                 var worn = new List<double>();
-                foreach (Fighter man in theirs) if (EngagedWith(man) || man.LastWoundedBy != null || (man.Body?.Inputs?.Mounted == true && man.Mount == null)) worn.Add(man.Id);
+                foreach (Fighter man in theirs) if (EngagedWith(man) || man.LastWoundedBy != null || (man.Body?.Inputs?.Mounted == true && man.Mount == null)) worn.Add(man.Id); // js-for-of (Array.prototype.filter: read only)
                 world.Doctrine[corner] = new Doctrine
                 {
                     At = world.Time, Mid = mid, Foe = foe, Axis = axis, Reserve = reserve, Prizes = prizes.ToArray(), Worn = worn.ToArray(), Pinned = pinned.ToArray(),
@@ -258,7 +258,7 @@ namespace Hacs.Sim.AI
             if (men.Count == 0) return null;
             double x = 0;
             double z = 0;
-            foreach (Fighter man in men)
+            foreach (Fighter man in men) // js-for-of
             {
                 double[] at = DocAt(man);
                 x += at[0];

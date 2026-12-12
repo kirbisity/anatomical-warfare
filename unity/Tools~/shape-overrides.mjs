@@ -312,6 +312,10 @@ export const PLACE_TYPES = {
   // B-CEN: the census saw `couched` a string only ('striking', 'done'); before the lance is couched he may back off for room, a while at most,
   // under an object of his own (the census never held one: no corpus lancer came on inside his point).
   'world.fighters[].couched': { type: 'JsValue', any: ['Couching'], why: 'ai.js:3054 couchedCharge `fighter.couched ??= { backUntil: world.time + charge.backFor }`, :3056 reads `fighter.couched.backUntil`; :3041 and :3043 `=== \'done\'`, `=== \'striking\'`, :3049 and :3066 write the strings' },
+  // B-CEN (the lead: corpus-scenario-wokou step 1235 on X1's trajectories): the finisher's blade drawn by a man whose second weapon is gone
+  // (`offWeapon` null: physics.js:486 goToGrips, :548 a second weapon let fall, :650 changeHands) keeps null, not undefined, and gives it
+  // back so; the census saw a Weapon or undefined only.
+  'world.fighters[].finisher.keep.offWeapon': { type: 'JsValue', any: ['Weapon'], why: 'physics.js:820 drawForFinisher `keep = { ..., offWeapon: fighter.offWeapon, ... }`: his second weapon, null where it is gone, undefined where he never had one; :835 restoreAfterFinisher `fighter.offWeapon = keep.offWeapon`' },
   // B-CEN: a pods' volley made fresh holds no rank yet (the census saw volleys opened only).
   'world.doctrineVolley<>.rank': { type: 'double?', why: 'doctrine.js:713 doctrineHoldsFire `??= { opened: -Infinity, rank: null }`; :719 `volley.rank = rank`; :715 reads `rank !== volley.rank`' },
 };

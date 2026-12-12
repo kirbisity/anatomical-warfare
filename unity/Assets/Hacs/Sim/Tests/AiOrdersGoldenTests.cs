@@ -39,23 +39,9 @@ namespace Hacs.Sim.Tests
         {
             // Every record of the order battle is refused by the codec: the census has no world.commands or fighter.commandArm (A6-3's census
             // keys). Since A6b binds BodyInputs.pod (MRG-B1), pistol-beta's records load; since B5 ports podOf (podNow, doctrine.js:172) its pod rows run
-            // (betaFallsBack, which takes its pod as `state`, ran already), and pods-pavia's are refused at the next key, BodyInputs.doctrine
-            // (AiStandInTests' tripwire). Since F5's census (world.commands, fighter.order, fighter.commandArm) and B5's orders past orderFor,
-            // orders-wokou's rows run, and since CENSUS-3 (the order's places, Command) its To me (rally) too.
-            { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineFocus pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineHoldsFire pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineHoldsFire pods-pavia #27", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineKeepsPlace pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineKeepsPlace pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            // (betaFallsBack, which takes its pod as `state`, ran already). Since F5's census (world.commands, fighter.order, fighter.commandArm)
+            // and B5's orders past orderFor, orders-wokou's rows run, and since CENSUS-3 (the order's places, Command) its To me (rally) too.
+            // Since B-CEN (BodyInputs.doctrine, the pod's spot, a volley made fresh) pods-pavia's fourteen rows load and run: none waits.
         };
 
         private static string Sha256(string text)

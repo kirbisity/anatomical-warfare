@@ -330,13 +330,13 @@ namespace Hacs.Sim.Physics
             return null;
         }
 
-        // `keep.offWeapon = fighter.offWeapon`: the census at 515af919 saw it undefined or a Weapon, never null (SRC-MOVE-4's gen-shape types
-        // Keep.OffWeapon a Weapon, [Js(Undefined = true)]: a null writes undefined; it was a JsValue of undefined or null), so his offWeapon
-        // null there is the gap now.
-        private static Weapon KeptOffWeapon(Fighter fighter)
+        // `keep.offWeapon = fighter.offWeapon`: his second weapon, null where it is gone (goToGrips, a second weapon let fall, changeHands), or
+        // undefined where he never had one. Keep.OffWeapon is a JsValue holding the three since B-CEN (shape-overrides PLACE_TYPES; the census
+        // at 515af919 saw a Weapon or undefined only).
+        private static JsValue KeptOffWeapon(Fighter fighter)
         {
-            if (fighter.OffWeapon == null && !A2Pending.Undefined(fighter, "offWeapon")) throw A2Pending.CensusGap("fighter.finisher.keep.offWeapon (null)", "physics.js:820 drawForFinisher");
-            return fighter.OffWeapon;
+            if (fighter.OffWeapon != null) return JsValue.OfObject(fighter.OffWeapon);
+            return A2Pending.Undefined(fighter, "offWeapon") ? JsValue.Undefined : JsValue.Null;
         }
 
         /// <summary>restoreAfterFinisher(fighter, keep) (physics.js:832): the blade put by back in his hands; the finisher's own (if still in them) away.</summary>
@@ -345,9 +345,9 @@ namespace Hacs.Sim.Physics
             if (fighter.Weapon != null && fighter.Weapon.Held) UnloadBlade(t, fighter, fighter.Weapon);
             fighter.Weapon = keep.Weapon;
             fighter.JsSet("weapon");
-            // (Keep.OffWeapon: a Weapon, or null for undefined: KeptOffWeapon.)
-            fighter.OffWeapon = keep.OffWeapon;
-            if (keep.OffWeapon == null) fighter.JsSetUndefined("offWeapon");
+            // (Keep.OffWeapon: a Weapon, null or undefined, as his own was: KeptOffWeapon.)
+            fighter.OffWeapon = keep.OffWeapon.Object as Weapon;
+            if (keep.OffWeapon.Kind == JsKind.Undefined) fighter.JsSetUndefined("offWeapon");
             else fighter.JsSet("offWeapon");
             fighter.Style = keep.Style;
             fighter.JsSet("style");

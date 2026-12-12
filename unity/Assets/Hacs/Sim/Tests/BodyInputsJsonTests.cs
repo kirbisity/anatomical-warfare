@@ -87,7 +87,7 @@ namespace Hacs.Sim.Tests
             var both = new List<JsValue> { JsValue.Of("wheellockPistol"), JsValue.OfObject(shape) };
             BodyInputs man = BodyInputsClone.Of(T.Body.Presets["heavy"]);
             man.Look = BodyLook.JsWith(man.Look, ("faceShape", JsValue.OfObject(shape)));
-            man.Pistol = JsValue.OfObject(both);
+            man = BodyInputs.JsWith(man, ("pistol", JsValue.OfObject(both)));
             BodyInputs copy = BodyInputsClone.Of(man);
             var shapeCopy = copy.Look.FaceShape.Object as OrderedMap<string, JsValue>;
             var bothCopy = copy.Pistol.Object as List<JsValue>;

@@ -9,11 +9,11 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Content
 {
-    public sealed class DetailLoad
+    public sealed class DetailLoadModel
     {
         private readonly DetailLoadTables _tables;
 
-        public DetailLoad(DetailLoadTables tables)
+        public DetailLoadModel(DetailLoadTables tables)
         {
             _tables = tables;
         }

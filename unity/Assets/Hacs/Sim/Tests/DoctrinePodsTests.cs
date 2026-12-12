@@ -26,9 +26,9 @@ namespace Hacs.Sim.Tests
         private static BodyInputs Man(string preset, string pod = null, string style = null)
         {
             BodyInputs inputs = BodyInputsClone.Of(T.Body.Presets[preset]);
-            if (pod != null) { inputs.Doctrine = "pods"; inputs.Pod = pod; }
             if (style != null) inputs.Style = style;
-            return inputs;
+            // (Keys the preset lacks are added as the source's spread adds them: a field set alone is no key, and normaliseInputs' spread drops it.)
+            return pod == null ? inputs : BodyInputs.JsWith(inputs, ("doctrine", "pods"), ("pod", pod));
         }
 
         /// <summary>A world of `red` then `blue`, each man put at his `[x, z]` on the floor.</summary>

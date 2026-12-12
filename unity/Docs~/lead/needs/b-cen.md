@@ -14,6 +14,13 @@ BattleGeneralFns.Arm; B-CEN's ControlPlay.cs and SimStep.cs edits are outside th
 | c8f.md | an edge's `punch.finisher` | PunchFinisher's `body` and `drive` optional (LATER); FinisherPending.cs removed; FinisherEdgeTests |
 | c8k.md | the pod's `spot`; a volley made fresh; keepDoctrine; worthOf's kitLevel | Pod.Spot, DoctrineVolley.rank `double?` and count optional (overrides); DoctrineFns.KeepDoctrine ported; World.KitLevel; DoctrinePodsTests |
 
+## The two stops the lead met on X1's trajectories (81dd35b9; X1 not merged, BattleWhole not run here)
+
+| Battle | Stop | Now |
+|---|---|---|
+| corpus-scenario-pavia, step 1380 | ai.js:3039 couchedCharge's `couched = { backUntil }` | AiFns.CouchedCharge ported (above); CouchedChargeTests.ARiderWithHisManInsideHisPointBacksOffUnderTheSameWhile is the rider's path |
+| corpus-scenario-wokou, step 1235 | physics.js:820 drawForFinisher with `offWeapon` null | Keep.OffWeapon a JsValue (Weapon, null or undefined: shape-overrides PLACE_TYPES); Hands.KeptOffWeapon and RestoreAfterFinisher keep null apart from undefined; FinisherDrawTests |
+
 ## Left for others
 
 1. **A loaded world has no kitLevel.** `World.KitLevel` (createWorld keeps WorldOptions.KitLevel; doctrine.js:177 worthOf reads it) is
@@ -27,4 +34,6 @@ BattleGeneralFns.Arm; B-CEN's ControlPlay.cs and SimStep.cs edits are outside th
 4. **A saved man's object faceShape or pistol.** BodyInputsClone and BodyInputsJson now copy and write a JsValue key holding a plain
    object or array (structuredClone's and JSON.stringify's rules). The tables' reader (gen-body's `TableRead.Value` with no object
    reader) still refuses one in JSON (FormatException). The source only ever puts a name or null there, so nothing is lost.
-5. **Not B-CEN's (story, on hold):** `checkpoint.gear.inputs` and `fighter.ease`, left as they are.
+5. **Content's `DetailLoad` class is now `DetailLoadModel`** (Content/Detail/DetailLoad.cs, B6b's): the census' `World.DetailLoad` (the
+   world's own `detailLoad`) shares its name, and EngineArchitectureTests lets the engine name no Content type.
+6. **Not B-CEN's (story, on hold):** `checkpoint.gear.inputs` and `fighter.ease`, left as they are.

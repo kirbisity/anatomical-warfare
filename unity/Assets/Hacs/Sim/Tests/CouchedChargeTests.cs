@@ -1,7 +1,8 @@
 // B-CEN: ai.js:3054-3058 couchedCharge's backing off, the stop at AiFns.Feet.cs turned into what the source does (the census' Couching,
 // `fighter.couched` a JsValue since B-CEN: shape-overrides PLACE_TYPES and ADDED). A lancer on foot (STYLES.lance: couchedCharge
 // { move: 'lanceCharge', pointBand: 0.6, couchFrom: 1.5, backFor: 1.5 }) who finds his man inside his point backs off for room under
-// `{ backUntil: time + backFor }`, made once; past it he runs in and couches the lance anyway; from beyond `couchFrom` he runs in.
+// `{ backUntil: time + backFor }`, made once; past it he runs in and couches the lance anyway; from beyond `couchFrom` he runs in. And the
+// path the lead met on X1's trajectories (corpus-scenario-pavia step 1380): a rider, lance in hand, his man come inside his point.
 using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Sim.AI;
@@ -66,6 +67,28 @@ namespace Hacs.Sim.Tests
             Assert.That((red.Move, red.Running, red.Strafe), Is.EqualTo((1.0, (bool?)true, (double?)0.0)), "past backUntil: in at the run");
             Assert.That(red.Punch?.TypeValue, Is.EqualTo("lanceCharge"), "within couchFrom of the reach: the couched blow thrown");
             Assert.That(red.Couched, Is.EqualTo(JsValue.Of("striking")), "fighter.couched = 'striking'");
+        }
+
+        [Test]
+        public void ARiderWithHisManInsideHisPointBacksOffUnderTheSameWhile()
+        {
+            BodyInputs knight = BodyInputs.JsWith(BodyInputsClone.Of(T.Body.Presets["knight"]), ("mounted", true), ("style", "lance"));
+            var entries = new List<WorldEntry>
+            {
+                new WorldEntry { Inputs = knight, Corner = "red" },
+                new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["light"]), Corner = "blue" },
+            };
+            World world = Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 }));
+            Fighter rider = world.Fighters[0];
+            Assert.That(rider.Mount, Is.Not.Null, "on his horse");
+            Assert.That(rider.Weapon?.Held == true && rider.Weapon.Kind == "lance", Is.True, "his lance in hand");
+            world.Time = 4;
+            Assert.That(AiFns.CouchedCharge(D, world, rider, world.Fighters[1], Lance, 0.1), Is.True, "the charge has him");
+            Assert.That((rider.Couched.Object as Couching)?.BackUntil, Is.EqualTo(4 + 1.5), "`fighter.couched ??= { backUntil }`, ai.js:3054");
+            Assert.That(rider.Move, Is.EqualTo(-1.0), "backing off for room");
+            world.Time = 6;
+            Assert.That(AiFns.CouchedCharge(D, world, rider, world.Fighters[1], Lance, 0.1), Is.True);
+            Assert.That(rider.Move, Is.EqualTo(1.0), "his while over: in at the run");
         }
 
         [Test]

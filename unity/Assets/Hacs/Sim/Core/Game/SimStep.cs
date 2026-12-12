@@ -3,7 +3,7 @@
 // applyAction). What a flagship duel cannot reach throws NotPortedException where the source reaches it, with its owner: level mode's stage and
 // levelThink (b3), a story scene's hook (the page's: story), the Last Gate (its own slice), and level mode's item, interact and respawn (b3).
 // A side's orders (order, fire, finalCharge, group: command.js) are B5r's CommandFns, clearOrders B1b's; conclude is BattleEnd's
-// concludeBattle. A big battle's detail share is Content's DetailLoad over the world's own detailLoad (B-CEN). The page's `hooks` (main.js:1094
+// concludeBattle. A big battle's detail share is Content's DetailLoadModel over the world's own detailLoad (B-CEN). The page's `hooks` (main.js:1094
 // BOUT_HOOKS) are a SimHooks of optional calls, as the source's object of optional functions: the training yard's partner and its step, and
 // the movement keys' signal (the tutorial's), each absent unless given (B-CEN).
 using System;

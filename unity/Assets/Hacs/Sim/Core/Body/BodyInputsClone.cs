@@ -88,13 +88,13 @@ namespace Hacs.Sim.Body
                         OrderedMap<string, JsValue> c = Keep(map, new OrderedMap<string, JsValue>(true));
                         var keys = new List<string>();
                         map.KeysInto(keys);
-                        foreach (string at in keys) c[at] = Value(map[at], key);
+                        foreach (string at in keys) c[at] = Value(map[at], key); // js-for-of (structuredClone's walk: read only)
                         return JsValue.OfObject(c);
                     }
                     case List<JsValue> list:
                     {
                         List<JsValue> c = Keep(list, new List<JsValue>(list.Count));
-                        foreach (JsValue item in list) c.Add(Value(item, key));
+                        foreach (JsValue item in list) c.Add(Value(item, key)); // js-for-of (structuredClone's walk: read only)
                         return JsValue.OfObject(c);
                     }
                     default:

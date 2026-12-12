@@ -2218,7 +2218,7 @@
    "Inventory": 1,
    "Items": 1,
    "JsFunction": 6,
-   "JsValue": 55,
+   "JsValue": 56,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2501,7 +2501,7 @@
    "Wake": 2,
    "Wall": 2,
    "WallCover": 2,
-   "Weapon": 5,
+   "Weapon": 4,
    "WeaponSpec": 4,
    "Wear": 3,
    "Weather": 1,
@@ -3709,6 +3709,11 @@
     "path": "world.fighters[].couched",
     "type": "JsValue",
     "why": "ai.js:3054 couchedCharge `fighter.couched ??= { backUntil: world.time + charge.backFor }`, :3056 reads `fighter.couched.backUntil`; :3041 and :3043 `=== 'done'`, `=== 'striking'`, :3049 and :3066 write the strings"
+   },
+   {
+    "path": "world.fighters[].finisher.keep.offWeapon",
+    "type": "JsValue",
+    "why": "physics.js:820 drawForFinisher `keep = { ..., offWeapon: fighter.offWeapon, ... }`: his second weapon, null where it is gone, undefined where he never had one; :835 restoreAfterFinisher `fighter.offWeapon = keep.offWeapon`"
    },
    {
     "path": "world.doctrineVolley<>.rank",
@@ -24206,7 +24211,7 @@
     {
      "key": "offWeapon",
      "name": "OffWeapon",
-     "type": "Weapon",
+     "type": "JsValue",
      "seen": "undefined|object:Weapon"
     },
     {

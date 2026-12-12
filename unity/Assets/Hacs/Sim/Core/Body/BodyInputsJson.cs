@@ -62,7 +62,7 @@ namespace Hacs.Sim.Body
                     json.Open();
                     var keys = new List<string>();
                     map.KeysInto(keys);
-                    foreach (string key in keys)
+                    foreach (string key in keys) // js-for-of (JSON.stringify's walk: read only)
                     {
                         JsValue item = map[key];
                         if (item.Kind == JsKind.Undefined || item.Kind == JsKind.Function) continue;
@@ -75,7 +75,7 @@ namespace Hacs.Sim.Body
                 case List<JsValue> list:
                 {
                     json.OpenArray();
-                    foreach (JsValue item in list) Write(json, item);
+                    foreach (JsValue item in list) Write(json, item); // js-for-of (JSON.stringify's walk: read only)
                     json.CloseArray();
                     return;
                 }

@@ -2446,7 +2446,7 @@ namespace Hacs.Sim.Engine
     public sealed partial class Keep
     {
         public Weapon Weapon;
-        [Js(Undefined = true)] public Weapon OffWeapon;
+        [Js(Undefined = true), JsAny(typeof(Weapon))] public JsValue OffWeapon;
         public string Style;
         public string Mixed;
         [Js(Undefined = true)] public bool? SidearmDrawn;
