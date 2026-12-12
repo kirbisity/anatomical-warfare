@@ -24,8 +24,11 @@ namespace Hacs.Viewer
         /// <summary>The index of a kind's mesh (a weapon's or a shield's), or -1.</summary>
         public int IndexOf(string key, bool shield) => _file.IndexOf(key, shield ? 1 : 0);
 
-        /// <summary>The mesh at <paramref name="index"/>, made on first use.</summary>
-        public Mesh Get(int index) => _meshes[index] ??= Make(_file.Entries[index]);
+        /// <summary>The mesh at <paramref name="index"/>, made on first use (the heater cut and painted as the page paints it: <see cref="HeaterShield"/>).</summary>
+        public Mesh Get(int index) => _meshes[index] ??= Make(Drawn(_file.Entries[index]));
+
+        /// <summary>The entry as the viewer draws it: the baked one, but the heater's (whose painting the bake could not carry) made by <see cref="HeaterShield"/>.</summary>
+        public static WeaponMeshFile.Entry Drawn(WeaponMeshFile.Entry e) => e.Kind == 1 && e.Key == HeaterShield.Key && e.Vertices > 0 ? HeaterShield.Make(e) : e;
 
         /// <summary>The mesh of a file entry as Unity has it: mirrored in z.</summary>
         public static Mesh Make(WeaponMeshFile.Entry e)
