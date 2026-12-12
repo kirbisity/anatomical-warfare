@@ -14,9 +14,8 @@ namespace Hacs.Sim.Tests
 {
     /// <summary>
     /// Slice B5r: the source's tests of a side's orders at 515af919, ported with their cases (the same men, seeds, places, orders and
-    /// asserts): test/rally.test.js (the rallying gesture an order brings: the squad's five; the rider's is a custom battle's, B6b's, and
-    /// the mid-blow one throws at a point, `throwPunch(..., { at })`, which the C# ThrowPunch does not take) and test/finalcharge.test.js's
-    /// button (the last charge given once, then no order heard).
+    /// asserts): test/rally.test.js (the rallying gesture an order brings: the squad's six; the rider's is a custom battle's, B6b's)
+    /// and test/finalcharge.test.js's button (the last charge given once, then no order heard).
     /// </summary>
     public class OrdersSourceTests
     {
@@ -111,13 +110,29 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void NoGestureForAnOrderRefused()
+        public void NoGestureForAnOrderRefusedNorWhileHeIsMidBlow()
         {
-            // (The first half of 'no gesture for an order refused, nor while he is mid-blow': the blow is thrown at a point, not ported.)
             (World world, Fighter general) = Squad("maceShield");
             // A side with no places of its own drawn up cannot be told to form.
             Assert.That(Give(world, general, "form"), Is.Null);
             Assert.That(general.Rally, Is.Null);
+            // The same blow thrown in two worlds alike, one with an order given as it begins: his body goes the same way through it.
+            World twin = Squad("maceShield").World;
+            // (At the empty air before him: nobody near enough to be struck.)
+            foreach (World current in new[] { world, twin })
+                Assert.That(IntentFns.ThrowPunch(current, current.Fighters[0], "maceSide", "body", at: new[] { general.Root[0] + 1, 1.2, general.Root[1] }), Is.True);
+            Assert.That(general.Punch, Is.Not.Null, "striking");
+            Give(world, general, "hold");
+            Assert.That(general.Rally, Is.Not.Null, "the order is given");
+            Fighter other = twin.Fighters[0];
+            for (double t = 0; general.Punch != null && t < 2; t += 0.05)
+            {
+                Engine.Sim.Advance(world, 0.05);
+                Engine.Sim.Advance(twin, 0.05);
+                if (general.Punch != null)
+                    foreach (int index in new[] { P.RHand, P.LHand, P.Head })
+                        Assert.That(HeightOf(general, index), Is.EqualTo(HeightOf(other, index)), "no gesture through the blow");
+            }
         }
 
         [Test]
