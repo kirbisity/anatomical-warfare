@@ -327,6 +327,9 @@ namespace Hacs.Sim.Engine
                 return;
             }
             if (!IsObjectValue(value) || _pathOf.ContainsKey(value)) return;
+            // B7: a JS Map (an OrderedMap not keyed by string: a JS object's keys are strings) has no path, nor does what only it reaches:
+            // identity.mjs walks plain objects and arrays alone (isPlain), so a record lists neither (pyongyangTownTerrain's `grid`).
+            if (value.GetType().IsGenericType && value.GetType().GetGenericTypeDefinition() == typeof(OrderedMap<,>) && !IsStringMap(value.GetType())) return;
             _pathOf[value] = path;
             if (value is Array array)
             {
