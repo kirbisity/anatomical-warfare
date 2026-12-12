@@ -53,6 +53,9 @@ namespace Hacs.Viewer
             return list;
         }
 
+        // tocapu's squares in turn (TOCAPU_ROLES)
+        private static readonly string[] TocapuRoles = { "cloth", "gold", "lace", "cloth2", "leather", "cloth", "lace", "gold", "cloth2" };
+
         private static PaintFunc RolePaint(string role) => (ring, angle, index, step) => role;
 
         /// <summary>paintFor (:1473): a paint as the loft wants it, a role or a function of the ring and its place.</summary>
@@ -78,8 +81,11 @@ namespace Hacs.Viewer
                 string role = panel[3].Text;
                 return (ring, angle, index, step) => ring.T > from && ring.T < to && PageMath.Cos(angle) > ahead ? role : baseRole;
             }
-            foreach (string key in new[] { "back", "checks", "tocapu", "spots", "lacework", "boning", "scales", "braid" })
-                if (Js2.Truthy(paint.Get(key))) throw Unported("a piece painted with `" + key + "` (paintFor)");
+            DressValue backValue = paint.Get("back"), yokeValue = paint.Get("yoke"), tocapuValue = paint.Get("tocapu"), braidValue = paint.Get("braid");
+            bool back = Js2.Truthy(backValue), checks = Js2.Truthy(paint.Get("checks")), yoke = Js2.Truthy(yokeValue), tocapu = Js2.Truthy(tocapuValue);
+            bool tocapuAll = tocapuValue.Kind == DressKind.True;
+            bool spots = Js2.Truthy(paint.Get("spots")), lacework = Js2.Truthy(paint.Get("lacework")), boning = Js2.Truthy(paint.Get("boning"));
+            bool busk = Js2.Truthy(paint.Get("busk")), brocade = Js2.Truthy(paint.Get("brocade")), scales = Js2.Truthy(paint.Get("scales")), braid = Js2.Truthy(braidValue);
             DressValue mirror = paint.Get("mirror");
             bool hasMirror = Js2.Truthy(mirror);
             double mirrorAt = hasMirror ? mirror[0].Number : 0, mirrorSize = hasMirror ? mirror[1].Number : 0;
@@ -106,8 +112,32 @@ namespace Hacs.Viewer
             }
             return (ring, angle, index, step) =>
             {
+                // (a region over the back, `back`: from, to along the piece, its role: a silverback's saddle)
+                if (back && ring.T > backValue[0].Number && ring.T < backValue[1].Number && PageMath.Cos(angle) < -0.2) return backValue[2].Text;
                 // (a round plate over the breast, `mirror`: centre up the trunk, size, role)
                 if (hasMirror && PageMath.Cos(angle) > 0 && JsMath.Hypot((ring.T - mirrorAt) / mirrorSize, PageMath.Sin(angle) / (mirrorSize * 2.6)) < 1) return mirrorRole;
+                // (an Andean weave: a checkerboard of the cloth's two colours under a stepped yoke; or tocapu, squares each of its own colour)
+                if (checks)
+                {
+                    if (yoke && ring.T > yokeValue[0].Number - 0.14 * Math.Max(0, Math.Abs(PageMath.Cos(angle)) - 0.4)) return yokeValue[1].Text;
+                    return (Math.Floor(index / 3.0) + Math.Floor(step / 2.0)) % 2 != 0 ? "cloth2" : "cloth";
+                }
+                if (tocapu && (tocapuAll || (ring.T > tocapuValue[0].Number && ring.T < tocapuValue[1].Number)))
+                    return TocapuRoles[(int)((Math.Floor(index / 2.0) * 2 + Math.Floor(step / 2.0)) % TocapuRoles.Length)];
+                // (a big cat's rosettes; sheer lace)
+                if (spots) return (index * 7 + step * 3) % 5 == 0 ? "cloth2" : "cloth";
+                if (lacework) return index % 2 == 0 || step % 3 == 0 ? "lace" : "skin";
+                // (a corset: laced up the back, a steel busk down the front, a bone every few panels, brocade between them)
+                if (boning)
+                {
+                    if (PageMath.Cos(angle) < -0.93) return "lace";
+                    if (PageMath.Cos(angle) > 0.97) return busk && index % 4 == 2 ? "gold" : "cloth";
+                    if (step % 3 == 0) return "cloth2";
+                    if (brocade && (index * 5 + step * 3) % 7 == 0) return "cloth2";
+                    return "cloth";
+                }
+                // (scales: rows of them, each offset by half a scale, every third row's lower edge dark with its lacing)
+                if (scales) return index % 3 == 2 ? "lace" : (step + index) % 2 != 0 ? "steel" : "steel2";
                 if (lames) return index % 2 != 0 ? "steel2" : "steel";
                 // (a brigandine: its edges, front opening and splits bound in the second colour; in a crowd, its apron, placket and bands painted)
                 if (studded)
@@ -121,6 +151,7 @@ namespace Hacs.Viewer
                 }
                 if (lamellae) return InLamellaGap(paint, angle) ? "cloth" : index % 3 == 2 ? "lace" : "steel";
                 if (buckleRole != null) return PageMath.Cos(angle) > 0.96 ? buckleRole : baseRole;
+                if (braid) return (index + step) % 2 != 0 ? braidValue.Text : baseRole;
                 if (rivets && index % rivetEvery == 1 && step % 3 == 0) return "gold";
                 if (edgeRole != null && index == 0) return edgeRole;
                 if (rowRoles != null) return rowRoles[index % rowRoles.Length];
