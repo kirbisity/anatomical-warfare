@@ -1,25 +1,6 @@
 {
  "version": 1,
  "files": {
-  "weapons.json": {
-   "source": "src/weapons.js",
-   "tables": [
-    "WEAPONS",
-    "SHIELDS",
-    "MATERIALS",
-    "BLADES",
-    "PUNCTURE",
-    "GUN",
-    "ARROW",
-    "THROWABLES",
-    "NET"
-   ],
-   "bytes": 80664,
-   "sha256": "669a4a958c7ea9c4",
-   "nonFinite": 7,
-   "omitted": 0,
-   "omittedExamples": []
-  },
   "armourkinds.json": {
    "source": "src/armourkinds.js",
    "tables": [
@@ -27,19 +8,6 @@
    ],
    "bytes": 72977,
    "sha256": "a4c5a97693f9b6bd",
-   "nonFinite": 0,
-   "omitted": 0,
-   "omittedExamples": []
-  },
-  "outfits.json": {
-   "source": "src/outfits.js",
-   "tables": [
-    "OUTFITS",
-    "FACTIONS",
-    "HEADGEAR"
-   ],
-   "bytes": 266205,
-   "sha256": "18cc28739cba14a9",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
@@ -91,19 +59,6 @@
    ],
    "bytes": 11179,
    "sha256": "b583573ab80c2011",
-   "nonFinite": 0,
-   "omitted": 0,
-   "omittedExamples": []
-  },
-  "horses.json": {
-   "source": "src/horses.js",
-   "tables": [
-    "HORSES",
-    "BARDING",
-    "HORSE_LOAD"
-   ],
-   "bytes": 6438,
-   "sha256": "76764e7d9c46204f",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []

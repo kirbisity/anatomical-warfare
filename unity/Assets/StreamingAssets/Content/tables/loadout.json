@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "source": "src/loadout.js",
+  "tables": {
+    "CARRY": {
+      "sword": ["longsword", "armingSword", "katana", "wakizashi", "shortSword", "espada", "rapier", "saber", "kilij", "yatagan", "dao", "changdao", "huandao", "jian", "sayf", "spatha", "gladius", "sica"],
+      "dagger": ["dagger", "knife"],
+      "hung": ["flangedMace", "langya", "baton", "macuahuitl", "clava", "champi", "maul"]
+    },
+    "KIT_ARMS": {
+      "knight": {
+        "second": ["longsword", "dagger", "armingSword", "flangedMace"],
+        "sword": "longsword",
+        "short": "dagger",
+        "third": ["flangedMace", "longsword"]
+      },
+      "joan": {
+        "second": ["armingSword", "dagger"],
+        "sword": "armingSword",
+        "short": "dagger",
+        "third": ["flangedMace"]
+      },
+      "tournament": {
+        "second": ["longsword", "dagger", "flangedMace"],
+        "sword": "longsword",
+        "short": "dagger",
+        "third": ["flangedMace", "longsword"]
+      },
+      "templar": {
+        "second": ["armingSword", "dagger", "flangedMace"],
+        "sword": "armingSword",
+        "short": "dagger",
+        "third": ["flangedMace"]
+      },
+      "footman": {
+        "second": ["shortSword", "dagger", "armingSword"],
+        "sword": "shortSword",
+        "short": "dagger"
+      },
+      "landsknecht": {
+        "second": ["shortSword", "dagger"],
+        "sword": "shortSword",
+        "short": "dagger"
+      },
+      "archer": {
+        "second": ["shortSword", "dagger", "maul"],
+        "sword": "shortSword",
+        "short": "dagger"
+      },
+      "forger": {
+        "second": ["dagger", "shortSword"],
+        "sword": "shortSword",
+        "short": "dagger"
+      },
+      "levy": {
+        "second": ["dagger", "shortSword"],
+        "sword": "shortSword",
+        "short": "dagger"
+      },
+      "conquistadorPlate": {
+        "second": ["espada", "dagger", "rapier"],
+        "sword": "espada",
+        "short": "dagger",
+        "third": ["flangedMace", "espada"]
+      },
+      "conquistadorQuilted": {
+        "second": ["espada", "dagger", "rapier"],
+        "sword": "espada",
+        "short": "dagger",
+        "third": ["flangedMace"]
+      },
+      "samurai": {
+        "second": ["katana", "wakizashi"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "oyoroi": {
+        "second": ["katana", "wakizashi"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "samuraiTosei": {
+        "second": ["katana", "wakizashi"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "ashigaru": {
+        "second": ["wakizashi"],
+        "sword": "wakizashi",
+        "short": "wakizashi"
+      },
+      "ronin": {
+        "second": ["wakizashi", "katana"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "kensei": {
+        "second": ["wakizashi"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "sohei": {
+        "second": ["katana", "wakizashi"],
+        "sword": "katana",
+        "short": "wakizashi"
+      },
+      "mingBrigandine": {
+        "second": ["dao", "dagger"],
+        "sword": "dao",
+        "short": "dagger"
+      },
+      "mingEliteInfantry": {
+        "second": ["changdao", "dao"],
+        "sword": "changdao",
+        "short": "dao"
+      },
+      "mingElite": {
+        "second": ["dao", "dagger"],
+        "sword": "dao",
+        "short": "dagger",
+        "third": ["langya", "dao"]
+      },
+      "bannerArmour": {
+        "second": ["dao", "dagger"],
+        "sword": "dao",
+        "short": "dagger",
+        "third": ["langya", "dao"]
+      },
+      "bayara": {
+        "second": ["dao", "dagger"],
+        "sword": "dao",
+        "short": "dagger",
+        "third": ["langya", "dao"]
+      },
+      "guanYu": {
+        "second": ["dao", "dagger"],
+        "sword": "dao",
+        "short": "dagger",
+        "third": ["langya"]
+      },
+      "ironPagoda": {
+        "second": ["langya", "dao"],
+        "sword": "langya",
+        "short": "dao",
+        "third": ["langya", "dao"]
+      },
+      "hanSoldier": {
+        "second": ["jian", "dagger"],
+        "sword": "jian",
+        "short": "dagger"
+      },
+      "hanCavalry": {
+        "second": ["jian", "dagger"],
+        "sword": "jian",
+        "short": "dagger",
+        "third": ["jian"]
+      },
+      "mingIronLamellar": {
+        "second": ["saber", "dao"],
+        "sword": "saber",
+        "short": "dao",
+        "third": ["flangedMace", "saber"]
+      },
+      "wokou": {
+        "second": ["dao", "katana", "wakizashi"],
+        "sword": "dao",
+        "short": "wakizashi"
+      },
+      "wokouArmoured": {
+        "second": ["dao", "katana", "wakizashi"],
+        "sword": "dao",
+        "short": "wakizashi"
+      },
+      "legionary": {
+        "second": ["dagger", "gladius"],
+        "sword": "gladius",
+        "short": "dagger"
+      },
+      "centurion": {
+        "second": ["dagger", "gladius"],
+        "sword": "gladius",
+        "short": "dagger"
+      },
+      "republicanLegionary": {
+        "second": ["dagger", "gladius"],
+        "sword": "gladius",
+        "short": "dagger"
+      },
+      "romanAuxiliary": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger"
+      },
+      "lateRoman": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger",
+        "third": ["spatha"]
+      },
+      "goth": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger"
+      },
+      "gothNoble": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger",
+        "third": ["spatha"]
+      },
+      "hun": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger",
+        "third": ["spatha"]
+      },
+      "hunNoble": {
+        "second": ["spatha", "dagger"],
+        "sword": "spatha",
+        "short": "dagger",
+        "third": ["spatha"]
+      },
+      "cataphract": {
+        "second": ["spatha", "flangedMace"],
+        "sword": "spatha",
+        "short": "dagger",
+        "third": ["flangedMace", "spatha"]
+      },
+      "parthianArcher": {
+        "second": ["shortSword", "dagger"],
+        "sword": "shortSword",
+        "short": "dagger",
+        "third": ["shortSword"]
+      },
+      "steppeLight": {
+        "second": ["saber", "dagger"],
+        "sword": "saber",
+        "short": "dagger",
+        "third": ["flangedMace", "saber"]
+      },
+      "steppeMedium": {
+        "second": ["saber", "flangedMace", "dagger"],
+        "sword": "saber",
+        "short": "dagger",
+        "third": ["flangedMace", "saber"]
+      },
+      "kheshig": {
+        "second": ["saber", "flangedMace", "dagger"],
+        "sword": "saber",
+        "short": "dagger",
+        "third": ["flangedMace", "saber"]
+      },
+      "cumanHeavy": {
+        "second": ["kilij", "saber", "flangedMace"],
+        "sword": "kilij",
+        "short": "dagger",
+        "third": ["flangedMace", "kilij"]
+      },
+      "xiongnu": {
+        "second": ["shortSword", "dagger"],
+        "sword": "shortSword",
+        "short": "dagger",
+        "third": ["shortSword"]
+      },
+      "azap": {
+        "second": ["kilij", "yatagan", "dagger"],
+        "sword": "kilij",
+        "short": "dagger"
+      },
+      "janissary": {
+        "second": ["yatagan", "kilij", "dagger"],
+        "sword": "yatagan",
+        "short": "dagger"
+      },
+      "ottomanHeavy": {
+        "second": ["kilij", "flangedMace", "dagger"],
+        "sword": "kilij",
+        "short": "dagger",
+        "third": ["flangedMace", "kilij"]
+      },
+      "gaziAlp": {
+        "second": ["kilij", "flangedMace", "dagger"],
+        "sword": "kilij",
+        "short": "dagger",
+        "third": ["flangedMace", "kilij"]
+      },
+      "saladin": {
+        "second": ["sayf", "flangedMace", "dagger"],
+        "sword": "sayf",
+        "short": "dagger",
+        "third": ["flangedMace", "sayf"]
+      },
+      "mexicaWarrior": {
+        "second": ["macuahuitl", "knife"],
+        "sword": "macuahuitl",
+        "short": "knife"
+      },
+      "mexicaElite": {
+        "second": ["macuahuitl", "knife"],
+        "sword": "macuahuitl",
+        "short": "knife"
+      },
+      "police": {
+        "second": ["baton", "knife"],
+        "sword": "baton",
+        "short": "knife"
+      },
+      "riot": {
+        "second": ["baton", "knife"],
+        "sword": "baton",
+        "short": "knife"
+      },
+      "swat": {
+        "second": ["baton", "knife"],
+        "sword": "baton",
+        "short": "knife"
+      },
+      "specialForces": {
+        "second": ["dagger", "baton"],
+        "sword": "dagger",
+        "short": "dagger"
+      },
+      "infantry": {
+        "second": ["dagger", "baton"],
+        "sword": "dagger",
+        "short": "dagger"
+      },
+      "lorarius": {
+        "second": ["dagger"],
+        "sword": "dagger",
+        "short": "dagger"
+      },
+      "yakuza": {
+        "second": ["knife"],
+        "sword": "knife",
+        "short": "knife"
+      }
+    },
+    "KIT_FIRST": {
+      "knight": ["longsword", "warhammer", "halberdEtched", "mace", "lance"],
+      "joan": ["joan", "longsword", "lance"],
+      "tournament": ["lance", "longsword", "warhammer"],
+      "templar": ["templar", "maceShield", "longsword", "lance"],
+      "footman": ["pike", "halberd", "spear", "crossbow", "matchlock", "bow", "armingBuckler"],
+      "landsknecht": ["zweihander", "halberd", "pike", "matchlock"],
+      "archer": ["longbow", "shortSword"],
+      "forger": ["shortSword", "dagger"],
+      "levy": ["spear", "halberd", "longbow", "shortSword"],
+      "conquistadorPlate": ["espada", "espadaRodela", "pike", "halberd", "spear", "lance", "rapier"],
+      "conquistadorQuilted": ["espadaRodela", "matchlock", "crossbow", "espada", "pike"],
+      "samurai": ["katana", "naginata", "yumi", "bow"],
+      "oyoroi": ["yumi", "katana", "naginata"],
+      "samuraiTosei": ["katana", "yari", "naginata", "odachi", "yumi", "kanabo"],
+      "ashigaru": ["yari", "matchlock", "archerYumi"],
+      "ronin": ["nito", "ronin", "katana"],
+      "kensei": ["katana", "nito"],
+      "sohei": ["naginata", "katana", "staff"],
+      "mingBrigandine": ["swordShield", "spear", "matchlock", "mingBow", "threeEyed", "dao"],
+      "mingEliteInfantry": ["langxian", "swordShield", "spear", "dangpa", "matchlock"],
+      "mingElite": ["guandao", "dao", "threeEyed", "matchlock", "mingLance", "mingBow", "langyaShield"],
+      "ironMan": ["zhanmadao", "swordShield", "dao"],
+      "bannerArmour": ["manchuBow", "spear", "guandao", "dao", "mingLance"],
+      "bayara": ["bayaraLance", "bayaraBow", "dao", "guandao"],
+      "guanYu": ["guanYu", "dao"],
+      "ironPagoda": ["jinLance", "langya", "langyaShield"],
+      "hanSoldier": ["nu", "hanDaoShield", "jian", "spear"],
+      "hanCavalry": ["hanLance", "jian", "spear", "nu"],
+      "mingIronLamellar": ["saber", "mingLance", "mingBow", "dao"],
+      "wokou": ["dao", "katana", "spear", "matchlock"],
+      "wokouArmoured": ["katana", "dao", "yari", "matchlock"],
+      "legionary": ["legionary", "gladius"],
+      "centurion": ["centurion", "gladius"],
+      "republicanLegionary": ["legionary", "gladius"],
+      "romanAuxiliary": ["spathaOval", "spearOval", "spatha"],
+      "lateRoman": ["spathaOval", "spearOval", "spatha"],
+      "goth": ["spearRound", "spathaRound", "spatha"],
+      "gothNoble": ["spathaRound", "spearRound", "spatha"],
+      "hun": ["steppeBow", "spatha", "saber"],
+      "hunNoble": ["steppeBow", "spatha", "saber"],
+      "cataphract": ["kontos", "spatha", "mace"],
+      "parthianArcher": ["steppeBow", "shortSword"],
+      "steppeLight": ["steppeBow", "saber"],
+      "steppeMedium": ["kheshigBow", "saber", "maceShield", "saberShield"],
+      "kheshig": ["kheshigBow", "saberShield", "maceShield", "saber"],
+      "cumanHeavy": ["cumanBow", "kilij", "kilijShield", "mace"],
+      "xiongnu": ["steppeBow", "shortSword"],
+      "azap": ["spear", "steppeBow", "kilij"],
+      "janissary": ["matchlock", "yatagan", "kilij"],
+      "ottomanHeavy": ["maceShield", "kilijShield", "kilij", "mace"],
+      "gaziAlp": ["kilijShield", "maceShield", "kilij", "steppeBow"],
+      "saladin": ["saladin", "maceShield", "steppeBow"],
+      "mexicaWarrior": ["macuahuitl", "tepoztopilli"],
+      "mexicaElite": ["macuahuitl", "tepoztopilli"]
+    },
+    "KIT_RIDE": {
+      "knight": "lance",
+      "joan": "lance",
+      "tournament": "lance",
+      "templar": "lance",
+      "conquistadorPlate": "lance",
+      "saladin": "lance",
+      "ottomanHeavy": "lance",
+      "gaziAlp": "lance",
+      "cumanHeavy": "lance",
+      "cataphract": "kontos",
+      "ironPagoda": "jinLance",
+      "mingIronLamellar": "mingLance",
+      "samuraiTosei": "yari"
+    }
+  },
+  "links": {
+    "shared": [],
+    "undefined": []
+  }
+}

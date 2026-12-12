@@ -1,0 +1,312 @@
+scenario legion | fb1c9a24
+scenario mobei | 1e31f6ab
+scenario carrhae | bf080c6c
+scenario catalaunian | d315943d
+scenario rebellion | 42ed5011
+scenario hattin | b7474429
+scenario thirty | a2f979d8
+scenario agincourt | f30a953d
+scenario cerignola | bb85db0a
+scenario pavia | e94004bc
+scenario otumba | a8ba2e7b
+scenario canton | 883debdd
+scenario sanyuanli | e5510730
+scenario sekigahara | 1756a7c7
+scenario nagashino | c5625cbe
+scenario pyongyang | b36ec7f0
+scenario byeokjegwan | d053e0d1
+scenario ronin47 | 10fc2a54
+scenario shiroyama | 75c329dc
+scenario sarhu | 1b4b3cd4
+scenario cajamarca | 19be9ef1
+scenario zeelandia | 6881bb24
+scenario nanjing | 1510bb48
+scenario mohi | f748d60a
+scenario ainJalut | 1152fb9e
+scenario tumu | db40d7e4
+scenario rhodes | 673998a9
+scenario malta | 9899db15
+scenario wokou | b224eafc
+scenario qiJiguang | ea098450
+scenario port | 1251fa48
+scenario pride | b6d969c8
+scenario subway | 554dcecc
+card england/plate@england | man bd2f48a2 world 77051af4
+card england/footSpear | man f4f6a7f7 world cc4a0450
+card england/footBow | man 64915106 world 09b3f650
+card england/peasant | man 64bd7bbe world 88b13960
+card england/unskilled | man c1fc347b world 66390d24
+card england/starved | man 5ced9ac2 world 94e42c28
+card france/plate@france | man da72dbd4 world 77051af4
+card france/joan | man e37676fc world 65f002fc
+card france/footSpear@france | man 80fd429b world cc4a0450
+card empire/maximilian | man 44f38ad6 world 3902efb4
+card empire/hammer | man 0ac66a40 world 78d77230
+card empire/plate@empire | man daf682b3 world 77051af4
+card empire/arquebus | man 2a163055 world 52970260
+card empire/halberdier | man 1bd14c57 world 66390d24
+card empire/doppelsoeldner | man f099e498 world 66390d24
+card swiss/halberdier@swiss | man 6906a388 world 66390d24
+card genoa/plate@genoa | man 8cca6009 world 77051af4
+card genoa/crossbowman | man 3c1c5496 world 1d7c4af8
+card spain/hidalgo | man 559aba32 world 48028164
+card spain/arquebusier | man c0451546 world e02eff8c
+card spain/rodelero | man 729a160f world c4390724
+card dutch/vocPikeman | man 4d378c00 world 5979b8e8
+card dutch/vocMusketeer | man d6ab9761 world e02eff8c
+card orders/plate@orders | man 9684ba46 world 77051af4
+card orders/templar | man b0ea20db world 77051af4
+card romans/centurion | man f623f873 world a0a0ec90
+card romans/legionary | man b8354917 world a1ee09b8
+card gladiators/scissor | man 43c0088f world 4d900ee0
+card gladiators/secutor | man 916078d5 world 3f1ac9dc
+card gladiators/murmillo | man e593f7b2 world 4d900ee0
+card gladiators/hoplomachus | man 9a48bfd7 world bdb01fb8
+card gladiators/thraex | man f7e458cd world 8b9a5e18
+card gladiators/maximus | man d248b2ae world 77051af4
+card gladiators/commodus | man 56e86f71 world f7531fcc
+card gladiators/retiarius | man 910c7aa8 world ce44bf9c
+card gladiators/lorarius | man 2cac8058 world 0e5c2140
+card britain/lineInfantry | man 188c8c25 world b90ad428
+card frenchEmpire/cuirassier | man bc04beb1 world 76895c70
+card frenchEmpire/lineInfantry@frenchEmpire | man b2bf92d1 world b90ad428
+card russia/cuirassier@russia | man 25639cf3 world 76895c70
+card russia/lineInfantry@russia | man f1ce8d05 world b90ad428
+card japanese/nanban | man 8d0760b2 world 01074264
+card japanese/kanabo | man b373c149 world dc169808
+card japanese/odachi | man 699bfa12 world 4cee47d0
+card japanese/tosei | man ef6ed179 world b29e6fcc
+card japanese/tametomo | man af95bffb world 0e4a0d3c
+card japanese/naginata | man b7d20a03 world 09772280
+card japanese/oyoroi | man df62490c world 49dbfaac
+card japanese/archer | man 14e5ccfb world fed6f684
+card japanese/sohei | man 8c388ffd world e7a5a79c
+card japanese/teppo | man 733b46df world 1b79e200
+card japanese/ashigaruBow | man ccee70a3 world c508ab28
+card japanese/ashigaruSpear | man aeeff847 world 8939fcd0
+card japanese/ronin | man bbdaba33 world eb6ce35c
+card japanese/swordSaint | man 53e5b018 world 6162b5b8
+card japanese/wokou | man b23dedec world b23851b4
+card ming/ironManBlade | man 39715561 world f85e413c
+card ming/ironManShield | man 9863d228 world f85e413c
+card ming/mingThreeEyed | man 92ee83ff world f57126cc
+card ming/mingGuandao | man efd2ed5f world 2a7df728
+card ming/mingEliteGun | man 433a34ae world a4c68348
+card ming/mingEliteInfantry | man 04f0338a world 1883bf3c
+card ming/mingDangpa | man f5f93641 world cbcec210
+card ming/mingEliteSpear | man 9797a95f world 0dc9f2a4
+card ming/mingGun | man ca1651a3 world c1fc6740
+card ming/mingBrigSpear | man 635ffbae world 98c5ae40
+card ming/mingShield | man 554ba755 world a16fa8ac
+card ming/mingSpear | man 15852068 world f5469a58
+card ming/mingDao | man 2d635799 world b23851b4
+card ming/mingCrossbow | man 309929c7 world c1fc6740
+card jurchen/ironPagoda | man b9161e0d world 7b6a81c0
+card jurchen/bannerGuandao | man 4b1dee8a world 748432c4
+card jurchen/bannerSpear | man ac8ab4c9 world f3a76548
+card jurchen/bannerArcher | man a78e7ca9 world aaeb3df8
+card jurchen/bayara | man 266a793c world d7b7ee98
+card jurchen/greenStandard | man f4e7e4e2 world d43ff05c
+card jurchen/guangxiBrave | man 8637f825 world e9256968
+card han/guanYu | man 51d8affe world 59721c94
+card han/hanShield | man c520dce3 world 06931a54
+card han/hanLancer | man b3f65e09 world 06931a54
+card han/hanCrossbow | man 9fc9ba79 world fec973f4
+card mongols/steppeShield | man b006df3e world 6ebb0ea4
+card mongols/mandukhai | man 2905ec9c world 61663464
+card mongols/kheshig | man a2290aed world 6ebb0ea4
+card mongols/esen | man 3e1f634e world bedcc748
+card mongols/steppeArcher | man 1d68694b world 9a7e0a18
+card cumans/cuman | man 64c70f71 world a74d1228
+card ayyubids/saladin | man 4b372ba6 world 6216ac70
+card ottomans/sipahi | man d385e809 world 8774872c
+card ottomans/gaziAlp | man 7c78cb7f world bfda3f10
+card ottomans/janissaryGun | man 573b9447 world 95ccc204
+card ottomans/azapArcher | man bfb67cd7 world f575ea94
+card ottomans/azapSpear | man e36ae428 world c896197c
+card ottomans/janissary | man b5eabf52 world e624faa4
+card mexica/jaguar | man 646712fb world 7183eff0
+card mexica/eagle | man 851937fe world 373c3c68
+card mexica/mexica | man b1ad586f world b100632c
+card street/wuxia | man c3e474f7 world 0c49a210
+card street/ladyAshford | man 6dd0a0bd world 18895b70
+card street/martialArtist | man e04a6c12 world b0aeb200
+card street/lordAshford | man 1fafa18e world 1a7ef914
+card street/shaolin | man 55fd9924 world 9a31b938
+card street/bat | man d82a4db2 world 1b17e4b8
+card street/taichi | man 85bac709 world b23851b4
+card street/knife | man 16c33b20 world 5e772b08
+card street/street | man d8f9a8d9 world 08addbc0
+card ring/judo | man a9ca4bcd world 7ced2e3c
+card ring/taekwondo | man 1eacec9d world cb509624
+card ring/sumo | man 5345df06 world c06060d0
+card ring/mix | man df7237a5 world ef0d2552
+card ring/kickboxer | man 57b81c53 world 6113a0a4
+card ring/boxer | man e011924f world 4234559c
+card ring/brawler | man 9ab2af08 world ed5ffe20
+card ring/muayThai | man 08255ddf world 92d4f528
+card law/specialForces | man b06720fa world d40b1048
+card law/flamer | man fa7e0f80 world d40b1048
+card law/infantry | man 0e37e4a7 world d76ce038
+card law/firefighter | man 0813aafd world 71fe08e8
+card law/swatShotgun | man e84f8180 world 4a2b9368
+card law/pistol | man 5c00f559 world 778caf38
+card law/baton | man 1b6128b0 world 03fb61e0
+card law/riot | man e08dd5ec world 60f7abb8
+card law/police | man 90461779 world 1e52d3ec
+card law/policeBaton | man 0e11eae2 world d63a4e88
+card machines/exoArmoured | man e32c6f24 world 2a7df728
+card machines/combatBot | man fffc7edc world 8b7a16a8
+card machines/dogVision60 | man 5d1600fb world eb0329ba
+card machines/humanoid | man 1b65a56f world 9f72c7a0
+card machines/miniHumanoid | man b0ae75f1 world ffe1f948
+card machines/dogSpot | man e6b61a64 world 36a63bf2
+card machines/dogGo2 | man 7134565b world af3b0cb6
+card optimal/kirbis | man 0adc086e world e11598b0
+card optimal/orderBeta | man 13f8839a world 0b6cc530
+card optimal/orderAlpha | man e4036192 world 0b6cc530
+card optimal/orderGamma | man dfb10200 world 539ac8e4
+card optimal/orderPike | man 1af94658 world 5506c684
+card optimal/orderShot | man 8584c19b world 2bb685c0
+card optimal/orderEpsilon | man b135bacb world e238992c
+card primates/gorilla | man 5235727c world 1cdd8604
+card primates/hunter | man 69067567 world 0f323388
+card primates/chimp | man 0204a7f8 world 69c98fdc
+card primates/baboon | man fcbf6133 world 8654fd58
+card primates/macaque | man 88e2a41f world dff77650
+setup first | ee16d014
+setup set | 7b0b820d
+setup allies | 21bdbce2
+setup storage | d5697154
+random 1 england v france | d3fae4fc
+random 1 france v empire | 2db0c620
+random 1 empire v swiss | 71839b64
+random 1 swiss v genoa | 9cf3fa34
+random 1 genoa v spain | d08eec15
+random 1 spain v dutch | 847fe2e9
+random 1 dutch v orders | d4018298
+random 1 orders v romans | e0bde6d3
+random 1 romans v gladiators | d44c11ef
+random 1 gladiators v goths | a9610498
+random 1 goths v britain | 3148d824
+random 1 britain v frenchEmpire | 8aadefac
+random 1 frenchEmpire v russia | f01f4a58
+random 1 russia v japanese | 5aa279f8
+random 1 japanese v ming | 21ffe590
+random 1 ming v jurchen | d2e885bc
+random 1 jurchen v han | 5361210e
+random 1 han v mongols | c987643e
+random 1 mongols v cumans | 445354b4
+random 1 cumans v xiongnu | 4bb01644
+random 1 xiongnu v huns | 3cfef2c0
+random 1 huns v parthians | 777bedb8
+random 1 parthians v ayyubids | a0a77fd1
+random 1 ayyubids v ottomans | b6f62d0d
+random 1 ottomans v mexica | 4bf57388
+random 1 mexica v inca | f940f264
+random 1 inca v street | a9dad008
+random 1 street v ring | b884c5a2
+random 1 ring v law | a0e87b7e
+random 1 law v machines | 3e429c8e
+random 1 machines v optimal | e417f2f8
+random 1 optimal v primates | 20bed8ee
+random 1 primates v england | b3b724b0
+random 2 england v france | 81277a6d
+random 2 france v empire | 986ec465
+random 2 empire v swiss | 5eedf809
+random 2 swiss v genoa | 093addc5
+random 2 genoa v spain | dea5a555
+random 2 spain v dutch | a76caaad
+random 2 dutch v orders | eb5af611
+random 2 orders v romans | 1b785852
+random 2 romans v gladiators | 075b3ed6
+random 2 gladiators v goths | f468282d
+random 2 goths v britain | 6e268009
+random 2 britain v frenchEmpire | c2ccab85
+random 2 frenchEmpire v russia | ea435505
+random 2 russia v japanese | 044d0f3d
+random 2 japanese v ming | aff0aa99
+random 2 ming v jurchen | 5a6c60c1
+random 2 jurchen v han | 7255fd7f
+random 2 han v mongols | 65527f43
+random 2 mongols v cumans | bed21d45
+random 2 cumans v xiongnu | d41d49f1
+random 2 xiongnu v huns | 8ddc07dd
+random 2 huns v parthians | 1f4035fd
+random 2 parthians v ayyubids | 9385c008
+random 2 ayyubids v ottomans | b53e0ce0
+random 2 ottomans v mexica | b9af9fc1
+random 2 mexica v inca | dcbcb96d
+random 2 inca v street | 420f1281
+random 2 street v ring | b0c2e453
+random 2 ring v law | 68c9adbb
+random 2 law v machines | a21f1c82
+random 2 machines v optimal | ed52e640
+random 2 optimal v primates | c48f75bb
+random 2 primates v england | 7073c259
+random 3 england v france | 103d8fd6
+random 3 france v empire | 57b5dba6
+random 3 empire v swiss | 4e60b1f6
+random 3 swiss v genoa | adafeb26
+random 3 genoa v spain | 43564956
+random 3 spain v dutch | 7273d16e
+random 3 dutch v orders | 9e55d912
+random 3 orders v romans | b45a7b87
+random 3 romans v gladiators | aee84a9b
+random 3 gladiators v goths | abd288c6
+random 3 goths v britain | 8f21cf4e
+random 3 britain v frenchEmpire | 5b8b3a82
+random 3 frenchEmpire v russia | 1d6999f2
+random 3 russia v japanese | ee8df6ce
+random 3 japanese v ming | 57d6b7f2
+random 3 ming v jurchen | 113a5062
+random 3 jurchen v han | 0fb03144
+random 3 han v mongols | 41facd68
+random 3 mongols v cumans | 2c6c37aa
+random 3 cumans v xiongnu | c063d0da
+random 3 xiongnu v huns | e66a7256
+random 3 huns v parthians | 0e263e8a
+random 3 parthians v ayyubids | 3b71d6f3
+random 3 ayyubids v ottomans | 95bf5b07
+random 3 ottomans v mexica | 8331356e
+random 3 mexica v inca | e614912a
+random 3 inca v street | 8ce0f876
+random 3 street v ring | e79d2faf
+random 3 ring v law | 20111257
+random 3 law v machines | e4ccd937
+random 3 machines v optimal | d5692075
+random 3 optimal v primates | 6b023058
+random 3 primates v england | c1ea5016
+random 4 england v france | 6eba906b
+random 4 france v empire | e90c4497
+random 4 empire v swiss | 9e00272b
+random 4 swiss v genoa | 8ac5f40b
+random 4 genoa v spain | 7eebef3b
+random 4 spain v dutch | 3400f6bf
+random 4 dutch v orders | c86d91af
+random 4 orders v romans | acba4e27
+random 4 romans v gladiators | 359b95e3
+random 4 gladiators v goths | 1958a643
+random 4 goths v britain | 5a339947
+random 4 britain v frenchEmpire | 6eb44b6f
+random 4 frenchEmpire v russia | 07d67ff3
+random 4 russia v japanese | d74780d3
+random 4 japanese v ming | 6266a28f
+random 4 ming v jurchen | d2c07f87
+random 4 jurchen v han | 1d65f4e1
+random 4 han v mongols | e8cc9aad
+random 4 mongols v cumans | c7e7f27f
+random 4 cumans v xiongnu | e3e94297
+random 4 xiongnu v huns | d0ad26db
+random 4 huns v parthians | 308d23e3
+random 4 parthians v ayyubids | 610b565e
+random 4 ayyubids v ottomans | d0f3ef4e
+random 4 ottomans v mexica | b49f58cb
+random 4 mexica v inca | 57c9dae3
+random 4 inca v street | bdd71d5b
+random 4 street v ring | bc5889d4
+random 4 ring v law | 19a206b8
+random 4 law v machines | f63ad7b4
+random 4 machines v optimal | 080d2aea
+random 4 optimal v primates | 309d1185
+random 4 primates v england | f2f376a7

@@ -99,7 +99,7 @@ namespace Hacs.Sim.Tests
         [Test]
         public void AMissingFieldThrowsWithItsPath()
         {
-            DataNode weapons = Data.Parse(SimFiles.Read("Data", "weapons.json"), "weapons.json")["tables"]["WEAPONS"];
+            DataNode weapons = Data.Parse(DataFolder.Content().Read(WeaponsTables.File), "weapons.json")["tables"]["WEAPONS"];
             var first = new List<KeyValuePair<string, DataNode>>(weapons.Members)[0];
             var e = Assert.Throws<FormatException>(() => { var _ = first.Value["noSuchField"]; });
             Assert.That(e.Message, Is.EqualTo("weapons.json.tables.WEAPONS." + first.Key + ".noSuchField is missing"));

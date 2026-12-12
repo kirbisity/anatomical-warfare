@@ -28,8 +28,8 @@ pose and the state's shape: moves, body, leafbody, pose, shape (the census field
 armycost, detailload. The engine's item tables: weapons, loadout, outfits, outfitsets, peoples, horses, robotdogs.
 
 The item tables are the engine's spec types (WeaponSpec, OutfitSpec, PeopleSpec, HorseSpec) with the game's items inside; the
-engine's own `Tables.Load` reads them before any pack exists. Their items move to the pack with ENGINE-ARCHITECTURE slices S3
-(schema apart from data) and S4 (the pack registers items), not here. What a unit carries (its outfit, weapon and makes keys,
+engine's own `Tables.Load` reads them before any pack exists. Their items moved to the pack with K-PACK (section 6): the data
+files are the pack's, read before any world through the DataFolder Tables.Load is given. What a unit carries (its outfit, weapon and makes keys,
 its body) is already data: the roster cards, the armies' ranks and a battle file's men.
 
 **Places, unchanged for now (7):** arenasize, land, land-data, placelie, place-looks, pyongyang, stages. P-BAKE and the family
@@ -116,6 +116,27 @@ setup's form: he plays the same after the units change). Loading is `SettleBattl
   --check` loop. It still runs as the one-time exporter it was, against the frozen source; its output is no longer how a table
   changes.
 - Kept generators (places, story, viewer) keep `--check` until their lanes retire them.
+
+## 6. The item tables (K-PACK)
+
+The engine's seven item tables (weapons, loadout, outfits, outfit sets, peoples, horses, robot dogs) read all their data from the
+pack: `tables/weapons.json`, `loadout.json`, `outfits.json`, `outfitsets.json`, `peoples.json`, `horses.json`,
+`robotdogs.json`, one file per module. Each file holds what the class once embedded as a C# string and, for weapons, outfits and
+horses, what Sim/Data's file of the same name held (WEAPONS, SHIELDS, MATERIALS, BLADES, PUNCTURE, GUN, ARROW, THROWABLES, NET; OUTFITS,
+FACTIONS, HEADGEAR; HORSES, BARDING, HORSE_LOAD). Those three Sim/Data files are gone, so an item has one source: a new weapon, outfit,
+people or horse is an edit of one file.
+
+- **Load order.** The engine takes the pack as an argument: `Tables.Load(readData, DataFolder items)` (and with a pack,
+  `Tables.Load(readData, items, pack)`); each class `Load(readData, items)` reads its `File`. `Tables.Load(readData)` and every
+  old caller read `DataFolder.Content()`, which needs no world: HACS_CONTENT (set by the player's hook at SubsystemRegistration,
+  before any scene) or the project above the working directory. The engine names its spec types' files, never a content type or item.
+- **Node paths.** A file's node paths start with its class's name (`X.Root`, e.g. `WeaponsTables.tables.WEAPONS.whip.mass`), and its
+  `links` (TableLinks: one object reached by two paths, keys holding undefined) name those paths. A link's later path copies its
+  canonical object: editing the copy at a later path does nothing (WEAPONS.whip.rope is WHIP); edit the canonical one.
+- **A1 is a migration proof.** ItemPackProofTests' A1 held the files to the old tables (Tests/Fixtures~/k-pack-old) while the move was
+  proved. Since the move landed, `PinnedToOldTables` is false and A1 holds each file to its own round trip: a data edit changes the
+  data only, never a fixture. The pinned check stays runnable by name (`ProofA1_PinnedToTheOldTables`), as do A2 and A4 against the
+  old tables' recorded lists; after a deliberate data edit those three go red by design and are not gates.
 
 ## Proof
 

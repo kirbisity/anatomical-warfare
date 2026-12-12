@@ -43,23 +43,34 @@ namespace Hacs.Sim.Engine
             _packModules = packModules ?? new object[0];
         }
 
-        /// <summary>Builds the tables from the data files: <paramref name="readData"/> returns the text of a file of Sim/Data by its name.</summary>
-        public static Tables Load(Func<string, string> readData)
+        /// <summary>
+        /// Builds the tables from the data files: <paramref name="readData"/> returns the text of a file of Sim/Data by its name; the game's items
+        /// (the item tables' own data: weapons, loadout, outfits, outfit sets, peoples, horses, robot dogs) come from the game's content pack,
+        /// DataFolder.Content() (K-PACK, CONTENT-PACK.md section 3).
+        /// </summary>
+        public static Tables Load(Func<string, string> readData) => Load(readData, DataFolder.Content());
+
+        /// <summary>
+        /// Builds the tables from the data files, the item tables' own data from <paramref name="items"/> (a content pack: each table class reads its
+        /// File there, tables/weapons.json and the rest). The engine names the files of its own spec types, never a content type or an item.
+        /// </summary>
+        public static Tables Load(Func<string, string> readData, DataFolder items)
         {
+            if (items == null) throw new ArgumentNullException(nameof(items));
             // In the modules' chain order (ENGINE-DESIGN 3.2): the leaves (outfitsets, peoples too), then weapons -> loadout -> outfits -> body -> pose.
             Config config = Config.Read(Data.Parse(readData("physics-config.json"), "physics-config.json"));
             LeafBodyTables leafBody = LoadLeafBody(readData);
             var ballistics = new BallisticsSpec();
             var ballGun = new BallGunSpec();
-            OutfitSetsTables outfitSets = OutfitSetsTables.Load(readData); // outfitsets.js and peoples.js import nothing; outfits.js and body.js import them
-            PeoplesTables peoples = PeoplesTables.Load(readData);
-            RobotDogsTables robotDogs = RobotDogsTables.Load(readData); // robotdogs.js imports nothing; horses.js imports it and outfits.js
-            WeaponsTables weapons = WeaponsTables.Load(readData);
-            LoadoutTables loadout = LoadoutTables.Load(readData);
-            OutfitsTables outfits = OutfitsTables.Load(readData);
+            OutfitSetsTables outfitSets = OutfitSetsTables.Load(readData, items); // outfitsets.js and peoples.js import nothing; outfits.js and body.js import them
+            PeoplesTables peoples = PeoplesTables.Load(readData, items);
+            RobotDogsTables robotDogs = RobotDogsTables.Load(readData, items); // robotdogs.js imports nothing; horses.js imports it and outfits.js
+            WeaponsTables weapons = WeaponsTables.Load(readData, items);
+            LoadoutTables loadout = LoadoutTables.Load(readData, items);
+            OutfitsTables outfits = OutfitsTables.Load(readData, items);
             BodyTables body = BodyTables.Load(readData);
             PoseTables pose = PoseTables.Load(readData);
-            HorsesTables horses = HorsesTables.Load(readData);
+            HorsesTables horses = HorsesTables.Load(readData, items);
             // moves.js (imports weapons.js); then flame.js, artillery.js (ballistics' gravity), and tableduel.js: its switch on the config, its strengths from ratings.js.
             Moves moves = Moves.Load(Data.Parse(readData("moves.json"), "moves.json")["tables"]);
             var flame = new FlameTable();

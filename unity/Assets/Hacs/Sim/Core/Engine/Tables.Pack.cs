@@ -10,6 +10,7 @@
 // passed over. The day the module gains a table its holder replaces the NoTableYet; no fixture changes, since a record's list is the JS's.
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
@@ -53,10 +54,13 @@ namespace Hacs.Sim.Engine
         /// The tables from the data files with a game's pack: as <see cref="Load(Func{string, string})"/>, and the modules the pack registers
         /// (<see cref="ITablesPack.RegisterIdentityModules"/>). A file registered twice, or one of the engine's own, is refused.
         /// </summary>
-        public static Tables Load(Func<string, string> readData, ITablesPack pack)
+        public static Tables Load(Func<string, string> readData, ITablesPack pack) => Load(readData, DataFolder.Content(), pack);
+
+        /// <summary>As <see cref="Load(Func{string, string}, ITablesPack)"/>, the item tables' own data from <paramref name="items"/> (<see cref="Load(Func{string, string}, DataFolder)"/>).</summary>
+        public static Tables Load(Func<string, string> readData, DataFolder items, ITablesPack pack)
         {
             if (pack == null) throw new ArgumentNullException(nameof(pack));
-            Tables tables = Load(readData);
+            Tables tables = Load(readData, items);
             var modules = new List<object>();
             pack.RegisterIdentityModules((file, holder) =>
             {
