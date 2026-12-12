@@ -554,13 +554,14 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// handOffField on command.test.js's legion() (OrdersTool.Legion: 12 a side, seed 3) where the custom battle waits on B6d (review-b5s.md
         /// 5): red's first man `fallen` at (40, 40), the men named at `distances` m east of him, the rest of the side some 50 m off in its ranks;
-        /// world.commanders as armGenerals leaves a Battle Mode custom battle (red's general its first man, battlegeneral.js:197-204), the field
-        /// the three hand-off cases below read.
+        /// world.battleMode and world.commanders as armGenerals leaves a Battle Mode custom battle (battlegeneral.js:196-204: Battle Mode, red's
+        /// general its first man), the field the three hand-off cases below read.
         /// </summary>
         private static (World World, Fighter Fallen, List<Fighter> Near, List<Fighter> Red) LegionHandOffField(params double[] distances)
         {
             (World world, _, _) = Legion();
             List<Fighter> red = SideOf(world, "red");
+            world.BattleMode = true;
             world.Commanders = new OrderedMap<string, double?>(jsObjectKeys: true) { ["red"] = red[0].Id, ["blue"] = null };
             Fighter fallen = red[0];
             StandAt(world, fallen, 40, 40);
