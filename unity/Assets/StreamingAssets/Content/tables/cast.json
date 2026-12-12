@@ -1,0 +1,730 @@
+{
+  "version": 1,
+  "source": "src/cast.js",
+  "tables": {
+    "CAST": {
+      "age": 6,
+      "exercise": 0.12,
+      "otherSex": 0.05,
+      "sexBuild": 0.92,
+      "sexHeight": 12,
+      "looks": {
+        "skinTone": ["light", "lightTan", "medium", "tan", "deep"],
+        "hairColor": ["#120d0a", "#2a1a10", "#6b4a2a", "#c9a25e", "#8a3a1c"],
+        "eyeColor": ["brown", "hazel", "blue", "green", "grey"],
+        "hair": {
+          "male": ["spiky", "cleanShort", "fade", "buzz", "cornrows", "midLong", "dreads", "bald"],
+          "female": ["bun", "ponytail", "midLong", "long", "cleanShort"]
+        },
+        "facialHair": ["none", "none", "stubble", "mustache", "beard"]
+      },
+      "names": {
+        "male": ["Aldo", "Bram", "Cass", "Dario", "Emil", "Felix", "Goran", "Hugo", "Ivo", "Jonas", "Kenta", "Luca", "Mateo", "Niko", "Omar", "Pavel", "Rafe", "Silas", "Tariq", "Ugo"],
+        "female": ["Ada", "Bea", "Cleo", "Dana", "Eva", "Freya", "Gia", "Hana", "Ines", "Jade", "Kira", "Lena", "Mila", "Nora", "Orla", "Pia", "Rosa", "Sana", "Tess", "Vera"]
+      }
+    },
+    "UNIT_VARIATION": {
+      "height": 0.07,
+      "weight": 0.14,
+      "skill": 0.1,
+      "heightWeight": 0.6
+    },
+    "GLADIATORS": ["thraex", "hoplomachus", "murmillo", "retiarius", "scissor", "secutor", "maximus", "commodus", "knight", "warhammer", "samurai", "naginata", "yari"],
+    "STARVED": {
+      "first": ["Wat", "Hob", "Jack", "Tom", "Will", "Hal", "Ned", "Dick", "Piers", "Roger", "Simkin", "Gib", "Jankin", "Hodge", "Col", "Adam"],
+      "by": ["Thatcher", "Reaper", "Ploughman", "Shepherd", "Hayward", "Gleaner", "Carter", "Thresher", "Ditcher", "Lean", "Crust", "Hollow"],
+      "bmi": [14, 15.5],
+      "exercise": [0.1, 0.3],
+      "height": [160, 175],
+      "age": [18, 60],
+      "skill": [0.05, 0.2],
+      "wrappedFeet": 0.4,
+      "headWrap": 0.25,
+      "sleeve": ["l", "r", "l", "r", "both", "none"],
+      "tear": [0.6, 1],
+      "skinTone": ["light", "light", "lightTan", "medium"],
+      "hairColor": ["#120d0a", "#2a1a10", "#4a3a2a", "#6b4a2a", "#8a6a3a"],
+      "greyHair": ["#8d8d8d", "#a8a49c"],
+      "hair": ["midLong", "midLong", "long", "cleanShort"],
+      "facialHair": ["beard", "beard", "stubble", "longBeard", "mustache"]
+    },
+    "EDO_NAMES": {
+      "ako": [
+        ["Ōishi", "Horibe", "Yoshida", "Hara", "Onodera", "Kataoka", "Isogai", "Tominomori", "Hazama", "Fuwa", "Takebayashi", "Ōtaka", "Kanzaki", "Okano", "Muramatsu", "Sugino"],
+        ["Yasubei", "Chūzaemon", "Sōemon", "Jūnai", "Gengoemon", "Jūrōzaemon", "Sukeemon", "Jūjirō", "Kazuemon", "Tadashichi", "Gengo", "Yogorō", "Kin'emon", "Kihei", "Jūheiji", "Chikara"]
+      ],
+      "retainer": [
+        ["Kobayashi", "Shimizu", "Torii", "Suga", "Saitō", "Shindō", "Yamayoshi", "Ōsuga", "Kasahara", "Makino", "Niimi", "Sakai"],
+        ["Heihachirō", "Ikkaku", "Risuke", "Heihachi", "Kunai", "Genjirō", "Shinpachi", "Jirōzaemon", "Chōsaku", "Yaichi", "Sōzaemon", "Denkichi"]
+      ],
+      "satsuma": [
+        ["Kirino", "Beppu", "Murata", "Henmi", "Ikegami", "Shinohara", "Nakashima", "Ijichi", "Kawaguchi", "Nomura", "Tokunaga", "Saigō"],
+        ["Toshiaki", "Shinsuke", "Shinpachi", "Jūrōta", "Shirō", "Kunimoto", "Takeo", "Masaharu", "Kichinosuke", "Hachirō", "Tamotsu", "Kōtarō"]
+      ],
+      "conscript": [
+        ["Tanaka", "Suzuki", "Satō", "Takahashi", "Watanabe", "Itō", "Yamamoto", "Nakamura", "Kobayashi", "Katō", "Yoshida", "Matsumoto"],
+        ["Tarō", "Jirō", "Saburō", "Heikichi", "Kichitarō", "Genzō", "Tokuji", "Matsuzō", "Ushinosuke", "Kamekichi", "Torakichi", "Sōkichi"]
+      ]
+    },
+    "AKO_RAID_DESIGN": 3,
+    "RETAINER_ROUSED": 0.15,
+    "WOKOU_KIT": {
+      "japanese": {
+        "none": 0.45,
+        "piece": 0.36,
+        "ashigaru": 0.11,
+        "samurai": 0.08
+      },
+      "chinese": {
+        "none": 0.45,
+        "piece": 0.55,
+        "ashigaru": 0,
+        "samurai": 0
+      }
+    },
+    "RAIDER_CHARGING": 2,
+    "RONIN_CHARGING": 2.5,
+    "RONIN_TWO_SWORDS": 0.3333333333333333,
+    "PERIOD_BUILD": {
+      "ming": {
+        "garrison": {
+          "heightCm": 168,
+          "weightKg": 66,
+          "exercise": 0.5
+        },
+        "brigandine": {
+          "heightCm": 171,
+          "weightKg": 71,
+          "exercise": 0.78
+        },
+        "elite": {
+          "heightCm": 174,
+          "weightKg": 75,
+          "exercise": 0.85
+        }
+      },
+      "mingSouth": {
+        "garrison": {
+          "heightCm": 168,
+          "weightKg": 65,
+          "exercise": 0.6
+        },
+        "brigandine": {
+          "heightCm": 170,
+          "weightKg": 68,
+          "exercise": 0.75
+        },
+        "elite": {
+          "heightCm": 175,
+          "weightKg": 75,
+          "exercise": 0.88
+        },
+        "ironMan": {
+          "heightCm": 176,
+          "weightKg": 79,
+          "exercise": 0.9
+        },
+        "raider": {
+          "heightCm": 165,
+          "weightKg": 68,
+          "exercise": 0.66
+        }
+      },
+      "qi": {
+        "brigandine": {
+          "skill": 0.55,
+          "heightCm": 170,
+          "weightKg": 69,
+          "exercise": 0.8
+        },
+        "eliteInfantry": {
+          "heightCm": 170,
+          "weightKg": 69,
+          "exercise": 0.8
+        },
+        "elite": {
+          "skill": 0.6,
+          "heightCm": 175,
+          "weightKg": 74,
+          "exercise": 0.8
+        }
+      },
+      "mingCoast": {
+        "garrison": {
+          "spread": 1.5,
+          "heightCm": 167,
+          "weightKg": 58,
+          "exercise": 0.45,
+          "mix": [
+            [
+              0.4,
+              {
+                "ages": [
+                  [1, 22, 40]
+                ],
+                "heightCm": 167,
+                "weightKg": 58,
+                "exercise": 0.45
+              }
+            ],
+            [
+              0.3,
+              {
+                "ages": [
+                  [1, 47, 66]
+                ],
+                "heightCm": 167,
+                "weightKg": 58,
+                "exercise": 0.35
+              }
+            ],
+            [
+              0.3,
+              {
+                "ages": [
+                  [1, 16, 30]
+                ],
+                "skill": 0.15,
+                "heightCm": 161,
+                "weightKg": 49,
+                "exercise": 0.3
+              }
+            ]
+          ]
+        },
+        "brigandine": {
+          "heightCm": 170,
+          "weightKg": 66,
+          "exercise": 0.65
+        }
+      },
+      "jurchen": {
+        "banner": {
+          "heightCm": 172,
+          "weightKg": 82,
+          "exercise": 0.9
+        },
+        "bayara": {
+          "heightCm": 176,
+          "weightKg": 87,
+          "exercise": 0.95
+        }
+      },
+      "japanese": {
+        "ashigaru": {
+          "heightCm": 164,
+          "weightKg": 60,
+          "exercise": 0.6
+        },
+        "samurai": {
+          "heightCm": 167,
+          "weightKg": 63,
+          "exercise": 0.7
+        },
+        "ronin": {
+          "heightCm": 165,
+          "weightKg": 65,
+          "exercise": 0.92
+        },
+        "raider": {
+          "heightCm": 162,
+          "weightKg": 65,
+          "exercise": 0.72
+        },
+        "sohei": {
+          "skill": 0.6,
+          "heightCm": 167,
+          "weightKg": 67,
+          "exercise": 0.8
+        },
+        "retainer": {
+          "skill": 0.5,
+          "heightCm": 164,
+          "weightKg": 60,
+          "exercise": 0.55
+        },
+        "ako": {
+          "skill": 0.7,
+          "heightCm": 165,
+          "weightKg": 62,
+          "exercise": 0.82
+        },
+        "satsuma": {
+          "skill": 0.75,
+          "heightCm": 165,
+          "weightKg": 58,
+          "exercise": 0.85
+        },
+        "conscript": {
+          "skill": 0.4,
+          "heightCm": 164,
+          "weightKg": 61,
+          "exercise": 0.8
+        }
+      },
+      "spanish": {
+        "soldier": {
+          "heightCm": 175,
+          "weightKg": 74,
+          "exercise": 0.84
+        },
+        "officer": {
+          "heightCm": 177,
+          "weightKg": 77,
+          "exercise": 0.86
+        }
+      },
+      "mexica": {
+        "warrior": {
+          "heightCm": 166,
+          "weightKg": 62,
+          "exercise": 0.72
+        },
+        "elite": {
+          "heightCm": 168,
+          "weightKg": 64,
+          "exercise": 0.82
+        }
+      },
+      "inca": {
+        "commoner": {
+          "heightCm": 164,
+          "weightKg": 68,
+          "exercise": 0.7
+        },
+        "noble": {
+          "heightCm": 167,
+          "weightKg": 71,
+          "exercise": 0.74
+        }
+      },
+      "hospitaller": {
+        "sergeant": {
+          "heightCm": 170,
+          "weightKg": 68,
+          "exercise": 0.65
+        },
+        "knight": {
+          "heightCm": 173,
+          "weightKg": 73,
+          "exercise": 0.75
+        }
+      },
+      "ottoman": {
+        "azap": {
+          "heightCm": 175,
+          "weightKg": 80,
+          "exercise": 0.88
+        },
+        "janissary": {
+          "heightCm": 180,
+          "weightKg": 88,
+          "exercise": 0.96
+        },
+        "heavy": {
+          "heightCm": 180,
+          "weightKg": 91,
+          "exercise": 0.95
+        }
+      },
+      "steppe": {
+        "light": {
+          "heightCm": 168,
+          "weightKg": 78,
+          "exercise": 0.7
+        },
+        "medium": {
+          "heightCm": 169,
+          "weightKg": 82,
+          "exercise": 0.66
+        },
+        "heavy": {
+          "heightCm": 171,
+          "weightKg": 87,
+          "exercise": 0.62
+        }
+      },
+      "mamluk": {
+        "trooper": {
+          "heightCm": 169,
+          "weightKg": 74,
+          "exercise": 0.84
+        },
+        "emir": {
+          "heightCm": 170,
+          "weightKg": 77,
+          "exercise": 0.86
+        }
+      },
+      "hungarian": {
+        "foot": {
+          "heightCm": 170,
+          "weightKg": 67,
+          "exercise": 0.62
+        },
+        "knight": {
+          "heightCm": 173,
+          "weightKg": 75,
+          "exercise": 0.76
+        }
+      },
+      "dutch": {
+        "soldier": {
+          "heightCm": 170,
+          "weightKg": 67,
+          "exercise": 0.6
+        },
+        "officer": {
+          "heightCm": 172,
+          "weightKg": 70,
+          "exercise": 0.6
+        }
+      },
+      "english": {
+        "archer": {
+          "heightCm": 172,
+          "weightKg": 71,
+          "exercise": 0.86
+        },
+        "manAtArms": {
+          "heightCm": 173,
+          "weightKg": 75,
+          "exercise": 0.8
+        }
+      },
+      "french": {
+        "foot": {
+          "heightCm": 170,
+          "weightKg": 66,
+          "exercise": 0.62
+        },
+        "knight": {
+          "heightCm": 174,
+          "weightKg": 75,
+          "exercise": 0.78
+        }
+      },
+      "british1841": {
+        "line": {
+          "heightCm": 174,
+          "weightKg": 73,
+          "exercise": 0.86
+        },
+        "officer": {
+          "heightCm": 176,
+          "weightKg": 76,
+          "exercise": 0.76
+        }
+      },
+      "madras": {
+        "sepoy": {
+          "heightCm": 168,
+          "weightKg": 58,
+          "exercise": 0.78
+        }
+      },
+      "qing1841": {
+        "greenStandard": {
+          "skill": 0.25,
+          "heightCm": 168,
+          "weightKg": 45,
+          "exercise": 0.13
+        },
+        "villager": {
+          "skill": 0.15,
+          "spread": 1.4,
+          "ages": [
+            [1, 16, 60]
+          ],
+          "heightCm": 168,
+          "weightKg": 55,
+          "exercise": 0.45
+        },
+        "brave": {
+          "skill": 0.4,
+          "heightCm": 167,
+          "weightKg": 53,
+          "exercise": 0.47
+        }
+      },
+      "swiss": {
+        "pike": {
+          "heightCm": 170,
+          "weightKg": 69,
+          "exercise": 0.8
+        }
+      },
+      "landsknecht": {
+        "pike": {
+          "heightCm": 170,
+          "weightKg": 69,
+          "exercise": 0.74
+        }
+      }
+    },
+    "INCA_NAMES": [
+      ["Waman", "Kusi", "Titu", "Amaru", "Rumi", "Wayna", "Sinchi", "Kuntur", "Puma", "Illapa", "Atoq", "Wari"],
+      ["Yupanki", "Kapaq", "Rimachi", "Paukar", "Sullka", "Tupaq", "Maywa", "Chalco", "Quispe", "Mayta", "Wallpa", "Rawa"]
+    ],
+    "ATAHUALPA": {
+      "age": 30,
+      "heightCm": 168,
+      "weightKg": 75,
+      "design": 4
+    },
+    "HUNGARIAN_KNIGHT_DESIGN": 3,
+    "HUNGARIAN_NAMES": [
+      ["András", "Miklós", "Tamás", "Péter", "Pál", "Lőrinc", "Benedek", "Demeter", "Dénes", "Mihály", "István", "János"],
+      ["Csák", "Aba", "Gutkeled", "Kán", "Rátót", "Hont-Pázmány", "Héder", "Pok", "Tomaj", "Ákos", "Bár-Kalán", "Győr"]
+    ],
+    "ANCIENT_BUILD": {
+      "xiongnu": {
+        "rider": {
+          "heightCm": 168,
+          "weightKg": 64,
+          "exercise": 0.76
+        }
+      },
+      "hun": {
+        "rider": {
+          "heightCm": 169,
+          "weightKg": 65,
+          "exercise": 0.76
+        },
+        "noble": {
+          "heightCm": 168,
+          "weightKg": 67,
+          "exercise": 0.8
+        }
+      },
+      "lateRoman": {
+        "soldier": {
+          "heightCm": 170,
+          "weightKg": 67,
+          "exercise": 0.72
+        }
+      },
+      "goth": {
+        "warrior": {
+          "heightCm": 172,
+          "weightKg": 68,
+          "exercise": 0.66
+        },
+        "noble": {
+          "heightCm": 174,
+          "weightKg": 72,
+          "exercise": 0.76
+        }
+      },
+      "parthian": {
+        "archer": {
+          "heightCm": 170,
+          "weightKg": 65,
+          "exercise": 0.74
+        },
+        "cataphract": {
+          "heightCm": 170,
+          "weightKg": 70,
+          "exercise": 0.8
+        }
+      }
+    },
+    "REPUBLICAN_LEGIONARY": {
+      "name": "Publius Octavius",
+      "style": "legionary",
+      "sex": "male",
+      "heightCm": 170,
+      "frame": "medium",
+      "age": 28,
+      "exercise": 0.75,
+      "calories": 4095,
+      "outfit": {
+        "kind": "republicanLegionary",
+        "design": 0
+      },
+      "accessories": [],
+      "look": {
+        "skinTone": "lightTan",
+        "hairStyle": "caesar",
+        "hairColor": "#2a1a10",
+        "facialHair": "none",
+        "eyeColor": "brown"
+      }
+    },
+    "NOMAD_LOOK": {
+      "skinTone": ["lightTan", "medium", "tan"],
+      "hairColor": ["#120d0a", "#1a120c"],
+      "hairStyle": ["long", "midLong", "bun"],
+      "facialHair": ["none", "mustache", "stubble"]
+    },
+    "QING_NAMES": [
+      ["Huang", "Chen", "Li", "Liang", "He", "Lin", "Wong", "Lai", "Tam", "Mak", "Ho", "Lo"],
+      ["Ah-fook", "Ah-sing", "Kam", "Wing", "Yau", "Cheung", "Hing", "Sang", "Tai", "Wah", "Kwong", "Ming"]
+    ],
+    "BRITISH_NAMES": [
+      ["John", "William", "Thomas", "James", "George", "Patrick", "Michael", "Robert", "Henry", "Samuel"],
+      ["Smith", "Brown", "Kelly", "Murphy", "Walker", "Wilson", "Hughes", "Taylor", "Byrne", "Campbell"]
+    ],
+    "SEPOY_NAMES": [
+      ["Ramaswamy", "Muniappa", "Venkata", "Subbiah", "Kuppusamy", "Shaik", "Abdul", "Narayan", "Chinnaswamy", "Govinda"],
+      ["Naidu", "Pillai", "Khan", "Rao", "Reddy", "Mudali", "Beg", "Chetty"]
+    ],
+    "BLACK_BAND_DESIGN": 4,
+    "SWISS_DESIGNS": [0, 1, 2, 3],
+    "MEXICA_BANDS": [0, 2, 3, 4],
+    "TLAXCALA_BAND": 1,
+    "FRANK_NAMES": [
+      ["Hugues", "Renaud", "Baudouin", "Gautier", "Raoul", "Amaury", "Guillaume", "Eudes", "Josselin", "Thierry", "Aimery", "Onfroi"],
+      ["de Ramla", "d'Ibelin", "de Sidon", "de Brie", "de Tibériade", "de Mailly", "de Bethsan", "de Blanchegarde", "le Petit", "de Lydda", "du Toron", "de Césarée"]
+    ],
+    "AYYUBID_NAMES": [
+      ["Sunqur", "Aybak", "Qaymaz", "Toghril", "Qaraja", "Altunbash", "Yusuf", "Isa", "Mahmud", "Ali", "Husam", "Jawali"],
+      ["al-Kurdi", "al-Turki", "al-Asadi", "al-Salahi", "al-Nasiri", "al-Hakkari", "al-Halabi", "al-Dimashqi"]
+    ],
+    "THIRTY_NAMES": {
+      "breton": ["Alain de Tinténiac", "Guy de Rochefort", "Yves Charruel", "Robin Raguenel", "Huon de Saint-Yvon", "Caro de Bodégat", "Olivier Arrel", "Geoffroy du Bois", "Jean Rousselet", "Guillaume de Montauban", "Tristan de Pestivien", "Alain de Keranrais", "Olivier de Keranrais", "Louis Goyon", "Geoffroy de la Roche", "Guyon de Pontblanc", "Maurice du Parc", "Jean de Sérent", "Geoffroy de Beaucorps", "Geoffroy Mellon", "Olivier de Fontenay", "Guillaume de la Lande", "Simon Richard", "Even Charruel"],
+      "english": ["Robert Knolles", "Hugh Calveley", "Croquart", "Thomas Belford", "John Plesington", "Richard de la Lande", "Thomas Walton", "Robert Gaillard", "Hennequin de Guenchamp", "Hucheton Clamaban", "John Russell", "Gaultier l'Allemand", "Repefort", "Jannequin Betouchamp", "Helichon le Musart", "Thomelin Belifort", "Isannay"]
+    },
+    "MALTESE_DESIGNS": [2, 4],
+    "ORDER_PODS": {
+      "alpha": "alpha",
+      "beta": "beta",
+      "gamma": "gamma",
+      "pike": "delta",
+      "shot": "deltaShot",
+      "epsilon": "epsilon",
+      "lancer": "epsilonHorse"
+    },
+    "ORDER_RANKS": {
+      "alpha": {
+        "base": "warhammer",
+        "kind": "knight",
+        "design": 5,
+        "under": "mail",
+        "mounted": true,
+        "arms": {
+          "second": "flangedMace",
+          "third": "longsword"
+        },
+        "build": {
+          "heightCm": 190,
+          "weightKg": 98,
+          "exercise": 0.92,
+          "skill": 0.8
+        }
+      },
+      "beta": {
+        "base": "warhammer",
+        "kind": "knight",
+        "design": 6,
+        "under": "mail",
+        "pistol": "wheellockPistol",
+        "build": {
+          "heightCm": 180,
+          "weightKg": 92,
+          "exercise": 0.92,
+          "skill": 0.75
+        }
+      },
+      "gamma": {
+        "base": "gaziAlp",
+        "kind": "conquistadorPlate",
+        "design": 6,
+        "horse": "arabian",
+        "mounted": true,
+        "build": {
+          "heightCm": 180,
+          "weightKg": 72,
+          "exercise": 0.88,
+          "skill": 0.7
+        }
+      },
+      "pike": {
+        "base": "contender",
+        "kind": "conquistadorPlate",
+        "design": 5,
+        "pistol": "wheellockPistol",
+        "build": {
+          "heightCm": 180,
+          "weightKg": 82,
+          "exercise": 0.86,
+          "skill": 0.6
+        }
+      },
+      "shot": {
+        "base": "contender",
+        "kind": "footman",
+        "design": 5,
+        "build": {
+          "heightCm": 180,
+          "weightKg": 80,
+          "exercise": 0.8,
+          "skill": 0.55
+        }
+      },
+      "epsilon": {
+        "base": "contender",
+        "kind": "conquistadorPlate",
+        "design": 7,
+        "build": {
+          "heightCm": 180,
+          "weightKg": 63,
+          "exercise": 0.8,
+          "skill": 0.45
+        }
+      },
+      "lancer": {
+        "base": "gaziAlp",
+        "kind": "conquistadorPlate",
+        "design": 7,
+        "horse": "manchu",
+        "mounted": true,
+        "arms": {
+          "second": "armingSword"
+        },
+        "pistol": "wheellockPistol",
+        "build": {
+          "heightCm": 180,
+          "weightKg": 55,
+          "exercise": 0.8,
+          "skill": 0.5
+        }
+      }
+    },
+    "ORDER_NAMES": [
+      ["Brother", "Brother", "Brother"],
+      ["Anselm", "Bertil", "Casimir", "Dorian", "Evrard", "Fulk", "Gaspard", "Hilarion", "Ivo", "Jorund", "Konrad", "Lucan", "Marek", "Nestor", "Otmar", "Pell", "Quirin", "Radim", "Sever", "Tobiah"]
+    ],
+    "ORDER_SISTERS": [
+      ["Sister", "Sister", "Sister"],
+      ["Adela", "Brigida", "Clemence", "Dagny", "Edith", "Fenna", "Gisela", "Hedda", "Ilse", "Jutta", "Katrin", "Liesl", "Maren", "Odile", "Petra", "Ragna", "Sabine", "Tilde"]
+    ],
+    "ORDER_WOMEN": {
+      "share": 0.2,
+      "taller": 4,
+      "ranks": {
+        "alpha": 0.5,
+        "beta": 0.5,
+        "gamma": 1.5,
+        "pike": 1,
+        "shot": 1.1,
+        "epsilon": 1.1,
+        "lancer": 1.1
+      }
+    }
+  },
+  "functions": [],
+  "getters": [],
+  "undefined": [],
+  "skipped": {
+    "UNIT_MEAN": "a Symbol (the unit mean rides on the man): Cast.cs keeps it beside him (UnitMeans)",
+    "DEALT": "body.js PRESETS filtered (randomCharacter's): no scenario level reads it",
+    "BOXERS": "body.js PRESETS filtered (randomBoxer's): no scenario level reads it",
+    "pickOne": "a function (ported as one)",
+    "jitter": "a function (ported as one)",
+    "bell": "a function (ported as one)",
+    "unit": "a function (ported as one)",
+    "withMean": "a function (ported as one)"
+  },
+  "foreign": []
+}

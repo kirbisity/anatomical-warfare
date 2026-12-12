@@ -32,8 +32,19 @@ namespace Hacs.Content
 {
     public sealed class HacsPack : ITablesPack
     {
+        /// <summary>The content pack the modules are read from (C-CUT, CONTENT-PACK.md section 3); null: the game's, DataFolder.Content().</summary>
+        private readonly DataFolder _content;
+
+        public HacsPack() : this(null) { }
+
+        /// <summary>HACS's pack over the content pack <paramref name="content"/> (null: the game's).</summary>
+        public HacsPack(DataFolder content) { _content = content; }
+
         /// <summary>The engine's Tables with HACS's pack (<see cref="Tables.Load(Func{string, string}, ITablesPack)"/>).</summary>
         public static Tables LoadTables(Func<string, string> readData) => Tables.Load(readData, new HacsPack());
+
+        /// <summary>The engine's Tables with HACS's pack read from <paramref name="content"/>.</summary>
+        public static Tables LoadTables(Func<string, string> readData, DataFolder content) => Tables.Load(readData, new HacsPack(content));
 
         /// <summary>
         /// SCENARIOS' table objects as these Tables hold them (the very objects the codec binds a record's rows to, so a world the content makes
@@ -53,7 +64,8 @@ namespace Hacs.Content
             // B7 (needs/b7.md 1): every holder passes through the places (one PlacedModules per Tables, as the source makes each place once).
             var places = new PlacesPack.PlacedModules(readData);
             Action<string, object> put = (file, holder) => register(file, places.Placed(file, holder));
-            put("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load()));
+            DataFolder content = _content ?? DataFolder.Content();
+            put("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load(content)));
             put("props/arenasize.js", ArenaSizeTables.Load(readData));
             // B3-T: the level modules' holders over one LevelObjects (Levels/LevelTables.cs, gen-stages.mjs), so what they share is one object.
             LevelTables levels = LevelTables.Load();
@@ -61,7 +73,7 @@ namespace Hacs.Content
             put("levelmode/presets.js", levels.Presets);
             // The place's own holder is the places' (Placed: PyongyangModule); none here, so a Placed that gave none fails the load.
             put("places/pyongyang.js", null);
-            put("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
+            put("scenarios.js", new ScenariosModule(ScenariosTables.Load(content)));
             put("story/battles/01-suppression.js", new NoTableYet(StoryBattles));
             put("story/battles/02-wokou.js", new NoTableYet(StoryBattles));
             put("story/battles/04-byeokjegwan.js", new NoTableYet(StoryBattles));
