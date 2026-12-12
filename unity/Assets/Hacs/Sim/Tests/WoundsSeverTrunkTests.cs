@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hacs.Game.Frames;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
-using Hacs.Game.Frames;
 using Hacs.Sim.Physics;
 using NUnit.Framework;
 
@@ -17,7 +17,7 @@ namespace Hacs.Sim.Tests
     /// the hip, one arm and the head go with the upper part and the other arm stays with the legs' (:137) and 'a rider cut through comes out of
     /// the saddle; his horse goes on without him' (:150). The waist case's tally (:115, battletally.js battleTally) is not ported: it stands as
     /// an ignored test that names it. Beside them: the severed entry the retired WoundsPortedTests case checked, the snapshot's throw on a cut
-    /// man (B10d finding 3) and a part's live read of him (B10d finding 2).
+    /// man (B10d finding 3) and a part's live read of him, step by step against the JS's own run (B10d finding 2: Golden/trunk-ledge.json).
     /// </summary>
     public class WoundsSeverTrunkTests
     {
@@ -183,20 +183,27 @@ namespace Hacs.Sim.Tests
             return momentum / mass;
         }
 
+        /// <summary>`String(x)` of a JS boolean that may be undefined, as the golden writes it.</summary>
+        private static string JsText(bool? value) => value == null ? "undefined" : value.Value ? "true" : "false";
+
         /// <summary>
         /// B10d (the review of B10b, finding 2): a part reads what it does not own of him live, as `Object.create(defender)` does
-        /// (physics.js:10074): his `air` above all, which groundStance writes on him every step (physics.js:4559) and integrate's damping reads
-        /// on the part (physics.js:6698). A man cut through at the waist at the edge of a ledge 4 m high, his legs pushed off it (a push on him
-        /// is felt by the part: stepHalves). While they fall he is in the air; on his feet as he was cut, he was not. The part's air is his at
-        /// every step, and its fall is damped as a body's in the air (WORLD.terrain.airDamping), not as one lying down's (WORLD.damping.down):
-        /// its centre of mass, which its bones, its limits and its tone move only by pushes shared by mass, gains each substep's gravity and
-        /// loses the air's drag, to the bit, on a step with nothing else on it. (stopAtLimits slows a limb's end that holdLimbTwist turned back
-        /// with nothing on the limit's other side, correctJoint's `others` empty, a push on no other part: on such a step the centre is only
-        /// nearer the air's drag than lying down's.)
+        /// (physics.js:10074): his `air` above all, which groundStance writes on him every step (physics.js:4571, a man down: his hips over the
+        /// floor by more than WORLD.terrain.airborne) and integrate's damping reads on the part (physics.js:6705: the air's drag,
+        /// WORLD.terrain.airDamping, on a body in the air; a body lying down's, WORLD.damping.down, on one dead and not). A man cut through at
+        /// the waist at the edge of a ledge 4 m high, his legs pushed off it (a push on him is felt by the part: stepHalves), stepped 120 steps
+        /// against the JS's own run of the same (Tools~/golden/trunk-ledge.mjs -> Tests/Golden/trunk-ledge.json): each step his air, the
+        /// part's, whether the part is clear of the ledge's face and the ground, and its centre of mass's upward speed, by its bits. On his feet
+        /// as he was cut, he was not in the air: a part that kept his air of then would fall damped as one lying down, and its speed would
+        /// leave the JS's at the first step. (In the JS's run the centre of the part falling clear in the air gains each substep's gravity and
+        /// loses the air's drag, to round-off, on 41 of its 44 such steps; on steps 27 to 29 it departs from that by 4.6 to 8.6 mm/s, nearer
+        /// the air's drag than lying down's still: more acts on it there than its fall.)
         /// </summary>
         [Test]
         public void APartReadsHisAirLiveItsFallOffALedgeIsDampedAsABodyInTheAir()
         {
+            DataNode golden = SimFiles.Golden("trunk-ledge");
+            DataNode cutAs = golden["cut"][0], steps = golden["steps"];
             TerrainData terrain = Terrain.CreateTerrain(T.Config, new[] { Terrain.SlabOf(V(0, 0), V(80, 40), 0), Terrain.SlabOf(V(-20, 0), V(40, 40), 4, bottom: 0) }, -30);
             var entries = new List<WorldEntry>();
             foreach (string corner in new[] { "red", "blue" })
@@ -210,39 +217,35 @@ namespace Hacs.Sim.Tests
             Fighters.PlaceOnFloor(man, -0.6, 0, 4, Math.PI);
             Fighters.PlaceOnFloor(foe, -2.4, 0, 4, 0);
             Engine.Sim.Advance(world, 0.2);
-            Assert.That(man.State, Is.EqualTo("up"));
+            Assert.That(man.State, Is.EqualTo(cutAs["state"].Text()), "cut.state");
+            Assert.That(JsText(man.Air), Is.EqualTo(cutAs["air"].Text()), "cut.air: on his feet on the ledge as he was cut");
             Wounding.CutOff(world, man, new CutWhere { Joint = "waist", Travel = V(8, 0, 0) }, foe);
             Fighter lower = man.Halves[0];
-            Assert.That(lower.Part.Upper, Is.False);
-            Assert.That(man.Air, Is.Not.True, "on his feet on the ledge as he was cut");
+            Assert.That(lower.Part.Upper, Is.EqualTo(cutAs["upper"].Bool()), "cut.upper");
+            Assert.That(lower.Part.Real, Is.EqualTo(cutAs["real"].Items.Select(index => index.Int()).ToArray()), "cut.real");
             foreach (int index in lower.Part.Real)
             {
                 man.V[index * 3] += 4;
                 man.V[index * 3 + 1] += 2;
             }
-            CfgWorld W = T.Config.World;
-            double h = 1.0 / 60 / W.Substeps;
-            // (His own particles of the part clear of the ledge's face and of the ground: nothing but its own body acts on it.)
-            bool Clear(Fighter half) => half.Part.Real.All(index => half.X[index * 3] > 0.3 && half.X[index * 3 + 1] - half.Radius[index] > 0.3);
-            double Fall(double speed, double damping)
+            // (Every particle of the part that meets a floor, his own and its cut end, clear of the ledge's face and of the ground. Its
+            // phantoms meet none: TRUNK_HALF.noFloor.)
+            bool Clear(Fighter half) => Enumerable.Range(0, P.Count).All(index => half.Radius[index] < 0 || (half.X[index * 3] > 0.3 && half.X[index * 3 + 1] - half.Radius[index] > 0.3));
+            Assert.That(steps.Count, Is.EqualTo(120));
+            int inAirClear = 0;
+            for (int step = 0; step < steps.Count; step++)
             {
-                for (int substep = 0; substep < W.Substeps; substep++) speed = (speed - W.Gravity * h) * JsMath.Exp(-h * damping);
-                return speed;
-            }
-            int inAir = 0, exact = 0;
-            for (int step = 0; step < 120; step++)
-            {
-                bool clear = Clear(lower);
-                double before = RiseSpeed(lower);
                 Engine.Sim.Advance(world, 1.0 / 60);
-                Assert.That(lower.Air, Is.EqualTo(man.Air), "the part's air is his as he is now, step " + step);
-                if (man.Air != true || !clear || !Clear(lower)) continue;
-                double now = RiseSpeed(lower), air = Fall(before, W.Terrain.AirDamping), down = Fall(before, W.Damping.Down);
-                Assert.That(Math.Abs(now - air) < Math.Abs(now - down), Is.True, "step " + step + ": " + now + " m/s, the air's drag " + air + ", lying down's " + down);
-                inAir++;
-                if (Math.Abs(now - air) < 1e-9) exact++;
+                DataNode want = steps[step];
+                string where = "steps[" + step + "]";
+                Assert.That(JsText(man.Air), Is.EqualTo(want["air"].Text()), where + ".air");
+                Assert.That(JsText(lower.Air), Is.EqualTo(want["partAir"].Text()), where + ".partAir: the part's air is his as he is now");
+                Assert.That(Clear(lower), Is.EqualTo(want["clear"].Bool()), where + ".clear");
+                double rise = RiseSpeed(lower), wantRise = SimFiles.Double(want["rise"]);
+                Assert.That(SimFiles.Canonical(rise), Is.EqualTo(SimFiles.Canonical(wantRise)), where + ".rise: " + rise.ToString("R") + " m/s, the JS's " + wantRise.ToString("R"));
+                if (man.Air == true && Clear(lower)) inAirClear++;
             }
-            Assert.That(exact >= 10, Is.True, exact + " of " + inAir + " steps of the fall in the air the air's drag to the bit");
+            Assert.That(inAirClear >= 10, Is.True, inAirClear + " steps of the part falling clear in the air");
         }
     }
 }
