@@ -1,7 +1,7 @@
 {
  "version": 3,
  "source": "unity/Tools~/oracle2/battles.mjs --outcomes (O2-3, D47): each battle over seeds in the JS (reference) and the C# (candidate), judged in mode other by battlejudge.mjs; down = men not up [red, blue]; curve every 600 steps; ran = steps to the verdict (1800 where no side won)",
- "first": "INCOMPLETE: mode other, 34 fights judged (2 not: scenario:pyongyang (0 pairs), scenario:wokou (3 pairs)), 258 reference runs against 258 candidate in pairs; left out: 30 reference and 30 candidate runs (candidate stop: NotPortedException: not ported: physics.js:10071 severTrunk: fighter.trunkCut, fight at scenario:pavia@6 scenario:ronin47@1,5 scenario:ainJalut@6,8; candidate stop: NotPortedException: not ported: ai.js:5096 fighter.aiPunished = opponent.jump (censu at scenario:sekigahara@3 scenario:ronin47@7 scenario:shiroyama@3 scenario:wokou@7 battle:wokou400@4; candidate not made: FormatException: snapshot: world.arena.terrain: row 527 is listed as the table o at scenario:pyongyang@1,2,3,4,5,6,7,8; candidate stop: NotPortedException: not ported: physics.js:466 strokeOf (the second stroke is a With at scenario:zeelandia@1,5 scenario:wokou@1,3,4,6 scenario:qiJiguang@3,5,8 battle:wokou400@5; candidate stop: NotPortedException: not ported: ai.js:3039 couchedCharge sets fighter.couched to { b at scenario:mohi@6; candidate stop: NotPortedException: not ported: physics.js:820 drawForFinisher: fighter.finisher.kee at battle:wokou400@6); no test of 74 moved at family-wise alpha 0.01 (maxT over 9999 within-fight permutations: the largest |z| 1.23, the null's 99% 3.25); pooled z: winner 0.00, down.red -0.27, down.blue -0.34, steps 0.00; 66 tests with no spread not judged",
+ "first": "INCOMPLETE: mode other, 34 fights judged (2 not: scenario:pyongyang (0 pairs), scenario:wokou (3 pairs)), 258 reference runs against 258 candidate in pairs; left out: 30 reference and 30 candidate runs (candidate stop: NotPortedException: not ported: physics.js:10071 severTrunk: fighter.trunkCut, fight at scenario:pavia@6 scenario:ronin47@1,5 scenario:ainJalut@6,8; candidate stop: NotPortedException: not ported: ai.js:5096 fighter.aiPunished = opponent.jump (censu at scenario:sekigahara@3 scenario:ronin47@7 scenario:shiroyama@3 scenario:wokou@7 battle:wokou400@4; candidate not made: FormatException: snapshot: world.arena.terrain: row 527 is listed as the table o at scenario:pyongyang@1,2,3,4,5,6,7,8; candidate stop: NotPortedException: not ported: physics.js:466 strokeOf (the second stroke is a With at scenario:zeelandia@1,5 scenario:wokou@1,3,4,6 scenario:qiJiguang@3,5,8 battle:wokou400@5; candidate stop: NotPortedException: not ported: ai.js:3039 couchedCharge sets fighter.couched to { b at scenario:mohi@6; candidate stop: NotPortedException: not ported: physics.js:820 drawForFinisher: fighter.finisher.kee at battle:wokou400@6); no test of 78 moved at family-wise alpha 0.01 (maxT over 9999 within-fight permutations: the largest |z| 1.23, the null's 99% 3.25); pooled z: winner 0.00, down.red -0.27, down.blue -0.34, steps 0.00; sign-free (the sum of z^2 as a normal score): winner -4.01, down.red -5.04, down.blue -6.07, steps -4.01; 66 tests with no spread not judged",
  "verdict": "INCOMPLETE",
  "judge": {
   "alpha": 0.01,
@@ -441,37 +441,81 @@
     "why": "stop: NotPortedException: not ported: physics.js:820 drawForFinisher: fighter.finisher.keep.offWeapon (null) (census: never seen) @ Physics/Hands.cs:338 Hands.KeptOffWeapon"
    }
   ],
-  "tests": 140,
-  "judged": 74,
+  "tests": 144,
+  "judged": 78,
   "testsNoSpread": 66,
   "moved": [],
   "pooled": [
    {
     "id": "pooled | winner",
+    "kind": "stouffer",
     "measure": "winner",
     "fights": 4,
     "z": 0,
     "p": 1
    },
    {
+    "id": "sign-free | winner",
+    "kind": "sign-free",
+    "measure": "winner",
+    "fights": 4,
+    "q": 0,
+    "df": 4,
+    "z": -4.006938426723769,
+    "p": 1
+   },
+   {
     "id": "pooled | down.red",
+    "kind": "stouffer",
     "measure": "down.red",
     "fights": 31,
     "z": -0.26981775053055207,
     "p": 1
    },
    {
+    "id": "sign-free | down.red",
+    "kind": "sign-free",
+    "measure": "down.red",
+    "fights": 31,
+    "q": 5.622964826148858,
+    "df": 31,
+    "z": -5.04052021420802,
+    "p": 1
+   },
+   {
     "id": "pooled | down.blue",
+    "kind": "stouffer",
     "measure": "down.blue",
     "fights": 31,
     "z": -0.33793456864796073,
     "p": 1
    },
    {
+    "id": "sign-free | down.blue",
+    "kind": "sign-free",
+    "measure": "down.blue",
+    "fights": 31,
+    "q": 3.408694578057959,
+    "df": 31,
+    "z": -6.067915648178878,
+    "p": 1
+   },
+   {
     "id": "pooled | steps",
+    "kind": "stouffer",
     "measure": "steps",
     "fights": 4,
     "z": 0,
+    "p": 1
+   },
+   {
+    "id": "sign-free | steps",
+    "kind": "sign-free",
+    "measure": "steps",
+    "fights": 4,
+    "q": 0,
+    "df": 4,
+    "z": -4.006938426723769,
     "p": 1
    }
   ],

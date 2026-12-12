@@ -6,11 +6,14 @@
 // The measures of a run: `winner` (red +1, no side 0, blue -1: the winner share, ordered), `down.red` and `down.blue` (each side's men not up at
 // the end) and `steps` (the steps to the verdict; the steps asked where no side won). Per fight and measure, the Wilcoxon-Mann-Whitney rank sum
 // of the candidate's runs (mid-ranks for ties), standardised by its exact permutation mean and variance (tie-corrected): z. Pooled per measure
-// over the fights (a change the battles share): Stouffer's sum of the fights' z over the root of their number, each fight one vote. The null
+// over the fights (a change the battles share), two ways: Stouffer's sum of the fights' z over the root of their number, each fight one vote
+// (a change in one direction everywhere), and sign-free, the sum of the fights' z squared as Wilson and Hilferty's normal score (a change
+// whose direction differs by fight: red and blue are roles that differ from fight to fight, so signed sums can cancel). The null
 // law is made by permutation, not assumed: in each of 9,999 permutations every fight's runs are dealt again to the two sides (the sizes kept),
 // within the fight, from the judge's seeded SHA-256 bit stream (judge.mjs bitStream: two runs give the same p), and every z and pooled z taken
 // again. The multiple-comparison control across fights and measures is Westfall and Young's single-step maxT, as judge.mjs's B: a test's
-// adjusted p is the share of permutations whose largest |z| over all tests reaches its own |z|. Family-wise alpha 0.01 (judge.mjs ALPHA_B).
+// adjusted p is the share of permutations whose largest size over all tests (|z|; a sign-free score as it is) reaches its own. Family-wise
+// alpha 0.01 (judge.mjs ALPHA_B).
 // Under the permutation the winner's test is exact and conditional on the margins (Fisher's exact test where only red wins), the down counts'
 // and the steps' are exact rank tests: no normal law is assumed anywhere.
 //
@@ -194,12 +197,25 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
       tests.push({ id: `${entry.fight} | ${measure.name}`, fight: entry.fight, measure: measure.name, centred, sd, n1: entry.a.length, z, entry });
     }
   }
-  const pooled = MEASURES.map((measure) => {
+  // Pooled per measure, two ways over the same fights: Stouffer's signed sum (a change every fight shares in one direction), and the sign-free
+  // sum of the fights' z squared (a change whose direction differs by fight: red is a role that differs from fight to fight, so a change that
+  // helps armoured men lowers down.red where they are red and down.blue where they are blue, and the signed sums cancel). The sign-free sum
+  // enters the maxT family as Wilson and Hilferty's normal score of its mean (one-sided: only a large sum is a change), so the family's one
+  // null law (the same permutations) controls both.
+  const pooled = MEASURES.flatMap((measure) => {
     const parts = tests.filter((test) => test.measure === measure.name);
-    return { id: `pooled | ${measure.name}`, measure: measure.name, parts, fights: parts.length, z: parts.length ? parts.reduce((sum, test) => sum + test.z, 0) / Math.sqrt(parts.length) : null };
-  }).filter((test) => test.fights > 0);
+    if (!parts.length) return [];
+    const k = parts.length;
+    const q = parts.reduce((sum, test) => sum + test.z * test.z, 0);
+    return [
+      { id: `pooled | ${measure.name}`, kind: 'stouffer', measure: measure.name, parts, fights: k, z: parts.reduce((sum, test) => sum + test.z, 0) / Math.sqrt(k) },
+      { id: `sign-free | ${measure.name}`, kind: 'sign-free', measure: measure.name, parts, fights: k, q, df: k, z: chiScore(q, k) },
+    ];
+  });
+  // A test's size in the family: |z| for the signed tests, the score itself for the sign-free (a small sum is no sign of a change).
+  const sizeOf = (test, z) => (test.kind === 'sign-free' ? z : Math.abs(z));
   const all = [...pooled, ...tests];
-  // The permutation law: each judged fight's runs dealt again (within the fight), every z again, the largest |z| kept.
+  // The permutation law: each judged fight's runs dealt again (within the fight), every z again, the largest size kept.
   const next = intsOf(bitStream(seed));
   const maxes = new Float64Array(perms);
   const byFight = new Map(judgedFights.map((entry) => [entry.fight, { n: entry.a.length + entry.b.length, n2: entry.b.length, index: Int32Array.from({ length: entry.a.length + entry.b.length }, (_, i) => i), tests: tests.filter((test) => test.fight === entry.fight) }]));
@@ -224,6 +240,12 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     }
     for (const test of pooled) {
       let sum = 0;
+      if (test.kind === 'sign-free') {
+        for (const part of test.parts) sum += zNow.get(part) ** 2;
+        const score = chiScore(sum, test.df);
+        if (score > most) most = score;
+        continue;
+      }
       for (const part of test.parts) sum += zNow.get(part);
       const z = sum / Math.sqrt(test.fights);
       if (Math.abs(z) > most) most = Math.abs(z);
@@ -232,17 +254,16 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
   }
   const sorted = Float64Array.from(maxes).sort();
   // (a permuted sum can equal the observed one and differ from it in the last bits: the comparison allows for that)
-  const adjusted = (z) => {
+  const adjusted = (size) => {
     let count = 0;
-    const size = Math.abs(z) - 1e-9;
-    for (let p = 0; p < perms; p += 1) if (maxes[p] >= size) count += 1;
+    for (let p = 0; p < perms; p += 1) if (maxes[p] >= size - 1e-9) count += 1;
     return (count + 1) / (perms + 1);
   };
-  for (const test of all) test.p = adjusted(test.z);
+  for (const test of all) test.p = adjusted(sizeOf(test, test.z));
   for (const test of tests) test.entry.tests[test.measure].p = test.p;
-  const moved = all.filter((test) => test.p < alpha).sort((x, y) => Math.abs(y.z) - Math.abs(x.z))
-    .map(({ id, z, p }) => ({ id, z, p, direction: z > 0 ? 'up' : 'down' }));
-  const maxT = all.reduce((most, test) => Math.max(most, Math.abs(test.z)), 0);
+  const moved = all.filter((test) => test.p < alpha).sort((x, y) => sizeOf(y, y.z) - sizeOf(x, x.z))
+    .map(({ id, z, p, kind }) => ({ id, z, p, direction: kind === 'sign-free' ? 'either' : z > 0 ? 'up' : 'down' }));
+  const maxT = all.reduce((most, test) => Math.max(most, sizeOf(test, test.z)), 0);
   const whole = !notJudgedFights.length && !runsLeftOut.length;
   const verdict = !whole ? 'INCOMPLETE' : moved.length ? 'FAIL' : 'PASS';
   const runs = (rows) => rows.length;
@@ -262,23 +283,29 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     null95: perms ? sorted[Math.floor(perms * 0.95)] : null,
     null99: perms ? sorted[Math.floor(perms * 0.99)] : null,
     moved,
-    pooled: pooled.map(({ id, measure, fights: count, z, p }) => ({ id, measure, fights: count, z, p })),
+    pooled: pooled.map(({ id, kind, measure, fights: count, q, df, z, p }) => ({ id, kind, measure, fights: count, ...(kind === 'sign-free' ? { q, df } : {}), z, p })),
     fightsJudged: judgedFights.length,
     fightsNotJudged: notJudgedFights,
     runs: { ref: runs(ref.rows), cand: runs(cand.rows), leftOut },
     runsLeftOut,
     fights: fights.map(({ fight, ref: r, cand: c, tests: t, notJudged }) => ({ fight, ref: r, cand: c, tests: t, notJudged: Boolean(notJudged) })),
-    top: [...all].sort((x, y) => Math.abs(y.z) - Math.abs(x.z)).slice(0, 10).map(({ id, z, p }) => ({ id, z, p })),
+    top: [...all].sort((x, y) => sizeOf(y, y.z) - sizeOf(x, x.z)).slice(0, 10).map(({ id, z, p }) => ({ id, z, p })),
   };
-  const pooledText = report.pooled.map((test) => `${test.measure} ${fixed(test.z)}`).join(', ');
+  const pooledText = (kind) => report.pooled.filter((test) => test.kind === kind).map((test) => `${test.measure} ${fixed(test.z)}`).join(', ');
   const movedText = moved.length ? `${moved.length} of ${all.length} tests moved: ${moved.slice(0, 6).map((test) => `${test.id} z ${fixed(test.z)} (p ${fixed(test.p, 4)})`).join('; ')}${moved.length > 6 ? '; ...' : ''}` : `no test of ${all.length} moved`;
   report.first = `${verdict}: mode other, ${judgedFights.length} fights judged${notJudgedFights.length ? ` (${notJudgedFights.length} not: ${notJudgedFights.map((entry) => `${entry.fight} (${entry.why.split(' ')[0]} pairs)`).join(', ')})` : ''}, `
     + `${report.runs.ref - leftOut.ref} reference runs against ${report.runs.cand - leftOut.cand} candidate in pairs; `
     + `left out: ${leftOut.ref} reference and ${leftOut.cand} candidate runs${runsLeftOut.length ? ` (${leftOutText(runsLeftOut)})` : ''}; `
     + `${movedText} at family-wise alpha ${alpha} (maxT over ${perms} within-fight permutations: the largest |z| ${fixed(maxT)}, the null's 99% ${fixed(report.null99)}); `
-    + `pooled z: ${pooledText}; ${noSpread} tests with no spread not judged`;
+    + `pooled z: ${pooledText('stouffer')}; sign-free (the sum of z^2 as a normal score): ${pooledText('sign-free')}; ${noSpread} tests with no spread not judged`;
   return report;
 }
+
+/**
+ * Wilson and Hilferty's normal score of a sum `q` of `df` squared z: (q/df)^(1/3) is near normal, mean 1 - 2/(9 df), variance 2/(9 df), when
+ * each z is near N(0, 1); so the score is near N(0, 1) under the null, and large when the fights move, whichever way each.
+ */
+export const chiScore = (q, df) => (Math.cbrt(q / df) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
 
 /** The runs left out, for the verdict line: each run that did not reach its end (its pair's other run goes with it), grouped by why. */
 function leftOutText(runsLeftOut) {
@@ -307,7 +334,9 @@ export function reportLines(report) {
     const wins = (side) => `${side.winners.red}/${side.winners.blue}/${side.winners.none}`;
     lines.push(`| ${entry.fight} | ${r.runs}${r.leftOut.length ? ` (+${r.leftOut.length})` : ''} | ${c.runs}${c.leftOut.length ? ` (+${c.leftOut.length})` : ''} | ${fixed(r.downRed, 1)}/${fixed(r.downBlue, 1)} | ${fixed(c.downRed, 1)}/${fixed(c.downBlue, 1)} | ${wins(r)} | ${wins(c)} | ${fixed(r.steps, 0)} | ${fixed(c.steps, 0)} | ${z('winner')} | ${z('down.red')} | ${z('down.blue')} | ${z('steps')} | ${entry.notJudged ? '-' : fixed(least, 4)} |`);
   }
-  lines.push('', `Pooled (Stouffer over the fights judged): ${report.pooled.map((test) => `${test.measure} z ${fixed(test.z)} over ${test.fights} fights, p ${fixed(test.p, 4)}`).join('; ')}.`);
+  const pooledOf = (kind) => report.pooled.filter((test) => test.kind === kind);
+  lines.push('', `Pooled (Stouffer over the fights judged): ${pooledOf('stouffer').map((test) => `${test.measure} z ${fixed(test.z)} over ${test.fights} fights, p ${fixed(test.p, 4)}`).join('; ')}.`);
+  lines.push('', `Pooled sign-free (the sum of the fights' z^2, as Wilson and Hilferty's normal score): ${pooledOf('sign-free').map((test) => `${test.measure} sum ${fixed(test.q)} over ${test.df} fights, score ${fixed(test.z)}, p ${fixed(test.p, 4)}`).join('; ')}.`);
   lines.push('', `The largest |z| of all tests ${fixed(report.maxT)} (p ${fixed(report.p, 4)}); the permutation law of the largest |z|: 95% ${fixed(report.null95)}, 99% ${fixed(report.null99)}.`);
   lines.push('', 'The tests furthest out:', '');
   for (const test of report.top) lines.push(`- ${test.id}: z ${fixed(test.z)}, adjusted p ${fixed(test.p, 4)}`);

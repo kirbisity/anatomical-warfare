@@ -1,5 +1,6 @@
 // ORACLE-2 (slice O2-3): the battle judge on made-up rows (node --test unity/Tools~/oracle2/battlejudge.test.mjs). The rank sum by hand, with
-// ties; the same law on both sides passes; a shift every fight shares fails on the pooled test, named and in its direction; a change in one
+// ties; the same law on both sides passes; a shift every fight shares fails on the pooled test, named and in its direction; opposite shifts
+// in half the fights each fail on the sign-free pooled test (Stouffer's signed sum lets them cancel); a change in one
 // fight alone fails on that fight's own test; the permutation law is exact (three runs against three, set apart: p = 2/20); runs that stopped
 // are left out with their pairs and named, a fight short of pairs is not judged, and either makes the verdict INCOMPLETE (exit 2), so a change
 // hidden by stops that go with it (the review's case) never passes; and the false-alarm rate on 200 made-up null pairs at alpha 0.01. The
@@ -73,7 +74,8 @@ test('the same law on both sides: PASS; the same values on both: every z 0', () 
   const copy = { ...ref, rows: ref.rows.map((row) => ({ ...row, seed: row.seed + 100 })) };
   const same = judgeBattles(ref, copy, OPTIONS);
   assert.equal(same.verdict, 'PASS');
-  assert.ok(same.pooled.every((one) => one.z === 0), JSON.stringify(same.pooled));
+  // (Stouffer's z 0; the sign-free sum of z^2 0, its score as low as it goes)
+  assert.ok(same.pooled.every((one) => (one.kind === 'sign-free' ? one.q === 0 : one.z === 0)), JSON.stringify(same.pooled));
 });
 
 test('a shift every fight shares (blue loses 25% more men): FAIL on the pooled down.blue, up', () => {
@@ -85,6 +87,19 @@ test('a shift every fight shares (blue loses 25% more men): FAIL on the pooled d
   assert.equal(report.moved[0].id, 'pooled | down.blue');
   assert.equal(report.moved[0].direction, 'up');
   assert.ok(report.first.startsWith('FAIL: mode other, 10 fights judged'), report.first);
+});
+
+test('opposite shifts (red down x1.5 in half the fights, x0.5 in the other half, 8 seeds): FAIL every time, on the sign-free down.red', () => {
+  // (the review of O2-3: Stouffer alone let the halves cancel, 14 of 40 trials failed and only on per-fight extremes)
+  const law = (factor) => (index) => ({ pRed: (0.08 + 0.02 * (index % 5)) * factor(index), pBlue: 0.06 + 0.03 * (index % 3), win: 0 });
+  for (let trial = 0; trial < 10; trial += 1) {
+    const random = uniforms(`opposite ${trial}`);
+    const ref = rows(random, { fights: 32, law: law(() => 1) });
+    const cand = rows(random, { fights: 32, seedBase: 101, law: law((index) => (index % 2 ? 0.5 : 1.5)) });
+    const report = judgeBattles(ref, cand, { perms: 999, seed: `o${trial}` });
+    assert.equal(report.verdict, 'FAIL', report.first);
+    assert.ok(report.moved.some((one) => one.id === 'sign-free | down.red' && one.direction === 'either'), JSON.stringify(report.moved));
+  }
 });
 
 test('a change in one fight alone (12 seeds a side): FAIL on that fight\'s own test', () => {
