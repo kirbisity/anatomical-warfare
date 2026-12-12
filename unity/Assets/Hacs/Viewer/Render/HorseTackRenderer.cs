@@ -43,7 +43,7 @@ namespace Hacs.Viewer
             public Mesh Mane, Tail, Reins;
             public Vector3[] ManeV, TailV, ReinV;
             public int LastFrame = int.MinValue;
-            public Color Steel = Color.white, Cloth = Color.white;
+            public Color Steel = Color.white, Cloth = Color.white, Trapper = Color.white;
             public bool HasSteel, HasCloth;
         }
 
@@ -168,15 +168,26 @@ namespace Hacs.Viewer
             catch (FormatException) { return false; }
         }
 
+        // horsemesh.js `dyed`: the corner's cloth (blue for a blue corner, else red)
+        private static readonly Color DyedRed = new Color(0.6f, 0.12f, 0.13f), DyedBlue = new Color(0.14f, 0.25f, 0.48f);
+
         private static void Tint(HorseInfo info, Horse horse)
         {
+            // The trapper (a template's, at rest): the rider's own cloth where his kit names one (mountOf's finish.cloth, when it is not just his steel's
+            // colour standing in: a Templar's white), else the corner's dye, as the page dyes it. One solid cloth (the page's gold hem left out).
+            horse.Trapper = info.Corner == "blue" ? DyedBlue : DyedRed;
             if (info.Finish == null) return;
+            if (info.Finish[2] != info.Finish[0] && Parse(info.Finish[2], out Color own)) horse.Trapper = own;
             // finish.steel (the steel's tint, lerped a third of the way to white) and finish.cloth (a brigandine's facing)
             if (Parse(info.Finish[0], out Color steel)) { horse.Steel = Color.Lerp(steel, Color.white, 0.35f); horse.HasSteel = true; }
             if (Parse(info.Finish[2], out Color cloth)) { horse.Cloth = cloth; horse.HasCloth = true; }
         }
 
-        /// <summary>The material of a look's submesh (null tile: the soft toon, kind 1 steel, kind 2 the tile's maps); <paramref name="cord"/> a laced bard's lacing.</summary>
+        /// <summary>
+        /// The material of a look's submesh (null tile: the soft toon, kind 1 steel, kind 2 the tile's maps); <paramref name="cord"/> a laced bard's lacing.
+        /// The tack's small steel (the bit's rings, the stirrup irons, buckles) is worked iron, not the armour's polished steel: rough and dull (and darker:
+        /// <see cref="TintOf"/>), so an iron reads as a thin dark loop and not as a light. (Reference: armoured-cavalry photos, the irons and bits dark and matt.)
+        /// </summary>
         public Material Materials(string tile, int kind, string lace)
         {
             var palette = new RolePalette();
@@ -184,9 +195,19 @@ namespace Hacs.Viewer
             if (Parse(lace ?? "#6a1a14", out Color c)) cord = ((int)Math.Round(c.r * 255) << 16) | ((int)Math.Round(c.g * 255) << 8) | (int)Math.Round(c.b * 255);
             SplitRole role = kind == TackFile.Detail ? SplitRole.Tile : kind == TackFile.Metal ? SplitRole.Steel : SplitRole.Body;
             Material material = SplitMaterials.Make(_shader, role, tile, palette, false, false, cord);
+            if (kind == TackFile.Metal)
+            {
+                material.SetFloat("_Metallic", IronMetalness);
+                material.SetFloat("_Roughness", IronRoughness);
+                material.SetFloat("_OfficialRoughness", IronRoughness);
+            }
             material.enableInstancing = true;
             return material;
         }
+
+        public const float IronMetalness = 0.35f, IronRoughness = 0.82f;
+        /// <summary>The tack iron's colour against the page's steel grey (0.45, 0.46, 0.5): aged, blackened iron.</summary>
+        public static readonly Vector4 Iron = new Vector4(0.5f, 0.48f, 0.45f, 1f);
 
         private static readonly Color Rein = new Color(0x2a / 255f, 0x1a / 255f, 0x10 / 255f, 1f);
 
@@ -417,7 +438,7 @@ namespace Hacs.Viewer
                 for (int s = 0; s < look.Kinds.Length; s++)
                 {
                     int count = 0;
-                    Material material = look.Materials[s] ??= Materials(look.Tiles[s].Length == 0 ? null : look.Tiles[s], look.Kinds[s], look.Lace);
+                    Material material = look.Materials[s] ??= Materials(look.Tiles[s].Length == 0 || look.Kinds[s] != TackFile.Detail ? null : look.Tiles[s], look.Kinds[s], look.Lace);
                     foreach (int i in look.Riders)
                     {
                         if (!active[i]) continue;
@@ -442,6 +463,8 @@ namespace Hacs.Viewer
 
         private static Vector4 TintOf(Horse horse, int kind, string tile)
         {
+            if (kind == TackFile.Metal) return Iron;
+            if (kind == TackFile.Soft && tile == "trapper") return horse.Trapper;
             if (kind != TackFile.Detail) return Vector4.one;
             // horseview.js makeBardMaterial: a brigandine's facing is the rider's cloth; any other tile's steel is the rider's, a third of the way to white
             if (tile == "brigandine" && horse.HasCloth) return horse.Cloth;

@@ -202,9 +202,17 @@ namespace Hacs.Viewer.Tests
             Assert.IsTrue(caparisoned.Trapper);
             TackPiece trapper = caparisoned.Pieces[caparisoned.Pieces.Length - 1];
             Assert.AreEqual(9 * 5 * 2, trapper.Vertices);
-            // (every row but the gold hem is the corner's cloth)
-            Assert.AreEqual(9 * 4 * 2, trapper.BlueVertices.Length, "the cloth is the corner's, its hem gold");
+            // (one white cloth the viewer colours, the page's fold shade only, no gold hem; at rest its hem even)
+            Assert.AreEqual("trapper", trapper.Tile);
+            Assert.AreEqual(0, trapper.BlueVertices.Length);
+            for (int v = 0; v < trapper.Vertices; v++) Assert.GreaterOrEqual(trapper.Colours[v * 3 + 2], 0.9f, "white cloth");
             float pivotY = trapper.Positions[1], hemY = trapper.Positions[4 * 3 + 1];
+            for (int c = 1; c < 18; c++)
+            {
+                // the hem levelled on each side (the page's alternating drops taken out)
+                float hem = trapper.Positions[(c * 5 + 4) * 3 + 1], before = trapper.Positions[((c - 1) * 5 + 4) * 3 + 1];
+                if (c != 9) Assert.AreEqual(before, hem, 0.002f, "an even hem, column " + c);
+            }
             Assert.Greater(pivotY - hemY, 0.3f * (float)caparisoned.Withers, "it hangs down the horse's side");
         }
     }
