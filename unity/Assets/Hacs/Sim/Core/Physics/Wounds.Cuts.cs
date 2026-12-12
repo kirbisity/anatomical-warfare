@@ -735,6 +735,7 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             var simEvent = new SimEvent { Time = world.Time, Kind = "landed", Attacker = attacker.Id, Defender = fighter.Id, Effects = new List<string>() };
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "effects");
             if (SeverPartOf(where.Joint).Trunk)
             {
                 if (fighter.TrunkCut != null) return null;
