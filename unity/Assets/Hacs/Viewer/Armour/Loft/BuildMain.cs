@@ -227,7 +227,7 @@ namespace Hacs.Viewer
             bool plate = armorKind == "plate";
             double[] breastplate = null;
             if (plate) breastplate = new[] { LOFT.Get("plateBreastplate")[0].Number, LOFT.Get("plateBreastplate")[1].Number };
-            else if (Js2.Truthy(kitOf.Get("rigidBreastplate"))) throw Unported("a kit's rigid breastplate");
+            else if (Js2.Truthy(kitOf.Get("rigidBreastplate"))) breastplate = new[] { kitOf.Get("rigidBreastplate")[0].Number, kitOf.Get("rigidBreastplate")[1].Number };
             int[] chestOnly = { Rig.Chest };
             int[] Abdomen(ArmourRing ring, double front) => breastplate != null && ring.T >= breastplate[0] && ring.T <= breastplate[1] ? chestOnly : Lumbar(ring, front);
             // :5070-5086 the breastplate's ridge and flared hem, its borders
@@ -295,13 +295,16 @@ namespace Hacs.Viewer
             double skirtSeam = LOFT.Get("skirtSeam").Number;
 
             // :5183-5289 a piece from the kit's table
-            void TablePiece(ArmourRings rings, double inflate, DressValue paint, BonesFunc bones, ShapeFunc shape, string slot, string material)
+            // (`painted`: the piece's paint as a function of the ring, in place of paintFor(paint): the kit's ridged breastplate, roped)
+            void TablePiece(ArmourRings rings, double inflate, DressValue paint, BonesFunc bones, ShapeFunc shape, string slot, string material, PaintFunc painted = null)
             {
                 if (slot == "skirt" && Js2.Truthy(paint.Get("gaps")) && Js2.Num(paint.Get("gapWidth"), 0) > skirtSeam) paint = Js2.With(paint, "gapWidth", Js2.Number(skirtSeam));
                 string tile = detailMaps && !lowDetail ? DetailMaps.ArmourTileOf(tileKind, material, slot) : null;
                 BonesFunc boned = bones ?? NoBones;
                 if (slot == "belt" || Js2.Truthy(paint.Get("buckle"))) foreach (ArmourRing ring in rings) ring.Band = true;
-                string stiffness = StiffnessOf(paint);
+                // (a paint handed as a function, `painted`, is not stiffened (stiffnessOf of a function): the ridged breastplate is held rigid as the
+                // plate harness's shell is, on the chest bone alone over its span (chestOnly), the rest following the waist)
+                string stiffness = painted != null ? null : StiffnessOf(paint);
                 DressValue gaps = paint.Get("gaps");
                 bool hung = slot == "skirt" && stiffness == "coat" && gaps.IsArray && gaps.Count > 1;
                 bool lamesSkirt = slot == "skirt" && stiffness == "rows" && PaintPieces.PieceMaterial(paint) == "steel" && !Js2.Truthy(gaps);
@@ -374,7 +377,7 @@ namespace Hacs.Viewer
                 }
                 if (tile != null && tile != "plate" && (material == "steel" || material == "armor"))
                 {
-                    PaintFunc colour = Js2.Truthy(paint.Get("rows")) && !Js2.Truthy(paint.Get("mon")) ? RolePaint(paint.Get("rows")[0].Text) : PaintFor(paint);
+                    PaintFunc colour = painted ?? (Js2.Truthy(paint.Get("rows")) && !Js2.Truthy(paint.Get("mon")) ? RolePaint(paint.Get("rows")[0].Text) : PaintFor(paint));
                     Loft(mesh, rings, sides, paint: colour, inflate: inflate, capStart: overShoulder, capEnd: false, bones: bones, shape: shape, uv: ArmourDetail.TileUv(rings, inflate, tile), holes: frontOnly);
                     if (Js2.Truthy(paint.Get("lames"))) LamesOn(mesh, rings, inflate, paint.Get("lames").Number, boned);
                     if (material == "steel" && Includes(tables.Get("ARMOUR_EDGES").Get(armorKind), slot)) HarnessEdgesOn(mesh, rings, inflate, sides, boned);
@@ -385,7 +388,7 @@ namespace Hacs.Viewer
                 bool studsDrawn = Js2.Truthy(paint.Get("studded")) && !lowDetail;
                 DressValue shown = paint.IsObject && lowDetail ? Js2.With(paint, "far", Js2.Bool(true)) : paint;
                 int heldFrom = Js2.Truthy(paint.Get("splints")) ? mesh.Count : -1;
-                Loft(mesh, rings, split != null ? split.Sides : sides, paint: PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown), inflate: inflate,
+                Loft(mesh, rings, split != null ? split.Sides : sides, paint: painted ?? PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown), inflate: inflate,
                     capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: split != null ? split.Holes : frontOnly);
                 if (split != null)
                 {
@@ -543,7 +546,15 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
                 int count = Count(Math.Max(4, Js.Round(14 * 1 * (to - from))));
                 ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
-                TablePiece(rings, inflate, paint, Abdomen, null, "trunk", PaintPieces.PieceMaterial(paint));
+                // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
+                bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
+                TablePiece(rings, inflate, paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
+                    ridgedPiece ? (ring, angle, index, step) => Roped(ring, step) ?? "steel" : (PaintFunc)null);
+                // (its ridged front wears the breastplate's own tile)
+                mesh.PatchTile = ridgedPiece && mesh.SteelUv ? DetailMaps.ArmourTileOf(armorKind, "steel", "trunk") : null;
+                if (ridgedPiece && !lowDetail) BreastplateOn(mesh, rings, inflate, RidgedPlate, breastplate, false, null, Abdomen);
+                mesh.PatchTile = null;
+                if (ridgedPiece && brassStrips) RopedBorders(mesh, rings, inflate, RidgedPlate, breastplate, Abdomen);
             }
             foreach (DressValue piece in ArmorPieces(kit, "skirt", "l"))
             {
