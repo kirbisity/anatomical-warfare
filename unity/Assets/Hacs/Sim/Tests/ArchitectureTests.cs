@@ -263,7 +263,7 @@ namespace Hacs.Sim.Tests
             string path = file.Replace('\\', '/');
             int core = path.IndexOf(CoreFolder, StringComparison.Ordinal);
             string relative = core >= 0 ? path.Substring(core + CoreFolder.Length) : path;
-            if (relative.StartsWith("Engine/", StringComparison.Ordinal) || relative == "Body/BodyModel.Fields.g.cs") yield break;
+            if (relative.StartsWith("Engine/", StringComparison.Ordinal) || relative == "Body/BodyModel.Fields.g.cs" || relative == "Body/BodyModel.Fields.cs") yield break;
             string code = Code(source);
             // They are Hacs.Sim.Engine types: a file reaches them only through that namespace (a using, a qualified name, or being in it).
             if (!EngineNamespace.IsMatch(code)) yield break;

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "battle",
+  "battle": {
+    "map": "field",
+    "factions": {
+      "red": "knights",
+      "blue": "japanese"
+    },
+    "sides": {
+      "red": {
+        "men": [
+          {
+            "unit": "plate",
+            "at": [-4, -1]
+          },
+          {
+            "unit": "plate",
+            "at": [-4, 1]
+          }
+        ]
+      },
+      "blue": {
+        "men": [
+          {
+            "unit": "ashigaruSpear",
+            "at": [4, -1]
+          },
+          {
+            "unit": "ashigaruSpear",
+            "at": [4, 1]
+          }
+        ]
+      }
+    }
+  }
+}

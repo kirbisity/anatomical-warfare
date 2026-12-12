@@ -94,7 +94,7 @@ namespace Hacs.Tools.KeyLogScan
             foreach (var tree in trees)
             {
                 string rel = Path.GetRelativePath(core, tree.FilePath).Replace('\\', '/');
-                if (rel.EndsWith(".g.cs", StringComparison.Ordinal)) continue;
+                if (rel.EndsWith(".g.cs", StringComparison.Ordinal) || tree.GetText().ToString().StartsWith("// Hand-owned since D57", StringComparison.Ordinal)) continue; // (a table file: generated, or hand-owned since D57)
                 var model = comp.GetSemanticModel(tree);
                 var spans = new List<(int start, int end)>();
                 string text = tree.GetText().ToString();
