@@ -1,7 +1,7 @@
 // Slice B6d: test/custombattle.test.js (515af919) ported, each test under its own name with its cases, assertions and tolerances. A battle is
 // plain data (LevelPlain), weighed as deepEqual weighs it (Deep: keys sorted, undefined written, -0 apart from 0; a man's inputs held as an
-// object by RandomArmyTests.Man). What the port cannot make yet is named, never passed: the grounds made of B7's places (pyongyang,
-// canaltown), a faction whose men carry `doctrine` (Kirbisity's Order) and a man saved with `saved` (both keys BodyInputs lacks:
+// object by RandomArmyTests.Man). What the port cannot make yet is named, never passed: the canal town's ground (places/canaltown.js,
+// not ported; Pyongyang's walls are B7's place, made), a faction whose men carry `doctrine` (Kirbisity's Order) and a man saved with `saved` (both keys BodyInputs lacks:
 // needs/b6d.md); each test asserts what it can first.
 using System;
 using System.Collections.Generic;
@@ -117,6 +117,15 @@ namespace Hacs.Sim.Tests
         {
             for (int i = 0; i < K.Roster.Warriors.Count; i++) if (K.Roster.Warriors[i].Faction == faction) return K.Roster.Warriors[i];
             return null;
+        }
+
+        /// <summary>Whether a table record's class declares the JS key <paramref name="key"/> (a field bound to it by [Js]).</summary>
+        private static bool Declares(Type type, string key)
+        {
+            System.Reflection.FieldInfo[] fields = type.GetFields();
+            for (int i = 0; i < fields.Length; i++)
+                if (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<JsAttribute>(fields[i])?.Key == key) return true;
+            return false;
         }
 
         private sealed class MemoryStorage : ICustomStorage
@@ -320,30 +329,52 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheWallsOfPyongyang_TheBattlesOwnWall_BothSidesDrawnUpBeforeIt_ThePlacesWeathersOffered_TheFirstByDefault()
         {
-            // (PYONGYANG_1593, PYONGYANG_WEATHER and pyongyangPlan are story/battles/03-pyongyang.js's and places/pyongyang.js's: B7's places. The
-            // ground is made of them on first use, so the battle's change to it is where the port stops; the rest is written when B7's land.)
-            try
+            // PYONGYANG_1593.wall (story/battles/03-pyongyang.js:61, B3-S2's: not ported here): its foot and height as the source holds them.
+            const double wallX = 1, wallHeight = 4.5;
+            // places/pyongyang.js PYONGYANG_WEATHER and pyongyangPlan(): B7's (PyongyangTables; the plan's `outside`, CustomBattles.Pyongyang's).
+            DataNode pyongyangWeather = PyongyangTables.Load().Tables["PYONGYANG_WEATHER"];
+            LevelPlain battle = C.ChangeBattle(C.FirstBattle(), map: S("pyongyang"));
+            CustomLevel level = C.CustomLevelOf(battle);
+            Works works = level.Level.Arena["works"].HeldWorks;
+            List<double[]> walls = works.Walls[0].Points;
+            Assert.That(walls[0][0], Is.EqualTo(wallX));
+            Assert.That(works.Ditches[0].Profile[1][1], Is.EqualTo(wallHeight));
+            // The ground under it is the place's own field, as the battle's is (feet land where the place draws it).
+            Assert.That(works.Ground[0], Is.SameAs(C.Pyongyang.Outside()));
+            Assert.That(works.PlaceDraws, Is.EqualTo(true));
+            foreach (string corner in new[] { "red", "blue" }) // js-for-of (a literal)
             {
-                C.ChangeBattle(C.FirstBattle(), map: S("pyongyang"));
+                LevelPlain men = battle["sides"][corner]["men"];
+                for (int i = 0; i < men.Count; i++) Assert.That(At(men[i]["at"])[0] < wallX - 5, corner + " stands before the wall (" + men[i]["at"].Json() + ")");
             }
-            catch (NotPortedException e)
-            {
-                Assert.Inconclusive("waits on B7's places/pyongyang.js: " + e.Message);
-            }
-            Assert.Fail("CUSTOM_BATTLE.maps.pyongyang is made: write the rest of this test (custombattle.test.js 'the walls of Pyongyang')");
+            List<DataNode> weathers = C.CustomWeathersOf("pyongyang");
+            // (The night is the story's own, walked: not a weather of Battle Mode.)
+            var offered = new List<string>();
+            for (int i = 0; i < weathers.Count; i++) offered.Add(weathers[i]["key"].Text());
+            offered.Sort(string.CompareOrdinal);
+            var own = new List<string>();
+            foreach (KeyValuePair<string, DataNode> weather in pyongyangWeather.Members) if (weather.Key != "night") own.Add(weather.Key); // js-for-of (Object.keys)
+            own.Sort(string.CompareOrdinal);
+            Assert.That(string.Join(",", offered), Is.EqualTo(string.Join(",", own)));
+            Assert.That(battle["weather"].Text(), Is.EqualTo(weathers[0]["key"].Text()));
+            Assert.That(level.Level.Data["weather"]["town"]["name"].Text(), Is.EqualTo("snow"));
+            LevelPlain hazy = C.ChangeBattle(battle, weather: S("hazy"));
+            Assert.That(C.CustomLevelOf(hazy).Level.Data["weather"]["town"]["name"].Text(), Is.EqualTo("hazy"));
+            Assert.That(C.ChangeBattle(hazy, map: S("field"))["weather"].IsNull, Is.True, "a ground without weathers of its own has none");
+            Assert.That(C.CustomLevelOf(C.ChangeBattle(hazy, map: S("field"))).Level.Data["weather"].IsUndefined, Is.True);
         }
 
         [Test]
         public void TheJiangnanCanalTown_TheWokouBattlesCourtOnThePlacesSquare_ItsWeathersOffered_TheFirstByDefault()
         {
-            // (CANAL_TOWN, CANAL_TOWN_WEATHER and wokouBattle are places/canaltown.js's and story/battles/02-wokou.js's: B7's places.)
+            // (CANAL_TOWN, CANAL_TOWN_WEATHER and wokouBattle are places/canaltown.js's and story/battles/02-wokou.js's: no lane's yet; B7 holds Pyongyang.)
             try
             {
                 C.ChangeBattle(C.FirstBattle(), map: S("canaltown"));
             }
             catch (NotPortedException e)
             {
-                Assert.Inconclusive("waits on B7's places/canaltown.js: " + e.Message);
+                Assert.Inconclusive("waits on places/canaltown.js (not ported): " + e.Message);
             }
             Assert.Fail("CUSTOM_BATTLE.maps.canaltown is made: write the rest of this test (custombattle.test.js 'the Jiangnan canal town')");
         }
@@ -435,19 +466,15 @@ namespace Hacs.Sim.Tests
         public void AManLoadedFromASavedSetupFightsAsHeWasSaved_EvenOfAUnitHisFactionLacks()
         {
             LevelPlain battle = C.FirstBattle();
-            BodyInputs stranger, own;
-            try
-            {
-                stranger = BodyInputs.JsWith(BodyInputsClone.Of(FirstWarriorOf("romans").Inputs), ("rosterKey", "nobodyKnows"), ("heightCm", 201.0), ("saved", true));
-                own = K.Cast.With(C.CustomLevelOf(battle).Cast()["red"][0], ("heightCm", 150.0), ("saved", true));
-            }
-            catch (ArgumentException e) when (e.Message.Contains("has no key saved"))
+            if (!Declares(typeof(BodyInputs), "saved"))
             {
                 // (The rest of the test, which needs no `saved`, first.) A man of an unknown unit with no inputs of his own is still dropped.
                 Assert.That(C.SettleBattle(WithSide(battle, "red", O(("men", A(O(("unit", S("nobodyKnows")), ("at", A(N(-10), N(0)))))))))["sides"]["red"]["men"].Count, Is.EqualTo(0));
-                Assert.Inconclusive("a saved man's `saved` key: BodyInputs has none (needs/b6d.md): " + e.Message);
+                Assert.Inconclusive("a saved man's `saved` key: BodyInputs declares none (gen-body.mjs, needs/b6d.md)");
                 return;
             }
+            BodyInputs stranger = BodyInputs.JsWith(BodyInputsClone.Of(FirstWarriorOf("romans").Inputs), ("rosterKey", "nobodyKnows"), ("heightCm", 201.0), ("saved", true));
+            BodyInputs own = K.Cast.With(C.CustomLevelOf(battle).Cast()["red"][0], ("heightCm", 150.0), ("saved", true));
             LevelPlain ownMan = battle["sides"]["red"]["men"][0].With(("inputs", LevelPlain.OfInputs(own)));
             LevelPlain loaded = C.SettleBattle(WithSide(battle, "red", battle["sides"]["red"].With(("men", A(ownMan, O(("unit", S("nobodyKnows")), ("at", A(N(-10), N(0))), ("inputs", LevelPlain.OfInputs(stranger))))))));
             Assert.That(loaded["sides"]["red"]["men"].Count, Is.EqualTo(2));

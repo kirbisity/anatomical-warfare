@@ -98,13 +98,65 @@ namespace Hacs.Content
         /// <summary>`key in CUSTOM_BATTLE.maps`.</summary>
         public bool HasMap(string key) => key != null && (_c["maps"].Has(key) || _getters.Contains(key));
 
-        /// <summary>`CUSTOM_BATTLE.maps[key]`: the ground, null for none; a ground made on first use (B7's places) is thrown.</summary>
+        /// <summary>
+        /// `CUSTOM_BATTLE.maps[key]`: the ground, null for none. The two made on first use (:76 pyongyang, :79 canaltown: getters, each made once)
+        /// are made here; the canal town (places/canaltown.js CANAL_TOWN.court, no lane's yet) is thrown.
+        /// </summary>
         private DataNode MapNamed(string key)
         {
             if (key == null) return null;
             if (_c["maps"].Has(key)) return _c["maps"][key];
-            if (_getters.Contains(key)) throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a ground made of places/" + (key == "pyongyang" ? "pyongyang.js" : "canaltown.js") + " (B7's: not ported)");
-            return null;
+            if (!_getters.Contains(key)) return null;
+            // :76 `get pyongyang() { return (customPyongyangMade ??= customPyongyang()); }`
+            if (key == "pyongyang") return _pyongyangMade ??= CustomPyongyang();
+            throw new NotPortedException("custombattle.js CUSTOM_BATTLE.maps." + key + ": a ground made of places/canaltown.js CANAL_TOWN.court (not ported: B7 holds Pyongyang only)");
+        }
+
+        // ---- :203 customPyongyang ------------------------------------------------------------------------------------------------------
+
+        private DataNode _pyongyangMade;
+        private Works _pyongyangWorks;
+        private PyongyangTown _pyongyang;
+
+        /// <summary>
+        /// places/pyongyang.js as this object reads it (pyongyangPlan(): made once, as the module's `pyPlanMade`): its `outside` is the ground under
+        /// the walls of Pyongyang (no export reaches the plan, so it is no table object: the world holds it by value).
+        /// </summary>
+        public PyongyangTown Pyongyang => _pyongyang ??= new PyongyangTown(PyongyangTables.Load());
+
+        /// <summary>The works a ground made in code holds (customPyongyang's), null for a plain ground's.</summary>
+        private Works WorksOf(DataNode map) => map != null && ReferenceEquals(map, _pyongyangMade) ? _pyongyangWorks : null;
+
+        /// <summary>
+        /// :203 customPyongyang(): the walls of Pyongyang as a custom battle's ground: the battle's own wall (story/battles/03-pyongyang.js
+        /// PYONGYANG_1593.wall's foot and height, written here as the source writes them) at the floor's east end, without that day's ladders;
+        /// the place's field under it; both sides' zones before it; the place's weathers. Its plain keys as a DataNode, its works (story/ground
+        /// walls.js wallWorks, spread with the ground and `placeDraws`) the object itself, held beside it (WorksOf).
+        /// </summary>
+        private DataNode CustomPyongyang()
+        {
+            const double wallX = 1, wallHeight = 4.5;
+            const double halfZ = 9;
+            StoryWallWorks wall = StoryWalls.WallWorks(wallX, new[] { -halfZ - 0.5, halfZ + 0.5 }, wallHeight);
+            // `{ ...works, ground: [pyongyangPlan().outside], placeDraws: true }`
+            _pyongyangWorks = new Works { Ditches = wall.Works.Ditches, Walls = wall.Works.Walls, Ladders = wall.Works.Ladders, Ground = new List<Ground> { Pyongyang.Outside() }, PlaceDraws = true };
+            // (Red's ground from 70 m out to 36, blue's from 30 to 7 m short of the wall's foot: the 6 m between them the two lines' no man's land.)
+            string Zone(double from, double to) => "{\"x\":[" + Js.NumberToString(wallX - from) + "," + Js.NumberToString(wallX - to) + "],\"z\":[" + Js.NumberToString(-halfZ + 1) + "," + Js.NumberToString(halfZ - 1) + "]}";
+            string Weather(string key, string label, string icon) => "{\"key\":\"" + key + "\",\"label\":\"" + label + "\",\"icon\":\"" + icon + "\"}";
+            string json = "{\"label\":\"Walls of Pyongyang\",\"icon\":\"castle\""
+                + ",\"arena\":{\"halfX\":70,\"halfZ\":" + Js.NumberToString(halfZ) + "}"
+                + ",\"zones\":{\"red\":" + Zone(67, 37) + ",\"blue\":" + Zone(31, 7) + "}"
+                + ",\"middle\":" + Js.NumberToString(wallX - 34)
+                + ",\"camera\":{\"yaw\":-0.9,\"pitch\":0.38,\"distance\":22,\"maxDistance\":30}"
+                + ",\"weathers\":[" + string.Join(",",
+                    Weather("snow", "Snow showers, afternoon", "snowflake"),
+                    Weather("dawn", "Clear early morning, gate in shade", "sun"),
+                    Weather("morning", "Snow showers, mid-morning", "snowflake"),
+                    Weather("late", "Late afternoon, low sun", "sun"),
+                    Weather("overcast", "Overcast, light snow", "cloud"),
+                    Weather("hazy", "Snow showers, hazier sky", "haze"),
+                    Weather("bare", "Clear, no snow lying", "sun")) + "]}";
+            return Data.ParseJson(json, "custombattle.js:203 customPyongyang()");
         }
 
         /// <summary>:103 customWeathersOf(map): the ground's weathers (`{ key, label, icon }` each), or none.</summary>
@@ -326,7 +378,10 @@ namespace Hacs.Content
                 ("perRow", LevelPlain.From(order["perRow"])), ("shootersFront", LevelPlain.From(order["shootersFront"])), ("wings", LevelPlain.Object()));
         }
 
-        /// <summary>i18n/words.js tname(english) at the module's default language ('en'): the English itself.</summary>
+        /// <summary>
+        /// i18n/words.js:39 tname(english) at the module's default language ('en', words.js:10): the English itself (:41). Its Chinese
+        /// (i18n/names.js NAMES_ZH, read from :42 once setLang('zh')) is not ported: no lane holds the i18n tables yet (needs/b6d.md).
+        /// </summary>
         private static string TName(string english) => english ?? "";
 
         /// <summary>
@@ -368,7 +423,8 @@ namespace Hacs.Content
                 ("blurb", LevelPlain.Object(("en", LevelPlain.Of(Named("red", "en") + " against " + Named("blue", "en") + ", on the " + label.ToLowerInvariant() + ".")),
                     ("zh", LevelPlain.Of(Named("red", "zh") + "对阵" + Named("blue", "zh") + "，战于" + TName(label) + "。")))),
                 ("scene", LevelPlain.Of(HasMap(PropertyKey(battle["map"])) ? Str(battle["map"]) ?? PropertyKey(battle["map"]) : First["map"].Text())),
-                ("arena", LevelPlain.From(map["arena"])),
+                // `arena: { ...map.arena }`: its keys, the works (a ground made in code) the very object.
+                ("arena", WorksOf(map) is Works works ? LevelPlain.From(map["arena"]).With(("works", LevelPlain.OfWorks(works))) : LevelPlain.From(map["arena"])),
             };
             if (map.Has("zones") && Muster.JsTruthy(map["zones"])) entries.Add(("zones", LevelPlain.From(map["zones"])));
             if (map.Has("middle")) entries.Add(("middle", LevelPlain.From(map["middle"])));
