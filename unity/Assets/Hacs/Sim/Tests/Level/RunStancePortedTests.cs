@@ -17,6 +17,7 @@ namespace Hacs.Sim.Tests
     public sealed class RunStancePortedTests
     {
         private static readonly Tables T = HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+        private static readonly WorldContent HacsContent = WorldContent.Load(T);
         private static readonly AiData Ai = AiData.Load(name => SimFiles.Read("Data", name));
         private static readonly ControlPlay Play = ControlPlay.Load(name => SimFiles.Read("Data", name), Ai);
 
@@ -66,8 +67,9 @@ namespace Hacs.Sim.Tests
                 new WorldEntry { Inputs = inputs, Corner = "red" },
                 new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets[foe ?? "light"]), Corner = "blue" },
             };
-            // (armycost.js kitLevel is the content's and not ported: each side here is one man, so sidegeneral.js picks him whatever his level.)
-            World world = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 4, Arena = new Arena { HalfX = 80, HalfZ = 80 }, KitLevel = _ => 0 });
+            // (createWorld's content, as the JS's imports it: armycost.js:253 kitLevel, which sidegeneral.js defaultGeneralIndex asks of each
+            // side's men, and env/config.js PLACE_ENV; WorldContent.Given.)
+            World world = Engine.Sim.CreateWorld(T, entries, HacsContent.Given(new WorldOptions { Seed = 4, Arena = new Arena { HalfX = 80, HalfZ = 80 } }));
             Fighter me = world.Fighters[0], him = world.Fighters[1];
             Engine.Sim.PlaceFighter(me, -60, 0);
             Engine.Sim.PlaceFighter(him, 60, 70);

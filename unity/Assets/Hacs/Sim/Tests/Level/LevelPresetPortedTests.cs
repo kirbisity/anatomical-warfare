@@ -18,11 +18,16 @@ namespace Hacs.Sim.Tests
     {
         private static readonly Tables T = Hacs.Sim.Engine.Tables.Load(name => SimFiles.Read("Data", name));
 
-        /// <summary>createWorld([inputs, PRESETS.light], { seed }) (one man a side: whoever leads it, kitLevel picks him).</summary>
+        private static readonly WorldContent HacsContent = WorldContent.Load(T);
+
+        /// <summary>
+        /// createWorld([inputs, PRESETS.light], { seed }), with createWorld's content as the JS's imports it (armycost.js:253 kitLevel, which
+        /// sidegeneral.js defaultGeneralIndex asks of each side's men; env/config.js PLACE_ENV): WorldContent.Given.
+        /// </summary>
         private static World Duel(BodyInputs inputs, uint seed)
         {
             var entries = new List<WorldEntry> { new WorldEntry { Inputs = inputs }, new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["light"]) } };
-            return Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = seed, KitLevel = _ => 0 });
+            return Engine.Sim.CreateWorld(T, entries, HacsContent.Given(new WorldOptions { Seed = seed }));
         }
 
         /// <summary>
