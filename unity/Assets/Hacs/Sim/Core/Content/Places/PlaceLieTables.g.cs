@@ -27,9 +27,58 @@ namespace Hacs.Content
                 "meadow", "field", "sengoku", "agincourt", "mobei", "carrhae", "sarhu", "catalaunian",
                 "plain", "cerignola", "lastgate", "pearlRiver",
             };
-            _held = new[] { "sengoku", "colosseum" };
+            _held = new[] { "colosseum", "coastFort", "hospitallerFort", "coastVillage", "town", "jiangnan", "cajamarca", "edoMansion", "meadow", "field", "sengoku", "agincourt", "mobei", "carrhae", "sarhu", "catalaunian", "plain", "cerignola", "lastgate", "pearlRiver" };
             _lies = new[]
             {
+                // PLACE_ENV.colosseum
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.coastFort
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.hospitallerFort
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.coastVillage
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.town
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.jiangnan
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.cajamarca
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.edoMansion
+                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.meadow
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 11.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 46.0, Height = 1.6, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 5.0, Height = 0.22, Shape = "roll" },
+                            new LieLayer { From = 120.0, Length = 520.0, Height = 55.0, Shape = "roll" },
+                            new LieLayer { From = 700.0, Length = 1500.0, Height = 190.0, Shape = "ridge" },
+                            new LieLayer { From = 2600.0, Length = 3600.0, Height = 520.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.field
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 23.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 90.0, Height = 2.4, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 6.0, Height = 0.2, Shape = "roll" },
+                            new LieLayer { From = 200.0, Length = 800.0, Height = 38.0, Shape = "roll" },
+                            new LieLayer { From = 1500.0, Length = 3000.0, Height = 440.0, Shape = "ridge" },
+                        },
+                    },
+                },
                 // PLACE_ENV.sengoku
                 new PlaceLie
                 {
@@ -47,8 +96,150 @@ namespace Hacs.Content
                         },
                     },
                 },
-                // PLACE_ENV.colosseum
-                new PlaceLie { Own = true, Terrain = null },
+                // PLACE_ENV.agincourt
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 141.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 1.0, Length = 90.0, Height = 0.8, Shape = "roll" },
+                            new LieLayer { From = 1.0, Length = 6.0, Height = 0.1, Shape = "roll" },
+                            new LieLayer { From = 200.0, Length = 900.0, Height = 18.0, Shape = "roll" },
+                            new LieLayer { From = 1800.0, Length = 2600.0, Height = 60.0, Shape = "roll" },
+                        },
+                    },
+                },
+                // PLACE_ENV.mobei
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 51.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 150.0, Height = 2.2, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 7.0, Height = 0.12, Shape = "roll" },
+                            new LieLayer { From = 260.0, Length = 1100.0, Height = 34.0, Shape = "roll" },
+                            new LieLayer { From = 2400.0, Length = 3400.0, Height = 420.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.carrhae
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 67.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 170.0, Height = 1.6, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 8.0, Height = 0.1, Shape = "roll" },
+                            new LieLayer { From = 500.0, Length = 1800.0, Height = 60.0, Shape = "roll" },
+                            new LieLayer { From = 4200.0, Length = 4200.0, Height = 260.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.sarhu
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 23.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 1.0, Length = 90.0, Height = 2.4, Shape = "roll" },
+                            new LieLayer { From = 1.0, Length = 6.0, Height = 0.2, Shape = "roll" },
+                            new LieLayer { From = 200.0, Length = 800.0, Height = 38.0, Shape = "roll" },
+                            new LieLayer { From = 1500.0, Length = 3000.0, Height = 440.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.catalaunian
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 83.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 120.0, Height = 3.0, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 6.0, Height = 0.16, Shape = "roll" },
+                            new LieLayer { From = 160.0, Length = 760.0, Height = 30.0, Shape = "roll" },
+                            new LieLayer { From = 1400.0, Length = 2800.0, Height = 110.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.plain
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 97.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 1.0, Length = 110.0, Height = 1.8, Shape = "roll" },
+                            new LieLayer { From = 1.0, Length = 6.0, Height = 0.14, Shape = "roll" },
+                            new LieLayer { From = 220.0, Length = 1000.0, Height = 40.0, Shape = "roll" },
+                            new LieLayer { From = 2400.0, Length = 3600.0, Height = 620.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.cerignola
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 109.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 1.0, Length = 100.0, Height = 2.6, Shape = "roll" },
+                            new LieLayer { From = 1.0, Length = 6.0, Height = 0.14, Shape = "roll" },
+                            new LieLayer { From = 150.0, Length = 700.0, Height = 44.0, Shape = "roll" },
+                            new LieLayer { From = 1800.0, Length = 3000.0, Height = 240.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.lastgate
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 127.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 1.0, Length = 44.0, Height = 1.0, Shape = "roll" },
+                            new LieLayer { From = 1.0, Length = 5.0, Height = 0.16, Shape = "roll" },
+                            new LieLayer { From = 80.0, Length = 520.0, Height = 60.0, Shape = "ridge" },
+                            new LieLayer { From = 800.0, Length = 2200.0, Height = 260.0, Shape = "ridge" },
+                        },
+                    },
+                },
+                // PLACE_ENV.pearlRiver
+                new PlaceLie
+                {
+                    Own = null,
+                    Terrain = new LieTerrain
+                    {
+                        Seed = 141.0,
+                        Layers = new List<LieLayer>
+                        {
+                            new LieLayer { From = 0.0, Length = 44.0, Height = 1.0, Shape = "roll" },
+                            new LieLayer { From = 0.0, Length = 6.0, Height = 0.14, Shape = "roll" },
+                            new LieLayer { From = 60.0, Length = 240.0, Height = 34.0, Shape = "roll" },
+                            new LieLayer { From = 700.0, Length = 1800.0, Height = 330.0, Shape = "roll" },
+                        },
+                    },
+                },
             };
         }
 

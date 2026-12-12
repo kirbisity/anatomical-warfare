@@ -103,3 +103,39 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The algorithm of V8's Torque builtin `MathHypot` (`src/builtins/math.tq`: the arguments divided by the largest, squared and summed with Kahan
 compensation), under the V8 BSD-3-Clause notice above.
+
+## Noto Sans SC, the menus' Chinese font (fetched, not stored: `Tools~/setup-cjk-font.mjs`)
+
+Noto Sans CJK, Simplified Chinese subset (`NotoSansSC-Regular.otf`, `NotoSansSC-Bold.otf`), from github.com/notofonts/noto-cjk at commit 165c01b46ea533872e002e0785ff17e44f6d97d8 (`Sans/SubsetOTF/SC/`), Copyright 2014-2021 Adobe (with Reserved Font Name Source) and Google, under the SIL Open Font License 1.1 (the repository's LICENSE, saved beside the fonts as OFL.txt). SHA-256: Regular faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9, Bold c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0, LICENSE 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2. The fonts are ignored by git (`Assets/StreamingAssets/Fonts/`); a build ships them from there, with the licence.
+## Steam Audio 4.8.1 (`Assets/Plugins/SteamAudio/`)
+
+The spatializer of the port's sound (D32): occlusion and reflections over the scene's geometry. Valve Corporation, https://github.com/ValveSoftware/steam-audio , licence Apache License 2.0 (https://github.com/ValveSoftware/steam-audio/blob/master/LICENSE.md; free to use, embed and redistribute, with the licence and notices kept; the release's own third-party notices are in its `steamaudio_unity/THIRDPARTY.md`). The scripts and assets in `Plugins/SteamAudio/` (everything but `Binaries/`) are the Unity plugin's, as released; the native libraries are not in git: `node Tools~/setup-steam-audio.mjs` fetches them and checks each hash (`--check` only verifies).
+
+- Release: https://github.com/ValveSoftware/steam-audio/releases/tag/v4.8.1 , asset `steamaudio_unity_4.8.1.zip` (138708392 bytes), SHA-256 `9b7e3689561670e6b4b8e0c579a2d951bb4a0589f7d46c23bc9df923d62940f0`; inside it `steamaudio_unity/unity/SteamAudio.unitypackage`, SHA-256 `a080b5c967a031e3109c6c922e1c83d21b4ae0fe3e9fa72bce941e20f3e965e2`.
+
+| File (under `Assets/Plugins/SteamAudio/`) | Bytes | SHA-256 |
+|---|---|---|
+| Binaries/Windows/x86_64/phonon.dll | 52938752 | `957e8667d9d5b0e532334ec744c8897c9c09c4ec895d51a4a3faa3c8b033a2af` |
+| Binaries/Windows/x86_64/audioplugin_phonon.dll | 168960 | `90aa3e56f459308c4b39ff16bd87f447e8b9f3af35f23106180d0696dcd0064f` |
+| Binaries/Windows/x86_64/TrueAudioNext.dll | 1772032 | `44e94a5de6345ffb2968fb1781e7edaab3ec3d2c0854f93be0bb581b94c5d48c` |
+| Binaries/Windows/x86_64/GPUUtilities.dll | 72192 | `e858bf4514aca48eab762adcecaeda1edeccdddfbe97feb8e67795329b2f37d2` |
+| Binaries/iOS/libphonon.a | 7425864 | `91eb951212102d92de54479bef20509007da02754da1e0b161d9d1d4c58f926e` |
+| Binaries/iOS/libaudioplugin_phonon.a | 59768 | `45e336e506b005f3c47ce28479882477bc51bb24372a0f3c72405e7c8ec18170` |
+| Binaries/iOS/libmysofa.a | 86520 | `069ab72be9a070c82fb8cbaa3ed9a8343d1bdd473a931d3c911e3cea8267add4` |
+| Binaries/iOS/libpffft.a | 43664 | `e3752fa62021e52546bc7e35a6e140839280963af34e2bd2a0a3ebfe836d7163` |
+| Binaries/iOS/SteamAudioUnityAppController.h | 754 | `2a48319282a88d87e566d4d7564112405482344238f53c4ba70c3c60f7a600ed` |
+| Binaries/iOS/SteamAudioUnityAppController.mm | 1122 | `f10219f8b185c6327e59d3d9c145a27fbf74558745ce3ae3fbe442cf4190386f` |
+| Binaries/macOS/phonon.bundle/Contents/MacOS/phonon | 25456384 | `31a8a485037a2a8760f746f05f57a34c2958e615bcb1dbe80f6dba8d2153db44` |
+| Binaries/macOS/audioplugin_phonon.bundle/Contents/MacOS/audioplugin_phonon | 243760 | `d2712bc1750d43a607923e7493b8680742a97622a192a8adafc3fe43d5d033bb` |
+
+(The bundles' Info.plist and _CodeSignature/CodeResources files are pinned in the script too.) The Windows files were committed before (D32) and are byte-identical to the release's; the iOS and macOS ones were never in git and are the release's, unchanged. Their `.meta` files stay in git, for the GUIDs and import settings; the iOS and macOS metas are the package's own.
+
+## The place families (slice L0, `Tools~/fetch-assets.mjs`)
+
+Fetched by their SHA-256 from `Tools~/assets/place-assets.json`, as published (CC0 1.0: no attribution required, given here for the record).
+
+| Asset | Kind | URL |
+|---|---|---|
+| Ground054 | texture (2K-JPG) | https://ambientcg.com/view?id=Ground054 |
+| Grass004 | texture (2K-JPG) | https://ambientcg.com/view?id=Grass004 |
+| Rock030 | texture (2K-JPG) | https://ambientcg.com/view?id=Rock030 |

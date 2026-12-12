@@ -526,8 +526,5 @@ namespace Hacs.Game
         // (command.js:247 canCommand is the port's, CommandFns.CanCommand (Core/AI/CommandFns.Can.cs, B1b-2): lastChargeDue calls it, SRC-MOVE-3.)
 
         // (command.js:638 giveFinalCharge is ported: AI/CommandFns.FinalCharge.cs, B10b; BattleEnd calls it for a side's own last charge.)
-
-        /// <summary>The site the placeholder's NotPortedException named: no longer thrown (B10b ported it), kept as VerdictGoldenTests lists its rows by it.</summary>
-        public const string GiveFinalChargeSite = "command.js:638 giveFinalCharge (A10, command.js: not ported)";
     }
 }

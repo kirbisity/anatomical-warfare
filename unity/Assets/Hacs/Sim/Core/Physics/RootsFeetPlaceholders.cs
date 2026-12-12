@@ -178,11 +178,18 @@ namespace Hacs.Sim.Physics
         // ---- C7.5b horse: a robot's jump spread into jumpNow's answer ----
 
         /// <summary>
-        /// jumpNow on a robot dog's back (physics.js:4657): `{ ...mountJumpOf(world, fighter.mount), blocked }`. mountJumpOf and mountJumpBlocked are
-        /// ported (Mounted, C7.5b), but their model is a robot's `{ v, stroke, push, height, reach }`, and JumpTry, the answer this returns, holds a
-        /// man's (no stroke, no reach): a spread C# cannot make without a type for the robot's answer. Unreachable while RobotMount is false (E4).
+        /// jumpNow on a robot dog's back (physics.js:4657): `{ ...mountJumpOf(world, fighter.mount), blocked: fighter.state !== 'up' ? 'down' :
+        /// mountJumpBlocked(world, fighter.mount) }` (B9r). The robot's model is `{ v, stroke, push, height, reach }` and JumpTry a man's: its v,
+        /// height and push are the robot's; stroke and reach have no place in it, and flight, force and cost, which the robot's answer lacks
+        /// (undefined), are NaN, and `can` false. Every reader of a robot's answer reads `blocked` alone: the pad's canJump (HostPad, touch.js:593)
+        /// and the evade hop (Feet.StartEvade, :4747); startJump jumps a robot before it asks (:4676), and a rider makes no crossing on foot.
         /// </summary>
-        public static JumpTry MountJumpNow(World world, Fighter fighter) => No<JumpTry>("physics.js:4657 jumpNow's robot answer: mountJumpOf's { stroke, reach } have no place in JumpTry (C7.3a type; robot keys: E4)");
+        public static JumpTry MountJumpNow(World world, Fighter fighter)
+        {
+            MountJumpModel model = Mounted.MountJumpOf(world, fighter.Mount);
+            string blocked = fighter.State != FighterStates.Up ? "down" : Mounted.MountJumpBlocked(world, fighter.Mount);
+            return new JumpTry { V = model.V, Height = model.Height, Flight = double.NaN, Force = double.NaN, Push = model.Push, Cost = double.NaN, Can = false, Blocked = JsValue.Of(blocked) };
+        }
 
         // (C7.5c's reload, stepThrow, stepPistol, flinchShare, whipDrive and NEAR_MISS.halt, and C7.5a's coldStrength and tissueInsulation,
         // are called directly since I1a pass b.)
