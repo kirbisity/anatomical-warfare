@@ -419,7 +419,7 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(paint.Get("apron")) && !lowDetail) ApronOn(mesh, rings, inflate, paint, boned);
                 if (Js2.Truthy(paint.Get("bands")) && !lowDetail) BandsOn(mesh, rings, inflate, paint, boned);
                 if (Js2.Truthy(paint.Get("placket")) && !lowDetail) PlacketOn(mesh, rings, inflate, paint, boned);
-                if ((Js2.Truthy(paint.Get("slashes")) || Js2.Truthy(paint.Get("panes")) || Js2.Truthy(paint.Get("lozenges"))) && !lowDetail) throw Unported("a piece's slashes, panes or lozenges (slashesOn)");
+                if ((Js2.Truthy(paint.Get("slashes")) || Js2.Truthy(paint.Get("panes")) || Js2.Truthy(paint.Get("lozenges"))) && !lowDetail) SlashesOn(mesh, rings, inflate, paint, boned);
             }
 
             int[] hanging3 = { Rig.Pelvis, Rig.LThigh, Rig.RThigh };
@@ -1117,6 +1117,61 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(feet.Get("socks")) || Js2.Truthy(feet.Get("ankles"))) throw Unported("socks or ankle supports");
             }
             return mesh;
+        }
+
+        /// <summary>slashesOn: a garment's slashes (the puffed lining showing through rows of cuts), panes (bands down it) or lozenges, each its own faces a hair out.</summary>
+        private static void SlashesOn(ArmourMesh mesh, ArmourRings rings, double inflate, DressValue paint, BonesFunc bones)
+        {
+            double out_ = inflate + L("slashes.lift");
+            int last = rings.Count - 1;
+            void Quad(double from, double to, double left, double right, string role) =>
+                AddPatch(mesh, rings, new[] { new[] { from, left, out_ }, new[] { from, right, out_ }, new[] { to, right, out_ }, new[] { to, left, out_ } }, role, bones);
+            DressValue slashes = paint.Get("slashes"), panes = paint.Get("panes"), lozenges = paint.Get("lozenges");
+            if (Js2.Truthy(slashes))
+            {
+                int count = (int)slashes.Get("count").Number;
+                int total = (int)Math.Max(1, Js.Round(last * slashes.Get("rows").Number));
+                double half = (Math.PI / count) * slashes.Get("width").Number;
+                double tall = (last / (double)total) * slashes.Get("length").Number * 0.5;
+                string role = slashes.Get("role").Text;
+                for (int row = 0; row < total; row++)
+                {
+                    double middle = ((row + 0.5) / total) * last;
+                    for (int column = 0; column < count; column++)
+                    {
+                        double angle = ((column + (row % 2) * 0.5) / count) * Math.PI * 2;
+                        Quad(middle - tall, middle + tall, angle - half, angle + half, role);
+                    }
+                }
+            }
+            if (Js2.Truthy(panes))
+            {
+                int count = (int)panes.Get("count").Number;
+                double half = (Math.PI / count) * panes.Get("width").Number;
+                string role = panes.Get("role").Text;
+                for (int column = 0; column < count; column++)
+                {
+                    double angle = (column / (double)count) * Math.PI * 2;
+                    for (int ring = 0; ring < last; ring++) Quad(ring, ring + 1, angle - half, angle + half, role);
+                }
+            }
+            if (Js2.Truthy(lozenges))
+            {
+                int count = (int)lozenges.Get("count").Number;
+                int total = (int)Math.Max(1, Js.Round(last * lozenges.Get("rows").Number));
+                double half = Math.PI / count;
+                double tall = (last / (double)total) * 0.5;
+                string role = lozenges.Get("role").Text;
+                for (int row = 0; row < total; row++)
+                {
+                    double middle = ((row + 0.5) / total) * last;
+                    for (int column = 0; column < count; column++)
+                    {
+                        double angle = ((column + (row % 2) * 0.5) / count) * Math.PI * 2;
+                        AddPatch(mesh, rings, new[] { new[] { middle - tall, angle, out_ }, new[] { middle, angle + half, out_ }, new[] { middle + tall, angle, out_ }, new[] { middle, angle - half, out_ } }, role, bones);
+                    }
+                }
+            }
         }
 
         /// <summary>heraldry (:3162): a surcoat's field: plain, per pale, quarterly, a cross, a chevron, or a chief.</summary>
