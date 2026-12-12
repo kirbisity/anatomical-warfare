@@ -1,8 +1,8 @@
 // Slice B6c: test/muster.test.js ported, its cases and assertions as they are. BATTLES is the JS's own list (the levels with a cast, as the
 // probe wrote it: SetupsTests). What the port cannot reach yet is asserted as far as it goes and then named (Assert.Inconclusive), never
-// passed: battleOf('pyongyang') (B7's: places/pyongyang.js), drawUp's 'level' order and its riders (physics.js spacedRoom, formation.js
-// placeWings: needs/b6c.md), and the worlds made from a mustered level (createWorld through the level's call: B6c has not wired it).
-// Not ported: "a side set up by hand comes into the world as it was set" (pyongyang's level and its world, both out of reach).
+// passed: drawUp's 'level' order and its riders (physics.js spacedRoom, formation.js placeWings: needs/b6c.md), and the worlds made from a
+// mustered level (createWorld through the level's call: B6c has not wired it). battleOf('pyongyang') is made since B6d (its cast; B7's floor):
+// "a side set up by hand comes into the world as it was set" asserted up to its world.
 using System;
 using System.Collections.Generic;
 using Hacs.Content;
@@ -162,6 +162,30 @@ namespace Hacs.Sim.Tests
             // The level's own order against createWorld's places: drawUp's 'level' (above) and the world (not wired).
             parked.Add("the level's own order against createWorld's places (wokou, qiJiguang, sekigahara, zeelandia)");
             Unreached(parked);
+        }
+
+        [Test]
+        public void ASideSetUpByHandComesIntoTheWorldAsItWasSet_ItsMenEachWhereHeWasPut_TheManToPlay()
+        {
+            (Scenarios scenarios, Muster muster, CastMakers _) = SetupsTests.Made();
+            ScenarioLevel level = scenarios.BattleOf("pyongyang");
+            CastSides own = level.Cast(Rng.Seeded(9));
+            List<SetupUnit> units = muster.UnitsOf(level, "blue");
+            SetupUnit Pick(string id) => units.Find(unit => unit.Id == id);
+            // Blue: six samurai with katana, four ashigaru gunners and two mounted samurai, placed by hand.
+            Rng random = Rng.Seeded(10);
+            var men = new List<BodyInputs>();
+            for (int i = 0; i < 6; i++) men.Add(Pick("west.samurai.katana").MakeWith(random));
+            for (int i = 0; i < 4; i++) men.Add(Pick("west.ashigaru.matchlock").MakeWith(random));
+            for (int i = 0; i < 2; i++) men.Add(Pick("west.horse.yari").MakeWith(random));
+            SetupZone zone = muster.ZoneOf(level, "blue");
+            var places = new List<double[]>();
+            for (int index = 0; index < men.Count; index++) places.Add(new[] { zone.X[0] + 1 + (index % 4) * 1.5, -4 + Math.Floor(index / 4.0) * 3 });
+            var setup = new MusterSetup { Cast = new CastSides { ["red"] = own["red"], ["blue"] = men }, Places = new OrderedMap<string, List<double[]>> { ["red"] = null, ["blue"] = places } };
+            ScenarioLevel mustered = muster.MusterLevel(level, setup);
+            // The red side is the level's own: its order untouched (assert.equal: the same object).
+            Assert.That(mustered.Data["formation"]["red"], Is.SameAs(level.Data["formation"]["red"]));
+            Assert.Inconclusive("the red side's order held; its world (each man where he was put, inside the zone, the riders held as a wing, leadOf the eighth) not wired in B6c");
         }
 
         [Test]

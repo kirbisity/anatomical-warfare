@@ -91,6 +91,13 @@ namespace Hacs.Content
                 return CastSides.Of(Concat(takeda, horse), oda);
             };
 
+            // :2525 pyongyang.cast, :145 pyongyangSides(random)
+            _levelCasts["pyongyang"] = PyongyangSides;
+            // :2537 pyongyang.wings.cast: Li Rusong's horse with the Ming, the few mounted samurai with the Japanese.
+            _wingsCasts["pyongyang"] = (random, sides) => CastSides.Of(
+                Concat(sides["red"], Company(_d["PYONGYANG_HORSE"], style => c.MingHorseman(random, style))),
+                Concat(sides["blue"], Company(_d["PYONGYANG_JAPANESE_HORSE"], style => c.SamuraiHorseman(random, _d["SEKIGAHARA_WEST"], style))));
+
             // :1493 shiroyama.cast (SHIROYAMA_LEVEL)
             DataNode shiroyama = _d["SHIROYAMA"];
             _levelCasts["shiroyama"] = random =>
@@ -232,6 +239,35 @@ namespace Hacs.Content
         {
             Js.StableSort(warriors, (a, b) => Shooter(a) - Shooter(b));
             return warriors;
+        }
+
+        /// <summary>
+        /// scenarios.js:145 pyongyangSides(random): PYONGYANG_MING's ranks, style by style, each man made by mingSoldier with his rank's
+        /// PYONGYANG_MING_RANK (`{ people, design }`, or none: 'ming', null); PYONGYANG_JAPANESE's by sengokuWarrior in SEKIGAHARA_WEST's
+        /// colours; each side's shooters behind, its first man its commander.
+        /// </summary>
+        private CastSides PyongyangSides(Rng random)
+        {
+            DataNode mingRanks = _d["PYONGYANG_MING_RANK"];
+            var ming = new List<BodyInputs>();
+            foreach (KeyValuePair<string, DataNode> rank in _d["PYONGYANG_MING"].Members) // js-for-of (Object.entries)
+            {
+                DataNode options = mingRanks.Has(rank.Key) ? mingRanks[rank.Key] : null;
+                string people = options != null && options.Has("people") ? options["people"].Text() : "ming";
+                double? design = options != null && options.Has("design") && !options["design"].IsNull ? options["design"].Number() : (double?)null;
+                foreach (KeyValuePair<string, DataNode> style in rank.Value.Members) // js-for-of (Object.entries)
+                    for (int index = 0; index < style.Value.Number(); index += 1) ming.Add(_cast.MingSoldier(random, style.Key, rank.Key, people, design));
+            }
+            var japanese = new List<BodyInputs>();
+            foreach (KeyValuePair<string, DataNode> rank in _d["PYONGYANG_JAPANESE"].Members) // js-for-of (Object.entries)
+                foreach (KeyValuePair<string, DataNode> style in rank.Value.Members) // js-for-of (Object.entries)
+                    for (int index = 0; index < style.Value.Number(); index += 1) japanese.Add(_cast.SengokuWarrior(random, _d["SEKIGAHARA_WEST"], style.Key, rank.Key));
+            List<BodyInputs> red = ShootersBehind(ming);
+            List<BodyInputs> blue = ShootersBehind(japanese);
+            // Led by the two commanders: Li Rusong for the Ming, Konishi Yukinaga in the city.
+            red[0] = _cast.With(red[0], ("name", "Li Rusong"), ("leads", true));
+            blue[0] = _cast.With(blue[0], ("name", "Konishi Yukinaga"), ("leads", true));
+            return CastSides.Of(red, blue);
         }
 
         /// <summary>scenarios.js:100 `shooter`: 1 for a man whose style shoots (STYLES[style].ranged), else 0.</summary>
