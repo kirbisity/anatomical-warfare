@@ -8,8 +8,6 @@ namespace Hacs.Game.Story
 {
     internal static class StoryPending
     {
-        /// <summary>cast.js:288 starvedRebel(random): a starving man of a famine column (a BMI of 14-15.5). Lane B3-S (Cast.Makers.Rebels.cs).</summary>
-        public static BodyInputs StarvedRebel(Rng random) => throw new NotPortedException("cast.js:288 starvedRebel (lane B3-S: Cast.Makers.Rebels.cs)");
 
         /// <summary>places/pyongyang.js pyongyangPlan().outside: the ground the storming columns cross. Lane B7 (Content/Places/Pyongyang).</summary>
         public static Ground PyongyangOutside() => throw new NotPortedException("places/pyongyang.js pyongyangPlan().outside (lane B7: Content/Places/Pyongyang)");

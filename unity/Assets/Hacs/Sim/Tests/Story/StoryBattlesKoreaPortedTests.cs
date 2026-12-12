@@ -202,7 +202,9 @@ namespace Hacs.Sim.Tests
         [Test]
         public void PyongyangTheColumnsFormUpJustOutOfTheWallsAimedShotTheGunsBehindThemInReachTheTimeTheMarchsAndTheStorms()
         {
-            Assert.Inconclusive(WaitsOnB7 + " (the test reads pyongyang.setup(lifeOf(3), 3), PYONGYANG_1593 and the guns' layout)");
+            SetupOrWait(StoryBattleFixture.Battle("pyongyang"), LifeOf(3), 3, out string waits);
+            if (waits != null) Assert.Inconclusive(waits);
+            Assert.Fail("pyongyang's setup is made now: port story-battles-korea.test.js:132's body (PYONGYANG_1593, the guns' layout) here");
         }
     }
 }

@@ -34,6 +34,9 @@ namespace Hacs.Game.Story
         private const double Design = 0;
         private const string People = "mingSouth";
         private const double SupportGap = 2.4;
+
+        /// <summary>LIAODONG.supportGap (06-liaodong.js): the second line's gap behind the first (m).</summary>
+        public const double SupportGapMetres = SupportGap;
         private const double SquareInside = 1.9;
 
         private readonly StoryBattleKit _k;
@@ -192,6 +195,9 @@ namespace Hacs.Game.Story
     public sealed class SarhuBattle : StoryBattle
     {
         private const double SpecYear = 1619;
+
+        /// <summary>SARHU1619.ridge.from and .hillside.from (07-sarhu.js:68-69): where the ridge and the hillside rise from the valley floor (m in x).</summary>
+        public const double RidgeFrom = 2, HillsideFrom = -8;
         private static readonly double[] Files = { -4, -2.4 };
         private const double Pitch = 2.4;
         private const double Head = 12;
@@ -338,7 +344,7 @@ namespace Hacs.Game.Story
         private const double OfficerAt = 10;
 
         // The camp's men, each [unit, kit rank, style, x, z, part]: x toward the Jin's main side (+x, the river's), z across.
-        private static readonly (string Unit, string Rank, string Style, double X, double Z, string Part)[] Camp =
+        public static readonly (string Unit, string Rank, string Style, double X, double Z, string Part)[] Camp =
         {
             ("zhejiang", "brigandine", "spear", 6.6, -4.5, "front"), ("zhejiang", "brigandine", "langxian", 6.6, -1.5, "front"),
             ("zhejiang", "brigandine", "swordShield", 6.6, 1.5, "front"), ("zhejiang", "brigandine", "spear", 6.6, 4.5, "front"),

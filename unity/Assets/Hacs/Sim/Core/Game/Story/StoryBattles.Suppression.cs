@@ -126,7 +126,7 @@ namespace Hacs.Game.Story
         private (BodyInputs Inputs, JsValue Name) Brother(JsValue life, Rng random)
         {
             JsValue family = StoryJs.Coalesce(StoryJs.Opt(StoryJs.Opt(life, "family"), "brother"), StoryJs.Obj());
-            BodyInputs man = StoryPending.StarvedRebel(random);
+            BodyInputs man = _k.Cast.StarvedRebel(random);
             JsValue name = StoryJs.Coalesce(StoryJs.Get(family, "name"), StoryName.Of("陈大", "Chen Da"));
             JsValue given = StoryJs.Get(family, "inputs");
             BodyInputs spread = given.IsNullish ? man : BodyInputs.JsSpread(man, StoryJs.InputsOf(given));
@@ -192,7 +192,7 @@ namespace Hacs.Game.Story
             {
                 (string zh, string en) = NameOf(random, RefugeeNames);
                 string style = Draw(Arms, random);
-                column.Add((_k.Cast.Normalise(_k.Cast.With(StoryPending.StarvedRebel(random), ("name", en), ("style", style))), StoryName.Of(zh, en)));
+                column.Add((_k.Cast.Normalise(_k.Cast.With(_k.Cast.StarvedRebel(random), ("name", en), ("style", style))), StoryName.Of(zh, en)));
             }
             // His brother among them, in the first rows of the crowd.
             (BodyInputs Inputs, JsValue Name) brother = Brother(life, random);
