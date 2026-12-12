@@ -9,7 +9,10 @@
 // its save text (JSON.stringify, storySave's) is kept at each end. Each value is `{ json, bits }`: JSON.stringify(value), and the same with
 // every number as run.mjs f64 ("<JS text> <bits hex>"), so -0, NaN and the infinities are told apart and every double is exact.
 // `luck`: storyLuckText over odds from 1 to past 1e21 (toLocaleString's digits), each with its percent.
+// `hashes`: storyHash over texts past the ASCII the data gives it (a surrogate pair, lone surrogates, CJK). life.js does not export it, so
+// its own text is read from the live file and evaluated.
 
+import { readFileSync } from 'node:fs';
 import { f64, load, writeGolden } from './run.mjs';
 
 if (process.version !== 'v22.23.5') throw new Error(`story-life golden must be generated on Node v22.23.5 (the pinned baseline), not ${process.version}`);
@@ -55,5 +58,11 @@ const runs = RUNS.map((run) => {
 const ODDS = [1, 1.5, 2, 3, 7, 48, 99.94, 99.96, 100, 101.5, 1234.5, 99999.5, 1234567, 1e15 + 0.5, 1e21, 2.5e22, NaN];
 const luck = ODDS.map((odds) => ({ odds: f64(odds), text: both(L.storyLuckText({ odds, percent: 100 / odds })).json }));
 
-writeGolden('story-life', { runs, luck });
-console.log(`story-life.json: ${runs.length} runs, ${runs.reduce((n, run) => n + run.chapters.reduce((m, c) => m + 1 + c.comrades.length, 0), 0)} men read, ${luck.length} luck texts`);
+const hashText = readFileSync(new URL('../../../src/story/life.js', import.meta.url), 'utf8').match(/^function storyHash\(text\) \{\r?\n[\s\S]*?\r?\n\}\r?\n/m);
+if (!hashText) throw new Error('life.js: function storyHash(text) not found');
+const storyHash = new Function(`${hashText[0]}return storyHash;`)();
+const TEXTS = ['1:lou', 'a\u{1F600}', '\u{1F600}\u{1F600}:lou', 'x\uD83D', '\uDE00x', '\uD83D\uD83D\uDE00', '\u6D51\u6CB3:1', ''];
+const hashes = TEXTS.map((text) => ({ text, hash: storyHash(text) }));
+
+writeGolden('story-life', { runs, luck, hashes });
+console.log(`story-life.json: ${runs.length} runs, ${runs.reduce((n, run) => n + run.chapters.reduce((m, c) => m + 1 + c.comrades.length, 0), 0)} men read, ${luck.length} luck texts, ${hashes.length} hashes`);

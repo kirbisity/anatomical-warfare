@@ -643,6 +643,40 @@
         "odds": "NaN 7ff8000000000000",
         "text": "{\"zh\":\"NaN 人中只有一人活成这一生。他是最幸运的 NaN%。\",\"en\":\"1 in NaN lived this life. He was the luckiest NaN%.\",\"odds\":{\"zh\":\"NaN 人中只有一人活成这一生。\",\"en\":\"1 in NaN lived this life.\"},\"rank\":{\"zh\":\"最幸运的 NaN%\",\"en\":\"the luckiest NaN%\"}}"
       }
+    ],
+    "hashes": [
+      {
+        "text": "1:lou",
+        "hash": 4032641198
+      },
+      {
+        "text": "a😀",
+        "hash": 291470787
+      },
+      {
+        "text": "😀😀:lou",
+        "hash": 1881073141
+      },
+      {
+        "text": "x\ud83d",
+        "hash": 347815118
+      },
+      {
+        "text": "\ude00x",
+        "hash": 2054037285
+      },
+      {
+        "text": "\ud83d😀",
+        "hash": 3090468047
+      },
+      {
+        "text": "浑河:1",
+        "hash": 1885216124
+      },
+      {
+        "text": "",
+        "hash": 2166136261
+      }
     ]
   }
 }

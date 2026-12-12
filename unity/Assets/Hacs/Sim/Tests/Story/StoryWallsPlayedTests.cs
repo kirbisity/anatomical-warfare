@@ -21,10 +21,7 @@ namespace Hacs.Sim.Tests
         private static readonly Lazy<CastMakers> Cast = new Lazy<CastMakers>(() => new CastMakers(T, CastTables.Load()));
         private static readonly Lazy<ArmyCost> Cost = new Lazy<ArmyCost>(() => new ArmyCost(T, ArmyCostTables.Load()));
 
-        /// <summary>
-        /// `{ tint: {} }`, the side sengokuWarrior is given. Its `banner` is undefined there and null here: CastMakers.SengokuWarrior reads a side
-        /// that has the key (a table's), and the sim reads the banner only through `??` (physics.js:2734), where the two are one.
-        /// </summary>
+        /// <summary>The side sengokuWarrior is given (climbing.test.js:25, artillery.test.js:115, :132).</summary>
         private static DataNode NoTint() => Data.ParseJson("{\"tint\":{},\"banner\":null}", "side");
 
         internal static World CreateWorld(List<WorldEntry> men, double seed, Works works, double halfX = 15, double halfZ = 9)
@@ -564,12 +561,9 @@ namespace Hacs.Sim.Tests
             Assert.That(world.WorksState.Closed.Count, Is.EqualTo(0));
         }
 
-        /// <summary>
-        /// artillery.test.js:187, up to its last assertion: that one sets LADDERS.push for the test (`LADDERS.push = ...`, restored in a finally),
-        /// and LaddersSpec.Push is a constant here (the generated tables'); the "too heavy to shove" assertion waits on a seam for it (reported).
-        /// </summary>
+        /// <summary>artillery.test.js:187-198: the first part of the case (its "held" and its load); the rest, :199-205, is the stub below.</summary>
         [Test]
-        public void ALadderHeldAtItsHeadByAnAttackerIsNotPushedOffOneTooHeavyForThePushStands()
+        public void ALadderHeldAtItsHeadByAnAttackerIsNotPushedOffAndThreeMenWeighItToTheWallMoreThanOne()
         {
             LadderWorld(out World held, climbers: 1, atHead: true);
             OnLadder(held, new[] { 3 }, new[] { 2.0 });
@@ -581,6 +575,12 @@ namespace Hacs.Sim.Tests
             LadderLoad load = Ladders.LadderLoadOf(heavy, ladder);
             Assert.That(load.Climbers.Count, Is.EqualTo(3));
             Assert.That(load.Torque > Ladders.LadderLoadOf(held, held.SiegeLadders[0]).Torque, Is.True, "three men weigh it to the wall more than one");
+        }
+
+        /// <summary>artillery.test.js:199-205, the last part of the :187 case: a ladder too heavy for the push stands.</summary>
+        [Test, Ignore("NotPorted: artillery.test.js:199-205 sets LADDERS.push at run time; LaddersSpec.Push is a generated constant, and the seam for it is Physics'")]
+        public void OneTooHeavyForThePushStands()
+        {
         }
     }
 }

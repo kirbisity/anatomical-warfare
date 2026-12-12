@@ -11,7 +11,7 @@ namespace Hacs.Sim.Tests
     /// Slice B3-S1's goldens, against the live source (Tools~/golden/story-life.mjs, story-when.mjs):
     /// - story-life: the men a life draws, in the order it draws them (storyNewLife, storyEnterChapter with COMRADES; storyHeroInputs and
     ///   storyComradeFighter at every chapter and in later years), each man's inputs with every number's bits, and the save text
-    ///   (JSON.stringify) of the life made, entered through all eight chapters, dead, and begun anew from the record's seed; storyLuckText.
+    ///   (JSON.stringify) of the life made, entered through all eight chapters, dead, and begun anew from the record's seed; storyLuckText; storyHash past ASCII.
     /// - story-when: every function the story's data holds, asked of the same lives and outcomes as the source asks it.
     /// </summary>
     public class StoryGoldenTests
@@ -86,6 +86,11 @@ namespace Hacs.Sim.Tests
             {
                 double odds = SimFiles.Double(luck["odds"]);
                 Same(differences, "luck " + luck["odds"].Text(), luck["text"].Text(), StoryJs.Stringify(StoryLife.LuckText(odds, 100 / odds)));
+            }
+            foreach (DataNode hash in golden["hashes"].Items)
+            {
+                string text = hash["text"].Text();
+                Same(differences, "hash " + StoryJs.Stringify(JsValue.Of(text)), Js.NumberToString(hash["hash"].Number()), Js.NumberToString(StoryLife.Hash(text)));
             }
             Assert.That(differences, Is.Empty, string.Join("\n", differences));
         }
