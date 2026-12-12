@@ -280,7 +280,9 @@ namespace Hacs.Viewer
             // :5146-5180 the outfit
             DressValue topLook = Js2.Truthy(dressedTop) && (!Js2.Truthy(dressedTop.Get("female")) || female) ? dressedTop : DressValue.Null;
             bool tight = look.Get("fit").AsString() == "tight";
-            if (tight) throw Unported("a garment cut close (fit: 'tight')");
+            // (cut close, `fit: 'tight'`: each garment nearer the body, LOFT.tight; it hangs nothing loose, FitFinishInputs.Tight)
+            double tightShare = tight ? LOFT.Get("tight").Get("share").Number : 1;
+            double Fitted(double loose) => tight && loose > 1 ? 1 + (loose - 1) * tightShare : loose;
             DressValue topShape = topLook.IsNull ? DressValue.Null : TOPS.Get(topLook.Get("kind").Text);
             if (topLook.Get("cut").IsString && LOFT.Get("tailoring").Has(topLook.Get("cut").Text)) throw Unported("a tailored cut");
             DressValue bottom = look.Get("bottom");
@@ -534,7 +536,7 @@ namespace Hacs.Viewer
                 if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && PageMath.Cos(angle) < 0;
                 double topHem = topShape.Get("hem").Number;
                 ArmourRings topRings = TrunkRings(topHem, topNeck, Count(Math.Max(4, Js.Round(14 * (topNeck - topHem)))));
-                double topLoose = topShape.Get("loose").Number;
+                double topLoose = Fitted(topShape.Get("loose").Number);
                 mesh.TopPiece = NotedPiece(mesh, topRings, rings => Loft(mesh, rings, trunkSides, paint: topPattern, inflate: topLoose, capStart: false, capEnd: false, bones: Abdomen, holes: behind));
                 foreach (string key in new[] { "bertha", "jabot", "beltOver", "ribbed" })
                     if (Js2.Truthy(topShape.Get(key))) throw Unported("a top's " + key);
@@ -755,7 +757,7 @@ namespace Hacs.Viewer
                 {
                     double head = LOFT.Get("sleeveHead").Number;
                     double sleeve = topShape.Get("sleeve").Number;
-                    double sleeveLoose = topShape.Get("sleeveLoose").Number;
+                    double sleeveLoose = tight ? Fitted(Js2.Num(topShape.Get("sleeveLoose"), 1)) : topShape.Get("sleeveLoose").Number;
                     if (plate) sleeveLoose = Math.Min(sleeveLoose, harnessUnder);
                     if (Js2.Truthy(topLook.Get("stripe")) || topKind == "flannel" || topKind == "aloha") throw Unported("a patterned sleeve");
                     foreach (string key in new[] { "torn", "sleeveFlare", "puff", "ribbed" })
@@ -875,7 +877,7 @@ namespace Hacs.Viewer
                         case "bunker": legLooseOf = 1.3; break;
                         default: legLooseOf = 1.12; break;
                     }
-                double legLoose = legLooseOf;
+                double legLoose = Fitted(legLooseOf);
                 double outer = left ? 1 : -1;
                 bool stripe = Js2.Truthy(bottom.Get("stripe"));
                 PaintFunc legPattern = (ring, angle, index, step) =>
