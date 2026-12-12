@@ -1,6 +1,6 @@
 # Needs: slice B6d (random armies, the unit editor, custom battles; B6c's Part 2 continued)
 
-What B6d reaches that a file outside its lane does not hold. B6c's table (needs/b6c.md) is superseded for the rows below; B6b's
+What B6d reaches that a file outside its lane does not hold (as of pilot-next 40263039, merged at 4b9fc6e6: Worlds.cs's SpacedRoom and PlaceWings still private). B6c's table (needs/b6c.md) is superseded for the rows below; B6b's
 (needs/b6b.md) still stands for `world.detailLoad`, `Rules.noStandards`, `standingHold` and `armGenerals` (createSim's Battle Mode: every
 world 0 here is createWorld's world, before it).
 
