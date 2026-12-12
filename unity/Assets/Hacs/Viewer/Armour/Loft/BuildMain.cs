@@ -295,7 +295,6 @@ namespace Hacs.Viewer
             mesh.ClothOf = detailMaps && !lowDetail ? (Func<string, string>)(role => DetailMaps.ClothMaterialOf(look, role, faction, outfit)) : null;
             bool lamellar = armorKind == "lamellar";
             bool hoplomachus = armorKind == "hoplomachus";
-            if (hoplomachus) throw Unported("the " + armorKind + " kit");
             DressValue kit = Js2.Truthy(kitOf) ? kitOf : null;
             double skirtSeam = LOFT.Get("skirtSeam").Number;
 
@@ -578,6 +577,8 @@ namespace Hacs.Viewer
             // :5553 the loincloth's fold hanging in front, from the pelvis and both thighs
             if (bottom.Get("kind").AsString() == "loincloth")
                 Loft(mesh, SkirtRings(SkirtTo(0.22), Count(2), 0.5), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+            // :5555 the hoplomachus's broad belt of bronze, its middle band gilt
+            if (hoplomachus) Loft(mesh, ShortsRings(0.04, 0.24, Count(3)), sides, paint: (ring, angle, index, step) => index == 1 ? "gold" : "steel", inflate: 1.14, capStart: false, capEnd: false, bones: Abdomen);
             if (Js2.Truthy(topShape.Get("inner"))) throw Unported("a top's inner layer");
             // :5557-5560 a top's skirt (a tunic's, to mid-thigh), hung from the hips, and its belt unless it has none or wears it over
             if (Js2.Truthy(topShape.Get("skirt")))
@@ -868,6 +869,15 @@ namespace Hacs.Viewer
                     BoardOn(mesh, UpperArmRings(-0.22, 0.72, Count(4)), left ? 1 : -1, 1.5, SodePaint, kozane ? "kozane" : null, Js2.Num(armor.Get("sode"), 1));
                     TablePiece(ForearmRings(-0.04, wrist - 0.04, Count(4)), 1.3, tables.Get("SPLINTED_SLEEVE"), null, null, "forearm", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SLEEVE")));
                 }
+                else if (hoplomachus)
+                {
+                    // :6000-6005 the manica: a segmented guard down the sword arm only
+                    if (!left)
+                    {
+                        ArmorPiece(UpperArmRings(-0.25, 1.02, Count(7)), 1.32, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel");
+                        ArmorPiece(ForearmRings(-0.06, wrist - 0.02, Count(6)), 1.32, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel");
+                    }
+                }
                 else if (kit != null) TableArms(kit);
                 else if (Js2.Truthy(armor) && armorKind != "carrier")
                 {
@@ -970,6 +980,7 @@ namespace Hacs.Viewer
                 }
                 if (bottomKind == "bloomers") throw Unported("bloomers");
                 if (lamellar) ArmorPiece(ThighRings(0.25, 0.85, Count(5)), 1.3, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel"); // :6094 haidate
+                else if (hoplomachus) ArmorPiece(ThighRings(0.68, 1.05, Count(3)), 1.34, "steel"); // :6097 ocreae, high greaves up over the knee
                 else if (kit != null)
                 {
                     foreach (DressValue piece in ArmorPieces(kit, "thigh", side))
@@ -1014,6 +1025,7 @@ namespace Hacs.Viewer
                 }
                 // :6142 suneate: splinted shin guards
                 if (lamellar) TablePiece(ShinRings(0.04, 0.86, Count(5)), 1.3, tables.Get("SPLINTED_SHIN"), null, null, "shin", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SHIN")));
+                else if (hoplomachus) ArmorPiece(ShinRings(-0.14, 0.9, Count(6)), 1.32, rows: (ring, angle, index, step) => index == 0 ? "gold" : "steel");
                 else if (kit != null)
                 {
                     foreach (DressValue piece in ArmorPieces(kit, "shin", side))
