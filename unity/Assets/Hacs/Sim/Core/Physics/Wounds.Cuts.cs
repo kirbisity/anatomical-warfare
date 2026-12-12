@@ -473,7 +473,8 @@ namespace Hacs.Sim.Physics
         /// <summary>
         /// physics.js:10069 trunkHalf(defender, sides, upper): one part of a man cut through the trunk, as a limp body of its own: his whole
         /// skeleton again (so every joint's limit keeps its frame), the particles of the other part made phantoms and the cut end's particle
-        /// (`stub`) brought to the cut. The JS's `Object.create(defender)` is a Fighter.AsHalf copy: his own arrays here, the rest his.
+        /// (`stub`) brought to the cut. The JS's `Object.create(defender)` is a Fighter.AsHalf copy: his own arrays here, the rest his, read
+        /// live each step (Fighter.ReadLive).
         /// </summary>
         internal static Fighter TrunkHalf(Tables t, Fighter defender, TrunkSides sides, bool upper)
         {
@@ -571,6 +572,8 @@ namespace Hacs.Sim.Physics
                     System.Array.Copy(half.X, half.Prev, half.X.Length);
                     continue;
                 }
+                // (What the part does not own it reads of him as he is now: `Object.create(defender)`.)
+                half.ReadLive(fighter);
                 Solver.RelaxedTone(t, half, h);
                 Motors.Integrate(world, half, h, time);
                 Solver.SolveConstraints(half, h);
@@ -578,6 +581,7 @@ namespace Hacs.Sim.Physics
                 GroundContact.CollideGround(world, half, h, world.Arena);
                 for (int index = 0; index < half.V.Length; index += 1) half.V[index] = (half.X[index] - half.Prev[index]) / h;
                 Solver.StopAtLimits(t, half);
+                half.KeepOwnWrites(fighter);
                 // (Still by its own parts: a phantom swinging under the floor does not keep it awake.)
                 double fastest = 0;
                 for (int r = 0; r < real.Length; r++)

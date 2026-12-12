@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 using NUnit.Framework;
 
@@ -83,6 +84,83 @@ namespace Hacs.Sim.Tests
             Assert.That(upper.Any(name => name.Contains("Hip") || name.Contains("Knee") || name.Contains("Foot") || name.Contains("pelvis")), Is.False);
             Engine.Sim.Advance(world, 3);
             Assert.That(man.X.Any(double.IsNaN), Is.False);
+        }
+
+        private static double[] V(params double[] v) => v;
+
+        /// <summary>The upward speed of a part's centre of mass: all its particles, in its own arrays (his real ones and its phantoms).</summary>
+        private static double RiseSpeed(Fighter half)
+        {
+            double mass = 0, momentum = 0;
+            for (int index = 0; index < P.Count; index++)
+            {
+                double kg = 1 / half.InvMass[index];
+                mass += kg;
+                momentum += kg * half.V[index * 3 + 1];
+            }
+            return momentum / mass;
+        }
+
+        /// <summary>
+        /// B10d (the review of B10b, finding 2): a part reads what it does not own of him live, as `Object.create(defender)` does
+        /// (physics.js:10074): his `air` above all, which groundStance writes on him every step (physics.js:4559) and integrate's damping reads
+        /// on the part (physics.js:6698). A man cut through at the waist at the edge of a ledge 4 m high, his legs pushed off it (a push on him
+        /// is felt by the part: stepHalves). While they fall he is in the air; on his feet as he was cut, he was not. The part's air is his at
+        /// every step, and its fall is damped as a body's in the air (WORLD.terrain.airDamping), not as one lying down's (WORLD.damping.down):
+        /// its centre of mass, which its bones, its limits and its tone move only by pushes shared by mass, gains each substep's gravity and
+        /// loses the air's drag, to the bit, on a step with nothing else on it. (stopAtLimits slows a limb's end that holdLimbTwist turned back
+        /// with nothing on the limit's other side, correctJoint's `others` empty, a push on no other part: on such a step the centre is only
+        /// nearer the air's drag than lying down's.)
+        /// </summary>
+        [Test]
+        public void APartReadsHisAirLiveItsFallOffALedgeIsDampedAsABodyInTheAir()
+        {
+            TerrainData terrain = Terrain.CreateTerrain(T.Config, new[] { Terrain.SlabOf(V(0, 0), V(80, 40), 0), Terrain.SlabOf(V(-20, 0), V(40, 40), 4, bottom: 0) }, -30);
+            var entries = new List<WorldEntry>();
+            foreach (string corner in new[] { "red", "blue" })
+            {
+                BodyInputs inputs = BodyInputsClone.Of(T.Body.Presets["contender"]);
+                inputs.Style = "katana";
+                entries.Add(new WorldEntry { Inputs = inputs, Corner = corner });
+            }
+            World world = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 3, KitLevel = _ => 0, Arena = new Arena { HalfX = 5000, HalfZ = 5000, Open = true, Terrain = terrain } });
+            Fighter man = world.Fighters[0], foe = world.Fighters[1];
+            Fighters.PlaceOnFloor(man, -0.6, 0, 4, Math.PI);
+            Fighters.PlaceOnFloor(foe, -2.4, 0, 4, 0);
+            Engine.Sim.Advance(world, 0.2);
+            Assert.That(man.State, Is.EqualTo("up"));
+            Wounding.CutOff(world, man, new CutWhere { Joint = "waist", Travel = V(8, 0, 0) }, foe);
+            Fighter lower = man.Halves[0];
+            Assert.That(lower.Part.Upper, Is.False);
+            Assert.That(man.Air, Is.Not.True, "on his feet on the ledge as he was cut");
+            foreach (int index in lower.Part.Real)
+            {
+                man.V[index * 3] += 4;
+                man.V[index * 3 + 1] += 2;
+            }
+            CfgWorld W = T.Config.World;
+            double h = 1.0 / 60 / W.Substeps;
+            // (His own particles of the part clear of the ledge's face and of the ground: nothing but its own body acts on it.)
+            bool Clear(Fighter half) => half.Part.Real.All(index => half.X[index * 3] > 0.3 && half.X[index * 3 + 1] - half.Radius[index] > 0.3);
+            double Fall(double speed, double damping)
+            {
+                for (int substep = 0; substep < W.Substeps; substep++) speed = (speed - W.Gravity * h) * JsMath.Exp(-h * damping);
+                return speed;
+            }
+            int inAir = 0, exact = 0;
+            for (int step = 0; step < 120; step++)
+            {
+                bool clear = Clear(lower);
+                double before = RiseSpeed(lower);
+                Engine.Sim.Advance(world, 1.0 / 60);
+                Assert.That(lower.Air, Is.EqualTo(man.Air), "the part's air is his as he is now, step " + step);
+                if (man.Air != true || !clear || !Clear(lower)) continue;
+                double now = RiseSpeed(lower), air = Fall(before, W.Terrain.AirDamping), down = Fall(before, W.Damping.Down);
+                Assert.That(Math.Abs(now - air) < Math.Abs(now - down), Is.True, "step " + step + ": " + now + " m/s, the air's drag " + air + ", lying down's " + down);
+                inAir++;
+                if (Math.Abs(now - air) < 1e-9) exact++;
+            }
+            Assert.That(exact >= 10, Is.True, exact + " of " + inAir + " steps of the fall in the air the air's drag to the bit");
         }
     }
 }
