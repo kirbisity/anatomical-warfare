@@ -43,6 +43,8 @@ async function record(out) {
   const { floorAt } = await src('physics/terrain.js');
   const stage = await src('levelmode/stage.js');
   const water = await src('levelmode/water.js');
+  const adapter = await src('levelmode/adapter.js');
+  const { LEVEL_CONFIG } = await src('levelmode/config.js');
   const { LEVEL_PRESETS } = await src('levelmode/presets.js');
   const { TESTYARD } = await src('levelmode/stages/testyard.js');
   const dn = await src('levelmode/stages/dunnottar.js');
@@ -152,6 +154,23 @@ async function record(out) {
   for (let k = 0; k < 9; k += 1) added.push(water.addRipple(pool, { x: k, z: -k, born: (k * 7) % 5 + k * 0.1, amp: 0.3 + k * 0.05, water: 'w' }));
   g.ripples = { pool: pool.list.map((r) => [r.x, bits(r.born)]), aged: water.ageRipples({ list: [...pool.list], max: 5 }, 4.5).list.map((r) => r.x), rings: [] };
   for (const t of [-1, 0, 0.3, 1.2, 2.5, 2.6, 3]) for (const config of [water.WATER, water.BATTLE_WATER]) { const ring = water.rippleRing({ x: 0, z: 0, born: 0, amp: 0.8, water: null }, t, config); g.ripples.rings.push(ring ? [bits(ring.radius), bits(ring.strength)] : null); }
+  // The oldest of equals goes first (addRipple's strict `<`: the first of the earliest born): a full pool fed ripples born at the same time.
+  const tie = water.newRipples(3);
+  g.ripplesTie = [];
+  for (const [x, born] of [[0, 1], [1, 1], [2, 2], [3, 5], [4, 5], [5, 1], [6, 6], [7, 6], [8, 6]]) {
+    water.addRipple(tie, { x, z: 0, born, amp: 0.5, water: 't' });
+    g.ripplesTie.push(tie.list.map((r) => r.x));
+  }
+  // stenchAt over made waters (the stage's own stinking water is no ellipse): a sludge ellipse and a sludge trough thicker than STENCH.thickFrom,
+  // a sludge ellipse at the default viscosity, and clean water; each water alone and all together, over a grid at three heights.
+  const reeks = [
+    { kind: 'water', id: 'pit', shape: 'ellipse', at: [0, 0, 0], size: [6, 3], bed: -1, murk: 'sludge', viscosity: 2.4, section: 's' },
+    { kind: 'water', id: 'trough', shape: 'rect', at: [20, 1, 0], size: [4, 2], bed: 0, murk: 'sludge', viscosity: 1.8, section: 's' },
+    { kind: 'water', id: 'drain', shape: 'ellipse', at: [-14, -1, 6], size: [2, 5], bed: -2, murk: 'sludge', section: 's' },
+    { kind: 'water', id: 'pool', shape: 'rect', at: [8, 0, -8], size: [3, 3], bed: -1, murk: 'clear', section: 's' },
+  ];
+  g.stench = { waters: reeks, each: reeks.map((w) => bits(water.waterStench(w))), rows: [] };
+  for (let x = -20; x <= 30; x += 1.7) for (let z = -12; z <= 12; z += 1.9) for (const y of [0, 3.1, 7]) g.stench.rows.push([bits(x), bits(y), bits(z), bits(water.stenchAt(reeks, x, y, z)), ...reeks.map((w) => bits(water.stenchAt([w], x, y, z)))]);
   // waterSources: two men walking, running and dropping into the cesspool's water, frame by frame.
   const sludge = waters.find((w) => w.murk === 'sludge') ?? waters[0];
   const memory = new Map();
@@ -223,6 +242,91 @@ async function record(out) {
     const result = act();
     g.world.steps.push([label, result, facts(world)]);
   }
+
+  // ---- a second stage world with no awareness, made to reach the rest of stage.js: a gate held by men (keepHeld), a man held back (heldMen,
+  // releaseHeld), two seals that never shut (sealsOf, keepSeals, inDoorway, the seal queries, resetSeals), a man carried into another section and
+  // the steps past REHOME_EVERY (rehome), a debris piece and a prop in a section that goes quiet and wakes (apply), an ear (mechanismSound,
+  // pullLever's sound), stageThink. (A seal that shuts writes world.events[].seal, a key the census lacks: needs/b3-l2.md.)
+  const PROBE = (() => {
+    const s = structuredClone(TESTYARD);
+    s.id = 'probe';
+    s.sections = s.sections.filter((section) => section.id !== 'vault');
+    for (const section of s.sections) section.portals = section.portals.filter((portal) => portal.to !== 'vault');
+    s.sections[0].spawns = [];
+    const hall = s.sections[1];
+    hall.spawns.push({ id: 'reserve1', preset: 'veteran', role: 'enemy', post: [42, 0, 6], hold: 'reserve' });
+    hall.gates.push({ id: 'heldgate', at: [36, 0, 6], state: 'closed', states: { closed: [{ kind: 'wall', at: [36, 6], size: [0.3, 2], yaw: 0, bottom: 0, top: 2.6, id: 'heldgate' }], open: [] }, heldBy: ['guard3'] });
+    hall.gates.push({ id: 'halldoor', at: [36, 0, -6], state: 'closed', states: { closed: [{ kind: 'wall', at: [36, -6], size: [0.3, 2], yaw: 0, bottom: 0, top: 2.6, id: 'halldoor' }], open: [] }, look: { kind: 'doubledoor' } });
+    hall.seals = [
+      { id: 'gateseal', boss: 'guard1', when: 'roused', gates: ['gate1'], room: { at: [22, 0], size: [1.4, 4.4] }, text: 'Shut.' },
+      { id: 'hallseal', boss: 'guard2', gates: ['halldoor'], room: { at: [36, -6], size: [1, 1] } },
+    ];
+    return s;
+  })();
+  writeFileSync(join(out, 'def-probe.json'), `${JSON.stringify(snapshotWorld({ stage: { def: unshare(PROBE) } }))}\n`);
+  const pw = stage.createStageWorld(PROBE, structuredClone(PRESETS.ronin), { seed: 5, awareness: false });
+  pw.ear = { x: 20, y: 0, z: 0, radius: 80 };
+  pw.debris.push({ id: 0, kind: 'weapon', weapon: 'katana', owner: 1, x: [0, 3, 0], v: [0, 0, 0], q: [0, 0, 0, 1], spin: [0, 0, 0], radius: 0.02, axis: [0, 1, 0], half: 0.5, resting: false });
+  pw.props = [...(pw.props ?? []), { kind: 'helmet', owner: 1, attached: false, x: [5, 2, 5], v: [0, 0, 0], spin: [0, 0, 0], turn: [0, 0, 0], resting: true }];
+  const asleep = (p) => [p.sleeping ? (p.sleeping.resting ? 1 : 0) : null, p.resting ? 1 : 0];
+  const pfacts = (w) => ({
+    ...facts(w),
+    steps: w.stage.steps,
+    spawns: w.fighters.map((f) => (f.spawn ? [f.spawn.section, f.spawn.home, f.spawn.held ?? null] : null)),
+    states: w.fighters.map((f) => f.state),
+    debris: w.debris.map(asleep),
+    props: (w.props ?? []).map(asleep),
+    held: (w.stage.held ?? []).map((h) => [h.id, h.men.map((f) => f.id)]),
+    seals: (w.stage.seals ?? []).map((s) => [s.id, s.section, s.when, bits(s.clear), s.sealed, s.outside, s.boss?.id ?? null, s.leaves.map((l) => l?.id ?? null)]),
+    locks: [stage.sealLocks(w, 'gate1'), stage.sealedFight(w), stage.sealedOut(w, w.fighters[0])],
+    sounds: (w.sounds ?? []).slice(0, w.soundsCount ?? 0).map((s) => [s.type, bits(s.t), s.kind, s.state, s.id, bits(s.x), bits(s.y), bits(s.z)]),
+  });
+  const pme = pw.fighters[0];
+  const byId = (id) => pw.fighters.find((f) => f.spawn?.id === id);
+  let thought = 0;
+  const queries = () => [stage.sealLocks(pw, 'gate1'), stage.sealLocks(pw, 'halldoor'), stage.sealedFight(pw), stage.sealedOut(pw, pw.fighters[2]), stage.sealedOut(pw, pw.fighters[0])];
+  g.probeWorld = { check: stage.checkStage(PROBE), awareRange: LEVEL_CONFIG.awareRange, steps: [['made', null, pfacts(pw)]] };
+  for (const [label, act] of [
+    ['stand', () => stage.updateStage(pw)],
+    ['to the hall', () => { placeOnFloor(pme, 40, 0, 0, 0); return stage.updateStage(pw); }],
+    ['in the portal', () => { placeOnFloor(pme, 26, 0, 0, 0); return stage.updateStage(pw); }],
+    ['carry guard2', () => {
+      const guard = byId('guard2');
+      const dx = 10 - guard.x[P.pelvis * 3];
+      for (let i = 0; i < guard.x.length; i += 3) { guard.x[i] += dx; guard.prev[i] += dx; }
+      guard.root[0] += dx;
+      return stage.updateStage(pw);
+    }],
+    ['ticks', () => { let last = false; for (let k = 0; k < 20; k += 1) last = stage.updateStage(pw); return last; }],
+    ['held men', () => stage.heldMen(pw, 'reserve').map((f) => f.spawn.id)],
+    ['nobody held', () => stage.heldMen(pw, 'nobody').map((f) => f.spawn.id)],
+    ['release', () => stage.releaseHeld(pw, byId('reserve1'), { at: [10, 0, -4], section: 'yard' })],
+    ['release again', () => stage.releaseHeld(pw, byId('reserve1'))],
+    ['lever', () => stage.pullLever(pw, 'lever1')],
+    ['ladder', () => stage.setMechanism(pw, 'ladder1', 'down')],
+    ['hall door', () => stage.setMechanism(pw, 'halldoor', 'open')],
+    // (The designer's ghost walk: no man holds a gate against it.)
+    ['ghost', () => { pw.stage.ghost = true; return stage.updateStage(pw); }],
+    ['no ghost', () => { pw.stage.ghost = false; return stage.updateStage(pw); }],
+    ['guard3 out', () => { byId('guard3').state = 'out'; return stage.updateStage(pw); }],
+    ['at the gate', () => { placeOnFloor(pme, 22, 0, 0, 0); return stage.updateStage(pw); }],
+    ['boss up', () => { byId('guard1').dormant = undefined; return stage.updateStage(pw); }],
+    ['boss out', () => { byId('guard1').state = 'out'; return stage.updateStage(pw); }],
+    ['reset', () => { stage.resetSeals(pw); return null; }],
+    // (The seal queries over a seal shut by hand, no updateStage between: setSeal writes world.events[].seal, which the census lacks.)
+    ['shut by hand', () => { const seal = pw.stage.seals[0]; seal.sealed = true; seal.outside = [pw.fighters[2].id]; return queries(); }],
+    ['open by hand', () => { const seal = pw.stage.seals[0]; seal.sealed = false; seal.outside = []; return queries(); }],
+    ['think', () => { stage.stageThink(pw, 1 / 60, () => { thought += 1; }); return thought; }],
+    ['think alone', () => { stage.stageThink(pw, 1 / 60); return thought; }],
+    // adapter.js with no awareness: the stand-in (an awake enemy within LEVEL_CONFIG.awareRange), no prisoner let out, no minds, no prints.
+    ['adapter', () => {
+      const each = pw.fighters.map((f) => [adapter.levelAware(pw, f), adapter.levelRoused(pw, f)]);
+      adapter.levelResetMinds(pw);
+      adapter.levelTracksRewind(pw, null);
+      return [each, adapter.levelFreePrisoner(pw, 'reserve1'), adapter.levelTracksMark(pw)];
+    }],
+    ['forced', () => stage.updateStage(pw, true)],
+  ]) g.probeWorld.steps.push([label, act() ?? null, pfacts(pw)]);
   write('goldens.json', { version: 1, source: 'unity/Tools~/probes-b3-l2.mjs', tables: g });
 }
 
@@ -231,7 +335,7 @@ if (check) {
   const dir = mkdtempSync(join(tmpdir(), 'b3-l2-'));
   await record(dir);
   let same = true;
-  for (const name of ['def-testyard.json', 'def-dunnottar.json', 'extras.json', 'goldens.json']) {
+  for (const name of ['def-testyard.json', 'def-dunnottar.json', 'def-probe.json', 'extras.json', 'goldens.json']) {
     const a = readFileSync(join(OUT, name), 'utf8');
     const b = readFileSync(join(dir, name), 'utf8');
     if (a !== b) { console.log(`${name}: differs`); same = false; }

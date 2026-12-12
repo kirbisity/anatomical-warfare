@@ -60,17 +60,23 @@ namespace Hacs.Sim.Tests
 
         // ---- test/stage.test.js -----------------------------------------------------------------------------------------------------------
 
+        // (One case of the source, in two: its first line needs the registry, STAGES (B3-T), and waits; the rest of it runs now.)
         [Test]
-        public void StageRegistryHoldsTheTestYardAndItsDataIsSound() => Pending(() =>
+        public void StageRegistryHoldsTheTestYard() => Pending(() =>
         {
             Assert.That(Stages("testyard"), Is.SameAs(Testyard));
+        });
+
+        [Test]
+        public void StageTheTestYardsDataIsSound()
+        {
             Assert.That(StageFns.CheckStage(T, Testyard, Presets), Is.Empty);
             var got = new List<string>();
             foreach (StageMechanism m in StageFns.MechanismsOf(Testyard)) got.Add(m.Id + " " + m.Section + " " + m.State); // js-for-of
             Assert.That(got, Is.EqualTo(new[] { "gate1 yard closed", "ladder1 yard up", "gate2 vault closed", "cell1 vault closed" }));
             Assert.That(StageFns.CheckStage(T, Quiet(), Presets), Is.Empty);
             Assert.That(Ids(StageFns.MechanismsOf(Quiet())), Is.EqualTo(new[] { "gate1" }));
-        });
+        }
 
         [Test]
         public void StageTheTestYardHasMenToPractiseOnAndAPlaceWhereFollowersStop() => Pending(() =>

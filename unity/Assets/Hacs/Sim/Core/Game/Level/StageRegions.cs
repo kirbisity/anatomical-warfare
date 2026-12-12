@@ -72,8 +72,8 @@ namespace Hacs.Game
             return entry;
         }
 
-        /// <summary>A number array held as a double[], a List of JsValue, or a JsValue of one.</summary>
-        private static double[] Numbers(object value)
+        /// <summary>A number array held as a double[], a List of JsValue, or a JsValue of one (null for a nullish JsValue). StageWater reads its sizes through it too.</summary>
+        internal static double[] Numbers(object value)
         {
             switch (value)
             {

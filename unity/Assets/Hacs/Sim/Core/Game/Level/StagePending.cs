@@ -5,8 +5,9 @@
 //   - B3-A1, A2, A3 (levelmode/awareness.js): createAwareness, mindState, rehomeFollowers, updateAwareness, freePrisoner, gatherFollowers,
 //     tracksMark, tracksRewind.
 //   - B3-T (levelmode/presets.js): LEVEL_PRESETS and levelPreset, behind ILevelPresets (passed in, so a caller holds the level cast's table).
-//   - B3-S (Engine/IStage.cs): the stage's seam with the engine. Nothing here calls it; IStagePending names the members this slice's water
-//     functions would back (WaterUnder, Damp), for B3-S to compare with its own.
+//   - B3-S (Engine/IStage.cs): the stage's seam with the engine. Nothing in this slice calls it, so it has no placeholder here; the members
+//     this slice's water functions would back are the water under a point (surface.js:105-107: waterAt over stageWaters(world.stage.def), or
+//     null) and the stage's dampness (world.stage.damp, ShotShared.cs:106); LevelStage (B3-A3) is to implement IStage with them.
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 
@@ -23,20 +24,6 @@ namespace Hacs.Game
 
         /// <summary>presets.js levelPreset(key): the level preset's inputs, normalised, a new object.</summary>
         BodyInputs Preset(string key);
-    }
-
-    /// <summary>
-    /// The members this slice assumed IStage (B3-S, Engine/IStage.cs) has where the level's water is concerned: the water under a point
-    /// (surface.js:105-107: stageWaters of the def, then waterAt) and the stage's dampness (world.stage.damp, ShotShared.cs:106). Not
-    /// implemented here: LevelStage (B3-A3) implements IStage.
-    /// </summary>
-    public interface IStagePending
-    {
-        /// <summary>The body of water at [x, y, z] (waterAt over stageWaters(world.stage.def)), or null.</summary>
-        Water WaterUnder(World world, double x, double y, double z);
-
-        /// <summary>world.stage.damp, or null where the stage has none.</summary>
-        double? Damp(World world);
     }
 
     internal static class StagePending

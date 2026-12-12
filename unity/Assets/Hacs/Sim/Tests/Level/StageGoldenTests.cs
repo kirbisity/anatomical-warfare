@@ -1,9 +1,11 @@
 // Slice B3-L2: the goldens of levelmode/stage.js, water.js and the level harness on recorded stage defs (Tools~/probes-b3-l2.mjs, goldens.json),
 // by value, every number by its float64 bits: regionContains and activeSections over a grid of each stage at the heights of its floors,
 // interiorAt, mechanismsOf, checkStage (sound and broken stages), activeSolids and stageTerrain (with floorAt on the grid) in the start states and
-// with every mechanism turned, the water functions (stageWaters, waterAt, stenchAt, the ripples, waterSources over 90 frames), the harness's
-// findPath, standable, floodFill, stairsOfStage and doorways; and a stage world with no awareness (createStageWorld, `awareness: false`) stepped
-// through updateStage, setMechanism and pullLever.
+// with every mechanism turned, the water functions (stageWaters, waterAt, stenchAt over the stage's waters and over made ones, the ripples and
+// their tie order, waterSources over 90 frames), the harness's findPath, standable, floodFill, stairsOfStage and doorways; and two stage worlds
+// with no awareness (createStageWorld, `awareness: false`): the quiet yard stepped through updateStage, setMechanism and pullLever, and a made
+// stage (def-probe.json) stepped past REHOME_EVERY with a gate held by men, a held man let go, two seals, a debris piece and a prop in a section
+// that sleeps and wakes, an ear for the mechanisms' sounds, and stageThink.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -382,6 +384,56 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void RipplesBornAtOneTimeTheFirstOfTheEarliestGoes()
+        {
+            // (addRipple's strict `<`: of the ripples born earliest, the first in the pool goes.)
+            RipplePool tie = StageWaterFns.NewRipples(3);
+            double[][] fed = { new double[] { 0, 1 }, new double[] { 1, 1 }, new double[] { 2, 2 }, new double[] { 3, 5 }, new double[] { 4, 5 }, new double[] { 5, 1 }, new double[] { 6, 6 }, new double[] { 7, 6 }, new double[] { 8, 6 } };
+            DataNode want = G["ripplesTie"];
+            Assert.That(want.Count, Is.EqualTo(fed.Length));
+            for (int i = 0; i < fed.Length; i++)
+            {
+                StageWaterFns.AddRipple(tie, new WaterRipple { X = fed[i][0], Z = 0, Born = fed[i][1], Amp = 0.5, Water = "t" });
+                Assert.That(tie.List.ConvertAll(r => r.X), Is.EqualTo(new List<DataNode>(want[i].Items).ConvertAll(n => n.Number())), "after ripple " + fed[i][0]);
+            }
+        }
+
+        [Test]
+        public void StenchAtOverASludgeEllipseATroughThickerThanThickFromAndCleanWater()
+        {
+            DataNode g = G["stench"];
+            var waters = new List<Water>();
+            for (int i = 0; i < g["waters"].Count; i++)
+            {
+                DataNode w = g["waters"][i];
+                waters.Add(new Water
+                {
+                    Kind = w["kind"].Text(), Id = w["id"].Text(), Shape = w["shape"].Text(), At = Numbers(w["at"]), Size = Numbers(w["size"]), Bed = w["bed"].Number(),
+                    Murk = w["murk"].Text(), Viscosity = w.Has("viscosity") ? w["viscosity"].Number() : (double?)null, Section = w["section"].Text(),
+                });
+            }
+            for (int i = 0; i < waters.Count; i++) Assert.That(Bits(StageWaterFns.WaterStench(waters[i])), Is.EqualTo(g["each"][i].Text()), waters[i].Id);
+            var diffs = new Diffs();
+            DataNode rows = g["rows"];
+            for (int r = 0; r < rows.Count; r++)
+            {
+                DataNode row = rows[r];
+                double x = Dbl(row[0]), y = Dbl(row[1]), z = Dbl(row[2]);
+                string at = Js.NumberToString(x) + "," + Js.NumberToString(y) + "," + Js.NumberToString(z);
+                diffs.Check(SameBits(StageWaterFns.StenchAt(waters, x, y, z), row[3]), "all at " + at);
+                for (int i = 0; i < waters.Count; i++) diffs.Check(SameBits(StageWaterFns.StenchAt(new List<Water> { waters[i] }, x, y, z), row[4 + i]), waters[i].Id + " at " + at);
+            }
+            diffs.Done("stenchAt");
+        }
+
+        private static double[] Numbers(DataNode node)
+        {
+            var made = new double[node.Count];
+            for (int i = 0; i < made.Length; i++) made[i] = node[i].Number();
+            return made;
+        }
+
+        [Test]
         public void WaterSourcesOfTwoMenWadingAndDroppingIntoTheCistern()
         {
             List<Water> waters = StageWaterFns.StageWaters(Dunnottar);
@@ -605,6 +657,182 @@ namespace Hacs.Sim.Tests
                 bool result = acts[i].Act();
                 Assert.That(result, Is.EqualTo(step[1].Bool()), acts[i].Label);
                 SameFacts(world, step[2], acts[i].Label);
+            }
+        }
+
+        // ---- a second stage world with no awareness: held men, a held gate, seals, rehome, what lies about, an ear, stageThink -----------------
+
+        /// <summary>A value as the golden's JSON would write it (bits strings stay strings), so a C# value and a golden node compare as text.</summary>
+        private static string Show(object value)
+        {
+            switch (value)
+            {
+                case null: return "null";
+                case bool b: return b ? "true" : "false";
+                case string s: return "\"" + s + "\"";
+                case int n: return Js.NumberToString(n);
+                case double d: return Js.NumberToString(d);
+                case System.Collections.IList list:
+                    var parts = new List<string>();
+                    for (int i = 0; i < list.Count; i++) parts.Add(Show(list[i]));
+                    return "[" + string.Join(",", parts) + "]";
+                default: throw new NotSupportedException("Show: " + value.GetType().Name);
+            }
+        }
+
+        private static string Show(DataNode node)
+        {
+            if (node.IsNull) return "null";
+            if (node.IsBool) return node.Bool() ? "true" : "false";
+            if (node.IsString) return "\"" + node.Text() + "\"";
+            if (node.IsNumber) return Js.NumberToString(node.Number());
+            var parts = new List<string>();
+            for (int i = 0; i < node.Count; i++) parts.Add(Show(node[i]));
+            return "[" + string.Join(",", parts) + "]";
+        }
+
+        private static List<object> Asleep(bool asleep, bool wasResting, bool resting) => new List<object> { asleep ? (object)(wasResting ? 1 : 0) : null, resting ? 1 : 0 };
+
+        private static void SameProbeFacts(World w, DataNode want, string label)
+        {
+            SameFacts(w, want, label);
+            Assert.That(w.Stage.Steps, Is.EqualTo(want["steps"].Number()), label + " steps");
+            var spawns = new List<object>();
+            var states = new List<object>();
+            for (int i = 0; i < w.Fighters.Count; i++)
+            {
+                Spawn spawn = w.Fighters[i].Spawn;
+                spawns.Add(spawn == null ? null : new List<object> { spawn.Section, spawn.Home, spawn.Held });
+                states.Add(w.Fighters[i].State);
+            }
+            Assert.That(Show(spawns), Is.EqualTo(Show(want["spawns"])), label + " spawns");
+            Assert.That(Show(states), Is.EqualTo(Show(want["states"])), label + " states");
+            var debris = new List<object>();
+            for (int i = 0; i < w.Debris.Count; i++) debris.Add(Asleep(w.Debris[i].Sleeping != null, w.Debris[i].Sleeping?.Resting == true, w.Debris[i].Resting));
+            Assert.That(Show(debris), Is.EqualTo(Show(want["debris"])), label + " debris");
+            var props = new List<object>();
+            for (int i = 0; i < (w.Props?.Count ?? 0); i++) props.Add(Asleep(w.Props[i].Sleeping != null, w.Props[i].Sleeping?.Resting == true, w.Props[i].Resting));
+            Assert.That(Show(props), Is.EqualTo(Show(want["props"])), label + " props");
+            var held = new List<object>();
+            for (int i = 0; i < (w.Stage.Held?.Count ?? 0); i++) held.Add(new List<object> { w.Stage.Held[i].Id, w.Stage.Held[i].Men.ConvertAll(f => (object)f.Id) });
+            Assert.That(Show(held), Is.EqualTo(Show(want["held"])), label + " held");
+            var seals = new List<object>();
+            for (int i = 0; i < (w.Stage.Seals?.Count ?? 0); i++)
+            {
+                Seal s = w.Stage.Seals[i];
+                seals.Add(new List<object> { s.Id, s.Section, s.When, Bits(s.Clear), s.Sealed, s.Outside.ConvertAll(v => (object)v.Number), s.Boss == null ? null : (object)s.Boss.Id, s.Leaves.ConvertAll(l => (object)l?.Id) });
+            }
+            Assert.That(Show(seals), Is.EqualTo(Show(want["seals"])), label + " seals");
+            var locks = new List<object> { StageFns.SealLocks(w, "gate1"), StageFns.SealedFight(w), StageFns.SealedOut(w, w.Fighters[0]) };
+            Assert.That(Show(locks), Is.EqualTo(Show(want["locks"])), label + " locks");
+            var sounds = new List<object>();
+            for (int i = 0; i < (int)(w.SoundsCount ?? 0); i++)
+            {
+                Sound s = w.Sounds[i];
+                sounds.Add(new List<object> { s.TypeValue, Bits(s.T), s.Kind, s.State, s.Id, Bits(s.X), Bits(s.Y), Bits(s.Z) });
+            }
+            Assert.That(Show(sounds), Is.EqualTo(Show(want["sounds"])), label + " sounds");
+        }
+
+        [Test]
+        public void AStageWorldWithHeldMenSealsAnEarAndWhatLiesAboutSteppedPastRehome()
+        {
+            Def probe = Load("probe");
+            DataNode g = G["probeWorld"];
+            Assert.That(StageFns.CheckStage(T, probe, Presets), Is.EqualTo(Texts(g["check"])));
+            World pw = StageWorld(probe, Preset("ronin"), 5, awareness: false);
+            pw.Ear = new Ear { X = 20, Y = 0, Z = 0, Radius = 80 };
+            pw.Debris.Add(new Debris
+            {
+                Id = 0, Kind = "weapon", Weapon = "katana", Owner = 1, X = new double[] { 0, 3, 0 }, V = new double[] { 0, 0, 0 }, Q = new double[] { 0, 0, 0, 1 },
+                Spin = new double[] { 0, 0, 0 }, Radius = 0.02, Axis = new double[] { 0, 1, 0 }, Half = 0.5, Resting = false,
+            });
+            var props = new List<Prop>();
+            if (pw.Props != null) props.AddRange(pw.Props);
+            props.Add(new Prop { Kind = "helmet", Owner = 1, Attached = false, X = new double[] { 5, 2, 5 }, V = new double[] { 0, 0, 0 }, Spin = new double[] { 0, 0, 0 }, Turn = new double[] { 0, 0, 0 }, Resting = true });
+            pw.Props = props;
+            DataNode steps = g["steps"];
+            Assert.That(steps[0][0].Text(), Is.EqualTo("made"));
+            SameProbeFacts(pw, steps[0][2], "made");
+            Fighter pme = pw.Fighters[0];
+            Fighter ById(string id) => pw.Fighters.Find(f => f.Spawn?.Id == id);
+            int thought = 0;
+            object[] Queries() => new object[] { StageFns.SealLocks(pw, "gate1"), StageFns.SealLocks(pw, "halldoor"), StageFns.SealedFight(pw), StageFns.SealedOut(pw, pw.Fighters[2]), StageFns.SealedOut(pw, pw.Fighters[0]) };
+            var acts = new List<(string Label, Func<object> Act)>
+            {
+                ("stand", () => StageFns.UpdateStage(pw)),
+                ("to the hall", () => { Fighters.PlaceOnFloor(pme, 40, 0, 0, 0); return StageFns.UpdateStage(pw); }),
+                ("in the portal", () => { Fighters.PlaceOnFloor(pme, 26, 0, 0, 0); return StageFns.UpdateStage(pw); }),
+                ("carry guard2", () =>
+                {
+                    Fighter guard = ById("guard2");
+                    double dx = 10 - guard.X[P.Pelvis * 3];
+                    for (int i = 0; i < guard.X.Length; i += 3)
+                    {
+                        guard.X[i] += dx;
+                        guard.Prev[i] += dx;
+                    }
+                    guard.Root[0] += dx;
+                    return StageFns.UpdateStage(pw);
+                }),
+                ("ticks", () =>
+                {
+                    bool last = false;
+                    for (int k = 0; k < 20; k += 1) last = StageFns.UpdateStage(pw);
+                    return last;
+                }),
+                ("held men", () => StageFns.HeldMen(pw, "reserve").ConvertAll(f => f.Spawn.Id)),
+                ("nobody held", () => StageFns.HeldMen(pw, "nobody").ConvertAll(f => f.Spawn.Id)),
+                ("release", () => StageFns.ReleaseHeld(pw, ById("reserve1"), new double[] { 10, 0, -4 }, section: "yard")),
+                ("release again", () => StageFns.ReleaseHeld(pw, ById("reserve1"))),
+                ("lever", () => StageFns.PullLever(pw, "lever1")),
+                ("ladder", () => StageFns.SetMechanism(pw, "ladder1", "down")),
+                ("hall door", () => StageFns.SetMechanism(pw, "halldoor", "open")),
+                // (The designer's ghost walk: no man holds a gate against it.)
+                ("ghost", () => { pw.Stage.Ghost = true; return StageFns.UpdateStage(pw); }),
+                ("no ghost", () => { pw.Stage.Ghost = false; return StageFns.UpdateStage(pw); }),
+                ("guard3 out", () => { ById("guard3").State = "out"; return StageFns.UpdateStage(pw); }),
+                ("at the gate", () => { Fighters.PlaceOnFloor(pme, 22, 0, 0, 0); return StageFns.UpdateStage(pw); }),
+                ("boss up", () => { ById("guard1").Dormant = null; return StageFns.UpdateStage(pw); }),
+                ("boss out", () => { ById("guard1").State = "out"; return StageFns.UpdateStage(pw); }),
+                ("reset", () => { StageFns.ResetSeals(pw); return null; }),
+                // (The seal queries over a seal shut by hand, no updateStage between: setSeal writes world.events[].seal, which the census lacks.)
+                ("shut by hand", () =>
+                {
+                    Seal seal = pw.Stage.Seals[0];
+                    seal.Sealed = true;
+                    seal.Outside = new List<JsValue> { JsValue.Of(pw.Fighters[2].Id) };
+                    return Queries();
+                }),
+                ("open by hand", () =>
+                {
+                    Seal seal = pw.Stage.Seals[0];
+                    seal.Sealed = false;
+                    seal.Outside = new List<JsValue>();
+                    return Queries();
+                }),
+                ("think", () => { StageFns.StageThink(pw, 1.0 / 60, (w, dt) => thought += 1); return thought; }),
+                ("think alone", () => { StageFns.StageThink(pw, 1.0 / 60); return thought; }),
+                // adapter.js with no awareness: the stand-in (an awake enemy within LEVEL_CONFIG.awareRange), no prisoner let out, no minds, no prints.
+                ("adapter", () =>
+                {
+                    double awareRange = g["awareRange"].Number();
+                    var each = new List<object>();
+                    for (int i = 0; i < pw.Fighters.Count; i++) each.Add(new List<object> { LevelAdapter.LevelAware(pw, pw.Fighters[i], awareRange), LevelAdapter.LevelRoused(pw, pw.Fighters[i], awareRange) });
+                    LevelAdapter.LevelResetMinds(pw);
+                    LevelAdapter.LevelTracksRewind(pw, null);
+                    return new List<object> { each, LevelAdapter.LevelFreePrisoner(pw, "reserve1"), LevelAdapter.LevelTracksMark(pw) };
+                }),
+                ("forced", () => StageFns.UpdateStage(pw, true)),
+            };
+            Assert.That(acts.Count, Is.EqualTo(steps.Count - 1));
+            for (int i = 0; i < acts.Count; i++)
+            {
+                DataNode step = steps[i + 1];
+                Assert.That(acts[i].Label, Is.EqualTo(step[0].Text()));
+                object result = acts[i].Act();
+                Assert.That(Show(result), Is.EqualTo(Show(step[1])), acts[i].Label);
+                SameProbeFacts(pw, step[2], acts[i].Label);
             }
         }
     }

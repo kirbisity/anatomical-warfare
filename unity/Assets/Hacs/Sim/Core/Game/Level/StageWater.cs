@@ -151,20 +151,10 @@ namespace Hacs.Game
                     Decor decor = section.Decor[d];
                     if (decor.Kind != "water") continue;
                     // (`{ ...decor, section }`: a water decor's keys are kind, id, shape, at, size, bed, murk and viscosity, the census' Water's.)
-                    waters.Add(new Water { Kind = decor.Kind, Id = decor.Id, Shape = decor.Shape, At = decor.At, Size = Numbers(decor.Size), Bed = decor.Bed ?? double.NaN, Murk = decor.Murk, Viscosity = decor.Viscosity, Section = section.Id });
+                    waters.Add(new Water { Kind = decor.Kind, Id = decor.Id, Shape = decor.Shape, At = decor.At, Size = StageFns.Numbers(decor.Size), Bed = decor.Bed ?? double.NaN, Murk = decor.Murk, Viscosity = decor.Viscosity, Section = section.Id });
                 }
             }
             return waters;
-        }
-
-        private static double[] Numbers(JsValue value)
-        {
-            if (value.IsNullish) return null;
-            if (value.Object is double[] numbers) return numbers;
-            var list = (IList<JsValue>)value.Object;
-            var made = new double[list.Count];
-            for (int i = 0; i < made.Length; i++) made[i] = list[i].Number;
-            return made;
         }
 
         /// <summary>water.js:74 waterContains: whether (x, z) lies over the water's surface (its rectangle or ellipse).</summary>
