@@ -15,6 +15,14 @@ namespace Hacs.Sim.Tests
         internal static Scenarios NewScenarios() => new Scenarios(FactionsTests.T, new CastMakers(FactionsTests.T, CastTables.Load()), Tables, new ArmyThemes(FactionsTests.T, ArmyThemesTables.Load()));
 
         [Test]
+        public void ASideWithNoBannerKey_ItsSamuraiHasNone_AsTheJsReadsUndefined()
+        {
+            // cast.js:361 `banner: side.banner` of a side `{ tint: {} }` (as the source's walls tests pass it): undefined, not a throw.
+            BodyInputs man = new CastMakers(FactionsTests.T, CastTables.Load()).SengokuWarrior(Rng.Seeded(1), Data.ParseJson("{\"tint\":{}}", "a side with no banner"), "katana");
+            Assert.That(man.Outfit.Banner, Is.Null);
+        }
+
+        [Test]
         public void EveryRanksMakeIsPorted_AndNoneMore()
         {
             var listed = new List<string>();
