@@ -46,15 +46,22 @@ namespace Hacs.Sim.AI
                 }
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
             }
-            // (No order standing: nothing lapses, nothing marches.)
-            if (GroupCommandsOf(world) || CommandsOf(world))
-                throw new NotPortedException("command.js:981 keepOrders: an order standing in world.commands or world.groupCommands (lapse, marchOn, anchor; needs/c8b6.md)");
+            // (A standing order nobody gave, `by` null, never lapses: standingHold, and the judge's last charge, command.js giveFinalCharge. One a man
+            // gave lapses with him (`world.fighters[command.by]` out), marches (marchOn) and is anchored: not ported, and no battle of the corpus
+            // holds one, so it stays a throw. A group's command (an arm's) lapses at once where its `by` is null: the final charge leaves none.)
+            if (GroupCommandsOf(world)) throw new NotPortedException("command.js:981 keepOrders: an order standing in world.groupCommands (lapse, marchOn, anchor; needs/c8b6.md)");
+            if (world.Commands != null)
+                foreach (KeyValuePair<string, Command> standing in world.Commands)   // js-for-of (read only)
+                    if (standing.Value.By != null) throw new NotPortedException("command.js:981 keepOrders: an order a man gave, standing in world.commands (lapse, marchOn; needs/c8b6.md)");
             string[] sides = { "red", "blue" };
             for (int s = 0; s < sides.Length; s++)
             {
                 Formation formation = world.Formations != null && world.Formations.TryGetValue(sides[s], out Formation found) ? found : null;
                 if (formation == null) continue;
-                // (The order over the foot, or the side's: none, so no anchor; orderFor still asks his arm where the side has arms: groupOf.)
+                // (On the march, the anchor moved by the march's offset: none here, marchOn throws above; else the ranks stand at the order's anchor.)
+                Command standingOver = world.GroupCommands != null && world.GroupCommands.TryGetValue(sides[s], out GroupCommand own) && own != null && own.Foot != null
+                    ? own.Foot : (world.Commands != null && world.Commands.TryGetValue(sides[s], out Command side) ? side : null);
+                if (standingOver != null && standingOver.Anchor != null) formation.Anchor = (double[])standingOver.Anchor.Clone();
                 for (int i = 0; i < formation.Members.Length; i++)
                 {
                     Fighter fighter = world.Fighters[(int)formation.Members[i]];

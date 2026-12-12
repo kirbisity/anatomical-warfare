@@ -294,7 +294,7 @@ namespace Hacs.Game
                     SetPending(world, pending);
                 }
             }
-            for (int c = 0; c < BattleCorners; c++) if (LastChargeDue(d, world, CornerAt(c), sides)) GiveFinalCharge(world, CornerAt(c), true);
+            for (int c = 0; c < BattleCorners; c++) if (LastChargeDue(d, world, CornerAt(c), sides)) CommandFns.GiveFinalCharge(d, world, CornerAt(c), null, true);
             if (pending != null && world.Time - pending.Time >= BattleEndSpec.ConfirmFor) return SettleVerdict(world, pending.Winner, HowOf(world, pending.Winner), pending.Time);
             if (world.Time >= BattleTimeLimit(world))
             {
@@ -482,8 +482,8 @@ namespace Hacs.Game
         /// <summary>finalcharge.js:52 finalChargeMade: `Boolean(world?.finalCharge?.[corner])`, whether a side has made its last charge.</summary>
         private static bool FinalChargeMade(World world, string corner) => FinalChargeOf(world, corner);
 
-        /// <summary>`world.finalCharge?.[corner]` truthy: a census stand-in (no record holds the key; its one writer, giveFinalCharge, is a placeholder).</summary>
-        private static bool FinalChargeOf(World world, string corner) => false;
+        /// <summary>`world.finalCharge?.[corner]` truthy (its one writer, giveFinalCharge: AI/CommandFns.FinalCharge.cs).</summary>
+        private static bool FinalChargeOf(World world, string corner) => world.FinalCharge != null && world.FinalCharge.TryGetValue(corner, out FinalCharge made) && made != null;
 
         /// <summary>
         /// finalcharge.js:49 finalChargeTradition: whether a side gives the last charge of itself (its people's FINAL_CHARGE.peoples entry's
@@ -528,10 +528,6 @@ namespace Hacs.Game
 
         // (command.js:247 canCommand is the port's, CommandFns.CanCommand (Core/AI/CommandFns.Can.cs, B1b-2): lastChargeDue calls it, SRC-MOVE-3.)
 
-        /// <summary>command.js:638 giveFinalCharge(world, corner, { auto }).</summary>
-        private static void GiveFinalCharge(World world, string corner, bool auto) => throw new NotPortedException(GiveFinalChargeSite);
-
-        /// <summary>The placeholder's site and owner, as its NotPortedException names it (VerdictGoldenTests lists its rows by it).</summary>
-        public const string GiveFinalChargeSite = "command.js:638 giveFinalCharge (A10, command.js: not ported)";
+        // (command.js:638 giveFinalCharge is ported: AI/CommandFns.FinalCharge.cs, B10b; BattleEnd calls it for a side's own last charge.)
     }
 }

@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
     <ui:Style src="LevelsScreen.uss" />
+    <ui:Style src="WarScreen.uss" />
     <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
     <!-- src/menu.js levels(): the head, the custom battle and the tutorial across the top, the wars below. The war cards are built by LevelsScreen.cs. -->
     <ui:ScrollView name="levels" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
@@ -8,7 +9,7 @@
             <ui:VisualElement name="top" class="grid top">
                 <ui:Button name="custom" class="card gold">
                     <hacs:CornerBrackets class="corners" />
-                    <ui:Image name="custom-thumb" class="thumb" />
+                    <ui:VisualElement name="custom-thumb" class="thumb" picking-mode="Ignore" />
                     <hacs:IconElement name="custom-glyph" class="glyph" icon="swords" />
                     <ui:VisualElement class="words"><ui:Label class="kicker" /><ui:Label class="name" /></ui:VisualElement>
                 </ui:Button>

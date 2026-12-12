@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="LevelsScreen.uss" />
+    <ui:Style src="WarScreen.uss" />
+    <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
+    <!-- src/menu.js branchScreen(): the head (the war's title and its line), then its battles as cards. The cards are built by WarScreen.cs. -->
+    <ui:ScrollView name="war" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
+        <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement name="battles" class="battles" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

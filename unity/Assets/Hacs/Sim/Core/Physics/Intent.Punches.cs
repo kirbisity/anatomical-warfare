@@ -99,6 +99,12 @@ namespace Hacs.Sim.Physics
             // The share of its turn the trunk is wound back first (`coil`: a weapon art's, or the player's blow from a side, control.js).
             punch.Coil = JsValueRead.Truthy(coil) ? coil : JsValueRead.Truthy(spec.Coil) ? spec.Coil : null;
             punch.Drain = drain;
+            // (physics.js:3015's literal: every key a stroke gains as it goes is named in it, holding undefined, "so that every stroke has one shape".)
+            punch.JsKeysFrom("type", "spec", "zone", "t", "age", "aim", "target", "landed", "peakSpeed", "limb", "heavy", "load", "planted", "at", "miss", "edgeTilt", "wander",
+                "riposte", "finisher", "with", "burst", "drove", "stopped", "through", "driven", "fired", "drawn", "hits", "line", "quick", "rideOffset", "low", "rangeOff",
+                "weak", "beaten", "coil", "drain");
+            for (int k = 0; k < StrokeKeysUnset; k += 1) punch.JsSetUndefined(StrokeKeyUnset(k));
+            if (punch.Coil == null) punch.JsSetUndefined("coil");
             fighter.Punch = punch;
             // A riposte: struck as the other blade (or the guard) takes his.
             if (riposte) fighter.Punch.Riposte = true;
@@ -110,12 +116,15 @@ namespace Hacs.Sim.Physics
                 string secondZone = second.Zones[0];
                 double[] secondMark = at ?? Arms.AimPoint(world.Tables, world.Memo, target, secondZone);
                 double[] secondAim = V3.Add(secondMark, V3.Sub(aimed, mark));
-                if (at != null) throw new NotPortedException("physics.js:3045 punch.with.at = a place: With.At is a JsValue in the census (needs/c7-3b.md)");
-                fighter.Punch.With = new With
+                fighter.Punch.With = new Punch
                 {
                     TypeValue = spec.With, Spec = second, Zone = secondZone, T = -(spec.WithDelay ?? 0), Age = 0, Aim = Fighters.ToLocal(fighter, secondAim), Target = target?.Id, Landed = false, Load = 0,
-                    At = JsValue.Null, EdgeTilt = fighter.Punch.EdgeTilt, Heavy = false,
+                    At = at != null ? secondAim : null, EdgeTilt = fighter.Punch.EdgeTilt, Heavy = false,
                 };
+                // (physics.js:3045's literal: type, spec, zone, t, age, aim, target, landed, load, at, edgeTilt, heavy, beaten: undefined.)
+                fighter.Punch.With.JsKeysFrom("type", "spec", "zone", "t", "age", "aim", "target", "landed", "load", "at", "edgeTilt", "heavy", "beaten");
+                fighter.Punch.With.JsSetUndefined("beaten");
+                fighter.Punch.JsSet("with");
                 fighter.Stats.Dual = (fighter.Stats.Dual ?? 0) + 1;
             }
             if (blade != null && blade == fighter.OffWeapon) fighter.Stats.OffStrikes = (fighter.Stats.OffStrikes ?? 0) + 1;
@@ -125,6 +134,35 @@ namespace Hacs.Sim.Physics
             // Heard: a blow loaded with everything he has (a heavy one) comes with a grunt.
             if (heavy && world.Ear != null) SoundLog.SoundVoice(world, fighter, "effort", 1);
             return true;
+        }
+
+        // The keys physics.js:3015's literal names holding undefined (every key a stroke gains as it goes), the `at`th in its order: read by
+        // index, not a list made at every stroke, nor a static array (ArchitectureTests.NoMutableStaticStateInHacsSim).
+        private const int StrokeKeysUnset = 18;
+
+        private static string StrokeKeyUnset(int at)
+        {
+            switch (at)
+            {
+                case 0: return "riposte";
+                case 1: return "finisher";
+                case 2: return "with";
+                case 3: return "burst";
+                case 4: return "drove";
+                case 5: return "stopped";
+                case 6: return "through";
+                case 7: return "driven";
+                case 8: return "fired";
+                case 9: return "drawn";
+                case 10: return "hits";
+                case 11: return "line";
+                case 12: return "quick";
+                case 13: return "rideOffset";
+                case 14: return "low";
+                case 15: return "rangeOff";
+                case 16: return "weak";
+                default: return "beaten";
+            }
         }
 
         /// <summary>`P[name]`: a particle's index by its name (BodyTables.Particles); undefined (NaN here) for a name that is none.</summary>
@@ -289,7 +327,7 @@ namespace Hacs.Sim.Physics
             double seconds = rule.Seconds * JsMath.Sqrt(Js.Max(0, heft)) * (spec.Mode == "thrust" ? rule.Thrust : 1);
             fighter.Committed = Js.Max(fighter.Committed ?? 0, seconds);
             fighter.JsSet("committed");
-            DrawStamina(world, fighter, punch.Drain * rule.Breath);
+            DrawStamina(world, fighter, N(punch.Drain) * rule.Breath);
         }
 
         /// <summary>`{ mode: spec.mode }` (:3200): a move with its mode alone, as strokeHeft reads it (no refWeapon: WORLD's reference).</summary>

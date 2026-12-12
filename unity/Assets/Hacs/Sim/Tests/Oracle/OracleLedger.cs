@@ -447,13 +447,11 @@ namespace Hacs.Sim.Tests.Oracle
             var result = new OracleResult { Job = job };
             var tap = new LedgerTap(denseFrom);
             World world = OracleRunner.Fight(tables, ai, corpus, job, result, null, tap);
-            // The events, whole, from the world's snapshot (one codec a thread: its reflection is cached per codec).
+            // The events, whole, as the codec writes them, and only they: ledger.mjs writes `world.events`, not the world's snapshot (a world
+            // with a man cut through the trunk has no snapshot, simsnapshot.js:60). One codec a thread: its reflection is cached per codec.
             if (_codec == null) _codec = new SnapshotCodec(tables);
-            SnapshotDoc doc = _codec.Save(world);
-            SnapshotRow root = doc.Rows[doc.Root];
-            int eventsAt = root.Keys.IndexOf("events");
-            if (eventsAt < 0) throw new InvalidOperationException("ledger: the world's snapshot has no events");
-            SnapshotRow events = doc.Rows[root.Values[eventsAt].Row];
+            SnapshotDoc doc = _codec.SaveEvents(world);
+            SnapshotRow events = doc.Rows[doc.Root];
             if (events.Values.Count != world.Events.Count) throw new InvalidOperationException("ledger: the snapshot holds " + events.Values.Count + " events, the world " + world.Events.Count);
             var sb = new StringBuilder(1 << 16);
             if (denseFrom >= 0)

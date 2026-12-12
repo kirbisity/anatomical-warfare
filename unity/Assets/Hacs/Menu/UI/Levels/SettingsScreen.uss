@@ -1,0 +1,55 @@
+/* The Unity menu's settings (language, reduced motion): the page's Settings rows (src/menu.js settings(), boxer.css .setting-row) in the menus' plate style. */
+.rows {
+    width: 100%;
+    max-width: 640px;
+    align-self: center;
+}
+
+.row-block {
+    margin-bottom: 12px;
+    padding: 14px;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r-plate);
+    background-color: var(--plate);
+}
+
+.row-title {
+    margin: 0 0 4px 0;
+    -unity-font-definition: var(--display-semibold);
+    font-size: 13px;
+    color: var(--gold);
+}
+
+.row-note {
+    margin: 0 0 10px 0;
+    -unity-font-definition: var(--body);
+    font-size: 13px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+.options {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.option {
+    min-height: 40px;
+    margin: 0 8px 0 0;
+    padding: 7px 16px;
+    border-width: 1px;
+    border-color: rgba(216, 178, 94, 0.45);
+    border-radius: var(--r);
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--muted);
+}
+
+.option:hover, .option:focus {
+    border-color: var(--gold);
+}
+
+.option.on {
+    background-color: rgba(216, 178, 94, 0.16);
+    color: var(--gold);
+}

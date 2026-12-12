@@ -141,14 +141,14 @@ namespace Hacs.Sim.Tests
             string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
             var codec = new SnapshotCodec();
             World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            // The host: a JsValue field (E4a typed world.artillery, the host before; a man's `halves` stays a JsValue: no snapshot holds one).
+            // The host: a JsValue field (E4a typed world.artillery, the host before; B10b typed a man's `halves`, so the host is his `holding`, a JsValue too).
             Fighter host = world.Fighters[0];
-            host.Halves = JsValue.OfObject(new WithAnUnbindableField());
+            host.Holding = JsValue.OfObject(new WithAnUnbindableField());
             var thrown = Assert.Throws<InvalidOperationException>(() => codec.Save(world));
             Assert.That(thrown.Message, Does.Contain("WithAnUnbindableField.Callback"));
-            host.Halves = JsValue.OfObject(new WithAReadonlyField());
+            host.Holding = JsValue.OfObject(new WithAReadonlyField());
             SnapshotDoc saved = codec.Save(world);
-            SnapshotRow row = RowAt(saved, saved.Root, "fighters", 0, "halves");
+            SnapshotRow row = RowAt(saved, saved.Root, "fighters", 0, "holding");
             Assert.That(row.Keys, Is.EqualTo(new[] { "fixed" }));
             Assert.That(row.Values[0].Number, Is.EqualTo(3));
         }

@@ -43,7 +43,9 @@ const text = (value, what) => {
 };
 const battles = {};
 for (const [key, scenario] of Object.entries(SCENARIOS)) {
-  battles[key] = { title: text(scenario.title, `${key}.title`), place: text(scenario.place, `${key}.place`), hasCast: typeof scenario.cast === 'function' };
+  // blurb and roster: the words of a battle's card tooltip and its info popup (menu.js branchScreen); { en, zh } as the page's pick() reads them
+  const both = (value, what) => ({ en: value ? text(value.en, `${key}.${what}.en`) : '', zh: typeof value?.zh === 'string' ? value.zh : '' });
+  battles[key] = { title: text(scenario.title, `${key}.title`), place: text(scenario.place, `${key}.place`), blurb: both(scenario.blurb, 'blurb'), roster: both(scenario.roster, 'roster'), hasCast: typeof scenario.cast === 'function' };
 }
 const war = (branch) => {
   const entry = {
