@@ -8,6 +8,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Hacs.Content;
+using Hacs.Game;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using NUnit.Framework;
@@ -112,6 +114,122 @@ namespace Hacs.Sim.Tests
             // (the check depends on the man: each card's row holds the sha of his resolved inputs, BodyInputsJson, and they are not all one)
             Assert.That(men.Count, Is.GreaterThan(100), "each card's man is his own");
             Assert.That(worlds.Count, Is.GreaterThan(100), "each card's world holds his man");
+        }
+
+        // ---- A4: the stepping values (world 0's hash cannot see a mass; a step's can) ------------------------------------------------------
+
+        /// <summary>A4's ticks: every row is stepped this many times, its world hashed after each.</summary>
+        internal const int A4Ticks = 60;
+
+        private static LevelPlain S(string s) => LevelPlain.Of(s);
+        private static LevelPlain N(double n) => LevelPlain.Of(n);
+        private static LevelPlain O(params (string, LevelPlain)[] entries) => LevelPlain.Object(entries);
+        private static LevelPlain At(double x, double z) => LevelPlain.Array(new List<LevelPlain> { N(x), N(z) });
+
+        private static LevelPlain Men(params (string Unit, int Count, double X, double Z)[] groups)
+        {
+            var men = new List<LevelPlain>();
+            for (int g = 0; g < groups.Length; g++)
+                for (int i = 0; i < groups[g].Count; i++) men.Add(O(("unit", S(groups[g].Unit)), ("at", At(groups[g].X, groups[g].Z))));
+            return LevelPlain.Array(men);
+        }
+
+        /// <summary>A card's man on both sides (as ContentPackProofTests' card rows: his unit and his inputs as a saved setup holds them).</summary>
+        private static World CardWorld(PackKit k, string faction, string key)
+        {
+            List<RosterCard> cards = k.Roster.CardsOf(faction);
+            RosterCard card = cards.Find(c => c.Key == key) ?? throw new ArgumentException("no card " + faction + "/" + key);
+            string man = Hacs.Sim.Body.BodyInputsJson.Of(card.Inputs);
+            Func<double, LevelPlain> him = x => O(("unit", S(card.Unit ?? card.Key)), ("inputs", LevelPlain.From(Data.ParseJson(man, card.Key))), ("at", At(x, 0)));
+            return k.CustomWorld(k.Custom.SettleBattle(O(("map", S("field")), ("factions", O(("red", S(faction)), ("blue", S(faction)))),
+                ("sides", O(("red", O(("men", LevelPlain.Array(new List<LevelPlain> { him(-2) })))), ("blue", O(("men", LevelPlain.Array(new List<LevelPlain> { him(2) })))))))), 1);
+        }
+
+        /// <summary>A4's twelve rows: scenarios (foot, guns, horse), cards (the whip, the bow, a rider, a robot dog, a gun) and custom setups.</summary>
+        private static List<(string Name, Func<PackKit, World> Make)> A4Rows() => new List<(string, Func<PackKit, World>)>
+        {
+            ("scenario legion", k => k.LevelWorld("legion", 1)),
+            ("scenario agincourt", k => k.LevelWorld("agincourt", 1)),
+            ("scenario nagashino", k => k.LevelWorld("nagashino", 1)),
+            ("scenario mohi", k => k.LevelWorld("mohi", 1)),
+            ("card gladiators/lorarius", k => CardWorld(k, "gladiators", "lorarius")),
+            ("card gladiators/retiarius", k => CardWorld(k, "gladiators", "retiarius")),
+            ("card england/footBow", k => CardWorld(k, "england", "footBow")),
+            ("card ottomans/sipahi", k => CardWorld(k, "ottomans", "sipahi")),
+            ("card machines/dogSpot", k => CardWorld(k, "machines", "dogSpot")),
+            ("card japanese/teppo", k => CardWorld(k, "japanese", "teppo")),
+            ("setup first", k => k.CustomWorld(k.Custom.FirstBattle(), 1)),
+            ("setup set", k => k.CustomWorld(k.Custom.SettleBattle(O(("map", S("field")), ("factions", O(("red", S("knights")), ("blue", S("japanese")))),
+                ("sides", O(("red", O(("men", Men(("plate", 3, -6, 0), ("plate.horse", 1, -12, 8))))), ("blue", O(("men", Men(("ashigaruSpear", 4, 7, -3))))))),
+                ("lead", O(("corner", S("red")), ("index", N(3)))))), 1)),
+        };
+
+        /// <summary>Each A4 row: "name | h0 h1 ... h60", world 0's hash and the hash after each of <see cref="A4Ticks"/> steps (think, then step).</summary>
+        internal static List<string> Steps(PackKit k)
+        {
+            Hacs.Sim.AI.AiData ai = Hacs.Sim.AI.AiData.Load(ReadData);
+            const double dt = 1.0 / 60;
+            var list = new List<string>();
+            foreach ((string Name, Func<PackKit, World> Make) row in A4Rows()) // js-for-of
+            {
+                var line = new StringBuilder(row.Name).Append(" |");
+                try
+                {
+                    World world = row.Make(k);
+                    line.Append(' ').Append(WorldHash.Of(world));
+                    for (int t = 0; t < A4Ticks; t++)
+                    {
+                        Hacs.Sim.AI.Think.ThinkAll(ai, world, dt);
+                        Stepping.Step(world, dt);
+                        line.Append(' ').Append(WorldHash.Of(world));
+                    }
+                }
+                catch (Exception e)
+                {
+                    line.Append(" stops: ").Append(e.GetType().Name).Append(": ").Append(e.Message.Split('\n')[0]);
+                }
+                list.Add(line.ToString());
+            }
+            return list;
+        }
+
+        /// <summary>The old side of A4 (the old tables' kit).</summary>
+        private static List<string> OldSteps() => Steps(PackKit.Of(DataFolder.Content(), OldItems()));
+
+        [Test, Explicit("slow (two kits, twelve worlds stepped 60 ticks); run by name: --filter FullyQualifiedName~ProofA4")]
+        public void ProofA4_TwelveWorldsSteppedSixtyTicksHashAsFromTheOldTablesAtEveryStep()
+        {
+            List<string> old = OldSteps();
+            List<string> fresh = Steps(PackKit.Of(DataFolder.Content(), DataFolder.Content()));
+            var text = new StringBuilder();
+            int equal = 0, moving = 0;
+            var red = new List<string>();
+            for (int i = 0; i < fresh.Count; i++)
+            {
+                bool same = i < old.Count && old[i] == fresh[i];
+                if (same) equal++;
+                else red.Add(fresh[i].Substring(0, fresh[i].IndexOf(" |", StringComparison.Ordinal)) + FirstDiffering(i < old.Count ? old[i] : "", fresh[i]));
+                string[] hashes = fresh[i].Split(new[] { " | " }, StringSplitOptions.None)[1].Split(' ');
+                if (hashes.Length == A4Ticks + 1 && hashes[0] != hashes[A4Ticks]) moving++;
+                text.Append("pack ").Append(fresh[i]).Append('\n').Append("old  ").Append(i < old.Count ? old[i] : "none").Append('\n');
+            }
+            string summary = "K-PACK proof A4: " + fresh.Count + " rows x " + (A4Ticks + 1) + " hashes, " + equal + " rows equal, " + moving + " rows moving";
+            string path = Environment.GetEnvironmentVariable("HACS_KPACK_STEPS");
+            if (!string.IsNullOrEmpty(path)) File.WriteAllText(path, summary + "\n" + string.Join("\n", red) + (red.Count > 0 ? "\n" : "") + text);
+            TestContext.Out.WriteLine(summary + "\n" + string.Join("\n", red));
+            Assert.That(old.Count, Is.EqualTo(fresh.Count));
+            Assert.That(fresh.FindAll(r => r.Contains("stops:")), Is.Empty, "every row makes its world and steps");
+            Assert.That(moving, Is.EqualTo(fresh.Count), "every row's world moves in 60 ticks (the check sees stepping values)");
+            Assert.That(equal, Is.EqualTo(fresh.Count), summary + "\n" + string.Join("\n", red));
+        }
+
+        private static string FirstDiffering(string old, string fresh)
+        {
+            string[] a = old.Split(' ');
+            string[] b = fresh.Split(' ');
+            for (int i = 0; i < Math.Max(a.Length, b.Length); i++)
+                if (i >= a.Length || i >= b.Length || a[i] != b[i]) return ": differs from token " + i;
+            return "";
         }
     }
 }
