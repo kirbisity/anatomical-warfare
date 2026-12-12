@@ -505,10 +505,22 @@ namespace Hacs.Sim.Engine
                     if (SameContent(index, table)) return null;
                     throw Fail("row " + index + " is listed as the table object " + path + " but differs from it");
                 }
+                OrderedSet<int> plain = null;
                 for (int r = 0; r < pairing.Rows.Count; r++)
                 {
                     int at = pairing.Rows[r];
-                    if (!_listed.TryGetValue(at, out string own)) throw Fail("row " + at + ", below the table object " + path + ", is not listed");
+                    if (!_listed.TryGetValue(at, out string own))
+                    {
+                        // B7: a JS Map, and what only a Map reaches, is never listed (probe/identity.mjs walks no Map: isPlain): it is paired as
+                        // the table object's own part (pyongyangTownTerrain's `grid`, a Map of cells to their solids). Which rows those are is
+                        // where the walk goes (PlainReach), not where the pairing first met a row: one a Map meets first and a plain path later
+                        // is listed in the JS, and must be here.
+                        plain = plain ?? PlainReach(index);
+                        if (plain.Contains(at)) throw Fail("row " + at + ", below the table object " + path + ", is not listed");
+                        // A Map's own row is the JS's own object: paired to one the Tables hold elsewhere, the C# shares what the JS does not.
+                        if (tables.PathOf(pairing.ObjectOf[at]) != null) return null;
+                        continue;
+                    }
                     object ownObject = tables.Resolve(own);
                     if (ownObject == null && tables.NoTableYetFor(own) == null) throw Fail("row " + at + ", below the table object " + path + ", is listed as " + own + ", which these Tables do not hold");
                     if (!ReferenceEquals(ownObject, pairing.ObjectOf[at])) return null;
@@ -519,12 +531,33 @@ namespace Hacs.Sim.Engine
                     object paired = pairing.ObjectOf[at];
                     _made[at] = paired;
                     _tableRow[paired] = at;
-                    _codec._tablePath[paired] = _listed[at];
+                    if (_listed.TryGetValue(at, out string listedAt)) _codec._tablePath[paired] = listedAt;
                     // A4: a plain class (gen-moves' MoveSpec, a census class) holds no key order of its own, as a table record does: a save
                     // writes it in its row's, which is the source object's (the JS's table object is this row).
                     if (IsPlainObject(paired)) _codec._memory[paired] = RowMemory(_doc.Rows[at]);
                 }
                 return table;
+            }
+
+            /// <summary>
+            /// B7: the rows probe/identity.mjs's walk lists from row <paramref name="index"/>: every row reached from it through plain objects and
+            /// arrays, never into or through a Map row (isPlain: a Map is not walked).
+            /// </summary>
+            private OrderedSet<int> PlainReach(int index)
+            {
+                var reached = new OrderedSet<int>();
+                var next = new List<int> { index };
+                while (next.Count > 0)
+                {
+                    int at = next[next.Count - 1];
+                    next.RemoveAt(next.Count - 1);
+                    if (at < 0 || at >= _doc.Rows.Count || reached.Contains(at)) continue;
+                    SnapshotRow row = _doc.Rows[at];
+                    if (row.Kind == SnapshotRowKind.Map) continue;
+                    reached.Add(at);
+                    for (int v = 0; v < row.Values.Count; v++) if (row.Values[v].Kind == SnapshotValueKind.Ref) next.Add(row.Values[v].Row);
+                }
+                return reached;
             }
 
             /// <summary>A4: an object that is neither a table record, a data node, an array, a list nor a map: a class of fields.</summary>
@@ -887,6 +920,7 @@ namespace Hacs.Sim.Engine
                     for (int i = 0; i < items.Count; i++) if (!MatchValue(row.Values[i], items[i], pairing)) return false;
                     return true;
                 }
+                if (row.Kind == SnapshotRowKind.Map) return MatchMap(row, obj, pairing);
                 if (!(obj is TableRecord record)) return row.Kind == SnapshotRowKind.Object && MatchFields(row, obj, pairing);
                 if (row.Kind != SnapshotRowKind.Object || row.Keys.Count != record.Keys.Count) return false;
                 Type type = obj.GetType();
@@ -949,6 +983,28 @@ namespace Hacs.Sim.Engine
                 for (int f = 0; f < binding.Fields.Count; f++)
                     if (!present.Contains(binding.Fields[f].Key) && !Absent(binding.Fields[f].Field.GetValue(obj))) return false;
                 return true;
+            }
+
+            /// <summary>
+            /// B7: a Map row (key, value, key, value ...) against a JS Map, an OrderedMap not keyed by string (a JS object's keys are strings: an
+            /// OrderedMap keyed by string is an object, MatchFields), entry for entry in insertion order, as strictly as an array (the count both
+            /// ways). Which of the rows paired here a record lists is BindListed's (PlainReach): the JS's walk lists none a Map alone reaches.
+            /// </summary>
+            private bool MatchMap(SnapshotRow row, object obj, TablePairing pairing)
+            {
+                Type type = obj.GetType();
+                if (!IsGeneric(type, typeof(OrderedMap<,>)) || type.GetGenericArguments()[0] == typeof(string)) return false;
+                Type pair = typeof(KeyValuePair<,>).MakeGenericType(type.GetGenericArguments());
+                PropertyInfo key = pair.GetProperty("Key"), value = pair.GetProperty("Value");
+                int at = 0;
+                foreach (object entry in (IEnumerable)obj) // js-for-of (the Map's insertion order)
+                {
+                    if (at + 1 >= row.Values.Count) return false;
+                    if (!MatchValue(row.Values[at], key.GetValue(entry), pairing)) return false;
+                    if (!MatchValue(row.Values[at + 1], value.GetValue(entry), pairing)) return false;
+                    at += 2;
+                }
+                return at == row.Values.Count;
             }
 
             /// <summary>A field holding no value: null, or a JsValue holding undefined.</summary>
