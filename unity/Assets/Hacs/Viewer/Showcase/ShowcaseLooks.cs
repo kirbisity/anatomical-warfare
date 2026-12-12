@@ -19,8 +19,14 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The second flagship's look (slice C1): the Colosseum's sand at noon under the awning, the air full of dust (its Volume profile is made as it is put on: the scene holds the first six).</summary>
         public const int Dust = 6;
 
-        /// <summary>The flagship's look for a place: the wood in mist for Sekigahara's (sengoku), the dust for the Colosseum's, golden hour elsewhere.</summary>
-        public static int ForPlace(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
+        /// <summary>
+        /// The flagship's look for a place: its family's root look (L0, Places/PlaceLookApplier: the wood in mist for Sekigahara's and the Mist family's, the dust for the
+        /// Colosseum's and the Dust family's, golden hour for the field's and every other place).
+        /// </summary>
+        public static int ForPlace(string place) => Places.PlaceLookApplier.LookFor(place);
+
+        /// <summary>The rule <see cref="ForPlace"/> had before the place families (L0): the A/B's "before" (PlaceLookApplier.Bypass).</summary>
+        public static int ForPlaceBefore(string place) => place == "sengoku" ? Mist : place == "colosseum" ? Dust : GoldenHour;
 
         /// <summary>The flagship's look for a fight: <see cref="ForPlace"/> of <see cref="PlaceOf"/>, the one way a place is read from a source (a live bout's header names no
         /// place for the Colosseum, as the replay's does not: only its key does), so that a live bout and its replay are given one look.</summary>
@@ -45,6 +51,9 @@ namespace Hacs.Viewer.Showcase
             Tune?.Invoke(look, spec);
             return spec;
         }
+
+        /// <summary>A look's own numbers, before the kept look's (<see cref="Tune"/>): what a place family's asset is made from (L0, PlaceLookBuilder).</summary>
+        public static ShowcaseLook Untuned(int look) => Own(look);
 
         private static ShowcaseLook Own(int look)
         {
@@ -116,6 +125,8 @@ namespace Hacs.Viewer.Showcase
                     {
                         Name = "Dust",
                         SunColour = new Color(1.00f, 0.93f, 0.80f), SunIntensity = 8f, SunElevation = 54f, SunAzimuth = 121f, ShadowStrength = 0.95f,
+                        // (L0: the sun is its air's (the Colosseum's PLACE_ENV day: 54 degrees, azimuth -2.6 rad, the 121 degrees' yaw), lifted by the kept file as the wood's is)
+                        SunFromAir = true,
                         AmbientSky = new Color(0.62f, 0.60f, 0.56f) * 0.85f, AmbientEquator = new Color(0.66f, 0.56f, 0.42f) * 0.8f, AmbientGround = new Color(0.52f, 0.42f, 0.28f) * 0.7f,
                         FogColour = new Color(0.74f, 0.64f, 0.50f), FogDensity = 0.004f,
                         SkyTint = new Color(0.62f, 0.62f, 0.62f), SkyGround = new Color(0.80f, 0.72f, 0.60f), Atmosphere = 0.8f, SunSize = 0.04f, Exposure = 1.2f,
@@ -135,8 +146,36 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
-        /// <summary>Put the post effects of a look into a Volume profile (the builder saves the three as assets).</summary>
-        public static void Fill(VolumeProfile profile, int look)
+        /// <summary>
+        /// A look's post numbers (L0: the families' post is numbers over one stack, <see cref="Fill(VolumeProfile, ShowcasePost)"/>; a place moves them by its grade's
+        /// deltas in the tune volume). The values the builder's six profiles were filled with, look for look.
+        /// </summary>
+        public static ShowcasePost PostOf(int look)
+        {
+            switch (look)
+            {
+                case 0: // a warm late afternoon: the sun low and gold, the shadows cool, a little glow on the bright steel
+                    return new ShowcasePost { BloomThreshold = 0.85f, BloomIntensity = 0.38f, BloomScatter = 0.68f, BloomTint = new Color(1f, 0.9f, 0.75f), BloomTinted = true, Exposure = 0.3f, Contrast = 8f, Saturation = 0f, Filter = new Color(1f, 0.97f, 0.92f), Filtered = true, Temperature = 8f, Tint = 2f, Vignette = 0.30f, VignetteColour = new Color(0.08f, 0.04f, 0.02f), VignetteColoured = true, Grain = 0.16f, Shadows = new Vector4(0.86f, 0.93f, 1.08f, 0f), Midtones = new Vector4(1f, 1f, 1f, 0f), Highlights = new Vector4(1.08f, 1.0f, 0.88f, 0f) };
+                case 1: // an overcast morning: flat, soft, cool and a touch desaturated
+                    return new ShowcasePost { BloomThreshold = 0.95f, BloomIntensity = 0.22f, BloomScatter = 0.75f, Exposure = 0.3f, Contrast = 6f, Saturation = -10f, Temperature = -9f, Tint = -2f, Vignette = 0.22f, Grain = 0.12f, Shadows = new Vector4(0.95f, 0.98f, 1.05f, 0f), Midtones = new Vector4(1f, 1f, 1f, 0f), Highlights = new Vector4(1f, 1f, 1f, 0f) };
+                case GoldenHour: // golden hour: warm highlights, the shadows a little cool, a soft bloom on the sunlit steel and the grass against the sun, a light vignette
+                    return new ShowcasePost { BloomThreshold = 0.82f, BloomIntensity = 0.45f, BloomScatter = 0.72f, BloomTint = new Color(1f, 0.86f, 0.66f), BloomTinted = true, Exposure = 0.25f, Contrast = 12f, Saturation = 2f, Filter = new Color(1f, 0.98f, 0.95f), Filtered = true, Temperature = 5f, Tint = 6f, Vignette = 0.28f, VignetteColour = new Color(0.08f, 0.04f, 0.02f), VignetteColoured = true, Grain = 0.12f, Shadows = new Vector4(0.88f, 0.95f, 1.1f, 0f), Midtones = new Vector4(1f, 1f, 1f, 0f), Highlights = new Vector4(1.06f, 1.0f, 0.93f, 0f) };
+                case Mist: // the wood in mist: the mist's light bloomed toward the sun, the shade's green-grey kept, a firm contrast for the black trunks, a light vignette
+                    return new ShowcasePost { BloomThreshold = 0.8f, BloomIntensity = 0.6f, BloomScatter = 0.8f, BloomTint = new Color(1f, 0.9f, 0.74f), BloomTinted = true, Exposure = 0f, Contrast = 16f, Saturation = -4f, Filter = new Color(0.98f, 1f, 0.97f), Filtered = true, Temperature = 2f, Tint = 4f, Vignette = 0.3f, VignetteColour = new Color(0.04f, 0.04f, 0.03f), VignetteColoured = true, Grain = 0.12f, Shadows = new Vector4(0.94f, 1.0f, 0.98f, 0f), Midtones = new Vector4(1f, 1f, 1f, 0f), Highlights = new Vector4(1.05f, 1.0f, 0.94f, 0f) };
+                case Dust: // the Colosseum's dust: warm sepia, the shade brown and deep, the lit sand and linen run to near white, a tight glow on bronze and the awning's gaps
+                    return new ShowcasePost { BloomThreshold = 0.9f, BloomIntensity = 0.3f, BloomScatter = 0.7f, BloomTint = new Color(1f, 0.9f, 0.72f), BloomTinted = true, Exposure = 0f, Contrast = 18f, Saturation = -12f, Filter = new Color(1f, 0.97f, 0.9f), Filtered = true, Temperature = 10f, Tint = 3f, Vignette = 0.3f, VignetteColour = new Color(0.06f, 0.035f, 0.015f), VignetteColoured = true, Grain = 0.16f, Shadows = new Vector4(1.06f, 0.98f, 0.86f, 0f), Midtones = new Vector4(1.02f, 1f, 0.95f, 0f), Highlights = new Vector4(1.06f, 1.0f, 0.9f, 0f) };
+                case 3: // night: cold and dark, the torches' light bloomed, a heavy vignette
+                    return new ShowcasePost { BloomThreshold = 0.7f, BloomIntensity = 0.7f, BloomScatter = 0.82f, BloomTint = new Color(1f, 0.78f, 0.55f), BloomTinted = true, Exposure = 0.9f, Contrast = 14f, Saturation = -6f, Temperature = -12f, Tint = 4f, Vignette = 0.5f, VignetteColour = new Color(0.01f, 0.01f, 0.03f), VignetteColoured = true, Grain = 0.28f, Shadows = new Vector4(0.85f, 0.92f, 1.2f, 0f), Midtones = new Vector4(1f, 1f, 1f, 0f), Highlights = new Vector4(1.2f, 1.0f, 0.82f, 0f) };
+                default: // dusk: a red sun on the horizon, the sky violet, the shadows deep, strong bloom round the lit edges
+                    return new ShowcasePost { BloomThreshold = 0.78f, BloomIntensity = 0.6f, BloomScatter = 0.78f, BloomTint = new Color(1f, 0.7f, 0.6f), BloomTinted = true, Exposure = 0.8f, Contrast = 10f, Saturation = 14f, Filter = new Color(1f, 0.93f, 0.95f), Filtered = true, Temperature = -3f, Tint = 12f, Vignette = 0.38f, VignetteColour = new Color(0.05f, 0.02f, 0.06f), VignetteColoured = true, Grain = 0.2f, Shadows = new Vector4(0.9f, 0.88f, 1.15f, 0f), Midtones = new Vector4(1f, 0.98f, 1f, 0f), Highlights = new Vector4(1.12f, 0.95f, 0.85f, 0f) };
+            }
+        }
+
+        /// <summary>Put the post effects of a look into a Volume profile (the builder saves the first six as assets).</summary>
+        public static void Fill(VolumeProfile profile, int look) => Fill(profile, PostOf(look));
+
+        /// <summary>The one stack every look's post is (tone mapping, bloom, colour, white balance, vignette, grain, shadows-midtones-highlights), its numbers <paramref name="post"/>'s.</summary>
+        public static void Fill(VolumeProfile profile, ShowcasePost post)
         {
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
@@ -155,72 +194,43 @@ namespace Hacs.Viewer.Showcase
             grain.type.Override(FilmGrainLookup.Thin1);
             grain.response.Override(0.8f);
 
-            switch (look)
-            {
-                case 0: // a warm late afternoon: the sun low and gold, the shadows cool, a little glow on the bright steel
-                    bloom.threshold.Override(0.85f); bloom.intensity.Override(0.38f); bloom.scatter.Override(0.68f); bloom.tint.Override(new Color(1f, 0.9f, 0.75f));
-                    adjust.postExposure.Override(0.3f); adjust.contrast.Override(8f); adjust.saturation.Override(0f); adjust.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
-                    balance.temperature.Override(8f); balance.tint.Override(2f);
-                    vignette.intensity.Override(0.30f); vignette.color.Override(new Color(0.08f, 0.04f, 0.02f));
-                    grain.intensity.Override(0.16f);
-                    smh.shadows.Override(new Vector4(0.86f, 0.93f, 1.08f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.08f, 1.0f, 0.88f, 0f));
-                    break;
-                case 1: // an overcast morning: flat, soft, cool and a touch desaturated
-                    bloom.threshold.Override(0.95f); bloom.intensity.Override(0.22f); bloom.scatter.Override(0.75f);
-                    adjust.postExposure.Override(0.3f); adjust.contrast.Override(6f); adjust.saturation.Override(-10f);
-                    balance.temperature.Override(-9f); balance.tint.Override(-2f);
-                    vignette.intensity.Override(0.22f);
-                    grain.intensity.Override(0.12f);
-                    smh.shadows.Override(new Vector4(0.95f, 0.98f, 1.05f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1f, 1f, 1f, 0f));
-                    break;
-                case GoldenHour: // golden hour: warm highlights, the shadows a little cool, a soft bloom on the sunlit steel and the grass against the sun, a light vignette
-                    bloom.threshold.Override(0.82f); bloom.intensity.Override(0.45f); bloom.scatter.Override(0.72f); bloom.tint.Override(new Color(1f, 0.86f, 0.66f));
-                    // (the sky keeps its blue overhead: the warmth is the sun's and the haze's, the grade adds only a little)
-                    adjust.postExposure.Override(0.25f); adjust.contrast.Override(12f); adjust.saturation.Override(2f); adjust.colorFilter.Override(new Color(1f, 0.98f, 0.95f));
-                    balance.temperature.Override(5f); balance.tint.Override(6f);
-                    vignette.intensity.Override(0.28f); vignette.color.Override(new Color(0.08f, 0.04f, 0.02f));
-                    grain.intensity.Override(0.12f);
-                    smh.shadows.Override(new Vector4(0.88f, 0.95f, 1.1f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.06f, 1.0f, 0.93f, 0f));
-                    break;
-                case Mist: // the wood in mist: the mist's light bloomed toward the sun, the shade's green-grey kept, a firm contrast for the black trunks, a light vignette
-                    bloom.threshold.Override(0.8f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.8f); bloom.tint.Override(new Color(1f, 0.9f, 0.74f));
-                    adjust.postExposure.Override(0f); adjust.contrast.Override(16f); adjust.saturation.Override(-4f); adjust.colorFilter.Override(new Color(0.98f, 1f, 0.97f));
-                    balance.temperature.Override(2f); balance.tint.Override(4f);
-                    vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.04f, 0.04f, 0.03f));
-                    grain.intensity.Override(0.12f);
-                    smh.shadows.Override(new Vector4(0.94f, 1.0f, 0.98f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.05f, 1.0f, 0.94f, 0f));
-                    break;
-                case Dust: // the Colosseum's dust: warm sepia, the shade brown and deep, the lit sand and linen run to near white, a tight glow on bronze and the awning's gaps
-                    bloom.threshold.Override(0.9f); bloom.intensity.Override(0.3f); bloom.scatter.Override(0.7f); bloom.tint.Override(new Color(1f, 0.9f, 0.72f));
-                    adjust.postExposure.Override(0f); adjust.contrast.Override(18f); adjust.saturation.Override(-12f); adjust.colorFilter.Override(new Color(1f, 0.97f, 0.9f));
-                    balance.temperature.Override(10f); balance.tint.Override(3f);
-                    vignette.intensity.Override(0.3f); vignette.color.Override(new Color(0.06f, 0.035f, 0.015f));
-                    grain.intensity.Override(0.16f);
-                    smh.shadows.Override(new Vector4(1.06f, 0.98f, 0.86f, 0f)); smh.midtones.Override(new Vector4(1.02f, 1f, 0.95f, 0f)); smh.highlights.Override(new Vector4(1.06f, 1.0f, 0.9f, 0f));
-                    break;
-                case 3: // night: cold and dark, the torches' light bloomed, a heavy vignette
-                    bloom.threshold.Override(0.7f); bloom.intensity.Override(0.7f); bloom.scatter.Override(0.82f); bloom.tint.Override(new Color(1f, 0.78f, 0.55f));
-                    adjust.postExposure.Override(0.9f); adjust.contrast.Override(14f); adjust.saturation.Override(-6f);
-                    balance.temperature.Override(-12f); balance.tint.Override(4f);
-                    vignette.intensity.Override(0.5f); vignette.color.Override(new Color(0.01f, 0.01f, 0.03f));
-                    grain.intensity.Override(0.28f);
-                    smh.shadows.Override(new Vector4(0.85f, 0.92f, 1.2f, 0f)); smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f)); smh.highlights.Override(new Vector4(1.2f, 1.0f, 0.82f, 0f));
-                    break;
-                default: // dusk: a red sun on the horizon, the sky violet, the shadows deep, strong bloom round the lit edges
-                    bloom.threshold.Override(0.78f); bloom.intensity.Override(0.6f); bloom.scatter.Override(0.78f); bloom.tint.Override(new Color(1f, 0.7f, 0.6f));
-                    adjust.postExposure.Override(0.8f); adjust.contrast.Override(10f); adjust.saturation.Override(14f); adjust.colorFilter.Override(new Color(1f, 0.93f, 0.95f));
-                    balance.temperature.Override(-3f); balance.tint.Override(12f);
-                    vignette.intensity.Override(0.38f); vignette.color.Override(new Color(0.05f, 0.02f, 0.06f));
-                    grain.intensity.Override(0.2f);
-                    smh.shadows.Override(new Vector4(0.9f, 0.88f, 1.15f, 0f)); smh.midtones.Override(new Vector4(1f, 0.98f, 1f, 0f)); smh.highlights.Override(new Vector4(1.12f, 0.95f, 0.85f, 0f));
-                    break;
-            }
+            bloom.threshold.Override(post.BloomThreshold); bloom.intensity.Override(post.BloomIntensity); bloom.scatter.Override(post.BloomScatter);
+            if (post.BloomTinted) bloom.tint.Override(post.BloomTint);
+            adjust.postExposure.Override(post.Exposure); adjust.contrast.Override(post.Contrast); adjust.saturation.Override(post.Saturation);
+            if (post.Filtered) adjust.colorFilter.Override(post.Filter);
+            balance.temperature.Override(post.Temperature); balance.tint.Override(post.Tint);
+            vignette.intensity.Override(post.Vignette);
+            if (post.VignetteColoured) vignette.color.Override(post.VignetteColour);
+            grain.intensity.Override(post.Grain);
+            smh.shadows.Override(post.Shadows); smh.midtones.Override(post.Midtones); smh.highlights.Override(post.Highlights);
         }
     }
 
-    /// <summary>The numbers of one look (see <see cref="ShowcaseLooks.Spec"/>); its Volume profile is separate (the scene holds the three).</summary>
+    /// <summary>
+    /// A look's post numbers (<see cref="ShowcaseLooks.PostOf"/>): bloom, the colour adjustments, white balance, vignette, grain and the three tones. A value whose flag
+    /// is false is left at the component's own (not overridden), as the look's profile had it. Serializable: a place family's asset keeps its post (L0, PlaceFamily).
+    /// </summary>
+    [System.Serializable]
+    public struct ShowcasePost
+    {
+        public float BloomThreshold, BloomIntensity, BloomScatter; public Color BloomTint; public bool BloomTinted;
+        public float Exposure, Contrast, Saturation; public Color Filter; public bool Filtered;
+        public float Temperature, Tint;
+        public float Vignette; public Color VignetteColour; public bool VignetteColoured;
+        public float Grain;
+        public Vector4 Shadows, Midtones, Highlights;
+    }
+
+    /// <summary>
+    /// The numbers of one look (see <see cref="ShowcaseLooks.Spec"/>); its Volume profile is separate (the scene holds the three). Serializable: a place family's asset
+    /// keeps its look (L0, Places/PlaceFamily).
+    /// </summary>
+    [System.Serializable]
     public sealed class ShowcaseLook
     {
+        /// <summary>A copy (every field a value: the air is a struct).</summary>
+        public ShowcaseLook Clone() => (ShowcaseLook)MemberwiseClone();
+
         public string Name;
         public Color SunColour; public float SunIntensity, SunElevation, SunAzimuth, ShadowStrength;
         public Color AmbientSky, AmbientEquator, AmbientGround;
