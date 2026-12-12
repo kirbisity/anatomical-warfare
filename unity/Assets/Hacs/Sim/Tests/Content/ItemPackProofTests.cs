@@ -27,7 +27,7 @@ namespace Hacs.Sim.Tests
         /// once it has landed, A1 holds each file to its own round trip, so a data edit is a data edit and no fixture changes with it. The
         /// pinned check stays runnable by name (ProofA1_PinnedToTheOldTables).
         /// </summary>
-        internal const bool PinnedToOldTables = false;
+        internal static readonly bool PinnedToOldTables = false;
 
         /// <summary>Each item table's pack file, the root its node paths (and so its links) start with, and the Sim/Data file it absorbed.</summary>
         private static readonly (string File, string Root, string SimData)[] Items =
@@ -169,9 +169,10 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < Items.Length; i++)
                 if (Items[i].SimData != null) Assert.That(File.Exists(Path.Combine(SimFiles.Root, "Data", Items[i].SimData)), Is.False, Items[i].SimData + " is in the pack now, not in Sim/Data");
             Tables t = Tables.Load(ReadData, DataFolder.Content());
-            DataNode weapons = Data.Parse(Old().Read("data/weapons.json"), "weapons.json")["tables"]["WEAPONS"];
-            Assert.That(t.Weapons.Weapons.Count, Is.EqualTo(weapons.Count).And.GreaterThan(0));
-            Assert.That(t.Weapons.Whip.MassKg, Is.EqualTo(Data.Parse(Old().Read(WeaponsTables.File), WeaponsTables.Root)["tables"]["WHIP"]["massKg"].Number()));
+            // (the pack alone: what the engine holds is what the pack's file says, so a data edit keeps this green)
+            DataNode file = Data.Parse(DataFolder.Content().Read(WeaponsTables.File), WeaponsTables.Root)["tables"];
+            Assert.That(t.Weapons.Weapons.Count, Is.EqualTo(file["WEAPONS"].Count).And.GreaterThan(0));
+            Assert.That(t.Weapons.Whip.MassKg, Is.EqualTo(file["WHIP"]["massKg"].Number()));
             Assert.That(t.Outfits.Outfits.Count, Is.GreaterThan(0));
             Assert.That(t.Horses.Horses.Count, Is.GreaterThan(0));
             Assert.That(t.Peoples.Peoples.Count, Is.GreaterThan(0));
