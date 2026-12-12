@@ -5,9 +5,9 @@
 // content (the places are a game's: ENGINE-ARCHITECTURE.md section 1), so it is Hacs.Content's, and the engine takes it as WorldOptions.PlaceLie
 // (Physics/EnvLie.cs PlaceLie). The weather, light and drawing of a place are the viewer's (gen-envconfig.mjs, Viewer/Env/Air/EnvConfig.g.cs).
 //
-// Every value is read from the LIVE module (config.js has no imports), never typed by hand. The lie is written for the places PLACES names
-// (the two flagship duels' places); every key of PLACE_ENV is written too, so a place that has an entry but no lie here is told apart from a
-// place PLACE_ENV has no entry for (envLieOf: null). A third place is one more name in PLACES and a rerun.
+// Every value is read from the LIVE module (config.js has no imports), never typed by hand. The lie is written for every place PLACE_ENV holds
+// (PLACES = its keys); the key list is written too, so a place PLACE_ENV has no entry for (envLieOf: null) is told apart from one that has an entry, and
+// a place the source adds is a rerun.
 // Refuses what it cannot write as the source holds it: a place PLACES names that PLACE_ENV has not, an `own` that is not a boolean, a seed,
 // length or height that is not a finite number, a `from` that is neither a finite number nor absent, a `shape` that is neither a string nor
 // absent. `--check`: writes nothing, exits 1 if the committed file differs (genfile.mjs). A rerun is byte-identical. Node 22.
@@ -16,10 +16,13 @@ import { join } from 'node:path';
 import { CHECK, writeGeneratedFile } from './genfile.mjs';
 import { load, root } from './golden/run.mjs';
 
-/** The places whose lie is written: duel-sengoku's clearing and duel-colosseum's sand (tools/livesim.mjs NAMED, Game/FlagshipDuels.cs). */
-const PLACES = ['sengoku', 'colosseum'];
-
 const { PLACE_ENV } = await load('src/env/config.js');
+
+/**
+ * The places whose lie is written: every key of PLACE_ENV (B6b; B6a wrote the two flagship duels' places, sengoku and colosseum, and the levels
+ * whose scene is any other place waited on one more name). A place the source adds is written by a rerun.
+ */
+const PLACES = Object.keys(PLACE_ENV);
 const out = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Core', 'Content', 'Places', 'PlaceLieTables.g.cs');
 
 const finite = (x, where) => {

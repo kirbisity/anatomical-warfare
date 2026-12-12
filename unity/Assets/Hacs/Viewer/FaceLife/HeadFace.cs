@@ -34,11 +34,11 @@ namespace Hacs.Viewer
         }
 
         /// <summary><paramref name="axes"/>: the skull's proportions (FaceData.Skull); the head's radius is the geometry's. <paramref name="fighter"/>: his id, which seeds how his fear sets his mouth and his blinks.</summary>
-        public HeadFace(HeadGeometry head, double[] axes, int fighter, bool blinks = true)
+        public HeadFace(HeadGeometry head, double[] axes, int fighter, bool blinks = true, uint viewSeed = 0)
         {
             double r = head.Radius;
             Expressions = new HeadExpressions(ModelOf(head.Skull), new[] { axes[0] * r, axes[1] * r, axes[2] * r });
-            Rig = new FaceRig(fighter, blinks);
+            Rig = new FaceRig(fighter, blinks, viewSeed);
             _fearParts = FaceExpression.Create(fighter).FearParts;
             _rest = new Vector3[head.SkullVertices];
             for (int v = 0; v < _rest.Length; v++) _rest[v] = new Vector3(head.Positions[v * 3], head.Positions[v * 3 + 1], -head.Positions[v * 3 + 2]);

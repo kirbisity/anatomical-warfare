@@ -16,3 +16,12 @@
 .vs/
 ProjectSettings/SceneTemplateSettings.json
 /Live/
+
+# The CJK font the menus use for Chinese: fetched by unity/Tools~/setup-cjk-font.mjs (SHA-256 checked), never committed
+/Assets/StreamingAssets/Fonts/
+/Assets/StreamingAssets/Fonts.meta
+/Assets/StreamingAssets.meta
+# Steam Audio native libraries (4.8.1: Windows x86_64, iOS, macOS) come from Valve release by Tools~/setup-steam-audio.mjs; their .meta files stay in git
+/Assets/Plugins/SteamAudio/Binaries/**/*
+!/Assets/Plugins/SteamAudio/Binaries/**/
+!/Assets/Plugins/SteamAudio/Binaries/**/*.meta

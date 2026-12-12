@@ -298,7 +298,7 @@ namespace Hacs.Sim.Tests
             Assert.That(made, Is.EqualTo(record["made"].Bool()), "throwPunch returned");
             // (one after another, not in Assert.Multiple: Unity's NUnit, com.unity.ext.nunit 2.1.0, is NUnit 3.5 and has none)
             Assert.That(Hex(man.Stamina), Is.EqualTo(Hex(Bits(record["stamina"]["after"].Text()))), "stamina after");
-            if (made) Assert.That(Hex(man.Punch.Drain), Is.EqualTo(Hex(Bits(record["drain"].Text()))), "punch.drain");
+            if (made) Assert.That(Hex(man.Punch.Drain.Value), Is.EqualTo(Hex(Bits(record["drain"].Text()))), "punch.drain");
             Assert.That(world.Rng.State, Is.EqualTo((uint)record["rng"]["after"].Number()), "rng.state after");
         }
 

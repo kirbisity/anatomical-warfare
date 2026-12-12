@@ -33,7 +33,10 @@ namespace Hacs.Content
         /// <summary>SCENARIOS[key] itself, as the module holds it: what battleOf's spreads keep of it is its own object (Scenarios.ArenaOf, RulesOf).</summary>
         public LevelPlain Source;
 
-        public ScenarioLevel With(LevelPlain data, Func<Rng, CastSides> cast) => new ScenarioLevel { Key = Key, Data = data, Cast = cast, Themes = Themes, Source = Source };
+        /// <summary>`level.units`: a level's own units for each side (custombattle.js customLevel's; muster.js unitsOf), null where it brings none (B6c).</summary>
+        public OrderedMap<string, List<SetupUnit>> Units;
+
+        public ScenarioLevel With(LevelPlain data, Func<Rng, CastSides> cast) => new ScenarioLevel { Key = Key, Data = data, Cast = cast, Themes = Themes, Source = Source, Units = Units };
     }
 
     public sealed partial class Scenarios

@@ -7,8 +7,17 @@
    Not in USS at all: line-height (Unity sets a line's height from the font), box-shadow, backdrop-filter, a gradient on text.
    Washes of --pit, --ink and --gilt are rgba() literals (Theme.uss says why), each with the CSS it stands for. */
 
-/* #home.screen: the full-screen ground over the backdrop (its gradient is baked in HomeScreen.cs); the head over the body, centred */
+/* #home.screen: the full-screen ground over the backdrop (its gradient is baked in HomeScreen.cs); the head over the body, centred; it scrolls where it is taller
+   than the window (`.screen { overflow: auto }`: the page's does not clip), and is centred where it is shorter */
 .home {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.home > #unity-content-and-vertical-scroll-container > #unity-content-viewport > #unity-content-container {
     flex-grow: 1;
     flex-direction: column;
     justify-content: center;
@@ -58,15 +67,20 @@
     -unity-text-align: upper-center;
 }
 
-/* h1: Cormorant 700, the capitals gilt. The CSS fills the letters with a gradient (#fbe7ab, #e3bd63, #b8892f), which text cannot
-   take here: they are its middle, #e9c877, flat. Its drop-shadows are the one hard shadow. */
+/* h1 (boxer.css L2129): drawn by GradientTitle.cs: its letters in the gradient (#fbe7ab, #e3bd63, #b8892f), the 2px shadow and the wide glow, lines of a set height,
+   the size, tracking and balance of its lines worked out in HomeScreen.cs. The box only has its margin here. */
 .title {
     margin: 12px 0 0 0;
     padding: 0;
+}
+
+/* one copy of a line's letters (GradientTitle): Cormorant 700 as far as the default instance goes (Theme.uss) */
+.title-text {
+    margin: 0;
+    padding: 0;
     -unity-font-definition: var(--title);
-    color: #e9c877;
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.85);
-    -unity-text-align: upper-center;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
 }
 
 .lede {
@@ -327,7 +341,7 @@
 
 /* (max-height: 460px) and (min-width: 761px), boxer.css L2514-2521: a phone on its side, the page tightened (after .short, which also holds
    there, so these win). The padding and gap of .home, h1's size and the head-to-body gap are HomeScreen.cs's (HomeLayout). */
-.very-short .home {
+.very-short .home > #unity-content-and-vertical-scroll-container > #unity-content-viewport > #unity-content-container {
     padding-top: 6px;
     padding-bottom: 6px;
 }

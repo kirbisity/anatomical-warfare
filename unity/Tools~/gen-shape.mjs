@@ -623,7 +623,13 @@ function keyOrdersOf(cls, path, fields, byShape) {
   for (const kind of [...new Set([...cls.orders.keys(), ...Object.keys(added)])].sort()) {
     const seen = [];
     if (cls.orders.has(kind)) {
-      const { orders, nullish } = cls.orders.get(kind);
+      const { orders } = cls.orders.get(kind);
+      const nullish = { ...cls.orders.get(kind).nullish };
+      // B10b (shape-overrides KIND_UNDEFINED): a key the source can write undefined where the census saw a value only.
+      for (const key of Object.keys(OVERRIDES.KIND_UNDEFINED[path]?.[kind] ?? {})) {
+        if (nullish[key] === 'undefined' || nullish[key] === 'both') throw new Error(`overrides KIND_UNDEFINED: ${path} ${kind}.${key} is undefined in the census now: drop it`);
+        nullish[key] = nullish[key] ? 'both' : 'undefined';
+      }
       for (const [order] of mostSeenFirst(orders)) seen.push(marked(order, nullish));
     }
     for (const [order, why] of added[kind] ?? []) {
