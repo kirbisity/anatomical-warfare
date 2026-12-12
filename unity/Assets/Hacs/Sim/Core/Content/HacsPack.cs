@@ -49,24 +49,26 @@ namespace Hacs.Content
         {
             register("armythemes.js", new ArmyThemesModule(ArmyThemesTables.Load()));
             register("props/arenasize.js", ArenaSizeTables.Load(readData));
-            register("levelmode/awareness.js", new NoTableYet("AWARE, a level's awareness config (world.stage.aware.config); " + Levels));
-            register("levelmode/presets.js", new NoTableYet("LEVEL_PRESETS, a level's spawned men's inputs; " + Levels));
-            register("places/pyongyang.js", new NoTableYet("PYONGYANG_PLACE and PYONGYANG_WEATHER, a level's town weather; " + Levels));
+            // B3-T: the level modules' holders over one LevelObjects (Levels/LevelTables.cs, gen-stages.mjs), so what they share is one object.
+            LevelTables levels = LevelTables.Load();
+            register("levelmode/awareness.js", levels.Awareness);
+            register("levelmode/presets.js", levels.Presets);
+            register("places/pyongyang.js", new NoTableYet("PYONGYANG_PLACE and PYONGYANG_WEATHER, which pyongyang-night.js's town weather holds; the place is B7's (parked)"));
             register("scenarios.js", new ScenariosModule(ScenariosTables.Load()));
             register("story/battles/01-suppression.js", new NoTableYet(StoryBattles));
             register("story/battles/02-wokou.js", new NoTableYet(StoryBattles));
             register("story/battles/04-byeokjegwan.js", new NoTableYet(StoryBattles));
             register("story/battles/06-liaodong.js", new NoTableYet(StoryBattles));
             register("story/battles/08-hunriver.js", new NoTableYet(StoryBattles));
-            register("levelmode/stages/dnbuild.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-sewer.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-chapel.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-vault.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar-light.js", new NoTableYet(Levels));
-            register("levelmode/stages/dunnottar.js", new NoTableYet(Levels));
-            register("levelmode/stages/pyongyang-night.js", new NoTableYet(Levels));
-            register("levelmode/stages/testyard-vault.js", new NoTableYet(Levels));
-            register("levelmode/stages/testyard.js", new NoTableYet(Levels));
+            register("levelmode/stages/dnbuild.js", levels.Dnbuild);
+            register("levelmode/stages/dunnottar-sewer.js", levels.DunnottarSewer);
+            register("levelmode/stages/dunnottar-chapel.js", levels.DunnottarChapel);
+            register("levelmode/stages/dunnottar-vault.js", levels.DunnottarVault);
+            register("levelmode/stages/dunnottar-light.js", levels.DunnottarLight);
+            register("levelmode/stages/dunnottar.js", levels.Dunnottar);
+            register("levelmode/stages/pyongyang-night.js", levels.PyongyangNight);
+            register("levelmode/stages/testyard-vault.js", levels.TestyardVault);
+            register("levelmode/stages/testyard.js", levels.Testyard);
         }
     }
 }
