@@ -15,8 +15,8 @@
 // The looks: every (breed, barding, plate style) a custom-battle unit rides (custombattle.js customUnitsOf, each unit's men, on horse; the unit editor's
 // kits reach no other), with and without a caparison where horseCaparison can give one. The corner: horsemesh.js has two cloths (`dyed`: blue for a blue
 // corner, else red); the template is red, and each piece lists the vertices whose colour the blue cloth changes with their blue colour.
-// A caparison's trapper (horsemesh.js rig.trapper, hung by horseview.js horseTrapper) is added as a soft body piece at its rest (the columns hanging
-// straight): the page swings it; the viewer has no trapper of its own.
+// A caparison's trapper (horsemesh.js rig.trapper, hung by horseview.js horseTrapper) is added as a soft body piece, tile 'trapper', at its rest (the
+// columns hanging straight, an even hem), white: the viewer colours it (trapperPiece).
 //
 // HHTK version 2 = version 1 (horsetackbake.mjs) and, after each piece's indices, u8 hasHair and (hasHair) u8 hair[vertices], then u32 blues and
 // each blue: u16 vertex, f32 r, g, b. Flags bit 8: a template.
@@ -189,13 +189,28 @@ function check(look, template, hair, blues, numbers, caparison) {
 
 // ---- The trapper, at rest ------------------------------------------------------------------------------------------------------------
 
-/** horseview.js horseTrapper's cloth with each column at its rest (pivot, then its links), as a soft body piece facing out on both sides. */
+/**
+ * horseview.js horseTrapper's cloth with each column at its rest (pivot, then its links), as a soft body piece (tile 'trapper') facing out on both
+ * sides. Two departures from the page, which swings the cloth: the hem is levelled (the page's alternating column drops read, at rest, as a jagged
+ * hem, not folds), and the cloth is white with only the page's fold shade (0.92 / 1 a column), no gold hem: the viewer colours it (the rider's own cloth,
+ * else the corner's dye) as one solid cloth.
+ */
 function trapperPiece(rig) {
   const t = rig.trapper;
   const rows = t.links + 1;
   const positions = new Float32Array(t.vertices * 3);
+  // (the hem levelled: on each side, each column's links stretched so its last one ends at the side's mean hem height)
+  const hems = [0, 0];
+  t.hung.forEach((column, index) => { hems[Math.floor(index / t.columns)] += column.rest[column.rest.length - 1][1] / t.columns; });
   t.hung.forEach((column, index) => {
-    [column.pivot, ...column.rest].forEach((q, row) => positions.set(q, (index * rows + row) * 3));
+    const hem = column.rest[column.rest.length - 1][1];
+    const stretch = (column.pivot[1] - hems[Math.floor(index / t.columns)]) / (column.pivot[1] - hem);
+    [column.pivot, ...column.rest].forEach((q, row) => positions.set([q[0], column.pivot[1] + (q[1] - column.pivot[1]) * stretch, q[2]], (index * rows + row) * 3));
+  });
+  const colours = new Float32Array(t.vertices * 3);
+  t.hung.forEach((column, index) => {
+    const tone = 0.92 + 0.08 * ((index % t.columns) % 2);
+    for (let row = 0; row < rows; row += 1) colours.fill(tone, (index * rows + row) * 3, (index * rows + row) * 3 + 3);
   });
   // (The page draws it from both sides; one face here, wound so it faces away from the horse on either side.)
   const indices = Uint16Array.from(t.indices);
@@ -215,7 +230,7 @@ function trapperPiece(rig) {
   }
   // (each side's normals point away from the horse's middle)
   for (let v = 0; v < t.vertices; v += 1) if (Math.sign(normals[v * 3 + 2]) !== Math.sign(positions[v * 3 + 2])) throw new Error('a trapper normal faces the horse');
-  return { part: bake.PARTS.indexOf('body'), kind: bake.KINDS.indexOf('soft'), tile: '', positions, normals, colours: t.colors, uvs: null, indices };
+  return { part: bake.PARTS.indexOf('body'), kind: bake.KINDS.indexOf('soft'), tile: 'trapper', positions, normals, colours, uvs: null, indices };
 }
 
 // ---- Encode (HHTK v2) ------------------------------------------------------------------------------------------------------------------
