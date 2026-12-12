@@ -2,8 +2,7 @@
 // chargeTarget, lockCandidate), the finisher and the execution asked for (finishOnAttack, EXECUTION_ASKED_JOULES, askExecution,
 // carryOutExecution), the low blow (lowOnAttack), a key's strike (swingAt), the requests carried out (attack, padReach, runStrikeWaits,
 // padAttack, closingBy, continueCombo), and a press held (pressHeld, goPin).
-// The rider's (B5, b2): chargeOrder and autoCharge are ported to where a rider's branch begins (on foot they return at their first line);
-// riding.js saddleBlowAt, closeIn and chargeAt throw NotPortedException there.
+// The rider's: chargeOrder and autoCharge are whole (B5t); riding.js saddleBlowAt, closeIn and chargeAt are ControlFns.Charge.cs.
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -277,7 +276,7 @@ namespace Hacs.Game.Control
             Fighter mark = AttackMark(c, world, fighter, orders, Arms.OpponentFor(world, fighter));
             if (MoveOf(t, name)?.Kind == "strike" && LowOnAttack(world, fighter, mark, name)) return true;
             MoveSpec spec = MoveOf(t, name);
-            if (ChargeOrder(c, world, fighter, orders, mark, name, zone)) return true;
+            if (ChargeOrder(k, world, fighter, orders, mark, name, zone)) return true;
             if (spec?.Kind != "strike") return IntentFns.ThrowPunch(world, fighter, name, zone);
             if (mark != null && (IntentFns.Hostile(mark, fighter) || (orders.Lock != null && orders.Lock.Value == mark.Id))) return IntentFns.ThrowPunch(world, fighter, name, zone);
             if (mark != null)
@@ -288,24 +287,74 @@ namespace Hacs.Game.Control
             return IntentFns.ThrowPunch(world, fighter, name, zone, at: AirAhead(fighter, zone));
         }
 
-        // ---- control.js:950 chargeOrder (NotPorted past the rider's first line: riding.js saddleBlowAt, closeIn, B5) -----------------------------
+        // ---- control.js:950 chargeOrder -----------------------------------------------------------------------------------------------------
 
-        /// <summary>On horseback, an attack at an enemy on his feet is a charge at him (riding.js chargeAt). On foot (and for a bow or gun), false.</summary>
-        public static bool ChargeOrder(ControlTables c, World world, Fighter fighter, ControlOrders orders, Fighter man, string move, string zone)
+        /// <summary>
+        /// On horseback, an attack asked for at an enemy on his feet is a charge at him (riding.js chargeAt): the rider turns his horse, rides him
+        /// down on the line that passes him on the weapon side, makes his blow as they pass, rides on through, wheels round to face him, and hands
+        /// the reins back. Asked for while he steers himself (the stick or keys held), the reins stay his and only the blow is readied. A man near
+        /// and the horse slow (riding.js closeIn) is not charged: the horse is brought round and stepped in ('close'). A bow or a gun is not
+        /// charged with. True if ordered. On foot, false.
+        /// </summary>
+        public static bool ChargeOrder(ControlPlay k, World world, Fighter fighter, ControlOrders orders, Fighter man, string move, string zone)
         {
+            ControlTables c = k.C;
             MoveSpec spec = MoveOf(world.Tables, move);
             if (fighter.Mount == null || man == null || man.State != "up" || !IntentFns.Hostile(man, fighter) || spec?.Kind != "strike" || spec.Path == "aim") return false;
-            throw new NotPortedException("control.js:955 chargeOrder: riding.js saddleBlowAt and closeIn (a mounted player's charge: B5, b2)");
+            // A man already within the blow's reach in a mêlée (the horse at a walk by him, or standing): the blow at once, no charge
+            // (riding.js saddleBlowAt); kept as a charge struck, the reins his, so that it is steered on to him as it goes (chargeAt).
+            if (SaddleBlowAt(k, world, fighter, man, move, zone))
+            {
+                orders.Charge = new ControlCharge { Target = man.Id, Move = move, Zone = zone, Reins = false, Phase = "charge", Struck = true, StruckAt = world.Time, At = world.Time, End = null };
+                return true;
+            }
+            // (Steering him himself, the stick or the keys held, he keeps the reins: only the blow is readied for the pass.)
+            ControlStickInput held = orders.Stick ?? orders.KeyStick;
+            bool reins = !(held != null && held.Amount >= c.Control.Stick.DeadZone);
+            // A man near and the horse slow, out of reach (riding.js closeIn): the horse brought round and stepped in to him, not charged.
+            string phase = reins && CloseIn(k, world, fighter, man, move) ? "close" : "charge";
+            orders.Charge = new ControlCharge { Target = man.Id, Move = move, Zone = zone, Reins = reins, Phase = phase, Struck = false, StruckAt = null, At = world.Time, End = null };
+            return true;
         }
 
-        // ---- control.js:973 autoCharge (NotPorted past the rider's first line: riding.js, B5) ---------------------------------------------------
+        // ---- control.js:973 autoCharge ------------------------------------------------------------------------------------------------------
 
-        /// <summary>The player riding into an enemy of his own steering has a blow readied at him (chargeOrder). On foot, nothing.</summary>
-        private static void AutoCharge(ControlTables c, World world, Fighter fighter, ControlOrders orders)
+        /// <summary>
+        /// The player riding into an enemy of his own steering: the nearest enemy on his feet before him (inRiderArc), that the horse will reach
+        /// within CONTROL.autoCharge `within` s at the pace it goes, has a blow readied at him for the pass (chargeOrder, the reins left in the
+        /// player's hands), at a canter or faster; once a man, until he is past.
+        /// </summary>
+        private static void AutoCharge(ControlPlay k, World world, Fighter fighter, ControlOrders orders)
         {
+            ControlTables c = k.C;
             Horse horse = fighter.Mount;
-            if (horse == null || fighter.State != "up" || fighter.Punch != null || fighter.Cooldown > 0 || horse.Speed < horse.Paces.Canter * c.Control.AutoCharge.FromCanter) return;
-            throw new NotPortedException("control.js:977 autoCharge: a rider's blow readied (chargeOrder: riding.js saddleBlowAt, closeIn; B5, b2)");
+            var spec = c.Control.AutoCharge;
+            if (horse == null || fighter.State != "up" || fighter.Punch != null || fighter.Cooldown > 0 || horse.Speed < horse.Paces.Canter * spec.FromCanter) return;
+            if (orders.AutoCharged != null && world.Time - orders.AutoCharged.At < spec.Again) return;
+            StyleSpec style = Arms.StyleOf(world.Tables, fighter.Style);
+            if (style == null || style.Ranged != null) return;
+            double reach = horse.Speed * spec.Within + spec.Reach;
+            Fighter best = null;
+            double bestApart = double.PositiveInfinity;
+            foreach (Fighter man in world.Fighters) // js-for-of
+            {
+                if (man.State != "up" || !IntentFns.Hostile(man, fighter) || man.Crawling == true) continue;
+                double[] at = man.Mount != null ? new[] { man.Mount.At[0], 0, man.Mount.At[1] } : Pelvis(man);
+                double apart = JsMath.Hypot(at[0] - horse.At[0], at[2] - horse.At[1]);
+                // (Before him, as he rides: not the man he is already abreast of on his sword side.)
+                if (apart > reach || apart >= bestApart || !RiderReach.InRiderArc(world.Tables, fighter, at, null)) continue;
+                best = man;
+                bestApart = apart;
+            }
+            if (best == null) return;
+            string move = ChooseAttack(world, fighter, best, best.Mount != null ? "mid" : "high", "heavy")?.Move;
+            if (move == null) return;
+            // (The man and his part as a tap would choose them; the pass's own timing and steering of the blow do the rest: riding.js chargeAt.)
+            if (ChargeOrder(k, world, fighter, orders, best, move, best.Mount != null ? "body" : "head"))
+            {
+                orders.Charge.Reins = false;
+                orders.AutoCharged = new ControlAutoCharged { At = world.Time, Target = best.Id };
+            }
         }
 
         // ---- control.js:1007 attack ---------------------------------------------------------------------------------------------------------
@@ -358,7 +407,7 @@ namespace Hacs.Game.Control
             if (!string.IsNullOrEmpty(request.Move))
             {
                 if (RunStrikeWaits(c, world, fighter, request, opponent)) return;
-                if (!ChargeOrder(c, world, fighter, orders, opponent, request.Move, request.Zone)) PadAttack(k, world, fighter, request, opponent);
+                if (!ChargeOrder(k, world, fighter, orders, opponent, request.Move, request.Zone)) PadAttack(k, world, fighter, request, opponent);
                 requests.RemoveAt(0);
                 return;
             }
@@ -369,7 +418,7 @@ namespace Hacs.Game.Control
             TapSpot tap = aim != null && man != null ? TapAround(c, fighter, aim, man) : null;
             AttackChoice chosen = ChooseAttack(world, fighter, man, line, request.Strength ?? "quick", aim, tap);
             requests.RemoveAt(0);
-            if (chosen == null || ChargeOrder(c, world, fighter, orders, man, chosen.Move, chosen.Zone)) return;
+            if (chosen == null || ChargeOrder(k, world, fighter, orders, man, chosen.Move, chosen.Zone)) return;
             if (aim != null) fighter.FaceAt = new FaceAt { At = aim, Until = world.Time + c.Control.FaceSeconds };
             // A rush or a clinch goes at the man; a strike at the place. (A man who is no enemy is struck at as the place he is.)
             // (Tapped off him: the cut is at him, at its zone; a point tapped on him goes there, or into the gap it was tapped beside.)

@@ -48,6 +48,8 @@ namespace Hacs.Game.Control
         public double? StruckAt;
         public double At;
         public string End;
+        /// <summary>`charge.late` (riding.js:1062): written only on the reins-free path when a blow is made at once all the same (true if it was thrown, false if not); null where the key is absent.</summary>
+        public bool? Late;
     }
 
     /// <summary>`orders.execute` (control.js:890): the execution asked for, `{ target, at }`.</summary>

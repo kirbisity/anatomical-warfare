@@ -1,7 +1,7 @@
 // src/battlegeneral.js's Battle Mode arming (slice B5r), line for line in the source's order: guardRing (:67), bump (:134), drawGuards (:149),
 // addGuards (:177), armGenerals (:197) and armedFor (:228). Called once as the world is made (sim.js:87 createSim, Game/SimSetup.cs). The kit
 // measure guards are chosen by (armycost.js noBetterKit: kitLevel, HACS's prices) is the content's, handed in by the caller as a delegate; a
-// custom battle's guards are new men (physics.js joinWorld, and randomarmy.js guardRetainer, the content's): not ported here, they throw.
+// custom battle's guards are new men (physics.js joinWorld, Revive.JoinWorld; randomarmy.js guardRetainer, the content's, handed in as `retainer`).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -97,9 +97,46 @@ namespace Hacs.Sim.AI
 
         // ---- battlegeneral.js:177 addGuards --------------------------------------------------------------------------------------------------
 
-        /// <summary>battlegeneral.js:177 addGuards: a custom battle's guards, new men round him (physics.js joinWorld; randomarmy.js guardRetainer): not ported.</summary>
-        private static List<Fighter> AddGuards(World world, Fighter general, double count) =>
-            throw new NotPortedException("battlegeneral.js:177 addGuards: a custom battle's guards are new men (physics.js joinWorld, randomarmy.js guardRetainer: B6b's)");
+        /// <summary>
+        /// battlegeneral.js:99 guardInputs: the inputs a custom battle's `index`th guard is made from: `retainer(general's inputs, index)`, else his
+        /// general's own; never leading, and never better equipped than him (armycost.js kitLevel): a retainer who would be is the general's own kind
+        /// instead. (`{ leads, ...inputs } = made`: a shallow copy without `leads`; here the object itself, its `leads` unset: the retainer's own
+        /// result is made afresh by each call, and nothing holds it after.)
+        /// </summary>
+        public static BodyInputs GuardInputs(Fighter general, double index, Func<BodyInputs, double, BodyInputs> retainer, Func<BodyInputs, BodyInputs, bool> noBetterKit)
+        {
+            BodyInputs own = general.Body.Inputs;
+            BodyInputs made = retainer?.Invoke(own, index);
+            BodyInputs inputs = made != null && noBetterKit(made, own) ? made : BodyInputsClone.Of(own);
+            inputs.Leads = null;
+            return inputs;
+        }
+
+        /// <summary>battlegeneral.js:177 addGuards: a custom battle's guards: new men (guardInputs, of `retainer`), each at his own place round him (guardSlot), facing as he does.</summary>
+        private static List<Fighter> AddGuards(AiData d, World world, Fighter general, double count, Func<BodyInputs, double, BodyInputs> retainer, Func<BodyInputs, BodyInputs, bool> noBetterKit)
+        {
+            double[] at = general.Mount != null ? general.Mount.At : SpotOf(general);
+            double yaw = general.Mount != null ? general.Mount.Yaw : general.Yaw;
+            // (Array.from({ length: count }): the length a whole number toward zero, NaN or negative 0.)
+            int length = double.IsNaN(count) || count < 0 ? 0 : (int)Math.Floor(count);
+            var made = new List<BodyInputs>();
+            for (int index = 0; index < length; index++) made.Add(GuardInputs(general, index, retainer, noBetterKit));
+            var all = new List<BodyInputs> { general.Body.Inputs };
+            all.AddRange(made);
+            var riders = new List<BodyInputs>();
+            foreach (BodyInputs inputs in all) if (HorsesFns.IsMounted(world.Tables, world.Memo, inputs)) riders.Add(inputs); // js-for-of (filter)
+            double ring = GuardRing(d, world, riders);
+            var guards = new List<Fighter>();
+            for (int index = 0; index < made.Count; index++)
+            {
+                BodyInputs inputs = made[index];
+                inputs.Name = FreshName(world, inputs.Name);
+                Fighter guard = Revive.JoinWorld(world, inputs, general.Corner, GuardSlot(d, at, yaw, index, ring), general.Yaw);
+                guard.GuardRing = ring;
+                guards.Add(guard);
+            }
+            return guards;
+        }
 
         // ---- battlegeneral.js:197 armGenerals ------------------------------------------------------------------------------------------------
 
@@ -109,7 +146,7 @@ namespace Hacs.Sim.AI
         /// and his guards (fighter.guardOf): guardCount of his side's men (or <paramref name="counts"/>[corner]), drawn from them in a set battle,
         /// added in a custom one (<paramref name="custom"/>: not ported). <paramref name="noBetterKit"/> is armycost.js noBetterKit.
         /// </summary>
-        public static void ArmGenerals(AiData d, World world, string playerCorner, double playerIndex, bool custom, OrderedMap<string, double> counts, Func<BodyInputs, BodyInputs, bool> noBetterKit)
+        public static void ArmGenerals(AiData d, World world, string playerCorner, double playerIndex, bool custom, OrderedMap<string, double> counts, Func<BodyInputs, BodyInputs, bool> noBetterKit, Func<BodyInputs, double, BodyInputs> retainer = null)
         {
             world.BattleMode = true;
             world.Commanders = new OrderedMap<string, double?>(jsObjectKeys: true) { ["red"] = null, ["blue"] = null };
@@ -136,7 +173,7 @@ namespace Hacs.Sim.AI
                 // (`guards`: a level's own count for a side, the battle tutorial's two retainers; else guardCount.)
                 double count = counts != null && counts.TryGetValue(corner, out double given) ? given : GuardCount(d, side.Count);
                 if (count == 0 || double.IsNaN(count)) continue;
-                List<Fighter> guards = custom ? AddGuards(world, general, count) : DrawGuards(world, general, count, noBetterKit);
+                List<Fighter> guards = custom ? AddGuards(d, world, general, count, retainer, noBetterKit) : DrawGuards(world, general, count, noBetterKit);
                 // (Each his own place round him, guardSlot: a set battle's guards, drawn from the nearest men, walk to theirs.)
                 double ring;
                 if (guards.Count > 0 && guards[0].GuardRing != null) ring = guards[0].GuardRing.Value;
