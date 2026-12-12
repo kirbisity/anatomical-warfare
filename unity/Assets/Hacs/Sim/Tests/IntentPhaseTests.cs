@@ -87,6 +87,8 @@ namespace Hacs.Sim.Tests
         [TestCase("duel", 185, StepPhase.Blocks, "blocks")]
         [TestCase("duel", 300, StepPhase.PhysicalMen, "physicalMen")]
         [TestCase("sarhu60", 101, StepPhase.ChooseDetail, "chooseDetail")]
+        // (Re-recorded from the C# by X1, PARITY D54: its after hash is the C#'s own since CarryProxy carries a pose on foot as his stance
+        // went before it is eased; the JS's was df20bea2..., which the C# gave until then. 27 men are posed at this beat.)
         [TestCase("sarhu60", 101, StepPhase.Proxies, "proxies")]
         public void ThePhaseAloneTakesTheBeforeRecordToTheAfter(string fight, int step, StepPhase phase, string name)
         {
