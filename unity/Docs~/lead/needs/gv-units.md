@@ -1,0 +1,10 @@
+# Needs: GV-UNITS (every custom-battle unit drawn right)
+
+The UnitSheets contact sheets (`Hacs.Viewer.Editor.UnitSheets.Render`) found two gaps the viewer cannot close alone. Both are bakes made by `unity/Tools~` from the page's own builders, and neither is a sim change. Numbers are from 432 men of 30 factions.
+
+| # | What | Why the viewer can't | Ask |
+|---|---|---|---|
+| N1 | **Headgear for every roster look.** 369 of 432 men are drawn with G1's grey ellipsoid instead of their helmet, hat, plume or crest. A closed helm now gets a helm-coloured head ball so the man is not headless, but that is a stand-in. | `Tools~/golden/helmets.mjs` bakes pieces only for the men of `replay.mjs REPLAYS`, keyed `"<replay>/<index>"` (HelmetDresser). A custom-battle record never matches. The helmet builders (wardrobe.js) are not ported to C#. | Bake each distinct look's pieces: every `customUnitsOf` unit's dress (kind/style/helm), keyed by the look, not by the man. Corner-coloured pieces (plumes) need either one bake per theme colour or the colour as a parameter. HelmetDresser.KeyOf would then fall back to the look key when no replay key exists. This is a viewer change to make once the bake lands. |
+| N2 | **Tack for custom-battle horses.** 157 of 158 horses have no saddle, bridle, reins, stirrups or caparison. | `TackFile.KeyOf` includes the horse's seed, which comes from its id (`HorseCoats.Seed`), so only the pilot fights' horses match. | Either bake tack per breed × barding × style × caparison × corner with the seed left out (if the tack geometry does not depend on the seed), or have `horsetack.mjs` bake every roster horse model. Then HorseTackRenderer.ModelOf looks up the seedless key as a fallback. |
+
+Viewer work left, with no need on others: 140 of 432 men are drawn naked because 30 loft features are not ported yet (`ArmourNote`). FINDINGS lists them by feature, and the largest are rigid breastplate (19), lamellar (15), laced scales (14), robe collar (10) and skirt bands (10).

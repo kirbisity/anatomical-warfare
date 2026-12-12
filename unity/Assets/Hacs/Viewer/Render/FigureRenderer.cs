@@ -61,7 +61,7 @@ namespace Hacs.Viewer
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 _helmDrawn = Helmets != null && bodies != null && bodies.Lofted(i) && Helmets.Draws(source, i, bodies);
-                DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i));
+                DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i), bodies != null && bodies.CrowdMan(i));
                 if (bodies != null && bodies.Lofted(i)) HandsFeet?.Add(source, frame, bodies, i);
                 DrawWeapons(source, frame, i, arms);
                 DrawShield(info, frame, i, arms);
@@ -73,7 +73,7 @@ namespace Hacs.Viewer
 
         // ---- the man
 
-        private void DrawMan(FighterInfo info, FrameBuffer f, int i, bool crowd, bool lofted)
+        private void DrawMan(FighterInfo info, FrameBuffer f, int i, bool crowd, bool lofted, bool crowdMan)
         {
             float[] r = info.Radii;
             float head = r[0], trunk = r[1], upperArm = r[2], forearm = r[3], thigh = r[4], shank = r[5], hand = r[6], foot = r[7], neckR = r[8];
@@ -98,8 +98,13 @@ namespace Hacs.Viewer
             {
                 // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's; the head is the photo head's (G5a) where it has one
                 if (!(_heads != null && _heads.Draws(i))) Ball(headP, head, skin);
+                // (a closed helm hides the face because its helmet covers the head, render.js CLOSED_HELMS: where no helmet is baked for him, a custom
+                // battle's man, G1's ball in the helm's colour stands for it, else he stands headless under G1's crown floating over his collar)
+                else if (_heads.Closed(i) && !_helmDrawn) Ball(headP, head, info.Helm.a > 0 ? info.Helm : armoured ? info.Armour : skin);
                 if (info.Helm.a > 0 && !_helmDrawn) _balls.Add(Matrix4x4.TRS(headP + Vector3.up * (head * 0.38f), Quaternion.identity, new Vector3(head * 1.14f, head * 0.78f, head * 1.14f)), info.Helm);
-                if (crowd && !_helmDrawn) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
+                // (the corner's bobble only over a crowd man, drawn on his template as BodyRenderer's crowd rule says: the page draws none over a man in full,
+                // and G1's own crowd, more than 6, would put one over each of 7 or 8 men drawn in full)
+                if (crowd && crowdMan && !_helmDrawn) Ball(headP + Vector3.up * (head * 1.9f), head * 0.5f, corner);
                 if (!(HandsFeet != null && HandsFeet.DrawsHands(i))) { Ball(lHa, hand, skin); Ball(rHa, hand, skin); }
                 if (!(HandsFeet != null && HandsFeet.DrawsFeet(i))) Feet(lHip, rHip, lFo, rFo, foot, boot);
                 return;
