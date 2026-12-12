@@ -66,7 +66,7 @@ namespace Hacs.Sim.Tests
                 Assert.That(!string.IsNullOrEmpty(BattleSteps.MistakeWords(kind.Key, "en")?.Text) && !string.IsNullOrEmpty(BattleSteps.MistakeWords(kind.Key, "zh")?.Text), Is.True, kind.Key + " in both");
         }
 
-        [Test, Ignore("the battle's world needs randomarmy.js guardRetainer (a custom battle's retainers, B6b's), NotPorted in SimSetup: needs/e-modes.md")]
+        [Test, Ignore("the source's own case fails this assert at 515af919 (node --test test/battletutorial.test.js: 'all spearmen'): moves.js STYLES.yari.own gives ashigaru their own nagaeYari, so weapon.kind is 'nagaeYari', not 'yari'; every assert before it holds here (the retainers: needs/int-1.md)")]
         public void TheBattle_AMountedGeneral_TwoMountedRetainers_TwelveMatchlocksScattered_TwelveSpearmen()
         {
             World world = TutorialWorld();
@@ -235,7 +235,7 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Finished, Is.True);
         }
 
-        [Test, Ignore("the battle's world needs randomarmy.js guardRetainer (a custom battle's retainers, B6b's), NotPorted in SimSetup: needs/e-modes.md")]
+        [Test]
         public void TheWatcherOnARealWorld_TheLineOrderedAndItsMenPutInTheirPlacesReadsFormed_FireOpenedReadsTheChange()
         {
             World world = TutorialWorld();
@@ -260,7 +260,7 @@ namespace Hacs.Sim.Tests
             Assert.That(seen.Nearest, Is.GreaterThan(Range), "the spearmen start out of range");
         }
 
-        [Test, Ignore("the battle's world needs randomarmy.js guardRetainer (a custom battle's retainers, B6b's), NotPorted in SimSetup: needs/e-modes.md")]
+        [Test]
         public void TheWatcherReadsABlowByTheGeneralOnASpearmanFromBehindTheirLineAsRear()
         {
             World world = TutorialWorld();

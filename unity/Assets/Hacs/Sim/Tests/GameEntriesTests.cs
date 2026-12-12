@@ -32,6 +32,10 @@ namespace Hacs.Sim.Tests
             yield return new TestCaseData("{\"mode\":\"sandbox\",\"red\":[\"murmillo\",\"secutor\"],\"blue\":[\"retiarius\"],\"place\":\"colosseum\"}", 1).SetName("Entry(sandbox)");
             yield return new TestCaseData("{\"mode\":\"bench\",\"key\":\"plate\"}", 0).SetName("Entry(bench)");
             yield return new TestCaseData("{\"mode\":\"tutorial\",\"key\":\"yard\"}", 0).SetName("Entry(tutorial)");
+            // (lane INT-1: the bench's other two kinds and the battle tutorial, through Game/Modes' rules)
+            yield return new TestCaseData("{\"mode\":\"bench\",\"key\":\"knight/sallet\"}", 0).SetName("Entry(bench, armour)");
+            yield return new TestCaseData("{\"mode\":\"bench\",\"key\":\"katana\"}", 0).SetName("Entry(bench, weapon)");
+            yield return new TestCaseData("{\"mode\":\"tutorial\",\"key\":\"battle\"}", 0).SetName("Entry(tutorial, battle)");
         }
 
         private sealed class Run
@@ -71,6 +75,26 @@ namespace Hacs.Sim.Tests
                 byte[] payload = o.Done();
                 run.Host.Receive(LivePackets.Tick, payload, payload.Length);
             }
+        }
+
+        /// <summary>Lane INT-1: the bench and the tutorial are their rules' (Game/Modes): the bout each makes, and none without rules.</summary>
+        [Test, Timeout(600000)]
+        public void TheBenchAndTheTutorialAreGameModesRules_NoneWithoutThem()
+        {
+            GameContent content = HostData.Value.Game;
+            GameModeRules modes = HostData.Value.Modes;
+            GameBout bench = GameEntries.Create(GameEntry.Parse("{\"mode\":\"bench\",\"key\":\"knight/sallet\"}"), 1, content, modes.Of(GameModes.Bench));
+            Assert.That(bench.Setup.Posts, Is.InstanceOf<Hacs.Game.Modes.StandPosts>(), "the armour bench stands the gauntlet at its posts");
+            Assert.That(bench.World.Fighters.FindAll(f => f.Corner == "blue").Count, Is.EqualTo(4), "the gauntlet's four");
+            GameBout yard = GameEntries.Create(GameEntry.Parse("{\"mode\":\"tutorial\"}"), 1, content, modes.Of(GameModes.Tutorial));
+            Assert.That(yard.Setup.Mode, Is.EqualTo("tutorial"));
+            Assert.That(yard.World.Fighters[0].Body.Inputs.Name, Is.EqualTo("Trainee"), "the yard's trainee");
+            GameBout battle = GameEntries.Create(GameEntry.Parse("{\"mode\":\"tutorial\",\"key\":\"battle\"}"), 1, content, modes.Of(GameModes.Tutorial), 0);
+            Assert.That(battle.Setup.Mode, Is.EqualTo("level"), "the battle tutorial is fought as a custom battle");
+            Fighter general = battle.World.Fighters[(int)battle.World.Commanders["red"].Value];
+            Assert.That(battle.World.Fighters.FindAll(f => f.GuardOf == general.Id).Count, Is.EqualTo(2), "his two retainers (randomarmy.js guardRetainer)");
+            foreach (string mode in new[] { GameModes.Bench, GameModes.Tutorial })
+                Assert.That(() => GameEntries.Create(GameEntry.Parse("{\"mode\":\"" + mode + "\",\"key\":\"plate\"}"), 1, content), Throws.ArgumentException.With.Message.Contains("no rules"), mode);
         }
 
         [TestCaseSource(nameof(Entries)), Timeout(600000)]
@@ -143,6 +167,8 @@ namespace Hacs.Sim.Tests
         {
             Run run = Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", 1, -1);
             Assert.That(run.Host.Ended, Is.Null, "a bout just begun goes on");
+            IGameModeRules registered = HostData.Value.Modes.Of(GameModes.Tutorial);
+            Assert.That(registered, Is.Not.Null, "the tutorial's rules are on every host (Game/Modes ModeRules)");
             HostData.Value.Modes.With(GameModes.Tutorial, new EndsAtOnce());
             try
             {
@@ -151,7 +177,7 @@ namespace Hacs.Sim.Tests
                 Assert.That(yard.Host.Ended, Is.EqualTo("the yard is done"), "the mode's own rules end it");
                 Assert.That(yard.Host.World.Fighters[0].Body.Inputs.Name, Is.EqualTo("Rules' red"), "the bout the rules' match names");
             }
-            finally { HostData.Value.Modes.With(GameModes.Tutorial, new StandIn()); }
+            finally { HostData.Value.Modes.With(GameModes.Tutorial, registered); }
         }
 
         /// <summary>E-MODES' seam as a fake: its own match (two warriors renamed) and an end at once.</summary>
@@ -166,13 +192,6 @@ namespace Hacs.Sim.Tests
             }
 
             public string Ended(World world) => "the yard is done";
-        }
-
-        /// <summary>The host's stand-in, as a rules object (what the tests leave registered).</summary>
-        private sealed class StandIn : IGameModeRules
-        {
-            public GameMatch Match(GameEntry entry, GameContent content, double seed) => null;
-            public string Ended(World world) => null;
         }
 
         [TestCase("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}"), TestCase("{\"mode\":\"battle\",\"key\":\"port\"}"), Timeout(600000)]

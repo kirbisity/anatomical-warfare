@@ -33,9 +33,12 @@ namespace Hacs.Sim.Tests
         internal static ArmyCost Cost => K.Cost;
         internal static MemoTables Memo => Rosters.Memo;
 
-        /// <summary>sim.js:77 createSim(setup, level) over HACS's content (the level null: simLevel of a setup with no scenario).</summary>
+        /// <summary>
+        /// sim.js:77 createSim(setup, level) over HACS's content (the level null: simLevel of a setup with no scenario); a custom battle's guards are
+        /// the random armies' retainers (randomarmy.js guardRetainer, RandomArmy.GuardRetainer), as the game's host hands them.
+        /// </summary>
         internal static World CreateSim(BoutSetup setup, IBoutLevel level = null) =>
-            SimSetup.CreateSim(setup, level, Places, call => SimWorld.CreateWorld(T, call, Content), SimGenerals.Of(Ai, Content));
+            SimSetup.CreateSim(setup, level, Places, call => SimWorld.CreateWorld(T, call, Content), SimGenerals.Of(Ai, Content, K.Armies.GuardRetainer));
 
         /// <summary>sim.js:62 simLevel(setup) over the content: a custom battle's (or a set battle's) level.</summary>
         internal static IBoutLevel SimLevel(BoutSetup setup) => SimSetup.SimLevel(setup, K.Scenarios, K.Muster, K.Custom);

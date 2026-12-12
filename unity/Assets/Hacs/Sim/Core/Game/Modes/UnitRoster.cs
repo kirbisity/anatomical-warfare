@@ -70,6 +70,13 @@ namespace Hacs.Game.Modes
             Type = UnitType(inputs), Style = inputs.Style, Kit = KitOf(inputs), Rating = Roster.RatingOf(inputs), Price = Cost.ManCostOf(Memo, inputs).Total, Note = null,
         };
 
+        /// <summary>
+        /// A one-on-one roster warrior (roster.js WARRIORS) as a unit entry, as unitEntry makes one (source 'warrior'): the game host's bench takes
+        /// a warrior's key too (the menu's Test bench request names one), which the web's unit roster does not list (lane INT-1).
+        /// </summary>
+        public UnitEntry WarriorUnit(RosterCard warrior) =>
+            UnitOf(warrior.Key, "warrior", new[] { warrior.Title }, warrior.Faction, null, warrior.Line, warrior.Legend, warrior.Inputs);
+
         /// <summary>unitroster.js:41 rankPeriod(faction, army, rank): the period whose armies take this rank, or null.</summary>
         private string RankPeriod(string faction, string army, string rank)
         {

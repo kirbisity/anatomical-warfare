@@ -32,9 +32,9 @@ Step 3. Build. Either in the editor, menu Hacs / Build Windows player, or in bat
   - -hacsNoSidecar (after the others) builds with no node.exe and no sidecar scripts.
   - The first import of a fresh worktree takes several minutes; run it in the background. In a worktree whose Library was copied from another, run first
     -executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.ReimportCopiedLibrary (forced reimport), or the build can lose scripts.
-  - Success: the log has "[build] player built: ...HACS.exe" then "[build] done", and the exit code is 0.
+  - Success: the log has "[build] player built: ...Anatomical Warfare.exe" then "[build] done", and the exit code is 0.
     Search the log for "is missing or no valid script": it must have 0 such lines, or the build does not count.
-  - The build puts beside HACS.exe: HACS_Data (with StreamingAssets\sidecar: node.exe, its licence, the sidecar's scripts as listed in
+  - The build puts beside Anatomical Warfare.exe: Anatomical Warfare_Data (with StreamingAssets\sidecar: node.exe, its licence, the sidecar's scripts as listed in
     unity/Tools~/build/sidecar-files.txt), THIRD-PARTY.txt (written from unity/THIRD-PARTY.md, which carries the Steam Audio notice) and NODE-LICENSE.txt.
 
 Step 4 (optional). Prove the player. Start it with -hacsProof <absolute folder>: it goes through the menu to a duel's banner and leaves recording.json there. Then:
@@ -47,7 +47,7 @@ Part 2 - Run it
 HACS - the Windows player
 =========================
 
-Double-click HACS.exe. Nothing else is needed: no Unity, no Node install (the game carries its own, in HACS_Data\StreamingAssets\sidecar).
+Double-click Anatomical Warfare.exe. Nothing else is needed: no Unity, no Node install (the game carries its own, in Anatomical Warfare_Data\StreamingAssets\sidecar).
 
 At the menu, choose Battle Mode, then a duel: "Duel in Sekigahara's wood" (a plate knight against a samurai in mist) or "Duel in the Colosseum"
 (a murmillo against a retiarius). On its start screen pick Watch, or play a corner (the red or the blue man), then Start.

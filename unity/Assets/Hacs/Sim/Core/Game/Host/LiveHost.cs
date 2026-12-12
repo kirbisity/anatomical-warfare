@@ -33,8 +33,8 @@ namespace Hacs.Game.Host
         /// <summary>The content the game's entries are made from (GameEntries), made once when a start first gives an `entry`.</summary>
         public GameContent Game => _game.Value;
 
-        /// <summary>The modes' own rules (E-MODES: the tutorial, the bench, the random fight), by mode; none registered: the host's stand-ins.</summary>
-        public readonly GameModeRules Modes = new GameModeRules();
+        /// <summary>The modes' own rules (Game/Modes: the tutorial's, the bench's), by mode, registered on making (Modes.ModeRules.Register).</summary>
+        public readonly GameModeRules Modes = Hacs.Game.Modes.ModeRules.Register(new GameModeRules());
 
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
