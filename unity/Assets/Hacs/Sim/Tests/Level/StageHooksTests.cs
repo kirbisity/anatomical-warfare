@@ -1,0 +1,181 @@
+// Slice B3-S: the IStage seam (Engine/IStage.cs, Engine/Stage.Hooks.cs). With no stage every read is the source's with no stage (so the seam
+// changes nothing for a world that has none); a stage that holds the source's functions with no hooks bound refuses the reads that need them;
+// a bound stage is asked, each read as the source reads its function or value. And PLAN-B3 risk 3: a recorded level world (the respawn
+// case's record, Tests/Probes~/b3-s) loads with its stage's functions held (JsFunction.Held) and no hooks, refuses until they are bound
+// again, is asked once bound, and saves to its own bytes whether bound or not (the hooks are not a key of the source's stage).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    public class StageHooksTests
+    {
+        private static readonly Tables T = HorsesFixture.T;
+
+        /// <summary>A stand-in level: each read answers what it is set to, and counts its asks.</summary>
+        private sealed class StandIn : IStage
+        {
+            public bool Routs;
+            public double[] EscapeTo;
+            public bool Holds;
+            public bool Allows;
+            public CfgWorldDamp DampIs;
+            public double? Water;
+            public int Asked;
+
+            public bool Rout(World world, Fighter fighter, Fighter opponent)
+            {
+                Asked++;
+                return Routs;
+            }
+
+            public double[] Escape(World world, Fighter fighter, Fighter opponent)
+            {
+                Asked++;
+                return EscapeTo;
+            }
+
+            public bool HasMayTarget(World world, Fighter fighter)
+            {
+                Asked++;
+                return Holds;
+            }
+
+            public bool MayTarget(World world, Fighter fighter, Fighter other)
+            {
+                Asked++;
+                return Allows;
+            }
+
+            public CfgWorldDamp Damp(World world)
+            {
+                Asked++;
+                return DampIs;
+            }
+
+            public double? WaterUnder(World world, double x, double y, double z)
+            {
+                Asked++;
+                return Water;
+            }
+        }
+
+        private static World Duel()
+        {
+            var entries = new List<WorldEntry>
+            {
+                new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["heavy"]), Corner = "red" },
+                new WorldEntry { Inputs = BodyInputsClone.Of(T.Body.Presets["sumo"]), Corner = "blue" },
+            };
+            return Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 3, KitLevel = _ => 0 });
+        }
+
+        [Test]
+        public void WithNoStageEveryReadIsTheSourcesWithNone()
+        {
+            World world = Duel();
+            Assert.That(world.Stage, Is.Null);
+            Fighter a = world.Fighters[0];
+            Fighter b = world.Fighters[1];
+            Assert.That(StageHooks.Bound(world), Is.False);
+            Assert.That(StageHooks.Rout(world, a, b), Is.False, "world.stage?.rout?.(...) ?? false");
+            Assert.That(StageHooks.Escape(world, a, b), Is.Null, "world.stage?.escape?.(...)");
+            Assert.That(StageHooks.HasMayTarget(world, a), Is.False, "no man holds a mayTarget");
+            Assert.That(StageHooks.MayTarget(world, a, b), Is.True, "!fighter.mayTarget || ...");
+            Assert.That(StageHooks.WaterUnder(world, 0, 0, 0), Is.Null, "no stage water");
+            Assert.Throws<InvalidOperationException>(() => StageHooks.Damp(world), "ranged.js:891 reads world.stage.damp only on a stage");
+            Assert.Throws<InvalidOperationException>(() => StageHooks.Bind(world, new StandIn()), "no stage to bind to");
+        }
+
+        [Test]
+        public void AStageWithoutItsFunctionsHasNoneToAsk()
+        {
+            World world = Duel();
+            world.Stage = new Stage();
+            Fighter a = world.Fighters[0];
+            Fighter b = world.Fighters[1];
+            Assert.That(StageHooks.Rout(world, a, b), Is.False);
+            Assert.That(StageHooks.Escape(world, a, b), Is.Null);
+            Assert.That(StageHooks.Damp(world), Is.Null, "no hooks: no stage sets a damp, no record holds one");
+        }
+
+        [Test]
+        public void AStageHoldingItsFunctionsRefusesUntilBound()
+        {
+            World world = Duel();
+            world.Stage = new Stage { Rout = JsFunction.Held, Escape = JsFunction.Held };
+            Fighter a = world.Fighters[0];
+            Fighter b = world.Fighters[1];
+            string[] refusals =
+            {
+                Assert.Throws<InvalidOperationException>(() => StageHooks.Rout(world, a, b)).Message,
+                Assert.Throws<InvalidOperationException>(() => StageHooks.Escape(world, a, b)).Message,
+                Assert.Throws<InvalidOperationException>(() => StageHooks.HasMayTarget(world, a)).Message,
+                Assert.Throws<InvalidOperationException>(() => StageHooks.MayTarget(world, a, b)).Message,
+                Assert.Throws<InvalidOperationException>(() => StageHooks.WaterUnder(world, 0, 0, 0)).Message,
+            };
+            for (int i = 0; i < refusals.Length; i++) Assert.That(refusals[i], Does.Contain("StageHooks.Bind"), "the refusal says what to do");
+        }
+
+        [Test]
+        public void ABoundStageIsAskedAsTheSourceAsksItsFunctions()
+        {
+            World world = Duel();
+            world.Stage = new Stage { Rout = JsFunction.Held, Escape = JsFunction.Held };
+            Fighter a = world.Fighters[0];
+            Fighter b = world.Fighters[1];
+            var hooks = new StandIn { Routs = true, EscapeTo = new double[] { 4, 0, -2 }, Holds = false, Allows = false, DampIs = T.Config.World.Damp, Water = 0.7 };
+            StageHooks.Bind(world, hooks);
+            Assert.That(StageHooks.Bound(world), Is.True);
+            Assert.That(StageHooks.Rout(world, a, b), Is.True);
+            Assert.That(StageHooks.Escape(world, a, b), Is.EqualTo(new double[] { 4, 0, -2 }));
+            Assert.That(StageHooks.Damp(world), Is.SameAs(T.Config.World.Damp));
+            Assert.That(StageHooks.WaterUnder(world, 1, 0, 1), Is.EqualTo(0.7));
+            // ai.js:1898 `(!fighter.mayTarget || fighter.mayTarget(other))`: one who holds none may fight anyone; one who holds one, as it says.
+            Assert.That(StageHooks.MayTarget(world, a, b), Is.True, "holds none");
+            hooks.Holds = true;
+            Assert.That(StageHooks.HasMayTarget(world, a), Is.True);
+            Assert.That(StageHooks.MayTarget(world, a, b), Is.False, "holds one that forbids");
+            hooks.Allows = true;
+            Assert.That(StageHooks.MayTarget(world, a, b), Is.True, "holds one that allows");
+            // (A stage with neither function is not asked for them, bound or not: `?.`.)
+            world.Stage.Rout = null;
+            world.Stage.Escape = null;
+            int asked = hooks.Asked;
+            Assert.That(StageHooks.Rout(world, a, b), Is.False);
+            Assert.That(StageHooks.Escape(world, a, b), Is.Null);
+            Assert.That(hooks.Asked, Is.EqualTo(asked));
+        }
+
+        /// <summary>PLAN-B3 risk 3: a recorded level world, loaded, holds its stage's functions with no hooks; bound again, it is asked; the save is the record's either way.</summary>
+        [Test]
+        public void ALoadedLevelWorldIsBoundAgainAfterItsLoad()
+        {
+            DataNode calls = Data.Parse(File.ReadAllText(Path.Combine(ReviveGoldenTests.Dir, "respawn", "index.json")), "respawn/index.json")["tables"]["calls"];
+            string id = calls[0]["before"].Text();
+            string text = ReviveGoldenTests.Record("respawn", id, "respawn call 0");
+            var codec = new SnapshotCodec(T);
+            World world = codec.LoadProbe(SnapshotDoc.Parse(text));
+            Assert.That(world.Stage, Is.Not.Null, "a level world has a stage");
+            Assert.That(world.Stage.Rout, Is.SameAs(JsFunction.Held), "awareness.js:330 world.stage.rout, held");
+            Assert.That(world.Stage.Escape, Is.SameAs(JsFunction.Held), "awareness.js:331 world.stage.escape, held");
+            Assert.That(StageHooks.Bound(world), Is.False, "nothing binds a loaded stage's hooks by itself");
+            Fighter a = world.Fighters[0];
+            Fighter b = world.Fighters[1];
+            Assert.Throws<InvalidOperationException>(() => StageHooks.Rout(world, a, b), "a loaded level never runs without its hooks");
+            Assert.That(ReviveGoldenTests.Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(id), "unbound, it saves to the record");
+            var hooks = new StandIn { Routs = true };
+            StageHooks.Bind(world, hooks);
+            Assert.That(StageHooks.Bound(world), Is.True);
+            Assert.That(StageHooks.Rout(world, a, b), Is.True);
+            Assert.That(hooks.Asked, Is.EqualTo(1));
+            Assert.That(ReviveGoldenTests.Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(id), "bound, it saves to the record: the hooks are no key");
+        }
+    }
+}

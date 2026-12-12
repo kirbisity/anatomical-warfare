@@ -1,0 +1,59 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b3-s.mjs: lastgate",
+ "tables": {
+  "calls": [
+   {
+    "name": "reviveFighter",
+    "step": 180,
+    "before": "1d2bf9c94e1f6ad7905713aa8d72ef3dad7df0c621f2bcf0c8d6c6094667b020",
+    "fighter": 6,
+    "inputs": "29a5d0e3306206bac2bd40f01715df3fdd7a1b3c92fa1d05e4120412a3077cb7",
+    "options": {
+     "at": [
+      "13.273086017929018 402a8bd1ee380000",
+      "0 0000000000000000",
+      "-4.582222167402506 c01254320c400000"
+     ],
+     "yaw": "3.141592653589793 400921fb54442d18"
+    },
+    "after": "c38316e3b86ab709ad41505d6e7269d1cd9ca75b8114ff9e28af03dcdbd40d41",
+    "afterValue": "9d5313955d31755e385baacb386ea114f40bea3a679c1e7024ae497533b22421"
+   },
+   {
+    "name": "reviveFighter",
+    "step": 330,
+    "before": "1e77ba70ff50147165aeb971270fa68ce83c60e3a4396cadb45b171fb99eace7",
+    "fighter": 7,
+    "inputs": "f9808e0dce0887e451687a5aeaa42d096521482f41a344a3059999fae335adca",
+    "options": {
+     "at": [
+      "14.77141719730571 402d8af731e40000",
+      "0 0000000000000000",
+      "1.0142172574996948 3ff03a3be0000000"
+     ],
+     "yaw": "3.141592653589793 400921fb54442d18"
+    },
+    "after": "de6756f4f399cc1c1d820ac293fbc4115454728d1b8bff6a65cc248d2aedcf1a",
+    "afterValue": "2b4d52ba7a703c16b04e175e22ebd11f93f3ed83cc23d5ed904b4acb2f85ad58"
+   },
+   {
+    "name": "reviveFighter",
+    "step": 480,
+    "before": "001b150c24997b153984ea90fb7a8102cb5831ae13e11fc831baf8e4116e13a7",
+    "fighter": 8,
+    "inputs": "2fe5fc1c7a598b267971d67cc0d2e107d0dd3071b11b948101e5bcbaf781dd20",
+    "options": {
+     "at": [
+      "14.150941088795662 402c4d4826800000",
+      "0 0000000000000000",
+      "6.2689309269189835 40191362a1000000"
+     ],
+     "yaw": "3.141592653589793 400921fb54442d18"
+    },
+    "after": "f57426fca985ddb31926f710daadd150311927f56ae323bb12fff1af94ddb10e",
+    "afterValue": "d8027f75d4516ec5beef08f71f6e2262231ebf51ec58d0cf4796a9908f24aa3a"
+   }
+  ]
+ }
+}

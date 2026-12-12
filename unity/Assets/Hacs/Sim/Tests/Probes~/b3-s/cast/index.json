@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b3-s.mjs: cast",
+ "tables": {
+  "makers": [
+   {
+    "name": "starved",
+    "maker": "starvedRebel",
+    "seed": 21,
+    "count": 24,
+    "record": "efe5e8f6db8f67514b0bdbf0063e99d2fd509cf3fa88fa213c5ff4410c625848",
+    "next": "0.12682917481288314 3fc03bf03b000000"
+   },
+   {
+    "name": "sohei",
+    "maker": "soheiMonk",
+    "seed": 5,
+    "count": 8,
+    "record": "5cda6ed5e0e0ae8e1cacd78da4db5e5852c00ef3604ff324e5380748ec96bf20",
+    "next": "0.2694723706226796 3fd13f090ac00000"
+   }
+  ]
+ }
+}
