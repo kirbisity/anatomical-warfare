@@ -152,7 +152,7 @@ namespace Hacs.Sim.Tests
         /// of those keys this fails, naming the stand-in to replace with the field (else the port would go on reading absent while the world
         /// holds a value). E4a declared finisher.mode, punch.finisher.zone, coldHarm, executableUntil, severed[].trunk, a piece's gone and
         /// debris, wear.fallenRow, an event's assisted and world.ear: their stand-ins read or write the fields now
-        /// (TheStandInsE4aTypedReadTheirFields, CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut, AHangingPieceCutAwayFallsAsDebris).
+        /// (TheStandInsE4aTypedReadTheirFields, WoundsSeverTrunkTests.CuttingAManInTwoWritesTheTrunkEntry, AHangingPieceCutAwayFallsAsDebris).
         /// fighter.trunkCut and fighter.halves are typed since B10b (TrunkCut, List<Fighter>): severTrunk, trunkHalf and stepHalves are ported.
         /// </summary>
         [Test]
