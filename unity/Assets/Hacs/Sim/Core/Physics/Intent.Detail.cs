@@ -450,6 +450,38 @@ namespace Hacs.Sim.Physics
             if (fighter.OffWeapon != null && fighter.OffWeapon.Held) fighter.OffWeapon.TipVelocity = carrier;
         }
 
+        /// <summary>
+        /// X1 (PARITY Deviations; not the source's): a pose on foot carried as his stance went over the span `dt`, before it is eased. His
+        /// muscles drive every part above his feet at its anchor's speed, down to the pelvis's, which is his stance's (standingTarget's
+        /// velocity): so all of him but his feet (which go where his steps put them) moves by his stance's velocity over the span, and no
+        /// further along it than his pelvis has to go to stand where his stance puts it (a stance stopped by a wall, an edge or a crowd
+        /// carries him only as far as it went). The source eased the travel with the shape, each part from where its anchor stood before
+        /// this pose (physics.js:6168 poses them in PARTICLES' order, the head before the neck before the pelvis): every part lagged its
+        /// anchor by its own ease, the lags added up the chain, and a running man's trunk and head fell back by his speed (a pose every two
+        /// steps at 5 m/s: the neck some 0.4 m behind his hips).
+        /// </summary>
+        private static void CarryProxy(World world, Fighter fighter, double dt)
+        {
+            double vx = fighter.RootVelocity[0], vz = fighter.RootVelocity[1];
+            double pace = vx * vx + vz * vz;
+            if (!(pace > 1e-12) || !(dt > 0)) return;
+            // (Where his stance puts his pelvis now: its muscle's target, as the pose below reads it.)
+            Motors.MotorTarget(world, fighter, P.Pelvis);
+            double[] aim = world.Engine.Physics.MotorAim;
+            int pelvis = P.Pelvis * 3;
+            double share = ((aim[0] - fighter.X[pelvis]) * vx + (aim[2] - fighter.X[pelvis + 2]) * vz) / (pace * dt);
+            share = Js.Max(0, Js.Min(1, share));
+            if (!(share > 0)) return;
+            double cx = vx * dt * share, cz = vz * dt * share;
+            ParticleInfo[] info = world.Tables.ParticleInfo;
+            for (int index = 0; index < P.Count; index += 1)
+            {
+                if (info[index].Foot) continue;
+                fighter.X[index * 3] += cx;
+                fighter.X[index * 3 + 2] += cz;
+            }
+        }
+
         /// <summary>:6127 `if (weapon?.held && weapon.tip) weapon.tip = vec.add(weapon.tip, shift)`.</summary>
         private static void CarryTip(Weapon weapon, double[] shift)
         {
@@ -463,12 +495,19 @@ namespace Hacs.Sim.Physics
         public static double ProxyEveryOf(World world, Fighter fighter) =>
             (fighter.Ghost == true || fighter.PoseFar == true) && fighter.Mount == null ? Cw(world).Tiers.GhostEvery : Cw(world).Tiers.ProxyEvery;
 
-        /// <summary>:6168 poseProxy(fighter, dt): each part eased to where its muscles would take it, no dynamics; the feet kept off relief; the weapons follow.</summary>
+        /// <summary>
+        /// :6168 poseProxy(fighter, dt): each part eased to where its muscles would take it, no dynamics; the feet kept off relief; the weapons
+        /// follow. A man on foot is first carried as his stance went over the span (CarryProxy: X1, PARITY Deviations), so the ease is of
+        /// his pose's shape, not of his travel.
+        /// </summary>
         private static void PoseProxy(World world, Fighter fighter, double dt)
         {
             // Eased towards the pose, not snapped to it: he came from wherever the physics left him.
             double follow = Js.Min(1, dt * Cw(world).Tiers.ProxyFollow);
             double[] motorAim = world.Engine.Physics.MotorAim;
+            for (int at = 0; at < P.Count * 3; at += 1) fighter.Prev[at] = fighter.X[at];
+            // (A rider is carried by his horse already, carryProxyRider.)
+            if (fighter.Mount == null) CarryProxy(world, fighter, dt);
             for (int index = 0; index < P.Count; index += 1)
             {
                 Motors.MotorTarget(world, fighter, index);
@@ -479,7 +518,6 @@ namespace Hacs.Sim.Physics
                 for (int axis = 0; axis < 3; axis += 1)
                 {
                     int at = index * 3 + axis;
-                    fighter.Prev[at] = fighter.X[at];
                     fighter.X[at] += (target[axis] - fighter.X[at]) * follow;
                     fighter.V[at] = (fighter.X[at] - fighter.Prev[at]) / dt;
                 }
