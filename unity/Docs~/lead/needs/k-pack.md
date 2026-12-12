@@ -1,55 +1,67 @@
-# K-PACK needs and evidence (PARITY D57; CONTENT-PACK.md, ENGINE-ARCHITECTURE S3/S4)
+# K-PACK needs and evidence (PARITY D57; CONTENT-PACK.md section 6, ENGINE-ARCHITECTURE S3/S4)
 
-The engine's seven item tables (weapons, loadout, outfits, outfit sets, peoples, horses, robot dogs) no longer hold a
-`const string Json`. Each reads its own data from `StreamingAssets/Content/tables/<name>.json` (`X.File`), one file per table.
+The engine's seven item tables (weapons, loadout, outfits, outfit sets, peoples, horses, robot dogs) read all their data from
+`StreamingAssets/Content/tables/<name>.json`, one file per module. No `const string Json` is left in them, and Sim/Data's
+`weapons.json`, `outfits.json` and `horses.json` are gone: their tables were merged into the pack files. Each item now has one
+source. `git grep '"mass": 1.45'` (the longsword) finds it once under `unity/`; the web's frozen `data/` copy is outside `unity/`.
 
 ## The load order
 
-- The engine takes the pack as an argument, through the same DataFolder seam C-CUT built: `Tables.Load(readData, DataFolder items)`
-  and `Tables.Load(readData, items, ITablesPack pack)`. Each class has `Load(readData, items)`. The engine names only its own spec
-  types' files and never a content type, so `Hacs.Content` is not referenced.
-- Every caller keeps its line. `Tables.Load(readData)`, `Tables.Load(readData, pack)` and each `X.Load(readData)` read the game's pack
-  (`DataFolder.Content()`), which needs no world: it uses HACS_CONTENT, which the player hook sets at SubsystemRegistration (before any
-  scene), or else the project above the working directory (editor, dotnet-sim). `HacsPack.LoadTables(readData, content)` reads the
-  items from `content` too.
-- Link paths are not rewritten. The parse root is the class name (`X.Root`), as it was when the data was embedded, so the links
-  inside each file keep their old paths, unchanged.
+- The engine takes the pack as an argument: `Tables.Load(readData, DataFolder items)` and `Tables.Load(readData, items, pack)`.
+  Each class's `Load(readData, items)` reads its `File`. The engine names only its spec types' files, never `Hacs.Content`.
+- Every old caller keeps its line. `Tables.Load(readData)`, `Tables.Load(readData, pack)` and each `X.Load(readData)` read
+  `DataFolder.Content()`, which needs no world: it uses HACS_CONTENT (set by the player hook at SubsystemRegistration, before any
+  scene), or else the project above the working directory. `HacsPack.LoadTables(readData, content)` reads the items from `content`.
+- A file's node paths start with its class's name (`X.Root`). The converter renamed the links' Sim/Data paths to that root.
 
 ## For the lead
 
-1. Files outside the lane, edited minimally: `HacsPack.cs` (one line), `PackKit.cs` (`Of(content, items)`; `Of(content)` keeps the
-   game's items), `ContentPackTests` (file count 12 to 19), `ContentPackProofTests.Worlds` (private to internal).
-2. Scope: only the embedded JSON moved. Sim/Data's `weapons.json` (WEAPONS, SHIELDS, ...), `outfits.json` (OUTFITS, FACTIONS,
-   HEADGEAR) and `horses.json` (HORSES, BARDING, HORSE_LOAD) stay where they are, read through `readData`. OracleLedger perturbs
-   weapons.json, and the architecture test lists those files. So adding a new weapon or outfit is a data edit across two files. Moving
-   those tables as well is a separate decision.
-3. ProofA1 is a plain test, like C-CUT's A1. It holds the files equal to the old tables, so a deliberate data edit has to update the
-   fixture too, or the test has to retire.
-4. The PARITY D57 row can name K-PACK. BodyTables and PoseTables still embed their data, which is why
-   `Strict_GeneratedEngineCodeEmbedsNoData` stays ignored.
+1. Files outside the lane, edited minimally:
+   - `HacsPack.cs`: one line.
+   - `PackKit.cs`: new `Of(content, items)`.
+   - `ContentPackTests`: file count 12 to 19.
+   - `ContentPackProofTests.Worlds`: now internal.
+   - `DataTests`, `LeafBodyPortedTests`, `EngineArchitectureTests` (Registries) and `OracleLedger` (perturbation now scales the pack's
+     `tables/weapons.json`): they read the pack's file now.
+   - `Sim/Data/manifest.json`: three rows dropped.
+2. A1 is a migration proof (CONTENT-PACK.md section 6). `PinnedToOldTables = false`, so A1 checks each file against its own round
+   trip, and a data edit needs no fixture edit. `ProofA1_PinnedToTheOldTables`, A2 and A4 compare against the old tables. They run
+   by name, and they go red by design after a deliberate edit.
+3. `Tools~/export-sim-data.mjs`, if rerun, would write the three Sim/Data files again. Nothing would read them. Retiring it is your
+   call.
+4. A link's later path copies its canonical object, so editing `WEAPONS.whip.rope` does nothing; `WHIP` is the copy that counts.
+   This was true before K-PACK too; it is documented in section 6.
+5. BodyTables and PoseTables still embed their data, so `Strict_GeneratedEngineCodeEmbedsNoData` stays ignored.
 
 ## Proof
 
-- Converter: `ItemPackProofTests.Converter_...` (Explicit) reads `Tests/Fixtures~/k-pack-old/tables/*.json` (each class's JSON at
-  65303d99, verbatim) and writes the files with `DataWrite.Pretty`.
-- A1 (data): all 7 files equal to the old tables, with keys in order and numbers bit for bit.
-- Round trip: ContentPackTests (b) reads, writes and reads again all 19 pack files, with equal data and equal text.
-- Filtered job (ItemPack, ContentPack, Custom, Factions, LevelWorld0, Muster, PackModules, RandomArmy, RankMakes, Roster, Setups,
-  UnitEdit, Scenario, SnapshotTables, Architecture, BattleWhole, AiOrdersGolden, Weapons, Outfit, Peoples, Horse, RobotDog, Loadout,
-  DataTests, Wounds): 630 tests, 613 passed, 0 failed, 17 skipped. The skips are existing Ignore attributes.
-- A2 (worlds): **312 rows, 312 equal, 312 made on both sides; cards: 143 made, 143 distinct men, 119 distinct worlds.** Each card row
-  holds the sha of the man's `BodyInputsJson` as well as his world.
-- Mutations, both made in the pack file and both restored with `git checkout` (the tree was clean afterwards):
-  - WHIP `massKg` 0.28 to 0.29 in weapons.json: ProofA1 and TheEngineReads... went red. A2 stayed 312/312.
-  - Key order broken (the `ming` people's `heightCm` and `weightKg` swapped in peoples.json): ProofA1 went red. A2 stayed 312/312.
-- Gap: world 0's hash cannot see either mutation. It does not cover the whip's mass or the order of a people's keys, so A1 is the
-  check that catches them. A fight-length check (stepping the worlds) would see the mass, but none was added.
+- Converter (`ItemPackProofTests.Converter_...`, Explicit): it merges `Tests/Fixtures~/k-pack-old` (`tables/`: each class's embedded
+  JSON at 65303d99; `data/`: Sim/Data's three files, all verbatim) and writes the files with `DataWrite.Pretty`.
+- A1, pinned: all 7 files are the old data. Every table matches bit for bit and in order, and the links match the old links renamed.
+- Round trip: ContentPackTests (b) checks all 19 pack files for equal data and equal text.
+- Light job (converter, then ItemPack, ContentPack, Custom, Factions, LevelWorld0, Muster, PackModules, RandomArmy, RankMakes,
+  Roster, Setups, UnitEdit, Scenario, SnapshotTables, Architecture, BattleWhole, AiOrdersGolden, Weapons, Outfit, Peoples, Horse,
+  RobotDog, Loadout, DataTests, Wounds, LeafBody, ConfigGolden, Oracle): **750 tests, 732 passed, 0 failed, 18 skipped** (all
+  skips are existing Ignore attributes).
+- How the old lists were made: at ba83c554 the old tables still loaded live beside the pack, as two kits in one process. A2 and A4
+  were run there, and both passed (312/312; 12/12). Their old-side lists were then recorded as `k-pack-old/a2-old.txt` and
+  `a4-old.txt`. The merge removed the old layout, so on the head the pack is compared against those recorded lists.
+- A2 (every scenario, card, custom setup and random army at seeds 1-4): **312 rows, 312 equal, 312 made on both sides; cards: 143
+  distinct men (BodyInputsJson sha), 119 distinct worlds.**
+- A4 (12 rows, each stepped 60 ticks with think and step, and every step's world hash compared): **12 rows of 61 hashes, 12 equal,
+  12 moving.** The rows are 4 scenarios (legion, agincourt, nagashino, mohi), 6 cards (lorarius, retiarius, footBow, sipahi, dogSpot,
+  teppo) and 2 setups (first, set).
+- Mutation: `WEAPONS.whip.mass` 0.45 to 0.46 in `tables/weapons.json`.
+  - A4 went red: 11/12 equal, `card gladiators/lorarius` differs from step 1 on.
+  - `ProofA1_PinnedToTheOldTables` went red.
+  - A2 stayed 312/312: world 0's hash cannot see a mass.
+  - A1 (round trip) stayed green, as designed.
+  - The file was restored with `git checkout`, and the tree was clean afterwards.
+- Earlier mutations, at 2ccca24d: the WHIP massKg change and a swapped key order in `peoples.json` each turned A1 red.
 
-## Both hashes per row (pack, then old)
+## A2: both hashes per row (pack, then old as recorded)
 
 ```
-K-PACK proof (a): 312 worlds, 312 equal, 312 made (old 312)
-cards: 143 made, 143 distinct men, 119 distinct worlds
 scenario legion | pack fb1c9a24 | old fb1c9a24
 scenario mobei | pack 1e31f6ab | old 1e31f6ab
 scenario carrhae | pack bf080c6c | old bf080c6c
