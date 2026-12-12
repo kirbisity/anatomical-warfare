@@ -372,7 +372,7 @@ namespace Hacs.Content
             if (type.IsArray)
             {
                 Type element = type.GetElementType();
-                if (element == typeof(float)) throw new InvalidOperationException("a plain array where a Float32Array (float[]) is declared");
+                if (element.IsPrimitive && element != typeof(double) && element != typeof(bool)) throw new InvalidOperationException("a plain array where a typed array (" + NameOf(type) + ") is declared");
                 var array = Array.CreateInstance(element, values.Count);
                 Keep(index, array);
                 for (int i = 0; i < values.Count; i++) array.SetValue(Value(values[i], element, hints), i);
