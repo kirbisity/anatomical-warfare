@@ -54,6 +54,9 @@ namespace Hacs.Viewer
         }
 
         public HelmetMeshFile File => _file;
+        /// <summary>The helmets' sheets and the shader (another file's pieces drawn in the same sheets: HelmetLooks).</summary>
+        public HelmetSheetFile Sheets => _sheets;
+        public Shader Shader => _shader;
         public int Count => _meshes.Length;
         /// <summary>The distinct group names ("headgear", "prop:plume", "prop:crest", "sheath", "hilt:dagger" ...) in the order the file first has them; a piece's index into it is <see cref="GroupOf"/>.</summary>
         public IReadOnlyList<string> Groups => _groups;
@@ -102,6 +105,9 @@ namespace Hacs.Viewer
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        /// <summary>The material of a piece not in the file as it is (a look's piece painted in a man's colours: its war mask's lacquer may be his), shared by every piece of its class.</summary>
+        public Material MaterialFor(HelmetPiece p) => MakeMaterial(p);
 
         private Material MakeMaterial(HelmetPiece p)
         {
