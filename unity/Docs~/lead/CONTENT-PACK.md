@@ -82,7 +82,7 @@ proof. Its text is the exporter's text (the round trip is text-equal as well as 
 
 ## 4. A battle file is a saved setup
 
-A battle file (`Content/battles/<key>.json`, the key its file name) is a custom battle as the custom battle screen keeps it
+A battle file (`Content/battles/<key>.json`, the key its file name: small letters, digits, `-`, `_`; no capitals, as NTFS folds case) is a custom battle as the custom battle screen keeps it
 (custombattle.js `writeCustomBattle`, ported as `CustomBattles.WriteCustomBattle`):
 
 ```

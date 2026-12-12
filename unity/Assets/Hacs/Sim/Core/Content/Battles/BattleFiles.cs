@@ -40,6 +40,7 @@ namespace Hacs.Content
                 for (int i = 0; i < names.Count; i++)
                 {
                     string key = names[i].Substring(0, names[i].Length - ".json".Length);
+                    PathOf(key); // (a file named otherwise is refused by its name)
                     if (keys.Contains(key)) throw new FormatException("the battle " + key + " is in two folders");
                     keys.Add(key);
                 }
@@ -96,12 +97,12 @@ namespace Hacs.Content
 
         private static string PathOf(string key)
         {
-            if (string.IsNullOrEmpty(key)) throw new ArgumentException("a battle's key is its file name: letters, digits, '-' and '_'");
+            if (string.IsNullOrEmpty(key)) throw new ArgumentException("a battle's key is its file name: small letters, digits, '-' and '_' (no capitals: two names one case apart are one file on NTFS, two elsewhere)");
             for (int i = 0; i < key.Length; i++)
             {
                 char c = key[i];
-                bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
-                if (!plain) throw new ArgumentException("a battle's key is its file name: letters, digits, '-' and '_': " + key);
+                bool plain = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+                if (!plain) throw new ArgumentException("a battle's key is its file name: small letters, digits, '-' and '_' (no capitals: two names one case apart are one file on NTFS, two elsewhere): " + key);
             }
             return Folder + "/" + key + ".json";
         }

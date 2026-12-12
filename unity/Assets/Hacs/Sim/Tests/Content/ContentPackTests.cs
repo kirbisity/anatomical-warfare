@@ -164,6 +164,7 @@ namespace Hacs.Sim.Tests
             Assert.That(files.Keys(), Is.EqualTo(new[] { "mine" }));
             Assert.That(files.Read("mine", kit.Custom).Json(), Is.EqualTo(battle.Json()), "saved and read back, the same battle");
             Assert.That(kit.Custom.ReadCustomBattle(BattleFiles.Storage(saved, "mine")).Json(), Is.EqualTo(battle.Json()), "the screen's own read");
+            Assert.That(() => BattleFiles.Storage(saved, "Mine"), Throws.ArgumentException, "no capitals in a key (one file on NTFS, two elsewhere)");
             Assert.That(() => new BattleFiles(Pack, DataFolder.OfTexts(new OrderedMap<string, string> { ["battles/" + Skirmish + ".json"] = "{}" })).Keys(), Throws.InstanceOf<FormatException>());
         }
     }
