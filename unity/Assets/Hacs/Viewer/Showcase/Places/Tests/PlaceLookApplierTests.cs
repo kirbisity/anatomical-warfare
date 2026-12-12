@@ -234,6 +234,26 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void APlaceIsExposedForItsLightAgainstItsRootsAndARootNot()
+        {
+            PlaceFamily dust = PlaceLookApplier.Family(PlaceFamilies.Dust);
+            float kept = dust.RootLight;
+            try
+            {
+                dust.RootLight = 1.5f;
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "colosseum", 6f), Is.EqualTo(0f), "the root as it is, whatever its light");
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(-1f).Within(1e-6f), "twice the root's light: a stop down");
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.GoldenHour, "carrhae", 3f), Is.EqualTo(0f), "a look chosen by hand is as it was");
+                dust.RootLight = 0f;
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(0f), "the root not measured: no move");
+                PlaceLookApplier.Bypass = true;
+                dust.RootLight = 1.5f;
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(0f), "the bypass");
+            }
+            finally { dust.RootLight = kept; PlaceLookApplier.Bypass = false; }
+        }
+
+        [Test]
         public void APlaceThatIsNotItsRootMovesByItsDataAlone()
         {
             ShowcaseLooks.Tune = null;
@@ -241,8 +261,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(gate.DeltasFromData, Is.True);
             ShowcaseLook mist = ShowcaseLooks.Spec(ShowcaseLooks.Mist), moved = PlaceLookApplier.Spec(ShowcaseLooks.Mist, "lastgate");
             Assert.That(moved.FogDensity, Is.EqualTo((float)PlaceLookResolver.FogFor(mist.FogDensity, gate.Deltas.FogGain, 1, gate.Data.Visibility)).Within(1e-6f));
-            // (the wood's family: its sun the canopy's mean off the wood)
-            Assert.That(moved.SunIntensity, Is.EqualTo(mist.SunIntensity * (float)gate.Deltas.SunGain * (float)PlaceLookResolver.CanopyMean(mist.GoboLit, mist.GoboShade)).Within(1e-5f));
+            // (session 3: the sun keeps its strength off the wood, as the data moves it; the camera is exposed for the place's own light instead, KeyFor)
+            Assert.That(moved.SunIntensity, Is.EqualTo(mist.SunIntensity * (float)gate.Deltas.SunGain).Within(1e-5f));
             PlaceLookResolver.SunFor(mist.SunFromAir, mist.SunLift, mist.SunElevation, mist.SunAzimuth, gate.RootData, gate.Data, out double elevation, out double yaw);
             Assert.That(moved.SunElevation, Is.EqualTo((float)elevation));
             Assert.That(moved.SunAzimuth, Is.EqualTo((float)yaw));

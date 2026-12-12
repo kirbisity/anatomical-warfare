@@ -70,6 +70,10 @@ namespace Hacs.Viewer.Showcase.Places
         public string KeptLook;
         /// <summary>How strongly the men's fog follows a place's own haze against the root's (its density times the visibility ratio to this power; 1: as the data says).</summary>
         public float HazeFollow = 1f;
+        /// <summary>The light on level ground at the root, as the director meters it (PlaceLookResolver.LevelLight; ShowcaseDirector.LevelLight): measured by the flagships'
+        /// stills (PlaceStills.Flagships, the root's wide shot through the family) and kept here; a place of the family is exposed by its own light over this
+        /// (PlaceLookResolver.KeyEv). 0: not measured yet, no move.</summary>
+        public float RootLight;
         /// <summary>The iPhone tier's caps (PLAN-PLACES section 5).</summary>
         public PlaceCaps PhoneCaps = PlaceCaps.For(PlaceTier.Phone);
         public PlaceFallEffect[] Effects = Array.Empty<PlaceFallEffect>();

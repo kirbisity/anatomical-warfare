@@ -530,6 +530,7 @@ namespace Hacs.Viewer.Showcase
                 _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
             _sunIntensity = l.SunIntensity;
+            _sunThrough = cookie == Places.PlaceGoboKind.Canopy ? (float)Places.PlaceLookResolver.CanopyMean(l.GoboLit, l.GoboShade) : 1f;
             RenderSettings.sun = sun;
 
             // (F2: the sky's fill on the shade, the profile's: the A/B found the showcase's shade near black where the page's reads.
@@ -739,7 +740,17 @@ namespace Hacs.Viewer.Showcase
         /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
         public static bool OpenAir => Shader.GetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.On) > 0.5f;
 
-        private float _sunIntensity = 1f;
+        private float _sunIntensity = 1f, _sunThrough = 1f, _key;
+
+        /// <summary>
+        /// The light on level ground here as the director lights it (PlaceLookResolver.LevelLight): the look's sun on the level, through its cookie's mean (the wood's canopy),
+        /// plus the ambient's light from above. What a place is exposed by against its family's root (PlaceLookApplier.KeyFor).
+        /// </summary>
+        public float LevelLight => sun == null ? 0f : (float)Places.PlaceLookResolver.LevelLight(_sunIntensity * Luma(sun.color), Elevation(sun), _sunThrough, Luma(AmbientSeen.up));
+
+        private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        private static float Elevation(Light light) { Vector3 down = light.transform.forward; return -Mathf.Asin(Mathf.Clamp(down.y, -1f, 1f)) * Mathf.Rad2Deg; }
         private float _hacsLookBefore;
         private float _exposureBase, _meter;
 
@@ -751,7 +762,9 @@ namespace Hacs.Viewer.Showcase
             float into = view.sqrMagnitude > 1e-6f && toSun.sqrMagnitude > 1e-6f ? Vector3.Dot(view.normalized, toSun.normalized) : 0f;
             float want = Mathf.Min(Profile.AdaptUp, -into * Profile.Adapt) * (OpenAir ? 1f : 0f);
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
-            _switchAdjust.postExposure.Override(_exposureBase + _meter);
+            // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
+            _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -845,7 +858,7 @@ namespace Hacs.Viewer.Showcase
             // (L0: a place that is not its family's root: the weathers' grades moved, the place's less the root's; nothing at a root)
             Places.PlaceLookApplier.Grade(_look, Shown, ref exposure, ref contrast, ref saturation, ref filter);
             _exposureBase = exposure + Profile.Exposure;
-            _switchAdjust.postExposure.Override(_exposureBase + _meter);
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
             _switchAdjust.saturation.Override(Mathf.Clamp(saturation + Profile.Saturation, -100f, 100f));
             _switchAdjust.contrast.Override(Mathf.Clamp(contrast + Profile.Contrast, -100f, 100f));
             _switchAdjust.colorFilter.Override(filter);

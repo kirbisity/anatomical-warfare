@@ -477,5 +477,20 @@ namespace Hacs.Viewer.Showcase.Places
         /// its air were tuned under it, so a place without the wood is lit by that mean (ShowcaseLook.GoboLit and GoboShade: the wood's 0.3 and 0.15 give 0.405).
         /// </summary>
         public static double CanopyMean(double lit, double shade) => Math.Min(1, Math.Max(0, lit + (1 - lit) * shade));
+
+        /// <summary>
+        /// The light on level ground as the director lights it (D40, by principle): the sun on the level (its strength, <paramref name="sun"/>, times the sine of its height),
+        /// through what its cookie lets pass on the mean (<paramref name="through"/>: the canopy's <see cref="CanopyMean"/>, else 1), plus the sky's light from above
+        /// (the ambient's up, <paramref name="skyUp"/>).
+        /// </summary>
+        public static double LevelLight(double sun, double elevationDegrees, double through, double skyUp) =>
+            sun * Math.Max(0, Math.Sin(elevationDegrees * Math.PI / 180)) * through + Math.Max(0, skyUp);
+
+        /// <summary>
+        /// The exposure (EV) a place's light asks over its family's root's: incident metering, the camera stopped down as the light on the ground rises and opened as it
+        /// falls, so that the same albedo reads the same (the open desert's sand at 0.4 as the Colosseum's). log2 of the root's level light over the place's; 0 where
+        /// either is not known.
+        /// </summary>
+        public static double KeyEv(double rootLight, double placeLight) => rootLight > 0 && placeLight > 0 ? Math.Log(rootLight / placeLight, 2) : 0;
     }
 }
