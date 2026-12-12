@@ -23,6 +23,8 @@ namespace Hacs.Sim.Tests
     {
         private static Func<string, string> ReadData => name => SimFiles.Read("Data", name);
         private static readonly Tables T = Tables.Load(ReadData);
+        // (The content's measures createWorld reads, the ported armycost.js kitLevel among them: B-CEN, as B3-T's tests take them.)
+        private static readonly Hacs.Content.WorldContent Content = Hacs.Content.WorldContent.Load(T);
         private static readonly ControlTables C = ControlTables.Load(ReadData);
         private static readonly RunSteerTable RunSteer = RunSteerTables.Load(ReadData).RunSteer;
         private static readonly AiData Ai = AiData.Load(ReadData);
@@ -243,7 +245,7 @@ namespace Hacs.Sim.Tests
         {
             var entries = new List<WorldEntry> { new WorldEntry { Inputs = BodyInputsClone.Of(inputs), Corner = "red" }, new WorldEntry { Inputs = BodyInputsClone.Of(Builds[0].Inputs), Corner = "blue" } };
             // (armycost.js kitLevel is the content's and not ported: each side here is one man, so sidegeneral.js picks him whatever his level.)
-            World world = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0 });
+            World world = Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 }));
             return (world, world.Fighters[0]);
         }
 

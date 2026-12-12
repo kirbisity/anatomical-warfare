@@ -30,10 +30,10 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>Replays a script through the port: the runs of shares it gives, as the probe writes them.</summary>
-        internal static List<(double Share, int Steps)> Replay(DetailLoad detail, DataNode script, double seconds)
+        internal static List<(double Share, int Steps)> Replay(DetailLoadModel detail, DataNode script, double seconds)
         {
             string quality = script["quality"].IsNull ? null : script["quality"].Text();
-            var state = new DetailLoadState();
+            DetailLoadState state = DetailLoadModel.NewDetailLoad();
             var runs = new List<(double, int)>();
             foreach (DataNode segment in script["segments"].Items)
             {
@@ -55,7 +55,7 @@ namespace Hacs.Sim.Tests
             DataNode script = null;
             foreach (DataNode each in doc["scripts"].Items) if (each["name"].Text() == name) script = each;
             Assert.That(script, Is.Not.Null, name);
-            List<(double Share, int Steps)> got = Replay(new DetailLoad(new DetailLoadTables()), script, doc["seconds"].Number());
+            List<(double Share, int Steps)> got = Replay(new DetailLoadModel(new DetailLoadTables()), script, doc["seconds"].Number());
             DataNode want = script["runs"];
             Assert.That(got.Count, Is.EqualTo(want.Count), name + ": the number of runs of one share");
             for (int i = 0; i < got.Count; i++)
@@ -71,7 +71,7 @@ namespace Hacs.Sim.Tests
             // (A script that never moves the share proves nothing: the swings must walk it down to the floor and back up.)
             DataNode swing = null;
             foreach (DataNode each in Shares()["scripts"].Items) if (each["name"].Text() == "swing-high") swing = each;
-            List<(double Share, int Steps)> runs = Replay(new DetailLoad(new DetailLoadTables()), swing, Shares()["seconds"].Number());
+            List<(double Share, int Steps)> runs = Replay(new DetailLoadModel(new DetailLoadTables()), swing, Shares()["seconds"].Number());
             double least = 1, most = 0;
             foreach ((double share, int _) in runs) { least = Math.Min(least, share); most = Math.Max(most, share); }
             Assert.That(least, Is.EqualTo(new DetailLoadTables().SimBudget["high"].Floor), "walked down to the floor");

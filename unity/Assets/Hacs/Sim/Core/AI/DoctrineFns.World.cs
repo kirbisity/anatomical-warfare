@@ -124,8 +124,8 @@ namespace Hacs.Sim.AI
         /// <summary>`fighter.inputs` (doctrine.js:158's fallback where his body has none): a key the census never saw, read as absent (D19, AiStandInTests).</summary>
         public static BodyInputs FighterInputsOf(Fighter fighter) => null;
 
-        /// <summary>`inputs.doctrine` (an army's): a key BodyInputs does not declare (census), read as absent (D19, AiStandInTests).</summary>
-        internal static string InputsDoctrineOf(BodyInputs inputs) => null;
+        /// <summary>`inputs.doctrine` (an army's, randomarmy.js:133 rankMan: ARMIES.optimal's 'pods'), BodyInputs' since B-CEN (gen-body.mjs).</summary>
+        internal static string InputsDoctrineOf(BodyInputs inputs) => inputs.Doctrine;
 
         /// <summary>`inputs.pod` (a man of a pod: the order's ranks, cast.js:1149 ORDER_PODS), truthy: a pod's name (A6b declares it).</summary>
         internal static bool InputsPodOf(BodyInputs inputs) => !string.IsNullOrEmpty(inputs.Pod);

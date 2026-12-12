@@ -3,8 +3,8 @@
 // orderKeepsPlace (:1108) are B5's (CommandFns.Orders.cs).
 // The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5): with none standing nothing lapses or
 // marches; an order on the march moves on by marchOn (B5r: CommandFns.March.cs). The opening hold's canCommand and hasShot for a man played are CommandFns.Can.cs (B1b-2). What only a side with
-// orders or a doctrine of pods reaches throws NotPorted naming what it waits on: a side of pods at keepDoctrine (worthOf: armycost.js
-// kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
+// orders reaches throws NotPorted naming what it waits on. A side of pods keeps its picture by keepDoctrine since B-CEN (worthOf's kitLevel
+// is the world's, World.KitLevel; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -128,18 +128,147 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>
-        /// doctrine.js:187 keepDoctrine: once a think, each side of pods' picture of the field every DOCTRINE `every` s. No side fights by pods
-        /// while inputs.doctrine reads absent (D19); one that does waits (worthOf: armycost.js kitLevel, C9a).
+        /// doctrine.js:187 keepDoctrine: once a think, each side of pods' picture of the field every DOCTRINE `every` s: its middle and the
+        /// enemy's (`at`, `foe`), the way to him (`axis`), the reserve, the enemy's dearest men stuck in a fight (`prizes`, by worthOf), the
+        /// enemy stuck on its epsilons' or betas' points (`pinned`), his men by kind (`shot`, `gun`, `bow`, `horse`, `foot`), the line's halt
+        /// and charge, a rider loose near our foot, the shot's ranks, the enemy worn down. (B-CEN: a side of pods, inputs.doctrine BodyInputs'.)
         /// </summary>
         public static void KeepDoctrine(AiData d, World world)
         {
             string[] sides = { "red", "blue" };
+            var doctrine = d.Doctrine.Doctrine;
             for (int s = 0; s < sides.Length; s++)
             {
-                if (SideDoctrine(d, world, sides[s]) != "pods") continue;
-                throw new NotPortedException("doctrine.js:189 keepDoctrine for a side of pods: worthOf (armycost.js kitLevel, C9a), podOf");
+                string corner = sides[s];
+                if (SideDoctrine(d, world, corner) != "pods") continue;
+                world.Doctrine ??= new OrderedMap<string, Doctrine>(true);
+                Doctrine known = world.Doctrine.TryGetValue(corner, out Doctrine was) ? was : null;
+                if (known != null && world.Time - known.At < doctrine.Every && world.Time >= known.At) continue;
+                var ours = new List<Fighter>();
+                var theirs = new List<Fighter>();
+                foreach (Fighter fighter in world.Fighters) // js-for-of
+                {
+                    if (!DocUp(fighter) || fighter.Dormant == true || fighter.Corner == "grey") continue;
+                    (fighter.Corner == corner ? ours : theirs).Add(fighter);
+                }
+                double[] mid = Middle(ours.FindAll(man => man.Mount == null)) ?? Middle(ours);
+                double[] foe = Middle(theirs);
+                if (mid == null || foe == null)
+                {
+                    world.Doctrine[corner] = new Doctrine
+                    {
+                        At = world.Time, Mid = mid, Foe = foe, Axis = new double[] { 1, 0 }, Reserve = mid, Prizes = new double[0], Worn = new double[0], Pinned = new double[0],
+                        Shot = new double[0], Gun = new double[0], Bow = new List<JsValue>(), Horse = new List<JsValue>(), Foot = new double[0], Hold = false,
+                    };
+                    continue;
+                }
+                double length = DocApart(mid, foe);
+                if (!(length != 0)) length = 1;   // (`|| 1`: nought or NaN)
+                double[] axis = { (foe[0] - mid[0]) / length, (foe[1] - mid[1]) / length };
+                var spec = doctrine.Pods.Alpha;
+                // (Behind the side's rearmost man on foot, if that is further back.)
+                double rear = 0;
+                foreach (Fighter man in ours) if (man.Mount == null) rear = Js.Min(rear, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1]); // js-for-of
+                double back = Js.Max(spec.Behind, -rear + 6);
+                double[] reserve = { mid[0] - axis[0] * back, mid[1] - axis[1] * back };
+                List<double[]> ourAt = ours.ConvertAll(DocAt);
+                bool EngagedWith(Fighter man, string[] pods = null)
+                {
+                    double[] at = DocAt(man);
+                    for (int index = 0; index < ours.Count; index += 1)
+                    {
+                        if (pods != null && System.Array.IndexOf(pods, PodOf(ours[index])) < 0) continue;
+                        if (DocApart(ourAt[index], at) < doctrine.Engaged) return true;
+                    }
+                    return false;
+                }
+                List<Fighter> engaged = theirs.FindAll(man => EngagedWith(man));
+                Js.StableSort(engaged, (a, b) => WorthOf(world, b) - WorthOf(world, a));
+                var prizes = new List<double>();
+                for (int i = 0; i < engaged.Count && i < spec.Worthiest; i++) prizes.Add(engaged[i].Id);
+                var podsOnPoints = new[] { "epsilon", "beta" };
+                var pinned = new List<double>();
+                foreach (Fighter man in theirs) if (EngagedWith(man, podsOnPoints)) pinned.Add(man.Id); // js-for-of (Array.prototype.filter: read only)
+                var shot = new List<double>();
+                var gun = new List<double>();
+                var bow = new List<JsValue>();
+                var horse = new List<JsValue>();
+                var foot = new List<double>();
+                foreach (Fighter man in theirs) // js-for-of
+                {
+                    Weapon weapon = man.Weapon;
+                    if (weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true && weapon.Spec.FiresOnce != true)
+                    {
+                        shot.Add(man.Id);
+                        if (weapon.Spec.Shot != null) gun.Add(man.Id);
+                        else bow.Add(JsValue.Of(man.Id));
+                    }
+                    else if (man.Mount != null) horse.Add(JsValue.Of(man.Id));
+                    else foot.Add(man.Id);
+                }
+                // The gap between the nearest of his foot and the nearest of ours: the line halts inside `halt`, goes on again past `release`.
+                double gap = double.PositiveInfinity;
+                List<double[]> theirAt = theirs.ConvertAll(DocAt);
+                for (int index = 0; index < ours.Count; index += 1)
+                {
+                    if (ours[index].Mount != null) continue;
+                    foreach (double[] there in theirAt) gap = Js.Min(gap, DocApart(ourAt[index], there)); // js-for-of
+                }
+                var line = doctrine.Line;
+                bool knownHold = known?.Hold == true;
+                bool hold = line.Hold && (knownHold ? gap < line.Release : gap < line.Halt);
+                JsValue heldSince = hold ? (knownHold ? known.HeldSince : JsValue.Of(world.Time)) : JsValue.Null;
+                DoctrineVolley volley = world.DoctrineVolley != null && world.DoctrineVolley.TryGetValue(corner, out DoctrineVolley v) ? v : null;
+                if (hold && !knownHold && volley != null) volley.Count = 0;
+                bool fighting = engaged.Count > 0;
+                bool closing = gap < (known?.Charge == true ? line.Release : line.Halt);
+                bool charge = line.Charge && (line.Hold
+                    ? hold && (known?.Charge == true || fighting || (volley?.Count ?? 0) >= line.Volleys || world.Time - NumberOf(heldSince) >= line.Wait)
+                    : closing);
+                // An enemy rider loose (in no fight) near our foot: the pikes stay set.
+                bool horseLoose = false;
+                for (int index = 0; index < theirs.Count && !horseLoose; index += 1)
+                {
+                    Fighter man = theirs[index];
+                    if (man.Mount == null || EngagedWith(man)) continue;
+                    for (int at = 0; at < ours.Count; at += 1) if (ours[at].Mount == null && DocApart(ourAt[at], theirAt[index]) < line.HorseNear) { horseLoose = true; break; }
+                }
+                // The shot counted off into ranks along the line (DOCTRINE.pods.deltaShot `ranks`), the foremost 0.
+                var shooters = new List<(double Id, double Along)>();
+                foreach (Fighter man in ours) if (PodOf(man) == "deltaShot") shooters.Add((man.Id, (DocAt(man)[0] - mid[0]) * axis[0] + (DocAt(man)[1] - mid[1]) * axis[1])); // js-for-of (filter, then map: read only)
+                Js.StableSort(shooters, (a, b) => b.Along - a.Along);
+                double ranks = Js.Max(1, Js.Min(doctrine.Pods.DeltaShot.Ranks, shooters.Count));
+                var shotRank = new OrderedMap<double, double>();
+                for (int index = 0; index < shooters.Count; index += 1) shotRank[shooters[index].Id] = System.Math.Floor(index * ranks / shooters.Count);
+                // The enemy worn down: in a fight with ours, wounded, or unhorsed (a knight so is the light horse's and the alpha's too).
+                var worn = new List<double>();
+                foreach (Fighter man in theirs) if (EngagedWith(man) || man.LastWoundedBy != null || (man.Body?.Inputs?.Mounted == true && man.Mount == null)) worn.Add(man.Id); // js-for-of (Array.prototype.filter: read only)
+                world.Doctrine[corner] = new Doctrine
+                {
+                    At = world.Time, Mid = mid, Foe = foe, Axis = axis, Reserve = reserve, Prizes = prizes.ToArray(), Worn = worn.ToArray(), Pinned = pinned.ToArray(),
+                    Shot = shot.ToArray(), Gun = gun.ToArray(), Bow = bow, Horse = horse, Foot = foot.ToArray(), Gap = gap, Hold = hold, HeldSince = heldSince,
+                    Charge = charge, HorseLoose = horseLoose, ShotRank = shotRank, Ranks = ranks,
+                };
             }
         }
+
+        /// <summary>keepDoctrine's `middle(men)`: the mean of their places on the floor, or null for none.</summary>
+        private static double[] Middle(List<Fighter> men)
+        {
+            if (men.Count == 0) return null;
+            double x = 0;
+            double z = 0;
+            foreach (Fighter man in men) // js-for-of
+            {
+                double[] at = DocAt(man);
+                x += at[0];
+                z += at[1];
+            }
+            return new[] { x / men.Count, z / men.Count };
+        }
+
+        /// <summary>`world.time - heldSince`'s heldSince as a number: a time, null as 0, else NaN.</summary>
+        private static double NumberOf(JsValue value) => value.Kind == JsKind.Number ? value.Number : value.Kind == JsKind.Null ? 0 : double.NaN;
 
         /// <summary>doctrine.js:904 doctrineKeepsPlace: whether his pod, not his place in the ranks or a wing, decides where he stands.</summary>
         public static bool DoctrineKeepsPlace(AiData d, World world, Fighter fighter)

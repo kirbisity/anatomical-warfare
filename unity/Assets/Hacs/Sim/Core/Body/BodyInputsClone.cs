@@ -2,9 +2,12 @@
 // spread of a preset and its changes before normaliseInputs; whoever hands a setup's men to createSim clones a roster entry's inputs
 // (tools/livesim.mjs NAMED, main.js newBoutSteps). What the copy shares with the original: nothing. Every record, array and dictionary (`makes`) is new, with
 // the original's keys in their order (a key holding undefined keeps it); an object met twice in the original is one new object met twice
-// in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue holding an object (look.faceShape
-// and inputs.pistol are such keys; no table or cast gives either one) is not cloned here: NotPortedException, never a shared reference.
+// in the copy (the clone's own memo, by identity); strings, numbers and booleans are values. A JsValue key (look.faceShape, inputs.pistol:
+// no table or cast gives either one an object, only a name or null) holding a plain object or an array (as JSON.parse makes them, a saved
+// man read back) is copied as the platform copies one, deep, by the same memo (B-CEN); one holding any other object is refused
+// (NotPortedException naming the key), never a shared reference.
 using System;
+using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
@@ -38,8 +41,8 @@ namespace Hacs.Sim.Body
             public BodyInputs Inputs(BodyInputs a)
             {
                 if (Seen(a, out BodyInputs seen)) return seen;
-                if (a.Pistol.Kind == JsKind.Object) throw new NotPortedException("structuredClone of inputs.pistol holding an object (BodyInputsClone)");
                 BodyInputs c = Keep(a, BodyInputs.JsWith(a));
+                c.Pistol = Value(a.Pistol, "inputs.pistol");
                 c.Look = Look(a.Look);
                 c.Outfit = Outfit(a.Outfit);
                 c.Accessories = Strings(a.Accessories);
@@ -63,8 +66,40 @@ namespace Hacs.Sim.Body
             private BodyLook Look(BodyLook a)
             {
                 if (Seen(a, out BodyLook seen)) return seen;
-                if (a.FaceShape.Kind == JsKind.Object) throw new NotPortedException("structuredClone of look.faceShape holding an object (BodyInputsClone)");
-                return Keep(a, BodyLook.JsWith(a));
+                // (BodyLook's fields are readonly: the copy is made with its faceShape's copy, the object a look never holds itself.)
+                if (a.FaceShape.Kind != JsKind.Object) return Keep(a, BodyLook.JsWith(a));
+                JsValue face = Value(a.FaceShape, "look.faceShape");
+                return Keep(a, BodyLook.JsWith(a, ("faceShape", face)));
+            }
+
+            /// <summary>
+            /// structuredClone of a JsValue: a string, number, boolean, null or undefined as it is; a plain object (an
+            /// OrderedMap&lt;string, JsValue&gt;) or an array (a List&lt;JsValue&gt;) a new one, its entries cloned in their order, one met twice
+            /// one copy. Any other object (a class the inputs' keys never hold) is refused, naming the key.
+            /// </summary>
+            private JsValue Value(JsValue a, string key)
+            {
+                if (a.Kind != JsKind.Object) return a;
+                if (_made.TryGetValue(a.Object, out object made)) return JsValue.OfObject(made);
+                switch (a.Object)
+                {
+                    case OrderedMap<string, JsValue> map:
+                    {
+                        OrderedMap<string, JsValue> c = Keep(map, new OrderedMap<string, JsValue>(true));
+                        var keys = new List<string>();
+                        map.KeysInto(keys);
+                        foreach (string at in keys) c[at] = Value(map[at], key); // js-for-of (structuredClone's walk: read only)
+                        return JsValue.OfObject(c);
+                    }
+                    case List<JsValue> list:
+                    {
+                        List<JsValue> c = Keep(list, new List<JsValue>(list.Count));
+                        foreach (JsValue item in list) c.Add(Value(item, key)); // js-for-of (structuredClone's walk: read only)
+                        return JsValue.OfObject(c);
+                    }
+                    default:
+                        throw new NotPortedException("structuredClone of " + key + " holding a " + a.Object.GetType().Name + ", which no key of the inputs holds (BodyInputsClone)");
+                }
             }
 
             private BodyOutfit Outfit(BodyOutfit a)

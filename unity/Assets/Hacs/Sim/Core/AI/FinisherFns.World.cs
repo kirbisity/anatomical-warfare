@@ -54,6 +54,14 @@ namespace Hacs.Sim.AI
             return new ExecutionProfile { Gap = profile.Gap, Zone = state.Entry.Zone, Blunt = 1, Lean = 0, Depth = 0 };
         }
 
+        /// <summary>
+        /// finisher.js:759 `fighter.punch.finisher = executionProfile(fighter, state)` as the census PunchFinisher: null, the thrust's
+        /// `{ ...FINISHER.profile, zone }`, or an edge's `{ gap, zone, blunt: 1, lean: 0, depth: 0 }` with no body and no drive (PunchFinisher's
+        /// `body` and `drive` optional since B-CEN, shape-overrides LATER; physics.js:10371 and :10538 read them `?? `).
+        /// </summary>
+        public static PunchFinisher PunchFinisherOf(ExecutionProfile profile) =>
+            profile == null ? null : new PunchFinisher { Body = profile.Body, Lean = profile.Lean, Depth = profile.Depth, Blunt = profile.Blunt, Gap = profile.Gap, Drive = profile.Drive, Zone = profile.Zone };
+
         // ---- finisher.js:643 homeSince, :653 struckSince, :675 brokenOff, :820 pinWeightOn --------------------------------------------------
 
         /// <summary>Whether a blow of his has landed on the man's head or trunk since `time` (the events, newest first).</summary>

@@ -580,7 +580,7 @@ namespace Hacs.Sim.AI
     /// <summary>The objects of the tables that are census classes (engine-review RULING-6): read into the class the state declares.</summary>
     internal static class FinisherTablesKinds
     {
-        /// <summary>FinisherTable.profile as the census PunchFinisher (finisher.js:759 punch.finisher = FINISHER.profile itself): an unknown key throws, as does an object lacking body, lean, depth, blunt, gap, drive.</summary>
+        /// <summary>FinisherTable.profile as the census PunchFinisher (finisher.js:759 punch.finisher = FINISHER.profile itself): an unknown key throws, as does an object lacking lean, depth, blunt, gap.</summary>
         public static global::Hacs.Sim.Engine.PunchFinisher ReadPunchFinisher(DataNode n, TableLinks links)
         {
             if (links.TryShared(n, out global::Hacs.Sim.Engine.PunchFinisher shared)) return shared;
@@ -599,7 +599,7 @@ namespace Hacs.Sim.AI
                     default: throw new FormatException(v.Path + ": unknown key " + m.Key + " (rerun unity/Tools~/gen-ai.mjs)");
                 }
             }
-            if (!n.Has("body") || !n.Has("lean") || !n.Has("depth") || !n.Has("blunt") || !n.Has("gap") || !n.Has("drive")) throw new FormatException(n.Path + ": a PunchFinisher of the tables holds body, lean, depth, blunt, gap, drive (numbers the census holds always)");
+            if (!n.Has("lean") || !n.Has("depth") || !n.Has("blunt") || !n.Has("gap")) throw new FormatException(n.Path + ": a PunchFinisher of the tables holds lean, depth, blunt, gap (numbers the census holds always)");
             return links.Made(n, r);
         }
     }

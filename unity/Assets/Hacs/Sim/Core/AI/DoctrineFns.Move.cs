@@ -1,12 +1,11 @@
 // src/doctrine.js's part of `decide` (slice C8k, B5's that a foot fight reaches), line for line in the source's order: doctrineFocus
 // (doctrine.js:433), doctrineMove (:685), doctrineHoldsFire (:705), fileBehindPikes (:728), unhorsedMove (:769), lineMove (:783),
 // betaFallsBack (:863). doctrineKeepsPlace (:904) is C8b6's (CommandFns.Keep.cs), podNow (:170) too: it answers whether he has a pod
-// (false where the source's is null) and throws on a side of pods (podOf), so every function here returns on its first lines for a side
-// that does not fight by pods, as the source does, and stops at podNow for one that does. The rest is written against the census' types:
-// the side's picture (world.doctrine[corner]: Doctrine), his pod's state (fighter.pod: Pod), the volleys (world.doctrineVolley: DoctrineVolley).
-// What the census never saw is read as absent and throws where written (D19, needs/c8k.md; the tripwire in AiOrdersGoldenTests): the pod's
-// `spot`, a volley made fresh ({ opened: -Infinity, rank: null }, no count: DoctrineVolley's doubles cannot hold it). The pod's `retargetAt`
-// is the census' since CENSUS-3 (pods:gamma).
+// (false where the source's is null), so every function here returns on its first lines for a side that does not fight by pods, as the
+// source does. The rest is written against the census' types: the side's picture (world.doctrine[corner]: Doctrine), his pod's state
+// (fighter.pod: Pod), the volleys (world.doctrineVolley: DoctrineVolley). The pod's `spot` and a volley made fresh (`rank` null, no
+// `count`) are the census' since B-CEN (shape-overrides ADDED and PLACE_TYPES; the tripwire in AiOrdersGoldenTests, the mechanism in
+// DoctrinePodsTests); the pod's `retargetAt` since CENSUS-3 (pods:gamma).
 // podOf (:136), gammaPrey (:398) and lancerPrey (:361) are B5's (DoctrineFns.Ride.cs; the placeholders swapped).
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -44,10 +43,17 @@ namespace Hacs.Sim.AI
             return fighter.Pod;
         }
 
-        // ---- the pod's keys the census never saw (D19) --------------------------------------------------------------------------------------
+        // ---- the pod's keys --------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>`state.spot`: a key Pod does not declare (census), read as absent (D19).</summary>
-        internal static double[] PodSpotOf(Pod state) => null;
+        /// <summary>`state.spot`: the spot a man of the line or a filed shooter keeps (the census' since B-CEN: shape-overrides ADDED).</summary>
+        internal static double[] PodSpotOf(Pod state) => state.Spot;
+
+        /// <summary>`state.spot = value` (null too: the key is written).</summary>
+        private static void SetPodSpot(Pod state, double[] value)
+        {
+            state.Spot = value;
+            state.JsSet("spot");
+        }
 
         /// <summary>`state.retargetAt`: when a gamma or a lancer next picks his man afresh (absent: now).</summary>
         internal static double? PodRetargetAtOf(Pod state) => state.RetargetAt;
@@ -58,9 +64,6 @@ namespace Hacs.Sim.AI
             state.RetargetAt = value;
         }
 
-        /// <summary>`state.spot = value`: a key Pod cannot hold.</summary>
-        private static void SetPodKey(string site, string key) =>
-            throw new NotPortedException(site + ": fighter.pod." + key + ", a key the census never saw (needs/c8k.md)");
 
         private static void SetFeet(Fighter fighter, double[] goTo, double move, double strafe, bool running)
         {
@@ -224,15 +227,19 @@ namespace Hacs.Sim.AI
             double distance = DocApart(DocAt(fighter), DocAt(opponent));
             if (distance < spec.Close) return false;
             // (`(world.doctrineVolley ??= {})[fighter.corner] ??= { opened: -Infinity, rank: null }`: a fresh one holds rank null and no count.)
-            if (world.DoctrineVolley == null || !world.DoctrineVolley.TryGetValue(fighter.Corner, out DoctrineVolley volley) || volley == null)
-                throw new NotPortedException("doctrine.js:713 doctrineHoldsFire: world.doctrineVolley[corner] made fresh ({ opened: -Infinity, rank: null }, no count), which DoctrineVolley's numbers cannot hold (needs/c8k.md)");
+            world.DoctrineVolley ??= new OrderedMap<string, DoctrineVolley>(true);
+            if (!world.DoctrineVolley.TryGetValue(fighter.Corner, out DoctrineVolley volley) || volley == null)
+            {
+                volley = new DoctrineVolley { Opened = double.NegativeInfinity, Rank = null };
+                world.DoctrineVolley[fighter.Corner] = volley;
+            }
             double rank = picture.ShotRank.TryGetValue(fighter.Id, out double ranked) ? ranked : 0;
             if (world.Time < volley.Opened + spec.Window) return rank != volley.Rank;
             if (distance > d.Formation.Drill.HoldFire.HalfBreadth / Or(shot.Spread, 0.014)) return true;
             if (world.Time < volley.Opened + Or(shot.ReloadSeconds, 0) / Js.Max(1, N(picture.Ranks))) return true;
             volley.Opened = world.Time;
             volley.Rank = rank;
-            volley.Count = volley.Count + 1;   // (`(volley.count ?? 0) + 1`: a volley opened before holds its count; a fresh one stops above)
+            volley.Count = (volley.Count ?? 0) + 1;
             return false;
         }
 
@@ -276,7 +283,10 @@ namespace Hacs.Sim.AI
                 }
                 if (pike != null)
                 {
-                    SetPodKey("doctrine.js:756 fileBehindPikes", "spot");   // (state.spot = behind the pike, `file` m to his side)
+                    double[] at = DocAt(pike);
+                    double[] left = { -picture.Axis[1], picture.Axis[0] };
+                    double side = fighter.Id % 2 != 0 ? 1 : -1;
+                    SetPodSpot(state, new[] { at[0] - picture.Axis[0] * spec.Behind + left[0] * spec.File * side, at[1] - picture.Axis[1] * spec.Behind + left[1] * spec.File * side });
                     state.Phase = "line";
                 }
                 // (A rider seen far off with no pikeman near him: looked at again; his own man close, settled either way.)
@@ -332,7 +342,7 @@ namespace Hacs.Sim.AI
                     if (state.Phase == "line")
                     {
                         state.Phase = "free";
-                        SetPodKey("doctrine.js:796 lineMove", "spot");   // (state.spot = null)
+                        SetPodSpot(state, null);
                     }
                     state.Filed = false;
                     // (doctrine.js:797 a first write: the key joins the pod before betaFallsBack's contactSince)
@@ -345,7 +355,7 @@ namespace Hacs.Sim.AI
                     if (state.Phase == "line")
                     {
                         state.Phase = "free";
-                        SetPodKey("doctrine.js:807 lineMove", "spot");   // (state.spot = null)
+                        SetPodSpot(state, null);
                     }
                     // Going on: further than `halt` from his man, he walks on the way to the enemy with the rest; nearer, he fights as he would.
                     if (!line.Hold || picture?.Mid == null || DocApart(DocAt(fighter), DocAt(opponent)) <= line.Halt) return null;
@@ -357,7 +367,7 @@ namespace Hacs.Sim.AI
                 {
                     state.Phase = "line";
                     state.Since = world.Time;
-                    SetPodKey("doctrine.js:823 lineMove", "spot");   // (state.spot = docAt(fighter))
+                    SetPodSpot(state, DocAt(fighter));
                 }
             }
             else
@@ -366,7 +376,7 @@ namespace Hacs.Sim.AI
                 {
                     state.Phase = "hold";
                     state.Since = world.Time;
-                    SetPodKey("doctrine.js:830 lineMove", "spot");   // (state.spot = state.spot ?? docAt(fighter))
+                    SetPodSpot(state, state.Spot ?? DocAt(fighter));
                 }
             }
             var epsilon = d.Doctrine.Doctrine.Pods.Epsilon;
@@ -377,8 +387,8 @@ namespace Hacs.Sim.AI
             if (fighter.Clinch != null || fighter.Pin != null || fighter.Pickup != null) return "fight";
             double[] me = DocAt(fighter);
             double[] spot = PodSpotOf(state);
-            // (A phase of 'line' or 'hold' with no spot is a pod the census never saw: the spot is read only where it was written.)
-            if (spot == null) throw new NotPortedException("doctrine.js:837 lineMove: fighter.pod.spot, a key the census never saw (needs/c8k.md)");
+            // (A 'line' or 'hold' pod always holds a spot here: :820 and :826 write it as the phase is entered. `docApart(me, null)` is a TypeError.)
+            if (spot == null) throw new System.InvalidOperationException("doctrine.js:832 TypeError: lineMove reads state.spot[0] of null");
             double away = DocApart(me, spot);
             // A loaded shooter shoots from his spot (the gunfight's own), so long as it does not walk him off it.
             if (!spent && weapon != null && weapon.Held && weapon.Spec.Ranged == true && weapon.Spent != true && away < leash) return "fight";

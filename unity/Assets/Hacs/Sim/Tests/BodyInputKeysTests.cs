@@ -154,8 +154,7 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// `inputs?.doctrine ?? (inputs?.pod ? 'pods' : null)`: a man of a pod (cast.js:1149 ORDER_PODS) is of the pods' doctrine; an empty pod
-        /// or none, of none (DoctrineFns.InputsPodOf; `doctrine` is not declared, so null). The JS (`doctrineOfInputs({ pod })`): 'pods', 'pods',
-        /// null, null.
+        /// or none, of none (DoctrineFns.InputsPodOf). The JS (`doctrineOfInputs({ pod })`): 'pods', 'pods', null, null.
         /// </summary>
         [TestCase("beta", "pods")]
         [TestCase("deltaShot", "pods")]
@@ -165,6 +164,22 @@ namespace Hacs.Sim.Tests
         {
             BodyInputs inputs = pod == null ? new BodyInputs() : BodyInputs.JsLiteral(("pod", pod));
             Assert.That(DoctrineFns.DoctrineOfInputs(inputs), Is.EqualTo(want), "doctrineOfInputs({ pod: '" + pod + "' })");
+        }
+
+        /// <summary>
+        /// B-CEN: his army's `doctrine` (randomarmy.js:133 rankMan, ARMIES.optimal's 'pods') before his pod's, by `??`: a doctrine of his army's
+        /// wins, null or absent falls to the pod, and '' (not nullish) is his. The JS (`doctrineOfInputs(inputs)`) for each case below.
+        /// </summary>
+        [TestCase("pods", null, "pods")]
+        [TestCase("drill", "beta", "drill")]
+        [TestCase(null, "beta", "pods")]
+        [TestCase(null, null, null)]
+        [TestCase("", "beta", "")]
+        public void HisArmysDoctrineComesBeforeHisPods(string doctrine, string pod, string want)
+        {
+            var keys = new System.Collections.Generic.List<(string, object)> { ("doctrine", doctrine) };
+            if (pod != null) keys.Add(("pod", pod));
+            Assert.That(DoctrineFns.DoctrineOfInputs(BodyInputs.JsLiteral(keys.ToArray())), Is.EqualTo(want), "doctrineOfInputs({ doctrine: " + doctrine + ", pod: " + pod + " })");
         }
 
         // ---- pistol (outfits.js:4519 gearTraits) -----------------------------------------------------------------------------------------

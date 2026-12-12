@@ -39,23 +39,9 @@ namespace Hacs.Sim.Tests
         {
             // Every record of the order battle is refused by the codec: the census has no world.commands or fighter.commandArm (A6-3's census
             // keys). Since A6b binds BodyInputs.pod (MRG-B1), pistol-beta's records load; since B5 ports podOf (podNow, doctrine.js:172) its pod rows run
-            // (betaFallsBack, which takes its pod as `state`, ran already), and pods-pavia's are refused at the next key, BodyInputs.doctrine
-            // (AiStandInTests' tripwire). Since F5's census (world.commands, fighter.order, fighter.commandArm) and B5's orders past orderFor,
-            // orders-wokou's rows run, and since CENSUS-3 (the order's places, Command) its To me (rally) too.
-            { "betaFallsBack pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "betaFallsBack pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineFocus pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineFocus pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineHoldsFire pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineHoldsFire pods-pavia #27", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineKeepsPlace pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineKeepsPlace pods-pavia #1", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "doctrineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "fileBehindPikes pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "fileBehindPikes pods-pavia #104", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "lineMove pods-pavia #0", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
-            { "lineMove pods-pavia #2", "load: snapshot: world.fighters[0].body.inputs.doctrine" },
+            // (betaFallsBack, which takes its pod as `state`, ran already). Since F5's census (world.commands, fighter.order, fighter.commandArm)
+            // and B5's orders past orderFor, orders-wokou's rows run, and since CENSUS-3 (the order's places, Command) its To me (rally) too.
+            // Since B-CEN (BodyInputs.doctrine, the pod's spot, a volley made fresh) pods-pavia's fourteen rows load and run: none waits.
         };
 
         private static string Sha256(string text)
@@ -169,9 +155,8 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// DoctrineFns.Move.cs reads the pod's `spot` as absent and stops where it writes it, and stops where it makes a volley fresh (rank
-        /// null, no count: DoctrineVolley's doubles). Each of those assertions fails the day the census types the key. The pod's `retargetAt`
-        /// is the census' (CENSUS-3, pods:gamma): DoctrineFns.DoctrineFocus reads and writes it.
+        /// The pod's `spot` and a volley made fresh (rank null, no count) are the census' since B-CEN: DoctrineFns.Move.cs reads and writes
+        /// them (DoctrinePodsTests). The pod's `retargetAt` is the census' (CENSUS-3, pods:gamma): DoctrineFns.DoctrineFocus reads and writes it.
         /// </summary>
         [Test]
         public void TheCensusHasNoneOfTheKeysTheOrdersStandInForOrStopAt()
@@ -180,10 +165,10 @@ namespace Hacs.Sim.Tests
             Assert.That(fighters, Does.Contain("pod"), "Fighter no longer binds world.fighters[].pod: point this test at the type that does");
             HashSet<string> pod = KeysOf(typeof(Pod));
             Assert.That(pod, Does.Contain("phase"), "Pod no longer binds fighter.pod.phase: point this test at the type that does");
-            Assert.That(pod, Does.Not.Contain("spot"), "fighter.pod.spot is now Pod's: read and write it in DoctrineFns.Move.cs (PodSpotOf, SetPodKey)");
+            Assert.That(pod, Does.Contain("spot"), "fighter.pod.spot: Pod binds it (B-CEN), DoctrineFns.Move.cs reads and writes it (PodSpotOf, SetPodSpot)");
             Assert.That(pod, Does.Contain("retargetAt"), "fighter.pod.retargetAt: Pod binds it (CENSUS-3), DoctrineFns.DoctrineFocus reads and writes it (PodRetargetAtOf, SetPodRetargetAt)");
-            Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double)),
-                "DoctrineVolley.rank can now hold null: make the volley fresh in DoctrineFns.DoctrineHoldsFire (doctrine.js:713)");
+            Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double?)),
+                "DoctrineVolley.rank holds a fresh volley's null (doctrine.js:713, B-CEN)");
         }
 
         /// <summary>

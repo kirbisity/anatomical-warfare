@@ -22,6 +22,8 @@ namespace Hacs.Sim.Tests
     public sealed class DownUpPortedTests
     {
         private static readonly Tables T = Hacs.Sim.Engine.Tables.Load(name => SimFiles.Read("Data", name));
+        // (The content's measures createWorld reads, the ported armycost.js kitLevel among them: B-CEN, as B3-T's tests take them.)
+        private static readonly Hacs.Content.WorldContent Content = Hacs.Content.WorldContent.Load(T);
 
         /// <summary>
         /// test/riseandrun.test.js:122 'getting up: each stage is slower the nearer the limbs are to their limit, and armour is weight
@@ -47,7 +49,7 @@ namespace Hacs.Sim.Tests
             (double Speed, double Bone, double Kg) BreaksAt(string preset)
             {
                 var entries = new System.Collections.Generic.List<WorldEntry> { new WorldEntry { Inputs = Hacs.Sim.Body.BodyInputsClone.Of(T.Body.Presets[preset]) }, new WorldEntry { Inputs = Hacs.Sim.Body.BodyInputsClone.Of(T.Body.Presets["light"]) } };
-                Fighter man = Engine.Sim.CreateWorld(T, entries, new WorldOptions { Seed = 1, KitLevel = _ => 0 }).Fighters[0];
+                Fighter man = Engine.Sim.CreateWorld(T, entries, Content.Given(new WorldOptions { Seed = 1 })).Fighters[0];
                 return (GroundContact.LandingBreakSpeed(T, man), System.Math.Max(0.4, man.Body.Bone.Impact), man.Body.MassKg.Value);
             }
             var sumo = BreaksAt("sumo");

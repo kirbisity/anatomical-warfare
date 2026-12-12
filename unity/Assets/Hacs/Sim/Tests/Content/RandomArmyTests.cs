@@ -1,7 +1,7 @@
 // Slice B6d: test/randomarmy.test.js (515af919) ported, each test under its own name with its cases, assertions and tolerances; and the two parts of
 // test/factions.test.js that need randomarmy.js (every faction rolls a random army, the Swiss under their halberdier; each period army's entry
-// takes ranks). A faction the port cannot roll yet (Kirbisity's Order, ARMIES.optimal: its men carry `doctrine`, a key BodyInputs lacks,
-// needs/b6d.md) is asserted as far as the rest goes and then named (Assert.Inconclusive), never passed.
+// takes ranks). A faction the port cannot roll yet is asserted as far as the rest goes and then named (Assert.Inconclusive), never passed
+// (Kirbisity's Order, ARMIES.optimal, rolls since B-CEN: its men's `doctrine` is BodyInputs').
 using System;
 using System.Collections.Generic;
 using Hacs.Content;

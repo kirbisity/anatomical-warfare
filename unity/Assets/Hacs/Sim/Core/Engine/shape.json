@@ -2054,15 +2054,15 @@
  "totals": {
   "walks": 230206,
   "objectsInTheLargestWalk": 131490,
-  "generatedClasses": 404,
-  "fields": 3307,
+  "generatedClasses": 406,
+  "fields": 3314,
   "dictionaries": 54,
   "sided": 7,
   "undecided": 63,
   "mixed": 15,
   "nullAndUndefined": 42,
-  "unseen": 2,
-  "added": 48,
+  "unseen": 4,
+  "added": 55,
   "sharedPlaces": 937,
   "fieldTypes": {
    "Aged": 1,
@@ -2140,6 +2140,7 @@
    "DefAware": 1,
    "DefGoal": 1,
    "Defence": 1,
+   "DetailLoadState": 1,
    "Display": 1,
    "DiveRollCapacity": 1,
    "DiveRollModel": 1,
@@ -2217,7 +2218,7 @@
    "Inventory": 1,
    "Items": 1,
    "JsFunction": 6,
-   "JsValue": 54,
+   "JsValue": 56,
    "JumpBody": 1,
    "JumpLanding": 1,
    "JumpState": 1,
@@ -2500,7 +2501,7 @@
    "Wake": 2,
    "Wall": 2,
    "WallCover": 2,
-   "Weapon": 5,
+   "Weapon": 4,
    "WeaponSpec": 4,
    "Wear": 3,
    "Weather": 1,
@@ -2519,13 +2520,13 @@
    "bool[]": 1,
    "byte[]": 4,
    "double": 1029,
-   "double?": 529,
-   "double[]": 332,
+   "double?": 534,
+   "double[]": 333,
    "float[]": 8,
    "int": 1,
    "int?": 1,
    "int[]": 5,
-   "string": 389
+   "string": 388
   }
  },
  "review": {
@@ -3170,6 +3171,16 @@
     "why": "physics.js:10077 severTrunk: no corpus fight cuts a man through the trunk, and simsnapshot.js cannot write the man it leaves (his `halves` are Object.create(him))"
    },
    {
+    "name": "DetailLoadState",
+    "path": "world.detailLoad",
+    "why": "detailload.js:108, made at a big battle's first think (sim.js:204); no corpus fight steps a world with a table duel on through thinkStep"
+   },
+   {
+    "name": "Couching",
+    "path": "world.fighters[].couched",
+    "why": "ai.js:3054 couchedCharge: held only while a lancer backs off inside his point before he couches it (no corpus fight)"
+   },
+   {
     "name": "Headcount",
     "path": "engine.ai.headcount",
     "why": "ai.js:932-942, set and cleared inside thinkEach: null at every step boundary"
@@ -3204,6 +3215,12 @@
     "path": "world.fireBy",
     "type": "OrderedMap<string, double>",
     "why": "command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.detailLoad",
+    "type": "DetailLoadState",
+    "why": "detailload.js:108 worldDetailShare `const load = (world.detailLoad ??= newDetailLoad())` (sim.js:204 thinkStep: a big battle's share, step by step)",
     "compileOnly": "until the census sees it"
    },
    {
@@ -3345,6 +3362,12 @@
     "compileOnly": "until the census sees it"
    },
    {
+    "path": "world.fighters[].pod.spot",
+    "type": "double[]",
+    "why": "doctrine.js:752 `state.spot = [x, z]` (behind the pike), :795 and :805 `state.spot = null`, :820 `= docAt(fighter)`, :826 `= state.spot ?? docAt(fighter)`; :758, :832 read it",
+    "compileOnly": "until the census sees it"
+   },
+   {
     "path": "world.fighters[].severed[].trunk",
     "type": "bool?",
     "why": "physics.js:10067 severTrunk `{ joint, side: '', trunk: true }`",
@@ -3438,6 +3461,36 @@
     "path": "world.fighters[].trunkCut.time",
     "type": "double",
     "why": "physics.js:10077 `time: world.time`",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.detailLoad.share",
+    "type": "double",
+    "why": "detailload.js:80 `share: 1`; :94, :97 keepDetailLoad `load.share = round(...)` (the detail share, thousandths)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.detailLoad.smoothed",
+    "type": "double?",
+    "why": "detailload.js:80 `smoothed: null`; :89 keepDetailLoad `load.smoothed = load.smoothed === null ? cost : ...` (ms)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.detailLoad.slowFor",
+    "type": "double",
+    "why": "detailload.js:80 `slowFor: 0`; :90 keepDetailLoad (s over the budget)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.detailLoad.easyFor",
+    "type": "double",
+    "why": "detailload.js:80 `easyFor: 0`; :91 keepDetailLoad (s well under the budget)",
+    "compileOnly": "until the census sees it"
+   },
+   {
+    "path": "world.fighters[].couched.backUntil",
+    "type": "double",
+    "why": "ai.js:3054 `{ backUntil: world.time + charge.backFor }`; :3056 `world.time < fighter.couched.backUntil`",
     "compileOnly": "until the census sees it"
    },
    {
@@ -3552,6 +3605,18 @@
    {
     "path": "world.fighters[].seated.reach",
     "why": "physics/mounted.js:951 adds `reach` (saddleReach)"
+   },
+   {
+    "path": "world.fighters[].punch.finisher.body",
+    "why": "finisher.js:632 executionProfile an edge's `{ gap, zone, blunt: 1, lean: 0, depth: 0 }` has no body (physics.js:10371 `punch.finisher?.body ?? thrustBodyShare(...)`)"
+   },
+   {
+    "path": "world.fighters[].punch.finisher.drive",
+    "why": "finisher.js:632 an edge's profile has no drive (physics.js:10538 `punch.finisher?.drive ?? 0`)"
+   },
+   {
+    "path": "world.doctrineVolley<>.count",
+    "why": "doctrine.js:713 a volley made fresh `{ opened: -Infinity, rank: null }` has no count; :720 `volley.count = (volley.count ?? 0) + 1` adds it (:259 keepDoctrine sets 0 on one opened)"
    }
   ],
   "placeTypes": [
@@ -3639,6 +3704,21 @@
     "path": "world.fighters[].orderCombo",
     "type": "List<string>",
     "why": "control.js:1017, :1062, :1121 the rest of a combination: comboAfter's move names (:770), or null; :1149 shifted as each is thrown"
+   },
+   {
+    "path": "world.fighters[].couched",
+    "type": "JsValue",
+    "why": "ai.js:3054 couchedCharge `fighter.couched ??= { backUntil: world.time + charge.backFor }`, :3056 reads `fighter.couched.backUntil`; :3041 and :3043 `=== 'done'`, `=== 'striking'`, :3049 and :3066 write the strings"
+   },
+   {
+    "path": "world.fighters[].finisher.keep.offWeapon",
+    "type": "JsValue",
+    "why": "physics.js:820 drawForFinisher `keep = { ..., offWeapon: fighter.offWeapon, ... }`: his second weapon, null where it is gone, undefined where he never had one; :835 restoreAfterFinisher `fighter.offWeapon = keep.offWeapon`"
+   },
+   {
+    "path": "world.doctrineVolley<>.rank",
+    "type": "double?",
+    "why": "doctrine.js:713 doctrineHoldsFire `??= { opened: -Infinity, rank: null }`; :719 `volley.rank = rank`; :715 reads `rank !== volley.rank`"
    }
   ],
   "ownedElsewhere": [
@@ -3781,13 +3861,7 @@
     "why": "mounted.js:136 `breed.gaits ?? GAITS`"
    }
   ],
-  "ownerGaps": [
-   {
-    "path": "world.fighters[].body.inputs.doctrine",
-    "failure": "the census saw this key; BodyInputs (gen-body.mjs) has no such key",
-    "why": "randomarmy.js:133 rankMan `...(doctrine ? { doctrine } : {})` (doctrine.js:145 doctrineOfInputs reads it): gen-body.mjs's BodyInputs has no `doctrine`"
-   }
-  ],
+  "ownerGaps": [],
   "keyOrders": [
    {
     "name": "World",
@@ -8631,6 +8705,12 @@
      "name": "FireBy",
      "type": "OrderedMap<string, double>",
      "seen": "never (ADDED: command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js))"
+    },
+    {
+     "key": "detailLoad",
+     "name": "DetailLoad",
+     "type": "DetailLoadState",
+     "seen": "never (ADDED: detailload.js:108 worldDetailShare `const load = (world.detailLoad ??= newDetailLoad())` (sim.js:204 thinkStep: a big battle's share, step by step))"
     }
    ]
   },
@@ -10445,7 +10525,7 @@
     {
      "key": "couched",
      "name": "Couched",
-     "type": "string",
+     "type": "JsValue",
      "seen": "string|undefined"
     },
     {
@@ -14454,14 +14534,14 @@
     {
      "key": "rank",
      "name": "Rank",
-     "type": "double",
+     "type": "double?",
      "seen": "number(int)"
     },
     {
      "key": "count",
      "name": "Count",
-     "type": "double",
-     "seen": "number(int)"
+     "type": "double?",
+     "seen": "number(int)|absent"
     }
    ]
   },
@@ -19968,6 +20048,12 @@
      "name": "Side",
      "type": "double?",
      "seen": "number(int)|absent"
+    },
+    {
+     "key": "spot",
+     "name": "Spot",
+     "type": "double[]",
+     "seen": "never (ADDED: doctrine.js:752 `state.spot = [x, z]` (behind the pike), :795 and :805 `state.spot = null`, :820 `= docAt(fighter)`, :826 `= state.spot ?? docAt(fighter)`; :758, :832 read it)"
     }
    ]
   },
@@ -23581,8 +23667,8 @@
     {
      "key": "body",
      "name": "Body",
-     "type": "double",
-     "seen": "number"
+     "type": "double?",
+     "seen": "number|absent"
     },
     {
      "key": "lean",
@@ -23611,8 +23697,8 @@
     {
      "key": "drive",
      "name": "Drive",
-     "type": "double",
-     "seen": "number(int)"
+     "type": "double?",
+     "seen": "number(int)|absent"
     },
     {
      "key": "zone",
@@ -24125,7 +24211,7 @@
     {
      "key": "offWeapon",
      "name": "OffWeapon",
-     "type": "Weapon",
+     "type": "JsValue",
      "seen": "undefined|object:Weapon"
     },
     {
@@ -32029,6 +32115,56 @@
      "name": "Time",
      "type": "double",
      "seen": "never (ADDED: physics.js:10077 `time: world.time`)"
+    }
+   ]
+  },
+  {
+   "name": "DetailLoadState",
+   "path": "world.detailLoad",
+   "labels": [
+    "world.detailLoad"
+   ],
+   "instances": 0,
+   "fields": [
+    {
+     "key": "share",
+     "name": "Share",
+     "type": "double",
+     "seen": "never (ADDED: detailload.js:80 `share: 1`; :94, :97 keepDetailLoad `load.share = round(...)` (the detail share, thousandths))"
+    },
+    {
+     "key": "smoothed",
+     "name": "Smoothed",
+     "type": "double?",
+     "seen": "never (ADDED: detailload.js:80 `smoothed: null`; :89 keepDetailLoad `load.smoothed = load.smoothed === null ? cost : ...` (ms))"
+    },
+    {
+     "key": "slowFor",
+     "name": "SlowFor",
+     "type": "double",
+     "seen": "never (ADDED: detailload.js:80 `slowFor: 0`; :90 keepDetailLoad (s over the budget))"
+    },
+    {
+     "key": "easyFor",
+     "name": "EasyFor",
+     "type": "double",
+     "seen": "never (ADDED: detailload.js:80 `easyFor: 0`; :91 keepDetailLoad (s well under the budget))"
+    }
+   ]
+  },
+  {
+   "name": "Couching",
+   "path": "world.fighters[].couched",
+   "labels": [
+    "world.fighters[].couched"
+   ],
+   "instances": 0,
+   "fields": [
+    {
+     "key": "backUntil",
+     "name": "BackUntil",
+     "type": "double",
+     "seen": "never (ADDED: ai.js:3054 `{ backUntil: world.time + charge.backFor }`; :3056 `world.time < fighter.couched.backUntil`)"
     }
    ]
   },

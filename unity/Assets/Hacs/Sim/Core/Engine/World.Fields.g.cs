@@ -6,8 +6,8 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
-    /// <summary>world: 98 keys.</summary>
-    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups,fireSerial,fireBy")]
+    /// <summary>world: 99 keys.</summary>
+    [JsKeys("time,fighters,events,rng,random,over,pendingImpulses,lastDt,arena,props,debris,arrows,clashing,rules,standards,horses,climate,place,screened,armed,formations,discipline,quarter,artillery,siegeLadders,timeLimit,startPlaces,leaders,sides,shockCursor,openingHoldUntil,sideDoctrines,steps,press,stepLoad,blockCursor,brushBorne,bumps,crashQueued,crossings,lodging,largeBattle,perceiver,fearMap,generals,inFull,worksState,contactCache,underFire,companyMarks,wings,braceLooked,nearMisses,tableDowned,trains,walkFields,groundFields,brushTouches,ambush,thrown,commandMen,doctrine,flame,doctrineVolley,nets,groundChill,homeGround,stage,awake,keepFull,view,ear,sounds,soundsCount,simQuality,battleMode,commanders,contactLook,collapseSince,verdictLog,commands,groupCommands,orderCount,contactAt,sidePeoples,formPlaces,lastGate,finalChargeAuto,verdictPending,verdict,holdFire,finalCharge,kitStands,detailShare,chaseQuietSince,orderGroups,fireSerial,fireBy,detailLoad")]
     public sealed partial class World : IJsKeyMasked
     {
         public double Time;
@@ -185,6 +185,9 @@ namespace Hacs.Sim.Engine
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         [Js("fireBy", Optional = true)] public OrderedMap<string, double> StoredFireBy;
         public OrderedMap<string, double> FireBy { get => StoredFireBy; set { StoredFireBy = value; if (value is not null && (_jsKeyMask2 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000080u, "fireBy"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js("detailLoad", Optional = true)] public DetailLoadState StoredDetailLoad;
+        public DetailLoadState DetailLoad { get => StoredDetailLoad; set { StoredDetailLoad = value; if (value is not null && (_jsKeyMask2 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask2, 0x00000100u, "detailLoad"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0, _jsKeyMask1, _jsKeyMask2;
@@ -272,6 +275,7 @@ namespace Hacs.Sim.Engine
                 case "orderGroups": if (present) _jsKeyMask2 |= 0x00000020u; else _jsKeyMask2 &= ~0x00000020u; return;
                 case "fireSerial": if (present) _jsKeyMask2 |= 0x00000040u; else _jsKeyMask2 &= ~0x00000040u; return;
                 case "fireBy": if (present) _jsKeyMask2 |= 0x00000080u; else _jsKeyMask2 &= ~0x00000080u; return;
+                case "detailLoad": if (present) _jsKeyMask2 |= 0x00000100u; else _jsKeyMask2 &= ~0x00000100u; return;
             }
         }
 
@@ -1148,8 +1152,8 @@ namespace Hacs.Sim.Engine
     public sealed partial class DoctrineVolley
     {
         public double Opened;
-        public double Rank;
-        public double Count;
+        public double? Rank;
+        [Js(Optional = true)] public double? Count;
     }
 
     /// <summary>world.nets[]: 8 keys.</summary>
@@ -3970,5 +3974,19 @@ namespace Hacs.Sim.Engine
         public string Id;
         [Js(Optional = true)] public string Style;
         [Js(Optional = true)] public bool? Skin;
+    }
+
+    /// <summary>world.detailLoad: never seen in the corpus (detailload.js:108, made at a big battle's first think (sim.js:204); no corpus fight steps a world with a table duel on through thinkStep). 4 keys from the source's literal (ADDED).</summary>
+    [JsKeys("share,smoothed,slowFor,easyFor")]
+    public sealed partial class DetailLoadState
+    {
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double Share;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double? Smoothed;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double SlowFor;
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double EasyFor;
     }
 }

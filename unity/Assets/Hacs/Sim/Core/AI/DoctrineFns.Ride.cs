@@ -2,8 +2,8 @@
 // isKnight (:345), lancerPrey (:361), alphaPrize (:384), gammaPrey (:398), doctrineRide (:516), alphaRide (:565), gammaRide (:620).
 // Written against the census' types (the side's picture: Doctrine; his pod's state: Pod). What the census never saw is read as absent through a
 // named stand-in and throws where written (D19, needs/b5.md; the tripwires in AiRidingGoldenTests): the pod's `closeSince`, `charges`,
-// `lastCharge` and `side`, a man's `docWorth`. worthOf's measure is armycost.js kitLevel, the content's (WorldOptions.KitLevel, which the world
-// does not keep): it throws NotPorted, so every pick that weighs a man's kit (isKnight, lancerPrey, gammaPrey) waits on it.
+// `lastCharge` and `side`, a man's `docWorth`. worthOf's measure is armycost.js kitLevel, the content's: WorldOptions.KitLevel, which
+// createWorld keeps on the world since B-CEN (World.KitLevel); a world without it (one loaded) stops at worthOf.
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -53,13 +53,16 @@ namespace Hacs.Sim.AI
 
         /// <summary>
         /// doctrine.js:176 worthOf(world, fighter): what a man's kit is worth to a charge (armycost.js kitLevel, kept once as `fighter.docWorth`),
-        /// the enemy general's twice. kitLevel is the content's measure, which the world does not keep: a man not yet worth anything (`docWorth`
-        /// unset) waits on it; one whose worth is kept is read.
+        /// the enemy general's twice. kitLevel is the content's measure, the world's World.KitLevel (WorldOptions.KitLevel, B-CEN).
         /// </summary>
         public static double WorthOf(World world, Fighter fighter)
         {
             if (fighter.DocWorth == null)
-                throw new NotPortedException("doctrine.js:177 worthOf: armycost.js kitLevel (the content's, WorldOptions.KitLevel: not kept on the world)");
+            {
+                if (world.KitLevel == null)
+                    throw new NotPortedException("doctrine.js:177 worthOf: armycost.js kitLevel, which this world was not given (WorldOptions.KitLevel: WorldContent.Given)");
+                fighter.DocWorth = world.KitLevel(fighter.Body.Inputs);
+            }
             double? general = null;
             if (world.Generals != null && fighter.Corner != null && world.Generals.TryGetValue(fighter.Corner, out General entry) && entry != null) general = entry.Id;
             if (general == null && world.Commanders != null && fighter.Corner != null && world.Commanders.TryGetValue(fighter.Corner, out double? commander)) general = commander;

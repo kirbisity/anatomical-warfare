@@ -3,8 +3,7 @@
 // general's guards (retainerOf, ownKind, guardRetainer over armycost.js noBetterKit). RANDOM_ARMY, RANK_GRADES and GRADES are RandomArmyTables'
 // (gen-setups.mjs); FACTION_ERAS, NAMED_GENERALS, FACTION_ARMIES and GENERALS are worked out here from factions.js POLITIES as the module works
 // them out when it loads (RandomArmyTests holds them equal to the module's). `sampledRanks` (:153) is this object's own cache, as the module's.
-// Not reachable yet: an army that fights by doctrine (ARMIES.optimal, Kirbisity's) stamps `doctrine` on each man (:133), a key BodyInputs does not
-// declare (gen-body.mjs: needs/b6d.md); rankMan throws NotPortedException for it, never a man without it.
+// An army that fights by doctrine (ARMIES.optimal, Kirbisity's) stamps `doctrine` on each man (:133), BodyInputs' since B-CEN (gen-body.mjs).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -194,10 +193,12 @@ namespace Hacs.Content
         /// <summary>:130 rankMan(army, rank, style, random): a man of a rank in a style, tagged with his unit (`rankUnit`), made with this random.</summary>
         public BodyInputs RankMan(string army, string rank, string style, Rng random)
         {
+            // (An army that fights by doctrine, doctrine.js, stamps it on each man: his side takes no orders and has no general.)
             DataNode spec = _scenarios.Armies[army];
             bool doctrine = spec.Has("doctrine") && Muster.JsTruthy(spec["doctrine"]);
             BodyInputs man = _scenarios.RankMake(army, rank, random, style);
-            if (doctrine) throw new NotPortedException("randomarmy.js:133 rankMan: ARMIES." + army + "'s `doctrine` stamped on each man (BodyInputs declares no `doctrine`: gen-body.mjs, needs/b6d.md)");
+            // `{ ...make, rankUnit, ...(doctrine ? { doctrine } : {}) }`: the doctrine last, after rankUnit (ARMIES' doctrines are strings: 'pods').
+            if (doctrine) return _scenarios.Cast.With(man, ("rankUnit", RankUnitId(army, rank, style)), ("doctrine", spec["doctrine"].Text()));
             return _scenarios.Cast.With(man, ("rankUnit", RankUnitId(army, rank, style)));
         }
 

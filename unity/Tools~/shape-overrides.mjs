@@ -49,6 +49,9 @@ export const NAMES = {
   // B1b-2 r2 (fe503efe) declares `partial class Clinch : IJsKeyLogged` (Engine/JsKeyLog.cs:149): named here, else the generator reserves the
   // name and calls world.fighters[].clinch FighterClinch (SRC-MOVE-4: the first gen-shape run since; the lead's ruling, as Command and Debris).
   'world.fighters[].clinch': 'Clinch',
+  // B3-S (fcfd4152) declares `partial class Stage` (Engine/Stage.Hooks.cs, the IStage seam): named here, else the generator reserves the name
+  // and calls world.stage WorldStage (B-CEN: the first gen-shape run since).
+  'world.stage': 'Stage',
   // FieldWorks.cs's stand-in `Hurdle` reserved the name when CENSUS-3's census generated, and the committed readers say HorseHurdle.
   'world.horses[].hurdle': 'HorseHurdle',
   'world.fighters[].body': 'BodyModel',
@@ -60,6 +63,12 @@ export const NAMES = {
   'world.fighters[].punch': 'Punch',
   // B10b: the cut across a man's trunk (physics.js:10077 severTrunk); never seen by the census (UNSEEN), its keys the source's literal (ADDED).
   'world.fighters[].trunkCut': 'TrunkCut',
+  // B-CEN: a big battle's detail load (detailload.js:79 newDetailLoad), never seen (UNSEEN), its keys the source's literal (ADDED). Named so
+  // (not WorldDetailLoad): Content/Detail/DetailLoad.cs's own stand-in of that name is gone, the census' class in its place.
+  'world.detailLoad': 'DetailLoadState',
+  // B-CEN: a couched charge's backing off (ai.js:3054 couchedCharge `fighter.couched ??= { backUntil }`), never seen (UNSEEN): the object the
+  // `couched` JsValue holds beside the strings 'striking' and 'done' (PLACE_TYPES).
+  'world.fighters[].couched': 'Couching',
   'world.fighters[].constraints[]': 'Constraint',
   'world.fighters[].atLimits[]': 'JointAtLimit',
   'world.fighters[].feet<>': 'Foot',
@@ -300,6 +309,15 @@ export const PLACE_TYPES = {
   // B1b-2: a tap's order (control:tap) holds no combination (`chosen.combo` null for a quick blow); the source says what a combo holds. No
   // source test asks one (strength 'combo'), so the census saw null only:
   'world.fighters[].orderCombo': { type: 'List<string>', why: 'control.js:1017, :1062, :1121 the rest of a combination: comboAfter\'s move names (:770), or null; :1149 shifted as each is thrown' },
+  // B-CEN: the census saw `couched` a string only ('striking', 'done'); before the lance is couched he may back off for room, a while at most,
+  // under an object of his own (the census never held one: no corpus lancer came on inside his point).
+  'world.fighters[].couched': { type: 'JsValue', any: ['Couching'], why: 'ai.js:3054 couchedCharge `fighter.couched ??= { backUntil: world.time + charge.backFor }`, :3056 reads `fighter.couched.backUntil`; :3041 and :3043 `=== \'done\'`, `=== \'striking\'`, :3049 and :3066 write the strings' },
+  // B-CEN (the lead: corpus-scenario-wokou step 1235 on X1's trajectories): the finisher's blade drawn by a man whose second weapon is gone
+  // (`offWeapon` null: physics.js:486 goToGrips, :548 a second weapon let fall, :650 changeHands) keeps null, not undefined, and gives it
+  // back so; the census saw a Weapon or undefined only.
+  'world.fighters[].finisher.keep.offWeapon': { type: 'JsValue', any: ['Weapon'], why: 'physics.js:820 drawForFinisher `keep = { ..., offWeapon: fighter.offWeapon, ... }`: his second weapon, null where it is gone, undefined where he never had one; :835 restoreAfterFinisher `fighter.offWeapon = keep.offWeapon`' },
+  // B-CEN: a pods' volley made fresh holds no rank yet (the census saw volleys opened only).
+  'world.doctrineVolley<>.rank': { type: 'double?', why: 'doctrine.js:713 doctrineHoldsFire `??= { opened: -Infinity, rank: null }`; :719 `volley.rank = rank`; :715 reads `rank !== volley.rank`' },
 };
 
 /**
@@ -311,9 +329,7 @@ export const PLACE_TYPES = {
  * BodyInputs and BodyLook keys now, so none is listed.)
  */
 export const OWNER_GAPS = {
-  // CENSUS-3: the pods fights (test/doctrine.test.js's battle: randomarmy.js rankMan) stamp the army's doctrine on each man; gen-body's
-  // BodyInputs does not declare it (AiStandInTests' tripwire: DoctrineFns.InputsDoctrineOf reads it when it does).
-  'world.fighters[].body.inputs.doctrine': 'randomarmy.js:133 rankMan `...(doctrine ? { doctrine } : {})` (doctrine.js:145 doctrineOfInputs reads it): gen-body.mjs\'s BodyInputs has no `doctrine`',
+  // (CENSUS-3's one, world.fighters[].body.inputs.doctrine, the pods fights' rankMan stamp: gen-body.mjs's BodyInputs declares it since B-CEN.)
 };
 
 /** Generated stand-ins for types other slices own, and their owner (E0 had PunchSpec, BodyInputsRecord; E1 bound them to their owners). */
@@ -403,6 +419,24 @@ export const ADDED = {
     // B5r: giveFireOrder's two side maps (needs/b5r.md).
     fireSerial: { type: 'OrderedMap<string, double>', why: 'command.js:623-624 giveFireOrder `world.fireSerial ??= {}; world.fireSerial[by.corner] = world.orderCount` (audio/firecall.js reads it)' },
     fireBy: { type: 'OrderedMap<string, double>', after: 'fireSerial', why: 'command.js:626-627 giveFireOrder `world.fireBy ??= {}; world.fireBy[by.corner] = by.id` (the giver: audio/firecall.js)' },
+    // B-CEN: a big battle's detail load (sim.js:204 thinkStep, each step a table duel is on and the command pins no share).
+    detailLoad: { type: 'DetailLoadState', why: 'detailload.js:108 worldDetailShare `const load = (world.detailLoad ??= newDetailLoad())` (sim.js:204 thinkStep: a big battle\'s share, step by step)' },
+  },
+  // B-CEN: a couched charge's backing off (ai.js:3054): the literal's one key.
+  'world.fighters[].couched': {
+    backUntil: { type: 'double', present: true, why: 'ai.js:3054 `{ backUntil: world.time + charge.backFor }`; :3056 `world.time < fighter.couched.backUntil`' },
+  },
+  // B-CEN: the spot a pods' man keeps (doctrine.js:752 fileBehindPikes, :820 and :826 lineMove; :795, :805 written null).
+  'world.fighters[].pod': {
+    spot: { type: 'double[]', why: 'doctrine.js:752 `state.spot = [x, z]` (behind the pike), :795 and :805 `state.spot = null`, :820 `= docAt(fighter)`, :826 `= state.spot ?? docAt(fighter)`; :758, :832 read it' },
+  },
+  // B-CEN: detailload.js:79 newDetailLoad's literal `{ share: 1, smoothed: null, slowFor: 0, easyFor: 0 }`, each key always written; :87
+  // keepDetailLoad changes them in place.
+  'world.detailLoad': {
+    share: { type: 'double', present: true, why: 'detailload.js:80 `share: 1`; :94, :97 keepDetailLoad `load.share = round(...)` (the detail share, thousandths)' },
+    smoothed: { type: 'double?', present: true, why: 'detailload.js:80 `smoothed: null`; :89 keepDetailLoad `load.smoothed = load.smoothed === null ? cost : ...` (ms)' },
+    slowFor: { type: 'double', present: true, why: 'detailload.js:80 `slowFor: 0`; :90 keepDetailLoad (s over the budget)' },
+    easyFor: { type: 'double', present: true, why: 'detailload.js:80 `easyFor: 0`; :91 keepDetailLoad (s well under the budget)' },
   },
   // E4c (C8b): a standard's bearer lost (no corpus fight's leader falls with no general to take the standard).
   'world.standards<>': {
@@ -454,6 +488,8 @@ export const ADDED = {
 export const UNSEEN = {
   'world.fighters[].trunkCut': 'physics.js:10077 severTrunk: no corpus fight cuts a man through the trunk, and simsnapshot.js cannot write the man it leaves (his `halves` are Object.create(him))',
   'engine.ai.headcount': 'ai.js:932-942, set and cleared inside thinkEach: null at every step boundary',
+  'world.detailLoad': 'detailload.js:108, made at a big battle\'s first think (sim.js:204); no corpus fight steps a world with a table duel on through thinkStep',
+  'world.fighters[].couched': 'ai.js:3054 couchedCharge: held only while a lancer backs off inside his point before he couches it (no corpus fight)',
 };
 
 /** Class names that must not be used for a generated class (types the generated code refers to, or Foundation's). */
@@ -544,11 +580,16 @@ export const MERGE = [
 
 /**
  * E4a: keys the source adds to an object after it made it (absent until then), where every object the census saw had them already:
- * optional (`[Js(Optional = true)]`), so a C#-made object writes no key the JS one lacks.
+ * optional (`[Js(Optional = true)]`), so a C#-made object writes no key the JS one lacks. (B-CEN: and keys another literal of the same
+ * object leaves out, which no corpus object was made by.)
  */
 export const LATER = {
   'world.fighters[].seated.turn': 'physics/mounted.js:860, :876, :950 make `seated = { y, v, lean, leanV }`; :904 adds `turn`',
   'world.fighters[].seated.reach': 'physics/mounted.js:951 adds `reach` (saddleReach)',
+  // B-CEN: keys another literal of the same object leaves out (optional for the same reason: a C#-made object of that literal writes none).
+  'world.fighters[].punch.finisher.body': 'finisher.js:632 executionProfile an edge\'s `{ gap, zone, blunt: 1, lean: 0, depth: 0 }` has no body (physics.js:10371 `punch.finisher?.body ?? thrustBodyShare(...)`)',
+  'world.fighters[].punch.finisher.drive': 'finisher.js:632 an edge\'s profile has no drive (physics.js:10538 `punch.finisher?.drive ?? 0`)',
+  'world.doctrineVolley<>.count': 'doctrine.js:713 a volley made fresh `{ opened: -Infinity, rank: null }` has no count; :720 `volley.count = (volley.count ?? 0) + 1` adds it (:259 keepDoctrine sets 0 on one opened)',
 };
 
 /** Number fields that are integers by meaning (ids, indices, counts, steps): int, and the codec throws on a fraction. */
