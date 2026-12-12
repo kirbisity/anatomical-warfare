@@ -21,8 +21,9 @@
 //        Data, the file whose `source` is src/<module> and whose `tables` hold the path) beside a copy of the bench, so the build in the tree
 //        is never touched (the C# reads its tables from that data: SimFiles finds the Data folder above the bench's own folder).
 //   node unity/Tools~/oracle2/battles.mjs --outcomes --js FILE --cs FILE [--perms 9999]
-//        the two sides judged (battlejudge.mjs) and unity/Docs~/lead/B10-OUTCOMES.json written: the verdict, per fight the two sides'
-//        outcomes over the seeds, and every row
+//        the two sides judged (battlejudge.mjs) and unity/Docs~/lead/B10-OUTCOMES.json written: the verdict (PASS, FAIL or INCOMPLETE),
+//        the coverage (the fights not judged, every run left out with its seed and why), per fight the two sides' outcomes over the seeds,
+//        and every row; exit 0 PASS, 1 FAIL, 2 INCOMPLETE
 //   node unity/Tools~/oracle2/battles.mjs --one --fight scenario:legion --seed 3 [--perturb SPEC]     a child: one JS run, its row as JSON
 
 import { execFile, execFileSync } from 'node:child_process';
@@ -280,27 +281,41 @@ async function side() {
 // ---- B10-OUTCOMES.json -------------------------------------------------------------------------------------------------------------
 
 async function outcomes() {
-  const { judgeBattles, reportLines } = await import('./battlejudge.mjs');
+  const { exitCodeOf, judgeBattles, reportLines } = await import('./battlejudge.mjs');
   const js = readRows(resolve(argument('--js')));
   const cs = readRows(resolve(argument('--cs')));
   const report = judgeBattles(js, cs, { perms: Number(argument('--perms', 9999)), seed: argument('--seed', 'oracle2-battles') });
   const lines = reportLines(report);
   console.log(lines.join('\n'));
   const file = {
-    version: 2,
+    version: 3,
     source: 'unity/Tools~/oracle2/battles.mjs --outcomes (O2-3, D47): each battle over seeds in the JS (reference) and the C# (candidate), '
       + 'judged in mode other by battlejudge.mjs; down = men not up [red, blue]; curve every 600 steps; ran = steps to the verdict (1800 where no side won)',
     first: report.first,
     verdict: report.verdict,
-    judge: { alpha: report.alpha, perms: report.perms, seed: report.seed, tests: report.tests, judged: report.judged, notJudged: report.notJudged, moved: report.moved, pooled: report.pooled, null99: report.null99 },
-    fights: report.fights.map(({ fight, ref, cand, tests }) => ({ fight, js: ref, cs: cand, tests })),
+    judge: {
+      alpha: report.alpha,
+      perms: report.perms,
+      seed: report.seed,
+      fightsJudged: report.fightsJudged,
+      notJudged: report.notJudged,
+      fightsNotJudged: report.fightsNotJudged,
+      runsLeftOut: report.runsLeftOut,
+      tests: report.tests,
+      judged: report.judged,
+      testsNoSpread: report.testsNoSpread,
+      moved: report.moved,
+      pooled: report.pooled,
+      null99: report.null99,
+    },
+    fights: report.fights.map(({ fight, ref, cand, tests, notJudged }) => ({ fight, notJudged, js: ref, cs: cand, tests })),
     js: { seeds: js.seeds, perturb: js.perturb, rows: js.rows },
     cs: { seeds: cs.seeds, perturb: cs.perturb, rows: cs.rows },
   };
   mkdirSync(dirname(OUTCOMES), { recursive: true });
   writeFileSync(OUTCOMES, `${JSON.stringify(file, null, 1)}\n`);
   console.log(`\nbattles: ${relative(REPO, OUTCOMES)} written`);
-  process.exitCode = { PASS: 0, FAIL: 1 }[report.verdict] ?? 2;
+  process.exitCode = exitCodeOf(report.verdict);
 }
 
 async function main() {

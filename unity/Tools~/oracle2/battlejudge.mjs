@@ -1,6 +1,7 @@
 // ORACLE-2 (slice O2-3, part A): the judge in mode `other` for battles (D47's level 2). Two sets of per-seed battle outcome rows (battles.mjs:
-// the JS and the C#, or one side at two seed sets, or a tree and a changed one) share no random stream, so no run is paired with another: per
-// fight, the two sides' runs are two samples, and the question is whether they come from one law.
+// the JS and the C#, or one side at two seed sets, or a tree and a changed one) share no random stream past world 0: per fight, the two sides'
+// runs are two samples (the test and its permutations take them unpaired), and the question is whether they come from one law. The runs are
+// paired only for the coverage (below): what one side loses at a seed, the other loses too.
 //
 // The measures of a run: `winner` (red +1, no side 0, blue -1: the winner share, ordered), `down.red` and `down.blue` (each side's men not up at
 // the end) and `steps` (the steps to the verdict; the steps asked where no side won). Per fight and measure, the Wilcoxon-Mann-Whitney rank sum
@@ -13,14 +14,21 @@
 // Under the permutation the winner's test is exact and conditional on the margins (Fisher's exact test where only red wins), the down counts'
 // and the steps' are exact rank tests: no normal law is assumed anywhere.
 //
-// A test whose values are all equal across both sides (no spread: a level where no man falls) is not judged, and counted. A run that did not
-// reach its end (outcome other than `ends`: a stop, an exception, world 0 not made) is left out, and counted per side; a fight with fewer than
-// MIN_RUNS runs on either side is not judged, and named.
+// A test whose values are all equal across both sides (no spread: a level where no man falls) is not judged, and counted (testsNoSpread).
 //
-// Verdict: PASS when no test's adjusted p is under alpha; FAIL names each test that is. The first line is the verdict and the counts.
+// Coverage. Each fight's runs are paired across the sides: by seed where a seed is on both sides (the JS's and the C#'s run at seed s share
+// world 0), the rest in seed order (one side at two seed sets: JS 1-24 against JS 25-48). A run that did not reach its end (outcome other than
+// `ends`: a stop, an exception, world 0 not made) is left out with its pair's other run, so the two samples stay paired and a stop that goes
+// with the outcome (a severTrunk stop where a man is cut in half) cannot take the evidence from one side only; a run with no pair is left out
+// too. Every run left out is named with its seed and why (runsLeftOut). A fight with fewer than MIN_RUNS pairs left is not judged, and named.
+//
+// Verdict: PASS only when no test's adjusted p is under alpha and the coverage is whole (every fight judged, no run left out); INCOMPLETE when
+// a fight is not judged or a run is left out, whatever the tests say (a sample cut by stops proves neither a hold nor a change; the tests that
+// moved on what was judged are still named); FAIL names each test that moved, on whole coverage. The first line is the verdict, the counts,
+// the fights not judged and the runs left out.
 //
 //   node unity/Tools~/oracle2/battlejudge.mjs REFERENCE.json CANDIDATE.json [--perms 9999] [--seed oracle2-battles] [--json FILE] [--md FILE]
-//   (REFERENCE and CANDIDATE: battles.mjs --side files.) Exit 0 PASS, 1 FAIL, 2 a bad run.
+//   (REFERENCE and CANDIDATE: battles.mjs --side files.) Exit 0 PASS, 1 FAIL, 2 INCOMPLETE or a bad run.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -85,7 +93,7 @@ function intsOf(next) {
 
 const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
 
-/** One side's runs of a fight, summed up: runs, winners, the mean down per side, the mean steps, the runs left out. */
+/** One side's runs of a fight, summed up: runs, winners, the mean down per side, the mean steps, the runs left out (seed, outcome, why). */
 function summary(rows, leftOut) {
   const winners = { red: 0, blue: 0, none: 0 };
   for (const row of rows) winners[row.winner ?? 'none'] += 1;
@@ -96,8 +104,50 @@ function summary(rows, leftOut) {
     downRed: mean(rows.map((row) => row.down[0])),
     downBlue: mean(rows.map((row) => row.down[1])),
     steps: mean(rows.map((row) => row.ran)),
-    leftOut: leftOut.map((row) => ({ seed: row.seed, outcome: row.outcome, stop: row.stop ?? null })),
+    leftOut: leftOut.map(({ row, why }) => ({ seed: row.seed, outcome: row.outcome, stop: row.stop ?? null, why })),
   };
+}
+
+const ends = (row) => row.outcome === 'ends' && Array.isArray(row.down);
+const bySeed = (x, y) => x.seed - y.seed;
+const whyNot = (row) => `${row.outcome}${row.stop ? `: ${row.stop}` : ''}`;
+
+/**
+ * A fight's runs paired across the sides (by seed where a seed is on both, the rest in seed order) and the pairs kept where both runs reached
+ * their end: { a, b } the kept runs (pair i is a[i], b[i]), and each side's runs left out with why.
+ */
+export function pairRuns(fight, mine, theirs) {
+  for (const [side, rows] of [['reference', mine], ['candidate', theirs]]) {
+    const seeds = rows.map((row) => row.seed);
+    if (new Set(seeds).size !== seeds.length) throw new BadRun(`${fight}: the ${side} has a seed twice`);
+  }
+  const theirSeeds = new Map(theirs.map((row) => [row.seed, row]));
+  const mySeeds = new Set(mine.map((row) => row.seed));
+  const pairs = [];
+  const restA = [];
+  for (const row of [...mine].sort(bySeed)) {
+    if (theirSeeds.has(row.seed)) pairs.push([row, theirSeeds.get(row.seed)]);
+    else restA.push(row);
+  }
+  const restB = [...theirs].filter((row) => !mySeeds.has(row.seed)).sort(bySeed);
+  const both = Math.min(restA.length, restB.length);
+  for (let i = 0; i < both; i += 1) pairs.push([restA[i], restB[i]]);
+  const a = [];
+  const b = [];
+  const outA = [];
+  const outB = [];
+  for (const [x, y] of pairs) {
+    if (ends(x) && ends(y)) {
+      a.push(x);
+      b.push(y);
+      continue;
+    }
+    outA.push({ row: x, why: ends(x) ? `its pair (the candidate's seed ${y.seed}) ${whyNot(y)}` : whyNot(x) });
+    outB.push({ row: y, why: ends(y) ? `its pair (the reference's seed ${x.seed}) ${whyNot(x)}` : whyNot(y) });
+  }
+  for (const row of restA.slice(both)) outA.push({ row, why: 'no candidate run to pair it with' });
+  for (const row of restB.slice(both)) outB.push({ row, why: 'no reference run to pair it with' });
+  return { a, b, outA, outB };
 }
 
 const fixed = (value, digits = 2) => (value === null || value === undefined ? '-' : Number.isFinite(value) ? value.toFixed(digits) : String(value));
@@ -108,20 +158,22 @@ const fixed = (value, digits = 2) => (value === null || value === undefined ? '-
  */
 export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles', alpha = ALPHA, minRuns = MIN_RUNS } = {}) {
   const fightOrder = [...new Set([...(ref.fights ?? []), ...(cand.fights ?? []), ...ref.rows.map((row) => row.fight), ...cand.rows.map((row) => row.fight)])];
-  const ends = (row) => row.outcome === 'ends' && Array.isArray(row.down);
   const fights = [];
   const notJudgedFights = [];
   const leftOut = { ref: 0, cand: 0 };
+  const runsLeftOut = [];
   for (const fight of fightOrder) {
     const mine = ref.rows.filter((row) => row.fight === fight);
     const theirs = cand.rows.filter((row) => row.fight === fight);
-    const a = mine.filter(ends);
-    const b = theirs.filter(ends);
-    leftOut.ref += mine.length - a.length;
-    leftOut.cand += theirs.length - b.length;
-    const entry = { fight, ref: summary(a, mine.filter((row) => !ends(row))), cand: summary(b, theirs.filter((row) => !ends(row))), a, b, tests: {} };
-    if (a.length < minRuns || b.length < minRuns) {
-      notJudgedFights.push({ fight, why: `${a.length} reference and ${b.length} candidate runs reached their end (fewer than ${minRuns})` });
+    const { a, b, outA, outB } = pairRuns(fight, mine, theirs);
+    leftOut.ref += outA.length;
+    leftOut.cand += outB.length;
+    for (const [side, out] of [['reference', outA], ['candidate', outB]]) {
+      for (const { row, why } of out) runsLeftOut.push({ fight, side, seed: row.seed, outcome: row.outcome, why });
+    }
+    const entry = { fight, ref: summary(a, outA), cand: summary(b, outB), a, b, tests: {} };
+    if (a.length < minRuns) {
+      notJudgedFights.push({ fight, why: `${a.length} pairs of runs reached their end on both sides (fewer than ${minRuns})` });
       entry.notJudged = true;
     }
     fights.push(entry);
@@ -191,7 +243,8 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
   const moved = all.filter((test) => test.p < alpha).sort((x, y) => Math.abs(y.z) - Math.abs(x.z))
     .map(({ id, z, p }) => ({ id, z, p, direction: z > 0 ? 'up' : 'down' }));
   const maxT = all.reduce((most, test) => Math.max(most, Math.abs(test.z)), 0);
-  const verdict = moved.length ? 'FAIL' : 'PASS';
+  const whole = !notJudgedFights.length && !runsLeftOut.length;
+  const verdict = !whole ? 'INCOMPLETE' : moved.length ? 'FAIL' : 'PASS';
   const runs = (rows) => rows.length;
   const report = {
     mode: 'other',
@@ -202,7 +255,8 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     minRuns,
     tests: all.length + noSpread,
     judged: all.length,
-    notJudged: noSpread,
+    testsNoSpread: noSpread,
+    notJudged: notJudgedFights.length,
     maxT,
     p: adjusted(maxT),
     null95: perms ? sorted[Math.floor(perms * 0.95)] : null,
@@ -212,16 +266,32 @@ export function judgeBattles(ref, cand, { perms = 9999, seed = 'oracle2-battles'
     fightsJudged: judgedFights.length,
     fightsNotJudged: notJudgedFights,
     runs: { ref: runs(ref.rows), cand: runs(cand.rows), leftOut },
+    runsLeftOut,
     fights: fights.map(({ fight, ref: r, cand: c, tests: t, notJudged }) => ({ fight, ref: r, cand: c, tests: t, notJudged: Boolean(notJudged) })),
     top: [...all].sort((x, y) => Math.abs(y.z) - Math.abs(x.z)).slice(0, 10).map(({ id, z, p }) => ({ id, z, p })),
   };
   const pooledText = report.pooled.map((test) => `${test.measure} ${fixed(test.z)}`).join(', ');
   const movedText = moved.length ? `${moved.length} of ${all.length} tests moved: ${moved.slice(0, 6).map((test) => `${test.id} z ${fixed(test.z)} (p ${fixed(test.p, 4)})`).join('; ')}${moved.length > 6 ? '; ...' : ''}` : `no test of ${all.length} moved`;
-  report.first = `${verdict}: mode other, ${judgedFights.length} fights judged${notJudgedFights.length ? ` (${notJudgedFights.length} not: ${notJudgedFights.map((entry) => entry.fight).join(', ')})` : ''}, `
-    + `${report.runs.ref - leftOut.ref} reference runs against ${report.runs.cand - leftOut.cand} candidate (left out, not at their end: ${leftOut.ref} and ${leftOut.cand}); `
+  report.first = `${verdict}: mode other, ${judgedFights.length} fights judged${notJudgedFights.length ? ` (${notJudgedFights.length} not: ${notJudgedFights.map((entry) => `${entry.fight} (${entry.why.split(' ')[0]} pairs)`).join(', ')})` : ''}, `
+    + `${report.runs.ref - leftOut.ref} reference runs against ${report.runs.cand - leftOut.cand} candidate in pairs; `
+    + `left out: ${leftOut.ref} reference and ${leftOut.cand} candidate runs${runsLeftOut.length ? ` (${leftOutText(runsLeftOut)})` : ''}; `
     + `${movedText} at family-wise alpha ${alpha} (maxT over ${perms} within-fight permutations: the largest |z| ${fixed(maxT)}, the null's 99% ${fixed(report.null99)}); `
     + `pooled z: ${pooledText}; ${noSpread} tests with no spread not judged`;
   return report;
+}
+
+/** The runs left out, for the verdict line: each run that did not reach its end (its pair's other run goes with it), grouped by why. */
+function leftOutText(runsLeftOut) {
+  const groups = new Map();
+  for (const run of runsLeftOut) {
+    if (run.why.startsWith('its pair')) continue;
+    const key = `${run.side} ${run.why.slice(0, 90)}`;
+    if (!groups.has(key)) groups.set(key, new Map());
+    const fights = groups.get(key);
+    if (!fights.has(run.fight)) fights.set(run.fight, []);
+    fights.get(run.fight).push(run.seed);
+  }
+  return [...groups].map(([key, fights]) => `${key} at ${[...fights].map(([fight, seeds]) => `${fight}@${seeds.join(',')}`).join(' ')}`).join('; ');
 }
 
 /** The report as text: the verdict line first. */
@@ -241,14 +311,16 @@ export function reportLines(report) {
   lines.push('', `The largest |z| of all tests ${fixed(report.maxT)} (p ${fixed(report.p, 4)}); the permutation law of the largest |z|: 95% ${fixed(report.null95)}, 99% ${fixed(report.null99)}.`);
   lines.push('', 'The tests furthest out:', '');
   for (const test of report.top) lines.push(`- ${test.id}: z ${fixed(test.z)}, adjusted p ${fixed(test.p, 4)}`);
-  const leftOut = report.fights.flatMap((entry) => [...entry.ref.leftOut.map((row) => ({ ...row, side: 'reference', fight: entry.fight })), ...entry.cand.leftOut.map((row) => ({ ...row, side: 'candidate', fight: entry.fight }))]);
-  if (leftOut.length) {
-    lines.push('', `Runs left out (not at their end): ${leftOut.length}`, '');
-    for (const row of leftOut) lines.push(`- ${row.fight}@${row.seed} (${row.side}): ${row.outcome}: ${String(row.stop ?? '').slice(0, 200)}`);
+  if (report.runsLeftOut.length) {
+    lines.push('', `Runs left out (not at their end, or paired with one that is not): ${report.runsLeftOut.length}`, '');
+    for (const run of report.runsLeftOut) lines.push(`- ${run.fight}@${run.seed} (${run.side}): ${run.why.slice(0, 200)}`);
   }
   for (const entry of report.fightsNotJudged) lines.push(`- not judged: ${entry.fight}: ${entry.why}`);
   return lines;
 }
+
+/** The exit code of a verdict: 0 PASS, 1 FAIL, 2 INCOMPLETE (and a bad run). */
+export const exitCodeOf = (verdict) => ({ PASS: 0, FAIL: 1 }[verdict] ?? 2);
 
 const argument = (name, fallback) => {
   const at = process.argv.indexOf(name);
@@ -272,7 +344,7 @@ async function main() {
     console.log(lines.join('\n'));
     if (argument('--json')) writeFileSync(resolve(argument('--json')), `${JSON.stringify(report, null, 1)}\n`);
     if (argument('--md')) writeFileSync(resolve(argument('--md')), `${lines.join('\n')}\n`);
-    process.exitCode = report.verdict === 'PASS' ? 0 : 1;
+    process.exitCode = exitCodeOf(report.verdict);
   } catch (error) {
     if (!(error instanceof BadRun)) throw error;
     console.log(`BAD RUN: ${error.message}`);

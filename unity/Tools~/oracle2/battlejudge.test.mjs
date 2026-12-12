@@ -1,13 +1,21 @@
 // ORACLE-2 (slice O2-3): the battle judge on made-up rows (node --test unity/Tools~/oracle2/battlejudge.test.mjs). The rank sum by hand, with
 // ties; the same law on both sides passes; a shift every fight shares fails on the pooled test, named and in its direction; a change in one
 // fight alone fails on that fight's own test; the permutation law is exact (three runs against three, set apart: p = 2/20); runs that stopped
-// are left out and counted, and a fight short of runs is not judged; and the false-alarm rate on 200 made-up null pairs at alpha 0.01. The
+// are left out with their pairs and named, a fight short of pairs is not judged, and either makes the verdict INCOMPLETE (exit 2), so a change
+// hidden by stops that go with it (the review's case) never passes; and the false-alarm rate on 200 made-up null pairs at alpha 0.01. The
 // made-up numbers come from the judge's own seeded SHA-256 bit stream, so the test gives the same result each run.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { judgeBattles, midRanks, rankSum } from './battlejudge.mjs';
+import { fileURLToPath } from 'node:url';
+import { exitCodeOf, judgeBattles, midRanks, rankSum } from './battlejudge.mjs';
 import { bitStream } from './judge.mjs';
+
+const JUDGE = join(dirname(fileURLToPath(import.meta.url)), 'battlejudge.mjs');
 
 /** Uniform numbers in [0, 1) from the judge's bit stream. */
 function uniforms(seed) {
@@ -97,27 +105,83 @@ test('the permutation law is exact: three runs against three set apart, one meas
   const report = judgeBattles(ref, cand, { perms: 19999, seed: 'exact', minRuns: 3 });
   const steps = report.pooled.find((one) => one.measure === 'steps');
   assert.ok(Math.abs(steps.p - 0.1) < 0.01, `p ${steps.p}`);
-  assert.equal(report.notJudged, 3, 'winner, down.red and down.blue have no spread');
+  assert.equal(report.testsNoSpread, 3, 'winner, down.red and down.blue have no spread');
+  assert.equal(report.notJudged, 0, 'every fight judged');
   assert.equal(report.verdict, 'PASS');
 });
 
-test('runs that stopped are left out and counted; a fight short of runs is not judged', () => {
+/** The candidate's rows with the first `count` runs of `fight` stopped (seed order). */
+function stopped(rows_, fight, count, stop = 'not ported: x') {
+  let done = 0;
+  for (const row of rows_.rows) {
+    if (row.fight === fight && done < count) { done += 1; Object.assign(row, { outcome: 'stop', stop, down: [0, 0] }); }
+  }
+  return rows_;
+}
+
+test('runs that stopped are left out in pairs and named; a fight short of pairs is not judged; the verdict INCOMPLETE', () => {
   const random = uniforms('stops');
   const ref = rows(random, { fights: 4 });
   const cand = rows(random, { fights: 4, seedBase: 101 });
-  // f1: two of the candidate's runs stop; f2: five of them (3 left, under 4).
-  let f1 = 0;
-  let f2 = 0;
-  for (const row of cand.rows) {
-    if (row.fight === 'scenario:f1' && f1 < 2) { f1 += 1; Object.assign(row, { outcome: 'stop', stop: 'not ported: x', down: [0, 0] }); }
-    if (row.fight === 'scenario:f2' && f2 < 5) { f2 += 1; Object.assign(row, { outcome: 'stop', stop: 'not ported: y', down: [0, 0] }); }
-  }
+  // f1: two of the candidate's runs stop; f2: five of them (3 pairs left, under 4).
+  stopped(cand, 'scenario:f1', 2);
+  stopped(cand, 'scenario:f2', 5, 'not ported: y');
   const report = judgeBattles(ref, cand, OPTIONS);
   assert.equal(report.runs.leftOut.cand, 7);
-  assert.equal(report.runs.leftOut.ref, 0);
+  // (the reference's runs paired with them go too: seeds 1-8 against 101-108 pair in seed order)
+  assert.equal(report.runs.leftOut.ref, 7);
   assert.deepEqual(report.fightsNotJudged.map((one) => one.fight), ['scenario:f2']);
+  assert.equal(report.notJudged, 1);
   assert.equal(report.fightsJudged, 3);
   assert.equal(report.fights.find((one) => one.fight === 'scenario:f1').cand.runs, 6);
+  assert.equal(report.fights.find((one) => one.fight === 'scenario:f1').ref.runs, 6);
+  assert.deepEqual(report.runsLeftOut.filter((one) => one.side === 'candidate' && one.fight === 'scenario:f1').map((one) => [one.seed, one.why]),
+    [[101, 'stop: not ported: x'], [102, 'stop: not ported: x']]);
+  assert.deepEqual(report.runsLeftOut.filter((one) => one.side === 'reference' && one.fight === 'scenario:f1').map((one) => one.seed), [1, 2]);
+  assert.equal(report.verdict, 'INCOMPLETE');
+  assert.ok(report.first.startsWith('INCOMPLETE: mode other, 3 fights judged (1 not: scenario:f2 (3 pairs))'), report.first);
+  assert.ok(report.first.includes('candidate stop: not ported: x at scenario:f1@101,102'), report.first);
+  // At one seed set on both sides (the JS and the C#), a run pairs with the other side's run at its seed.
+  const same = judgeBattles(rows(uniforms('same seeds')), stopped(rows(uniforms('same seeds b')), 'scenario:f3', 1), OPTIONS);
+  assert.deepEqual(same.runsLeftOut.map((one) => [one.side, one.fight, one.seed]), [['reference', 'scenario:f3', 1], ['candidate', 'scenario:f3', 1]]);
+});
+
+test('the command line: a candidate with stopped runs is INCOMPLETE, exit 2; whole coverage PASS, exit 0', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'battlejudge-'));
+  const file = (name, value) => {
+    const path = join(dir, name);
+    writeFileSync(path, JSON.stringify(value));
+    return path;
+  };
+  const random = uniforms('command line');
+  const ref = rows(random);
+  const cand = rows(random, { seedBase: 101 });
+  const judge = (candidate) => spawnSync(process.execPath, [JUDGE, file('ref.json', ref), file('cand.json', candidate), '--perms', '199'], { encoding: 'utf8' });
+  const whole = judge(cand);
+  assert.equal(whole.status, 0, whole.stdout);
+  assert.ok(whole.stdout.startsWith('PASS: '), whole.stdout);
+  const cut = judge(stopped(structuredClone(cand), 'scenario:f4', 1));
+  assert.equal(cut.status, 2, cut.stdout);
+  assert.ok(cut.stdout.startsWith('INCOMPLETE: '), cut.stdout);
+  assert.equal(exitCodeOf('INCOMPLETE'), 2);
+});
+
+test('a change hidden by its stops (red down x1.5 every fight, the 4 runs of 8 with the most red down stop): never PASS', () => {
+  // (the review of O2-3: left out on the candidate's side alone, this passed in 31 of 40 trials)
+  const law = (factor) => (index) => ({ pRed: (0.08 + 0.02 * (index % 5)) * factor, pBlue: 0.06 + 0.03 * (index % 3), win: 0 });
+  for (let trial = 0; trial < 10; trial += 1) {
+    const random = uniforms(`censor ${trial}`);
+    const ref = rows(random, { fights: 32, law: law(1) });
+    const cand = rows(random, { fights: 32, seedBase: 101, law: law(1.5) });
+    for (const fight of cand.fights) {
+      const mine = cand.rows.filter((row) => row.fight === fight).sort((x, y) => y.down[0] - x.down[0]);
+      for (const row of mine.slice(0, 4)) Object.assign(row, { outcome: 'stop', stop: 'not ported: x' });
+    }
+    const report = judgeBattles(ref, cand, { perms: 999, seed: `c${trial}` });
+    assert.equal(report.verdict, 'INCOMPLETE', report.first);
+    assert.equal(report.runs.leftOut.ref, 128);
+    assert.equal(report.runs.leftOut.cand, 128);
+  }
 });
 
 test('false alarms: 200 made-up null pairs at alpha 0.01 alarm between 0 and 8 times', () => {
