@@ -426,14 +426,45 @@ namespace Hacs.Viewer
             bool armoured = Js2.Truthy(look.Get("armor"));
             bool robeCollar = Js2.Truthy(topShape.Get("collar"));
             if (robeCollar && !armoured) throw Unported("a wrapped robe's collar");
-            foreach (string patterned in new[] { "jacket", "hoodie", "compression", "suit", "waistcoat", "flannel", "aloha", "puffer", "turnout" })
-                if (topKind == patterned) throw Unported("a " + patterned + "'s pattern");
+            bool zip = Js2.Truthy(topLook.Get("zip")), waistcoatOver = Js2.Truthy(topLook.Get("waistcoat"));
             double topNeckAt = Js2.Truthy(topShape) ? topShape.Get("neck").Number : 0;
             PaintFunc topPattern = (ring, angle, index, step) =>
             {
                 // (a wrapped robe's collar round the nape: its own top edge, behind the neck's sides)
                 if (robeCollar && ring.T > topNeckAt - 0.01 && PageMath.Cos(angle) < 0.5) return "trim";
-                return "top";
+                // (:5304-5330 a zip, a suit's V with the shirt and tie in it, an open shirt, checks, a print, quilting, a seam down the side)
+                double u = ring.T, ahead = PageMath.Cos(angle), across = Math.Abs(PageMath.Sin(angle));
+                switch (topKind)
+                {
+                    case "jacket": case "hoodie":
+                        return zip && ahead > 0 && across < 0.06 ? "trim" : "top";
+                    case "compression":
+                        return across > 0.93 ? "trim" : "top";
+                    case "suit": case "waistcoat":
+                    {
+                        double open = topKind == "suit" ? 0.5 : 0.55;
+                        double width = (u - open) * (topKind == "suit" ? 1.4 : 1.6);
+                        if (ahead > 0.25 && u > open && across < width)
+                        {
+                            if (across < 0.06) return "tie";
+                            if (waistcoatOver && across > width * 0.55) return "pattern";
+                            return "shirt";
+                        }
+                        return "top";
+                    }
+                    case "flannel":
+                        if (ahead > 0.2 && across < 0.22) return "shirt";
+                        return ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    case "aloha":
+                        if (ahead > 0.2 && across < 0.25) return "skin";
+                        return (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
+                    case "puffer":
+                        return index % 2 != 0 ? "trim" : "top";
+                    case "turnout":
+                        return ahead > 0 && across < 0.08 ? "trim" : "top";
+                    default:
+                        return "top";
+                }
             };
             // :5336-5357 (on the base mesh the cloth is not bent; a waist tilted under a hanging belly: none here, belly 0)
             double trunkSpan = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
@@ -538,8 +569,10 @@ namespace Hacs.Viewer
                 ArmourRings topRings = TrunkRings(topHem, topNeck, Count(Math.Max(4, Js.Round(14 * (topNeck - topHem)))));
                 double topLoose = Fitted(topShape.Get("loose").Number);
                 mesh.TopPiece = NotedPiece(mesh, topRings, rings => Loft(mesh, rings, trunkSides, paint: topPattern, inflate: topLoose, capStart: false, capEnd: false, bones: Abdomen, holes: behind));
-                foreach (string key in new[] { "bertha", "jabot", "beltOver", "ribbed" })
+                foreach (string key in new[] { "bertha", "jabot", "beltOver" })
                     if (Js2.Truthy(topShape.Get(key))) throw Unported("a top's " + key);
+                // (:5644 a ribbed hem)
+                if (Js2.Truthy(topShape.Get("ribbed"))) Loft(mesh, TrunkRings(topHem, topHem + 0.06, 1), trunkSides, color: "trim", inflate: topLoose + 0.012, capStart: false, capEnd: false, bones: Abdomen);
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");
             }
             // :5647-5673 body armour over the top: the plate's shell, its breastplate's front and borders
@@ -759,12 +792,22 @@ namespace Hacs.Viewer
                     double sleeve = topShape.Get("sleeve").Number;
                     double sleeveLoose = tight ? Fitted(Js2.Num(topShape.Get("sleeveLoose"), 1)) : topShape.Get("sleeveLoose").Number;
                     if (plate) sleeveLoose = Math.Min(sleeveLoose, harnessUnder);
-                    if (Js2.Truthy(topLook.Get("stripe")) || topKind == "flannel" || topKind == "aloha") throw Unported("a patterned sleeve");
-                    foreach (string key in new[] { "torn", "sleeveFlare", "puff", "ribbed" })
+                    // (:5873-5876 a sleeve's pattern: a stripe down its outside, the flannel's checks, the aloha's print)
+                    double outerSide = left ? 1 : -1;
+                    PaintFunc sleevePattern = (ring, angle, index, step) => "top";
+                    if (Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
+                    if (topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    if (topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
+                    foreach (string key in new[] { "torn", "sleeveFlare", "puff" })
                         if (Js2.Truthy(topShape.Get(key))) throw Unported("a sleeve's " + key);
-                    if (topKind == "suit") throw Unported("a suit's cuff");
-                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, color: "top", inflate: sleeveLoose, capStart: false, capEnd: false);
-                    if (sleeve > 1) Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, color: "top", inflate: sleeveLoose, capStart: false, capEnd: false);
+                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                    if (sleeve > 1)
+                    {
+                        Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                        // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
+                        if (Js2.Truthy(topShape.Get("ribbed")) || topKind == "suit")
+                            Loft(mesh, ForearmRings(sleeve - 1.07, sleeve - 1, 1), sides, color: topKind == "suit" ? "shirt" : "trim", inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
+                    }
                 }
                 if (Js2.Truthy(look.Get("prajioud"))) throw Unported("prajioud");
                 // :5979-6030 the arm's armour
