@@ -1483,11 +1483,41 @@ namespace Hacs.Sim.Engine
 
     /// <summary>world.groupCommands&lt;&gt; (also world.groupCommands.red): 3 keys.</summary>
     [JsKeys("foot,shot,horse")]
-    public sealed partial class GroupCommand
+    public sealed partial class GroupCommand : IJsKeyMasked
     {
-        [Js(Optional = true)] public Command Foot;
-        [Js(Optional = true)] public Command Shot;
-        [Js(Optional = true)] public Command Horse;
+        [Js("foot", Optional = true)] public Command StoredFoot;
+        public Command Foot { get => StoredFoot; set { StoredFoot = value; if (value is not null && (_jsKeyMask0 & 0x00000001u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000001u, "foot"); } }
+        [Js("shot", Optional = true)] public Command StoredShot;
+        public Command Shot { get => StoredShot; set { StoredShot = value; if (value is not null && (_jsKeyMask0 & 0x00000002u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000002u, "shot"); } }
+        [Js("horse", Optional = true)] public Command StoredHorse;
+        public Command Horse { get => StoredHorse; set { StoredHorse = value; if (value is not null && (_jsKeyMask0 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000004u, "horse"); } }
+
+        // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
+        private uint _jsKeyMask0;
+
+        partial void KeyMaskFrom(JsKeyLog log)
+        {
+            _jsKeyMask0 = 0;
+            if (log == null) return;
+            for (int i = 0; i < log.Count; i++) ((IJsKeyMasked)this).KeyPresent(log.KeyAt(i), true);
+        }
+
+        void IJsKeyMasked.KeyPresent(string key, bool present)
+        {
+            switch (key)
+            {
+                case "foot": if (present) _jsKeyMask0 |= 0x00000001u; else _jsKeyMask0 &= ~0x00000001u; return;
+                case "shot": if (present) _jsKeyMask0 |= 0x00000002u; else _jsKeyMask0 &= ~0x00000002u; return;
+                case "horse": if (present) _jsKeyMask0 |= 0x00000004u; else _jsKeyMask0 &= ~0x00000004u; return;
+            }
+        }
+
+        private void JsKeyAdded(ref uint mask, uint bit, string key)
+        {
+            if (_keyLog == null) return;
+            _keyLog.Added(key);
+            mask |= bit;
+        }
     }
 
     /// <summary>world.lastGate.kills: 3 keys.</summary>

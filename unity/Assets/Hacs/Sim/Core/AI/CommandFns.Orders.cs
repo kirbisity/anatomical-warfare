@@ -89,21 +89,8 @@ namespace Hacs.Sim.AI
             return false;
         }
 
-        /// <summary>
-        /// command.js:964 commandOf: the order over his arm (its own, else his side's), whether or not he hears it. groupOf is asked (and his
-        /// commandArm set) only where world.groupCommands holds his side (the source's `?.` chain).
-        /// </summary>
-        private static OrderGiven CommandOf(World world, Fighter fighter)
-        {
-            OrderGiven own = null;
-            if (world.GroupCommands != null && fighter.Corner != null && world.GroupCommands.TryGetValue(fighter.Corner, out GroupCommand arms) && arms != null)
-            {
-                string group = GroupOf(fighter);
-                own = OrderGiven.Of(group == "foot" ? arms.Foot : group == "shot" ? arms.Shot : group == "horse" ? arms.Horse : null);
-            }
-            if (own != null) return own;
-            return world.Commands != null && fighter.Corner != null && world.Commands.TryGetValue(fighter.Corner, out Command side) ? OrderGiven.Of(side) : null;
-        }
+        /// <summary>command.js:964 commandOf, read as an OrderGiven: the order over his arm (its own, else his side's; CommandFns.Give.cs CommandOver).</summary>
+        private static OrderGiven CommandOf(World world, Fighter fighter) => OrderGiven.Of(CommandOver(world, fighter));
 
         private static Formation FormationNamed(World world, string key) =>
             world.Formations != null && key != null && world.Formations.TryGetValue(key, out Formation formation) ? formation : null;

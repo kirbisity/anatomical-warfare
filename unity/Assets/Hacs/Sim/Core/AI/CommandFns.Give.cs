@@ -1,11 +1,11 @@
 // src/command.js's orders as a side's commander gives them (slice B5r: sim.js SIM_ACTIONS order, fire, group; the pad's order bar), line for
 // line in the source's order: ordersFor (:202), groupsFor (:215), chosenGroup (:226), chooseGroup (:232), ordersBarred (:256), standingOrder
-// (:277), orderOver (:283), rally (:293), giveOrder (:311), standingHold (:359), orderHorse (:371), shapePlaces (:393), giveFireOrder (:616),
-// canFinalCharge (:669), holdingFire (:674), rallyPlaces (:700), menOf (:727), shapedPlace (:732), keepsFormation (:738) and placeInShape
-// (:747). The march an order starts (startMarch, marchOn, frontOf, becomeCharge) is CommandFns.March.cs; giveFinalCharge is
+// (:277), rally (:293), giveOrder (:311), orderHorse (:371), shapePlaces (:393), giveFireOrder (:616), canFinalCharge (:669), holdingFire
+// (:674), rallyPlaces (:700), menOf (:727), shapedPlace (:732), keepsFormation (:738), placeInShape (:747) and commandOf (:964, the order
+// itself). The march an order starts (startMarch, marchOn, frontOf, becomeCharge) is CommandFns.March.cs; giveFinalCharge is
 // CommandFns.FinalCharge.cs. Tables: d.Command (COMMAND, ORDER_SHAPES, COMMAND_GROUPS, COMMAND_ORDERS, MARCH_ORDERS); WORLD.rally and
 // SPACING.foot are the world's config. byDoctrine (doctrine.js:167) is DoctrineFns.SideDoctrine's truth; finalChargeMade (finalcharge.js:52)
-// is `Boolean(world.finalCharge[corner])`.
+// is FinalChargeFns'. orderOver (:283) and standingHold (:359) wait on their callers (the order bar and faceexpr.js; sim.js standPosts).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -19,10 +19,6 @@ namespace Hacs.Sim.AI
         /// <summary>doctrine.js:167 byDoctrine: `Boolean(fighter) && Boolean(sideDoctrine(world, fighter.corner))` (sideDoctrine caches the side's).</summary>
         private static bool ByDoctrine(AiData d, World world, Fighter fighter) => fighter != null && !string.IsNullOrEmpty(DoctrineFns.SideDoctrine(d, world, fighter.Corner));
 
-        /// <summary>finalcharge.js:52 finalChargeMade: `Boolean(world?.finalCharge?.[corner])`.</summary>
-        public static bool FinalChargeMade(World world, string corner) =>
-            world?.FinalCharge != null && corner != null && world.FinalCharge.TryGetValue(corner, out FinalCharge made) && made != null;
-
         /// <summary>The side's arms (`world.groupCommands[corner]`), or null.</summary>
         private static GroupCommand ArmsOf(World world, string corner) =>
             world?.GroupCommands != null && corner != null && world.GroupCommands.TryGetValue(corner, out GroupCommand arms) ? arms : null;
@@ -31,26 +27,53 @@ namespace Hacs.Sim.AI
         private static Command ArmOf(GroupCommand arms, string group) =>
             arms == null ? null : group == "foot" ? arms.Foot : group == "shot" ? arms.Shot : group == "horse" ? arms.Horse : null;
 
-        /// <summary>`arms[group] = command` (null: `delete arms[group]`): GroupCommand holds the three arms COMMAND_GROUPS names.</summary>
+        /// <summary>
+        /// `arms[group] = command` (null: `delete arms[group]`): GroupCommand holds the three arms COMMAND_GROUPS names, its keys in the order
+        /// they came (its key log: a new arm's last, a set one keeps its place; the setter logs it).
+        /// </summary>
         private static void SetArm(GroupCommand arms, string group, Command command)
         {
+            if (command == null)
+            {
+                DeleteArm(arms, group);
+                return;
+            }
             switch (group)
             {
                 case "foot": arms.Foot = command; break;
                 case "shot": arms.Shot = command; break;
                 case "horse": arms.Horse = command; break;
-                default:
-                    if (command == null) return; // (`delete arms[key]` of a key it has not: nothing)
-                    throw new NotPortedException("command.js:349 `arms[group] = command` for an arm '" + group + "' COMMAND_GROUPS does not name (GroupCommand: foot, shot, horse)");
+                default: throw new NotPortedException("command.js:349 `arms[group] = command` for an arm '" + group + "' COMMAND_GROUPS does not name (GroupCommand: foot, shot, horse)");
             }
+        }
+
+        /// <summary>`delete arms[group]` (a key it has not, or one COMMAND_GROUPS does not name: nothing).</summary>
+        internal static void DeleteArm(GroupCommand arms, string group)
+        {
+            switch (group)
+            {
+                case "foot": arms.Foot = null; break;
+                case "shot": arms.Shot = null; break;
+                case "horse": arms.Horse = null; break;
+                default: return;
+            }
+            arms.JsDelete(group);
         }
 
         /// <summary>`for (const arm of Object.keys(arms)) delete arms[arm]`.</summary>
         private static void ClearArms(GroupCommand arms)
         {
-            arms.Foot = null;
-            arms.Shot = null;
-            arms.Horse = null;
+            DeleteArm(arms, "foot");
+            DeleteArm(arms, "shot");
+            DeleteArm(arms, "horse");
+        }
+
+        /// <summary>A side's arms made empty (`{}`): its key log begun, so the arms given orders after keep the order they came in.</summary>
+        internal static GroupCommand NewArms()
+        {
+            var arms = new GroupCommand();
+            arms.JsKeysFrom();
+            return arms;
         }
 
         /// <summary>The side's order (`world.commands[corner]`), or null.</summary>
@@ -128,7 +151,7 @@ namespace Hacs.Sim.AI
             return world?.BattleMode == true && SideTakesOrders(d, world, fighter) && !BattleGeneralFns.IsCommander(world, fighter);
         }
 
-        // ---- command.js:277 standingOrder, :283 orderOver ------------------------------------------------------------------------------
+        // ---- command.js:277 standingOrder ----------------------------------------------------------------------------------------------
 
         /// <summary>command.js:277 standingOrder: the order his side (or one arm of it) is under, or 'free': an arm's own order over the side's.</summary>
         public static string StandingOrder(World world, string corner, string group = "all")
@@ -136,10 +159,6 @@ namespace Hacs.Sim.AI
             Command own = group == "all" ? null : ArmOf(ArmsOf(world, corner), group);
             return (own ?? SideCommandOf(world, corner))?.Kind ?? "free";
         }
-
-        /// <summary>command.js:283 orderOver: the order standing over this arm (its own, else the side's), or null.</summary>
-        public static Command OrderOver(World world, string corner, string group = "all") =>
-            (group == "all" ? null : ArmOf(ArmsOf(world, corner), group)) ?? SideCommandOf(world, corner);
 
         // ---- command.js:293 rally ------------------------------------------------------------------------------------------------------
 
@@ -173,13 +192,13 @@ namespace Hacs.Sim.AI
             // Only his side's commander gives it orders; nobody gives a side that fights by doctrine any (doctrine.js).
             if (!BattleGeneralFns.IsCommander(world, by) || ByDoctrine(d, world, by)) return null;
             // (The last charge made, the men are past hearing another order.)
-            if (FinalChargeMade(world, by.Corner)) return null;
+            if (FinalChargeFns.FinalChargeMade(world, by.Corner)) return null;
             if (kind == "form" && !(world.FormPlaces != null && world.FormPlaces.TryGetValue(by.Corner, out OrderedMap<string, double[]> own) && own != null)) return null;
             bool listed = false;
             foreach (CommandOrdersTableItem entry in OrdersFor(d, world, by.Corner, group)) if (entry.Kind == kind) { listed = true; break; } // js-for-of (some)
             if (!listed) return null;
             Rally(d, world, by);
-            if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = new GroupCommand();
+            if (!world.GroupCommands.TryGetValue(by.Corner, out GroupCommand arms) || arms == null) world.GroupCommands[by.Corner] = arms = NewArms();
             if (group == "horse") OrderHorse(d, world, by.Corner, kind);
             if (kind == "free")
             {
@@ -221,23 +240,6 @@ namespace Hacs.Sim.AI
             var copy = new OrderedMap<string, double[]>(jsObjectKeys: true);
             foreach (KeyValuePair<string, double[]> entry in places) copy[entry.Key] = entry.Value == null ? null : (double[])entry.Value.Clone(); // js-for-of (read only)
             return copy;
-        }
-
-        // ---- command.js:359 standingHold ------------------------------------------------------------------------------------------------
-
-        /// <summary>
-        /// command.js:359 standingHold: a standing Hold nobody gave (`by` null), set up with the world (sim.js standPosts): every man of the side
-        /// holds the spot it finds him on; a shooter looses only within `shootWithin` m. It never lapses.
-        /// </summary>
-        public static void StandingHold(World world, string corner, double? shootWithin = null, double? engage = null, double? leash = null)
-        {
-            if (world.Commands == null) world.Commands = new OrderedMap<string, Command>(jsObjectKeys: true);
-            world.OrderCount = (world.OrderCount ?? 0) + 1;
-            world.Commands[corner] = new Command
-            {
-                Kind = "hold", By = null, At = new double[] { 0, 0 }, Dir = new double[] { 1, 0 }, Since = world.Time, Serial = world.OrderCount.Value, Group = "all",
-                ShootWithin = shootWithin, Engage = engage, Leash = leash,
-            };
         }
 
         // ---- command.js:371 orderHorse -------------------------------------------------------------------------------------------------
@@ -391,7 +393,7 @@ namespace Hacs.Sim.AI
         }
 
         /// <summary>command.js:669 canFinalCharge: whether the man played may order his side's last charge now: he commands it and it has not been made.</summary>
-        public static bool CanFinalCharge(AiData d, World world, Fighter by) => world != null && by != null && CanCommand(d, world, by) && !FinalChargeMade(world, by.Corner);
+        public static bool CanFinalCharge(AiData d, World world, Fighter by) => world != null && by != null && CanCommand(d, world, by) && !FinalChargeFns.FinalChargeMade(world, by.Corner);
 
         /// <summary>command.js:674 holdingFire: whether his side's shot is told to hold its fire.</summary>
         public static bool HoldingFire(World world, string corner) => world?.HoldFire != null && corner != null && world.HoldFire.TryGetValue(corner, out bool hold) && hold;
@@ -462,7 +464,7 @@ namespace Hacs.Sim.AI
             foreach (Fighter fighter in MenOf(world, by, group)) // js-for-of (some)
             {
                 if (fighter.Slot != null && FormationNamed(world, fighter.Formation) != null) return true;
-                Command standing = CommandOfRaw(world, fighter);
+                Command standing = CommandOver(world, fighter);
                 if (standing != null && standing.By != fighter.Id && (standing.Offset != null || ShapedPlace(d, standing, fighter))) return true;
             }
             return false;
@@ -471,7 +473,7 @@ namespace Hacs.Sim.AI
         /// <summary>command.js:747 placeInShape: where a man stands in the shape his side is in now: his place on a march or in a shape, his slot, or where he is.</summary>
         private static double[] PlaceInShape(AiData d, World world, Fighter fighter)
         {
-            Command standing = CommandOfRaw(world, fighter);
+            Command standing = CommandOver(world, fighter);
             if (standing != null && standing.By != fighter.Id)
             {
                 if (standing.Offset != null)
@@ -485,8 +487,12 @@ namespace Hacs.Sim.AI
             return formation != null ? FormationFns.SlotAt(formation, fighter.Slot) : CommandAt(fighter);
         }
 
-        /// <summary>command.js:964 commandOf as the order itself (marchOn's `commandOf(world, fighter) !== command` is by identity).</summary>
-        private static Command CommandOfRaw(World world, Fighter fighter)
+        /// <summary>
+        /// command.js:964 commandOf: the order over his arm (its own, else his side's), whether or not he hears it, as the order itself (marchOn's
+        /// `commandOf(world, fighter) !== command` is by identity; CommandFns.Orders.cs CommandOf reads it as an OrderGiven). groupOf is asked
+        /// (and his commandArm set) only where world.groupCommands holds his side (the source's `?.` chain).
+        /// </summary>
+        private static Command CommandOver(World world, Fighter fighter)
         {
             GroupCommand arms = ArmsOf(world, fighter.Corner);
             Command own = arms != null ? ArmOf(arms, GroupOf(fighter)) : null;

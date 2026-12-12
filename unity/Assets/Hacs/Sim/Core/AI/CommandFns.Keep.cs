@@ -1,8 +1,8 @@
 // src/command.js's and doctrine.js's steps of the think's preamble and of keepPlace (slice C8b6, A10): keepOrders (command.js:974),
 // keepDoctrine (doctrine.js:187), doctrineKeepsPlace (:904) over podNow (:170). Line for line in the source's order. orderFor (:941) and
 // orderKeepsPlace (:1108) are B5's (CommandFns.Orders.cs).
-// The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5; CommandFns.CommandsOf and GroupCommandsOf):
-// with none standing nothing lapses or marches; an order on the march moves on by marchOn (B5r: CommandFns.March.cs). The opening hold's canCommand and hasShot for a man played are CommandFns.Can.cs (B1b-2). What only a side with
+// The orders live in world.commands and world.groupCommands, the census' fields since A6 (F5): with none standing nothing lapses or
+// marches; an order on the march moves on by marchOn (B5r: CommandFns.March.cs). The opening hold's canCommand and hasShot for a man played are CommandFns.Can.cs (B1b-2). What only a side with
 // orders or a doctrine of pods reaches throws NotPorted naming what it waits on: a side of pods at keepDoctrine (worthOf: armycost.js
 // kitLevel, C9a; podOf is B5's, DoctrineFns.Ride.cs).
 using System.Collections.Generic;
@@ -13,17 +13,6 @@ namespace Hacs.Sim.AI
 {
     public static partial class CommandFns
     {
-        /// <summary>Whether `world.commands` holds an order (Command): with none, or no key, there is nothing to keep or obey.</summary>
-        internal static bool CommandsOf(World world) => world.Commands != null && world.Commands.Count > 0;
-
-        /// <summary>Whether `world.groupCommands` holds an order (an arm's: the foot's, the shot's or the horse's): with none, or no key, nothing to keep or obey.</summary>
-        internal static bool GroupCommandsOf(World world)
-        {
-            if (world.GroupCommands == null) return false;
-            foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands) if (arms.Value != null && (arms.Value.Foot != null || arms.Value.Shot != null || arms.Value.Horse != null)) return true; // js-for-of (Object.values: a copy, read only)
-            return false;
-        }
-
         // ---- command.js:974 keepOrders -------------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -45,39 +34,58 @@ namespace Hacs.Sim.AI
                 world.OpeningHoldUntil = giver != null ? world.Time + world.Tables.Config.World.OpeningHold : world.Time;
             }
             // An order whose giver is out of the fight lapses (`world.fighters[command.by]`: by null or a number naming no man reads undefined).
-            if (world.GroupCommands != null)
-                foreach (KeyValuePair<string, GroupCommand> arms in world.GroupCommands)   // js-for-of (Object.values: read only; the deletes are the arm's own keys)
+            // (Whether any order left marches is noted as they are walked: the march's copies below are made only then, so a step with no
+            // march allocates none. No lapse and no march adds a key: becomeCharge sets one that is there.)
+            bool armsMarch = false, sidesMarch = false;
+            if (world.GroupCommands != null && world.GroupCommands.Count > 0)
+                foreach (KeyValuePair<string, GroupCommand> entry in world.GroupCommands)   // js-for-of (Object.values: read only; the deletes are the arm's own keys)
                 {
-                    if (arms.Value == null) continue;
-                    if (GiverGone(world, arms.Value.Foot)) arms.Value.Foot = null;
-                    if (GiverGone(world, arms.Value.Shot)) arms.Value.Shot = null;
-                    if (GiverGone(world, arms.Value.Horse)) arms.Value.Horse = null;
+                    GroupCommand arms = entry.Value;
+                    if (arms == null) continue;
+                    if (GiverGone(world, arms.Foot)) DeleteArm(arms, "foot");
+                    if (GiverGone(world, arms.Shot)) DeleteArm(arms, "shot");
+                    if (GiverGone(world, arms.Horse)) DeleteArm(arms, "horse");
+                    armsMarch |= arms.Foot?.Offset != null || arms.Shot?.Offset != null || arms.Horse?.Offset != null;
                 }
-            if (world.Commands != null)
+            if (world.Commands != null && world.Commands.Count > 0)
             {
                 // (A standing order nobody gave, `by` null, never lapses: standingHold.)
-                var lapsed = new List<string>();
-                foreach (KeyValuePair<string, Command> standing in world.Commands) if (standing.Value.By != null && GiverGone(world, standing.Value)) lapsed.Add(standing.Key); // js-for-of (Object.entries: a copy, read only)
-                for (int i = 0; i < lapsed.Count; i++) world.Commands.Remove(lapsed[i]);
+                List<string> lapsed = null;
+                foreach (KeyValuePair<string, Command> standing in world.Commands) // js-for-of (Object.entries: a copy, read only)
+                {
+                    if (standing.Value.By != null && GiverGone(world, standing.Value)) (lapsed ??= new List<string>()).Add(standing.Key);
+                    else sidesMarch |= standing.Value.Offset != null;
+                }
+                if (lapsed != null) for (int i = 0; i < lapsed.Count; i++) world.Commands.Remove(lapsed[i]);
             }
             // The march: each standing one's offset moved on (an advance may become a charge: marchOn, B5r's CommandFns.March.cs).
             // (Object.entries and Object.values are copies: becomeCharge writes world.commands[corner] or arms[group] while they are walked.)
-            if (world.Commands != null)
+            if (sidesMarch)
                 foreach (KeyValuePair<string, Command> standing in new List<KeyValuePair<string, Command>>(world.Commands)) // js-for-of (Object.entries: a copy)
                     if (standing.Value.Offset != null) MarchOn(d, world, standing.Key, standing.Value, dt);
-            if (world.GroupCommands != null)
-                foreach (KeyValuePair<string, GroupCommand> arms in new List<KeyValuePair<string, GroupCommand>>(world.GroupCommands)) // js-for-of (Object.entries: a copy)
-                    // (Object.values(arms): the arms in the order their keys were made; GroupCommand keeps foot, shot, horse)
-                    foreach (Command marching in new[] { arms.Value?.Foot, arms.Value?.Shot, arms.Value?.Horse }) // js-for-of (a copy)
-                        if (marching != null && marching.Offset != null) MarchOn(d, world, arms.Key, marching, dt);
-            string[] sides = { "red", "blue" };
-            for (int s = 0; s < sides.Length; s++)
+            if (armsMarch)
+                foreach (KeyValuePair<string, GroupCommand> entry in new List<KeyValuePair<string, GroupCommand>>(world.GroupCommands)) // js-for-of (Object.entries: a copy)
+                {
+                    GroupCommand arms = entry.Value;
+                    if (arms == null) continue;
+                    // (Object.values(arms): the arms in the order they were given orders, the key log's; becomeCharge sets the arm it marches
+                    // and no other, so the log walked as it stands is the copy's order and values.)
+                    JsKeyLog log = ((IJsKeyLogged)arms).KeyLog;
+                    int count = log?.Count ?? 3;
+                    for (int i = 0; i < count; i++)
+                    {
+                        Command marching = ArmOf(arms, log != null ? log.KeyAt(i) : i == 0 ? "foot" : i == 1 ? "shot" : "horse");
+                        if (marching != null && marching.Offset != null) MarchOn(d, world, entry.Key, marching, dt);
+                    }
+                }
+            for (int s = 0; s < 2; s++)
             {
-                Formation formation = world.Formations != null && world.Formations.TryGetValue(sides[s], out Formation found) ? found : null;
+                string corner = s == 0 ? "red" : "blue";
+                Formation formation = world.Formations != null && world.Formations.TryGetValue(corner, out Formation found) ? found : null;
                 if (formation == null) continue;
                 // (On the march, the anchor moved by the march's offset: the ranks go with it, and stand there when it is taken back.)
-                Command standingOver = world.GroupCommands != null && world.GroupCommands.TryGetValue(sides[s], out GroupCommand own) && own != null && own.Foot != null
-                    ? own.Foot : (world.Commands != null && world.Commands.TryGetValue(sides[s], out Command side) ? side : null);
+                Command standingOver = world.GroupCommands != null && world.GroupCommands.TryGetValue(corner, out GroupCommand own) && own != null && own.Foot != null
+                    ? own.Foot : (world.Commands != null && world.Commands.TryGetValue(corner, out Command side) ? side : null);
                 if (standingOver != null && standingOver.Anchor != null)
                     formation.Anchor = standingOver.Offset != null
                         ? new[] { standingOver.Anchor[0] + standingOver.Offset[0], standingOver.Anchor[1] + standingOver.Offset[1] }

@@ -58,7 +58,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
-                if (fighter.Corner != corner || !ReferenceEquals(CommandOfRaw(world, fighter), command) || OrderFor(d, world, fighter) == null) continue;
+                if (fighter.Corner != corner || !ReferenceEquals(CommandOver(world, fighter), command) || OrderFor(d, world, fighter) == null) continue;
                 double[] place = MarchPlace(world, given, fighter);
                 if (place == null) continue;
                 places.Add(place);

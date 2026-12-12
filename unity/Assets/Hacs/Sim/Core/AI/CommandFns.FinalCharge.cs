@@ -16,8 +16,7 @@ namespace Hacs.Sim.AI
         /// </summary>
         public static FinalCharge GiveFinalCharge(AiData d, World world, string corner, Fighter by = null, bool auto = false)
         {
-            // (finalChargeMade: `Boolean(world?.finalCharge?.[corner])`.)
-            if (world.FinalCharge != null && world.FinalCharge.TryGetValue(corner, out FinalCharge made) && made != null) return null;
+            if (FinalChargeFns.FinalChargeMade(world, corner)) return null;
             // (A side that fights by doctrine makes no last charge, given or of itself: doctrine.js.)
             if (!string.IsNullOrEmpty(DoctrineFns.SideDoctrine(d, world, corner))) return null;
             if (by != null && (by.Corner != corner || !BattleGeneralFns.IsCommander(world, by))) return null;
@@ -36,7 +35,7 @@ namespace Hacs.Sim.AI
                 Kind = "charge", Final = true, By = null, Giver = by != null ? JsValue.Of(by.Id) : JsValue.Null, At = at, Dir = dir,
                 Since = world.Time, Serial = world.OrderCount.Value, Group = "all",
             };
-            world.GroupCommands[corner] = new GroupCommand();
+            world.GroupCommands[corner] = NewArms();
             if (world.HoldFire == null) world.HoldFire = new OrderedMap<string, bool>(true);
             world.HoldFire[corner] = false;
             for (int i = 0; i < world.Fighters.Count; i++)

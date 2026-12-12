@@ -480,10 +480,7 @@ namespace Hacs.Game
         private static bool PastFighting(Fighter fighter) => AiFns.PastFighting(fighter);
 
         /// <summary>finalcharge.js:52 finalChargeMade: `Boolean(world?.finalCharge?.[corner])`, whether a side has made its last charge.</summary>
-        private static bool FinalChargeMade(World world, string corner) => FinalChargeOf(world, corner);
-
-        /// <summary>`world.finalCharge?.[corner]` truthy (its one writer, giveFinalCharge: AI/CommandFns.FinalCharge.cs).</summary>
-        private static bool FinalChargeOf(World world, string corner) => world.FinalCharge != null && world.FinalCharge.TryGetValue(corner, out FinalCharge made) && made != null;
+        private static bool FinalChargeMade(World world, string corner) => FinalChargeFns.FinalChargeMade(world, corner);
 
         /// <summary>
         /// finalcharge.js:49 finalChargeTradition: whether a side gives the last charge of itself (its people's FINAL_CHARGE.peoples entry's

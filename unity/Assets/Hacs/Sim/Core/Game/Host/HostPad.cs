@@ -386,12 +386,9 @@ namespace Hacs.Game.Host
         {
             Fighter fighter = Me();
             if (!CanCommand(fighter) || !CommandFns.HasShot(_world, fighter)) return;
-            bool hold = !HoldingFire(fighter.Corner);
+            bool hold = !CommandFns.HoldingFire(_world, fighter.Corner);
             _act(new SimAction { Kind = "fire", Fighter = fighter.Id, Hold = hold }, new JsJson().Open().Value("kind", "fire").Value("fighter", fighter.Id).Value("hold", hold).Close().Text);
         }
-
-        /// <summary>command.js:674 holdingFire: whether his side's shot is told to hold its fire.</summary>
-        private bool HoldingFire(string corner) => _world.HoldFire != null && corner != null && _world.HoldFire.TryGetValue(corner, out bool hold) && hold;
 
         /// <summary>main.js orderFinalCharge 484-488.</summary>
         private void OrderFinalCharge()

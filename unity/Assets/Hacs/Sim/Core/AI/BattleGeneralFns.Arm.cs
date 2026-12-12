@@ -72,7 +72,10 @@ namespace Hacs.Sim.AI
             double Fit(Fighter fighter) => fits[fighter.Id] ? 1 : 0;
             double Or(double a, Func<double> b) => a != 0 && !double.IsNaN(a) ? a : b();
             Js.StableSort(men, (a, b) => Or(Fit(b) - Fit(a), () => Or((SameArm(b) ? 1 : 0) - (SameArm(a) ? 1 : 0), () => Apart(a) - Apart(b))));
-            var guards = men.GetRange(0, (int)Js.Min(Js.Max(0, count), men.Count)); // (men.slice(0, count): a fraction truncated, as slice does)
+            // (men.slice(0, count): the end a whole number toward zero, NaN 0; a negative end counted from the list's end, never below 0)
+            double end = double.IsNaN(count) ? 0 : Math.Truncate(count);
+            end = end < 0 ? Js.Max(men.Count + end, 0) : Js.Min(end, men.Count);
+            var guards = men.GetRange(0, (int)end);
             foreach (Fighter guard in guards) // js-for-of
             {
                 Formation formation = guard.Slot != null && world.Formations != null && guard.Formation != null && world.Formations.TryGetValue(guard.Formation, out Formation found) ? found : null;

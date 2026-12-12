@@ -43,6 +43,9 @@ export const NAMES = {
   // B2-3 (15c259e4) declares `partial class Command : IOrderView` (Engine/Views.cs): named here, else the generator reserves the name and calls
   // world.commands<> WorldCommand (CORE-FIX-1: the base's `--census census-3/census.json` was out of date by this one name).
   'world.commands<>': 'Command',
+  // B5s (the review of B5r, N1) declares `partial class GroupCommand : IJsKeyLogged` (Engine/JsKeyLog.cs: a side's arms in the order they were
+  // given orders, command.js:995 `Object.values(arms)`): named here, else the generator reserves the name and calls it WorldGroupCommand.
+  'world.groupCommands<>': 'GroupCommand',
   // B1b-2 r2 (fe503efe) declares `partial class Clinch : IJsKeyLogged` (Engine/JsKeyLog.cs:149): named here, else the generator reserves the
   // name and calls world.fighters[].clinch FighterClinch (SRC-MOVE-4: the first gen-shape run since; the lead's ruling, as Command and Debris).
   'world.fighters[].clinch': 'Clinch',
