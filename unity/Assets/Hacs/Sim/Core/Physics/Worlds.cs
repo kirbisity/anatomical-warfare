@@ -336,8 +336,19 @@ namespace Hacs.Sim.Physics
             if (string.IsNullOrEmpty(place) || arena?.Works?.Ground != null) return arena;
             // envLieOf(place, arena) is null for the ring (lie.js:78 `arena.ring`) and no floor, whatever the place.
             if (arena == null || arena.Ring == true) return arena;
-            if (options.PlaceLie == null) throw No("physics.js:2305 arenaOnItsGround: env/config.js PLACE_ENV (the content's terrain of a place: WorldOptions.PlaceLie)");
-            Ground field = EnvLie.Of(t, options.PlaceLie(place), arena);
+            // T0: a place's own height field (WorldOptions.PlaceLand; null by default, so nothing here moves) is the fought ground, the lie not asked.
+            LandField land = options.PlaceLand?.Invoke(place);
+            Ground field;
+            if (land != null)
+            {
+                if (!land.Covers(arena.HalfX, arena.HalfZ, t.EnvLie.Margin)) throw new ArgumentException("PlaceLand(" + place + "): the field does not cover the floor " + arena.HalfX + " x " + arena.HalfZ + " and its margin");
+                field = land.ToGround();
+            }
+            else
+            {
+                if (options.PlaceLie == null) throw No("physics.js:2305 arenaOnItsGround: env/config.js PLACE_ENV (the content's terrain of a place: WorldOptions.PlaceLie)");
+                field = EnvLie.Of(t, options.PlaceLie(place), arena);
+            }
             if (field == null) return arena;
             var works = new Works();
             if (arena.Works != null)
