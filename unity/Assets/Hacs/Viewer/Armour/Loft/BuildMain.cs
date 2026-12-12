@@ -487,15 +487,47 @@ namespace Hacs.Viewer
                 string kind = bottom.Get("kind").AsString();
                 switch (kind)
                 {
-                    case "trunks": case "longShorts": case "mawashi": case "ragTrousers":
+                    case "trunks": case "longShorts":
+                    {
+                        // :5371-5375 the waistband: its top at `rise`, `band` wide
+                        ShortsOn("kit", 1.05);
+                        double rise = Js2.Num(bottom.Get("rise"), 0.25);
+                        bool banded = Js2.Truthy(bottom.Get("band"));
+                        double band = Js2.Num(bottom.Get("band"), 0.08);
+                        Loft(mesh, ShortsRings(rise - band, rise, banded ? 2 : 1), trunkSides, color: Js2.Truthy(bottom.Get("trim")) ? "trim2" : "band", inflate: 1.08, capStart: false, capEnd: false, bones: Abdomen);
+                        break;
+                    }
+                    case "mawashi":
+                        // :5376-5380
+                        if (Js2.Truthy(bottom.Get("under"))) ShortsOn("under", 1.04);
+                        ShortsOn("mawashi", Js2.Truthy(bottom.Get("under")) ? 1.07 : 1.04);
+                        Loft(mesh, ShortsRings(-0.04, 0.2, Count(3)), sides, color: "mawashi", inflate: 1.14, capStart: false, capEnd: false, bones: Abdomen);
+                        break;
+                    case "ragTrousers":
                         throw Unported("a bottom of kind " + kind);
                     case "loincloth":
                         // :5382-5385 the subligaculum: wrapped linen (its fold hanging in front is lofted below, :5553)
                         ShortsOn("kit", 1.05);
                         break;
                     case "slacks": case "pants": case "jeans": case "cargo":
-                        ShortsOn("kit", 1.06);
-                        if (Js2.Truthy(bottom.Get("fallFront"))) throw Unported("a fall front");
+                        ArmourRings hips = ShortsOn("kit", 1.06);
+                        if (Js2.Truthy(bottom.Get("fallFront")) && !lowDetail)
+                        {
+                            // :5386-5394 a fall front: a flap across the front buttoned at its top corners, its seams across and down each side (LOFT.fallFront)
+                            DressValue fall = LOFT.Get("fallFront");
+                            double high = fall.Get("top").Number, footAt = fall.Get("foot").Number, half = fall.Get("half").Number, button = fall.Get("button").Number;
+                            double a = PlaceAt(hips, footAt), b = PlaceAt(hips, high);
+                            void Seam(double[][] corners) => AddPatch(mesh, hips, corners, "trim2", Abdomen);
+                            Seam(new[] { new[] { b - 0.06, -half, 1.075 }, new[] { b - 0.06, half, 1.075 }, new[] { b, half, 1.075 }, new[] { b, -half, 1.075 } });
+                            foreach (double edge in new[] { -half, half })
+                                Seam(new[] { new[] { a, edge - 0.02, 1.075 }, new[] { a, edge + 0.02, 1.075 }, new[] { b, edge + 0.02, 1.075 }, new[] { b, edge - 0.02, 1.075 } });
+                            foreach (double edge in new[] { -half + button, half - button })
+                            {
+                                var disc = new double[8][];
+                                for (int k = 0; k < 8; k++) disc[k] = new[] { b - 0.25 + 0.14 * PageMath.Sin((k / 8.0) * Math.PI * 2), edge + 0.045 * PageMath.Cos((k / 8.0) * Math.PI * 2), 1.08 };
+                                AddPatch(mesh, hips, disc, "button", Abdomen);
+                            }
+                        }
                         Loft(mesh, ShortsRings(0.12, 0.17, 1), trunkSides, color: "belt", inflate: 1.075, capStart: false, capEnd: false, bones: Abdomen);
                         break;
                     default:
