@@ -14,7 +14,7 @@ import { onLangChange, t } from './i18n.js';
 
 export const SIDE_RINGS = {
   on: false,
-  storageKey: 'gladiator.sideRings.v1',
+  storageKey: 'anatomical-warfare.sideRings.v1',
   // m over the floor (clear of its z-fighting), and how fast a ring fades in or out (per s).
   lift: 0.03,
   fade: 3,

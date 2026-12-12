@@ -60,7 +60,7 @@ export function freeOnUpload(attribute) {
   attribute.onUpload(function release() {
     // (Sent again once let go, after its geometry was disposed and drawn once more: the card has nothing to draw then. A
     // geometry that a cache of shapes shares across builds must not be packed for the card.)
-    if (this.packedAway) console.error('HACS: a vertex attribute let go on the page was sent to the card again (meshpack.js)');
+    if (this.packedAway) console.error('Anatomical Warfare: a vertex attribute let go on the page was sent to the card again (meshpack.js)');
     this.array = new this.array.constructor(0);
     this.packedAway = true;
   });

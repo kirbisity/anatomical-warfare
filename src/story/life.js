@@ -1,4 +1,4 @@
-// Story mode: one Ming conscript's life, 1587-1621 (the spec: working-memory/projects/boxer-simulator/specs/2026-11-07-story-mode-conscript.md).
+// Story mode: one Ming conscript's life, 1587-1621 (the spec: working-memory/projects/historically-accurate-combat-simulator/specs/2026-11-07-story-mode-conscript.md).
 // This is the life's state and nothing else: pure, no DOM, run in Node by test/story-life.test.js.
 //
 //   life = { hero: { name, born, inputs, natural }, chapter, year, rank, grade, merit, meritThis, withheld, promotions, place, kit,
@@ -27,8 +27,8 @@ export const STORY = {
   // He was born c. 1568 (the spec): nineteen at the suppression of 1587, fifty-three at the Hun River.
   born: 1568,
   // The save and the language, in this browser (localStorage, each read and write in try/catch).
-  storageKey: 'gladiator.story.v1',
-  languageKey: 'gladiator.story.lang',
+  storageKey: 'anatomical-warfare.story.v1',
+  languageKey: 'anatomical-warfare.story.lang',
   version: 1,
   languages: ['zh', 'en'],
   // The kit by command (outfits.js): the garrison man's padded coat, the brigandine of a squad leader, an officer's elite coat.

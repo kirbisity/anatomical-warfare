@@ -430,7 +430,7 @@ export function installMenus(game) {
   // there as the level has it; its Set up button opens the setup (musterview.js): the armies, their order, the man played; behind its
   // info button its story. The custom battle first (custombattleview.js): the player's own ground, sides and men.
   // The war open last is kept for the session (and, as a nicety, in this browser), so Battle Mode opens on it again after a battle.
-  const BRANCH_KEY = 'gladiator.battleBranch';
+  const BRANCH_KEY = 'anatomical-warfare.battleBranch';
   let openBranch = (() => { try { return globalThis.localStorage?.getItem(BRANCH_KEY) ?? null; } catch { return null; } })();
   const keepBranch = (key) => {
     openBranch = key;

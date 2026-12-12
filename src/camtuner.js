@@ -24,7 +24,7 @@ export const CAMERA_DIALS = [
   { path: 'pitch', min: -0.05, max: 1, step: 0.01, label: 'Height angle (rad)', hint: 'How far above him it looks down.' },
 ];
 
-const cameraTuner = createDialTuner(FOLLOW_CAM, CAMERA_DIALS, 'gladiator.cameraDials');
+const cameraTuner = createDialTuner(FOLLOW_CAM, CAMERA_DIALS, 'anatomical-warfare.cameraDials');
 
 /** FOLLOW_CAM's dials as the page loaded them (so that a reset, and the copy's "changed", are against the code's defaults). */
 export const CAMERA_DEFAULTS = cameraTuner.defaults;

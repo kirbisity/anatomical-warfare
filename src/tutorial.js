@@ -46,7 +46,7 @@ export const TUTORIAL = {
   // or two after it has gone in: finisher.js), and the time the yard waits on a death before calling it something else.
   executionGrace: 0.25,
   // Where a visitor's having been through the yard (finished, skipped or left) is kept.
-  storageKey: 'gladiator.tutorialDone',
+  storageKey: 'anatomical-warfare.tutorialDone',
 };
 
 // ---- Been through it --------------------------------------------------------------

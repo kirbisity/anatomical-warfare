@@ -4,6 +4,7 @@
 //            is a cheat (it flags the run) and the ending cards say "Sandbox run" (stage.sandbox)
 // His character is kept in the browser (localStorage, as a fighter code), the Forger until he builds another. No DOM here.
 
+import { FIGHTER_KIND, isFighterKind } from '../filekinds.js';
 import { normaliseInputs } from '../body.js';
 import { placeOnFloor } from '../physics.js';
 import { levelPreset } from './presets.js';
@@ -14,7 +15,6 @@ import { comradesOf } from './team.js';
 import { endingOf } from './ending.js';
 
 export const HERO_KEY = 'boxer.levelPlayer';
-const FILE_KINDS = ['gladiator/fighter', 'boxer-simulator/fighter'];
 
 /** The Forger, the story's own man: the character until another is built. */
 export const heroDefault = () => levelPreset('forger');
@@ -29,12 +29,12 @@ export function heroClean(raw) {
 }
 
 /** A fighter code (the builder's Copy code): the fighter file as base64 JSON. */
-export const heroEncode = (inputs) => btoa(unescape(encodeURIComponent(JSON.stringify({ schemaVersion: 2, kind: FILE_KINDS[0], inputs: normaliseInputs(structuredClone(inputs)) }))));
+export const heroEncode = (inputs) => btoa(unescape(encodeURIComponent(JSON.stringify({ schemaVersion: 2, kind: FIGHTER_KIND, inputs: normaliseInputs(structuredClone(inputs)) }))));
 
 /** The character in a fighter code; throws if it is not one. */
 export function heroDecode(code) {
   const file = JSON.parse(decodeURIComponent(escape(atob(String(code).trim()))));
-  if (!FILE_KINDS.includes(file.kind) || !file.inputs) throw new Error('not a fighter file');
+  if (!isFighterKind(file.kind) || !file.inputs) throw new Error('not a fighter file');
   return heroClean(file.inputs);
 }
 

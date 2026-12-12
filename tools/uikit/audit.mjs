@@ -123,7 +123,7 @@ for (const cfg of cfgs) {
     const started = Date.now();
     try {
       await page.goto(URL);
-      await page.eval(`localStorage.setItem('gladiator.lang', '${lang}'); localStorage.setItem('gladiator.tutorialDone', '1'); localStorage.setItem('gladiator.introSeen', '1'); localStorage.setItem('gladiator.fightLegendSeen', '1');`);
+      await page.eval(`localStorage.setItem('anatomical-warfare.lang', '${lang}'); localStorage.setItem('anatomical-warfare.tutorialDone', '1'); localStorage.setItem('anatomical-warfare.introSeen', '1'); localStorage.setItem('anatomical-warfare.fightLegendSeen', '1');`);
       await page.goto(URL);
       await page.until('Boolean(window.boxer)', 60000);
       await page.wait(2500);

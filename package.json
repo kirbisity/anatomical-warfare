@@ -1,7 +1,7 @@
 {
-  "name": "historically-accurate-combat-simulator",
+  "name": "anatomical-warfare",
   "version": "0.1.0",
-  "description": "Gladiator: fighters built from bone, joint and muscle, fought in a physics simulation",
+  "description": "Anatomical Warfare: fighters built from bone, joint and muscle, fought in a physics simulation",
   "type": "module",
   "private": true,
   "scripts": {

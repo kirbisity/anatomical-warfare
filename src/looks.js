@@ -109,7 +109,7 @@ export const LOOKS = [PROBE_LITE_LOOK, TOON_LOOK];
 export const DEFAULT_LOOK_ID = TOON_LOOK.id;
 /** The game's official look, the one a first visit starts in (the cheap realistic one: probe-lite). */
 export const OFFICIAL_LOOK_ID = PROBE_LITE_LOOK.id;
-const STORAGE_KEY = 'gladiator.look';
+const STORAGE_KEY = 'anatomical-warfare.look';
 // A linear look re-checks the whole scene this often (frames), besides whenever the scene gained a child: what is built inside an existing group is only found this way.
 const LINEAR_SWEEP_FRAMES = 30;
 

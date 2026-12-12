@@ -1,6 +1,8 @@
 // Page wiring: builder, HUD, controls, and the loop that steps the world and
 // draws it. The simulation runs at a fixed step whatever the frame rate.
 
+import './storagekeys.js';
+import { isFighterKind, isSetupKind, SETUP_KIND } from './filekinds.js';
 import { greyedHair } from './aging.js';
 import { getLang, LANG_NAMES, onLangChange, pick, SEP, t, tname, toggleLang, translatePage } from './i18n.js';
 import { uiIconHtml } from './uiicons.js';
@@ -659,8 +661,8 @@ function startSimHost(setup, scenario) {
     onFail: (reason) => {
       // Failed before a step: the page steps the bout itself from the world as made. After: the fight goes on here from the
       // mirror, whose simulation-only state the record never carried (said in the console).
-      if (world.steps) console.error(`HACS simulation worker failed mid-fight (${reason}): stepped on the page from the drawn record`);
-      else console.warn(`HACS simulation worker not used (${reason}): stepped on the page`);
+      if (world.steps) console.error(`Anatomical Warfare simulation worker failed mid-fight (${reason}): stepped on the page from the drawn record`);
+      else console.warn(`Anatomical Warfare simulation worker not used (${reason}): stepped on the page`);
     },
   });
 }
@@ -922,7 +924,7 @@ async function loadInto(info, work, { quiet = false } = {}) {
     load.working = false;
     if (!quiet && state.world && state.world !== before) await runStepsOver(readySteps(progress), { nextFrame });
   } catch (error) {
-    console.error('HACS: the load failed (the game carries on)', error);
+    console.error('Anatomical Warfare: the load failed (the game carries on)', error);
   } finally {
     if (load.marks) fightMarks.warm();
     loading = null;
@@ -1241,7 +1243,7 @@ function frame(now) {
       const key = String(error?.stack ?? error);
       if (!frameErrors.has(key)) {
         frameErrors.add(key);
-        console.error('HACS menu frame error (the game carries on):', error);
+        console.error('Anatomical Warfare menu frame error (the game carries on):', error);
       }
     }
     return;
@@ -1312,7 +1314,7 @@ function frame(now) {
     const key = String(error?.stack ?? error);
     if (!frameErrors.has(key)) {
       frameErrors.add(key);
-      console.error('HACS frame error (the game carries on):', error);
+      console.error('Anatomical Warfare frame error (the game carries on):', error);
     }
   }
   resolution.worked(performance.now() - started);
@@ -3752,7 +3754,7 @@ function buildCornerForm(corner) {
   form.querySelector('.load').addEventListener('click', () => {
     try {
       const file = JSON.parse(decodeURIComponent(escape(atob(form.querySelector('.code').value.trim()))));
-      if (file.kind !== 'gladiator/fighter' && file.kind !== 'boxer-simulator/fighter') throw new Error('not a fighter file');
+      if (!isFighterKind(file.kind)) throw new Error('not a fighter file');
       setCurrent(corner, normaliseInputs({ ...file.inputs, look: { ...DEFAULT_LOOK, ...file.inputs.look } }));
       fillCornerForm(corner);
     } catch {
@@ -4036,8 +4038,7 @@ function refreshBuilder() {
 
 // ---- Setups: everything in the fight, as JSON to keep and load again ----------
 
-const SETUP_KIND = 'gladiator/setup';
-const OLD_SETUP_KIND = 'boxer-simulator/setup';
+// (The setup file kinds: src/filekinds.js.)
 
 /** The whole fight as set up: the place, both sides' sizes and every fighter on them. */
 function setupFile() {
@@ -4052,7 +4053,7 @@ function setupFile() {
 }
 
 function loadSetup(file) {
-  if ((file?.kind !== SETUP_KIND && file?.kind !== OLD_SETUP_KIND) || !file.teams?.red?.length || !file.teams?.blue?.length) throw new Error('not a setup');
+  if (!isSetupKind(file?.kind) || !file.teams?.red?.length || !file.teams?.blue?.length) throw new Error('not a setup');
   if (file.level && !SCENARIOS[file.level]) throw new Error(`no level called ${file.level}`);
   if ((file.level ?? null) !== state.scenario) chooseLevel(file.level ?? null);
   const fighter = (entry) => {

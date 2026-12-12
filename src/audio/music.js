@@ -107,7 +107,7 @@ export function createMusic(ctx, out, { onMissing = () => {} } = {}) {
     if (!decoded.has(id)) {
       const cue = MUSIC_CUES[id];
       decoded.set(id, cue ? bytesOfCue(cue).then((bytes) => ctx.decodeAudioData(bytes)).catch((error) => {
-        console.warn(`Gladiator: the music cue ${id} could not be decoded`, error);
+        console.warn(`Anatomical Warfare: the music cue ${id} could not be decoded`, error);
         return null;
       }) : Promise.resolve(null));
     }

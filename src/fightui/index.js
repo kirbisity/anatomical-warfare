@@ -18,7 +18,7 @@ export const FIGHT_UI_DESIGNS = {
 
 export const FIGHT_UI_CHOICE = {
   fallback: 'target',
-  storageKey: 'gladiator.fightControls',
+  storageKey: 'anatomical-warfare.fightControls',
 };
 
 /** The design asked for in the address (?fightui=<id>), or null. */

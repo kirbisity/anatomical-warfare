@@ -26,7 +26,7 @@ export const FIGHT_UI_KIT = {
   // The legend of the colours shows this long (s) in his first this many fights, then only when asked.
   legendSeconds: 7,
   legendFights: 2,
-  legendKey: 'gladiator.fightLegendSeen',
+  legendKey: 'anatomical-warfare.fightLegendSeen',
 };
 
 export const FIGHT_UI_OUTCOME_WORDS = { hit: 'Hit', glance: 'Glanced', blocked: 'Blocked', parried: 'Parried', miss: 'Missed' };

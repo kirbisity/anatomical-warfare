@@ -2,6 +2,7 @@
 // physical quantities the simulation runs on (particle masses, motor forces,
 // collision radii). Every coefficient is a dial with its source beside it.
 
+import { FIGHTER_KIND } from './filekinds.js';
 import { ageing } from './aging.js';
 import { boneTScore, caloriesForBodyFat, settleComposition, starvation } from './physiology.js';
 import { gearTraits, OUTFITS } from './outfits.js';
@@ -1375,5 +1376,5 @@ function particleMasses(segments, massKg) {
 
 /** A shareable fighter file: inputs and a version; the body is rebuilt from them. */
 export function fighterFile(inputs) {
-  return { schemaVersion: 2, kind: 'gladiator/fighter', inputs: normaliseInputs(inputs) };
+  return { schemaVersion: 2, kind: FIGHTER_KIND, inputs: normaliseInputs(inputs) };
 }

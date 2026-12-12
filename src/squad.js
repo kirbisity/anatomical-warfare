@@ -24,7 +24,7 @@ export const SQUAD = {
   // The most comrades beside the hero (the squad 8 at most: a phone's frame, and the gate's width), and the fewest (none: alone).
   most: 7,
   // Where the last squad bought for each level is kept in this browser (a level's key after it).
-  storageKey: 'gladiator/laststand-squad',
+  storageKey: 'anatomical-warfare/laststand-squad',
 };
 
 /** A fighter's price in points (by his rating; one unrated is priced as the cheapest). */

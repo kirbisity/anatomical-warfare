@@ -41,7 +41,7 @@ export const UI_SQUAD = {
   'squad.kills': { en: '{n} kills', zh: '斩敌 {n}' },
 
   // ---- The share line and the poster (lastgate.js).
-  'squad.shareLine': { en: '{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. HACS', zh: '{title}，我是{label}：{felled}{foes}{kills}名（亲手{mine}名），坚持{clock}。HACS' },
+  'squad.shareLine': { en: '{title} as the {label}: {kills} {foes} {felled} ({mine} by my hand), {clock}. Anatomical Warfare', zh: '{title}，我是{label}：{felled}{foes}{kills}名（亲手{mine}名），坚持{clock}。解构战争' },
   'squad.poster.over': { en: 'THE SQUAD STOOD', zh: '小队死守到底' },
   'squad.poster.fell': { en: '{n} FELL', zh: '斩敌 {n}' },
   'squad.poster.by': { en: '{mine} BY HIS HAND', zh: '亲手 {mine}' },

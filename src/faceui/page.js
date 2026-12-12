@@ -2,6 +2,7 @@
 // in the language the game keeps (src/i18n.js), the face kept where the game reads it, so a face made here is the fighter's
 // next time the game is opened from the same place. The page's words in place (translatePage), and its icons (dressIcons).
 
+import '../storagekeys.js';
 import { translatePage } from '../i18n.js';
 import { dressIcons } from '../uiicons.js';
 import { faceCustomScreen } from './view.js';

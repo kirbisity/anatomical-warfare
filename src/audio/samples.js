@@ -248,7 +248,7 @@ export function createSampleBank(ctx, { embed = SAMPLE_EMBED, base = null, fetch
     if (buffer.duration < lead + seconds + 0.02) throw new Error(`${buffer.duration.toFixed(3)} s, short of its period`);
     loops.set(name, { buffer, loopStart: lead, loopEnd: lead + seconds });
   }
-  const warn = (name) => (error) => console.warn(`Gladiator: the sound ${name} could not be loaded`, error);
+  const warn = (name) => (error) => console.warn(`Anatomical Warfare: the sound ${name} could not be loaded`, error);
   const ready = Promise.all([...SAMPLE_FILES.map((name) => load(name).catch(warn(name))), ...Object.keys(ALL_LOOPS).map((name) => loadLoop(name).catch(warn(name)))]).then(() => takes.size + loops.size);
   return {
     ready,

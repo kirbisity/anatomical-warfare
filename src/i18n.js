@@ -29,7 +29,7 @@ export { getLang, pick, SEP, t, tlist, tname } from './i18n/words.js';
 export const LANGS = ['en', 'zh'];
 /** Each language's own name, as the switch shows it. */
 export const LANG_NAMES = { en: 'English', zh: '中文' };
-export const LANG_STORAGE_KEY = 'gladiator.lang';
+export const LANG_STORAGE_KEY = 'anatomical-warfare.lang';
 
 /**
  * Deliberately English in Chinese mode: stylish fighting-game conventions Chinese players know as they are.

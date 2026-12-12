@@ -13,7 +13,7 @@ import { pick, SEP, t, tname } from './i18n.js';
 import { uiIcon } from './uiicons.js';
 
 export const INTRO = {
-  storageKey: 'gladiator.introSeen',
+  storageKey: 'anatomical-warfare.introSeen',
   // Seconds: the opening title, a faction's card (its legends are built behind it,
   // the one still moment), the shot of them, the closing line-up, the fade out.
   // A faction's card holds at least `card`, longer while its fighters are built.

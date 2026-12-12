@@ -1,8 +1,8 @@
 // The custom pages (`npm run bundle:custom`, tools/bundle.js --custom[=<page>]): test beds, each one self-contained file under its budget
 // (CUSTOM_BUDGET) published on its own, two of them so neither holds the other's work back (CUSTOM_PAGES):
-//   fights  dist/historically-accurate-combat-simulator-custom.html: the fighters and their fights: the menus, the sandbox, the
+//   fights  dist/anatomical-warfare-custom.html: the fighters and their fights: the menus, the sandbox, the
 //           custom battle, Battle Mode's battles, Deadliest Warrior, Who Wins?, Last Stand Squad. No level mode, story or story places.
-//   places  dist/historically-accurate-combat-simulator-custom-places.html: the places walked and fought in: level mode's Dunnottar
+//   places  dist/anatomical-warfare-custom-places.html: the places walked and fought in: level mode's Dunnottar
 //           stages, the story and its chapters, the story places (the canal town, Pyongyang) and the custom battle, whose ground
 //           and sky picker opens them (Pyongyang, the canal town, Sarhu) for a fight. The menus are its way in too; the sandbox's own
 //           ground tiles (sand, beach) are not carried, its places drawn painted.
@@ -104,7 +104,7 @@ const menuWithout = ({ story }) => (source) => {
  *  sources rewritten and its extra style. */
 export const CUSTOM_PAGES = {
   fights: {
-    out: 'dist/historically-accurate-combat-simulator-custom.html',
+    out: 'dist/anatomical-warfare-custom.html',
     excluded: (name) => NEITHER(name)
       || /^levelmode\//.test(name) && !KEPT_LEVEL.includes(name)
       // (Story mode's ground, its walls and ladders, is kept: worksview.js draws ladders on any battle's works.)
@@ -119,7 +119,7 @@ export const CUSTOM_PAGES = {
     css: '\n/* Custom build (tools/custom.js): no level mode. */\n#level-character, #ghost-walk, #real-walk { display: none !important; }\n',
   },
   places: {
-    out: 'dist/historically-accurate-combat-simulator-custom-places.html',
+    out: 'dist/anatomical-warfare-custom-places.html',
     excluded: NEITHER,
     data: dataCuts([]),
     transforms: { 'audio/music/manifest': noMusic, menu: menuWithout({ story: true }) },
@@ -285,7 +285,7 @@ export const stepIntro = () => false;
 export const playIntro = ${missing('the intro')};
 `,
   tutorial: `
-export const TUTORIAL = { swingEvery: 2, nearFrom: 1.6, storageKey: 'gladiator.tutorialDone' };
+export const TUTORIAL = { swingEvery: 2, nearFrom: 1.6, storageKey: 'anatomical-warfare.tutorialDone' };
 export const TUTORIAL_STEPS = [];
 export const tutorialDone = () => true;
 export const tutorialWanted = () => false;

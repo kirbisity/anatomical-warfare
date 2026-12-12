@@ -84,7 +84,7 @@ export const QUALITY_MODES = ['auto', 'high', 'low'];
 /** The rung a pinned mode stays on: `high` the first, `low` the last. */
 export const pinnedRung = (mode, count) => (mode === 'low' ? count - 1 : 0);
 
-export const QUALITY_KEY = 'gladiator.quality';
+export const QUALITY_KEY = 'anatomical-warfare.quality';
 
 /** The mode remembered in `storage` (anything unknown, or nothing, is `auto`). Never throws: a private window has no storage. */
 export function readQuality(storage) {

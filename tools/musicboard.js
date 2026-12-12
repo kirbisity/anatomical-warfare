@@ -362,7 +362,7 @@ button:active { transform: translateY(1px); }
 
 const MARKUP = `<div class="wrap">
 <div class="top">
-  <h1>HACS Music Board</h1>
+  <h1>Anatomical Warfare Music Board</h1>
   <label class="vol" for="volume">Volume <input id="volume" type="range" min="0" max="1.5" step="0.01" value="0.8"></label>
   <button id="stop" type="button">Stop all</button>
   <span id="status">Nothing playing. Sound starts only from a button.</span>
@@ -385,7 +385,7 @@ const modules = MODULES.map((name) => `// ---- src/${name}.js ----\n${strip(name
 const script = `(() => {\n${modules}\n// ---- the board ----\n(${board.toString()})(${JSON.stringify(DATA)});\n})();\n`;
 new vm.Script(script);
 if (/<\/script/i.test(script)) throw new Error('a closing script tag inside the code');
-const page = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>HACS Music Board</title>\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="description" content="Every piece of music in HACS, with where it plays and how it was made.">\n<style>${STYLE}</style>\n</head>\n<body>\n${MARKUP}\n<script>\n${script}</script>\n</body>\n</html>\n`;
+const page = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Anatomical Warfare Music Board</title>\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="description" content="Every piece of music in Anatomical Warfare, with where it plays and how it was made.">\n<style>${STYLE}</style>\n</head>\n<body>\n${MARKUP}\n<script>\n${script}</script>\n</body>\n</html>\n`;
 mkdirSync(dirname(out), { recursive: true });
 // The pieces beside the page, at the paths the cues name (a published board takes them as its files).
 writeFileSync(out, page);

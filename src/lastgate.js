@@ -808,7 +808,7 @@ export function lastGateResult(world) {
 // The best runs in this browser, a board for each level, behind a small interface (list, add) so that a server's board can
 // stand in for it later. The first on a level's board is its best.
 
-export const LAST_GATE_BOARD = { key: 'gladiator/laststand-board', keep: 10 };
+export const LAST_GATE_BOARD = { key: 'anatomical-warfare/laststand-board', keep: 10 };
 
 /**
  * Better first: more kills (the squad's, the hero's among them), then longer lasted, then earlier. (Runs saved in the waves'
@@ -875,7 +875,7 @@ export function lastGateClock(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** The line a player shares: "Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. HACS". */
+/** The line a player shares: "Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. Anatomical Warfare". */
 export function lastGateShareText(result) {
   const mode = lgMode(result.hero);
   const foes = result.kills === 1 ? mode.foe : mode.foes;
@@ -895,7 +895,7 @@ export function lastGatePosterWords(result, name = null) {
     by: t('squad.poster.by', { mine: result.heroKills ?? 0 }),
     name: tname(name ?? mode.label).toUpperCase(),
     title: t('squad.poster.title', { label: tname(mode.label).toUpperCase(), weapon: tname(mode.weapon).toUpperCase() }),
-    mark: `HACS · ${tname(LAST_GATE.title).toUpperCase()}`,
+    mark: `Anatomical Warfare · ${tname(LAST_GATE.title).toUpperCase()}`,
   };
 }
 

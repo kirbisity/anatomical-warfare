@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Historically Accurate Combat Simulator (HACS)</title>
+<title>Anatomical Warfare</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&family=Noto+Serif+SC:wght@700&family=Oswald:wght@700&display=swap">
 <link rel="stylesheet" href="boxer.css">
@@ -24,13 +24,13 @@
 @keyframes boot-turn { from { transform: rotate(45deg); } to { transform: rotate(405deg); } }
 @keyframes boot-glint { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 </style>
-<div id="boot" role="status" aria-live="polite"><div><i></i><h1>Historically Accurate Combat Simulator</h1><b></b><span>Loading the game</span></div></div>
+<div id="boot" role="status" aria-live="polite"><div><i></i><h1>Anatomical Warfare</h1><b></b><span>Loading the game</span></div></div>
 <script>
 // The boot screen in the language the game will open in (i18n.js: the one kept, else the browser's).
 try {
-  var kept = localStorage.getItem('gladiator.lang');
+  var kept = localStorage.getItem('anatomical-warfare.lang') || localStorage.getItem('gladiator.lang');
   if (kept === 'zh' || (!kept && /^zh/i.test(navigator.language || ''))) {
-    document.querySelector('#boot h1').textContent = '历史考据战斗模拟器';
+    document.querySelector('#boot h1').textContent = '解构战争';
     document.querySelector('#boot span').textContent = '游戏载入中';
   }
 } catch (error) {

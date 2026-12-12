@@ -246,7 +246,7 @@ export function createGpuClock(gl, { inFlight = 4 } = {}) {
   };
 }
 
-export const DYNAMIC_RESOLUTION_KEY = 'gladiator.dynamicResolution';
+export const DYNAMIC_RESOLUTION_KEY = 'anatomical-warfare.dynamicResolution';
 
 /** Whether adaptive resolution is on, as remembered in `storage` (on unless turned off). Never throws: a private window has no storage. */
 export function readDynamicResolution(storage) {

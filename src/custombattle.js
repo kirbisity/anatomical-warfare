@@ -31,7 +31,7 @@ export const CUSTOM_BATTLE = {
   // Its key where a level's would be (main.js state.scenario; the menu's card).
   key: 'custom',
   title: 'Custom Battle',
-  storageKey: 'gladiator.customBattle.v1',
+  storageKey: 'anatomical-warfare.customBattle.v1',
   // The men a side, and both together, at most: on each ground no more than its sides' zones hold at `packing` m² a man
   // (a block's 1 m files by 1.2 m ranks; groundCaps): the meadow a hundred a side, the open field the whole 500. Past
   // seventy men in all it is fought as a large one, as any battle is (tableduel.js TABLE_DUEL `from`, largeBattleOf): the

@@ -11,7 +11,7 @@
 //   world.soundsCount                 how many have been recorded, ever (the reader's cursor runs on it)
 //
 // An event is { type, t (world.time), x, y, z, ...its fields }; the types and their fields are in the spec
-// (working-memory/projects/boxer-simulator/specs/2026-10-24-sound-design.md) and the hooks that write them name the values they take.
+// (working-memory/projects/historically-accurate-combat-simulator/specs/2026-10-24-sound-design.md) and the hooks that write them name the values they take.
 
 import { P } from '../body.js';
 import { HELMETS, outfitOf } from '../outfits.js';

@@ -14,7 +14,7 @@ for (const cfg of cfgArg.split(',')) {
     const [name, code] = cut < 0 ? [step, ''] : [step.slice(0, cut), step.slice(cut + 1)];
     try {
       await page.goto(URL);
-      await page.eval(`localStorage.setItem('gladiator.lang', '${lang}'); localStorage.setItem('gladiator.tutorialDone', '1'); localStorage.setItem('gladiator.introSeen', '1'); localStorage.setItem('gladiator.fightLegendSeen', '1');`);
+      await page.eval(`localStorage.setItem('anatomical-warfare.lang', '${lang}'); localStorage.setItem('anatomical-warfare.tutorialDone', '1'); localStorage.setItem('anatomical-warfare.introSeen', '1'); localStorage.setItem('anatomical-warfare.fightLegendSeen', '1');`);
       await page.goto(URL);
       await page.until('Boolean(window.boxer)', 60000);
       await page.wait(2200);

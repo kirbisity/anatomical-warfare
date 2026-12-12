@@ -1,4 +1,4 @@
-# HACS data tables (generated)
+# Anatomical Warfare data tables (generated)
 
 The simulation's tables, exported from the JS source by `node tools/exportdata.js` as the native port's shared data. Do not
 edit these files: change the source module and export again. `node tools/exportdata.js --check` says whether they are current.

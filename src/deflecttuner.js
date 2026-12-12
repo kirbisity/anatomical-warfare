@@ -13,7 +13,7 @@ export const DEFLECT_DIALS = [
   { path: 'holdFor', min: 1, max: 8, step: 0.25, label: 'Held guard gives out (s)', hint: 'Held past its window, the guard weakens and drops at this.' },
 ];
 
-const deflectTuner = createDialTuner(WORLD.deflect, DEFLECT_DIALS, 'gladiator.deflectDials');
+const deflectTuner = createDialTuner(WORLD.deflect, DEFLECT_DIALS, 'anatomical-warfare.deflectDials');
 
 /** The panel, built into `host` (a DOM element); the dials kept in this browser are applied first. */
 export const mountDeflectTuner = (host) => deflectTuner.mount(host, 'Changes apply at once and are kept in this browser. Copy the values and send them to have them made the default.');

@@ -19,7 +19,7 @@ import { polityKey } from './factions.js';
 
 export const SAVED_SETUPS = {
   // The browser's store of setups, by name: { [name]: { code, faction, men, saved } }.
-  storageKey: 'gladiator.customBattle.setups.v1',
+  storageKey: 'anatomical-warfare.customBattle.setups.v1',
   mark: 'HS1.',
   // Places are kept to the nearest 5 cm.
   placeStep: 0.05,

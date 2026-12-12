@@ -333,7 +333,7 @@ test('the best runs, a board for each level, ten long, best first (kills, then t
   for (let k = 1; k < runs.length; k += 1) assert.ok(runs[k - 1].kills >= runs[k].kills);
   assert.deepEqual(board.best('samurai'), runs[0]);
   assert.equal(JSON.parse(store.get(lastGateBoardKey('samurai'))).length, LAST_GATE_BOARD.keep);
-  assert.equal(lastGateBoardKey('samurai'), 'gladiator/laststand-board/samurai');
+  assert.equal(lastGateBoardKey('samurai'), 'anatomical-warfare/laststand-board/samurai');
   // A new page reads the same best back.
   assert.deepEqual(createLastGateBoard(storage).best('samurai'), runs[0]);
   // Each level its own board.
@@ -361,11 +361,11 @@ test('the best runs, a board for each level, ten long, best first (kills, then t
 });
 
 test('the line to share', () => {
-  assert.equal(lastGateShareText({ hero: 'samurai', seconds: 222, kills: 57, heroKills: 21 }), 'Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. HACS');
-  assert.equal(lastGateShareText({ hero: 'knight', seconds: 61, kills: 1, heroKills: 1 }), 'Last Stand Squad as the Knight: 1 rebel ridden down (1 by my hand), 1:01. HACS');
-  assert.equal(lastGateShareText({ hero: 'police', seconds: 185, kills: 40, heroKills: 30 }), 'Last Stand Squad as the SWAT officer: 40 androids taken down (30 by my hand), 3:05. HACS');
+  assert.equal(lastGateShareText({ hero: 'samurai', seconds: 222, kills: 57, heroKills: 21 }), 'Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. Anatomical Warfare');
+  assert.equal(lastGateShareText({ hero: 'knight', seconds: 61, kills: 1, heroKills: 1 }), 'Last Stand Squad as the Knight: 1 rebel ridden down (1 by my hand), 1:01. Anatomical Warfare');
+  assert.equal(lastGateShareText({ hero: 'police', seconds: 185, kills: 40, heroKills: 30 }), 'Last Stand Squad as the SWAT officer: 40 androids taken down (30 by my hand), 3:05. Anatomical Warfare');
   // An old run's result with its waves: they are not said.
-  assert.equal(lastGateShareText({ hero: 'samurai', seconds: 222, kills: 57, heroKills: 21, waves: 8 }), 'Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. HACS');
+  assert.equal(lastGateShareText({ hero: 'samurai', seconds: 222, kills: 57, heroKills: 21, waves: 8 }), 'Last Stand Squad as the Samurai: 57 rebels cut down (21 by my hand), 3:42. Anatomical Warfare');
 });
 
 test('the field\'s puddles: shallow water in ellipses, splashed and heard as water over mud, drawn as the castle\'s water, and blood clouds in them', async () => {

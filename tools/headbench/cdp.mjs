@@ -1,7 +1,7 @@
 // A small Chrome DevTools client for the head model's evidence shots (node's own WebSocket). Chrome must be running with
 // --remote-debugging-port (9353 here) and the repository served (python3 -m http.server 8997 in it).
 // (HEADBENCH_PAGE and HEADBENCH_PORT in the environment name another page and port.)
-export const PAGE = process.env.HEADBENCH_PAGE ?? 'http://127.0.0.1:8997/dist/historically-accurate-combat-simulator.html';
+export const PAGE = process.env.HEADBENCH_PAGE ?? 'http://127.0.0.1:8997/dist/anatomical-warfare.html';
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function openPage(url = PAGE, port = Number(process.env.HEADBENCH_PORT ?? 9353)) {

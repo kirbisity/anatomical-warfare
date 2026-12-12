@@ -6,8 +6,8 @@ import { hairShapeOf } from '../hairmass.js';
 import { defaultFace, FACE_SLIDERS, faceFromJSON, faceToJSON, makeupPart, normalizeFace, normalizeMakeup, withMakeupPart } from './core.js';
 
 export const FACE_UI = {
-  // Where the last face is kept (the game's settings all live under `gladiator.`), with whether the player's fighter wears it.
-  storageKey: 'gladiator.faceCustom',
+  // Where the last face is kept (the game's settings all live under `anatomical-warfare.`), with whether the player's fighter wears it.
+  storageKey: 'anatomical-warfare.faceCustom',
   // A slider's span: the whole byte, no softer clamp inside it, so every face the schema can hold can be made by hand.
   min: 0,
   max: 255,

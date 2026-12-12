@@ -5,7 +5,7 @@
   "CUSTOM_BATTLE": {
    "key": "custom",
    "title": "Custom Battle",
-   "storageKey": "gladiator.customBattle.v1",
+   "storageKey": "anatomical-warfare.customBattle.v1",
    "caps": {
     "side": 500,
     "total": 500
