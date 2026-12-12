@@ -100,6 +100,12 @@ namespace Hacs.Sim.Engine
         public SnapshotDoc Save(World world) => new Writer(this, Lifetime.Carried).Document(world, "world");
 
         /// <summary>
+        /// The world's events alone, its root the events' array (the ledger's: unity/Tools~/oracle2/ledger.mjs writes `world.events`, not
+        /// the world's snapshot; a world with a man cut through the trunk has events and no snapshot, simsnapshot.js:60).
+        /// </summary>
+        public SnapshotDoc SaveEvents(World world) => new Writer(this, Lifetime.Carried).Document(world.Events, "world.events");
+
+        /// <summary>
         /// A probe record: `{ world, engine, memo, tables }`. Returns the world with its Engine and Memo set from the record; module values a
         /// record does not carry (a lifetime it does not dump) keep their fresh defaults. The rows `tables` lists are the Tables' objects
         /// (bound by path); a record without the list binds by deep equality (SnapshotTables.cs, the fallback).
@@ -1183,6 +1189,11 @@ namespace Hacs.Sim.Engine
                     return SnapshotValue.Of(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
                 }
                 if (_rowOf.TryGetValue(value, out int row)) return SnapshotValue.Ref(row);
+                // simsnapshot.js:58-60: an object whose prototype is neither Object.prototype nor null is thrown on. The sim makes one kind:
+                // a part of a man cut through the trunk (fighter.halves, physics.js:10074 `Object.create(defender)`, whose prototype's
+                // constructor is Object): a Fighter with a Part here.
+                if (value is Fighter half && half.Part != null)
+                    throw Fail("an object of class Object in the world (simsnapshot.js:60: a part of a man cut through the trunk, physics.js:10074 Object.create(defender))");
                 int index = _doc.Rows.Count;
                 _rowOf[value] = index;
                 _doc.Rows.Add(null);

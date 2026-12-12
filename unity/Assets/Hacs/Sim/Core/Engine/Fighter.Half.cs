@@ -1,7 +1,8 @@
 // B10b: a man cut through the trunk and his two parts (physics.js:10069 trunkHalf, :10101 stepHalves). A part is `Object.create(defender)`: a body of
 // its own arrays (x, v, prev, invMass, radius, constraints, limp, atLimits, strain) that reads the rest of him. In C# it is a Fighter copied from
 // him (AsHalf), with the arrays replaced, and the five numbers the JS puts on it (`real`, `rebuild`, `upper`) in a HalfPart. The snapshot cannot
-// write such a man (simsnapshot.js throws on one), so no JS record holds one and nothing here is a key of the source's fighter.
+// write such a man (simsnapshot.js throws on one, and SnapshotCodec as it does), so no JS record holds one and nothing here is a key of the
+// source's fighter.
 //
 // B10d: what a part does not own it reads of him live, as the prototype's reads are (ReadLive, each substep before the part is stepped): his
 // `air`, which groundStance writes every step (physics.js:4559) and integrate's damping reads on the part (physics.js:6698), above all.

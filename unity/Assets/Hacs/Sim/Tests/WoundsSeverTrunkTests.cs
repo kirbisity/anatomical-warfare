@@ -86,6 +86,25 @@ namespace Hacs.Sim.Tests
             Assert.That(man.X.Any(double.IsNaN), Is.False);
         }
 
+        /// <summary>
+        /// B10d (the review of B10b, finding 3): simsnapshot.js:58-60 throws on a world that holds a man cut through the trunk (his parts are
+        /// `Object.create(defender)`, objects of class Object); the codec throws as it does, at the save, so no snapshot holds one. His
+        /// events are still written alone (SaveEvents: the ledger's, which reads `world.events`).
+        /// </summary>
+        [Test]
+        public void AWorldWithAManCutThroughTheTrunkCannotBeSaved()
+        {
+            World world = Duel();
+            Fighter foe = world.Fighters[0], man = world.Fighters[1];
+            var codec = new SnapshotCodec(T);
+            Assert.That(() => codec.Save(world), Throws.Nothing, "whole, he is written");
+            Wounding.CutOff(world, man, new CutWhere { Joint = "waist" }, foe);
+            Assert.That(() => codec.Save(world), Throws.InvalidOperationException.With.Message.Contains("an object of class Object in the world"));
+            Assert.That(() => codec.SaveProbe(world, Lifetime.Step), Throws.InvalidOperationException.With.Message.Contains("an object of class Object in the world"));
+            SnapshotDoc events = codec.SaveEvents(world);
+            Assert.That(events.Rows[events.Root].Values.Count, Is.EqualTo(world.Events.Count));
+        }
+
         private static double[] V(params double[] v) => v;
 
         /// <summary>The upward speed of a part's centre of mass: all its particles, in its own arrays (his real ones and its phantoms).</summary>
