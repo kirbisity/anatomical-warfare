@@ -356,7 +356,7 @@ namespace Hacs.Sim.Physics
             intent.TwoHanded = false;
             Key(intent, "twoHanded");
             // (A blow from his knees, WORLD.crawl.strike: its arm is his; the other is on the floor.)
-            string striking = fighter.Punch?.Weak != null ? world.Tables.Body.Particles[(int)fighter.Punch.Limb].Substring(0, 1) : null;
+            string striking = fighter.Punch?.Weak != null ? world.Tables.Body.Particles[(int)N(fighter.Punch.Limb)].Substring(0, 1) : null;
             if (striking != "r")
             {
                 intent.BladeDir = null;

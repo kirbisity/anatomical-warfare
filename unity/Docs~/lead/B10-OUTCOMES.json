@@ -1811,14 +1811,14 @@
    "level": "sekigahara",
    "seed": 3,
    "men": 69,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 1622,
-   "seconds": 27.03333333333308,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    1,
-    3
+    2,
+    4
    ],
    "curve": [
     [
@@ -1828,11 +1828,15 @@
     [
      0,
      2
+    ],
+    [
+     2,
+     4
     ]
    ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: ai.js:5096 fighter.aiPunished = opponent.jump (census: fighter.aiPunished is a Punch only; needs/d1.md)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-sekigahara@4",
@@ -2191,19 +2195,32 @@
    "level": "ronin47",
    "seed": 1,
    "men": 54,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 20,
-   "seconds": 0.3333333333333333,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    0,
-    0
+    1,
+    25
    ],
-   "curve": [],
+   "curve": [
+    [
+     2,
+     10
+    ],
+    [
+     1,
+     22
+    ],
+    [
+     1,
+     25
+    ]
+   ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: physics.js:10071 severTrunk: fighter.trunkCut, fighter.halves (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-ronin47@2",
@@ -2370,14 +2387,14 @@
    "level": "shiroyama",
    "seed": 3,
    "men": 66,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 1496,
-   "seconds": 24.9333333333332,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    12,
-    4
+    14,
+    7
    ],
    "curve": [
     [
@@ -2387,11 +2404,15 @@
     [
      7,
      3
+    ],
+    [
+     14,
+     7
     ]
    ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: ai.js:5096 fighter.aiPunished = opponent.jump (census: fighter.aiPunished is a Punch only; needs/d1.md)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-shiroyama@4",
@@ -2686,24 +2707,32 @@
    "level": "zeelandia",
    "seed": 1,
    "men": 44,
-   "outcome": "stop",
+   "outcome": "whole",
    "steps": 1800,
-   "ran": 693,
-   "seconds": 11.550000000000153,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    0,
-    0
+    3,
+    3
    ],
    "curve": [
     [
      0,
      0
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
     ]
    ],
    "jsSteps": 1800,
    "jsWinner": "none",
-   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-zeelandia@2",
@@ -3574,14 +3603,14 @@
    "level": "wokou",
    "seed": 1,
    "men": 60,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 1366,
-   "seconds": 22.766666666666655,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
     7,
-    11
+    15
    ],
    "curve": [
     [
@@ -3591,11 +3620,15 @@
     [
      5,
      8
+    ],
+    [
+     7,
+     15
     ]
    ],
    "jsSteps": 1800,
    "jsWinner": "none",
-   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-wokou@2",
@@ -3634,43 +3667,64 @@
    "level": "wokou",
    "seed": 3,
    "men": 60,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 1113,
-   "seconds": 18.550000000000228,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    2,
-    10
+    3,
+    16
    ],
    "curve": [
     [
      0,
      2
+    ],
+    [
+     3,
+     12
+    ],
+    [
+     3,
+     16
     ]
    ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-wokou@4",
    "level": "wokou",
    "seed": 4,
    "men": 60,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 310,
-   "seconds": 5.166666666666654,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    0,
-    0
+    3,
+    19
    ],
-   "curve": [],
+   "curve": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     3,
+     19
+    ]
+   ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-qiJiguang",
@@ -3741,19 +3795,32 @@
    "level": "qiJiguang",
    "seed": 3,
    "men": 50,
-   "outcome": "stop",
+   "outcome": "ends",
    "steps": 1800,
-   "ran": 472,
-   "seconds": 7.866666666666644,
+   "ran": 1800,
+   "seconds": 29.999999999999577,
    "winner": null,
    "down": [
-    1,
+    9,
     0
    ],
-   "curve": [],
+   "curve": [
+    [
+     2,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     9,
+     0
+    ]
+   ],
    "jsSteps": 1,
    "jsWinner": null,
-   "stop": "not ported: physics.js:466 strokeOf (the second stroke is a With: one kind, two classes): punch.with as a Punch (census: never seen)"
+   "stop": null
   },
   {
    "fight": "corpus-scenario-qiJiguang@4",

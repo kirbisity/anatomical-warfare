@@ -318,7 +318,7 @@ namespace Hacs.Sim.Physics
             {
                 punch.With.T = punch.T - (punch.Spec.WithDelay ?? 0);
                 punch.With.Age = punch.Age;
-                if (JsValueRead.Truthy(punch.With.At)) throw new NotPortedException("physics.js:3483 punch.with.at, a JsValue in the census (needs/c7-3b.md): toLocal of it");
+                if (punch.With.At != null) punch.With.Aim = Fighters.ToLocal(fighter, punch.With.At);
             }
             // (A turret's fire control never looses unlaid: physics/mounted.js turretLaid.)
             if (punch.Spec.Path == "aim" && punch.Fired != true && punch.T >= N(punch.Quick == true ? punch.Spec.QuickFireAt : punch.Spec.FireAt)
