@@ -92,6 +92,7 @@ MonoBehaviour:
   Gobo: 2
   KeptLook: colosseum-look.json
   HazeFollow: 1
+  RootLight: 4.277585
   PhoneCaps:
     GrassShare: 0.25
     MarchSteps: 24

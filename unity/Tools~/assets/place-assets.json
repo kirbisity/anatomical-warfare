@@ -33,7 +33,14 @@
       ],
       "plan": true,
       "note": "F1's hard sun over open desert",
-      "files": []
+      "files": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/goegap_4k.hdr",
+          "path": "Assets/ThirdParty/PolyHaven/goegap/goegap_4k.hdr",
+          "sha256": "c3ddb9860a308449718f1187bf988638f09eb155ad1eed45ac7ab6607eda47c0",
+          "bytes": 22384990
+        }
+      ]
     },
     {
       "id": "dry_field",
@@ -45,7 +52,14 @@
       ],
       "plan": true,
       "note": "F3's open field",
-      "files": []
+      "files": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/dry_field_4k.hdr",
+          "path": "Assets/ThirdParty/PolyHaven/dry_field/dry_field_4k.hdr",
+          "sha256": "30d8628bb159a603f766da8b66d89563344a5d3e0e2b84e126b4b285beaa5fcd",
+          "bytes": 26541797
+        }
+      ]
     },
     {
       "id": "ludwikowice_farmland",
@@ -57,7 +71,14 @@
       ],
       "plan": true,
       "note": "F3's farmland",
-      "files": []
+      "files": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/ludwikowice_farmland_4k.hdr",
+          "path": "Assets/ThirdParty/PolyHaven/ludwikowice_farmland/ludwikowice_farmland_4k.hdr",
+          "sha256": "b3820ef626e608305c6ae8177145783034d730932ee58358a58252dd475a0798",
+          "bytes": 25662985
+        }
+      ]
     },
     {
       "id": "brown_mud_02",

@@ -131,7 +131,7 @@ namespace Hacs.Viewer.Showcase.Places
             PlaceFamily family = Family(r.Family);
             ShowcaseLook spec = family.Look != null && !string.IsNullOrEmpty(family.Look.Name) ? family.Look.Clone() : ShowcaseLooks.Untuned(look);
             ShowcaseLooks.Tune?.Invoke(look, spec);
-            if (r.DeltasFromData) Move(spec, r, family.HazeFollow, family.Gobo == PlaceGoboKind.Canopy);
+            if (r.DeltasFromData) Move(spec, r, family.HazeFollow);
             if (!r.Override.IsIdentity) Override(spec, r.Override);
             return spec;
         }
@@ -140,10 +140,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// What a place's data does to its family's look (PlaceLookResolver's deltas): the root's drawn sun moved by the place's own (elevation and turn; in the open air the
         /// director takes the place's own sun as before, this the way it falls back to), the sun's colour and strength as the page shows them, and the men's fog by the
         /// haze (<see cref="PlaceLookResolver.FogFor"/>: never past the place's own air). The march's air is the open air's own haze where the open air is on
-        /// (ShowcaseDirector.OnBeginCamera): not moved here. <paramref name="canopy"/>: the family's root stands under the wood's canopy, which a place of it does not: its
-        /// sun (and so the air it lights) is the canopy's mean (<see cref="PlaceLookResolver.CanopyMean"/>), the light the root's floor and air had on the whole.
+        /// (ShowcaseDirector.OnBeginCamera): not moved here. The sun keeps its strength: a place lit more or less than its root (no canopy over it, a brighter sky) is
+        /// exposed for its own light (<see cref="KeyFor"/>), as a camera is.
         /// </summary>
-        public static void Move(ShowcaseLook spec, ResolvedLook r, float hazeFollow = 1f, bool canopy = false)
+        public static void Move(ShowcaseLook spec, ResolvedLook r, float hazeFollow = 1f)
         {
             PlaceDeltas d = r.Deltas;
             PlaceLookResolver.SunFor(spec.SunFromAir, spec.SunLift, spec.SunElevation, spec.SunAzimuth, r.RootData, r.Data, out double elevation, out double yaw);
@@ -151,7 +151,6 @@ namespace Hacs.Viewer.Showcase.Places
             spec.SunAzimuth = (float)yaw;
             spec.SunColour = new Color(spec.SunColour.r * (float)d.SunTint[0], spec.SunColour.g * (float)d.SunTint[1], spec.SunColour.b * (float)d.SunTint[2], spec.SunColour.a);
             spec.SunIntensity *= (float)d.SunGain;
-            if (canopy) spec.SunIntensity *= (float)PlaceLookResolver.CanopyMean(spec.GoboLit, spec.GoboShade);
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
         }
 
@@ -202,6 +201,19 @@ namespace Hacs.Viewer.Showcase.Places
                 filter = new Color(filter.r * (float)(warm / rootWarm), filter.g, filter.b * (float)(cool / rootCool), filter.a);
             }
             if (!r.Override.IsIdentity) exposure += r.Override.ExposureStops;
+        }
+
+        /// <summary>
+        /// The exposure (EV) a place's light asks over its family's root's (PlaceLookResolver.KeyEv: incident metering): <paramref name="levelLight"/> is the light on level
+        /// ground the director meters there (ShowcaseDirector.LevelLight), the root's is the family's measured one (PlaceFamily.RootLight). 0 at the root itself, for a
+        /// look that is not the place's family's, before the root is measured, and under the bypass.
+        /// </summary>
+        public static float KeyFor(int look, string place, float levelLight)
+        {
+            if (_bypass) return 0f;
+            ResolvedLook r = Resolve(place);
+            if (look != r.RootLook || r.IsRoot) return 0f;
+            return (float)PlaceLookResolver.KeyEv(Family(r.Family).RootLight, levelLight);
         }
 
         /// <summary>The post's numbers a look has at a place (its family's, for the family's look: the director's one stack), or null (the look's own profile, as before).</summary>

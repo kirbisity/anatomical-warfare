@@ -306,6 +306,21 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void APlaceIsExposedForItsOwnLightOnTheLevelAgainstItsRoots()
+        {
+            // the sun on the level (strength times the sine of its height, through the cookie's mean) plus the sky from above
+            Assert.That(PlaceLookResolver.LevelLight(2, 30, 1, 0.5), Is.EqualTo(1.5).Within(1e-12));
+            Assert.That(PlaceLookResolver.LevelLight(2, 30, 0.4, 0.5), Is.EqualTo(0.9).Within(1e-12));
+            Assert.That(PlaceLookResolver.LevelLight(2, -5, 1, 0.5), Is.EqualTo(0.5), "a sun under the horizon lights nothing on the level");
+            // incident metering: twice the root's light is a stop less, half a stop more; the root's own light none; unknown none
+            Assert.That(PlaceLookResolver.KeyEv(1.2, 2.4), Is.EqualTo(-1).Within(1e-12));
+            Assert.That(PlaceLookResolver.KeyEv(1.2, 0.6), Is.EqualTo(1).Within(1e-12));
+            Assert.That(PlaceLookResolver.KeyEv(1.2, 1.2), Is.EqualTo(0));
+            Assert.That(PlaceLookResolver.KeyEv(0, 1.2), Is.EqualTo(0), "the root not measured yet");
+            Assert.That(PlaceLookResolver.KeyEv(1.2, 0), Is.EqualTo(0), "no light known here");
+        }
+
+        [Test]
         public void TheMensFogFollowsTheHazeButNeverPastThePlacesOwnAir()
         {
             // Koschmieder in Unity's exponential squared: 2% of the light left at the visibility

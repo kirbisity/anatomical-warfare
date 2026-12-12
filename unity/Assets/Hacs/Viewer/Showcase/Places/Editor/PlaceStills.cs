@@ -40,6 +40,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     foreach (string pass in new[] { "warm", "before", "before-again", "after" }) jobs.Enqueue((fight, look, shot, pass));
             var report = new StringBuilder("# L0 flagships: before the place families (twice) and through them" + (baseline != null ? "; and through them against " + baseline + "'s before" : "") + "\n");
             var shots = new Dictionary<string, Color32[]>();
+            var rootLights = new Dictionary<string, float>();
             bool failed = false;
             string open = null;
             int stage = 0;
@@ -51,6 +52,17 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 {
                     if (jobs.Count == 0)
                     {
+                        // (each root's measured light into its family asset: PlaceFamily.RootLight, which PlaceLookApplier.KeyFor exposes the family's places against)
+                        foreach (KeyValuePair<string, float> root in rootLights)
+                        {
+                            var family = AssetDatabase.LoadAssetAtPath<PlaceFamily>(PlaceLookBuilder.FamiliesPath + "/" + root.Key + ".asset");
+                            report.Append("- the root light of ").Append(root.Key).Append(": ").Append(root.Value.ToString("0.0000")).Append(family != null ? " (was " + family.RootLight.ToString("0.0000") + ")" : " (no family asset)").Append('\n');
+                            if (family == null || Mathf.Abs(family.RootLight - root.Value) < 1e-4f) continue;
+                            family.RootLight = root.Value;
+                            EditorUtility.SetDirty(family);
+                        }
+                        AssetDatabase.SaveAssets();
+                        PlaceLookApplier.Reload();
                         File.WriteAllText(Path.Combine(outDir, "flagships.txt"), report.ToString());
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         PlaceLookApplier.Bypass = false;
@@ -84,6 +96,12 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 Color32[] pixels = Shoot(viewer, target, job.pass == "warm" ? null : Path.Combine(outDir, name + "-" + job.pass + ".png"));
                 shots[name + "|" + job.pass] = pixels;
                 if (job.pass != "warm") Debug.Log("[places] " + name + " " + job.pass + ": the open air " + (ShowcaseDirector.OpenAir ? "on" : "off") + ", sun " + RenderSettings.sun.transform.eulerAngles.ToString("F3"));
+                if (job.pass == "after" && job.shot == ShotKind.Wide)
+                {
+                    // (the root's light on level ground through its family, as the director meters it: what each place of the family is exposed against)
+                    ResolvedLook at = PlaceLookApplier.Resolve(ShowcaseLooks.PlaceOf(viewer.Source));
+                    if (at.IsRoot) rootLights[at.Family] = director.LevelLight;
+                }
                 if (job.pass == "after")
                 {
                     Diff(shots[name + "|before"], shots[name + "|before-again"], out int noiseMax, out int noiseCount);
@@ -197,7 +215,14 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 legend.Append(row + 1).Append('.').Append(column + 1).Append(' ').Append(place).Append(": ").Append(r.Family).Append(r.Interim ? " (standing in for " + r.Planned + ")" : "")
                     .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "")
                     .Append(", sun ").Append(r.Data.SunElevation.ToString("0.#")).Append(" deg, visibility ").Append(r.Data.Visibility.ToString("0")).Append(" m")
-                    .Append(standing != null ? (standing.Land != null ? ", its land's lie" : ", a level floor") + (standing.Terrain != null ? ", the " + standing.Family + " relief on a Terrain (" + standing.Terrain.terrainData.terrainLayers.Length + " layers)" : "") + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own").Append('\n');
+                    .Append(standing != null ? (standing.Land != null ? ", its land (the lie, then the source's relief to its reach)" : ", a level floor and the " + standing.Family + " family's hills")
+                        + (standing.Terrain != null ? ", near and far Terrains, " + standing.Terrain.terrainData.terrainLayers.Length + " layers in " + PlaceGround.LandOf(place, standing.Family).Name + "'s colours" : "")
+                        + (standing.Plants != null ? ", its planting in the wood's models: " + standing.Plants.Trees + " trees, " + standing.Plants.Plants + " plants, " + standing.Plants.Rocks
+                            + " rocks, " + standing.Plants.Tufts + " tufts of its grass (" + (standing.Plants.Triangles / 1e6).ToString("0.0") + "M triangles)" : "")
+                        + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own")
+                    .Append("; the light on the level ").Append(director.LevelLight.ToString("0.000")).Append(" (the sky's from above ").Append(Luma(director.AmbientSeen.up).ToString("0.000"))
+                    .Append("), exposed ").Append(PlaceLookApplier.KeyFor(r.RootLook, place, director.LevelLight).ToString("+0.00;-0.00;0")).Append(" EV against the root's ")
+                    .Append(PlaceLookApplier.Family(r.Family).RootLight.ToString("0.000")).Append('\n');
                 stage = 0;
                 return true;
             });
@@ -234,6 +259,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             ShowcaseVolumetric.Held = 0;
             NoGrain(true);
         }
+
+        private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         private static GameObject _noGrain;
 
