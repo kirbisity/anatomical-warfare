@@ -58,7 +58,124 @@ namespace Hacs.Player
             FrameCost.On = true;
             int every = Array.IndexOf(args, "-hacsStills");
             if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
+            // (lane B4c) -hacsModes all|battle,custom,versus,sandbox,bench,tutorial: every mode opened from the menu and played to its end instead of the duel
+            int modes = Array.IndexOf(args, "-hacsModes");
+            if (modes >= 0)
+            {
+                proof._modes = modes + 1 < args.Length && !args[modes + 1].StartsWith("-", StringComparison.Ordinal) ? args[modes + 1] : "all";
+                int battle = Array.IndexOf(args, "-hacsBattle");
+                if (battle >= 0 && battle + 1 < args.Length) proof._battle = args[battle + 1];
+                int speed = Array.IndexOf(args, "-hacsSpeed");
+                if (speed >= 0 && speed + 1 < args.Length) float.TryParse(args[speed + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._speed);
+                Application.logMessageReceived += proof.Heard;
+            }
             proof.StartCoroutine(proof.Run(fight));
+        }
+
+        // ---- lane B4c: every mode from the menu to its end ----------------------------------------------------------------------------------
+
+        private string _modes;
+        private string _battle = "port";
+        private float _speed = 1f;
+        private int _exceptions, _errors;
+        private readonly List<string> _thrown = new List<string>();
+
+        private void Heard(string text, string stack, LogType type)
+        {
+            if (type == LogType.Exception || type == LogType.Assert)
+            {
+                _exceptions++;
+                if (_thrown.Count < 20) _thrown.Add(text.Split('\n')[0]);
+            }
+            else if (type == LogType.Error) _errors++;
+        }
+
+        /// <summary>The modes asked for, in the order played.</summary>
+        private static List<string> ModesOf(string asked)
+        {
+            var all = new List<string> { GameModeKeys.Battle, GameModeKeys.Custom, GameModeKeys.Versus, GameModeKeys.Sandbox, GameModeKeys.Bench, GameModeKeys.Tutorial };
+            if (asked == "all") return all;
+            var list = new List<string>();
+            foreach (string mode in asked.Split(',')) if (mode.Trim().Length > 0) list.Add(mode.Trim());
+            return list;
+        }
+
+        /// <summary>
+        /// A mode opened as the menu opens it: versus, the sandbox and the tutorial by their home plates (MenuRouter.OnHomeChosen); a battle card,
+        /// the custom battle and the bench by the request their screen's press makes (MenuRouter.StartGame: the war screen's card, the levels
+        /// screen's custom battle, the rosters' Test bench, whose screens are not driven here).
+        /// </summary>
+        private void OpenMode(MenuRouter router, string mode)
+        {
+            switch (mode)
+            {
+                case GameModeKeys.Versus: router.OnHomeChosen(HomeAction.Versus); break;
+                case GameModeKeys.Sandbox: router.OnHomeChosen(HomeAction.Sandbox); break;
+                case GameModeKeys.Tutorial: router.OnHomeChosen(HomeAction.Tutorial); break;
+                case GameModeKeys.Battle: MenuRouter.StartGame(GameRequest.Battle(_battle, playAs: -1)); break;
+                case GameModeKeys.Custom: MenuRouter.StartGame(GameRequest.Custom(playAs: -1)); break;
+                case GameModeKeys.Bench: MenuRouter.StartGame(GameRequest.Bench("plate")); break;
+                default: throw new ArgumentException("no mode '" + mode + "' (battle, custom, versus, sandbox, bench, tutorial)");
+            }
+        }
+
+        private IEnumerator ModesBody()
+        {
+            Line("player " + Application.version + " unity " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + ", " + Screen.width + "x" + Screen.height + ", producer " + Asked + "; the modes: " + _modes + ", the battle card " + _battle + ", speed " + _speed.ToString("0.##", CultureInfo.InvariantCulture));
+            GameSession session = GameSession.Current;
+            LiveGameFlow.ReturnAfterEnd = 2f;
+            var phases = new List<GamePhase>();
+            session.Changed += phases.Add;
+            MenuRouter router = null;
+            yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && (router = Object.FindAnyObjectByType<MenuRouter>()) != null && router.Backdrop != null, 60, "the menu's router");
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Shot("modes-0-menu");
+
+            // the modes on hold: refused by name, the menu kept
+            foreach (HomeAction held in new[] { HomeAction.Story, HomeAction.Gate })
+            {
+                router.OnHomeChosen(held);
+                yield return null;
+                if (session.Phase != GamePhase.Menu || SceneManager.GetActiveScene().name != LiveLaunch.MenuScene) throw new InvalidOperationException(held + " (on hold) left the menu: " + session.Phase);
+                Line(held + ": on hold, refused at the menu");
+            }
+
+            int index = 0;
+            foreach (string mode in ModesOf(_modes))
+            {
+                index++;
+                phases.Clear();
+                int thrownBefore = _exceptions;
+                double began = Time.realtimeSinceStartupAsDouble;
+                router = Object.FindAnyObjectByType<MenuRouter>();
+                OpenMode(router, mode);
+                if (session.Phase != GamePhase.Loading) throw new InvalidOperationException(mode + ": the run did not begin (" + session.Phase + ")");
+                string title = session.Request.Title;
+                yield return Until(() => session.Phase != GamePhase.Loading, 240, mode + ": loading to the first frame");
+                if (session.Phase != GamePhase.Playing && session.Phase != GamePhase.Ended) throw new InvalidOperationException(mode + ": after loading, " + session.Phase);
+                double loaded = Time.realtimeSinceStartupAsDouble;
+                LiveWatch live = LiveGameFlow.Running?.Watch;
+                if (live == null) throw new InvalidOperationException(mode + ": no live watch in the live scene");
+                if (_speed != 1f) live.Viewer.Playback.SetSpeed(_speed);
+                Line(string.Format(CultureInfo.InvariantCulture, "{0} '{1}': loaded in {2:F1} s, {3} men, producer {4}", mode, title, loaded - began, live.Shown?.FighterCount ?? -1, live.Sim?.Producer));
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Shot("modes-" + index + "-" + mode);
+                float limit = mode == GameModeKeys.Battle || mode == GameModeKeys.Custom ? 900f : 400f;
+                yield return Until(() => session.Phase != GamePhase.Playing, limit, mode + ": playing to its end");
+                if (session.Outcome != null && session.Outcome.StartsWith("failed", StringComparison.Ordinal)) throw new InvalidOperationException(mode + ": " + session.Outcome);
+                LiveStatus status = live.Shown?.Status;
+                Line(string.Format(CultureInfo.InvariantCulture, "{0}: ended '{1}' after {2:F1} s of play, world time {3:F1} s, frames {4}", mode, session.Outcome, Time.realtimeSinceStartupAsDouble - loaded, status?.Time ?? -1, status?.Frames ?? -1));
+                yield return Shot("modes-" + index + "-" + mode + "-end");
+                yield return Until(() => session.Phase == GamePhase.Menu && SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && Object.FindAnyObjectByType<MenuRouter>() != null, 60, mode + ": back at the menu");
+                yield return new WaitForSecondsRealtime(1.5f);
+                string path = string.Join(" > ", phases);
+                Line(mode + ": back at the menu; phases " + path + "; exceptions in the run " + (_exceptions - thrownBefore));
+                if (path != "Loading > Playing > Ended > Menu") throw new InvalidOperationException(mode + ": the phases were " + path);
+                if (_exceptions != thrownBefore) throw new InvalidOperationException(mode + ": " + (_exceptions - thrownBefore) + " exception(s): " + string.Join(" | ", _thrown));
+                Memory("after " + mode);
+            }
+            Line("every mode played to its end and back to the menu: " + _modes + "; exceptions " + _exceptions + ", errors logged " + _errors);
+            if (_exceptions != 0) throw new InvalidOperationException(_exceptions + " exception(s): " + string.Join(" | ", _thrown));
         }
 
         private void Line(string text)
@@ -208,7 +325,7 @@ namespace Hacs.Player
         private IEnumerator Run(string fight)
         {
             bool ok = false;
-            IEnumerator body = Body(fight);
+            IEnumerator body = _modes != null ? ModesBody() : Body(fight);
             while (true)
             {
                 try { if (!body.MoveNext()) { ok = true; break; } }

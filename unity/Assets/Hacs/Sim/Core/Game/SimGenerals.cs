@@ -1,7 +1,7 @@
 // src/sim.js:87 (slice B5s): createSim's call of battlegeneral.js armGenerals, `armGenerals(world, { playerCorner, playerIndex, custom, retainer:
 // guardRetainer, guards })`, made on the engine's (AI/BattleGeneralFns.Arm.cs) with what armGenerals reads of the content by import: armycost.js
-// noBetterKit (Content/Cost/ArmyCost.cs, over the world's memos) and randomarmy.js guardRetainer (a custom battle's new guards: not ported,
-// a custom battle's call throws). SimSetup.CreateSim takes it as its ArmGeneralsCall, as it takes SimWorld.CreateWorld for createWorld.
+// noBetterKit (Content/Cost/ArmyCost.cs, over the world's memos) and randomarmy.js guardRetainer (a custom battle's new guards: Content/Setups/RandomArmy.cs GuardRetainer, handed in as `retainer`;
+// handed none, a custom battle's call throws). SimSetup.CreateSim takes it as its ArmGeneralsCall, as it takes SimWorld.CreateWorld for createWorld.
 using System;
 using System.Collections.Generic;
 using Hacs.Content;
@@ -18,12 +18,21 @@ namespace Hacs.Game
         /// sim.js:87 armGenerals as createSim calls it, over <paramref name="content"/> (its kit level: noBetterKit). A level's `guards` (each
         /// side's count: a scenarios.js level's LevelPlain, or a recorded setup's DataNode) are read as numbers by corner.
         /// </summary>
-        public static SimSetup.ArmGeneralsCall Of(AiData ai, WorldContent content) => (world, playerCorner, playerIndex, custom, guards) =>
+        public static SimSetup.ArmGeneralsCall Of(AiData ai, WorldContent content) => Of(ai, content, null);
+
+        /// <summary>
+        /// <see cref="Of(AiData, WorldContent)"/> with a custom battle's retainers: <paramref name="retainer"/> is randomarmy.js guardRetainer
+        /// (RandomArmy.GuardRetainer, `(general, index)`), handed to armGenerals for a custom battle only. Null: a custom battle throws, as the
+        /// source's guards are not the general's own kind.
+        /// </summary>
+        public static SimSetup.ArmGeneralsCall Of(AiData ai, WorldContent content, Func<BodyInputs, int, BodyInputs> retainer) => (world, playerCorner, playerIndex, custom, guards) =>
             BattleGeneralFns.ArmGenerals(ai, world, playerCorner, playerIndex, custom, CountsOf(guards),
                 (inputs, than) => content.Cost.NoBetterKit(world.Memo, inputs, than),
-                // (A custom battle's guards are made by randomarmy.js guardRetainer, the random armies' content: B6b's. Handed none, a custom battle would
-                // draw its guards as the general's own kind, which is not what the source does there.)
-                custom ? throw new NotPortedException("sim.js:87 randomarmy.js guardRetainer (a custom battle's retainers: B6b's)") : (Func<BodyInputs, double, BodyInputs>)null);
+                // (A custom battle's guards are made by randomarmy.js guardRetainer, the random armies' content, handed in as `retainer`. Handed none, a
+                // custom battle would draw its guards as the general's own kind, which is not what the source does there.)
+                !custom ? null
+                : retainer != null ? (Func<BodyInputs, double, BodyInputs>)((general, index) => retainer(general, (int)index))
+                : throw new NotPortedException("sim.js:87 randomarmy.js guardRetainer (a custom battle's retainers: hand RandomArmy.GuardRetainer to SimGenerals.Of)"));
 
         /// <summary>`guards`: `{ [corner]: count }`, or null (none: guardCount).</summary>
         private static OrderedMap<string, double> CountsOf(object guards)

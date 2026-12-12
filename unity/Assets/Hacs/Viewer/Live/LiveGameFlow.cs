@@ -1,0 +1,120 @@
+using Hacs.Menu;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// The run's way through the live scene (lane B4c), following <see cref="GameSession.Current"/>: the menu begins a run (Loading) and loads the
+    /// live scene, where this is made; it covers the screen with the loading card until the live watch draws the bout's first frame (Playing), and
+    /// marks the mode's end when the banner is up and its last moment has played out (Ended). Back at the menu's scene the session is at the menu
+    /// again, however it got there (the HUD's Menu, the end's own way back, <see cref="BackToMenu"/>). With
+    /// <see cref="ReturnAfterEnd"/> set (the player's proof), the end goes back to the menu by itself after so many seconds; else the player chooses
+    /// (the banner's buttons, the HUD's Menu). No scene is edited: the hook is on <see cref="SceneManager.sceneLoaded"/>.
+    /// </summary>
+    public sealed class LiveGameFlow : MonoBehaviour
+    {
+        /// <summary>Seconds after the end before the run goes back to the menu by itself (negative: never; the player's proof sets it).</summary>
+        public static float ReturnAfterEnd = -1f;
+        /// <summary>The flow of the run under way, null with none (the proof reads it).</summary>
+        public static LiveGameFlow Running { get; private set; }
+
+        private LiveWatch _watch;
+        private float _endedAt = -1f;
+        private GUIStyle _title, _line;
+        private Texture2D _shade;
+
+        public LiveWatch Watch => _watch;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Hook()
+        {
+            SceneManager.sceneLoaded -= Loaded;
+            SceneManager.sceneLoaded += Loaded;
+        }
+
+        private static void Loaded(Scene scene, LoadSceneMode mode)
+        {
+            GameSession session = GameSession.Current;
+            if (scene.name == LiveLaunch.MenuScene)
+            {
+                session.BackToMenu();
+                return;
+            }
+            if (scene.name != LiveLaunch.LiveScene || session.Phase != GamePhase.Loading || Running != null) return;
+            new GameObject("Anatomical Warfare game flow").AddComponent<LiveGameFlow>();
+        }
+
+        private void Awake() => Running = this;
+
+        private void OnDestroy()
+        {
+            if (Running == this) Running = null;
+            if (_shade != null) Destroy(_shade);
+        }
+
+        private void Update()
+        {
+            GameSession session = GameSession.Current;
+            if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
+            if (_watch == null) return;
+            if (_watch.Failure != null && session.Phase != GamePhase.Ended)
+            {
+                Debug.LogError("[game] the run failed: " + _watch.Failure.Split('\n')[0]);
+                if (session.Phase == GamePhase.Loading) session.Loaded();
+                session.End("failed: " + _watch.Failure.Split('\n')[0]);
+                _endedAt = Time.realtimeSinceStartup;
+                return;
+            }
+            switch (session.Phase)
+            {
+                case GamePhase.Loading:
+                    if (_watch.Shown != null && _watch.Shown.Status != null)
+                    {
+                        session.Loaded();
+                        Debug.Log("[game] " + session.Request?.Title + ": playing");
+                    }
+                    break;
+                case GamePhase.Playing:
+                    LiveBanner banner = _watch.Shown?.Banner;
+                    if (banner != null && !string.IsNullOrEmpty(banner.text) && !_watch.MomentPlaying)
+                    {
+                        session.End(banner.text);
+                        _endedAt = Time.realtimeSinceStartup;
+                        Debug.Log("[game] " + session.Request?.Title + ": ended, " + banner.text);
+                    }
+                    break;
+                case GamePhase.Ended:
+                    if (ReturnAfterEnd >= 0f && _endedAt >= 0f && Time.realtimeSinceStartup - _endedAt >= ReturnAfterEnd) BackToMenu();
+                    break;
+            }
+        }
+
+        /// <summary>The way back: the live watch stopped (its producer closed), then the menu's scene loaded (where the session is at the menu again).</summary>
+        public void BackToMenu()
+        {
+            if (_watch != null) _watch.Stop();
+            _endedAt = -1f;
+            SceneManager.LoadScene(LiveLaunch.MenuScene);
+        }
+
+        private void OnGUI()
+        {
+            GameSession session = GameSession.Current;
+            if (session.Phase != GamePhase.Loading) return;
+            if (_shade == null)
+            {
+                _shade = new Texture2D(1, 1);
+                _shade.SetPixel(0, 0, new Color(0.04f, 0.035f, 0.03f, 1f));
+                _shade.Apply();
+            }
+            GUI.depth = -1000;
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _shade);
+            float scale = Mathf.Max(1f, Screen.height / 720f);
+            _title ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(30 * scale), normal = { textColor = new Color(0.93f, 0.86f, 0.7f) } };
+            _line ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(15 * scale), normal = { textColor = new Color(0.75f, 0.72f, 0.66f) } };
+            GUI.Label(new Rect(0, Screen.height * 0.42f, Screen.width, 50 * scale), session.Request?.Title ?? "", _title);
+            GUI.Label(new Rect(0, Screen.height * 0.42f + 54 * scale, Screen.width, 30 * scale), "Loading" + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
+        }
+    }
+}

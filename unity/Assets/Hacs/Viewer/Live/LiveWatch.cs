@@ -92,6 +92,7 @@ namespace Hacs.Viewer
                 KeyLatencyMs.Add((Now - _keyAt) * 1000);
                 _keyAt = double.NaN;
             }
+            AdoptPlayer();
             Viewer.Played = Pad.Played || Game;
             if (Shown != null && Sim.Frames == Shown && !Sim.Exited)
             {
@@ -161,13 +162,29 @@ namespace Hacs.Viewer
         }
 
         // (a bout played from its start: the command's player in its start, as the page's newBout sets state.command.player)
+        // (lane B4c) A Fight that is a JSON object is a game entry (Hacs.Menu.GameRequest.FightOrEntry: one of the menu's modes, made by the host's
+        // one path, Hacs.Game.Host.GameEntries): its start is `{ entry, seed, playAs }`, PlayAs the side played (0 red, 1 blue: in a battle its
+        // general), and the man played is the one the producer names (its player packet), adopted by the pad when he is first named.
+        public bool IsEntry => Fight != null && Fight.StartsWith("{", StringComparison.Ordinal);
+        private bool _adoptPlayer;
+
         private void StartBout(int seed)
         {
-            if (Pad.Played) PlayAs = Pad.Player;
-            Pad.Begin(PlayAs);
+            bool entry = IsEntry;
+            if (Pad.Played && !entry) PlayAs = Pad.Player;
+            Pad.Begin(entry ? -1 : PlayAs);
+            _adoptPlayer = entry && PlayAs >= 0;
             Feel.Reset();
             _keyAt = double.NaN;
-            Sim.StartBout(PlayAs >= 0 ? "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + ",\"command\":{\"player\":" + PlayAs + "}}" : "{\"fight\":\"" + Fight + "\",\"seed\":" + seed + "}");
+            Sim.StartBout(Hacs.Menu.GameRequest.StartJson(Fight, seed, PlayAs));
+        }
+
+        /// <summary>(lane B4c) An entry's man played, once the producer names him: the pad plays him (his id is the host's: a battle's general).</summary>
+        private void AdoptPlayer()
+        {
+            if (!_adoptPlayer || Shown?.Player == null) return;
+            _adoptPlayer = false;
+            Pad.Begin(Shown.Player.Fighter);
         }
 
         /// <summary>Play the man <paramref name="player"/> (−1: watch) in the bout going (main.js segmented('#modes')); later bouts start so.</summary>
