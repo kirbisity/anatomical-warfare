@@ -138,8 +138,8 @@ namespace Hacs.Sim.Tests
                     case "runBroken": o.RunBroken = v.Bool(); break;
                     case "winded": o.Winded = v.Bool(); break;
                     case "runSteer": o.RunSteer = RunSteerOf(v); break;
-                    case "charge": o.Charge = NoneOr(v, "orders.charge (a rider's charge: riding.js chargeAt, B5)"); break;
-                    case "charged": o.Charged = NoneOr(v, "orders.charged (a rider's charge: riding.js chargeAt, B5)"); break;
+                    case "charge": o.Charge = ChargeOf(v); break;
+                    case "charged": o.Charged = ChargeOf(v); break;
                     case "spacing": o.Spacing = v.Bool(); break;
                     case "artAskedUntil": o.ArtAskedUntil = v.Number(); break;
                     case "circle": o.Circle = v.IsNull ? null : new ControlCircle { Target = v["target"].Int(), Radius = v["radius"].Number(), Turn = v["turn"].Number() }; break;
@@ -154,7 +154,31 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        private static ControlCharge NoneOr(DataNode v, string what) => v.IsNull ? null : throw new NotPortedException(what);
+        /// <summary>`orders.charge` / `orders.charged` (control.js:956, :964, riding.js:1062 `late`): a rider's charge, its keys as the recording holds them.</summary>
+        private static ControlCharge ChargeOf(DataNode v)
+        {
+            if (v.IsNull) return null;
+            var charge = new ControlCharge();
+            foreach (KeyValuePair<string, DataNode> member in v.Members) // js-for-of
+            {
+                DataNode x = member.Value;
+                switch (member.Key)
+                {
+                    case "target": charge.Target = x.Int(); break;
+                    case "move": charge.Move = x.IsNull ? null : x.Text(); break;
+                    case "zone": charge.Zone = x.IsNull ? null : x.Text(); break;
+                    case "reins": charge.Reins = x.Bool(); break;
+                    case "phase": charge.Phase = x.IsNull ? null : x.Text(); break;
+                    case "struck": charge.Struck = x.Bool(); break;
+                    case "struckAt": charge.StruckAt = x.IsNull ? (double?)null : x.Number(); break;
+                    case "at": charge.At = x.Number(); break;
+                    case "end": charge.End = x.IsNull ? null : x.Text(); break;
+                    case "late": charge.Late = x.Bool(); break;
+                    default: throw new FormatException("orders.charge." + member.Key + ": a key of a recorded charge this replay does not know");
+                }
+            }
+            return charge;
+        }
 
         private static double[] Vector(DataNode v) => v.Items.Select(x => x.Number()).ToArray();
 

@@ -199,14 +199,16 @@ namespace Hacs.Game.Host
             j.Value("amount", stick.Amount).Close();
         }
 
-        /// <summary>A rider's charge (control.js:956, :964: `{ target, move, zone, reins, phase, struck, struckAt, at, end }`).</summary>
+        /// <summary>A rider's charge (control.js:956, :964: `{ target, move, zone, reins, phase, struck, struckAt, at, end }`, then `late` where chargeAt wrote it).</summary>
         private static void Charge(JsJson j, ControlCharge c)
         {
             if (c == null) { j.Null(); return; }
             j.Open().Value("target", c.Target).Value("move", c.Move).Value("zone", c.Zone).Value("reins", c.Reins).Value("phase", c.Phase).Value("struck", c.Struck);
             j.Key("struckAt");
             if (c.StruckAt == null) j.Null(); else j.Number(c.StruckAt.Value);
-            j.Value("at", c.At).Value("end", c.End).Close();
+            j.Value("at", c.At).Value("end", c.End);
+            if (c.Late != null) j.Value("late", c.Late.Value);
+            j.Close();
         }
 
         /// <summary>A request (fightui's push: `{ move, zone, strength, at, target, line, point }`, then control.js:1086's `readied`), the fields it holds.</summary>

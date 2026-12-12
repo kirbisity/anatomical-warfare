@@ -468,7 +468,15 @@ namespace Hacs.Game.Control
             {
                 ControlStickInput held = orders.Stick ?? orders.KeyStick;
                 if (fighter.Mount == null || fighter.State != "up" || (orders.Charge.Reins && held != null && held.Amount >= c.Control.Stick.DeadZone))
-                    throw new NotPortedException("control.js:1564 a charge ended (orders.charged: a mounted player's charge, B5, b2)");
+                {
+                    orders.Charged = new ControlCharge
+                    {
+                        Target = orders.Charge.Target, Move = orders.Charge.Move, Zone = orders.Charge.Zone, Reins = orders.Charge.Reins, Phase = orders.Charge.Phase,
+                        Struck = orders.Charge.Struck, StruckAt = orders.Charge.StruckAt, At = orders.Charge.At, End = fighter.Mount != null && fighter.State == "up" ? "cancelled" : "unhorsed",
+                        Late = orders.Charge.Late,
+                    };
+                    orders.Charge = null;
+                }
             }
             fighter.Focus = orders.Lock ?? (orders.Charge != null ? orders.Charge.Target : (double?)null);
             // Locked on a man who is no enemy (a civilian, a team-mate): he is still the man he fights, for his blows and his facing.
@@ -505,8 +513,13 @@ namespace Hacs.Game.Control
             // Charging (chargeOrder): the horse is ridden at his man by the charge, not the stick; over, the reins are the player's.
             if (!(orders.Charge != null && orders.Charge.Reins) && !GoClinch(world, fighter, opponent)) Steer(k, world, fighter, orders, opponent, dt);
             // Ridden into an enemy at a gallop or a canter of his own steering: the blow is readied for him at the man before him (autoCharge).
-            if (orders.Charge == null) AutoCharge(c, world, fighter, orders);
-            if (orders.Charge != null) throw new NotPortedException("control.js:1609 riding.js chargeAt (a mounted player's charge: B5, b2)");
+            if (orders.Charge == null) AutoCharge(k, world, fighter, orders);
+            if (orders.Charge != null && !ChargeAt(k, world, fighter, orders.Charge))
+            {
+                // (Kept, with how it ended, for the screen and the tests.)
+                orders.Charged = orders.Charge;
+                orders.Charge = null;
+            }
             // Running, nothing is guarded, and a block he held when it began comes down (the guard asked for ends the run first: runStep).
             // A blow asked for is made in the run: he runs on into it.
             if (fighter.RunMode == true)
