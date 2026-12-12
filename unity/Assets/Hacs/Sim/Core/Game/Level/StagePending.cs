@@ -51,7 +51,7 @@ namespace Hacs.Game
             public BodyInputs Preset(string key) => throw new NotPortedException("levelmode/presets.js levelPreset (B3-T)");
         }
 
-        internal static readonly ILevelPresets None = new NoLevelPresets();
+        internal static ILevelPresets None => new NoLevelPresets();
 
         /// <summary>awareness.js:309 createAwareness(world): who has noticed whom (B3-A1).</summary>
         internal static void CreateAwareness(World world) => throw new NotPortedException(Aware + ":309 createAwareness (B3-A1)");

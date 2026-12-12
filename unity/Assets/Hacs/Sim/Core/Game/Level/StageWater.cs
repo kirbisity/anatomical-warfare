@@ -86,7 +86,7 @@ namespace Hacs.Game
     }
 
     /// <summary>water.js:96 STENCH.</summary>
-    public static class Stench
+    public static class StageStench
     {
         public const double Near = 1.5, Far = 9, Above = 2.5, Thin = 0.7, Thick = 1, ThickFrom = 1.6, ThickAt = 2, Waist = 0.5;
     }
@@ -198,8 +198,8 @@ namespace Hacs.Game
         {
             if (water.Murk != "sludge") return 0;
             double v = water.Viscosity ?? 1.6;
-            double share = Js.Max(0, Js.Min(1, (v - Stench.ThickFrom) / (Stench.ThickAt - Stench.ThickFrom)));
-            return Stench.Thin + (Stench.Thick - Stench.Thin) * share;
+            double share = Js.Max(0, Js.Min(1, (v - StageStench.ThickFrom) / (StageStench.ThickAt - StageStench.ThickFrom)));
+            return StageStench.Thin + (StageStench.Thick - StageStench.Thin) * share;
         }
 
         /// <summary>water.js:107 stenchAt: the smell at a man's head from the waters (0..1): the strongest, full within `near` m of an edge, none past `far`.</summary>
@@ -218,9 +218,9 @@ namespace Hacs.Game
                 double outside;
                 if (water.Shape == "ellipse") outside = Js.Max(0, JsMath.Hypot(dx / hw, dz / hd) - 1) * Js.Min(hw, hd);
                 else outside = JsMath.Hypot(Js.Max(0, Math.Abs(dx) - hw), Js.Max(0, Math.Abs(dz) - hd));
-                double up = Js.Max(0, Math.Abs(y - water.At[1]) - Stench.Above);
+                double up = Js.Max(0, Math.Abs(y - water.At[1]) - StageStench.Above);
                 double apart = JsMath.Hypot(outside, up);
-                double share = Js.Max(0, Js.Min(1, 1 - (apart - Stench.Near) / (Stench.Far - Stench.Near)));
+                double share = Js.Max(0, Js.Min(1, 1 - (apart - StageStench.Near) / (StageStench.Far - StageStench.Near)));
                 most = Js.Max(most, reek * share);
             }
             return most;

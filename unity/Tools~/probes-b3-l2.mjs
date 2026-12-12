@@ -63,7 +63,7 @@ async function record(out) {
     tables: plain({
       levelPresets: Object.keys(LEVEL_PRESETS),
       DN_Y: dn.DN_Y, DN_RAVINE: dn.DN_RAVINE, DN_ARCH_BAR: dn.DN_ARCH_BAR, DN_PATH: dn.DN_PATH, DN_FACE: dn.DN_FACE, DN_CESSPOOL,
-      route: dn.DUNNOTTAR_ROUTE, sewerRoute: dn.DUNNOTTAR_SEWER_ROUTE, shortcuts: dn.DUNNOTTAR_SHORTCUTS, branches: dn.DUNNOTTAR_BRANCHES, propSolids,
+      team: dn.DN_TEAM.map((spawn) => spawn.id), route: dn.DUNNOTTAR_ROUTE, sewerRoute: dn.DUNNOTTAR_SEWER_ROUTE, shortcuts: dn.DUNNOTTAR_SHORTCUTS, branches: dn.DUNNOTTAR_BRANCHES, propSolids,
     }),
   });
 
@@ -104,6 +104,12 @@ async function record(out) {
       const x = Number(xb.split(' ')[0]); const z = Number(zb.split(' ')[0]);
       return [(r) => stage.regionContains(r, x, z), ...heights[name].map((y) => (r) => stage.regionContains(r, x, z, y))].map((test) => regions.map((r) => (test(r) ? '1' : '0')).join(''));
     });
+    // (The rooms' specs are shared objects in the module (one spec for several rooms), and the recorded def is unshared: the label is the first
+    // room holding the same object, and `interiorGroups` says, for each room and each section's interior, which room that is (-1: none).)
+    if (name === 'dunnottar') {
+      const rooms = s.interiors ?? [];
+      g.interiorGroups = { rooms: rooms.map((room) => rooms.findIndex((entry) => entry.spec === room.spec)), sections: s.sections.map((section) => (section.interior ? rooms.findIndex((entry) => entry.spec === section.interior) : null)) };
+    }
     if (name === 'dunnottar') g.interior[name] = rows.map(([xb, zb]) => heights[name].map((y) => { const spec = stage.interiorAt(s, Number(xb.split(' ')[0]), y, Number(zb.split(' ')[0])); if (!spec) return null; const room = (s.interiors ?? []).findIndex((entry) => entry.spec === spec); return room >= 0 ? `room ${room}` : `section ${s.sections.find((section) => section.interior === spec).id}`; }));
     // The terrains: every section awake in the start states and with every mechanism turned; the solids' count and the floor at the grid.
     const mechanisms = stage.mechanismsOf(s);

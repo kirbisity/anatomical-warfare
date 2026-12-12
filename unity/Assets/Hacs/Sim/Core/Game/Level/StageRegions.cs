@@ -23,7 +23,7 @@ namespace Hacs.Game
     public static partial class StageFns
     {
         /// <summary>One region entry's members as entryContains reads them (null where the entry has none).</summary>
-        private struct RegionEntry
+        private struct StageRegionEntry
         {
             public double[] At;
             public double[] Size;
@@ -33,32 +33,32 @@ namespace Hacs.Game
         }
 
         /// <summary>An entry's members, from the census' region classes, an untyped object (OrderedMap) or a StageRegion.</summary>
-        private static RegionEntry EntryOf(object entry)
+        private static StageRegionEntry EntryOf(object entry)
         {
             switch (entry)
             {
-                case StageRegion r: return new RegionEntry { At = r.At, Size = r.Size, Yaw = r.Yaw, Y = r.Y, Polygon = r.Polygon };
-                case Bounds b: return new RegionEntry { At = b.At, Size = b.Size };
-                case PortalArea p: return new RegionEntry { At = p.At, Size = p.Size, Y = p.Y };
-                case PortalArea2 p: return new RegionEntry { At = p.At, Size = p.Size, Y = p.Y };
-                case Room r: return new RegionEntry { At = r.At, Size = r.Size, Y = r.Y };
-                case InteriorArea i: return new RegionEntry { At = i.At, Size = i.Size, Y = i.Y };
-                case Area a: return new RegionEntry { At = a.At, Size = a.Size };
-                case FollowStopsAt f: return new RegionEntry { At = f.At, Size = f.Size, Y = f.Y };
-                case Cesspool c: return new RegionEntry { At = c.At, Size = c.Size, Y = c.Y };
-                case Wake w: return new RegionEntry { At = w.At, Size = w.Size, Y = w.Y };
-                case OpensFrom o: return new RegionEntry { At = o.At, Size = o.Size, Y = o.Y };
-                case KickFrom k: return new RegionEntry { At = k.At, Size = k.Size, Y = k.Y };
-                case Pen p: return new RegionEntry { At = p.At, Size = p.Size };
+                case StageRegion r: return new StageRegionEntry { At = r.At, Size = r.Size, Yaw = r.Yaw, Y = r.Y, Polygon = r.Polygon };
+                case Bounds b: return new StageRegionEntry { At = b.At, Size = b.Size };
+                case PortalArea p: return new StageRegionEntry { At = p.At, Size = p.Size, Y = p.Y };
+                case PortalArea2 p: return new StageRegionEntry { At = p.At, Size = p.Size, Y = p.Y };
+                case Room r: return new StageRegionEntry { At = r.At, Size = r.Size, Y = r.Y };
+                case InteriorArea i: return new StageRegionEntry { At = i.At, Size = i.Size, Y = i.Y };
+                case Area a: return new StageRegionEntry { At = a.At, Size = a.Size };
+                case FollowStopsAt f: return new StageRegionEntry { At = f.At, Size = f.Size, Y = f.Y };
+                case Cesspool c: return new StageRegionEntry { At = c.At, Size = c.Size, Y = c.Y };
+                case Wake w: return new StageRegionEntry { At = w.At, Size = w.Size, Y = w.Y };
+                case OpensFrom o: return new StageRegionEntry { At = o.At, Size = o.Size, Y = o.Y };
+                case KickFrom k: return new StageRegionEntry { At = k.At, Size = k.Size, Y = k.Y };
+                case Pen p: return new StageRegionEntry { At = p.At, Size = p.Size };
                 case OrderedMap<string, JsValue> map: return UntypedEntry(map);
                 default: throw new NotSupportedException("stage.js entryContains: a region entry of " + (entry == null ? "null" : entry.GetType().Name));
             }
         }
 
         /// <summary>An untyped object's `at`, `size`, `yaw`, `y`, `polygon` (each a number array, a number, or a list of [x, z]).</summary>
-        private static RegionEntry UntypedEntry(OrderedMap<string, JsValue> map)
+        private static StageRegionEntry UntypedEntry(OrderedMap<string, JsValue> map)
         {
-            var entry = new RegionEntry();
+            var entry = new StageRegionEntry();
             if (map.TryGetValue("at", out JsValue at)) entry.At = Numbers(at);
             if (map.TryGetValue("size", out JsValue size)) entry.Size = Numbers(size);
             if (map.TryGetValue("yaw", out JsValue yaw) && yaw.Kind == JsKind.Number) entry.Yaw = yaw.Number;
@@ -90,7 +90,7 @@ namespace Hacs.Game
         /// <summary>stage.js:116 entryContains: whether (x, z) (at height y, if given) is in one region entry.</summary>
         private static bool EntryContains(object raw, double x, double z, double? y)
         {
-            RegionEntry entry = EntryOf(raw);
+            StageRegionEntry entry = EntryOf(raw);
             if (entry.Y != null && y.HasValue && (y.Value < entry.Y[0] || y.Value > entry.Y[1])) return false;
             if (entry.Polygon != null)
             {
