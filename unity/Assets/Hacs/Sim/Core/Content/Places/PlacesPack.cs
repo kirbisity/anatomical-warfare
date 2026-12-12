@@ -1,13 +1,13 @@
-// The places' table objects on HACS's pack (slice B7): what HacsPack registers, with the places' own in.
-// - places/pyongyang.js: its holder (PyongyangModule: PYONGYANG_PLACE, PYONGYANG_WEATHER), where HacsPack registers NoTableYet.
+// The places' table objects on HACS's pack (slice B7): HacsPack passes every module it registers through PlacedModules (B3-T, needs/b7.md 1).
+// - places/pyongyang.js: its holder (PyongyangModule: PYONGYANG_PLACE, PYONGYANG_WEATHER), which HacsPack leaves to the places.
 // - scenarios.js: SCENARIOS.pyongyang's arena (scenarios.js:2521 `{ halfX: 14, halfZ: 9, get terrain() { return pyongyangTownTerrain(); } }`)
 //   as the engine's Arena with its floor, pyongyang.js:906 pyongyangTownTerrain() (PyongyangTown.TownTerrain): the module's data holds the
 //   arena's halfX and halfZ and lists the getter (gen-scenarios.mjs, not called), so ScenariosModule leaves it a data node; a probe record
 //   lists the floor at `scenarios.js:SCENARIOS.pyongyang.arena.terrain` (world.arena is battleOf's drawn-apart copy, scenarios.js:1036
 //   `{ ...level.arena, halfX }` of the wings' arena, the getter's value copied into it), so the codec binds the record's terrain, its
 //   solids, their heights and its normal to these Tables' objects, each checked against its row (SnapshotCodec.BindListed).
-// HacsPack.cs (B3-T's tonight) is to register through Placed (unity/Docs~/lead/needs/b7.md); until then a run that needs the places loads
-// its Tables with PlacesPack.LoadTables.
+// So HACS's Tables hold the places: PlacesPack.LoadTables is HacsPack.LoadTables, and PlacesPack is no pack of its own (one that wrapped
+// HacsPack would place twice, WithFloors' "read already"; SnapshotTablesTests.ThePlacesTablesAreHacsPacksTables).
 using System;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
@@ -16,16 +16,10 @@ using Hacs.Sim.Physics;
 
 namespace Hacs.Content
 {
-    public sealed class PlacesPack : ITablesPack
+    public static class PlacesPack
     {
-        /// <summary>The engine's Tables with HACS's pack and the places' objects in it.</summary>
-        public static Tables LoadTables(Func<string, string> readData) => Tables.Load(readData, new PlacesPack());
-
-        public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
-        {
-            var places = new PlacedModules(readData);
-            new HacsPack().RegisterIdentityModules((file, holder) => register(file, places.Placed(file, holder)), readData);
-        }
+        /// <summary>The engine's Tables with HACS's pack, the places' objects in it: HacsPack's own (it registers through <see cref="PlacedModules"/>).</summary>
+        public static Tables LoadTables(Func<string, string> readData) => HacsPack.LoadTables(readData);
 
         /// <summary>
         /// The places a run's Tables hold (one of each per Tables, as the source makes each once), and the holder a module is registered with

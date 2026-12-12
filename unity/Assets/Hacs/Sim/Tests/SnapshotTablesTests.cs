@@ -216,7 +216,7 @@ namespace Hacs.Sim.Tests
             }
         }
 
-        /// <summary>PlacesPack's Tables with one module more, whose SHARED is a list of solids the test makes one of the floor's grid cells.</summary>
+        /// <summary>HACS's Tables (the places' in them) with one module more, whose SHARED is a list of solids the test makes one of the floor's grid cells.</summary>
         private sealed class SharedCellPack : ITablesPack
         {
             public sealed class Holder
@@ -228,7 +228,7 @@ namespace Hacs.Sim.Tests
 
             public void RegisterIdentityModules(Action<string, object> register, Func<string, string> readData)
             {
-                new PlacesPack().RegisterIdentityModules(register, readData);
+                new Hacs.Content.HacsPack().RegisterIdentityModules(register, readData);
                 register("b7-shared.js", Module);
             }
         }
@@ -602,15 +602,39 @@ namespace Hacs.Sim.Tests
             var codec = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name)));
             Assert.That(codec.TableModulesWithNoTableYet(), Is.EqualTo(new[]
             {
-                // (B3-T: the level modules' tables, Content/Levels; places/pyongyang.js stays B7's.)
-                "places/pyongyang.js",
+                // (B3-T: the level modules' tables, Content/Levels; B7: places/pyongyang.js, Content/Places.)
                 "story/battles/01-suppression.js", "story/battles/02-wokou.js", "story/battles/04-byeokjegwan.js", "story/battles/06-liaodong.js",
                 "story/battles/08-hunriver.js",
             }));
             Assert.That(new SnapshotCodec(T).TableModulesWithNoTableYet(), Is.Empty, "the engine's own (A5a-null: finisher.js is Tables.Finisher)");
-            Assert.That(codec.TableObjectAt("places/pyongyang.js:PYONGYANG_PLACE"), Is.Null, "a module with no table resolves no path");
+            Assert.That(codec.TableObjectAt("story/battles/01-suppression.js:SUPPRESSION"), Is.Null, "a module with no table resolves no path");
             var tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
             Assert.That(new SnapshotCodec(tables).TableObjectAt("finisher.js:FINISHER.profile"), Is.SameAs(tables.Finisher.Finisher.Profile), "A5a-null: FINISHER.profile is the Tables' own object, a PunchFinisher");
+        }
+
+        /// <summary>
+        /// B3-T (needs/b7.md 1): HACS's pack registers the places (HacsPack through PlacesPack.PlacedModules), so PlacesPack.LoadTables is
+        /// HacsPack.LoadTables: the same modules, the same ones with no table yet, and the places' objects in both, of one class, one per Tables.
+        /// A PlacesPack that wrapped HacsPack again would give scenarios.js its floor twice (WithFloors: "read already") and fail here; a HacsPack
+        /// without the places would hold no PYONGYANG_PLACE and no floor.
+        /// </summary>
+        [Test]
+        public void ThePlacesTablesAreHacsPacksTables()
+        {
+            Func<string, string> read = name => SimFiles.Read("Data", name);
+            var hacs = new SnapshotCodec(Hacs.Content.HacsPack.LoadTables(read));
+            var placed = new SnapshotCodec(PlacesPack.LoadTables(read));
+            Assert.That(placed.TableModuleFiles(), Is.EqualTo(hacs.TableModuleFiles()), "the same modules, in the same order");
+            Assert.That(placed.TableModulesWithNoTableYet(), Is.EqualTo(hacs.TableModulesWithNoTableYet()), "the same modules with no table yet");
+            foreach (string path in new[] { "places/pyongyang.js:PYONGYANG_PLACE", "places/pyongyang.js:PYONGYANG_WEATHER", "scenarios.js:SCENARIOS.pyongyang.arena", FloorPath }) // js-for-of
+            {
+                object own = hacs.TableObjectAt(path), other = placed.TableObjectAt(path);
+                Assert.That(own, Is.Not.Null, "HACS's Tables hold " + path);
+                Assert.That(other, Is.Not.Null, "the places' Tables hold " + path);
+                Assert.That(other, Is.Not.SameAs(own), path + ": one per Tables");
+                Assert.That(other.GetType(), Is.EqualTo(own.GetType()), path);
+            }
+            Assert.That(hacs.TableObjectAt(FloorPath) is TerrainData, Is.True, "the pyongyang arena's floor is the place's (PyongyangTown.TownTerrain), not a data node");
         }
 
         /// <summary>

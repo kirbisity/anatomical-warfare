@@ -34,10 +34,10 @@ namespace Hacs.Sim.Tests
             // subway's floor is props/arenasize.js SUBWAY_ARENA (gen-scenarios.mjs `foreign`): a record lists it there, never here.
             Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.subway.arena"), Is.InstanceOf<DataNode>());
             Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.subway.fighters[0].outfit"), Is.InstanceOf<BodyOutfit>());
-            // pyongyang's floor is a getter (places/pyongyang.js pyongyangTownTerrain), which the data does not call: its arena stays a data
-            // node, so a row listed there loads unfit and is reported (B7).
-            Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.pyongyang.arena"), Is.InstanceOf<DataNode>());
-            Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.pyongyang.arena.terrain"), Is.Null);
+            // pyongyang's floor is a getter (places/pyongyang.js pyongyangTownTerrain), which the data does not call: B7's place gives it
+            // (HacsPack registers through PlacesPack.PlacedModules), so the arena is an Arena holding the place's floor.
+            Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.pyongyang.arena"), Is.InstanceOf<Arena>());
+            Assert.That(codec.TableObjectAt("scenarios.js:SCENARIOS.pyongyang.arena.terrain"), Is.InstanceOf<Hacs.Sim.Physics.TerrainData>());
         }
     }
 }

@@ -5,7 +5,7 @@
 //   - every corpus world that holds a level module's object (Tests/Probes~/b3-t, probes-b3-t.mjs: the five census fights at their first step)
 //     loads with the pack's Tables with each row listed at a level module's path bound to the pack's own object, checked by the codec equal to
 //     the recorded row through every row below it with the sharing the same (SnapshotCodec.BindListed); loaded unfit exactly the rows of
-//     pyongyang-night.js's town that hold B7's (UnfitAsOfB7), and saved back as the record;
+//     pyongyang-night.js's town that hold B7's place's (UnfitTillTheLevelSharesThePlace), and saved back as the record;
 //   - the exports no census place reaches, made untyped, named (UntypedAsOfToday);
 //   - the stage definitions by value (Tests/Golden/stage-defs.json, golden/stage-defs.mjs): every export's canonical text, and each stage's
 //     sections, solids, spawns and mechanisms, against the live modules.
@@ -128,11 +128,9 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The corpus worlds that hold the level modules' objects: every row listed at a level module's path loads as the pack's own object there
         /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit exactly
-        /// <see cref="UnfitAsOfB7"/>: none but in level-pyongyangNight, whose town holds B7's rows (its townWeather the place's fog and mist,
-        /// places/pyongyang.js's, a NoTableYet; its sections[3].terrain the pyongyang arena's heights, scenarios.js's), which the pack's objects
-        /// do not share (needs/b3-t.md); and the save is the record. level-pyongyangNight is read without its scenarios.js listing (its rows then
-        /// load as new objects, as without Tables): the pack's ScenariosModule does not hold the pyongyang arena's terrain (B6/B7:
-        /// ThePyongyangNightRecordStillLacksTheScenariosTerrain). When B7 lands, the set changes and this fails: pin it again.
+        /// <see cref="UnfitTillTheLevelSharesThePlace"/>: none but in level-pyongyangNight, whose town holds B7's place's objects (its townWeather
+        /// places/pyongyang.js's fog and mist; its sections[3].terrain the heights of the pyongyang arena's floor, scenarios.js's), which the level
+        /// objects do not share (needs/b3-t.md); and the save is the record. Every record is read whole: with B7 the pack holds the floor.
         /// </summary>
         [Test]
         public void TheRecordedLevelWorldsBindTheLevelRowsToThePacksObjects()
@@ -142,8 +140,7 @@ namespace Hacs.Sim.Tests
             foreach (string name in Records()) // js-for-of
             {
                 string text = RecordText(name);
-                SnapshotDoc doc = name == "level-pyongyangNight.json.gz" ? WithoutListed(text, "scenarios.js") : SnapshotDoc.Parse(text);
-                if (name == "level-pyongyangNight.json.gz") text = doc.ToJson();
+                SnapshotDoc doc = SnapshotDoc.Parse(text);
                 var codec = new SnapshotCodec(Packed);
                 World world = codec.LoadProbe(doc);
                 var unfitPaths = new OrderedSet<string>();
@@ -157,7 +154,7 @@ namespace Hacs.Sim.Tests
                     unfit.Add(path + ": " + why);
                     unfitHere.Add(path + ": " + (why.StartsWith("no table on these Tables yet", StringComparison.Ordinal) ? "no table on these Tables yet" : why));
                 }
-                Assert.That(unfitHere, Is.EquivalentTo(name == "level-pyongyangNight.json.gz" ? UnfitAsOfB7 : new string[0]), name + ": the rows loaded unfit");
+                Assert.That(unfitHere, Is.EquivalentTo(name == "level-pyongyangNight.json.gz" ? UnfitTillTheLevelSharesThePlace : new string[0]), name + ": the rows loaded unfit");
                 int levelRows = 0;
                 foreach (KeyValuePair<object, string> listed in codec.ListedObjects) // js-for-of
                 {
@@ -179,16 +176,18 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// What level-pyongyangNight loads unfit until B7 lands (needs/b3-t.md rows 2-4): places/pyongyang.js's two rows its town weather holds
-        /// (no table yet), and the level rows down to them and down to the pyongyang arena's three terrain heights (scenarios.js's in the source,
-        /// equal copies here): PYONGYANG_NIGHT, its townWeather, its sections, sections[3], its terrain and the terrain's three solids.
+        /// What level-pyongyangNight loads unfit with B7's place on HACS's pack (needs/b3-t.md rows 3-4): places/pyongyang.js's two rows its town
+        /// weather holds, which PyongyangModule holds as data nodes where the world holds a number array (TownWeather.fog, .mist); and the level
+        /// rows down to them and down to the pyongyang arena's three terrain heights (the place's floor's, bound; LevelObjects' own equal copies):
+        /// PYONGYANG_NIGHT, its townWeather, its sections, sections[3], its terrain and the terrain's three solids. Until LevelObjects takes those
+        /// objects from the places' (and PyongyangModule holds the weather as the world does): then this fails and is set again.
         /// </summary>
-        private static readonly string[] UnfitAsOfB7 =
+        private static readonly string[] UnfitTillTheLevelSharesThePlace =
         {
             "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT: the Tables' Def lacks the source's sharing below it",
             "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather: the Tables' TownWeather lacks the source's sharing below it",
-            "places/pyongyang.js:PYONGYANG_WEATHER.night.mist: no table on these Tables yet",
-            "places/pyongyang.js:PYONGYANG_PLACE.fog: no table on these Tables yet",
+            "places/pyongyang.js:PYONGYANG_WEATHER.night.mist: the Tables' DataNode where a Double[] is declared",
+            "places/pyongyang.js:PYONGYANG_PLACE.fog: the Tables' DataNode where a Double[] is declared",
             "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections: the Tables' List`1 lacks the source's sharing below it",
             "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3]: the Tables' Section lacks the source's sharing below it",
             "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.sections[3].terrain: the Tables' List`1 lacks the source's sharing below it",
@@ -235,30 +234,6 @@ namespace Hacs.Sim.Tests
                 object made = objects.Export(export.Substring(0, export.IndexOf(':')), export.Substring(export.IndexOf(':') + 1));
                 Assert.That(made is OrderedMap<string, JsValue> || made is List<JsValue>, Is.True, export + " is untyped: a " + made.GetType().Name);
             }
-        }
-
-        /// <summary>A probe record's text with the rows its `tables` lists at <paramref name="module"/>'s paths no longer listed.</summary>
-        private static SnapshotDoc WithoutListed(string text, string module)
-        {
-            SnapshotDoc doc = SnapshotDoc.Parse(text);
-            SnapshotRow root = doc.Rows[doc.Root];
-            SnapshotRow list = doc.Rows[root.Values[root.Keys.IndexOf("tables")].Row];
-            for (int i = list.Values.Count - 2; i >= 0; i -= 2)
-                if (list.Values[i + 1].Text.StartsWith(module + ":", StringComparison.Ordinal)) list.Values.RemoveRange(i, 2);
-            return doc;
-        }
-
-        /// <summary>
-        /// Tripwire (needs/b3-t.md): level-pyongyangNight lists three rows at scenarios.js:SCENARIOS.pyongyang.arena.terrain.solids[n].heights,
-        /// which HACS's pack does not hold (ScenariosModule leaves the pyongyang arena's terrain, B7's), so it does not load with the pack's
-        /// Tables. When it does, this fails: drop WithoutListed above.
-        /// </summary>
-        [Test]
-        public void ThePyongyangNightRecordStillLacksTheScenariosTerrain()
-        {
-            var codec = new SnapshotCodec(Packed);
-            Assert.That(() => codec.LoadProbe(SnapshotDoc.Parse(RecordText("level-pyongyangNight.json.gz"))),
-                Throws.TypeOf<FormatException>().With.Message.Contains("listed as the table object scenarios.js:SCENARIOS.pyongyang.arena.terrain.solids[0].heights, which these Tables do not hold"));
         }
 
         /// <summary>The level world records' table rows bind as the stage definition itself where the record's def is the module's (not bandage's spread).</summary>
