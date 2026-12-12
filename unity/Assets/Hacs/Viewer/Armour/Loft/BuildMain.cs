@@ -691,10 +691,20 @@ namespace Hacs.Viewer
                 DressValue paint = piece[3];
                 ArmourRings rings = ShortsRings(from, to, Count(3));
                 TablePiece(rings, inflate, paint, Abdomen, null, "belt", PaintPieces.PieceMaterial(paint));
-                if (Js2.Truthy(paint.Get("plaques")) && !lowDetail) throw Unported("a belt's plaques");
+                if (Js2.Truthy(paint.Get("plaques")) && !lowDetail) PlaquesOn(mesh, rings, inflate * 1.03, (int)paint.Get("plaques").Number, "gold", Abdomen);
             }
             // :5700-5705 straps across the trunk
-            if (kit != null && Js2.Truthy(kit.Get("straps")) && !lowDetail) throw Unported("a kit's straps");
+            if (kit != null && Js2.Truthy(kit.Get("straps")) && !lowDetail)
+            {
+                // ([from t, from angle, to t, to angle, width rad, out, role])
+                ArmourRings rings = TrunkRings(0, 1, 20);
+                DressValue straps = kit.Get("straps");
+                for (int s = 0; s < straps.Count; s++)
+                {
+                    DressValue strap = straps[s];
+                    StripOn(mesh, rings, new[] { strap[0].Number * 20, strap[1].Number }, new[] { strap[2].Number * 20, strap[3].Number }, strap[4].Number, strap[5].Number, strap[6].Text, Abdomen);
+                }
+            }
             // :5706-5714 studs on the trunk ([t, angle, half-size rad, out, role]): buttons, bosses
             if (kit != null && Js2.Truthy(kit.Get("studs")) && !lowDetail)
             {
@@ -734,8 +744,33 @@ namespace Hacs.Viewer
                 }
             }
             // :5730-5749 rigid plates and domed discs on the trunk
-            if (kit != null && Js2.Truthy(kit.Get("plates")) && !lowDetail) throw Unported("a kit's plates");
-            if (kit != null && Js2.Truthy(kit.Get("discs")) && !lowDetail) throw Unported("a kit's discs");
+            if (kit != null && Js2.Truthy(kit.Get("plates")) && !lowDetail)
+            {
+                // ([from t, to t, centre angle, half-width rad, out, role, rim]: curved with the trunk, standing proud of the mail they are set in, a rim round each)
+                ArmourRings rings = TrunkRings(0, 1, 20);
+                DressValue plates = kit.Get("plates");
+                for (int k = 0; k < plates.Count; k++)
+                {
+                    DressValue pl = plates[k];
+                    double from = pl[0].Number, to = pl[1].Number, angle = pl[2].Number, half = pl[3].Number, out_ = pl[4].Number;
+                    DressValue rim = pl.Count > 6 ? pl[6] : DressValue.Null;
+                    if (Js2.Truthy(rim)) AddGrid(mesh, rings, CurvedPlate(from * 20 - 0.25, to * 20 + 0.25, angle, half + 0.05, out_ - 0.01), rim.Text, Abdomen);
+                    AddGrid(mesh, rings, CurvedPlate(from * 20, to * 20, angle, half, out_), pl[5].Text, Abdomen);
+                }
+            }
+            if (kit != null && Js2.Truthy(kit.Get("discs")) && !lowDetail)
+            {
+                // ([t, angle, radius m, out, role, rim, dome m]: a krug's belly plate and its boss, a mirror over the breast)
+                ArmourRings rings = TrunkRings(0, 1, 20);
+                DressValue discs = kit.Get("discs");
+                for (int k = 0; k < discs.Count; k++)
+                {
+                    DressValue d = discs[k];
+                    double t = d[0].Number, angle = d[1].Number, radius = d[2].Number, out_ = d[3].Number, dome = d[6].Number;
+                    AddGrid(mesh, rings, DomedDisc(rings, t * 20, angle, radius * 1.12, out_ - 0.005, dome * 0.6), d[5].Text, Abdomen);
+                    AddGrid(mesh, rings, DomedDisc(rings, t * 20, angle, radius, out_, dome), d[4].Text, Abdomen);
+                }
+            }
             // :5750-5756 tassels down the skirt ([angle, how far down (thigh lengths below the waist), width rad, out, role])
             if (kit != null && Js2.Truthy(kit.Get("tassels")) && !lowDetail)
             {
@@ -1073,6 +1108,59 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(feet.Get("socks")) || Js2.Truthy(feet.Get("ankles"))) throw Unported("socks or ankle supports");
             }
             return mesh;
+        }
+
+        /// <summary>plaquesOn (:3152): a belt's plaques, `count` round it, each its own faces a hair out from the leather.</summary>
+        private static void PlaquesOn(ArmourMesh mesh, ArmourRings rings, double out_, int count, string role, BonesFunc bones)
+        {
+            double half = (Math.PI / count) * 0.5;
+            double low = 0.15 * (rings.Count - 1), high = 0.85 * (rings.Count - 1);
+            for (int plaque = 0; plaque < count; plaque++)
+            {
+                double angle = (plaque / (double)count) * Math.PI * 2;
+                AddPatch(mesh, rings, new[] { new[] { low, angle - half, out_ }, new[] { low, angle + half, out_ }, new[] { high, angle + half, out_ }, new[] { high, angle - half, out_ } }, role, bones);
+            }
+        }
+
+        /// <summary>curvedPlate (:1729): a rigid plate's grid over a run of rings, `half` each side of `angle`, standing a little more out over its middle.</summary>
+        private static double[][][] CurvedPlate(double from, double to, double angle, double half, double out_)
+        {
+            const int rows = 4;
+            int columns = (int)Math.Max(3, Js.Round(half * 10));
+            var grid = new double[rows + 1][][];
+            for (int row = 0; row <= rows; row++)
+            {
+                grid[row] = new double[columns + 1][];
+                for (int column = 0; column <= columns; column++)
+                {
+                    double across = column / (double)columns - 0.5;
+                    grid[row][column] = new[] { from + ((to - from) * row) / rows, angle + across * 2 * half, out_ + 0.02 * (1 - (2 * across) * (2 * across)) };
+                }
+            }
+            return grid;
+        }
+
+        /// <summary>domedDisc (:1747): a round domed plate's grid, kept round where the piece narrows, its middle `dome` (m) proud of its rim.</summary>
+        private static double[][][] DomedDisc(ArmourRings rings, double centre, double angle, double radius, double out_, double dome)
+        {
+            const int turns = 18;
+            double spacing = D3.Length(D3.Sub(RingAt(rings, centre + 0.5).Center, RingAt(rings, centre - 0.5).Center));
+            if (spacing == 0) spacing = 0.025;
+            var grid = new double[5][][];
+            for (int r = 0; r < 5; r++)
+            {
+                double reach = r / 4.0;
+                grid[r] = new double[turns + 1][];
+                for (int side = 0; side <= turns; side++)
+                {
+                    double turn = (side / (double)turns) * Math.PI * 2;
+                    double place = centre + (PageMath.Sin(turn) * radius * reach) / spacing;
+                    ArmourRing ring = RingAt(rings, place);
+                    double across = Math.Asin(Math.Max(-0.95, Math.Min(0.95, (PageMath.Cos(turn) * radius * reach) / (ring.Width * out_))));
+                    grid[r][side] = new[] { place, angle + across, out_ + (dome * (1 - reach * reach)) / ring.Depth };
+                }
+            }
+            return grid;
         }
 
         /// <summary>`list.includes(value)` for a table's array of names (false where it is not an array).</summary>
