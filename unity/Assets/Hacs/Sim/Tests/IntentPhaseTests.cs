@@ -112,7 +112,7 @@ namespace Hacs.Sim.Tests
             if (Sha256(saved.ToJson()) != AfterHash(fight, step, name))
             {
                 List<SnapshotDifference> moved = new SnapshotDiff { Relative = 0 }.Compare(before, saved);
-                Assert.Fail(fight + " " + name + ": the save is not the JS's after record; against the before record: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
+                Assert.Fail(fight + " " + name + ": the save is not the after record (the JS's, or the C#'s where re-recorded, PARITY D54); against the before record: " + (moved.Count == 0 ? "no difference by value" : string.Join("; ", moved)));
             }
         }
 

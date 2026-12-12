@@ -15,7 +15,13 @@ namespace Hacs.Sim.Tests
     /// the pace at bounds a 5% faster walk or advance still meets, and its Advance case waits here on the Catalaunian Plains' lie; these
     /// runs are on legion() (12 a side, seed 3: SCENARIOS.legion's own arena and formation), which needs no lie. Each tick, at the end of
     /// its callback (after thinkAll's keepOrders, ai.js:999), the side's order's kind and serial, its offset, the march this tick
-    /// (JsMath.Hypot of the offset's change), the distance still short of him (To me) and the formation's anchor: the JS's doubles, bit for bit.
+    /// (JsMath.Hypot of the offset's change), the distance still short of him (To me) and the formation's anchor, bit for bit: the JS's doubles
+    /// until X1, the C#'s own since (PARITY D54; re-recorded by a C# replay of these runs). X1 (Physics/Intent.Detail.cs CarryProxy) carries a
+    /// posed man on foot at his stance's pace: on legion() (24 men, tier 3) the player stands in the ranks and is posed, so in To me's walk he
+    /// goes 0.91 m/s where the source's pose let him go 0.80 (his stance 0.97; stepped in full a man goes 95-97% of his stance). His men
+    /// sidestep to their slots at 0.6-0.8 m/s, so from tick 340 the median man is more than `dressed` (0.8 m) off his slot and the march
+    /// slows on its dressing (to 0.6 of rallyWalk by tick 460), and he gets ahead of it (short 0.005 m to 0.1 m). Advance and Fall back,
+    /// with him standing, move by about a millimetre.
     /// </summary>
     public class MarchGoldenTests
     {
@@ -97,6 +103,6 @@ namespace Hacs.Sim.Tests
         }
 
         private static void Pin(double got, DataNode want, string where, string what) =>
-            Assert.That(SimFiles.Canonical(got), Is.EqualTo(SimFiles.Bits(want)), where + ", " + what + ": " + got.ToString("R") + ", the JS's " + want.Text());
+            Assert.That(SimFiles.Canonical(got), Is.EqualTo(SimFiles.Bits(want)), where + ", " + what + ": " + got.ToString("R") + ", recorded " + want.Text());
     }
 }
