@@ -87,10 +87,23 @@ Don't commit the photos (copyright). Commit only what you make from them, and na
    - a phone quality tier;
    - a measured man limit at 60 fps.
 
+## Which model does what (the director's rule, from the port so far)
+| Work | Model | Why |
+|---|---|---|
+| Judging and tuning looks: contact sheets against the reference photos, materials, lighting, shaders, faces and expressions, a place's final look | **Fable** | Looks come out better with Fable. Judging a picture and deciding what is wrong pays for the strongest model. |
+| Building the visual systems: armour features, helmet and tack coverage, the place baker, renderer code, editing meshes and rigs | **Opus** | Engineering with a visual result. Opus builds it well and costs less than Fable. |
+| Groundwork: placing ready-made Unity assets in places, filling scenery that only needs to look plausible, porting the next 20 armour features once the first sets the pattern | **Sonnet** | Volume work against a fixed pattern. |
+| Running tests, rendering batches of sheets, checking metas, guids and the compile, confirming an iteration really changed what it claimed | **Sonnet** (Haiku for pure runs and counts) | Checking, not judging. |
+| Running this Mac session: splitting the lanes, dispatching, reviewing hand-backs | **Opus**, with a Fable pass to approve each lane's look before hand-over | |
+
+Rules:
+- Keep Fable on the look loop: see, judge, adjust. Don't spend it on pipelines, plumbing or file wrangling; hand those to Opus.
+- No new 3D modelling unless the owner asks; ready-made assets first.
+- Watch the Fable weekly limit and tell the owner before it runs short.
+
 ## How to work
 - **Keep in step:** each time the owner says the hub landed, pull `unity-port/pilot-next` and rebase your `mac/*` branch
   on it. Keep each lane's branch small enough for the hub to review in one sitting: hand over each finished piece.
-- **Models:** Sonnet for volume work, Opus for judging and tuning looks. No 3D modelling unless the owner asks; ready-made assets first.
 - **Asset purchases:** buying or adding Asset Store packs is the owner's step. Ask, naming the pack and its price.
 - **Proof (D54):** the port's own tests and the owner's eyes. No JS-recorded goldens or byte compares.
 - **Branches:** push `mac/<lane>` branches, one per lane, each branched from the latest `unity-port/pilot-next`. Never push to
