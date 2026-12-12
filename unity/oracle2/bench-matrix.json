@@ -1,0 +1,2599 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/oracle2/bench.mjs --matrix (O2-3)",
+ "factor": 0.95,
+ "tables": [
+  "weapons.js:PUNCTURE",
+  "weapons.js:EDGE_PROOF",
+  "physics/blunt.js:BLUNT",
+  "physics/config.js:WORLD.impact",
+  "physics/config.js:WORLD.terrain.fall",
+  "physics/config.js:WORLD.helmet",
+  "physics/config.js:WORLD.rise",
+  "physics/config.js:WORLD.strikerRecoil",
+  "physics/config.js:WORLD.restitution",
+  "physics/config.js:WORLD.mount.coupling",
+  "weapons.js:WEAPONS.lance",
+  "physics/ballistics.js:BALLISTICS",
+  "weapons.js:WEAPONS.staff"
+ ],
+ "cells": {
+  "C1": 156,
+  "C2": 48,
+  "C3": 72,
+  "C4": 48,
+  "C5": 16,
+  "C6": 24,
+  "C7": 24,
+  "C10": 20
+ },
+ "constants": [
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.joules",
+   "moved": {
+    "C1": 68
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.at",
+   "moved": {
+    "C1": 66
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.power",
+   "moved": {
+    "C1": 58
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.width",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.after",
+   "moved": {
+    "C1": 66
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.spread",
+   "moved": {
+    "C1": 66
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:PUNCTURE",
+   "constant": "weapons.js:PUNCTURE.most",
+   "moved": {
+    "C1": 30
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:EDGE_PROOF",
+   "constant": "weapons.js:EDGE_PROOF.joules",
+   "moved": {
+    "C2": 4
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:EDGE_PROOF",
+   "constant": "weapons.js:EDGE_PROOF.at",
+   "moved": {
+    "C2": 3
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:EDGE_PROOF",
+   "constant": "weapons.js:EDGE_PROOF.power",
+   "moved": {
+    "C2": 3
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:EDGE_PROOF",
+   "constant": "weapons.js:EDGE_PROOF.spread",
+   "moved": {
+    "C2": 4
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:EDGE_PROOF",
+   "constant": "weapons.js:EDGE_PROOF.most",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.head.skin",
+   "moved": {
+    "C2": 15,
+    "C3": 16,
+    "C6": 21,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.head.fat",
+   "moved": {
+    "C2": 15,
+    "C3": 16,
+    "C6": 21,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.head.muscle",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.trunk.skin",
+   "moved": {
+    "C2": 1,
+    "C3": 4,
+    "C7": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.trunk.fat",
+   "moved": {
+    "C2": 1,
+    "C3": 4,
+    "C7": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.trunk.muscle",
+   "moved": {
+    "C2": 1,
+    "C3": 4,
+    "C7": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.upperArm.skin",
+   "moved": {
+    "C2": 6,
+    "C3": 12,
+    "C6": 2
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.upperArm.fat",
+   "moved": {
+    "C2": 6,
+    "C3": 12,
+    "C6": 2
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.upperArm.muscle",
+   "moved": {
+    "C2": 6,
+    "C3": 12,
+    "C6": 2
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.forearm.skin",
+   "moved": {
+    "C2": 6,
+    "C3": 28,
+    "C6": 1,
+    "C7": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.forearm.fat",
+   "moved": {
+    "C2": 6,
+    "C3": 28,
+    "C6": 1,
+    "C7": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.forearm.muscle",
+   "moved": {
+    "C2": 6,
+    "C3": 28
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.thigh.skin",
+   "moved": {
+    "C2": 4,
+    "C3": 12,
+    "C7": 23
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.thigh.fat",
+   "moved": {
+    "C2": 4,
+    "C3": 12,
+    "C7": 23
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.thigh.muscle",
+   "moved": {
+    "C2": 4,
+    "C3": 12,
+    "C7": 23
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.shank.skin",
+   "moved": {
+    "C7": 17
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.shank.fat",
+   "moved": {
+    "C7": 17
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.cover.shank.muscle",
+   "moved": {
+    "C7": 17
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.give",
+   "moved": {
+    "C2": 32,
+    "C3": 72,
+    "C6": 24,
+    "C7": 23,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.muscle",
+   "moved": {
+    "C2": 17,
+    "C3": 56,
+    "C6": 3,
+    "C7": 23
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.head",
+   "moved": {
+    "C2": 15,
+    "C3": 16,
+    "C6": 21,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.trunk",
+   "moved": {
+    "C2": 1,
+    "C3": 4
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.upperArm",
+   "moved": {
+    "C2": 6,
+    "C3": 12
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.forearm",
+   "moved": {
+    "C2": 6,
+    "C3": 28
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.thigh",
+   "moved": {
+    "C2": 4,
+    "C3": 12
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bony.shank",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bend.broad",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.bend.thigh",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.toll.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.toll.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.reference.heightCm",
+   "moved": {
+    "C2": 32,
+    "C3": 72,
+    "C6": 21,
+    "C7": 23,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.reference.age",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.reference.exercise",
+   "moved": {
+    "C2": 32,
+    "C3": 72,
+    "C6": 21,
+    "C7": 23,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.reference.kg",
+   "moved": {
+    "C2": 32,
+    "C3": 72,
+    "C6": 21,
+    "C7": 23,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.hold",
+   "moved": {
+    "C2": 1,
+    "C3": 8,
+    "C6": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.unset",
+   "moved": {
+    "C2": 1,
+    "C3": 8,
+    "C6": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.least",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.upperArm",
+   "moved": {
+    "C2": 1,
+    "C3": 8,
+    "C6": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.shown",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.guard.beaten",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.meets.cuff",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.meets.fist",
+   "moved": {
+    "C2": 4,
+    "C3": 16,
+    "C6": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.meets.edge",
+   "moved": {
+    "C2": 2,
+    "C3": 12,
+    "C6": 1,
+    "C7": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.meets.flat",
+   "moved": {
+    "C2": 2,
+    "C3": 12,
+    "C6": 1,
+    "C7": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.rebound.instep",
+   "moved": {
+    "C7": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.rebound.sole",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/blunt.js:BLUNT",
+   "constant": "physics/blunt.js:BLUNT.rebound.kneecap",
+   "moved": {
+    "C7": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.impact",
+   "constant": "physics/config.js:WORLD.impact.minSpeed",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.impact",
+   "constant": "physics/config.js:WORLD.impact.head",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.impact",
+   "constant": "physics/config.js:WORLD.impact.body",
+   "moved": {
+    "C4": 29,
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.impact",
+   "constant": "physics/config.js:WORLD.impact.fractureSpeed",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.impact",
+   "constant": "physics/config.js:WORLD.impact.referenceKg",
+   "moved": {
+    "C4": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.safe",
+   "moved": {
+    "C4": 28
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.legs",
+   "moved": {
+    "C4": 28
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.bodyFrom",
+   "moved": {
+    "C4": 29
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.body",
+   "moved": {
+    "C4": 29
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.stumble",
+   "moved": {
+    "C4": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.airMin",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.ankleFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.ankleTo",
+   "moved": {
+    "C4": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.compress",
+   "moved": {
+    "C4": 11
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.compressFrom",
+   "moved": {
+    "C4": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.together",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.terrain.fall",
+   "constant": "physics/config.js:WORLD.terrain.fall.footOver",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.helmet",
+   "constant": "physics/config.js:WORLD.helmet.paddingStretch",
+   "moved": {
+    "C3": 34,
+    "C6": 18,
+    "C7": 6,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.helmet",
+   "constant": "physics/config.js:WORLD.helmet.glance",
+   "moved": {
+    "C1": 7,
+    "C2": 9,
+    "C3": 13,
+    "C6": 12,
+    "C7": 1,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.helmet",
+   "constant": "physics/config.js:WORLD.helmet.slide",
+   "moved": {
+    "C3": 12,
+    "C6": 12,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.helmet",
+   "constant": "physics/config.js:WORLD.helmet.glancedBelow",
+   "moved": {
+    "C3": 1,
+    "C6": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.restSpeed",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.restSeconds",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.waitMost",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.strengthFrom",
+   "moved": {
+    "C4": 5,
+    "C5": 9
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.gather",
+   "moved": {
+    "C4": 5,
+    "C5": 10
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.roll",
+   "moved": {
+    "C5": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.push",
+   "moved": {
+    "C4": 3,
+    "C5": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.step",
+   "moved": {
+    "C4": 1,
+    "C5": 14
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.kneel",
+   "moved": {
+    "C5": 14
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.seconds.stand",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rollFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.reached",
+   "moved": {
+    "C4": 1,
+    "C5": 8
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.stood",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.patience",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.gain",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.strainMost",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.slowest",
+   "moved": {
+    "C5": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.asks.push",
+   "moved": {
+    "C4": 3,
+    "C5": 11
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.asks.step",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.asks.kneel",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.asks.stand",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.legsInPush",
+   "moved": {
+    "C4": 3,
+    "C5": 12
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rearShare",
+   "moved": {
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.kneeShare",
+   "moved": {
+    "C4": 3,
+    "C5": 5
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.legFatigue",
+   "moved": {
+    "C4": 3,
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceBelow",
+   "moved": {
+    "C5": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceShare",
+   "moved": {
+    "C5": 14
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceSlow",
+   "moved": {
+    "C5": 14
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.kneelLeanFree",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.pace.easy",
+   "moved": {
+    "C4": 2,
+    "C5": 12
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.pace.low",
+   "moved": {
+    "C4": 2,
+    "C5": 10
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.pace.k",
+   "moved": {
+    "C4": 2,
+    "C5": 10
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.effort",
+   "moved": {
+    "C4": 3,
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.roll.choiceFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.roll.badArm",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.roll.weapon",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.roll.limbs",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.oneArmIn",
+   "moved": {
+    "C4": 1
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rest.seconds",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rest.perTry",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rest.most",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.rest.crawlAfter",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.retryMargin",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.seconds",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.size",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.least",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.hz.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.hz.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.easyMargin",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.strain",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.tired",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.dazed",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.fat",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.wobble.old",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.kneesBack",
+   "moved": {
+    "C4": 3,
+    "C5": 4
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.kneelLean",
+   "moved": {
+    "C5": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.legReach",
+   "moved": {
+    "C5": 5
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.contact",
+   "moved": {
+    "C4": 3,
+    "C5": 5
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.toes",
+   "moved": {
+    "C4": 1,
+    "C5": 3
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.pushShare",
+   "moved": {
+    "C4": 3,
+    "C5": 16
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.brace",
+   "moved": {
+    "C5": 6
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceFrom",
+   "moved": {
+    "C5": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceTo",
+   "moved": {
+    "C5": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.braceStall",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.freshDown",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.freshStrength",
+   "moved": {
+    "C4": 5,
+    "C5": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.rise",
+   "constant": "physics/config.js:WORLD.rise.freshPace",
+   "moved": {
+    "C5": 7
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.strikerRecoil",
+   "constant": "physics/config.js:WORLD.strikerRecoil.share",
+   "moved": {
+    "C7": 23
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.strikerRecoil",
+   "constant": "physics/config.js:WORLD.strikerRecoil.gloved",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.strikerRecoil",
+   "constant": "physics/config.js:WORLD.strikerRecoil.armour",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.restitution",
+   "constant": "physics/config.js:WORLD.restitution",
+   "moved": {
+    "C2": 1,
+    "C3": 72,
+    "C6": 24,
+    "C7": 23,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.forms.couched",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.forms.twoThrust",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.forms.oneThrust",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.forms.twoSwing",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.forms.oneSwing",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.across",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/config.js:WORLD.mount.coupling",
+   "constant": "physics/config.js:WORLD.mount.coupling.horse",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.pointFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.length",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.strikeFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.handle",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.spacing",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.mass",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.balance",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.radius",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.pointWidth",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.vamplate",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.harm.thrust.pierce",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.harm.thrust.blunt",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.harm.thrust.cut",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.harm.swing.blunt",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.contactSeconds",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.rotation",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.wrist.omega",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.wrist.zeta",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.threat",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.grip",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.lance",
+   "constant": "weapons.js:WEAPONS.lance.build.shaftRadius",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.gravity",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.air.density",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.air.sound",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.lead",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.bcUnit",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.0.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.0.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.1.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.1.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.2.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.2.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.3.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.3.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.4.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.4.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.5.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.5.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.6.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.6.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.7.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.7.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.8.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.8.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.9.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.9.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.10.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.10.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.11.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.sphere.11.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.0.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.0.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.1.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.1.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.2.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.2.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.3.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.3.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.4.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.4.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.5.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.5.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.6.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.6.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.7.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.7.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.8.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.8.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.9.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.9.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.10.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.10.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.11.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.11.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.12.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.12.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.13.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g1.13.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.0.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.0.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.1.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.1.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.2.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.2.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.3.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.3.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.4.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.4.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.5.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.5.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.6.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.6.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.7.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.7.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.8.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.8.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.9.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.9.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.10.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.10.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.11.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.11.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.12.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.12.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.13.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.13.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.14.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.14.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.15.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.curves.g7.15.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.step",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.chord",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.cutoff.path",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.cutoff.spent",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.cutoff.seconds",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.cutoff.beyond",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.judge.spread.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.judge.spread.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.judge.short.0",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "physics/ballistics.js:BALLISTICS",
+   "constant": "physics/ballistics.js:BALLISTICS.judge.short.1",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.length",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.strikeFrom",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.handle",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 17
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.spacing",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.ends",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.mass",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.balance",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 17
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.radius",
+   "moved": {
+    "C3": 12,
+    "C10": 12
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.harm.swing.blunt",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.harm.thrust.blunt",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.contactSeconds",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 13
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.rotation",
+   "moved": {
+    "C3": 4,
+    "C6": 3,
+    "C10": 1
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.wrist.omega",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.wrist.zeta",
+   "moved": {
+    "C3": 24,
+    "C6": 6,
+    "C10": 18
+   },
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.threat",
+   "moved": {},
+   "error": null
+  },
+  {
+   "table": "weapons.js:WEAPONS.staff",
+   "constant": "weapons.js:WEAPONS.staff.grip",
+   "moved": {},
+   "error": null
+  }
+ ],
+ "byProbe": {
+  "C1": [
+   "weapons.js:PUNCTURE.joules",
+   "weapons.js:PUNCTURE.at",
+   "weapons.js:PUNCTURE.power",
+   "weapons.js:PUNCTURE.after",
+   "weapons.js:PUNCTURE.spread",
+   "weapons.js:PUNCTURE.most",
+   "physics/config.js:WORLD.helmet.glance"
+  ],
+  "C2": [
+   "weapons.js:EDGE_PROOF.joules",
+   "weapons.js:EDGE_PROOF.at",
+   "weapons.js:EDGE_PROOF.power",
+   "weapons.js:EDGE_PROOF.spread",
+   "physics/blunt.js:BLUNT.cover.head.skin",
+   "physics/blunt.js:BLUNT.cover.head.fat",
+   "physics/blunt.js:BLUNT.cover.trunk.skin",
+   "physics/blunt.js:BLUNT.cover.trunk.fat",
+   "physics/blunt.js:BLUNT.cover.trunk.muscle",
+   "physics/blunt.js:BLUNT.cover.upperArm.skin",
+   "physics/blunt.js:BLUNT.cover.upperArm.fat",
+   "physics/blunt.js:BLUNT.cover.upperArm.muscle",
+   "physics/blunt.js:BLUNT.cover.forearm.skin",
+   "physics/blunt.js:BLUNT.cover.forearm.fat",
+   "physics/blunt.js:BLUNT.cover.forearm.muscle",
+   "physics/blunt.js:BLUNT.cover.thigh.skin",
+   "physics/blunt.js:BLUNT.cover.thigh.fat",
+   "physics/blunt.js:BLUNT.cover.thigh.muscle",
+   "physics/blunt.js:BLUNT.give",
+   "physics/blunt.js:BLUNT.muscle",
+   "physics/blunt.js:BLUNT.bony.head",
+   "physics/blunt.js:BLUNT.bony.trunk",
+   "physics/blunt.js:BLUNT.bony.upperArm",
+   "physics/blunt.js:BLUNT.bony.forearm",
+   "physics/blunt.js:BLUNT.bony.thigh",
+   "physics/blunt.js:BLUNT.reference.heightCm",
+   "physics/blunt.js:BLUNT.reference.exercise",
+   "physics/blunt.js:BLUNT.reference.kg",
+   "physics/blunt.js:BLUNT.guard.hold",
+   "physics/blunt.js:BLUNT.guard.unset",
+   "physics/blunt.js:BLUNT.guard.upperArm",
+   "physics/blunt.js:BLUNT.meets.fist",
+   "physics/blunt.js:BLUNT.meets.edge",
+   "physics/blunt.js:BLUNT.meets.flat",
+   "physics/config.js:WORLD.helmet.glance",
+   "physics/config.js:WORLD.restitution"
+  ],
+  "C3": [
+   "physics/blunt.js:BLUNT.cover.head.skin",
+   "physics/blunt.js:BLUNT.cover.head.fat",
+   "physics/blunt.js:BLUNT.cover.trunk.skin",
+   "physics/blunt.js:BLUNT.cover.trunk.fat",
+   "physics/blunt.js:BLUNT.cover.trunk.muscle",
+   "physics/blunt.js:BLUNT.cover.upperArm.skin",
+   "physics/blunt.js:BLUNT.cover.upperArm.fat",
+   "physics/blunt.js:BLUNT.cover.upperArm.muscle",
+   "physics/blunt.js:BLUNT.cover.forearm.skin",
+   "physics/blunt.js:BLUNT.cover.forearm.fat",
+   "physics/blunt.js:BLUNT.cover.forearm.muscle",
+   "physics/blunt.js:BLUNT.cover.thigh.skin",
+   "physics/blunt.js:BLUNT.cover.thigh.fat",
+   "physics/blunt.js:BLUNT.cover.thigh.muscle",
+   "physics/blunt.js:BLUNT.give",
+   "physics/blunt.js:BLUNT.muscle",
+   "physics/blunt.js:BLUNT.bony.head",
+   "physics/blunt.js:BLUNT.bony.trunk",
+   "physics/blunt.js:BLUNT.bony.upperArm",
+   "physics/blunt.js:BLUNT.bony.forearm",
+   "physics/blunt.js:BLUNT.bony.thigh",
+   "physics/blunt.js:BLUNT.reference.heightCm",
+   "physics/blunt.js:BLUNT.reference.exercise",
+   "physics/blunt.js:BLUNT.reference.kg",
+   "physics/blunt.js:BLUNT.guard.hold",
+   "physics/blunt.js:BLUNT.guard.unset",
+   "physics/blunt.js:BLUNT.guard.upperArm",
+   "physics/blunt.js:BLUNT.meets.fist",
+   "physics/blunt.js:BLUNT.meets.edge",
+   "physics/blunt.js:BLUNT.meets.flat",
+   "physics/config.js:WORLD.helmet.paddingStretch",
+   "physics/config.js:WORLD.helmet.glance",
+   "physics/config.js:WORLD.helmet.slide",
+   "physics/config.js:WORLD.helmet.glancedBelow",
+   "physics/config.js:WORLD.restitution",
+   "weapons.js:WEAPONS.staff.length",
+   "weapons.js:WEAPONS.staff.handle",
+   "weapons.js:WEAPONS.staff.spacing",
+   "weapons.js:WEAPONS.staff.ends",
+   "weapons.js:WEAPONS.staff.mass",
+   "weapons.js:WEAPONS.staff.balance",
+   "weapons.js:WEAPONS.staff.radius",
+   "weapons.js:WEAPONS.staff.harm.swing.blunt",
+   "weapons.js:WEAPONS.staff.contactSeconds",
+   "weapons.js:WEAPONS.staff.rotation",
+   "weapons.js:WEAPONS.staff.wrist.omega",
+   "weapons.js:WEAPONS.staff.wrist.zeta"
+  ],
+  "C4": [
+   "physics/config.js:WORLD.impact.body",
+   "physics/config.js:WORLD.impact.referenceKg",
+   "physics/config.js:WORLD.terrain.fall.safe",
+   "physics/config.js:WORLD.terrain.fall.legs",
+   "physics/config.js:WORLD.terrain.fall.bodyFrom",
+   "physics/config.js:WORLD.terrain.fall.body",
+   "physics/config.js:WORLD.terrain.fall.stumble",
+   "physics/config.js:WORLD.terrain.fall.ankleTo",
+   "physics/config.js:WORLD.terrain.fall.compress",
+   "physics/config.js:WORLD.terrain.fall.compressFrom",
+   "physics/config.js:WORLD.rise.strengthFrom",
+   "physics/config.js:WORLD.rise.seconds.gather",
+   "physics/config.js:WORLD.rise.seconds.push",
+   "physics/config.js:WORLD.rise.seconds.step",
+   "physics/config.js:WORLD.rise.reached",
+   "physics/config.js:WORLD.rise.asks.push",
+   "physics/config.js:WORLD.rise.legsInPush",
+   "physics/config.js:WORLD.rise.kneeShare",
+   "physics/config.js:WORLD.rise.legFatigue",
+   "physics/config.js:WORLD.rise.pace.easy",
+   "physics/config.js:WORLD.rise.pace.low",
+   "physics/config.js:WORLD.rise.pace.k",
+   "physics/config.js:WORLD.rise.effort",
+   "physics/config.js:WORLD.rise.oneArmIn",
+   "physics/config.js:WORLD.rise.kneesBack",
+   "physics/config.js:WORLD.rise.contact",
+   "physics/config.js:WORLD.rise.toes",
+   "physics/config.js:WORLD.rise.pushShare",
+   "physics/config.js:WORLD.rise.freshStrength"
+  ],
+  "C5": [
+   "physics/config.js:WORLD.impact.minSpeed",
+   "physics/config.js:WORLD.impact.body",
+   "physics/config.js:WORLD.rise.strengthFrom",
+   "physics/config.js:WORLD.rise.seconds.gather",
+   "physics/config.js:WORLD.rise.seconds.roll",
+   "physics/config.js:WORLD.rise.seconds.push",
+   "physics/config.js:WORLD.rise.seconds.step",
+   "physics/config.js:WORLD.rise.seconds.kneel",
+   "physics/config.js:WORLD.rise.seconds.stand",
+   "physics/config.js:WORLD.rise.reached",
+   "physics/config.js:WORLD.rise.stood",
+   "physics/config.js:WORLD.rise.slowest",
+   "physics/config.js:WORLD.rise.asks.push",
+   "physics/config.js:WORLD.rise.asks.step",
+   "physics/config.js:WORLD.rise.asks.kneel",
+   "physics/config.js:WORLD.rise.asks.stand",
+   "physics/config.js:WORLD.rise.legsInPush",
+   "physics/config.js:WORLD.rise.rearShare",
+   "physics/config.js:WORLD.rise.kneeShare",
+   "physics/config.js:WORLD.rise.legFatigue",
+   "physics/config.js:WORLD.rise.braceBelow",
+   "physics/config.js:WORLD.rise.braceShare",
+   "physics/config.js:WORLD.rise.braceSlow",
+   "physics/config.js:WORLD.rise.pace.easy",
+   "physics/config.js:WORLD.rise.pace.low",
+   "physics/config.js:WORLD.rise.pace.k",
+   "physics/config.js:WORLD.rise.effort",
+   "physics/config.js:WORLD.rise.kneesBack",
+   "physics/config.js:WORLD.rise.kneelLean",
+   "physics/config.js:WORLD.rise.legReach",
+   "physics/config.js:WORLD.rise.contact",
+   "physics/config.js:WORLD.rise.toes",
+   "physics/config.js:WORLD.rise.pushShare",
+   "physics/config.js:WORLD.rise.brace",
+   "physics/config.js:WORLD.rise.braceFrom",
+   "physics/config.js:WORLD.rise.braceTo",
+   "physics/config.js:WORLD.rise.freshStrength",
+   "physics/config.js:WORLD.rise.freshPace"
+  ],
+  "C6": [
+   "physics/blunt.js:BLUNT.cover.head.skin",
+   "physics/blunt.js:BLUNT.cover.head.fat",
+   "physics/blunt.js:BLUNT.cover.upperArm.skin",
+   "physics/blunt.js:BLUNT.cover.upperArm.fat",
+   "physics/blunt.js:BLUNT.cover.upperArm.muscle",
+   "physics/blunt.js:BLUNT.cover.forearm.skin",
+   "physics/blunt.js:BLUNT.cover.forearm.fat",
+   "physics/blunt.js:BLUNT.give",
+   "physics/blunt.js:BLUNT.muscle",
+   "physics/blunt.js:BLUNT.bony.head",
+   "physics/blunt.js:BLUNT.reference.heightCm",
+   "physics/blunt.js:BLUNT.reference.exercise",
+   "physics/blunt.js:BLUNT.reference.kg",
+   "physics/blunt.js:BLUNT.guard.hold",
+   "physics/blunt.js:BLUNT.guard.unset",
+   "physics/blunt.js:BLUNT.guard.upperArm",
+   "physics/blunt.js:BLUNT.meets.fist",
+   "physics/blunt.js:BLUNT.meets.edge",
+   "physics/blunt.js:BLUNT.meets.flat",
+   "physics/config.js:WORLD.helmet.paddingStretch",
+   "physics/config.js:WORLD.helmet.glance",
+   "physics/config.js:WORLD.helmet.slide",
+   "physics/config.js:WORLD.helmet.glancedBelow",
+   "physics/config.js:WORLD.restitution",
+   "weapons.js:WEAPONS.staff.length",
+   "weapons.js:WEAPONS.staff.handle",
+   "weapons.js:WEAPONS.staff.spacing",
+   "weapons.js:WEAPONS.staff.ends",
+   "weapons.js:WEAPONS.staff.mass",
+   "weapons.js:WEAPONS.staff.balance",
+   "weapons.js:WEAPONS.staff.harm.swing.blunt",
+   "weapons.js:WEAPONS.staff.contactSeconds",
+   "weapons.js:WEAPONS.staff.rotation",
+   "weapons.js:WEAPONS.staff.wrist.omega",
+   "weapons.js:WEAPONS.staff.wrist.zeta"
+  ],
+  "C7": [
+   "physics/blunt.js:BLUNT.cover.trunk.skin",
+   "physics/blunt.js:BLUNT.cover.trunk.fat",
+   "physics/blunt.js:BLUNT.cover.trunk.muscle",
+   "physics/blunt.js:BLUNT.cover.forearm.skin",
+   "physics/blunt.js:BLUNT.cover.forearm.fat",
+   "physics/blunt.js:BLUNT.cover.thigh.skin",
+   "physics/blunt.js:BLUNT.cover.thigh.fat",
+   "physics/blunt.js:BLUNT.cover.thigh.muscle",
+   "physics/blunt.js:BLUNT.cover.shank.skin",
+   "physics/blunt.js:BLUNT.cover.shank.fat",
+   "physics/blunt.js:BLUNT.cover.shank.muscle",
+   "physics/blunt.js:BLUNT.give",
+   "physics/blunt.js:BLUNT.muscle",
+   "physics/blunt.js:BLUNT.reference.heightCm",
+   "physics/blunt.js:BLUNT.reference.exercise",
+   "physics/blunt.js:BLUNT.reference.kg",
+   "physics/blunt.js:BLUNT.meets.edge",
+   "physics/blunt.js:BLUNT.meets.flat",
+   "physics/blunt.js:BLUNT.rebound.instep",
+   "physics/blunt.js:BLUNT.rebound.kneecap",
+   "physics/config.js:WORLD.helmet.paddingStretch",
+   "physics/config.js:WORLD.helmet.glance",
+   "physics/config.js:WORLD.strikerRecoil.share",
+   "physics/config.js:WORLD.restitution"
+  ],
+  "C10": [
+   "physics/blunt.js:BLUNT.cover.head.skin",
+   "physics/blunt.js:BLUNT.cover.head.fat",
+   "physics/blunt.js:BLUNT.give",
+   "physics/blunt.js:BLUNT.bony.head",
+   "physics/blunt.js:BLUNT.reference.heightCm",
+   "physics/blunt.js:BLUNT.reference.exercise",
+   "physics/blunt.js:BLUNT.reference.kg",
+   "physics/config.js:WORLD.helmet.paddingStretch",
+   "physics/config.js:WORLD.helmet.glance",
+   "physics/config.js:WORLD.helmet.slide",
+   "physics/config.js:WORLD.restitution",
+   "weapons.js:WEAPONS.staff.length",
+   "weapons.js:WEAPONS.staff.handle",
+   "weapons.js:WEAPONS.staff.spacing",
+   "weapons.js:WEAPONS.staff.ends",
+   "weapons.js:WEAPONS.staff.mass",
+   "weapons.js:WEAPONS.staff.balance",
+   "weapons.js:WEAPONS.staff.radius",
+   "weapons.js:WEAPONS.staff.harm.swing.blunt",
+   "weapons.js:WEAPONS.staff.contactSeconds",
+   "weapons.js:WEAPONS.staff.rotation",
+   "weapons.js:WEAPONS.staff.wrist.omega",
+   "weapons.js:WEAPONS.staff.wrist.zeta"
+  ]
+ },
+ "counted": [
+  "C1",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C6",
+  "C7",
+  "C10"
+ ],
+ "dropped": [],
+ "unseen": [
+  "weapons.js:PUNCTURE.width",
+  "weapons.js:EDGE_PROOF.most",
+  "physics/blunt.js:BLUNT.cover.head.muscle",
+  "physics/blunt.js:BLUNT.bony.shank",
+  "physics/blunt.js:BLUNT.bend.broad",
+  "physics/blunt.js:BLUNT.bend.thigh",
+  "physics/blunt.js:BLUNT.toll.0",
+  "physics/blunt.js:BLUNT.toll.1",
+  "physics/blunt.js:BLUNT.reference.age",
+  "physics/blunt.js:BLUNT.guard.least",
+  "physics/blunt.js:BLUNT.guard.shown",
+  "physics/blunt.js:BLUNT.guard.beaten",
+  "physics/blunt.js:BLUNT.meets.cuff",
+  "physics/blunt.js:BLUNT.rebound.sole",
+  "physics/config.js:WORLD.impact.head",
+  "physics/config.js:WORLD.impact.fractureSpeed",
+  "physics/config.js:WORLD.terrain.fall.airMin",
+  "physics/config.js:WORLD.terrain.fall.ankleFrom",
+  "physics/config.js:WORLD.terrain.fall.together",
+  "physics/config.js:WORLD.terrain.fall.footOver",
+  "physics/config.js:WORLD.rise.restSpeed",
+  "physics/config.js:WORLD.rise.restSeconds",
+  "physics/config.js:WORLD.rise.waitMost",
+  "physics/config.js:WORLD.rise.rollFrom",
+  "physics/config.js:WORLD.rise.patience",
+  "physics/config.js:WORLD.rise.gain",
+  "physics/config.js:WORLD.rise.strainMost",
+  "physics/config.js:WORLD.rise.kneelLeanFree",
+  "physics/config.js:WORLD.rise.roll.choiceFrom",
+  "physics/config.js:WORLD.rise.roll.badArm",
+  "physics/config.js:WORLD.rise.roll.weapon",
+  "physics/config.js:WORLD.rise.roll.limbs",
+  "physics/config.js:WORLD.rise.rest.seconds",
+  "physics/config.js:WORLD.rise.rest.perTry",
+  "physics/config.js:WORLD.rise.rest.most",
+  "physics/config.js:WORLD.rise.rest.crawlAfter",
+  "physics/config.js:WORLD.rise.retryMargin",
+  "physics/config.js:WORLD.rise.wobble.seconds",
+  "physics/config.js:WORLD.rise.wobble.size",
+  "physics/config.js:WORLD.rise.wobble.least",
+  "physics/config.js:WORLD.rise.wobble.hz.0",
+  "physics/config.js:WORLD.rise.wobble.hz.1",
+  "physics/config.js:WORLD.rise.wobble.easyMargin",
+  "physics/config.js:WORLD.rise.wobble.strain",
+  "physics/config.js:WORLD.rise.wobble.tired",
+  "physics/config.js:WORLD.rise.wobble.dazed",
+  "physics/config.js:WORLD.rise.wobble.fat",
+  "physics/config.js:WORLD.rise.wobble.old",
+  "physics/config.js:WORLD.rise.braceStall",
+  "physics/config.js:WORLD.rise.freshDown",
+  "physics/config.js:WORLD.strikerRecoil.gloved",
+  "physics/config.js:WORLD.strikerRecoil.armour",
+  "physics/config.js:WORLD.mount.coupling.forms.couched",
+  "physics/config.js:WORLD.mount.coupling.forms.twoThrust",
+  "physics/config.js:WORLD.mount.coupling.forms.oneThrust",
+  "physics/config.js:WORLD.mount.coupling.forms.twoSwing",
+  "physics/config.js:WORLD.mount.coupling.forms.oneSwing",
+  "physics/config.js:WORLD.mount.coupling.across",
+  "physics/config.js:WORLD.mount.coupling.horse",
+  "weapons.js:WEAPONS.lance.pointFrom",
+  "weapons.js:WEAPONS.lance.length",
+  "weapons.js:WEAPONS.lance.strikeFrom",
+  "weapons.js:WEAPONS.lance.handle",
+  "weapons.js:WEAPONS.lance.spacing",
+  "weapons.js:WEAPONS.lance.mass",
+  "weapons.js:WEAPONS.lance.balance",
+  "weapons.js:WEAPONS.lance.radius",
+  "weapons.js:WEAPONS.lance.pointWidth",
+  "weapons.js:WEAPONS.lance.vamplate",
+  "weapons.js:WEAPONS.lance.harm.thrust.pierce",
+  "weapons.js:WEAPONS.lance.harm.thrust.blunt",
+  "weapons.js:WEAPONS.lance.harm.thrust.cut",
+  "weapons.js:WEAPONS.lance.harm.swing.blunt",
+  "weapons.js:WEAPONS.lance.contactSeconds",
+  "weapons.js:WEAPONS.lance.rotation",
+  "weapons.js:WEAPONS.lance.wrist.omega",
+  "weapons.js:WEAPONS.lance.wrist.zeta",
+  "weapons.js:WEAPONS.lance.threat",
+  "weapons.js:WEAPONS.lance.grip",
+  "weapons.js:WEAPONS.lance.build.shaftRadius",
+  "physics/ballistics.js:BALLISTICS.gravity",
+  "physics/ballistics.js:BALLISTICS.air.density",
+  "physics/ballistics.js:BALLISTICS.air.sound",
+  "physics/ballistics.js:BALLISTICS.lead",
+  "physics/ballistics.js:BALLISTICS.bcUnit",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.0.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.0.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.1.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.1.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.2.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.2.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.3.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.3.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.4.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.4.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.5.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.5.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.6.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.6.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.7.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.7.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.8.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.8.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.9.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.9.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.10.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.10.1",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.11.0",
+  "physics/ballistics.js:BALLISTICS.curves.sphere.11.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.0.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.0.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.1.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.1.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.2.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.2.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.3.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.3.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.4.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.4.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.5.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.5.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.6.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.6.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.7.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.7.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.8.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.8.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.9.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.9.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.10.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.10.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.11.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.11.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.12.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.12.1",
+  "physics/ballistics.js:BALLISTICS.curves.g1.13.0",
+  "physics/ballistics.js:BALLISTICS.curves.g1.13.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.0.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.0.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.1.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.1.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.2.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.2.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.3.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.3.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.4.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.4.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.5.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.5.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.6.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.6.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.7.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.7.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.8.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.8.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.9.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.9.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.10.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.10.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.11.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.11.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.12.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.12.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.13.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.13.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.14.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.14.1",
+  "physics/ballistics.js:BALLISTICS.curves.g7.15.0",
+  "physics/ballistics.js:BALLISTICS.curves.g7.15.1",
+  "physics/ballistics.js:BALLISTICS.step",
+  "physics/ballistics.js:BALLISTICS.chord",
+  "physics/ballistics.js:BALLISTICS.cutoff.path",
+  "physics/ballistics.js:BALLISTICS.cutoff.spent",
+  "physics/ballistics.js:BALLISTICS.cutoff.seconds",
+  "physics/ballistics.js:BALLISTICS.cutoff.beyond",
+  "physics/ballistics.js:BALLISTICS.judge.spread.0",
+  "physics/ballistics.js:BALLISTICS.judge.spread.1",
+  "physics/ballistics.js:BALLISTICS.judge.short.0",
+  "physics/ballistics.js:BALLISTICS.judge.short.1",
+  "weapons.js:WEAPONS.staff.strikeFrom",
+  "weapons.js:WEAPONS.staff.harm.thrust.blunt",
+  "weapons.js:WEAPONS.staff.threat",
+  "weapons.js:WEAPONS.staff.grip"
+ ]
+}

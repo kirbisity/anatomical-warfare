@@ -8,8 +8,9 @@
 //   node unity/Tools~/probes-b10-whole.mjs --table [--only a,b] [--scratch DIR] [--keep] [--no-build]
 //        each fight of FIGHTS recorded into a scratch folder and run by the C#; unity/Docs~/lead/B10-TABLE.md written from the results: per
 //        run its seed, men, the steps asked and run by the JS, the first hash not the JS's, world 0 against step 1's think.json, and "to its
-//        end" (winner, steps, men down) or the first stop (the NotPorted text and its site); then the stops by how many runs each stops; and
-//        unity/Docs~/lead/B10-OUTCOMES.json, each run's outcome (ORACLE-2's statistical judge). (--only: those run, the others kept.)
+//        end" (winner, steps, men down) or the first stop (the NotPorted text and its site); then the stops by how many runs each stops.
+//        (--only: those run, the others kept.) (Each run's outcome over seeds, the JS's and the C#'s, judged in mode `other`, is
+//        unity/Docs~/lead/B10-OUTCOMES.json, written by unity/Tools~/oracle2/battles.mjs --outcomes since O2-3: this tool wrote its first form.)
 //   node unity/Tools~/probes-b10-whole.mjs              writes unity/Assets/Hacs/Sim/Tests/Probes~/b10-whole/<fight>/ for the rows: mounted
 //        (exact), sarhu60 and each level the committed table shows running to its end at seed 1 (BattleWholeTests runs them)
 //   node unity/Tools~/probes-b10-whole.mjs --check      writes them again into a temporary folder; exit 1 unless byte for byte the same
@@ -31,7 +32,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const OUT = join(ROOT, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'b10-whole');
 const TABLE = join(ROOT, 'unity', 'Docs~', 'lead', 'B10-TABLE.md');
-const OUTCOMES = join(ROOT, 'unity', 'Docs~', 'lead', 'B10-OUTCOMES.json');
 const ORC = join(HERE, 'live', 'orc.mjs');
 const BENCH = join(ROOT, 'unity', 'bench', 'Hacs.Sim.Bench.csproj');
 const SELF = fileURLToPath(import.meta.url);
@@ -148,15 +148,6 @@ function firstDifference(row) {
   return row.steps > 1 ? `none in ${row.equal}` : `none at step 1 (the JS recorded to 1)`;
 }
 
-/** B10-OUTCOMES.json: each run's outcome for ORACLE-2's statistical judge (mode `other`, O2-3), C#'s and, where the JS ran to its end, the JS's winner. */
-function outcomes(rows) {
-  const runs = rows.filter((row) => row.ran !== undefined).map((row) => ({
-    fight: row.fight, level: row.level ?? null, seed: row.seed ?? 1, men: row.men, outcome: row.outcome, steps: row.asked, ran: row.ran, seconds: row.seconds,
-    winner: row.winner ?? null, down: row.down, curve: row.curve, jsSteps: row.steps, jsWinner: row.jsWinner ?? null, stop: row.stop ?? null,
-  }));
-  return `${JSON.stringify({ version: 1, source: 'unity/Tools~/probes-b10-whole.mjs --table (B10a, D47): C# from its own world 0 to a winner or the steps asked; down = men not up [red, blue]; curve every 600 steps', runs }, null, 1)}\n`;
-}
-
 /** B10-TABLE.md from the rows (in FIGHTS' order), with its rows as JSON at the end (the row writer reads which fights are whole). */
 function tableText(rows, command) {
   const md = [];
@@ -171,7 +162,7 @@ function tableText(rows, command) {
     + '(boutWinner) or N steps; both hashes compared while they are the JS\'s). `Down`: each side\'s men not up at the end, red/blue (tools/oracle.js\'s battle count). '
     + '`World 0`: C#\'s world 0 against step 1\'s think.json as documents, exactly. Replay fights (mounted, sarhu60, custom500) at their own length; the levels '
     + `(probe/corpus.mjs scenario:<key>, scenarios.js scenarioWorld) at seeds ${SEEDS.join(', ')} and the oracle's battles (battle:<key>, the table duel as tools/oracle.js `
-    + `BATTLES sets it) to ${CORPUS_STEPS} steps; the custom 100 to ${CUSTOM_STEPS}. Each run's outcome is in B10-OUTCOMES.json.`);
+    + `BATTLES sets it) to ${CORPUS_STEPS} steps; the custom 100 to ${CUSTOM_STEPS}. These runs are this table's alone; B10-OUTCOMES.json (unity/Tools~/oracle2/battles.mjs --outcomes) holds the levels' and the oracle's battles' outcomes over seeds, the JS's and the C#'s, judged in mode \`other\`.`);
   md.push('');
   const ends = rows.filter((row) => ENDS.has(row.outcome));
   const exact = rows.filter((row) => row.outcome === 'whole' && row.steps === row.ran).length;
@@ -262,8 +253,7 @@ async function table() {
   const command = `node unity/Tools~/probes-b10-whole.mjs ${process.argv.slice(2).filter((arg, at, list) => arg !== '--keep' && arg !== '--no-build' && arg !== '--scratch' && list[at - 1] !== '--scratch').join(' ')}`.trim();
   mkdirSync(dirname(TABLE), { recursive: true });
   writeFileSync(TABLE, tableText(rows, command));
-  writeFileSync(OUTCOMES, outcomes(rows));
-  console.log(`probes-b10-whole: ${relative(ROOT, TABLE)} and ${relative(ROOT, OUTCOMES)} written (${rows.filter((row) => ENDS.has(row.outcome)).length} of ${rows.length} to their end with no stop)`);
+  console.log(`probes-b10-whole: ${relative(ROOT, TABLE)} written (${rows.filter((row) => ENDS.has(row.outcome)).length} of ${rows.length} to their end with no stop)`);
 }
 
 /**

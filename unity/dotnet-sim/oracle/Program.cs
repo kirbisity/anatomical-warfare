@@ -106,6 +106,7 @@ namespace Hacs.Sim.Tests.Oracle
 
         public static int Main(string[] args)
         {
+            if (Array.IndexOf(args, "--bench") >= 0) return OracleBench.Cli(args); // O2-3: the bench (unity/oracle2/bench; OracleBench.cs)
             // O2-4a: `--set x1` fights the x1 job set (unity/oracle2/x1-world0/index.json, or --x1-dir DIR; OracleX1.cs) in place of the 1,056.
             string set = Argument(args, "--set") ?? "s32";
             if (set != "s32" && set != "x1") { Console.Error.WriteLine("oracle: --set " + set + ": s32 (the 1,056, the default) or x1"); return 2; }
