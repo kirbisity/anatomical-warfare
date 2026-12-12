@@ -92,27 +92,94 @@ namespace Hacs.Sim.Tests.Places
         }
 
         /// <summary>
-        /// Diagnosis (explicit): B7_STEP is a fight recorded at chosen steps with the walk (orc.mjs --fight F --steps N --walk); each step is run
-        /// from the JS's record with the places' Tables (OrcRunner, as ORC's runner runs one with HacsPack's), and its first differing phase and
-        /// fields printed: what a hash difference in the run is made of.
+        /// Diagnosis (explicit): B7_STEP is seed 1's fight recorded at one step N with the walk (orc.mjs --fight corpus-scenario-pyongyang
+        /// --steps N --walk --out DIR: DIR/corpus-scenario-pyongyang). A mid-fight record cannot load on fresh Tables (the town floor it lists
+        /// carries the stamps the fight's terrain queries wrote, a fresh floor none), so the C# runs from its own world 0 to step N's think as
+        /// RunsToItsEnd does, then compares its world with the JS's after the think and after each step phase (the walk's records): the first
+        /// phase whose world differs, and how, printed. Step 591 (needs/b7.md 6): fighter 72's helmet knocked off, its mass shed (PARITY FIX-1 Q1).
         /// </summary>
-        [Test, Explicit("diagnosis: B7_STEP holds a fight's steps recorded with the walk")]
+        [Test, Explicit("diagnosis: B7_STEP holds seed 1's fight recorded at one step with the walk")]
         public void Step()
         {
             string dir = Environment.GetEnvironmentVariable("B7_STEP");
             if (string.IsNullOrEmpty(dir)) Assert.Ignore("B7_STEP is not set");
-            foreach (OrcRecordedStep step in OrcRecordedStep.Index(dir)) // js-for-of
+            string stepDir = Directory.GetDirectories(dir, "step*")[0];
+            int n = int.Parse(Path.GetFileName(stepDir).Substring(4));
+            Tables t = Fresh();
+            World world = OrcFights.Made(t, Ai, Fights[0], Path.Combine(FixtureOf(Fights[0]), "world0"), out SnapshotCodec codec);
+            OrderedSet<double> still = OrcFights.Still(Fights[0], world);
+            double dt = Data.Parse(File.ReadAllText(Path.Combine(dir, "index.json")), "index.json")["dt"].Number();
+            for (int k = 1; k < n; k++)
             {
-                OrcStepResult result = new OrcRunner(Fresh()).Run(step);
-                TestContext.Progress.WriteLine("step " + result.Step + ": " + result.Outcome + " (" + OrcClass.Present(result.Differences) + ") phase " + result.Phase + " " + result.Reason + " " + result.Site);
-                TestContext.Progress.WriteLine("  equal phases: " + string.Join(", ", result.EqualPhases) + "; drift at " + result.DriftPhase);
-                for (int i = 0; i < Math.Min(12, result.DriftDifferences.Count); i++)
-                    TestContext.Progress.WriteLine("  drift " + result.DriftDifferences[i].Path + ": JS " + result.DriftDifferences[i].Expected + ", C# " + result.DriftDifferences[i].Actual);
-                for (int i = 0; i < Math.Min(12, result.Differences.Count); i++)
-                    TestContext.Progress.WriteLine("  end " + result.Differences[i].Path + ": JS " + result.Differences[i].Expected + ", C# " + result.Differences[i].Actual);
-                foreach (OrcPhaseResult alone in result.Alone) // js-for-of
-                    if (alone.Outcome != OrcOutcome.Equal) TestContext.Progress.WriteLine("  alone " + alone.Phase + ": " + alone.Outcome + " " + alone.FirstDifference + " " + alone.Reason);
+                Hacs.Sim.AI.Think.ThinkAll(Ai, world, dt, still);
+                Stepping.Step(world, dt);
             }
+            Hacs.Sim.AI.Think.ThinkAll(Ai, world, dt, still);
+            Print("step " + n + " after the think", Real(new SnapshotDiff { Relative = 0 }.Compare(Read(Path.Combine(stepDir, "000-before-begin.json")), codec.SaveProbe(world, Lifetime.Step), 100000)));
+            var walk = new Walk(codec, stepDir);
+            Stepping.Step(world, dt, walk);
+            Print("step " + n + " equal through " + string.Join(", ", walk.Equal) + "; first differing phase " + (walk.Phase ?? "none"), walk.Found ?? new List<SnapshotDifference>());
+        }
+
+        private static SnapshotDoc Read(string path) => SnapshotDoc.Parse(File.ReadAllText(path));
+
+        private static void Print(string what, List<SnapshotDifference> found)
+        {
+            TestContext.Progress.WriteLine(what + ": " + found.Count + " differ");
+            // Where: the paths with their array indices past the first dropped (world.fighters[18].x), with how many differ at each.
+            var where = new OrderedMap<string, int>();
+            for (int i = 0; i < found.Count; i++)
+            {
+                string path = found[i].Path;
+                int first = path.IndexOf(']');
+                string head = first < 0 ? path : path.Substring(0, first + 1) + System.Text.RegularExpressions.Regex.Replace(path.Substring(first + 1), @"\[\d+\]", "[]");
+                where[head] = where.TryGetValue(head, out int count) ? count + 1 : 1;
+            }
+            foreach (KeyValuePair<string, int> at in where) TestContext.Progress.WriteLine("  " + at.Key + ": " + at.Value); // js-for-of
+            for (int i = 0; i < found.Count; i++)
+                if (!found[i].Path.Contains(".x[") && !found[i].Path.Contains(".prev[")) TestContext.Progress.WriteLine("  " + found[i].Path + ": JS " + found[i].Expected + ", C# " + found[i].Actual);
+        }
+
+        /// <summary>The world's differences (`world.`), less a standard's `taker` (undefined in the walk's record, no key in a save at Step);
+        /// the engine's rows (its crowd grids, physics' h and stride) are leftovers of where a step was, not the world's state.</summary>
+        private static List<SnapshotDifference> Real(List<SnapshotDifference> found) =>
+            found.FindAll(d => d.Path.StartsWith("world.", StringComparison.Ordinal) && !d.Path.EndsWith(".taker", StringComparison.Ordinal));
+
+        /// <summary>After each step phase, the C# world against the JS's walk record of it (`NNN-after-<phase>.json`), to the first that differs.</summary>
+        private sealed class Walk : IPhaseProbe
+        {
+            private readonly SnapshotCodec _codec;
+            private readonly string _dir;
+            public readonly List<string> Equal = new List<string>();
+            public string Phase;
+            public List<SnapshotDifference> Found;
+
+            public Walk(SnapshotCodec codec, string dir)
+            {
+                _codec = codec;
+                _dir = dir;
+            }
+
+            public void Before(World world, StepPhase phase) { }
+
+            public void After(World world, StepPhase phase)
+            {
+                if (Phase != null) return;
+                string key = OrcRunner.Key(phase);
+                string[] files = Directory.GetFiles(_dir, "*-after-" + key + ".json");
+                if (files.Length == 0) return;
+                List<SnapshotDifference> found = Real(new SnapshotDiff { Relative = 0 }.Compare(Read(files[0]), _codec.SaveProbe(world, Lifetime.Step), 100000));
+                if (found.Count == 0) Equal.Add(key);
+                else
+                {
+                    Phase = key;
+                    Found = found;
+                }
+            }
+
+            public void Before(World world, SubstepPhase phase, in Substep substep) { }
+
+            public void After(World world, SubstepPhase phase, in Substep substep) { }
         }
 
         [Test, Explicit("the tool's rows: B7_FIGHTS holds the recorded fights (unity/Tools~/probes-b7-pyongyang.mjs --runs)")]
