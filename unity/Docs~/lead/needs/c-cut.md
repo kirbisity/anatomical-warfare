@@ -361,4 +361,15 @@ random 4 primates v england f2f376a7
 
 ## Proofs (b)-(e)
 
-In the lane report; the test names are in ContentPackTests.
+- (b) ContentPackTests.EveryPackFileLoadsWritesAndLoadsAgainToTheSameDataAndText: all 12 files (11 tables and the skirmish)
+  come back the same as data and as text.
+- (c) ABattleAddedAsOneDataFileIsListedAndRunsToItsEnd: battles/field-skirmish.json is listed after SCENARIOS' 33 levels.
+  Run through the whole createSim, it ended in 16,714 steps (278.6 s) and red won. On the first run, world 0 came from
+  createWorld only and had no Battle Mode generals; that battle did not end in 600 s. Arming the generals is the mechanism
+  that made the difference, so the test now goes through the whole createSim.
+- (d) One filtered job (Content, Custom, Factions, LevelWorld0, Muster, PackModules, RandomArmy, RankMakes, Roster, Setups,
+  UnitEdit, Scenario, SnapshotTables, Architecture, BattleWhole's TheRowsHold and exact rows, AiOrdersGolden): 441 tests,
+  429 passed, 0 failed, 12 skipped. The skipped tests were already ignored or inconclusive.
+- (e) One mutation job. With the number parse broken (Data.cs, times 1 + 2^-52), 4 ContentPackTests go red, (b) among them.
+  With the sort broken (DataFolder, OrdinalIgnoreCase), AFolderListsItsJsonFilesSortedOrdinal goes red. Both files were
+  restored, and git showed them equal to the commit.
