@@ -16,6 +16,11 @@ namespace Hacs.Viewer
         public int Vertices;
         public float[] Positions, Normals, Colours, Uvs;
         public int[] Indices;
+        /// <summary>A template's (HHTK v2): each vertex's hair, 0 none, 1 the coat's mane colour, 2 0.8 of it; null where the piece has no hair.</summary>
+        public byte[] Hair;
+        /// <summary>A template's (HHTK v2): the vertices the blue corner's cloth recolours, and their colours (r, g, b each); empty where none.</summary>
+        public int[] BlueVertices = Array.Empty<int>();
+        public float[] BlueColours = Array.Empty<float>();
     }
 
     /// <summary>A baked horse model's tack: its pieces and the numbers its hair, stirrups and reins are moved by (horsetackbake.mjs).</summary>
@@ -57,6 +62,8 @@ namespace Hacs.Viewer
 
         public bool ManeHidden => (Flags & 1) != 0;
         public bool Trapper => (Flags & 2) != 0;
+        /// <summary>A seedless template (Bake~/horsetack-roster.mjs): its hair and corner are put in by <see cref="TackFile.Derive"/>.</summary>
+        public bool Template => (Flags & 8) != 0;
     }
 
     /// <summary>The baked tack of the horses a build has (Resources/hacs-horsetack.bytes, unity/Tools~/horsetackbake.mjs), by the page's model key.</summary>
@@ -83,7 +90,7 @@ namespace Hacs.Viewer
             {
                 if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "HHTK") throw new InvalidDataException("not an HHTK file");
                 uint version = r.ReadUInt32();
-                if (version != 1) throw new InvalidDataException("HHTK version " + version);
+                if (version != 1 && version != 2) throw new InvalidDataException("HHTK version " + version);
                 var models = new TackModel[r.ReadUInt32()];
                 for (int m = 0; m < models.Length; m++)
                 {
@@ -104,6 +111,18 @@ namespace Hacs.Viewer
                         if (uv) piece.Uvs = Floats(r, piece.Vertices * 2);
                         piece.Indices = new int[indices];
                         for (int k = 0; k < indices; k++) piece.Indices[k] = r.ReadUInt16();
+                        if (version >= 2)
+                        {
+                            if (r.ReadByte() != 0) piece.Hair = r.ReadBytes(piece.Vertices);
+                            int blues = (int)r.ReadUInt32();
+                            piece.BlueVertices = new int[blues];
+                            piece.BlueColours = new float[blues * 3];
+                            for (int b = 0; b < blues; b++)
+                            {
+                                piece.BlueVertices[b] = r.ReadUInt16();
+                                for (int c = 0; c < 3; c++) piece.BlueColours[b * 3 + c] = r.ReadSingle();
+                            }
+                        }
                         model.Pieces[p] = piece;
                     }
                     models[m] = model;
@@ -118,6 +137,57 @@ namespace Hacs.Viewer
             var floats = new float[count];
             Buffer.BlockCopy(bytes, 0, floats, 0, bytes.Length);
             return floats;
+        }
+
+        /// <summary>A template's key (Bake~/horsetack-roster.mjs seedlessKey): the look without the seed, the coat or the corner.</summary>
+        public static string SeedlessKeyOf(string breed, string barding, string style, bool caparison) =>
+            breed + "|" + barding + "|" + (string.IsNullOrEmpty(style) ? "-" : style) + "|" + (caparison ? "c" : "-") + "|seedless";
+
+        /// <summary>
+        /// A template made one horse's model, as horsemesh.js buildHorseModel makes it of the horse's coat, seed and corner: the hair's vertices (the forelock,
+        /// the ridge) in horseCoat(coat, seed).mane, the blue cloth where the corner is blue (horsemesh.js `dyed`), the mane's side and tufts drawn from
+        /// horseRandom(seed * 31 + 7) (length, width, phase a tuft, in the page's order) and the mane's and tail's colour. The geometry is the template's own
+        /// (shared); the bake checked it is the same for every coat and seed.
+        /// </summary>
+        public static TackModel Derive(TackModel template, string key, int coatRgb, int seed, string corner)
+        {
+            HorseCoat coat = HorseCoats.Coat(coatRgb, seed);
+            double[] mane = coat.Mane;
+            var numbers = (double[])template.Numbers.Clone();
+            double w = numbers[0];
+            var random = new HorseCoats.Random((uint)(seed * 31 + 7));
+            numbers[25] = random.Next() < 0.5 ? 1 : -1;
+            int tufts = (int)numbers[33];
+            for (int k = 0; k < tufts; k++)
+            {
+                int at = 34 + k * 8;
+                double length = numbers[at + 5];
+                numbers[at + 5] = (0.75 + 0.55 * random.Next()) * length * (k == 0 ? 0.6 : 1) * w;
+                numbers[at + 6] = (0.075 + 0.025 * random.Next()) * w;
+                numbers[at + 7] = k * 0.7 + random.Next();
+            }
+            for (int c = 0; c < 3; c++) { numbers[27 + c] = mane[c]; numbers[30 + c] = mane[c]; }
+            bool blue = corner == "blue";
+            var pieces = new TackPiece[template.Pieces.Length];
+            for (int p = 0; p < pieces.Length; p++)
+            {
+                TackPiece t = template.Pieces[p];
+                bool recolour = t.Hair != null || (blue && t.BlueVertices.Length > 0);
+                float[] colours = t.Colours;
+                if (recolour)
+                {
+                    colours = (float[])t.Colours.Clone();
+                    if (t.Hair != null)
+                        for (int v = 0; v < t.Vertices; v++)
+                            if (t.Hair[v] != 0)
+                                for (int c = 0; c < 3; c++) colours[v * 3 + c] = (float)(t.Hair[v] == 1 ? mane[c] : mane[c] * 0.8);
+                    if (blue)
+                        for (int b = 0; b < t.BlueVertices.Length; b++)
+                            for (int c = 0; c < 3; c++) colours[t.BlueVertices[b] * 3 + c] = t.BlueColours[b * 3 + c];
+                }
+                pieces[p] = new TackPiece { Part = t.Part, Kind = t.Kind, Tile = t.Tile, Vertices = t.Vertices, Positions = t.Positions, Normals = t.Normals, Colours = colours, Uvs = t.Uvs, Indices = t.Indices };
+            }
+            return new TackModel { Key = key, Flags = template.Flags & ~8, Numbers = numbers, Pieces = pieces };
         }
 
         /// <summary>horsemesh.js horseModelKey of a spec (the withers are not in it).</summary>
