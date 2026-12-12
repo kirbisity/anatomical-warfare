@@ -1,9 +1,12 @@
 // K-PACK (PARITY D57; CONTENT-PACK.md, ENGINE-ARCHITECTURE.md S3/S4): the engine's item tables (weapons, loadout, outfits, outfit sets,
-// peoples, horses, robot dogs) read their own data from the content pack (tables/*.json) through the DataFolder Tables.Load is given, not from
-// a C# string. The old tables are fixtures (Tests/Fixtures~/k-pack-old: each class's embedded JSON at 65303d99, verbatim), and the pack's files
-// are their conversion (the Explicit converter below, the pack's writer DataWrite). Proof, as C-CUT's (ContentPackProofTests): A1 the files
-// as data against the old tables; A2 every battle's world 0 (and every card's man) built from the files against the old tables, one process,
-// two kits. HACS_KPACK_HASHES names a file for A2's list (unity/Docs~/lead/needs/k-pack.md). The round trip of every file is ContentPackTests (b).
+// peoples, horses, robot dogs) read all their data from the content pack (tables/*.json, one file per module: what the C# embedded and what
+// Sim/Data's weapons.json, outfits.json and horses.json held) through the DataFolder Tables.Load is given. The old tables are fixtures
+// (Tests/Fixtures~/k-pack-old: tables/ each class's embedded JSON at 65303d99 verbatim, data/ Sim/Data's three files verbatim), and the pack's
+// files are their conversion (the Explicit converter below, the pack's writer DataWrite).
+// Proof: A1 the files as data, pinned to the old tables while the migration is proved (PinnedToOldTables), then their own round trip; A2 every
+// battle's world 0 (and every card's man) and A4 twelve worlds stepped 60 ticks, from the pack against the old tables' lists (a2-old.txt,
+// a4-old.txt: recorded at ba83c554, where the old tables still loaded live beside the pack in one process). HACS_KPACK_HASHES and
+// HACS_KPACK_STEPS name files for the lists (unity/Docs~/lead/needs/k-pack.md).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,30 +22,105 @@ namespace Hacs.Sim.Tests
     [TestFixture]
     public class ItemPackProofTests
     {
-        /// <summary>Each item table's pack file and the root its node paths (and so its links) start with.</summary>
-        private static readonly (string File, string Root)[] Items =
+        /// <summary>
+        /// A1's switch (CONTENT-PACK.md "K-PACK"): true while the migration is proved, A1 holds the pack's item files to the old tables; false
+        /// once it has landed, A1 holds each file to its own round trip, so a data edit is a data edit and no fixture changes with it. The
+        /// pinned check stays runnable by name (ProofA1_PinnedToTheOldTables).
+        /// </summary>
+        internal const bool PinnedToOldTables = false;
+
+        /// <summary>Each item table's pack file, the root its node paths (and so its links) start with, and the Sim/Data file it absorbed.</summary>
+        private static readonly (string File, string Root, string SimData)[] Items =
         {
-            (WeaponsTables.File, WeaponsTables.Root), (LoadoutTables.File, LoadoutTables.Root), (OutfitsTables.File, OutfitsTables.Root),
-            (OutfitSetsTables.File, OutfitSetsTables.Root), (PeoplesTables.File, PeoplesTables.Root), (HorsesTables.File, HorsesTables.Root),
-            (RobotDogsTables.File, RobotDogsTables.Root),
+            (WeaponsTables.File, WeaponsTables.Root, "weapons.json"), (LoadoutTables.File, LoadoutTables.Root, null),
+            (OutfitsTables.File, OutfitsTables.Root, "outfits.json"), (OutfitSetsTables.File, OutfitSetsTables.Root, null),
+            (PeoplesTables.File, PeoplesTables.Root, null), (HorsesTables.File, HorsesTables.Root, "horses.json"),
+            (RobotDogsTables.File, RobotDogsTables.Root, null),
         };
 
         private static string ReadData(string name) => SimFiles.Read("Data", name);
 
-        private static DataFolder OldItems() => DataFolder.At(Path.Combine(SimFiles.Root, "Tests", "Fixtures~", "k-pack-old"));
+        private static string OldFolder => Path.Combine(SimFiles.Root, "Tests", "Fixtures~", "k-pack-old");
+
+        private static DataFolder Old() => DataFolder.At(OldFolder);
+
+        /// <summary>A node as compact JSON in the data format, each string passed through <paramref name="text"/> (the links' renaming).</summary>
+        private static void Json(StringBuilder s, DataNode n, Func<string, string> text)
+        {
+            if (n.IsNull) s.Append("null");
+            else if (n.IsBool) s.Append(n.Bool() ? "true" : "false");
+            else if (n.IsNumber) s.Append(DataWrite.NumberText(n.Number()));
+            else if (n.IsString) s.Append(JsJson.Quoted(text(n.Text())));
+            else if (n.IsArray || n.IsSet)
+            {
+                s.Append(n.IsSet ? "{\"$set\":[" : "[");
+                for (int i = 0; i < n.Items.Count; i++)
+                {
+                    if (i > 0) s.Append(',');
+                    Json(s, n.Items[i], text);
+                }
+                s.Append(n.IsSet ? "]}" : "]");
+            }
+            else
+            {
+                s.Append('{');
+                bool first = true;
+                foreach (KeyValuePair<string, DataNode> m in n.Members) // js-for-of
+                {
+                    if (!first) s.Append(',');
+                    first = false;
+                    s.Append(JsJson.Quoted(m.Key)).Append(':');
+                    Json(s, m.Value, text);
+                }
+                s.Append('}');
+            }
+        }
+
+        private static string Json(DataNode n, Func<string, string> text)
+        {
+            var s = new StringBuilder();
+            Json(s, n, text);
+            return s.ToString();
+        }
+
+        /// <summary>A link path of the Sim/Data file (its root the file's name) as the merged file names it (its root the class's).</summary>
+        private static Func<string, string> Renamed(string simData, string root) =>
+            p => simData != null && p.StartsWith(simData + ".", StringComparison.Ordinal) ? root + p.Substring(simData.Length) : p;
 
         /// <summary>
-        /// The converter (run once, by name): each old table (the fixture, the C# data verbatim) parsed and written in the pack's layout to the
+        /// The old module's data as one file: its own tables (the embedded JSON), then Sim/Data's in their order, then the links with Sim/Data's
+        /// paths renamed to the file's root. The converter writes this; the pinned A1 holds the pack to it.
+        /// </summary>
+        private static DataNode OldMerged(int i)
+        {
+            DataNode own = Data.Parse(Old().Read(Items[i].File), Items[i].Root);
+            if (Items[i].SimData == null) return own;
+            DataNode sim = Data.Parse(Old().Read("data/" + Items[i].SimData), Items[i].SimData);
+            var s = new StringBuilder("{\"version\":").Append(DataWrite.NumberText(own["version"].Number())).Append(",\"source\":").Append(JsJson.Quoted(own["source"].Text()))
+                .Append(",\"tables\":{");
+            bool first = true;
+            foreach (DataNode tables in new[] { own["tables"], sim["tables"] })
+                foreach (KeyValuePair<string, DataNode> m in tables.Members) // js-for-of
+                {
+                    if (!first) s.Append(',');
+                    first = false;
+                    s.Append(JsJson.Quoted(m.Key)).Append(':').Append(Json(m.Value, t => t));
+                }
+            s.Append("},\"links\":").Append(Json(own["links"], Renamed(Items[i].SimData, Items[i].Root))).Append('}');
+            return Data.Parse(s.ToString(), Items[i].Root);
+        }
+
+        /// <summary>
+        /// The converter (run once, by name): each old module's data as one file (<see cref="OldMerged"/>), written in the pack's layout to the
         /// game's pack. Never a hand copy; numbers keep their exact value (Js.NumberToString writes the shortest text that reads back the same).
         /// </summary>
         [Test, Explicit("the one-time converter: writes Content/tables from Fixtures~/k-pack-old; run by name")]
         public void Converter_WritesEachItemTableToThePackFromTheOldTables()
         {
-            DataFolder old = OldItems();
             DataFolder pack = DataFolder.Content();
             for (int i = 0; i < Items.Length; i++)
             {
-                DataNode table = Data.Parse(old.Read(Items[i].File), Items[i].Root);
+                DataNode table = OldMerged(i);
                 string text = DataWrite.Pretty(table);
                 Assert.That(ContentPackTests.Differs(table, Data.Parse(text, Items[i].Root), Items[i].File), Is.Null, Items[i].File);
                 pack.Write(Items[i].File, text);
@@ -50,37 +128,71 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void ProofA1_EveryItemFileIsTheOldTableAsData()
+        public void ProofA1_EveryItemFileIsItsOldTableOrItsOwnRoundTrip()
+        {
+            if (PinnedToOldTables) Pinned();
+            else
+            {
+                DataFolder pack = DataFolder.Content();
+                for (int i = 0; i < Items.Length; i++)
+                {
+                    string text = pack.Read(Items[i].File).Replace("\r\n", "\n");
+                    DataNode first = Data.Parse(text, Items[i].Root);
+                    string written = DataWrite.Pretty(first);
+                    Assert.That(ContentPackTests.Differs(first, Data.Parse(written, Items[i].Root), Items[i].File), Is.Null, Items[i].File + ": load, write, load");
+                    Assert.That(written, Is.EqualTo(text), Items[i].File + ": the writer's text is the file's");
+                }
+            }
+        }
+
+        [Test, Explicit("the migration proof A1 holds while PinnedToOldTables; run by name")]
+        public void ProofA1_PinnedToTheOldTables() => Pinned();
+
+        /// <summary>Every item file is its old module's data: the tables bit for bit and in order, the links as the old ones renamed.</summary>
+        private static void Pinned()
         {
             DataFolder pack = DataFolder.Content();
-            DataFolder old = OldItems();
             for (int i = 0; i < Items.Length; i++)
             {
-                DataNode a = Data.Parse(old.Read(Items[i].File), Items[i].Root);
-                DataNode b = Data.Parse(pack.Read(Items[i].File), Items[i].Root);
-                Assert.That(ContentPackTests.Differs(a, b, Items[i].File), Is.Null, Items[i].File);
+                DataNode old = OldMerged(i);
+                DataNode file = Data.Parse(pack.Read(Items[i].File), Items[i].Root);
+                Assert.That(ContentPackTests.Differs(old, file, Items[i].File), Is.Null, Items[i].File);
             }
         }
 
         [Test]
-        public void TheEngineReadsItsItemsFromTheFolderItIsGivenAndAMissingFileFailsByName()
+        public void OneItemIsOneFile_TheEngineReadsTheFolderItIsGivenAndAMissingFileFailsByName()
         {
             var empty = DataFolder.OfTexts(new OrderedMap<string, string>());
             var e = Assert.Throws<FileNotFoundException>(() => Tables.Load(ReadData, empty));
             Assert.That(e.Message, Does.Contain("tables/"), "the missing item file is named");
-            Tables fromOld = Tables.Load(ReadData, OldItems());
-            Tables fromPack = Tables.Load(ReadData, DataFolder.Content());
-            Assert.That(fromPack.Weapons.Whip.MassKg, Is.EqualTo(fromOld.Weapons.Whip.MassKg));
-            Assert.That(fromPack.Peoples.Peoples.Count, Is.EqualTo(fromOld.Peoples.Peoples.Count).And.GreaterThan(0));
-            Assert.That(fromPack.Horses.Barding.Count, Is.GreaterThan(0));
+            for (int i = 0; i < Items.Length; i++)
+                if (Items[i].SimData != null) Assert.That(File.Exists(Path.Combine(SimFiles.Root, "Data", Items[i].SimData)), Is.False, Items[i].SimData + " is in the pack now, not in Sim/Data");
+            Tables t = Tables.Load(ReadData, DataFolder.Content());
+            DataNode weapons = Data.Parse(Old().Read("data/weapons.json"), "weapons.json")["tables"]["WEAPONS"];
+            Assert.That(t.Weapons.Weapons.Count, Is.EqualTo(weapons.Count).And.GreaterThan(0));
+            Assert.That(t.Weapons.Whip.MassKg, Is.EqualTo(Data.Parse(Old().Read(WeaponsTables.File), WeaponsTables.Root)["tables"]["WHIP"]["massKg"].Number()));
+            Assert.That(t.Outfits.Outfits.Count, Is.GreaterThan(0));
+            Assert.That(t.Horses.Horses.Count, Is.GreaterThan(0));
+            Assert.That(t.Peoples.Peoples.Count, Is.GreaterThan(0));
         }
 
-        [Test, Explicit("slow (two kits, every battle's world 0); run by name: --filter FullyQualifiedName~ItemPackProofTests")]
+        /// <summary>A recorded old list (Fixtures~/k-pack-old), one row a line.</summary>
+        private static List<string> Recorded(string name)
+        {
+            var rows = new List<string>();
+            foreach (string line in File.ReadAllText(Path.Combine(OldFolder, name)).Replace("\r\n", "\n").Split('\n'))
+                if (line.Length > 0) rows.Add(line);
+            return rows;
+        }
+
+        [Test, Explicit("slow (every battle's world 0); run by name: --filter FullyQualifiedName~ItemPackProofTests.ProofA2")]
         public void ProofA2_EveryBattlesWorldFromTheItemFilesHashesAsFromTheOldTables()
         {
             DataFolder content = DataFolder.Content();
-            List<string> old = ContentPackProofTests.Worlds(PackKit.Of(content, OldItems()), out int madeOld);
+            List<string> old = Recorded("a2-old.txt");
             List<string> fresh = ContentPackProofTests.Worlds(PackKit.Of(content, content), out int made);
+            int madeOld = old.FindAll(r => !r.Contains("stops:")).Count;
             var text = new StringBuilder();
             int equal = 0;
             for (int i = 0; i < fresh.Count; i++)
@@ -193,8 +305,8 @@ namespace Hacs.Sim.Tests
             return list;
         }
 
-        /// <summary>The old side of A4 (the old tables' kit).</summary>
-        private static List<string> OldSteps() => Steps(PackKit.Of(DataFolder.Content(), OldItems()));
+        /// <summary>The old side of A4: its list recorded at ba83c554 from the old tables' kit (Fixtures~/k-pack-old/a4-old.txt).</summary>
+        private static List<string> OldSteps() => Recorded("a4-old.txt");
 
         [Test, Explicit("slow (two kits, twelve worlds stepped 60 ticks); run by name: --filter FullyQualifiedName~ProofA4")]
         public void ProofA4_TwelveWorldsSteppedSixtyTicksHashAsFromTheOldTablesAtEveryStep()

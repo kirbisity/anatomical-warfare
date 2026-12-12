@@ -42,7 +42,7 @@ namespace Hacs.Sim
         /// <summary>Builds the module's tables: <paramref name="readData"/> returns the text of a file of Sim/Data by its name; the module's own tables come from the game's content pack (DataFolder.Content()).</summary>
         public static OutfitSetsTables Load(Func<string, string> readData) => Load(readData, DataFolder.Content());
 
-        /// <summary>Builds the module's tables, its own from <paramref name="items"/>' <see cref="File"/> (a content pack, or the old tables a proof holds).</summary>
+        /// <summary>Builds the module's tables, its own from <paramref name="items"/>' <see cref="File"/> (a content pack).</summary>
         public static OutfitSetsTables Load(Func<string, string> readData, DataFolder items) =>
             new OutfitSetsTables(null, Data.Parse(items.Read(File), Root));
     }

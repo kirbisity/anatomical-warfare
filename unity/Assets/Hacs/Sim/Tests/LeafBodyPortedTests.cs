@@ -72,9 +72,9 @@ namespace Hacs.Sim.Tests
 
         // ---- test/maiming.test.js ------------------------------------------------------------------------------------------------------------------
 
-        // physics.js collapseAt() = BLADES.collapseAt * BODY.toughness; deathAt() = collapseAt() * MAIMING.deathOver: the two tables are in Sim/Data.
+        // physics.js collapseAt() = BLADES.collapseAt * BODY.toughness; deathAt() = collapseAt() * MAIMING.deathOver: BLADES is in the content pack (tables/weapons.json, K-PACK), BODY in Sim/Data.
         private static double CollapseAt() =>
-            Data.Parse(SimFiles.Read("Data", "weapons.json"), "weapons.json")["tables"]["BLADES"]["collapseAt"].Number()
+            Data.Parse(DataFolder.Content().Read(WeaponsTables.File), WeaponsTables.Root)["tables"]["BLADES"]["collapseAt"].Number()
             * Data.Parse(SimFiles.Read("Data", "body.json"), "body.json")["tables"]["BODY"]["toughness"].Number();
 
         private static double DeathAt() => CollapseAt() * T.LeafBody.Maiming.DeathOver;

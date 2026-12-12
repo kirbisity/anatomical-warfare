@@ -14,8 +14,8 @@
 // The dense second pass (ledger.mjs --dense): the fight to the end of one second's `advance`, each step of it recorded.
 //
 // --perturb: ledger.mjs `perturb` (tools/oracle.js :103-115) as the C# can: one number of a table scaled before the fights. physics/config.js
-// by Tables.Perturbed; weapons.js by the same number scaled in the text of Data/weapons.json before the tables are read (the tables a module
-// holds as a literal of its own, not in weapons.json, are not reachable that way and throw).
+// by Tables.Perturbed; weapons.js by the same number scaled in the text of the content pack's tables/weapons.json before the tables are read
+// (K-PACK: every table of weapons.js is in that file now).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -371,8 +371,12 @@ namespace Hacs.Sim.Tests.Oracle
             if (module != "weapons.js") throw new ArgumentException("--perturb " + spec + ": " + module + " is not reachable from the C# yet");
             string[] path = match.Groups[2].Value.Split('.');
             double factor = Js.ToNumber(match.Groups[3].Value);
-            string text = ScaleNumber(SimFiles.Read("Data", "weapons.json"), "tables", path, factor, spec);
-            return Hacs.Content.HacsPack.LoadTables(name => name == "weapons.json" ? text : SimFiles.Read("Data", name));
+            // (weapons.js's tables are the content pack's tables/weapons.json since K-PACK: the pack's tables with that one file scaled)
+            DataFolder pack = DataFolder.Content();
+            var texts = new OrderedMap<string, string>();
+            foreach (string name in pack.List("tables")) texts["tables/" + name] = pack.Read("tables/" + name); // js-for-of
+            texts[WeaponsTables.File] = ScaleNumber(texts[WeaponsTables.File], "tables", path, factor, spec);
+            return Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name), DataFolder.OfTexts(texts));
         }
 
         /// <summary>The number at <c>tables.TABLE.key...</c> of a JSON text scaled by <paramref name="factor"/> (the text of every other byte kept).</summary>
@@ -431,7 +435,7 @@ namespace Hacs.Sim.Tests.Oracle
                     i += 1;
                 }
             }
-            throw new ArgumentException("--perturb " + spec + ": not a number of Data/weapons.json (" + string.Join(".", want) + ")");
+            throw new ArgumentException("--perturb " + spec + ": not a number of the pack's tables/weapons.json (" + string.Join(".", want) + ")");
         }
 
         // ---- one job -----------------------------------------------------------------------------------------------------------------
