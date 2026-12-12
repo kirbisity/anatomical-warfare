@@ -44,7 +44,8 @@ namespace Hacs.Viewer.Tests
             string file = Path.Combine(Application.dataPath, "Hacs", "Viewer", "Hacs.Viewer.asmdef");
             var references = JsonUtility.FromJson<Asmdef>(File.ReadAllText(file)).references;
             // (slice L3: the leaf atlas is the page's own picture, loaded through the A1 loader, Hacs.GameAssets, which has no references of its own)
-            CollectionAssert.AreEqual(new[] { "Hacs.Sim", "Hacs.GameAssets" }, references);
+            // (the rename: Hacs.Prefs, the player-prefs keys and the old keys' copy, which has no references of its own; the menu reads the same keys)
+            CollectionAssert.AreEqual(new[] { "Hacs.Sim", "Hacs.GameAssets", "Hacs.Prefs" }, references);
         }
 
         [Serializable] private class Asmdef { public string[] references; }

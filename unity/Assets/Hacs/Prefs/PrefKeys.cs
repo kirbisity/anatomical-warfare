@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Hacs.Menu
+namespace Hacs.Prefs
 {
     /// <summary>The player-prefs the game keeps, the part of the store <see cref="PrefKeys"/> reads and writes (the UI hands PlayerPrefs in, a test a dictionary).</summary>
     public interface IPrefsStore

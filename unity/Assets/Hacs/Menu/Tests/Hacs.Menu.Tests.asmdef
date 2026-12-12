@@ -2,7 +2,8 @@
   "name": "Hacs.Menu.Tests",
   "rootNamespace": "Hacs.Menu.Tests",
   "references": [
-    "Hacs.Menu"
+    "Hacs.Menu",
+    "Hacs.Prefs"
   ],
   "includePlatforms": [
     "Editor"

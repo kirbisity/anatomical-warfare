@@ -1,3 +1,4 @@
+using Hacs.Prefs;
 using System.Collections.Generic;
 using NUnit.Framework;
 
