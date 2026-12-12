@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "source": "unity/Tools~/probes-b3-s.mjs: loot",
+ "tables": {
+  "calls": [
+   {
+    "name": "reclothe",
+    "step": 210,
+    "before": "e30f0519fd1fbeb32a54812956f44df6a16c1a48d620cf261c4673e59848d461",
+    "fighter": 0,
+    "inputs": "9ca71cca86c4ea8bc92b734b51b6f4842f5779b9a858638a87e6662fde0baa56",
+    "inputsShared": [
+     "/o/look"
+    ],
+    "after": "0b766c05310ead4ebaf0067614748e9ff689cc28dc2cfe547350c64a29a847a6",
+    "afterValue": "f684ff2c0ae2c3140e8d650bf8b203369ffb43947f363013959f88e36a12b6ea",
+    "afterShared": "592f86c277ff63a119c45da8a4b4eafe249cab5a9caef9b50bb30a1f0650e6ad",
+    "afterAliases": 3699
+   },
+   {
+    "name": "reclothe",
+    "step": 210,
+    "before": "0b766c05310ead4ebaf0067614748e9ff689cc28dc2cfe547350c64a29a847a6",
+    "fighter": 1,
+    "inputs": "98419723918c2dc8eaa24c63f8073c3a0399f01e88e760726aa43ae3c893bc80",
+    "inputsShared": [
+     "/o/look"
+    ],
+    "after": "c8bbb6ce22d3152d42ce87615d1bb302915de0fb6f09a940bc255e495e213873",
+    "afterValue": "16210168b1f44b7016787dc8f45f79ed6e366db69e237ee9f7f21d2d817371e8",
+    "afterShared": "05880f66c849cb1bbe2bc7b40a6eeff1da0df84e403f7821fc2e1680ebf13716",
+    "afterAliases": 3693
+   }
+  ]
+ }
+}
