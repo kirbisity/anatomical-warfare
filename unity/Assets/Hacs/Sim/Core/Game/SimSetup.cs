@@ -1,6 +1,6 @@
 // src/sim.js:56-97 (slice C9a): a bout's level and world from its setup, line for line, as far as the ported modules reach. The world itself
 // is physics.js createWorld (C7.1 part 1: Physics/Worlds.cs, behind Engine/Sim.cs CreateWorld), which CreateSim still takes as an argument. What is not ported is thrown
-// where the source reaches it (NotPortedException): the posts (standPosts). Battle Mode (armGenerals, B5r) is the caller's ArmGeneralsCall,
+// where the source reaches it (NotPortedException). The posts (standPosts, E-MODES) are Modes/BenchPosts.cs. Battle Mode (armGenerals, B5r) is the caller's ArmGeneralsCall,
 // as createWorld is (it reads the content). A level (simBattleNamed, musterLevel: B6d) is the content's: SimLevel takes its Scenarios, Muster and CustomBattles.
 // Where the source names content here (the game may: ENGINE-ARCHITECTURE.md section 2): :57-58 CUSTOM_BATTLE.key, customLevel and battleOf;
 // :78 PLACE_ARENAS; :87 randomarmy.js guardRetainer.
@@ -112,9 +112,8 @@ namespace Hacs.Game
         public static WorldCall WorldCallOf(BoutSetup setup, IBoutLevel level, PlaceArenas places)
         {
             Arena arena = level?.Arena ?? places.Of(setup.Place);
-            // (Men at their posts, `posts`, are no company: `{ noStandards: true }`, a key the engine's Rules does not have yet.)
-            Rules rules = level?.Rules;
-            if (rules == null && setup.Posts != null) throw new NotPortedException("sim.js:80 the posts' rules `{ noStandards: true }` (testbench.js standPosts)");
+            // (Men at their posts, `posts`, are no company: no standard is raised among them, nobody forms up on a leader.)
+            Rules rules = level?.Rules ?? (setup.Posts != null ? new Rules { NoStandards = true } : null);
             return new WorldCall
             {
                 Entries = setup.Entries,
@@ -156,9 +155,14 @@ namespace Hacs.Game
             world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world));
             // :91 the quality tier the simulation's budget is read by (detailload.js SIM_BUDGET; none: 'high').
             world.SimQuality = setup.SimQuality ?? "high";
-            if (setup.Posts != null) throw new NotPortedException("sim.js:93 standPosts");
+            // :93 where the men stand, and whether the blue side holds its ground (testbench.js's benches: Modes/BenchPosts.cs).
+            if (setup.Posts != null) Modes.BenchPosts.Stand(world, PostsOf(setup));
             return world;
         }
+
+        /// <summary>The setup's posts as standPosts reads them; any other kind (a page's plain JSON: LiveSetup) is not read here.</summary>
+        private static Modes.StandPosts PostsOf(BoutSetup setup) =>
+            setup.Posts as Modes.StandPosts ?? throw new NotPortedException("sim.js:93 standPosts of a " + setup.Posts.GetType().Name + " (the typed posts are Modes.StandPosts)");
 
         /// <summary>sim.js:92 `setup.simQuality ?? 'high'`: the quality tier the simulation's budget is read by.</summary>
         public static string SimQualityOf(BoutSetup setup) => setup.SimQuality ?? "high";

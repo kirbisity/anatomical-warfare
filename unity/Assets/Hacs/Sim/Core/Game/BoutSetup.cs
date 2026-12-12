@@ -2,7 +2,7 @@
 // seam scenarios and casts reach the engine through: whatever builds a bout (the sandbox, a level, the custom battle, a tool's named fight)
 // ends in men as BodyInputs (the engine's spec type) with their corners, and a floor, rules, formation, place and climate as createWorld
 // takes them (WorldCall). The level a bout fights is read through IBoutLevel: only what createSim reads of it.
-// Not ported here, and thrown where reached (NotPortedException): `muster` (muster.js), `posts` (standPosts, testbench.js), a level
+// Not ported here, and thrown where reached (NotPortedException): `muster` (muster.js), a level
 // (scenarios.js battleOf, custombattle.js customLevel). The setup's keys, in the order tools/livesim.mjs NAMED and main.js newBoutSteps
 // write them: mode, scenario, muster, entries, seed, place, general, battleMode, simQuality (then largeBattle and posts where given).
 using System.Collections.Generic;
@@ -46,7 +46,7 @@ namespace Hacs.Game
         public bool? LargeBattle;
         /// <summary>The simulation budget's tier (detailload.js SIM_BUDGET); null: 'high'.</summary>
         public string SimQuality;
-        /// <summary>Where the men stand (standPosts, the rosters' Test armour bench): not ported, null.</summary>
+        /// <summary>Where the men stand (standPosts, the rosters' benches: a Modes.StandPosts), or null.</summary>
         public object Posts;
     }
 
