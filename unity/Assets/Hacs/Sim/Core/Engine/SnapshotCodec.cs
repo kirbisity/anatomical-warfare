@@ -502,7 +502,13 @@ namespace Hacs.Sim.Engine
                 for (int r = 0; r < pairing.Rows.Count; r++)
                 {
                     int at = pairing.Rows[r];
-                    if (!_listed.TryGetValue(at, out string own)) throw Fail("row " + at + ", below the table object " + path + ", is not listed");
+                    if (!_listed.TryGetValue(at, out string own))
+                    {
+                        // B7: a JS Map, and what only a Map reaches, is never listed (probe/identity.mjs walks no Map: isPlain): it is paired as
+                        // the table object's own part (pyongyangTownTerrain's `grid`, a Map of cells to their solids).
+                        if (pairing.Unlisted.Contains(at)) continue;
+                        throw Fail("row " + at + ", below the table object " + path + ", is not listed");
+                    }
                     object ownObject = tables.Resolve(own);
                     if (ownObject == null && tables.NoTableYetFor(own) == null) throw Fail("row " + at + ", below the table object " + path + ", is listed as " + own + ", which these Tables do not hold");
                     if (!ReferenceEquals(ownObject, pairing.ObjectOf[at])) return null;
@@ -513,7 +519,7 @@ namespace Hacs.Sim.Engine
                     object paired = pairing.ObjectOf[at];
                     _made[at] = paired;
                     _tableRow[paired] = at;
-                    _codec._tablePath[paired] = _listed[at];
+                    if (_listed.TryGetValue(at, out string listedAt)) _codec._tablePath[paired] = listedAt;
                     // A4: a plain class (gen-moves' MoveSpec, a census class) holds no key order of its own, as a table record does: a save
                     // writes it in its row's, which is the source object's (the JS's table object is this row).
                     if (IsPlainObject(paired)) _codec._memory[paired] = RowMemory(_doc.Rows[at]);
@@ -881,6 +887,7 @@ namespace Hacs.Sim.Engine
                     for (int i = 0; i < items.Count; i++) if (!MatchValue(row.Values[i], items[i], pairing)) return false;
                     return true;
                 }
+                if (row.Kind == SnapshotRowKind.Map) return MatchMap(index, row, obj, pairing);
                 if (!(obj is TableRecord record)) return row.Kind == SnapshotRowKind.Object && MatchFields(row, obj, pairing);
                 if (row.Kind != SnapshotRowKind.Object || row.Keys.Count != record.Keys.Count) return false;
                 Type type = obj.GetType();
@@ -943,6 +950,36 @@ namespace Hacs.Sim.Engine
                 for (int f = 0; f < binding.Fields.Count; f++)
                     if (!present.Contains(binding.Fields[f].Key) && !Absent(binding.Fields[f].Field.GetValue(obj))) return false;
                 return true;
+            }
+
+            /// <summary>
+            /// B7: a Map row (key, value, key, value ...) against a JS Map, an OrderedMap not keyed by string (a JS object's keys are strings: an
+            /// OrderedMap keyed by string is an object, MatchFields), entry for entry in insertion order. The Map and the rows paired below it
+            /// are marked unlisted (TablePairing.Unlisted): the JS's walk lists none of them.
+            /// </summary>
+            private bool MatchMap(int index, SnapshotRow row, object obj, TablePairing pairing)
+            {
+                Type type = obj.GetType();
+                if (!IsGeneric(type, typeof(OrderedMap<,>)) || type.GetGenericArguments()[0] == typeof(string)) return false;
+                if (!pairing.ContentOnly) pairing.Unlisted.Add(index);
+                pairing.InMap++;
+                try
+                {
+                    int at = 0;
+                    foreach (object entry in (IEnumerable)obj) // js-for-of (the Map's insertion order)
+                    {
+                        Type pair = entry.GetType();
+                        if (at + 1 >= row.Values.Count) return false;
+                        if (!MatchValue(row.Values[at], pair.GetProperty("Key").GetValue(entry), pairing)) return false;
+                        if (!MatchValue(row.Values[at + 1], pair.GetProperty("Value").GetValue(entry), pairing)) return false;
+                        at += 2;
+                    }
+                    return at == row.Values.Count;
+                }
+                finally
+                {
+                    pairing.InMap--;
+                }
             }
 
             /// <summary>A field holding no value: null, or a JsValue holding undefined.</summary>

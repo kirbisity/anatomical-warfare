@@ -327,6 +327,9 @@ namespace Hacs.Sim.Engine
                 return;
             }
             if (!IsObjectValue(value) || _pathOf.ContainsKey(value)) return;
+            // B7: a JS Map (an OrderedMap not keyed by string: a JS object's keys are strings) has no path, nor does what only it reaches:
+            // identity.mjs walks plain objects and arrays alone (isPlain), so a record lists neither (pyongyangTownTerrain's `grid`).
+            if (value.GetType().IsGenericType && value.GetType().GetGenericTypeDefinition() == typeof(OrderedMap<,>) && !IsStringMap(value.GetType())) return;
             _pathOf[value] = path;
             if (value is Array array)
             {
@@ -537,11 +540,18 @@ namespace Hacs.Sim.Engine
 
         public readonly OrderedMap<object, OrderedSet<int>> Seen = new OrderedMap<object, OrderedSet<int>>(new ReferenceComparer());
 
+        /// <summary>B7: inside a Map row (the codec's MatchMap), how deep: a row paired there is a Map's part, which no record lists.</summary>
+        public int InMap;
+
+        /// <summary>B7: the rows a record does not list: each Map row and the rows paired below one (probe/identity.mjs walks no Map).</summary>
+        public readonly OrderedSet<int> Unlisted = new OrderedSet<int>();
+
         public void Add(int row, object table)
         {
             ObjectOf[row] = table;
             RowOf[table] = row;
             Rows.Add(row);
+            if (InMap > 0) Unlisted.Add(row);
         }
     }
 }
