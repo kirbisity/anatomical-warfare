@@ -1,6 +1,8 @@
 // Slice B6d: random armies made by the C# port equal by value to the JS's (unity/Tools~/probes-b6d-setups.mjs -> Probes~/b6d-setups/setups.json):
 // eight rolls at seeds 1 to 8, each man (his own keys in order, JsPlain), the places (-0 as -0), lead, units, grades, era, core and the
 // general's first three guards; gradeShares over tiers and sets of grades; pyramidCounts of ARMIES.optimal's pyramids by men and by budget; unitedit.js applyUnitEdit's women (womanRank's queue) over twelve legionaries.
+// Kirbisity's Order's pyramid rolls (randomarmy.js pyramidArmy) the same way, Inconclusive until BodyInputs holds `doctrine` (needs/b6d.md);
+// armythemes.js factionThemes over every pair of factions, the old keys and sides of several.
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -70,10 +72,37 @@ namespace Hacs.Sim.Tests
         {
             int men = 0;
             var differ = new List<string>();
-            foreach (KeyValuePair<string, DataNode> entry in Probe["rolls"].Members) // js-for-of
+            RollsEqual(Probe["rolls"], Probe["armies"], 8, differ, ref men);
+            Assert.That(differ, Is.Empty, differ.Count + " of " + men + " men differ; the first:\n" + (differ.Count > 0 ? differ[0] : ""));
+            Assert.That(men, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void TheOrdersPyramidArmyFourWaysAtFourSeeds_EveryManEqualByValue()
+        {
+            // randomarmy.js:511 pyramidArmy (ARMIES.optimal, the one army with a `pyramid`): its counts are pinned by
+            // PyramidCountsOfTheOptimalArmy; its men, styleAt's rounding, `cheapest` and the first man's `leads` here, once they can be made.
+            int men = 0;
+            var differ = new List<string>();
+            try
             {
-                DataNode want = Probe["armies"][entry.Key];
-                for (int seed = 1; seed <= 8; seed++)
+                RollsEqual(Probe["pyramidRolls"], Probe["pyramidArmies"], 4, differ, ref men);
+            }
+            catch (NotPortedException e)
+            {
+                Assert.Inconclusive("RandomArmy.PyramidArmy is read-verified only until its men can be made (needs/b6d.md): " + e.Message);
+            }
+            Assert.That(differ, Is.Empty, differ.Count + " of " + men + " men differ; the first:\n" + (differ.Count > 0 ? differ[0] : ""));
+            Assert.That(men, Is.GreaterThan(0));
+        }
+
+        /// <summary>Each roll of <paramref name="rolls"/> at seeds 1 to <paramref name="seeds"/> against the JS's (<paramref name="armies"/>): each man by value, then the rest.</summary>
+        private static void RollsEqual(DataNode rolls, DataNode armies, int seeds, List<string> differ, ref int men)
+        {
+            foreach (KeyValuePair<string, DataNode> entry in rolls.Members) // js-for-of
+            {
+                DataNode want = armies[entry.Key];
+                for (int seed = 1; seed <= seeds; seed++)
                 {
                     DataNode js = want[seed - 1];
                     string label = entry.Key + " seed " + seed;
@@ -97,8 +126,6 @@ namespace Hacs.Sim.Tests
                     Assert.That(guards, Is.EqualTo(Strings(js["guards"])), label + ": guards");
                 }
             }
-            Assert.That(differ, Is.Empty, differ.Count + " of " + men + " men differ; the first:\n" + (differ.Count > 0 ? differ[0] : ""));
-            Assert.That(men, Is.GreaterThan(0));
         }
 
         [Test]
@@ -145,7 +172,7 @@ namespace Hacs.Sim.Tests
             var crowd = new List<BodyInputs>();
             for (int index = 0; index < 12; index++) crowd.Add(legionary.MakeAt(index));
             DataNode women = Probe["women"];
-            Assert.That(women.Count, Is.EqualTo(15));
+            Assert.That(women.Count, Is.EqualTo(21));
             for (int i = 0; i < women.Count; i++)
             {
                 string key = women[i]["key"].Text();
@@ -157,6 +184,44 @@ namespace Hacs.Sim.Tests
                 for (int w = 0; w < women[i]["women"].Count; w++) want.Add(Js.NumberToString(women[i]["women"][w].Number()));
                 Assert.That(string.Join(",", own), Is.EqualTo(string.Join(",", want)), key + " " + Js.NumberToString(share));
             }
+        }
+
+        [Test]
+        public void FactionThemesOfEveryPairOfFactions_TheOldKeysAndSidesOfSeveral_EqualByValue()
+        {
+            // armythemes.js:445 factionThemes({ red, blue }): `red|blue`, a side's factions joined by '+' (its listOf: one or several).
+            int pairs = 0, alts = 0;
+            foreach (KeyValuePair<string, DataNode> entry in Probe["themes"].Members) // js-for-of
+            {
+                string[] sides = entry.Key.Split('|');
+                List<string> red = SideOf(sides[0]), blue = SideOf(sides[1]);
+                LevelPlain themes = K.Themes.FactionThemes(red, blue, K.Factions.PolityKey);
+                Assert.That(ThemesPlain(themes), Is.EqualTo(entry.Value.Text()), entry.Key);
+                // (A blue side alone takes each faction's main: where it differs here, the alternate was taken.)
+                LevelPlain alone = K.Themes.FactionThemes(new List<string>(), blue, K.Factions.PolityKey);
+                if (JsPlain.Of(ThemeKeys(themes["blue"])) != JsPlain.Of(ThemeKeys(alone["blue"]))) alts++;
+                pairs++;
+            }
+            TestContext.Progress.WriteLine("factionThemes: " + pairs + " cases equal to the JS's, " + alts + " with a blue side in its alternate");
+            Assert.That(pairs, Is.GreaterThan(1089));
+            Assert.That(alts, Is.GreaterThan(0), "no case took a blue side's alternate: the alt branch went unweighed");
+        }
+
+        private static List<string> SideOf(string joined) => joined.Length == 0 ? new List<string>() : new List<string>(joined.Split('+'));
+
+        private static List<string> ThemeKeys(LevelPlain list)
+        {
+            var keys = new List<string>();
+            for (int i = 0; i < list.Count; i++) keys.Add(list[i].Text());
+            return keys;
+        }
+
+        /// <summary>plain(factionThemes(...)): `{red:[keys],blue:[keys]}`, its keys in the order it wrote them.</summary>
+        private static string ThemesPlain(LevelPlain themes)
+        {
+            var sb = new StringBuilder("{");
+            for (int k = 0; k < themes.Keys.Count; k++) sb.Append(k > 0 ? "," : "").Append(themes.Keys[k]).Append(':').Append(JsPlain.Of(ThemeKeys(themes[themes.Keys[k]])));
+            return sb.Append('}').ToString();
         }
     }
 }
