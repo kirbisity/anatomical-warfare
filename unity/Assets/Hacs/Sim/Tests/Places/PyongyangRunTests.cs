@@ -5,8 +5,8 @@
 //   heights and its normal; the codec binds each to the Tables' own (PyongyangTown.TownTerrain), each matched against its row by value
 //   (SnapshotCodec.BindListed, its `grid` a Map matched entry by entry), and none loads unfit; world 0 saved lists the floor, no Map, and
 //   loads back bound and saves the same text.
-// - World0AndItsFirstStepAreTheJs: world 0 made again by C# (World0Args), then the driver's think and step: both of step 1's worldHashes
-//   are the JS's (the world by value, through sim.js:347 worldHash).
+// - World0AndItsFirstStepAreTheJs: world 0 made again by C# (World0Args), then the driver's think and step: step 1's think hash is the
+//   JS's (the world by value, through sim.js:347 worldHash); its step hash may differ since D58 (posed men carried by their travel).
 // - RunsToItsEnd: from that world 0, think then step at 1/60 s (probe/corpus.mjs stepOut) to a side's win or 1800 steps, with no stop
 //   (D47: a battle is judged by running to its end; a later hash difference is logged, not chased).
 // - Rows (explicit): each fight folder under B7_FIGHTS (the tool's --runs: seeds 1-8, recorded whole by the JS, step 1's think.json too),
@@ -81,7 +81,11 @@ namespace Hacs.Sim.Tests.Places
         {
             BattleWholeRow row = BattleWhole.Run(Fresh(), Ai, FixtureOf(fight), TestContext.Progress.WriteLine, 1);
             Assert.That(row.Outcome, Is.EqualTo("whole").Or.EqualTo("verdict").Or.EqualTo("ends"), row.Outcome + ": " + row.Stop + " @ " + row.Site);
-            Assert.That(row.Equal, Is.EqualTo(1), "step 1's two worldHashes, after the think and after the step, are the JS's (first differing: step " + row.DiffersAt + ", " + row.DiffersHalf + ")");
+            // Since D58 (X1, the owner's deviation from the JS's lean-back) posed men are carried by their own travel, so step 1's
+            // step half leaves the JS's record in this town, which has posed men from the first tick. World 0 and the think (every
+            // man's decision) must still be the JS's: a difference there is a port gap, not the deviation.
+            bool thinkHolds = row.Equal == 1 || (row.DiffersAt == 1 && row.DiffersHalf == "step");
+            Assert.That(thinkHolds, Is.True, "world 0 and step 1's think are the JS's; only the step half may differ, by D58 (first differing: step " + row.DiffersAt + ", " + row.DiffersHalf + ")");
         }
 
         [Test]
