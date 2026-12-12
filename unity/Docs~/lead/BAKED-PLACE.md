@@ -180,6 +180,13 @@ What it must write:
   ramps, stairs and fields where the prefab says so (a marker component naming the kind and its numbers). The drawn material as `style`
   from the prefab's own tag, from the names in section 4 (`STYLE_SURFACE`).
 - Soft ground and the place's `surface` from marker components the designer placed, their values copied as written in the marker.
+- Three Unity conversions the baker must make, each a common slip:
+  - `TerrainData.GetHeights(0, 0, w, h)` returns `[z, x]` (row = z). The file's corner (i, j) is x index i, z index j, so read
+    `heights[j, i]`, never `heights[i, j]`.
+  - A Terrain's `transform.position` is its corner (min x, min z), not its middle. Corner (i, j) lies at
+    `position.x + i * size.x / (nu)`, `position.z + j * size.z / (nv)` in the place's frame (the scene's origin). Write place-level land as that, unmoved: the reader subtracts the floor's `at` itself (section 3).
+  - A BoxCollider's `size` is local: its world length and width are `size` times the transform's `lossyScale` (x and z), and its
+    world centre is `transform.TransformPoint(center)`, not `transform.position`.
 - The text as `BakedPlace.Text()` writes it (the C# writer is the reference; a baker in the editor can call it: build a `BakedPlace`
   and call `Write`). Same scene in, same bytes out.
 
