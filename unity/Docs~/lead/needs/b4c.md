@@ -48,7 +48,7 @@ Branch `unity-port/b4c` (from 92f97d95). B4c holds Game/Host (`Sim/Core/Game/Hos
 ## The proof (the lead runs the one Unity job)
 Build the player as for LS7 (Tools~/build/README-PLAYER.txt: `-executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildWindows -hacsOut <build>`), then:
 ```
-<build>/HACS.exe -hacsProof <out> -hacsModes all -hacsNoVsync -hacsSpeed 4 -logFile <out>/player.log
+"<build>/Anatomical Warfare.exe" -hacsProof <out> -hacsModes all -hacsNoVsync -hacsSpeed 4 -logFile <out>/player.log
 ```
 Options: `-hacsModes battle,custom,versus,sandbox,bench,tutorial` (any subset), `-hacsBattle <scenario key>` (default `port`, 4+6 men),
 `-hacsSpeed <x>` (the viewer's playback speed, clamped to its speeds; 1 by default).

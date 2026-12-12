@@ -5,8 +5,8 @@
 //   custom   a custom battle (custombattle.js): a battle file (the saved-setup format, D57) or, with none, firstBattle(); game 'level';
 //   versus   a one-on-one or any sides from the rosters (main.js matchSteps, game 'versus');
 //   sandbox  the sandbox's ring (game 'sandbox'): its rosters and place;
-//   bench    a roster's Test bench (main.js testBench: game 'versus' with the bench's men): E-MODES' (IGameModeRules), a stand-in here;
-//   tutorial the training yard (main.js enterTutorialSteps, game 'tutorial'): E-MODES' (IGameModeRules), a stand-in here.
+//   bench    a roster's Test bench (main.js testBench: game 'versus' with the bench's men): Game/Modes' rules (IGameModeRules, ModeRules);
+//   tutorial the training yard (main.js enterTutorialSteps, game 'tutorial') or the battle tutorial (a custom battle, game 'level'): likewise.
 //   lastgate, story: ON HOLD (D53, D55). Their keys are known and refused (GameModeOnHoldException); nothing is built for them.
 // The entry is plain data (JSON in, JSON out), so a run is saved as its entry and seed and its world as the snapshot codec writes it (D56 (3)):
 // nothing here keeps a static or a Unity object.
@@ -141,18 +141,23 @@ namespace Hacs.Game.Host
     {
         public List<BodyInputs> Red = new List<BodyInputs>(), Blue = new List<BodyInputs>();
         public string Place;
-        /// <summary>The bench's posts (sim.js standPosts): not ported (SimSetup throws on them), so null until it is.</summary>
+        /// <summary>The bench's posts (sim.js standPosts: a Modes.StandPosts), or null.</summary>
         public object Posts;
+        /// <summary>
+        /// A custom battle to fight instead of the men above (the battle tutorial: battletutorial.js tutorialBattle, already settled), fought as a
+        /// custom battle is (game 'level'); or null.
+        /// </summary>
+        public LevelPlain Battle;
     }
 
     /// <summary>
     /// THE SEAM FOR E-MODES (Game/Modes, Game/Tutorial): a mode's own game logic, handed to the host by <see cref="LiveHostData.Modes"/>. The
     /// host makes the world from <see cref="Match"/> and steps it; <see cref="Ended"/> is asked after every tick. The tutorial's steps, the bench's
-    /// men and posts and the random fight's draw are E-MODES'; until they register theirs, the host's stand-ins are used (GameEntries).
+    /// men and posts and the random fight's draw are Game/Modes' (Modes.ModeRules registers the bench's and the tutorial's on every LiveHostData).
     /// </summary>
     public interface IGameModeRules
     {
-        /// <summary>The bout an entry of this mode fights (null: the host's own reading of the entry).</summary>
+        /// <summary>The bout an entry of this mode fights (null: the host's own reading of the entry, versus and sandbox only).</summary>
         GameMatch Match(GameEntry entry, GameContent content, double seed);
 
         /// <summary>The mode's own end after a tick (the yard finished), or null while it goes on. The verdict ends every mode besides.</summary>
@@ -251,7 +256,8 @@ namespace Hacs.Game.Host
 
         /// <summary>
         /// The bout of <paramref name="entry"/> at <paramref name="seed"/>, the side <paramref name="playAs"/> played (0 red, 1 blue, -1 watched; in a
-        /// battle card the played side's lead is its general). <paramref name="rules"/>: E-MODES' rules for the entry's mode, or null (the stand-in).
+        /// battle card the played side's lead is its general). <paramref name="rules"/>: the entry's mode's rules (Game/Modes), or null: the host's
+        /// own reading (versus, sandbox; a bench or tutorial entry with no rules is refused).
         /// </summary>
         public static GameBout Create(GameEntry entry, double seed, GameContent content, IGameModeRules rules = null, int playAs = -1)
         {
@@ -260,48 +266,29 @@ namespace Hacs.Game.Host
             switch (entry.Mode)
             {
                 case GameModes.Battle: return BattleCard(entry, seed, content, playAs);
-                case GameModes.Custom: return CustomBattle(entry, seed, content);
+                case GameModes.Custom: return CustomBattle(entry, entry.Battle != null ? content.Custom.SettleBattle(LevelPlain.From(entry.Battle)) : content.Custom.FirstBattle(), seed, content);
                 case GameModes.Versus: case GameModes.Sandbox: case GameModes.Bench: case GameModes.Tutorial:
-                    return MatchBout(entry, rules?.Match(entry, content, seed) ?? StandIn(entry, content), seed, content);
+                {
+                    GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content);
+                    return match.Battle != null ? CustomBattle(entry, match.Battle, seed, content) : MatchBout(entry, match, seed, content);
+                }
                 default: throw new ArgumentException("no game mode '" + entry.Mode + "'");
             }
         }
 
         /// <summary>
-        /// The host's own reading of a match entry. versus and sandbox: the entry's men (roster keys) and place. bench (STAND-IN for E-MODES'
-        /// testbench.js unitBench): the unit benched (red) against the roster's next warrior, in the gauntlet's place, no posts. tutorial
-        /// (STAND-IN for E-MODES' yard): main.js YARD's two men as the roster has them (the rōnin trainee, the plate knight partner), in the
-        /// Colosseum, none of the yard's steps.
+        /// The host's own reading of a versus or sandbox entry: its men (roster keys) and place. A bench or a tutorial is its rules' (Game/Modes,
+        /// ModeRules): with none it is refused, naming the mode.
         /// </summary>
-        public static GameMatch StandIn(GameEntry entry, GameContent content)
+        public static GameMatch Read(GameEntry entry, GameContent content)
         {
+            if (entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox)
+                throw new ArgumentException("the " + entry.Mode + " mode has no rules on this host (Game/Modes ModeRules.Register)");
+            if (entry.Red.Count == 0 || entry.Blue.Count == 0) throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys)");
             var match = new GameMatch { Place = entry.Place ?? DefaultPlace };
-            switch (entry.Mode)
-            {
-                case GameModes.Bench:
-                {
-                    string unit = entry.Key ?? (entry.Red.Count > 0 ? entry.Red[0] : null) ?? throw new ArgumentException("a bench entry names its unit (`key`)");
-                    match.Red.Add(content.Warrior(unit));
-                    match.Blue.Add(content.Warrior(entry.Blue.Count > 0 ? entry.Blue[0] : NextWarrior(content, unit)));
-                    return match;
-                }
-                case GameModes.Tutorial:
-                    match.Red.Add(content.Warrior("ronin"));
-                    match.Blue.Add(content.Warrior("plate"));
-                    return match;
-                default:
-                    if (entry.Red.Count == 0 || entry.Blue.Count == 0) throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys)");
-                    foreach (string key in entry.Red) match.Red.Add(content.Warrior(key)); // js-for-of
-                    foreach (string key in entry.Blue) match.Blue.Add(content.Warrior(key)); // js-for-of
-                    return match;
-            }
-        }
-
-        private static string NextWarrior(GameContent content, string unit)
-        {
-            IReadOnlyList<RosterCard> all = content.Roster.Warriors;
-            for (int i = 0; i < all.Count; i++) if (all[i].Key == unit) return all[(i + 1) % all.Count].Key;
-            return all[0].Key;
+            foreach (string key in entry.Red) match.Red.Add(content.Warrior(key)); // js-for-of
+            foreach (string key in entry.Blue) match.Blue.Add(content.Warrior(key)); // js-for-of
+            return match;
         }
 
         /// <summary>main.js matchSteps then newBoutSteps: the sides as given, the names told apart (:605-611), no level, the place given.</summary>
@@ -369,12 +356,11 @@ namespace Hacs.Game.Host
         /// <summary>
         /// A custom battle as main.js starts one (probes-b6d-world0.mjs customBattleSetup cites the lines): the battle file settled (or the first
         /// visit's), its setup (customSetup: every man placed), the played side's lead, the other side's general, Battle Mode; the generals' guards
-        /// are the random armies' retainers (randomarmy.js guardRetainer).
+        /// are the random armies' retainers (randomarmy.js guardRetainer). <paramref name="battle"/>: the battle, settled.
         /// </summary>
-        private static GameBout CustomBattle(GameEntry entry, double seed, GameContent content)
+        private static GameBout CustomBattle(GameEntry entry, LevelPlain battle, double seed, GameContent content)
         {
             CustomBattles custom = content.Custom;
-            LevelPlain battle = entry.Battle != null ? custom.SettleBattle(LevelPlain.From(entry.Battle)) : custom.FirstBattle();
             MusterSetup muster = custom.CustomSetup(battle);
             string playSide = muster.Lead.Truthy ? muster.Lead["corner"].Text() : "red";
             var lead = new OrderedMap<string, int> { ["red"] = 0, ["blue"] = 0 };
@@ -393,7 +379,7 @@ namespace Hacs.Game.Host
                     lead[corner] = index < 0 ? 0 : index;
                 }
             }
-            var setup = new BoutSetup { Mode = GameModes.GameOf(entry.Mode), Scenario = custom.Key, Muster = muster };
+            var setup = new BoutSetup { Mode = "level", Scenario = custom.Key, Muster = muster };
             IBoutLevel level = SimSetup.SimLevel(setup, content.Scenarios, content.Muster, custom);
             ScenarioLevel fought = ((SimSetup.CustomBoutLevel)level).Level;
             var entries = new List<BoutEntry>();

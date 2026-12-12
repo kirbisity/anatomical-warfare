@@ -26,7 +26,7 @@ namespace Hacs.Viewer.Showcase.Editor
     public static class PlayerBuild
     {
         public const string DefaultOut = @"C:\Users\zyn_z\workspace\hacs-builds\windows";
-        public const string ExeName = "HACS.exe";
+        public const string ExeName = "Anatomical Warfare.exe";
         private static readonly string[] Scenes = { "Assets/Hacs/Menu/Scenes/Menu.unity", "Assets/Hacs/Viewer/Showcase/Showcase.unity" };
 
         private static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
@@ -418,7 +418,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 text.AppendLine("Node.js (MIT licence; V8 BSD-3-Clause and the other notices Node's licence lists)");
                 text.AppendLine("--------------------------------------------------------------------------------");
                 text.AppendLine("The simulation runs in the game's own process. A Node.js 22 sidecar is shipped for the debug producers (-hacsProducer node or twin),");
-                text.AppendLine("a process the game then starts and closes itself: HACS_Data/StreamingAssets/sidecar/node.exe, unmodified, from the official Windows");
+                text.AppendLine("a process the game then starts and closes itself: Anatomical Warfare_Data/StreamingAssets/sidecar/node.exe, unmodified, from the official Windows");
                 text.AppendLine("build (https://nodejs.org). Node's own licence, with the licences of everything it carries, is NODE-LICENSE.txt beside this file");
                 text.AppendLine("(and in that folder).");
                 text.AppendLine();
