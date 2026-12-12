@@ -33,11 +33,12 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = Width / (float)Height;
+            string baseline = Argument("-placeBaseline");
             var jobs = new Queue<(string fight, int look, ShotKind shot, string pass)>();
             foreach ((string fight, int look) in new[] { ("duel-sengoku", ShowcaseLooks.Mist), ("duel-colosseum", ShowcaseLooks.Dust), ("duel-field", ShowcaseLooks.GoldenHour) })
                 foreach (ShotKind shot in new[] { ShotKind.LowClose, ShotKind.Wide })
-                    foreach (string pass in new[] { "before", "before-again", "after" }) jobs.Enqueue((fight, look, shot, pass));
-            var report = new StringBuilder("# L0 flagships: before the place families (twice) and through them\n");
+                    foreach (string pass in new[] { "warm", "before", "before-again", "after" }) jobs.Enqueue((fight, look, shot, pass));
+            var report = new StringBuilder("# L0 flagships: before the place families (twice) and through them" + (baseline != null ? "; and through them against " + baseline + "'s before" : "") + "\n");
             var shots = new Dictionary<string, Color32[]>();
             bool failed = false;
             string open = null;
@@ -53,6 +54,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                         File.WriteAllText(Path.Combine(outDir, "flagships.txt"), report.ToString());
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         PlaceLookApplier.Bypass = false;
+                        ShowcaseVolumetric.Held = null; NoGrain(false);
                         Debug.Log("[places] flagships " + (failed ? "DIFFER" : "unchanged") + ": " + Path.Combine(outDir, "flagships.txt"));
                         if (failed) throw new InvalidOperationException("a flagship differs through the place families beyond its own noise (flagships.txt)");
                         return false;
@@ -62,11 +64,15 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 if (stage == 0)
                 {
                     PlaceLookApplier.Bypass = job.pass != "after";
-                    if (open != job.fight) { viewer.Open(Replay(job.fight)); viewer.Playback.Playing = false; open = job.fight; }
+                    // (every pass of a shot from the same start: the fight opened again, the particles cleared and seeded alike, the probe taken whole and not eased in,
+                    // the march's noise held; the first pass of each shot is a warm-up, not kept, so that what loads or compiles on first sight is in for all three)
+                    Hold(director);
+                    if (open != job.fight || job.pass == "warm") { viewer.Open(Replay(job.fight)); viewer.Playback.Playing = false; open = job.fight; }
                     director.Retune();
                     director.SetLook(job.look);
                     director.SetShot(job.shot);
                     director.Dust?.Clear();
+                    director.Leaves?.Clear();
                     viewer.Playback.SeekFrame(frame);
                     viewer.SnapCamera();
                     stage++;
@@ -74,8 +80,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 }
                 if (stage <= Settle) { viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++; return true; }
                 string name = job.fight + "-" + job.shot.ToString().ToLowerInvariant();
-                Color32[] pixels = Shoot(viewer, target, Path.Combine(outDir, name + "-" + job.pass + ".png"));
+                UnityEngine.Random.InitState(Seed);
+                Color32[] pixels = Shoot(viewer, target, job.pass == "warm" ? null : Path.Combine(outDir, name + "-" + job.pass + ".png"));
                 shots[name + "|" + job.pass] = pixels;
+                if (job.pass != "warm") Debug.Log("[places] " + name + " " + job.pass + ": the open air " + (ShowcaseDirector.OpenAir ? "on" : "off") + ", sun " + RenderSettings.sun.transform.eulerAngles.ToString("F3"));
                 if (job.pass == "after")
                 {
                     Diff(shots[name + "|before"], shots[name + "|before-again"], out int noiseMax, out int noiseCount);
@@ -83,7 +91,17 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     bool same = max <= noiseMax && count <= noiseCount;
                     failed |= !same;
                     report.Append("- ").Append(name).Append(" (look ").Append(job.look).Append("): before vs before again: max ").Append(noiseMax).Append(", ").Append(noiseCount)
-                        .Append(" pixels differ; before vs after: max ").Append(max).Append(", ").Append(count).Append(" pixels differ: ").Append(same ? "unchanged" : "DIFFERS").Append('\n');
+                        .Append(" pixels differ; before vs after: max ").Append(max).Append(", ").Append(count).Append(" pixels differ: ").Append(same ? "unchanged" : "DIFFERS");
+                    if (baseline != null)
+                    {
+                        // (another run's before: the flagships before a change of the code itself, which the bypass does not undo)
+                        Color32[] was = Read(Path.Combine(baseline, name + "-before.png"));
+                        Diff(was, pixels, out int baseMax, out int baseCount);
+                        bool kept = baseMax <= noiseMax && baseCount <= noiseCount;
+                        failed |= !kept;
+                        report.Append("; the baseline's before vs after: max ").Append(baseMax).Append(", ").Append(baseCount).Append(" pixels differ: ").Append(kept ? "unchanged" : "DIFFERS");
+                    }
+                    report.Append('\n');
                 }
                 have = false;
                 return true;
@@ -141,21 +159,24 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                         File.WriteAllText(Path.Combine(outDir, "contact-" + tier + ".txt"), legend.ToString());
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         PlaceLookApplier.Level = null;
+                        ShowcaseVolumetric.Held = null; NoGrain(false);
                         Debug.Log("[places] contact sheet: " + Path.Combine(outDir, "contact-" + tier + ".png"));
                         return false;
                     }
                     string key = keys[at];
+                    Hold(director);
                     viewer.Open(new PlaceOver(fought, key));
                     viewer.Playback.Playing = false;
                     // (a place the parity look does not draw: the open air and the land stood by the stage; the look put on again over them)
                     if (!PlaceSpec.Drawn(key) && key != PlaceSpec.Colosseum)
                     {
                         PlaceArenaEntry arena = PlaceLevels.Arena(key);
-                        standing = PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, viewer.ViewCamera, RenderSettings.sun, director.transform);
+                        standing = PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, viewer.ViewCamera, RenderSettings.sun, director.transform, viewer.transform.Find("Arena")?.gameObject);
                     }
                     director.SetLook(ShowcaseLooks.ForPlace(key));
                     director.SetShot(ShotKind.Wide);
                     director.Dust?.Clear();
+                    director.Leaves?.Clear();
                     viewer.Playback.SeekFrame(frame);
                     viewer.SnapCamera();
                     stage = 1;
@@ -163,6 +184,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 }
                 if (stage <= Settle) { viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++; return true; }
                 string place = keys[at];
+                UnityEngine.Random.InitState(Seed);
                 Shoot(viewer, target, Path.Combine(outDir, "place-" + place + "-" + tier + ".png"));
                 int column = at % Columns, row = at / Columns;
                 RenderTexture small = RenderTexture.GetTemporary(ThumbWidth, ThumbHeight, 0, RenderTextureFormat.ARGB32);
@@ -175,7 +197,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 legend.Append(row + 1).Append('.').Append(column + 1).Append(' ').Append(place).Append(": ").Append(r.Family).Append(r.Interim ? " (standing in for " + r.Planned + ")" : "")
                     .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "")
                     .Append(", sun ").Append(r.Data.SunElevation.ToString("0.#")).Append(" deg, visibility ").Append(r.Data.Visibility.ToString("0")).Append(" m")
-                    .Append(standing != null ? (standing.Land != null ? ", its land" : ", a level floor") + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own").Append('\n');
+                    .Append(standing != null ? (standing.Land != null ? ", its land's lie" : ", a level floor") + (standing.Terrain != null ? ", the " + standing.Family + " relief on a Terrain (" + standing.Terrain.terrainData.terrainLayers.Length + " layers)" : "") + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own").Append('\n');
                 stage = 0;
                 return true;
             });
@@ -201,6 +223,56 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             return RecordedJsFrames.FromBytes(file.bytes);
         }
 
+        private const int Seed = 1234;
+
+        /// <summary>A still made the same each time: Unity's random numbers seeded (the particles' and the post's grain), the probe taken whole and its light not eased
+        /// in (ShowcaseDirector.ProbeSync, as the clip's), the march's noise held.</summary>
+        private static void Hold(ShowcaseDirector director)
+        {
+            UnityEngine.Random.InitState(Seed);
+            director.ProbeSync = true;
+            ShowcaseVolumetric.Held = 0;
+            NoGrain(true);
+        }
+
+        private static GameObject _noGrain;
+
+        /// <summary>
+        /// URP seeds the film grain's offset with Time.frameCount (PostProcessUtils.GetRandomOffset2D), which no still can hold: the stills are drawn without the grain,
+        /// before and after alike (a global volume above the director's, its grain's intensity 0). The grain's own numbers are proved apart, value for value
+        /// (PlaceLookApplierTests.TheOneStackIsEachLooksProfile).
+        /// </summary>
+        private static void NoGrain(bool on)
+        {
+            if (on && _noGrain == null)
+            {
+                _noGrain = new GameObject("L0 stills: no grain") { hideFlags = HideFlags.DontSave };
+                var volume = _noGrain.AddComponent<UnityEngine.Rendering.Volume>();
+                volume.isGlobal = true;
+                volume.priority = 1e6f;
+                volume.sharedProfile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                volume.sharedProfile.Add<UnityEngine.Rendering.Universal.FilmGrain>(true).intensity.Override(0f);
+            }
+            else if (!on && _noGrain != null)
+            {
+                UnityEngine.Rendering.VolumeProfile profile = _noGrain.GetComponent<UnityEngine.Rendering.Volume>().sharedProfile;
+                foreach (UnityEngine.Rendering.VolumeComponent c in profile.components) UnityEngine.Object.DestroyImmediate(c);
+                UnityEngine.Object.DestroyImmediate(profile);
+                UnityEngine.Object.DestroyImmediate(_noGrain);
+                _noGrain = null;
+            }
+        }
+
+        private static Color32[] Read(string path)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!t.LoadImage(File.ReadAllBytes(path))) throw new InvalidOperationException("not a picture: " + path);
+            if (t.width != Width || t.height != Height) throw new InvalidOperationException(path + " is " + t.width + "x" + t.height + ", not " + Width + "x" + Height);
+            Color32[] pixels = t.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(t);
+            return pixels;
+        }
+
         private static Color32[] Shoot(BattleViewer viewer, RenderTexture target, string path)
         {
             viewer.SnapCamera();
@@ -214,9 +286,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             bool varied = false;
             for (int i = 1; i < pixels.Length && !varied; i++) varied = !pixels[i].Equals(pixels[0]);
             if (!varied) throw new InvalidOperationException("the still is one colour: nothing was drawn (" + path + ")");
-            File.WriteAllBytes(path, shot.EncodeToPNG());
+            if (path != null) File.WriteAllBytes(path, shot.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(shot);
-            Debug.Log("[places] " + path + " pipeline " + UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline);
+            if (path != null) Debug.Log("[places] " + path + " pipeline " + UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline);
             return pixels;
         }
 

@@ -20,6 +20,9 @@ namespace Hacs.Viewer.Showcase
         private readonly LightPass _pass;
         private uint _frame;
 
+        /// <summary>A still's march (L0's stills): the noise's frame held at this (0 to 63), so two stills of one moment are the same; null: it moves on each frame.</summary>
+        public static int? Held;
+
         public bool Ready => _material != null;
 
         /// <summary>(Slice V1, 60 fps) March at half the picture's size and lay it over the picture by depth (a quarter of the march's cost: 56 steps a pixel at
@@ -42,7 +45,7 @@ namespace Hacs.Viewer.Showcase
             _material.SetVector(LightId, new Vector4(s.r * air.Sun * strength, s.g * air.Sun * strength, s.b * air.Sun * strength, air.Dims));
             _material.SetVector(SkyId, new Vector4(sky.r * air.Sky * strength, sky.g * air.Sky * strength, sky.b * air.Sky * strength, air.Steps));
             _material.SetVector(WispId, new Vector4(air.Even, air.Wisp, Mathf.Max(0.001f, air.WispScale), Shader.GetGlobalVector("_HacsWind").y));
-            _material.SetVector(MarchId, new Vector4(air.Reach, _frame++ % 64, air.SkyShare, air.Shade));
+            _material.SetVector(MarchId, new Vector4(air.Reach, Held ?? (int)(_frame++ % 64), air.SkyShare, air.Shade));
         }
 
         /// <summary>Put the pass in this camera's frame (from RenderPipelineManager.beginCameraRendering).</summary>
