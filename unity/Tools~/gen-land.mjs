@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { writeGeneratedFile } from './genfile.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const recipeDir = path.join(here, 'land');
@@ -230,12 +231,15 @@ const made = places.map(produce);
 const tableText = table(made.map((m) => m.recipe));
 if (args.includes('--stats') || !check) for (const m of made) console.log(m.recipe.place, JSON.stringify(m.st));
 
-const files = [[tableFile, Buffer.from(tableText)]];
+// The table is a text file (checkout line endings follow core.autocrlf, as every generator's: genfile.mjs); the field and its sidecar are
+// byte-exact (.gitattributes: -text).
+let bad = 0;
+if (!writeGeneratedFile(tableFile, tableText, { generator: 'gen-land.mjs', label: path.relative(path.join(here, '..'), tableFile) })) bad++;
+const files = [];
 for (const m of made) {
   files.push([path.join(landDir, m.recipe.file), m.bytes]);
   files.push([path.join(landDir, m.recipe.file + '.json'), Buffer.from(m.side)]);
 }
-let bad = 0;
 for (const [file, bytes] of files) {
   if (check) {
     if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) { console.error('gen-land --check: ' + path.relative(path.join(here, '..'), file) + ' differs'); bad++; }
@@ -244,4 +248,4 @@ for (const [file, bytes] of files) {
     fs.writeFileSync(file, bytes);
   }
 }
-if (check) { console.log(bad ? 'gen-land --check: ' + bad + ' file(s) differ' : 'gen-land --check: ' + files.length + ' files equal (' + places.join(', ') + ')'); process.exit(bad ? 1 : 0); }
+if (check) { console.log(bad ? 'gen-land --check: ' + bad + ' file(s) differ' : 'gen-land --check: ' + (files.length + 1) + ' files equal (' + places.join(', ') + ')'); process.exit(bad ? 1 : 0); }
