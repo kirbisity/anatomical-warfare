@@ -22,6 +22,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvTypes.cs" Link="Env\Air\EnvTypes.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvPlaces.cs" Link="Env\Air\EnvPlaces.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvAir.cs" Link="Env\Air\EnvAir.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Env\Air\EnvTone.cs" Link="Env\Air\EnvTone.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Place\PlaceSpec.cs" Link="Place\PlaceSpec.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Place\PlaceGeometry.cs" Link="Place\PlaceGeometry.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLevelTypes.cs" Link="Places\PlaceLevelTypes.cs" />

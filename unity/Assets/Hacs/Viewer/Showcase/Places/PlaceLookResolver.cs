@@ -133,6 +133,11 @@ namespace Hacs.Viewer.Showcase.Places
         public double Visibility, HazeHeight;
         /// <summary>The sun's light on the ground (display, EnvAir.State), null outside the open air.</summary>
         public double[] SunColour;
+        /// <summary>
+        /// The page's exposure for the place (post.js envMeter, EnvToneMath.Meter) as stops, the weather's own grade stops taken out (they are <see cref="Ev"/>), the mean of the
+        /// eight level ways a camera can look: what the page's meter does to the sun's light on the ground before it is shown. 0 outside the open air.
+        /// </summary>
+        public double MeterStops;
         public double Ev, Contrast, Saturation, White, Warmth, Split, Bloom;
         public double Cover, Wet, Snow;
         public string FallKind;
@@ -151,7 +156,10 @@ namespace Hacs.Viewer.Showcase.Places
     {
         /// <summary>Degrees: the place's sun elevation less the root's, and its turn (azimuth) less the root's.</summary>
         public double SunElevation, SunTurn;
-        /// <summary>The sun's light on the ground: the place's over the root's, its brightest channel's ratio (<see cref="SunGain"/>) and the colour of the ratio (<see cref="SunTint"/>, its brightest channel 1).</summary>
+        /// <summary>
+        /// The sun's light on the ground as the page shows it (<see cref="PlaceData.SunColour"/> after its meter, <see cref="PlaceData.MeterStops"/>): the place's over the root's,
+        /// its brightest channel's ratio (<see cref="SunGain"/>) and the colour of the ratio (<see cref="SunTint"/>, its brightest channel 1).
+        /// </summary>
         public double SunGain;
         public double[] SunTint;
         /// <summary>The root's visibility over the place's (the men's fog density times this) and the place's haze height over the root's.</summary>
@@ -310,7 +318,9 @@ namespace Hacs.Viewer.Showcase.Places
                 d.SunElevation = keyLight[1];
                 d.Visibility = weather.Visibility ?? day.AirVisibility;
                 d.HazeHeight = weather.HazeHeight ?? day.AirHazeHeight;
-                d.SunColour = EnvAir.State(day, weather).SunColour;
+                EnvAirState state = EnvAir.State(day, weather);
+                d.SunColour = state.SunColour;
+                d.MeterStops = MeterStopsOf(state, weather, day);
                 d.Night = day.Night != null;
                 Grade(d, weather);
                 d.Cover = weather.Cover ?? day.CloudCover;
@@ -358,6 +368,19 @@ namespace Hacs.Viewer.Showcase.Places
             return d;
         }
 
+        /// <summary>The page's meter (EnvToneMath.Meter) for the place, its grade's stops taken out, averaged (as stops) over the eight level ways a camera looks.</summary>
+        public static double MeterStopsOf(EnvAirState state, EnvWeather weather, EnvPlace day)
+        {
+            EnvTone tone = EnvToneMath.Of(state, weather, day);
+            double sum = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                double way = i * Math.PI / 4;
+                sum += Math.Log(EnvToneMath.Meter(tone, state, Math.Cos(way), Math.Sin(way)) / tone.Stops, 2);
+            }
+            return sum / 8;
+        }
+
         // post.js envToneOf's grade: ENV.tone.grade with the weather's over it
         private static void Grade(PlaceData d, EnvWeather weather)
         {
@@ -381,7 +404,8 @@ namespace Hacs.Viewer.Showcase.Places
             double most = 0;
             for (int c = 0; c < 3; c++)
             {
-                ratio[c] = root.SunColour[c] > 1e-9 ? place.SunColour[c] / root.SunColour[c] : 1;
+                double shown = place.SunColour[c] * Math.Pow(2, place.MeterStops), rootShown = root.SunColour[c] * Math.Pow(2, root.MeterStops);
+                ratio[c] = rootShown > 1e-9 ? shown / rootShown : 1;
                 most = Math.Max(most, ratio[c]);
             }
             d.SunGain = most;

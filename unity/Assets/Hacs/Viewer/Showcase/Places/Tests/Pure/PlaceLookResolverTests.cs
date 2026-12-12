@@ -143,6 +143,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(data.HazeHeight, Is.EqualTo(js.HazeHeight), what + ": the haze's height");
             for (int c = 0; c < 3; c++)
                 Assert.That(Math.Abs(data.SunColour[c] - js.SunColour[c]), Is.LessThanOrEqualTo(Scalar), what + ": the sun on the ground, channel " + c);
+            Assert.That(double.IsNaN(data.MeterStops) || double.IsInfinity(data.MeterStops), Is.False, what + ": the page's meter");
         }
 
         [Test]
@@ -191,6 +192,19 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(gate.Deltas.ContrastGain, Is.EqualTo(gate.Data.Contrast / wood.Data.Contrast));
             Assert.That(gate.Deltas.Ev, Is.EqualTo(gate.Data.Ev - wood.Data.Ev));
             Assert.That(gate.Deltas.SunTurn, Is.EqualTo(PlaceLookResolver.Turn(gate.Data.SunAzimuth - wood.Data.SunAzimuth)).Within(1e-12));
+
+            // the sun as the page shows it: its light on the ground after the page's meter (EnvToneMath.Meter, the grade's stops out), the place's over the root's
+            var shown = new double[3];
+            for (int c = 0; c < 3; c++) shown[c] = gate.Data.SunColour[c] * Math.Pow(2, gate.Data.MeterStops) / (wood.Data.SunColour[c] * Math.Pow(2, wood.Data.MeterStops));
+            double most = Math.Max(shown[0], Math.Max(shown[1], shown[2]));
+            Assert.That(gate.Deltas.SunGain, Is.EqualTo(most).Within(1e-12));
+            for (int c = 0; c < 3; c++) Assert.That(gate.Deltas.SunTint[c], Is.EqualTo(shown[c] / most).Within(1e-12));
+            EnvPlace gateDay = EnvPlaces.Day(EnvPlaces.Place("lastgate"), EnvPlaces.Place("lastgate").OwnWeather);
+            EnvAirState gateAir = EnvAir.State(gateDay, EnvPlaces.Place("lastgate").OwnWeather);
+            EnvTone tone = EnvToneMath.Of(gateAir, EnvPlaces.Place("lastgate").OwnWeather, gateDay);
+            double across = EnvToneMath.Meter(tone, gateAir, 1, 0) / tone.Stops;
+            Assert.That(PlaceLookResolver.MeterStopsOf(gateAir, EnvPlaces.Place("lastgate").OwnWeather, gateDay), Is.Not.EqualTo(0));
+            Assert.That(Math.Abs(gate.Data.MeterStops - Math.Log(across, 2)), Is.LessThan(4), "the mean of the eight ways is near any one of them");
 
             // the deltas of a place against itself are none (the same arithmetic the root skips)
             Assert.That(PlaceLookResolver.DeltasOf(wood.Data, wood.Data).IsIdentity, Is.True);
