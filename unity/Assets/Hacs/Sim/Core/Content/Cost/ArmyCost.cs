@@ -174,6 +174,9 @@ namespace Hacs.Content
         /// <summary>kitLevel(inputs) (:256): what his kit cost (manCost's `kit`): one measure for every man.</summary>
         public double KitLevel(MemoTables memo, BodyInputs inputs) => ManCostOf(memo, inputs).Kit;
 
+        /// <summary>noBetterKit(inputs, than) (:262, slice B5s): whether `inputs` are no better equipped (kitLevel) than `than`'s, within KIT_LEVEL_SLACK.</summary>
+        public bool NoBetterKit(MemoTables memo, BodyInputs inputs, BodyInputs than) => KitLevel(memo, inputs) <= KitLevel(memo, than) * (1 + _p.KitLevelSlack);
+
         /// <summary>armyCost(cast) (:268): its men's manCost totals, summed in the cast's order.</summary>
         public double ArmyCostOf(MemoTables memo, IReadOnlyList<BodyInputs> cast)
         {

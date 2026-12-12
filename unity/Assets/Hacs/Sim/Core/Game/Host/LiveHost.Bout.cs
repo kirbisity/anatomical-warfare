@@ -24,6 +24,8 @@ namespace Hacs.Game.Host
             public int Number;
             public string Fight;
             public double? Seed;
+            /// <summary>A start's own setup as the recording writes it (JSON), or null (a NAMED duel's: `{ fight, seed }`).</summary>
+            public string SetupJson;
             public World World;
             public SimHost Host;
             public LiveEncoder Encoder;
@@ -116,23 +118,50 @@ namespace Hacs.Game.Host
 
         private static DataNode NodeOr(DataNode request, string key) => request.Has(key) && !request[key].IsNull ? request[key] : null;
 
-        /// <summary>livesim.mjs:130 start(request): the bout made (NAMED), its ready, its header, frame 0 and the first status.</summary>
+        /// <summary>
+        /// livesim.mjs:130 start(request): the bout made (:116 boutOf: a NAMED duel, `fight`, or the start's own `setup`), its ready, its header,
+        /// frame 0 and the first status.
+        /// </summary>
         private void Start(DataNode request)
         {
             if (_bout != null) Finish();
             string fight = TextOr(request, "fight", null);
-            if (fight == null) throw new NotPortedException("livesim.mjs:118 a start's own `setup` (createSim of a setup handed in): only NAMED's duels are made in C# (FlagshipDuels)");
-            if (TitleOf(fight) == null) throw new ArgumentException("livesim: no fight '" + fight + "' (duel-sengoku, duel-colosseum)");
             double? seed = request.Has("seed") && !request["seed"].IsNull ? request["seed"].Number() : (double?)null;
-            World world = FlagshipDuels.Create(_data.T, _data.ReadData, fight, seed);
-            string title = TextOr(request, "title", TitleOf(fight)), key = TextOr(request, "key", fight);
+            World world;
+            string title, key, place, mode, setupJson = null;
+            if (!string.IsNullOrEmpty(fight))
+            {
+                if (TitleOf(fight) == null) throw new ArgumentException("livesim: no fight '" + fight + "' (duel-sengoku, duel-colosseum)");
+                world = FlagshipDuels.Create(_data.T, _data.ReadData, fight, seed);
+                title = TextOr(request, "title", TitleOf(fight));
+                key = TextOr(request, "key", fight);
+                place = PlaceOf(fight);
+                mode = "sandbox";
+            }
+            else
+            {
+                // :125-128 the start's own setup (slice B5s): a copy of it, its seed the start's where the start has the key (a null one too).
+                DataNode given = NodeOr(request, "setup");
+                if (given == null) throw new ArgumentException("livesim: a start needs `fight` or `setup`");
+                DataNode seedGiven = request.Has("seed") ? request["seed"] : null;
+                BoutSetup setup = LiveSetup.Read(given, seedGiven);
+                // (:133 sim.createSim(setup): a level's setup reads the content's levels, made the first time one is named)
+                world = LiveSetup.CreateSim(setup, _data.T, _data.Ai, _data.ReadData, string.IsNullOrEmpty(setup.Scenario) ? null : _data.Levels);
+                title = TextOr(request, "title", "Live: " + (setup.Scenario ?? setup.Place ?? setup.Mode ?? "a bout"));
+                key = TextOr(request, "key", "live");
+                place = TextOr(request, "place", setup.Place);
+                // (:135 the command's `mode: setup.mode ?? null`)
+                mode = setup.Mode;
+                // (:424 the recording's setup: JSON.stringify of the copy createSim was handed, which it does not write into)
+                setupJson = LiveSetup.Json(given, seedGiven);
+            }
             int hashEvery = request.Has("hashEvery") && !request["hashEvery"].IsNull ? request["hashEvery"].Int() : 60;
-            var host = new SimHost(_data.Play.Fresh(), world, _clock, "sandbox", NodeOr(request, "command"), NodeOr(request, "orders"), hashEvery);
+            var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, NodeOr(request, "command"), NodeOr(request, "orders"), hashEvery);
             _bouts += 1;
             var bout = new Bout
             {
-                Number = _bouts, Fight = fight, Seed = seed, World = world, Host = host,
-                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = PlaceOf(fight), Stride = 1 }, _data.Faces),
+                Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host,
+                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],
             };

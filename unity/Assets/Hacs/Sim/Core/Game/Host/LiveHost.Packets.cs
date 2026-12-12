@@ -224,9 +224,14 @@ namespace Hacs.Game.Host
         {
             Bout done = _bout;
             _bout = null;
-            var setup = new JsJson().Open().Value("fight", done.Fight);
-            if (done.Seed != null) setup.Value("seed", done.Seed.Value);
-            TextPacket(LivePackets.Recording, done.Host.Recorder.Finish(done.World, setup.Close().Text));
+            string setupJson = done.SetupJson;
+            if (setupJson == null)
+            {
+                var setup = new JsJson().Open().Value("fight", done.Fight);
+                if (done.Seed != null) setup.Value("seed", done.Seed.Value);
+                setupJson = setup.Close().Text;
+            }
+            TextPacket(LivePackets.Recording, done.Host.Recorder.Finish(done.World, setupJson));
         }
     }
 }
