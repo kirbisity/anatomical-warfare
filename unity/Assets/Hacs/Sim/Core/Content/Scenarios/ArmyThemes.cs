@@ -84,7 +84,7 @@ namespace Hacs.Content
         {
             string kind = inputs.Outfit?.Kind;
             DataNode own = null;
-            bool polity = inputs.Polity != null && Array.IndexOf(CastMakers.Strings(_d["POLITY_KEYS"]), inputs.Polity) >= 0;
+            bool polity = inputs.Polity != null && Array.IndexOf(CastMakers.Strings(_d["factions.POLITY_KEYS"]), inputs.Polity) >= 0;
             if (polity) own = _d["FACTION_THEMES"].Has(inputs.Polity) ? _d["FACTION_THEMES"][inputs.Polity] : null;
             int count = themeKeys == null ? 0 : themeKeys.Count;
             for (int i = 0; i < count; i++)
@@ -313,6 +313,49 @@ namespace Hacs.Content
                 themed[corner] = men;
             }
             return themed;
+        }
+
+        /// <summary>
+        /// armythemes.js:445 factionThemes(factions) (slice B6d): a custom battle's sides' themes, `{ red: [keys], blue: [keys] }`: each faction's
+        /// own (FACTION_THEMES, by `polityKey`), the blue in its alternate where it would look like one of the red's; each list without repeats.
+        /// </summary>
+        public LevelPlain FactionThemes(IReadOnlyList<string> red, IReadOnlyList<string> blue, Func<string, string> polityKey)
+        {
+            DataNode all = _d["FACTION_THEMES"];
+            // `themesOf`: each faction's theme where it has one with a `main`.
+            List<DataNode> ThemesOf(IReadOnlyList<string> factions)
+            {
+                var themes = new List<DataNode>();
+                for (int i = 0; i < factions.Count; i++)
+                {
+                    string key = polityKey(factions[i]);
+                    DataNode theme = key != null && all.Has(key) ? all[key] : null;
+                    if (theme != null && theme.Has("main") && theme["main"].IsString && theme["main"].Text().Length > 0) themes.Add(theme);
+                }
+                return themes;
+            }
+            var reds = new List<string>();
+            List<DataNode> redThemes = ThemesOf(red);
+            for (int i = 0; i < redThemes.Count; i++) reds.Add(redThemes[i]["main"].Text());
+            var blues = new List<string>();
+            List<DataNode> blueThemes = ThemesOf(blue);
+            for (int i = 0; i < blueThemes.Count; i++)
+            {
+                DataNode theme = blueThemes[i];
+                string main = theme["main"].Text();
+                bool alike = false;
+                for (int r = 0; r < reds.Count && !alike; r++) alike = SameLook(reds[r], main);
+                bool alt = theme.Has("alt") && theme["alt"].IsString && theme["alt"].Text().Length > 0;
+                blues.Add(alt && alike ? theme["alt"].Text() : main);
+            }
+            LevelPlain Unique(List<string> keys)
+            {
+                var seen = new OrderedSet<string>();
+                var items = new List<LevelPlain>();
+                for (int i = 0; i < keys.Count; i++) if (seen.Add(keys[i])) items.Add(LevelPlain.Of(keys[i]));
+                return LevelPlain.Array(items);
+            }
+            return LevelPlain.Object(("red", Unique(reds)), ("blue", Unique(blues)));
         }
     }
 }
