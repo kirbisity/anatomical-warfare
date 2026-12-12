@@ -1,6 +1,6 @@
 // Slice B6d: random armies made by the C# port equal by value to the JS's (unity/Tools~/probes-b6d-setups.mjs -> Probes~/b6d-setups/setups.json):
 // eight rolls at seeds 1 to 8, each man (his own keys in order, JsPlain), the places (-0 as -0), lead, units, grades, era, core and the
-// general's first three guards; gradeShares over tiers and sets of grades; pyramidCounts of ARMIES.optimal's pyramids by men and by budget.
+// general's first three guards; gradeShares over tiers and sets of grades; pyramidCounts of ARMIES.optimal's pyramids by men and by budget; unitedit.js applyUnitEdit's women (womanRank's queue) over twelve legionaries.
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -134,6 +134,28 @@ namespace Hacs.Sim.Tests
                 int k = 0;
                 foreach (KeyValuePair<string, double> count in counts) sb.Append(k++ > 0 ? "," : "").Append(count.Key).Append(':').Append(Num(count.Value)); // js-for-of
                 Assert.That(sb.Append('}').ToString(), Is.EqualTo(p["counts"].Text()), p["key"].Text() + " men " + men + " budget " + budget);
+            }
+        }
+
+        [Test]
+        public void TheWomenOfAUnit_WhichMenEachShareMakesWomen_EqualByValue()
+        {
+            // unitedit.js applyUnitEdit's `women` (womanRank's queue) over twelve legionaries (customUnitsOf('romans') 'legionary', make(0..11)).
+            SetupUnit legionary = K.Custom.CustomUnitsOf("romans").Find(unit => unit.Id == "legionary");
+            var crowd = new List<BodyInputs>();
+            for (int index = 0; index < 12; index++) crowd.Add(legionary.MakeAt(index));
+            DataNode women = Probe["women"];
+            Assert.That(women.Count, Is.EqualTo(15));
+            for (int i = 0; i < women.Count; i++)
+            {
+                string key = women[i]["key"].Text();
+                double share = women[i]["share"].Number();
+                List<BodyInputs> made = K.Editor.ApplyUnitEdit(crowd, key, new UnitEditChange { Women = share }, _ => key);
+                var own = new List<string>();
+                for (int index = 0; index < made.Count; index++) if (made[index].Sex == "female") own.Add(Js.NumberToString(index));
+                var want = new List<string>();
+                for (int w = 0; w < women[i]["women"].Count; w++) want.Add(Js.NumberToString(women[i]["women"][w].Number()));
+                Assert.That(string.Join(",", own), Is.EqualTo(string.Join(",", want)), key + " " + Js.NumberToString(share));
             }
         }
     }

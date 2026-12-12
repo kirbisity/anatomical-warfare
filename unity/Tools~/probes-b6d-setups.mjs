@@ -9,6 +9,7 @@
 // - drawn: muster.js drawUp of each side of every level with a cast (its own cast at seed 7, as probes-b6c-setups.mjs) and of the first
 //   custom battle's two sides (custombattle.js firstBattle, customLevel), in the level's own order ('level') and each of MUSTER.formations'
 //   shapes, riders and all: the places (-0 as -0), or the message the JS throws.
+// - women: unitedit.js applyUnitEdit's `women` over twelve legionaries, three unit keys at five shares: the indices made women.
 // SetupsRollTests (Tests/Content) makes the same through the C# port and compares each by value (the drawn places: MusterLevelOrderTests).
 // `--check` writes nothing and exits 1 where the committed file differs.
 
@@ -20,7 +21,8 @@ const RA = await load('src/randomarmy.js');
 const { ARMIES, battleOf, SCENARIOS } = await load('src/scenarios.js');
 const { seededRandom } = await load('src/physics.js');
 const { drawUp, MUSTER } = await load('src/muster.js');
-const { customLevel, firstBattle } = await load('src/custombattle.js');
+const { customLevel, customUnitsOf, firstBattle } = await load('src/custombattle.js');
+const { applyUnitEdit } = await load('src/unitedit.js');
 const out = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Tests', 'Probes~', 'b6d-setups', 'setups.json');
 
 /** A value as deepEqual weighs it: own keys in order, undefined written, numbers as String writes them (-0 as -0). */
@@ -100,6 +102,18 @@ const custom = customLevel(firstBattle());
 const customCast = custom.cast();
 drawn['custom:first'] = Object.fromEntries(['red', 'blue'].map((corner) => [corner, drawnOf(custom, corner, customCast[corner])]));
 
-const text = `${JSON.stringify({ version: 1, source: 'unity/Tools~/probes-b6d-setups.mjs: randomarmy.js randomArmy, guardRetainer, gradeShares, pyramidCounts; muster.js drawUp', field: FIELD, rolls: ROLLS, prices: PRICES, armies, shares, pyramids, drawn })}\n`;
+// The women of a unit (unitedit.js applyUnitEdit's `women`, picked by womanRank): which of twelve legionaries (custombattle.js customUnitsOf
+// 'romans' 'legionary', make(0..11)) each share makes women, the unit keyed three ways.
+const legionary = customUnitsOf('romans').find((unit) => unit.id === 'legionary');
+const crowd = Array.from({ length: 12 }, (_, index) => legionary.make(index));
+const women = [];
+for (const key of ['legionary', 'west.samurai.katana', 'u']) {
+  for (const share of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+    const made = applyUnitEdit(crowd, key, { women: share }, () => key);
+    women.push({ key, share, women: made.map((man, index) => (man.sex === 'female' ? index : -1)).filter((index) => index >= 0) });
+  }
+}
+
+const text = `${JSON.stringify({ version: 1, source: 'unity/Tools~/probes-b6d-setups.mjs: randomarmy.js randomArmy, guardRetainer, gradeShares, pyramidCounts; muster.js drawUp; unitedit.js applyUnitEdit women', field: FIELD, rolls: ROLLS, prices: PRICES, armies, shares, pyramids, drawn, women })}\n`;
 if (!writeGeneratedFile(out, text, { generator: 'probes-b6d-setups.mjs', label: 'Tests/Probes~/b6d-setups/setups.json' })) process.exit(1);
 console.log(`probes-b6d-setups${CHECK ? ' --check' : ''}: setups.json ${CHECK ? 'up to date' : 'written'} (${Object.keys(armies).length} armies x 8 seeds, ${Object.keys(drawn).length} levels drawn up)`);
