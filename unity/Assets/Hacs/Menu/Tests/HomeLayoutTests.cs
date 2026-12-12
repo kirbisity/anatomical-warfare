@@ -116,7 +116,7 @@ namespace Hacs.Menu.Tests
         public void TheRealTitleBalancesAsTheSourceDoes()
         {
             string title = TestData.LoadStrings(Lang.En).T("game.title").ToUpperInvariant();
-            Assert.That(HomeLayout.Balanced(title), Is.EqualTo("HISTORICALLY ACCURATE\nCOMBAT SIMULATOR"));
+            Assert.That(HomeLayout.Balanced(title), Is.EqualTo("ANATOMICAL\nWARFARE"));
         }
     }
 }

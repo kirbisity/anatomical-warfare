@@ -86,7 +86,7 @@ namespace Hacs.Menu
     /// <summary>The language the game opens in: the player's stored choice, else Chinese when the system's language is Chinese (the page reads navigator.language).</summary>
     public static class LangChoice
     {
-        public const string StorageKey = "hacs.lang";
+        public const string StorageKey = PrefKeys.Lang;
 
         /// <param name="stored">"en", "zh" or null/empty for none stored.</param>
         /// <param name="systemLanguage">The system's language by its English name ("Chinese", "ChineseSimplified", "English"...).</param>
