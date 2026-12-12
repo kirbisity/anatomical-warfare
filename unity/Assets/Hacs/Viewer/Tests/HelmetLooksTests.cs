@@ -140,6 +140,25 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void EverySheetALookWearsIsThere()
+        {
+            HelmetSheetFile own = HelmetSheetFile.FromBytes(File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmlooks-sheets.bytes")));
+            HelmetSheetFile replays = HelmetSheetFile.FromBytes(File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmsheets.bytes")));
+            var missing = new SortedSet<string>();
+            foreach (HelmetPiece p in Looks.File.Pieces)
+            {
+                if (p.Sheet.Length == 0) continue;
+                for (int kind = HelmetSheetFile.Albedo; kind <= HelmetSheetFile.Orm; kind++)
+                {
+                    HelmetSheetFile.Image image = own.Find(p.Sheet, kind) ?? replays.Find(p.Sheet, kind);
+                    if (image == null) missing.Add(p.Sheet + "/" + kind);
+                    else Assert.AreEqual(image.Width * image.Height * 4, image.Rgba.Length, p.Sheet);
+                }
+            }
+            Assert.IsEmpty(missing, "sheets no file holds: " + string.Join(", ", missing));
+        }
+
+        [Test]
         public void AMansColoursPaintHisPieces()
         {
             int role = Array.IndexOf(Looks.Roles, "head.color");

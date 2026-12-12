@@ -56,6 +56,8 @@ namespace Hacs.Viewer
         public HelmetMeshFile File => _file;
         /// <summary>The helmets' sheets and the shader (another file's pieces drawn in the same sheets: HelmetLooks).</summary>
         public HelmetSheetFile Sheets => _sheets;
+        /// <summary>A second file of sheets, looked in where <see cref="Sheets"/> has none of that name (the looks' own sheets over the replays': HelmetDresser).</summary>
+        public HelmetSheetFile MoreSheets { get; set; }
         public Shader Shader => _shader;
         public int Count => _meshes.Length;
         /// <summary>The distinct group names ("headgear", "prop:plume", "prop:crest", "sheath", "hilt:dagger" ...) in the order the file first has them; a piece's index into it is <see cref="GroupOf"/>.</summary>
@@ -130,7 +132,7 @@ namespace Hacs.Viewer
         {
             string key = sheet + "/" + kind;
             if (_textures.TryGetValue(key, out Texture2D texture)) return texture;
-            HelmetSheetFile.Image image = sheet.Length == 0 || _sheets == null ? null : _sheets.Find(sheet, kind);
+            HelmetSheetFile.Image image = sheet.Length == 0 ? null : _sheets?.Find(sheet, kind) ?? MoreSheets?.Find(sheet, kind);
             if (image == null)
             {
                 if (kind == HelmetSheetFile.Normal) return _flat ??= Solid(new Color32(128, 128, 255, 255), true);

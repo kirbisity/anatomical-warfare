@@ -2,7 +2,8 @@
 // keyed "<replay>/<index>", so a custom battle's men never matched it and were drawn with G1's grey ellipsoid). Node 22, no change to src/ or
 // unity/Tools~: the hub's helmetbake.mjs (bakeMan, encode) and the page's builders (src/wardrobe.js buildHeadgear, buildHeadProp) run unchanged.
 //
-//   node unity/Assets/Hacs/Viewer/Editor/Bake~/helmlooks.mjs           writes Resources/hacs-helmlooks.bytes and Resources/hacs-helmlooks-paint.bytes
+//   node unity/Assets/Hacs/Viewer/Editor/Bake~/helmlooks.mjs           writes Resources/hacs-helmlooks.bytes, hacs-helmlooks-paint.bytes and
+//                                                                      hacs-helmlooks-sheets.bytes (the helmet sheets they wear the replays' file has not)
 //   node unity/Assets/Hacs/Viewer/Editor/Bake~/helmlooks.mjs --list    prints the looks and their roles, writes nothing
 //
 // The men: every unit of every faction's custombattle.js customUnitsOf, its first MEN men (unit.make(i): a rank's men are drawn at random from its
@@ -32,7 +33,9 @@
 // Deterministic: a rerun writes the same bytes.
 
 import { gzipSync } from 'node:zlib';
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -349,6 +352,34 @@ for (const p of paints) {
   parts.push(n, Buffer.from(p.role), Buffer.from(p.a.buffer), Buffer.from(p.w.buffer));
 }
 const paintFile = gzipSync(Buffer.concat(parts), { level: 9 });
+// ---- the sheets the looks wear that hacs-helmsheets.bytes (the replays', convert-helmsheets.mjs SHEETS) does not hold -------------------------
+// (convert-helmsheets.mjs decodes the page's WebP with Windows' codec; on the Mac ffmpeg decodes them (FFMPEG, default Homebrew's), into the same
+// file format, written by its encodeSheets: a pixel may differ from the page's in its last bits, a look difference)
+const FFMPEG = process.env.FFMPEG ?? '/opt/homebrew/bin/ffmpeg';
+const CS = await L('unity/Tools~/convert-helmsheets.mjs');
+const { HELM_MAP_DATA } = await L('src/helmmaps-data.js');
+const wanted = [...new Set(baked.flatMap((look) => look.pieces.map((p) => p.sheet)).filter((name) => name && !CS.SHEETS.includes(name)))].sort();
+const images = [];
+const dir = mkdtempSync(join(tmpdir(), 'hacs-helmlooks-'));
+try {
+  for (const name of wanted) {
+    const data = HELM_MAP_DATA[name];
+    if (!data) throw new Error(`helmlooks: no helmet sheet ${name}`);
+    CS.KINDS.forEach((kind, k) => {
+      const webp = join(dir, `${name}-${kind}.webp`);
+      writeFileSync(webp, Buffer.from(data[kind], 'base64'));
+      const probe = execFileSync(FFMPEG.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', webp]).toString().trim().split(',').map(Number);
+      const rgba = execFileSync(FFMPEG, ['-v', 'error', '-i', webp, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 28 });
+      if (rgba.length !== probe[0] * probe[1] * 4) throw new Error(`helmlooks: ${name} ${kind}: ${rgba.length} bytes for ${probe}`);
+      images.push({ name, kind: k, width: probe[0], height: probe[1], rgba });
+    });
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+const sheetFile = CS.encodeSheets(images);
+writeFileSync(join(RESOURCES, 'hacs-helmlooks-sheets.bytes'), sheetFile);
+console.log(`hacs-helmlooks-sheets.bytes: ${sheetFile.length} bytes, ${wanted.length} sheets (${wanted.join(', ')})`);
 writeFileSync(join(RESOURCES, 'hacs-helmlooks.bytes'), meshes);
 writeFileSync(join(RESOURCES, 'hacs-helmlooks-paint.bytes'), paintFile);
 console.log(report.join('\n'));
