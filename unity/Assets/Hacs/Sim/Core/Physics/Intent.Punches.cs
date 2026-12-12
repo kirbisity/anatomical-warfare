@@ -103,8 +103,7 @@ namespace Hacs.Sim.Physics
             punch.JsKeysFrom("type", "spec", "zone", "t", "age", "aim", "target", "landed", "peakSpeed", "limb", "heavy", "load", "planted", "at", "miss", "edgeTilt", "wander",
                 "riposte", "finisher", "with", "burst", "drove", "stopped", "through", "driven", "fired", "drawn", "hits", "line", "quick", "rideOffset", "low", "rangeOff",
                 "weak", "beaten", "coil", "drain");
-            foreach (string unset in new[] { "riposte", "finisher", "with", "burst", "drove", "stopped", "through", "driven", "fired", "drawn", "hits", "line", "quick", "rideOffset", "low", "rangeOff", "weak", "beaten" }) // js-for-of (a list of this literal's keys)
-                punch.JsSetUndefined(unset);
+            for (int k = 0; k < StrokeKeysUnset; k += 1) punch.JsSetUndefined(StrokeKeyUnset(k));
             if (punch.Coil == null) punch.JsSetUndefined("coil");
             fighter.Punch = punch;
             // A riposte: struck as the other blade (or the guard) takes his.
@@ -135,6 +134,35 @@ namespace Hacs.Sim.Physics
             // Heard: a blow loaded with everything he has (a heavy one) comes with a grunt.
             if (heavy && world.Ear != null) SoundLog.SoundVoice(world, fighter, "effort", 1);
             return true;
+        }
+
+        // The keys physics.js:3015's literal names holding undefined (every key a stroke gains as it goes), the `at`th in its order: read by
+        // index, not a list made at every stroke, nor a static array (ArchitectureTests.NoMutableStaticStateInHacsSim).
+        private const int StrokeKeysUnset = 18;
+
+        private static string StrokeKeyUnset(int at)
+        {
+            switch (at)
+            {
+                case 0: return "riposte";
+                case 1: return "finisher";
+                case 2: return "with";
+                case 3: return "burst";
+                case 4: return "drove";
+                case 5: return "stopped";
+                case 6: return "through";
+                case 7: return "driven";
+                case 8: return "fired";
+                case 9: return "drawn";
+                case 10: return "hits";
+                case 11: return "line";
+                case 12: return "quick";
+                case 13: return "rideOffset";
+                case 14: return "low";
+                case 15: return "rangeOff";
+                case 16: return "weak";
+                default: return "beaten";
+            }
         }
 
         /// <summary>`P[name]`: a particle's index by its name (BodyTables.Particles); undefined (NaN here) for a name that is none.</summary>
