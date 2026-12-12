@@ -13,8 +13,8 @@ namespace Hacs.Sim.Tests
     /// its tripwire's line dropped in the same commit (AiStandInTests, AiFeetGoldenTests, DownUpStandInTests, MountedPhaseParityTests,
     /// FighterSeamTests). Each test here fails on the stand-in (a constant read or a NotPorted write) and passes on the field: Battle Mode's
     /// world.battleMode and world.commanders (battlegeneral.js:73 isCommander, :79 demote, :236 keepCommanders), world.commands
-    /// (ai.js:1467 generalCharging; command.js:974 keepOrders, whose order system is not ported: a world holding an order stops there),
-    /// fighter.guardOf (ai.js:1413 keepByGeneral: its duty is not ported), world.view.at (ai.js:1102 perceptionOf, a table duel's watch),
+    /// (ai.js:1467 generalCharging; command.js:974 keepOrders, ported by B5r: an order whose giver is no man lapses, :990-991),
+    /// fighter.guardOf (ai.js:1413 keepByGeneral, ported by B5r: a guard whose general still fights is on his duty, :1423), world.view.at (ai.js:1102 perceptionOf, a table duel's watch),
     /// world.arena.ride (mounted.js:1330 steerInside) and fighter.kneel (jump.js:125).
     /// </summary>
     public class CensusReaderFlipTests
@@ -98,20 +98,27 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        public void KeepOrdersStopsWhereAnOrderStands()
+        public void KeepOrdersLapsesAnOrderWhoseGiverIsGone()
         {
             var world = new World { OpeningHoldUntil = 0, Fighters = new List<Fighter>(), Commands = new OrderedMap<string, Command>(), GroupCommands = new OrderedMap<string, GroupCommand>() };
             Assert.DoesNotThrow(() => CommandFns.KeepOrders(D, world), "no order stands: nothing lapses or marches");
+            // command.js:989 an order nobody gave (`by` null, standingHold) never lapses.
+            world.Commands["blue"] = new Command { Kind = "hold", By = null };
+            // command.js:990-991 `world.fighters[command.by]` is no man (there is no fighter 0): his order lapses, its key deleted.
             world.Commands["red"] = new Command { Kind = "hold", By = 0 };
-            Assert.Throws<NotPortedException>(() => CommandFns.KeepOrders(D, world), "an order stands: command.js's orders are not ported");
+            Assert.DoesNotThrow(() => CommandFns.KeepOrders(D, world), "an order stands: command.js:974 keepOrders reads world.commands");
+            Assert.That(world.Commands.ContainsKey("red"), Is.False, "command.js:990-991 the order of a giver who is no man lapses");
+            Assert.That(world.Commands.ContainsKey("blue"), Is.True, "command.js:989 an order nobody gave is kept");
         }
 
         [Test]
-        public void AGeneralsStandingGuardReachesHisDuty()
+        public void AGeneralsStandingGuardIsOnHisDuty()
         {
             var world = new World { Fighters = new List<Fighter>() };
-            Assert.That(AiFns.KeepByGeneral(D, world, new Fighter { Id = 1, Corner = "red" }), Is.False, "nobody's guard");
-            Assert.Throws<NotPortedException>(() => AiFns.KeepByGeneral(D, world, new Fighter { Id = 1, Corner = "red", GuardOf = 0 }), "ai.js:1420 the duty: not ported");
+            Assert.That(AiFns.KeepByGeneral(D, world, new Fighter { Id = 1, Corner = "red" }), Is.False, "ai.js:1420 nobody's guard");
+            Assert.That(AiFns.KeepByGeneral(D, world, new Fighter { Id = 1, Corner = "red", GuardOf = 0 }), Is.False, "ai.js:1421-1422 his general is no man (there is no fighter 0)");
+            world.Fighters.Add(new Fighter { Id = 0, Corner = "red", State = "up" });
+            Assert.That(AiFns.KeepByGeneral(D, world, new Fighter { Id = 1, Corner = "red", State = "down", GuardOf = 0 }), Is.True, "ai.js:1423 his general still fighting, he down: on his duty");
         }
 
         [Test]
