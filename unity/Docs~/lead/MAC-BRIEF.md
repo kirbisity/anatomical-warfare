@@ -1,8 +1,9 @@
-# MacBook session brief: graphics, assets and the iPhone build (HACS Unity port)
+# MacBook session brief: graphics, assets and the iPhone build (Anatomical Warfare, Unity port)
 
-You are the second machine on the HACS Unity port. The Windows session is the hub: it handles the engine, the game logic, the
+You are the second machine on the Unity port of **Anatomical Warfare** (解构战争; formerly HACS, renamed 2026-12-12; never shorten it to "AW"). The Windows session is the hub: it handles the engine, the game logic, the
 menus, the gates and the merges. You handle graphics and assets in Unity, and later the iPhone build. You coordinate only
-through GitHub (repo `kirbisity/historically-accurate-combat-simulator`).
+through GitHub (repo `kirbisity/anatomical-warfare`). The old-name repo `kirbisity/historically-accurate-combat-simulator` is now only a
+page redirect: never clone or push it. C# code keeps the internal namespace `Hacs.*` on purpose; don't rename it.
 
 ## Read first
 - The owner's direction: the KB `knowledge/projects/historically-accurate-combat-simulator/intent.md`, especially "The Unity
@@ -16,43 +17,79 @@ through GitHub (repo `kirbisity/historically-accurate-combat-simulator`).
 - `unity/Docs~/lead/CONTENT-PACK.md` (content as data) and the skill `at-principle-modularize`.
 
 ## Setup (once)
-1. Clone the repo. Check out `unity-port/pilot-next`, the landed base the hub keeps current.
+1. `git clone https://github.com/kirbisity/anatomical-warfare.git`. Check out `unity-port/pilot-next`, the landed base the hub
+   keeps current. The hub's next landing (later today) adds the place-look work (`unity-port/l0-place-looks`, already pushed) and
+   the rename; pull it when the owner says it landed, and rebase your `mac/*` branch on it.
 2. Install Unity **6000.6.12f1** through Unity Hub, with the iOS Build Support module. Signing in to the Hub is the owner's step.
 3. Run `git lfs ls-files`. If it shows files, install Git LFS before you pull.
 4. Open `unity/` once and let it import. Keep one Unity editor open and tune live. Don't relaunch it for every try.
 
-## What you own (one writer per folder)
-- Yours: `unity/Assets/Hacs/Viewer/**` (Showcase, Place, Kit, Armour, Horse, Head, Face, Crowd, Render, Env), Unity scenes,
-  materials, textures, imported assets, and Editor tools under the Viewer.
-- The hub's, never edit: `unity/Assets/Hacs/Sim/**`, `Menu/**`, `Player/**`, `unity/dotnet*`, `unity/Tools~`, PARITY.md.
-- If a fix needs a sim or content change, write it in `unity/Docs~/lead/needs/mac-<lane>.md` and leave the change to the hub.
-- Never edit `src/` (the frozen web source, reference only).
+## The split: the Mac makes how the world looks, Windows makes how it works
 
-## Lanes, in order
-1. **Unit looks (GV-UNITS follow-ups).** Start from `unity-port/gv-units` (d1fa62c7) and its notes in `unity/Docs~/lead/needs/gv-units.md`.
-   - **N1:** 369 of 432 men have no real helmet. Helmets are baked only for replay men; bake or build them for every outfit.
-   - **N2:** 157 of 158 horses have no tack. The tack key includes a per-horse seed, so custom-battle horses never match.
-   - **F5:** 140 men draw naked. 30 armour features aren't ported; the biggest are rigid breastplate, lamellar, laced
-     scales, robe collar and skirt bands.
+The game is built so the two halves meet at one seam: **the simulation decides, the viewer draws.** The viewer reads the sim's
+state (bodies, kit ids, places, the fought ground) and never changes it. So the two machines rarely touch the same file.
+
+| | The MacBook (you): how it looks | Windows (the hub): how it works |
+|---|---|---|
+| Fighters | Every unit's look: bodies, heads, faces as drawn, expressions, armour, clothes, helmets, shields, weapons, horses and tack | The body physics, armour protection values, the face customizer's data and menu, loadouts and rosters as data |
+| Battlegrounds | Every place's look: terrain, ground, plants, buildings, sky and light, built in the editor; the baker that turns a built place into sim data | The sim's reader for baked places, the fought rules on them, which battles use which place |
+| Screens | The 3D in them: unit previews, the placement view's figures, the world behind menus | Menus, Battle Mode, custom battles with placement, Deadliest Warrior, sandbox, tutorial, settings, saves |
+| Other | Lighting, shaders, effects, the phone quality tier, the iPhone build | The engine, AI, content data files, tests and gates, merges, the web game |
+
+**Folders.** One writer per folder.
+- **Yours:**
+  - in `unity/Assets/Hacs/Viewer/`: `Armour`, `Body`, `Crowd`, `Env`, `Face`, `FaceLife`, `Head`, `Horse`, `Kit`, `Land`,
+    `Materials`, `Place`, `Render`, `Resources`, `Shaders`, `Showcase`, `Weapons`, `Editor`, and their tests in `Viewer/Tests`;
+  - `unity/Assets/Hacs/GameAssets`, `unity/Assets/ThirdParty` (art), Unity scenes.
+- **The hub's:**
+  - `Sim/**`, `Menu/**`, `Player/**`, `StreamingAssets/Content/**`;
+  - `Viewer/Live`, `Viewer/Playback`, `Viewer/Replays`, `Viewer/Frames`, `Viewer/Audio`, which are how the sim drives the
+    viewer and the camera;
+  - `unity/dotnet*`, `unity/Tools~`, PARITY.md, and `src/` (the frozen web game).
+
+**At the seam.** Write it in `unity/Docs~/lead/needs/mac-<lane>.md` and the hub does its half. For example:
+- a new kit item needs a content entry;
+- the baked-place format needs agreeing;
+- the placement screen needs a figure renderer.
+
+Never edit the hub's folders to get unblocked. Draw what the sim gives you, and say what's missing.
+
+**Reference photos.** This Mac has a reference photo folder: museum armour, faces, real places. Use it to judge and tune looks.
+Don't commit the photos (copyright). Commit only what you make from them, and name the source in the commit.
+
+## Lanes, in order (all looks)
+1. **Unit looks: finish every fighter** (GV-UNITS follow-ups). Start from `unity-port/gv-units` (d1fa62c7) and its notes in
+   `unity/Docs~/lead/needs/gv-units.md`.
+   - **N1, helmets:** 369 of 432 men have no real helmet. Helmets are baked only for replay men; give every outfit its helmet.
+   - **N2, horse tack:** 157 of 158 horses have none. The tack key includes a per-horse seed, so custom-battle horses never
+     match.
+   - **F5, armour:** 140 men draw naked. 30 armour features aren't ported; the biggest are rigid breastplate, lamellar,
+     laced scales, robe collar and skirt bands.
    - **F6:** the Templar's heater shield needs its shape and cross.
-   - Then render the rest of the set: law, machines, optimal, primates and themes.
-   - Proof: contact sheets before and after, for the owner.
-2. **P-BAKE.** Places are built in the editor (Unity Terrain, ready-made assets, the shared world system from the L0 lane), then
-   baked into the data the sim reads: height field, solids, surfaces, the fought area.
-   - The sim reads only the baked data.
-   - Proof: a place built in the editor bakes; a battle on it runs to its end; the drawn ground equals the fought ground
-     within 1 cm.
-   - No size cap: large scenery comes later.
-   - The sim-side reader is the hub's, so agree the data format in `needs/mac-p-bake.md` first.
-3. **Place families:** the flagships' looks spread to the other places.
-4. **iPhone build:**
+   - **The rest of the set:** law, machines, optimal, primates and themes.
+   - Proof: contact sheets of every unit, front and 3/4, before and after, judged against the reference photos.
+2. **Faces and expressions as drawn:** the face customizer's look, and expressions in fights. The customizer's data and screen
+   are the hub's.
+3. **Battlegrounds: P-BAKE.** Places are built in the editor (Unity Terrain, ready-made assets, the shared world system from the
+   L0 lane, `unity-port/l0-place-looks`), then baked into the data the sim reads: height field, solids, surfaces, the fought
+   area.
+   - Agree the format in `needs/mac-p-bake.md` first; the hub writes the reader.
+   - Proof: a built place bakes; a battle on it runs to its end; the drawn ground equals the fought ground within 1 cm.
+   - No size cap.
+   - L0 notes: authored lands need the `ShowcaseForest.Load` hook set in a player, and its authoring test is held out on
+     Windows because of a Steam Audio import error.
+4. **Every battleground a flagship:** the flagships' looks spread to every place (the owner's goal: every place flagship).
+5. **Light, shaders, effects:** dust, blood within store rules, weather, night.
+6. **iPhone build:**
    - IL2CPP export to Xcode;
    - the content pack in StreamingAssets;
-   - touch input;
+   - touch input (agree it with the hub; the input layer is the hub's);
    - a phone quality tier;
    - a measured man limit at 60 fps.
 
 ## How to work
+- **Keep in step:** each time the owner says the hub landed, pull `unity-port/pilot-next` and rebase your `mac/*` branch
+  on it. Keep each lane's branch small enough for the hub to review in one sitting: hand over each finished piece.
 - **Models:** Sonnet for volume work, Opus for judging and tuning looks. No 3D modelling unless the owner asks; ready-made assets first.
 - **Asset purchases:** buying or adding Asset Store packs is the owner's step. Ask, naming the pack and its price.
 - **Proof (D54):** the port's own tests and the owner's eyes. No JS-recorded goldens or byte compares.
