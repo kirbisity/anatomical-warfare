@@ -291,8 +291,9 @@ namespace Hacs.Viewer
             if (topLook.Get("cut").IsString && LOFT.Get("tailoring").Has(topLook.Get("cut").Text)) throw Unported("a tailored cut");
             DressValue bottom = look.Get("bottom");
             mesh.SteelUv = detailMaps && !lowDetail && Js2.Truthy(armor) && !Js2.Truthy(armor.Get("matte"));
-            if (armor.Get("fluted").Kind == DressKind.True) throw Unported("a fluted harness's tiles");
-            string tileKind = armorKind;
+            // (:5160 a fluted harness, `armor.fluted` true (the Maximilian): its kind's fluted tiles where it has them, the flutes in the normal map)
+            bool fluted = armor.Get("fluted").Kind == DressKind.True;
+            string tileKind = fluted && PaintTables.Table("ARMOUR_TILES").Get(armorKind + "Fluted").IsObject ? armorKind + "Fluted" : armorKind;
             mesh.SteelTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(tileKind, "steel") : null;
             mesh.ShellTile = mesh.SteelUv ? DetailMaps.ArmourTileOf(tileKind, "armor") : null;
             string faction = dress.Faction, outfit = dress.Outfit;
@@ -653,11 +654,13 @@ namespace Hacs.Viewer
                     PaintFunc role = (ring, angle, index, step) =>
                     {
                         if (ring.T < breastplate[0]) return index % 2 != 0 ? "steel2" : "steel";
-                        return Roped(ring, step) ?? "steel";
+                        // (fluted: with the maps the flutes are the fluted tile's; without, every other step darker)
+                        return Roped(ring, step) ?? (fluted && !mesh.SteelUv && step % 2 != 0 ? "steel2" : "steel");
                     };
                     ArmourRings shellRings = TrunkRings(shellFrom, shellTo, Count(12));
                     Loft(mesh, shellRings, sides, paint: role, inflate: shellInflate, capStart: false, capEnd: false, bones: Abdomen, shape: RidgedPlate);
-                    mesh.PatchTile = null;
+                    // (a fluted harness's breastplate fluted as the rest: its patches wear the fluted tile)
+                    mesh.PatchTile = fluted && mesh.SteelUv ? mesh.SteelTile : null;
                     if (!lowDetail && !Js2.Truthy(armor.Get("over"))) BreastplateOn(mesh, shellRings, shellInflate, RidgedPlate, breastplate, true, gothicPlate ? gothic : null, Abdomen);
                     mesh.PatchTile = null;
                     if (brassStrips) RopedBorders(mesh, shellRings, shellInflate, RidgedPlate, breastplate, Abdomen);
