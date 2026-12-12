@@ -103,3 +103,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The algorithm of V8's Torque builtin `MathHypot` (`src/builtins/math.tq`: the arguments divided by the largest, squared and summed with Kahan
 compensation), under the V8 BSD-3-Clause notice above.
+
+## Noto Sans SC, the menus' Chinese font (fetched, not stored: `Tools~/setup-cjk-font.mjs`)
+
+Noto Sans CJK, Simplified Chinese subset (`NotoSansSC-Regular.otf`, `NotoSansSC-Bold.otf`), from github.com/notofonts/noto-cjk at commit 165c01b46ea533872e002e0785ff17e44f6d97d8 (`Sans/SubsetOTF/SC/`), Copyright 2014-2021 Adobe (with Reserved Font Name Source) and Google, under the SIL Open Font License 1.1 (the repository's LICENSE, saved beside the fonts as OFL.txt). SHA-256: Regular faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9, Bold c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0, LICENSE 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2. The fonts are ignored by git (`Assets/StreamingAssets/Fonts/`); a build ships them from there, with the licence.

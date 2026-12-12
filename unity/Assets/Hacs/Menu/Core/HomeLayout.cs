@@ -21,6 +21,23 @@ namespace Hacs.Menu
             return Clamp(38f, 0.053f * width, 80f);
         }
 
+        /// <summary>
+        /// The title's font size in a language: Chinese is `clamp(42px, 6.6vw, 98px)` at every window size (boxer.css L2132, which out-ranks the media rules for a
+        /// phone, a short window and one on its side).
+        /// </summary>
+        public static float TitleSize(float width, float height, Lang lang) =>
+            lang == Lang.Zh ? Clamp(42f, 0.066f * width, 98f) : TitleSize(width, height);
+
+        /// <summary>The title's line-height as a multiple of its font size: 1 (L2129); 1.02 on a phone (L2214); 1.1 in Chinese (L2132).</summary>
+        public static float TitleLineHeight(float width, float height, Lang lang) =>
+            lang == Lang.Zh ? 1.1f : Breakpoints.Narrow(width, height) ? 1.02f : 1f;
+
+        /// <summary>The title's letter-spacing in em: 0.045 (L2129); 0.12 in Chinese (L2132), where `text-indent: 0.12em` also keeps it centred (see <see cref="TitleIndent"/>).</summary>
+        public static float TitleTracking(Lang lang) => lang == Lang.Zh ? 0.12f : 0.045f;
+
+        /// <summary>The title's text-indent in em: 0.12 in Chinese, else none. It is added to the first line only, as CSS does.</summary>
+        public static float TitleIndent(Lang lang) => lang == Lang.Zh ? 0.12f : 0f;
+
         /// <summary>The line under the title's font size (`.home .screen-head .lede`).</summary>
         public static float LedeSize(float width, float height) =>
             Breakpoints.Narrow(width, height) ? 15f : Clamp(18f, 0.019f * width, 25f);

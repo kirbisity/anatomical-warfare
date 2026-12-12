@@ -18,9 +18,15 @@ namespace Hacs.Viewer
         private readonly FaceExprFrame _expr = new FaceExprFrame();
         private int _drivenTo = -1;
 
+        /// <summary>
+        /// This view's seed for the blinks and the gaze (D27): drawn afresh from the clock when the renderer is made, so each view blinks at other times as the page's
+        /// Math.random has it. A recorder or a capture sets it to 0 for the men's own fixed sequences.
+        /// </summary>
+        public uint ViewSeed = FaceRig.DrawViewSeed();
+
         private void AttachFace(Man man, HeadMesh head, HeadGeometry geometry, int fighter)
         {
-            var face = new HeadFace(geometry, _data.Skull, fighter);
+            var face = new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed);
             man.Face = face;
             // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
             // an error in this Unity, logged every frame and the faces left as they were)

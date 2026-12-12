@@ -15,3 +15,8 @@
 .vs/
 ProjectSettings/SceneTemplateSettings.json
 /Live/
+
+# The CJK font the menus use for Chinese: fetched by unity/Tools~/setup-cjk-font.mjs (SHA-256 checked), never committed
+/Assets/StreamingAssets/Fonts/
+/Assets/StreamingAssets/Fonts.meta
+/Assets/StreamingAssets.meta
