@@ -334,9 +334,9 @@ namespace Hacs.Sim.AI
         {
             StyleCouchedCharge charge = style.CouchedCharge;
             if (charge.SaddleOnly == true && fighter.Mount == null) return false;
-            if (fighter.Couched == "done" || !Held(fighter) || fighter.Weapon.Kind != style.Weapon) return false;
+            if (fighter.Couched == JsValue.Of("done") || !Held(fighter) || fighter.Weapon.Kind != style.Weapon) return false;
             Punch punch = fighter.Punch;
-            if (fighter.Couched == "striking")
+            if (fighter.Couched == JsValue.Of("striking"))
             {
                 if (punch?.TypeValue == charge.Move)
                 {
@@ -344,14 +344,28 @@ namespace Hacs.Sim.AI
                     fighter.Running = true;
                     return true;
                 }
-                fighter.Couched = "done";
+                fighter.Couched = JsValue.Of("done");
                 return false;
             }
             if (punch != null || fighter.Clinch != null || fighter.Slot != null) return false;
             double reach = Moves.MoveRange(world.Tables.Moves.All[charge.Move], fighter.Body, new MoveWeaponOf(fighter.Weapon.Spec)) + opponent.Body.Lengths.HeadRadius;
-            // `fighter.couched ??= { backUntil }`: an object the census never saw (it typed `couched` a string: 'striking', 'done'), so no field holds it.
-            if (fighter.Couched == null) throw new NotPortedException("ai.js:3039 couchedCharge sets fighter.couched to { backUntil }, which its field (a string) cannot hold (census; needs/c8d.md)");
-            throw new NotPortedException("ai.js:3041 couchedCharge reads fighter.couched.backUntil of '" + fighter.Couched + "' (census; needs/c8d.md)");
+            // (`couched` holds the strings 'striking' and 'done', or this, his while to back off in: the census' Couching since B-CEN.)
+            if (fighter.Couched.IsNullish) fighter.Couched = JsValue.OfObject(new Couching { BackUntil = world.Time + N(charge.BackFor) });
+            // Inside the point (he came on, `pointBand` m inside the lance's reach): back off for room, a while at most, then couch it anyway.
+            // (`fighter.couched.backUntil` of anything but the object is undefined, and the comparison false.)
+            if (distance < reach - N(charge.PointBand) && world.Time < ((fighter.Couched.Object as Couching)?.BackUntil ?? double.NaN))
+            {
+                fighter.Move = -1;
+                fighter.Strafe = 0;
+                return true;
+            }
+            fighter.Move = 1;
+            fighter.Running = true;
+            fighter.Strafe = 0;
+            // Within `couchFrom` m beyond the reach the lance is couched on the line to his middle and carried in at the run;
+            // the move drives it home when the point is near him (MOVES couched).
+            if (distance <= reach + N(charge.CouchFrom) && IntentFns.ThrowPunch(world, fighter, charge.Move, "body")) fighter.Couched = JsValue.Of("striking");
+            return true;
         }
 
         // ---- ai.js:4066 keepAway, :4095 runFromFire, :4418 escapePoint ----------------------------------------------------------------------

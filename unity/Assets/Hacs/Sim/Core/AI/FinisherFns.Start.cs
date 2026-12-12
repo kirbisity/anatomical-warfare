@@ -389,7 +389,7 @@ namespace Hacs.Sim.AI
                 {
                     if (IntentFns.ThrowPunch(world, fighter, state.Entry.Move, state.Entry.Key == "head" ? "head" : "body", at: place, man: target))
                     {
-                        fighter.Punch.Finisher = state.Standing ? FinisherPending.PunchFinisherOf(ExecutionProfileOf(d, fighter, state)) : ProfileOf(world.Tables, state.Entry.Gap == false);
+                        fighter.Punch.Finisher = state.Standing ? PunchFinisherOf(ExecutionProfileOf(d, fighter, state)) : ProfileOf(world.Tables, state.Entry.Gap == false);
                         fighter.Punch.JsSet("finisher");
                         state.ThrustAt = world.Time;
                         state.Punch = fighter.Punch;

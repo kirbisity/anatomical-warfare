@@ -33,7 +33,7 @@ namespace Hacs.Sim.Tests
         internal static List<(double Share, int Steps)> Replay(DetailLoad detail, DataNode script, double seconds)
         {
             string quality = script["quality"].IsNull ? null : script["quality"].Text();
-            var state = new DetailLoadState();
+            DetailLoadState state = DetailLoad.NewDetailLoad();
             var runs = new List<(double, int)>();
             foreach (DataNode segment in script["segments"].Items)
             {

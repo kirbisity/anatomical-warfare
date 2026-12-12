@@ -228,6 +228,7 @@ namespace Hacs.Sim.Physics
             };
             world.Memo = memo;
             world.Engine = engine;
+            world.KitLevel = options.KitLevel;
             world.JsKeysFrom("time", "fighters", "events", "rng", "random", "over", "pendingImpulses", "lastDt", "arena", "props", "debris", "arrows", "clashing", "rules", "standards", "horses", "climate", "place", "screened");
             if (mounted)
             {

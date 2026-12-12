@@ -1,23 +1,14 @@
 // src/detailload.js (slice B6b): the simulation's load shed by a cost model, not by the clock (the web source's rule, KB spec
 // 2026-11-26-native-port: what changes a fight's outcome is decided from the fight itself). modelledCost (:63), keepDetailLoad (:85) and
-// simBudgetOf (:58) over DetailLoadTables.g.cs (gen-detailload.mjs), line for line, and worldDetailShare (:104) over the state it keeps.
-// The world's own state, `world.detailLoad` (:105 `world.detailLoad ??= newDetailLoad()`), is a key the engine's World does not hold yet: the
-// state is DetailLoadState here and the caller (the step) keeps one per world until Engine/World.Fields has it (unity/Docs~/lead/needs/b6b.md).
+// simBudgetOf (:58) over DetailLoadTables.g.cs (gen-detailload.mjs), line for line, and worldDetailShare (:107) over the state it keeps.
+// The world's own state, `world.detailLoad` (:108 `world.detailLoad ??= newDetailLoad()`), is the census' World.DetailLoad since B-CEN (its class
+// DetailLoadState, shape-overrides ADDED: the literal's four keys); the step (sim.js:204 thinkStep, Game/SimStep.cs) asks it of the world.
 using System;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Content
 {
-    /// <summary>detailload.js newDetailLoad(): `{ share: 1, smoothed: null, slowFor: 0, easyFor: 0 }`.</summary>
-    public sealed class DetailLoadState
-    {
-        public double Share = 1;
-        public double? Smoothed;
-        public double SlowFor;
-        public double EasyFor;
-    }
-
     public sealed class DetailLoad
     {
         private readonly DetailLoadTables _tables;
@@ -60,7 +51,26 @@ namespace Hacs.Content
             return load.Share;
         }
 
-        /// <summary>:104 worldDetailShare(world, seconds): a large battle's share for the step about to be taken, from the last step's counts (none yet: the share as it is).</summary>
+        /// <summary>:79 newDetailLoad(): `{ share: 1, smoothed: null, slowFor: 0, easyFor: 0 }`.</summary>
+        public static DetailLoadState NewDetailLoad() => new DetailLoadState { Share = 1, Smoothed = null, SlowFor = 0, EasyFor = 0 };
+
+        /// <summary>
+        /// :107 worldDetailShare(world, seconds): a large battle's share for the step about to be taken, from the last step's counts (world.stepLoad;
+        /// none yet: the share as it is), the world's own state (world.detailLoad, made on the first ask) walked against its quality's budget.
+        /// </summary>
+        public double WorldDetailShare(World world, double seconds)
+        {
+            // (`world.detailLoad ??= newDetailLoad()`: the key added on the first write.)
+            if (world.DetailLoad == null)
+            {
+                world.DetailLoad = NewDetailLoad();
+                world.JsSet("detailLoad");
+            }
+            DetailLoadState load = world.DetailLoad;
+            return WorldDetailShare(load, world.StepLoad, world.SimQuality, seconds);
+        }
+
+        /// <summary>worldDetailShare's walk over a given state, step load and quality (DetailLoadTests replays the probe's scripts through it).</summary>
         public double WorldDetailShare(DetailLoadState load, StepLoad stepLoad, string simQuality, double seconds)
         {
             if (stepLoad == null) return load.Share;

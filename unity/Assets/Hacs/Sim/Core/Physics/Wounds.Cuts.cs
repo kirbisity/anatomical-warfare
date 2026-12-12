@@ -790,7 +790,7 @@ namespace Hacs.Sim.Physics
             // (On a thrust, no more than his arms' segments bring at their own speeds: armsPaced.)
             double armsKg = Js.Min((spec.Mass.Arm ?? 0) * arms, ArmsPaced(t, attacker, weapon, spec, relative)) * share;
             // (His own body's mass, not what he wears. On a thrust, only as fast as his trunk comes on with the point: bodyPace.)
-            double bodyShare = punch.Finisher != null ? punch.Finisher.Body : ThrustBodyShare(t, attacker, weapon, spec) * BodyPace(attacker, spec, relative);
+            double bodyShare = punch.Finisher?.Body ?? ThrustBodyShare(t, attacker, weapon, spec) * BodyPace(attacker, spec, relative);
             double bodyKg = bodyShare * (attacker.Body.BodyMassKg ?? N(attacker.Body.MassKg)) * share;
             double speed = V3.Length(relative);
             double along = speed > 1e-6 ? System.Math.Abs(V3.Dot(relative, weapon.Dir)) / speed : 0;

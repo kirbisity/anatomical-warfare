@@ -23,6 +23,11 @@ namespace Hacs.Sim.Engine
         /// loaded world gets the Tables its codec was made with (SnapshotCodec(tables)), null if none.
         /// </summary>
         [NotInSnapshot] public readonly Tables Tables;
+        /// <summary>
+        /// armycost.js kitLevel, the content's measure of a man's kit, which doctrine.js:177 worthOf imports (B-CEN): createWorld keeps
+        /// WorldOptions.KitLevel here. Not a key of the source's world; null on a world made without it or loaded (worthOf then stops).
+        /// </summary>
+        [NotInSnapshot] public System.Func<Hacs.Sim.Body.BodyInputs, double> KitLevel;
 
         public World() { }
 

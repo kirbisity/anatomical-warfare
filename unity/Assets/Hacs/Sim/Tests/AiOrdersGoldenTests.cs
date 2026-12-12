@@ -169,9 +169,8 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// DoctrineFns.Move.cs reads the pod's `spot` as absent and stops where it writes it, and stops where it makes a volley fresh (rank
-        /// null, no count: DoctrineVolley's doubles). Each of those assertions fails the day the census types the key. The pod's `retargetAt`
-        /// is the census' (CENSUS-3, pods:gamma): DoctrineFns.DoctrineFocus reads and writes it.
+        /// The pod's `spot` and a volley made fresh (rank null, no count) are the census' since B-CEN: DoctrineFns.Move.cs reads and writes
+        /// them (DoctrinePodsTests). The pod's `retargetAt` is the census' (CENSUS-3, pods:gamma): DoctrineFns.DoctrineFocus reads and writes it.
         /// </summary>
         [Test]
         public void TheCensusHasNoneOfTheKeysTheOrdersStandInForOrStopAt()
@@ -180,10 +179,10 @@ namespace Hacs.Sim.Tests
             Assert.That(fighters, Does.Contain("pod"), "Fighter no longer binds world.fighters[].pod: point this test at the type that does");
             HashSet<string> pod = KeysOf(typeof(Pod));
             Assert.That(pod, Does.Contain("phase"), "Pod no longer binds fighter.pod.phase: point this test at the type that does");
-            Assert.That(pod, Does.Not.Contain("spot"), "fighter.pod.spot is now Pod's: read and write it in DoctrineFns.Move.cs (PodSpotOf, SetPodKey)");
+            Assert.That(pod, Does.Contain("spot"), "fighter.pod.spot: Pod binds it (B-CEN), DoctrineFns.Move.cs reads and writes it (PodSpotOf, SetPodSpot)");
             Assert.That(pod, Does.Contain("retargetAt"), "fighter.pod.retargetAt: Pod binds it (CENSUS-3), DoctrineFns.DoctrineFocus reads and writes it (PodRetargetAtOf, SetPodRetargetAt)");
-            Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double)),
-                "DoctrineVolley.rank can now hold null: make the volley fresh in DoctrineFns.DoctrineHoldsFire (doctrine.js:713)");
+            Assert.That(typeof(DoctrineVolley).GetField("Rank").FieldType, Is.EqualTo(typeof(double?)),
+                "DoctrineVolley.rank holds a fresh volley's null (doctrine.js:713, B-CEN)");
         }
 
         /// <summary>

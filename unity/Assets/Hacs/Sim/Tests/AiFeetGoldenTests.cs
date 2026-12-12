@@ -140,7 +140,8 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// pressOn's `fighter.aiUnpinned` and couchedCharge's `fighter.couched = { backUntil }` have no field either: both throw where written.
+        /// pressOn's `fighter.aiUnpinned` has no field either: it throws where written. (couchedCharge's `fighter.couched = { backUntil }` is the
+        /// census' Couching since B-CEN, held by the JsValue `couched`: CouchedChargeTests.)
         /// </summary>
         [Test]
         public void TheCensusHasNoneOfTheKeysTheFeetStandInForOrStopAt()
@@ -149,7 +150,7 @@ namespace Hacs.Sim.Tests
             Assert.That(inputs, Does.Contain("charging"), "BodyInputs no longer binds inputs.charging: point this test at the type that does");
             HashSet<string> fighters = KeysOf(typeof(Fighter));
             Assert.That(fighters, Does.Contain("couched"), "Fighter no longer binds world.fighters[].couched: point this test at the type that does");
-            Assert.That(typeof(Fighter).GetField("Couched").FieldType, Is.EqualTo(typeof(string)), "fighter.couched is no longer a string: hold couchedCharge's { backUntil } in it (ai.js:3039)");
+            Assert.That(typeof(Fighter).GetField("Couched").FieldType, Is.EqualTo(typeof(JsValue)), "fighter.couched holds the strings and couchedCharge's { backUntil } (ai.js:3054, B-CEN)");
         }
 
         // ---- the call ---------------------------------------------------------------------------------------------------------------------------

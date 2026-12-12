@@ -1,9 +1,11 @@
 // src/sim.js:108-335, the played step (slice B1b), line for line: a step's command (newCommand), walk mode (WALK_KEYS, walkAbout, walkMode),
 // the command applied and every man thought for (thinkStep), one step (stepSim), and the player's actions between steps (SIM_ACTIONS,
-// applyAction). What a flagship duel cannot reach throws NotPortedException where the source reaches it, with its owner: a big battle's
-// detail share (detailload.js), level mode's stage and levelThink (b3), the tutorial's and a story scene's hooks (the page's), the Last Gate
-// (its own slice), and level mode's item, interact and respawn (b3). A side's orders (order, fire, finalCharge, group: command.js) are
-// B5r's CommandFns, clearOrders B1b's; conclude is BattleEnd's concludeBattle. The page's `hooks` are none here: a mode that needs one throws.
+// applyAction). What a flagship duel cannot reach throws NotPortedException where the source reaches it, with its owner: level mode's stage and
+// levelThink (b3), a story scene's hook (the page's: story), the Last Gate (its own slice), and level mode's item, interact and respawn (b3).
+// A side's orders (order, fire, finalCharge, group: command.js) are B5r's CommandFns, clearOrders B1b's; conclude is BattleEnd's
+// concludeBattle. A big battle's detail share is Content's DetailLoad over the world's own detailLoad (B-CEN). The page's `hooks` (main.js:1094
+// BOUT_HOOKS) are a SimHooks of optional calls, as the source's object of optional functions: the training yard's partner and its step, and
+// the movement keys' signal (the tutorial's), each absent unless given (B-CEN).
 using System;
 using System.Collections.Generic;
 using Hacs.Game.Control;
@@ -48,6 +50,19 @@ namespace Hacs.Game
         public bool Scene;
         public SimStick Stick;
         public SimWalk Walk;
+    }
+
+    /// <summary>
+    /// sim.js:192 thinkStep's `hooks` (main.js:1094 BOUT_HOOKS): the page's own modes inside a step, each an optional call (null: the source's
+    /// absent key, `hooks = {}`). `YardPartner(world)` the training yard's partner (or null), `YardStep(world, partner)` his step (the tutorial
+    /// says when he swings), `Moved()` the movement keys steered the man played (the tutorial's signal). A story scene's `scene(world)` is the
+    /// story's (sim.js:271, on hold) and not here.
+    /// </summary>
+    public sealed class SimHooks
+    {
+        public Func<World, Fighter> YardPartner;
+        public Action<World, Fighter> YardStep;
+        public Action Moved;
     }
 
     /// <summary>One of the player's actions (sim.js SIM_ACTIONS): plain data, its kind and the keys its kind reads.</summary>
@@ -203,13 +218,15 @@ namespace Hacs.Game
 
         /// <summary>
         /// The command applied and every man thought for, for one step of `dt`: who is played and seen, the modes' holds, the AI, then the man
-        /// played as his orders (`orders`, the player's control state, carried from step to step) or walk mode say.
+        /// played as his orders (`orders`, the player's control state, carried from step to step) or walk mode say. `hooks` the page's own modes
+        /// (null: none, the source's `hooks = {}`).
         /// </summary>
-        public static void ThinkStep(ControlPlay k, World world, SimCommand command, ControlOrders orders, double dt)
+        public static void ThinkStep(ControlPlay k, World world, SimCommand command, ControlOrders orders, double dt, SimHooks hooks = null)
         {
-            // A big battle's detail share first (detailload.js), or the share the page pins.
+            // A big battle's detail share first (detailload.js): what the cost of its last steps, by the model, leaves it against its quality's
+            // budget; or the share the page pins.
             if (command.DetailShare != null) { world.DetailShare = command.DetailShare; world.JsSet("detailShare"); }
-            else if (TableDuelFns.TableOn(world)) throw new NotPortedException("sim.js:196 detailload.js worldDetailShare (a big battle's detail share: b2)");
+            else if (TableDuelFns.TableOn(world)) { world.DetailShare = k.Detail.WorldDetailShare(world, dt); world.JsSet("detailShare"); }
             // A level-mode stage (levelmode/stage.js updateStage, level.js levelThink).
             if (world.Stage != null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
             // The intro's legends stand in their guard: nobody to fight.
@@ -259,7 +276,17 @@ namespace Hacs.Game
                 }
             }
             // The training partner thinks nothing: he stands, and swings only when the tutorial says (the page's hooks).
-            if (command.Mode == "tutorial") throw new NotPortedException("sim.js:251 the tutorial's hooks yardPartner and yardStep (the page's)");
+            if (command.Mode == "tutorial")
+            {
+                Fighter partner = hooks?.YardPartner?.Invoke(world);
+                if (partner != null)
+                {
+                    still.Add(partner.Id);
+                    world.KeepFull.Add(partner.Id);
+                    // (`hooks.yardStep(world, partner)`, called as it is: a partner given with no step is the source's TypeError.)
+                    (hooks.YardStep ?? throw new InvalidOperationException("sim.js:256 TypeError: hooks.yardStep is not a function"))(world, partner);
+                }
+            }
             // Last Stand Squad (lastgate.js stepLastGate).
             if (world.LastGate != null) throw new NotPortedException("sim.js:260 lastgate.js stepLastGate (the Last Gate)");
             Hacs.Sim.AI.Think.ThinkAll(k.Ai, world, dt, still);
@@ -283,16 +310,18 @@ namespace Hacs.Game
                 // (`const { keys, axes, running, throttle } = command.stick`: a TypeError in the source when there is none.)
                 SimStick stick = command.Stick ?? throw new InvalidOperationException("sim.js:287 TypeError: Cannot destructure property 'keys' of 'command.stick' as it is null");
                 orders.KeyStick = ControlFns.KeyStick(k.C, stick.Keys, stick.Ahead, stick.Right, stick.Running, stick.Throttle);
+                // (The movement keys steered him: the tutorial's signal, `hooks.moved?.()`.)
+                if (orders.KeyStick != null) hooks?.Moved?.Invoke();
                 ControlFns.DirectFighter(k, world, played, orders, dt);
             }
         }
 
         // ---- sim.js:296 stepSim -------------------------------------------------------------------------------------------------------------
 
-        /// <summary>One step: the command (thinkStep), then the physics (physics.js step), SIM_STEP long.</summary>
-        public static void StepSim(ControlPlay k, World world, SimCommand command, ControlOrders orders, IPhaseProbe probe = null)
+        /// <summary>One step: the command (thinkStep, with the page's `hooks`), then the physics (physics.js step), SIM_STEP long.</summary>
+        public static void StepSim(ControlPlay k, World world, SimCommand command, ControlOrders orders, IPhaseProbe probe = null, SimHooks hooks = null)
         {
-            ThinkStep(k, world, command, orders, Step);
+            ThinkStep(k, world, command, orders, Step, hooks);
             Stepping.Step(world, Step, probe);
         }
 

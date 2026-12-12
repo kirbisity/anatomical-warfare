@@ -158,7 +158,7 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public double? ShakyUntil;
         [Js(Undefined = true)] public double? SteadyUntil;
         [Js(Undefined = true)] public Paired Paired;
-        [Js(Undefined = true)] public string Couched;
+        [Js(Undefined = true), JsAny(typeof(Couching))] public JsValue Couched;
         [Js(Undefined = true)] public Net Net;
         public Netted Netted;
         public BrushHold Caught;
@@ -1951,8 +1951,8 @@ namespace Hacs.Sim.Engine
         public string Cover;
     }
 
-    /// <summary>world.fighters[].pod: 11 keys.</summary>
-    [JsKeys("phase,since,target,filed,contactSince,backUntil,retargetAt,closeSince,charges,lastCharge,side")]
+    /// <summary>world.fighters[].pod: 12 keys.</summary>
+    [JsKeys("phase,since,target,filed,contactSince,backUntil,retargetAt,closeSince,charges,lastCharge,side,spot")]
     public sealed partial class Pod : IJsKeyMasked
     {
         public string Phase;
@@ -1974,6 +1974,9 @@ namespace Hacs.Sim.Engine
         public double? LastCharge { get => StoredLastCharge; set { StoredLastCharge = value; if (value is not null && (_jsKeyMask0 & 0x00000040u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000040u, "lastCharge"); } }
         [Js("side", Optional = true)] public double? StoredSide;
         public double? Side { get => StoredSide; set { StoredSide = value; if (value is not null && (_jsKeyMask0 & 0x00000080u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000080u, "side"); } }
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        [Js("spot", Optional = true)] public double[] StoredSpot;
+        public double[] Spot { get => StoredSpot; set { StoredSpot = value; if (value is not null && (_jsKeyMask0 & 0x00000100u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00000100u, "spot"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0;
@@ -1997,6 +2000,7 @@ namespace Hacs.Sim.Engine
                 case "charges": if (present) _jsKeyMask0 |= 0x00000020u; else _jsKeyMask0 &= ~0x00000020u; return;
                 case "lastCharge": if (present) _jsKeyMask0 |= 0x00000040u; else _jsKeyMask0 &= ~0x00000040u; return;
                 case "side": if (present) _jsKeyMask0 |= 0x00000080u; else _jsKeyMask0 &= ~0x00000080u; return;
+                case "spot": if (present) _jsKeyMask0 |= 0x00000100u; else _jsKeyMask0 &= ~0x00000100u; return;
             }
         }
 
@@ -2300,12 +2304,12 @@ namespace Hacs.Sim.Engine
     [JsKeys("body,lean,depth,blunt,gap,drive,zone")]
     public sealed partial class PunchFinisher
     {
-        public double Body;
+        [Js(Optional = true)] public double? Body;
         public double Lean;
         public double Depth;
         public double Blunt;
         public double Gap;
-        public double Drive;
+        [Js(Optional = true)] public double? Drive;
         [Js(Optional = true)] public string Zone;
     }
 
@@ -2876,5 +2880,13 @@ namespace Hacs.Sim.Engine
         public bool[] Upper;
         // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
         public double Time;
+    }
+
+    /// <summary>world.fighters[].couched: never seen in the corpus (ai.js:3054 couchedCharge: held only while a lancer backs off inside his point before he couches it (no corpus fight)). 1 keys from the source's literal (ADDED).</summary>
+    [JsKeys("backUntil")]
+    public sealed partial class Couching
+    {
+        // COMPILE-ONLY (ADDED): never in the census, so no round trip has checked it
+        public double BackUntil;
     }
 }
