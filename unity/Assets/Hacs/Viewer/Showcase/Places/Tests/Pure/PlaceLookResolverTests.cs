@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Env;
+using NUnit.Framework;
+
+namespace Hacs.Viewer.Showcase.Places.Tests
+{
+    // The look preset system's pure half (slice L0): every key, level and mode resolves; each place's sun and haze are the open air's (PLACE_ENV through the
+    // JS's own envWeatherOf, envPlaceIn and envAirState, which gen-place-looks.mjs ran into PlaceLevels.g.cs); the three roots resolve to their own looks with
+    // nothing moved. No Unity: runs in dotnet (unity/dotnet-places) and in the editor. (The value-for-value check against ShowcaseLooks is PlaceLookApplierTests'.)
+    public class PlaceLookResolverTests
+    {
+        // the tolerance EnvAirTests holds EnvAir.State's scalars to the JS's by (the sun's light on the ground is that state's)
+        private const double Scalar = 1e-12;
+
+        private static IEnumerable<string> Keys() => PlaceLevels.Keys;
+
+        [Test]
+        public void TheKeysAreTheSourcesTwentyNineAndTheTableHasEachOnce()
+        {
+            Assert.That(PlaceLevels.Keys.Length, Is.EqualTo(29));
+            Assert.That(new HashSet<string>(PlaceLevels.Keys).Count, Is.EqualTo(29));
+            PlaceTableData table = PlaceTableData.Default();
+            Assert.That(new HashSet<string>(table.Rows.Keys), Is.EquivalentTo(PlaceLevels.Keys));
+            foreach (PlaceTableRow row in table.Rows.Values)
+            {
+                Assert.That(row.Override.IsIdentity, Is.True, row.Key + ": L0 tunes no place beyond its data");
+                Assert.That(PlaceFamilies.IsBuilt(row.Family), Is.True, row.Key + " is drawn by a family with an asset");
+                Assert.That(row.Family, Is.EqualTo(PlaceFamilies.StandIn(row.Planned)), row.Key);
+            }
+        }
+
+        [TestCaseSource(nameof(Keys))]
+        public void EveryKeyResolves(string key)
+        {
+            foreach (PlaceTier tier in new[] { PlaceTier.Pc, PlaceTier.Phone })
+            {
+                ResolvedLook r = PlaceLookResolver.Resolve(key, tier);
+                Assert.That(r, Is.Not.Null);
+                Assert.That(r.Key, Is.EqualTo(key));
+                Assert.That(r.Tier, Is.EqualTo(tier));
+                Assert.That(PlaceFamilies.IsBuilt(r.Family), Is.True);
+                Assert.That(r.Root, Is.EqualTo(PlaceFamilies.RootOf(r.Family)));
+                Assert.That(r.RootLook, Is.EqualTo(PlaceFamilies.RootLookOf(r.Family)));
+                Assert.That(r.Data.Light, Is.SameAs(PlaceLevels.Light(key)), "every place has its PLACE_LIGHT");
+                Assert.That(r.Data.Arena, Is.SameAs(PlaceLevels.Arena(key)), "every place has its floor");
+                Assert.That(r.Data.Wind, Is.Not.Null);
+                Assert.That(r.Data.Visibility > 0 && !double.IsInfinity(r.Data.Visibility), Is.True, "visibility " + r.Data.Visibility);
+                Assert.That(r.Data.HazeHeight > 0 && !double.IsInfinity(r.Data.HazeHeight), Is.True, "haze height " + r.Data.HazeHeight);
+                Assert.That(double.IsNaN(r.Data.SunAzimuth) || double.IsNaN(r.Data.SunElevation), Is.False);
+                Assert.That(r.Deltas.SunTint, Is.Not.Null);
+                foreach (double x in new[] { r.Deltas.SunElevation, r.Deltas.SunTurn, r.Deltas.SunGain, r.Deltas.FogGain, r.Deltas.HazeHeightGain, r.Deltas.Ev, r.Deltas.ContrastGain, r.Deltas.SaturationGain, r.Deltas.Warmth, r.Deltas.BloomGain })
+                    Assert.That(double.IsNaN(x) || double.IsInfinity(x), Is.False, key + ": a delta is not a number");
+                Assert.That(r.Interim, Is.EqualTo(r.Planned != r.Family));
+            }
+        }
+
+        [Test]
+        public void EveryLevelAndModeResolvesOnItsPlace()
+        {
+            Assert.That(PlaceLevels.Levels.Length, Is.EqualTo(33));
+            foreach (LevelEntry e in PlaceLevels.Levels)
+            {
+                ResolvedLook r = PlaceLookResolver.ResolveLevel(e.Key);
+                Assert.That(r, Is.Not.Null, e.Key);
+                Assert.That(r.Key, Is.EqualTo(e.Scene));
+                Assert.That(r.Level, Is.EqualTo(e.Key));
+                // (a level that brings a weather moves even a root's place by its data; one that brings none, Thirty on the field, is the root as it stands)
+                Assert.That(r.IsRoot, Is.EqualTo(e.Weather == null && r.Root == e.Scene), e.Key + ": the root only under its own weather");
+                Assert.That(PlaceLevels.IsKey(e.Scene), Is.True);
+            }
+            foreach (ModeEntry e in PlaceLevels.Modes)
+            {
+                ResolvedLook r = PlaceLookResolver.ResolveMode(e.Key);
+                Assert.That(r, Is.Not.Null, e.Key);
+                Assert.That(r.Key, Is.EqualTo(e.Place));
+            }
+            Assert.That(PlaceLookResolver.ResolveLevel("no such level"), Is.Null);
+            Assert.That(PlaceLookResolver.ResolveMode("no such mode"), Is.Null);
+        }
+
+        [TestCaseSource(nameof(Keys))]
+        public void APlacesSunAndHazeAreItsOwnInTheOpenAir(string key)
+        {
+            ResolvedLook r = PlaceLookResolver.Resolve(key);
+            LevelAir js = PlaceLevels.OwnAir(key);
+            EnvPlace place = EnvPlaces.Place(key);
+            if (js == null)
+            {
+                Assert.That(r.Data.Open, Is.False, key + ": the open air does not draw it");
+                Assert.That(place == null || key == "pyongyang" || key == "pyongyangtown", Is.True);
+                return;
+            }
+            Assert.That(r.Data.Open, Is.True);
+            AssertAir(js, r.Data, key);
+            if (place != null)
+            {
+                // PLACE_ENV's own numbers: under its own weather a place stands on its own description (no day of its own, no variant)
+                Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.OpenAir));
+                Assert.That(r.Data.SunElevation, Is.EqualTo(place.Night?.MoonElevation ?? place.SunElevation), key + ": elevation as PLACE_ENV");
+                Assert.That(r.Data.SunAzimuth, Is.EqualTo(place.Night?.MoonAzimuth ?? place.SunAzimuth), key + ": azimuth as PLACE_ENV");
+                Assert.That(r.Data.Visibility, Is.EqualTo(place.OwnWeather.Visibility ?? place.AirVisibility), key + ": visibility as PLACE_ENV");
+                Assert.That(r.Data.HazeHeight, Is.EqualTo(place.OwnWeather.HazeHeight ?? place.AirHazeHeight), key + ": haze height as PLACE_ENV");
+                Assert.That(r.Data.WeatherName, Is.EqualTo(place.Weather));
+            }
+            else
+            {
+                Assert.That(r.Data.Source, Is.EqualTo(PlaceSource.Town), key + ": a town kit's own air");
+            }
+        }
+
+        [Test]
+        public void ALevelsSunAndHazeAreWhatTheOpenAirMakesOfItsWeather()
+        {
+            int open = 0;
+            foreach (LevelEntry e in PlaceLevels.Levels)
+            {
+                ResolvedLook r = PlaceLookResolver.ResolveLevel(e.Key);
+                if (e.Air == null)
+                {
+                    Assert.That(r.Data.Open, Is.False, e.Key + ": the open air stands aside (the older looks' night, or a place it does not draw)");
+                    continue;
+                }
+                open++;
+                AssertAir(e.Air, r.Data, e.Key);
+            }
+            Assert.That(open, Is.GreaterThan(20), "most levels are drawn by the open air");
+            foreach (ModeEntry e in PlaceLevels.Modes)
+            {
+                ResolvedLook r = PlaceLookResolver.ResolveMode(e.Key);
+                if (e.Air != null) AssertAir(e.Air, r.Data, e.Key);
+            }
+        }
+
+        private static void AssertAir(LevelAir js, PlaceData data, string what)
+        {
+            Assert.That(data.Open, Is.True, what);
+            Assert.That(data.WeatherName, Is.EqualTo(js.Weather), what + ": the weather");
+            Assert.That(data.Variant, Is.EqualTo(js.Variant), what + ": the variant");
+            Assert.That(data.SunAzimuth, Is.EqualTo(js.SunAzimuth), what + ": the key light's azimuth");
+            Assert.That(data.SunElevation, Is.EqualTo(js.SunElevation), what + ": the key light's elevation");
+            Assert.That(data.Visibility, Is.EqualTo(js.Visibility), what + ": the visibility");
+            Assert.That(data.HazeHeight, Is.EqualTo(js.HazeHeight), what + ": the haze's height");
+            for (int c = 0; c < 3; c++)
+                Assert.That(Math.Abs(data.SunColour[c] - js.SunColour[c]), Is.LessThanOrEqualTo(Scalar), what + ": the sun on the ground, channel " + c);
+        }
+
+        [Test]
+        public void TheRootsResolveToTheirOwnLooksWithNothingMoved()
+        {
+            var roots = new[] { ("colosseum", PlaceFamilies.Dust, PlaceFamilies.LookDust), ("sengoku", PlaceFamilies.Mist, PlaceFamilies.LookMist), ("field", PlaceFamilies.Field, PlaceFamilies.LookGoldenHour) };
+            foreach ((string key, string family, int look) in roots)
+            {
+                foreach (PlaceTier tier in new[] { PlaceTier.Pc, PlaceTier.Phone })
+                {
+                    ResolvedLook r = PlaceLookResolver.Resolve(key, tier);
+                    Assert.That(r.Family, Is.EqualTo(family), key);
+                    Assert.That(r.Planned, Is.EqualTo(family), key);
+                    Assert.That(r.Interim, Is.False, key);
+                    Assert.That(r.Root, Is.EqualTo(key));
+                    Assert.That(r.IsRoot, Is.True, key);
+                    Assert.That(r.RootLook, Is.EqualTo(look), key);
+                    Assert.That(r.DeltasFromData, Is.False, key);
+                    Assert.That(r.Deltas.IsIdentity, Is.True, key + ": the root reproduces itself");
+                    Assert.That(r.Override.IsIdentity, Is.True, key);
+                }
+            }
+            // (no place, or one the table lacks: the golden hour, as ShowcaseLooks.ForPlace gave it)
+            foreach (string none in new[] { null, "", "no such place" })
+            {
+                ResolvedLook r = PlaceLookResolver.Resolve(none);
+                Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Field));
+                Assert.That(r.RootLook, Is.EqualTo(PlaceFamilies.LookGoldenHour));
+                Assert.That(r.IsRoot, Is.False);
+                Assert.That(r.Deltas.IsIdentity, Is.True, "nothing known of it: nothing moved");
+            }
+        }
+
+        [Test]
+        public void AFamilysPlacesMoveFromTheRootByTheirDataAlone()
+        {
+            // the Last Gate is the Mist family's: its own mist is 150 m against the wood's 200 m, its sun 9 degrees against 15
+            ResolvedLook gate = PlaceLookResolver.Resolve("lastgate");
+            ResolvedLook wood = PlaceLookResolver.Resolve("sengoku");
+            Assert.That(gate.Family, Is.EqualTo(PlaceFamilies.Mist));
+            Assert.That(gate.IsRoot, Is.False);
+            Assert.That(gate.DeltasFromData, Is.True);
+            Assert.That(gate.Deltas.SunElevation, Is.EqualTo(gate.Data.SunElevation - wood.Data.SunElevation));
+            Assert.That(gate.Deltas.FogGain, Is.EqualTo(wood.Data.Visibility / gate.Data.Visibility));
+            Assert.That(gate.Deltas.HazeHeightGain, Is.EqualTo(gate.Data.HazeHeight / wood.Data.HazeHeight));
+            Assert.That(gate.Deltas.ContrastGain, Is.EqualTo(gate.Data.Contrast / wood.Data.Contrast));
+            Assert.That(gate.Deltas.Ev, Is.EqualTo(gate.Data.Ev - wood.Data.Ev));
+            Assert.That(gate.Deltas.SunTurn, Is.EqualTo(PlaceLookResolver.Turn(gate.Data.SunAzimuth - wood.Data.SunAzimuth)).Within(1e-12));
+
+            // the deltas of a place against itself are none (the same arithmetic the root skips)
+            Assert.That(PlaceLookResolver.DeltasOf(wood.Data, wood.Data).IsIdentity, Is.True);
+
+            // Sekigahara is the wood under the level's mist (fog [12, 120]): the same family, moved by the thinner air
+            ResolvedLook seki = PlaceLookResolver.ResolveLevel("sekigahara");
+            Assert.That(seki.Family, Is.EqualTo(PlaceFamilies.Mist));
+            Assert.That(seki.IsRoot, Is.False);
+            Assert.That(seki.Deltas.FogGain, Is.EqualTo(200 / seki.Data.Visibility));
+            Assert.That(seki.Deltas.FogGain, Is.LessThan(1), "the level's mist is thinner than the wood's own");
+        }
+
+        [Test]
+        public void APlaceTheOpenAirDoesNotDrawKeepsItsFamilysLook()
+        {
+            foreach (string key in new[] { "ring", "subway", "stadium", "port", "stage", "dunnottar", "pyongyang", "pyongyangtown" })
+            {
+                ResolvedLook r = PlaceLookResolver.Resolve(key);
+                Assert.That(r.Data.Open, Is.False, key);
+                Assert.That(r.DeltasFromData, Is.False, key);
+                Assert.That(r.Deltas.IsIdentity, Is.True, key + ": PLACE_LIGHT is another measure than the open air's");
+            }
+            // their own light is still carried: the storm's sun, the town's winter sun
+            StageLookEntry storm = PlaceLevels.StageLook(PlaceLevels.DefaultStageLook);
+            ResolvedLook dunnottar = PlaceLookResolver.Resolve("dunnottar");
+            Assert.That(dunnottar.Data.Source, Is.EqualTo(PlaceSource.Storm));
+            Assert.That(dunnottar.Data.SunElevation, Is.EqualTo(storm.SunEl));
+            Assert.That(dunnottar.Data.SunAzimuth, Is.EqualTo(storm.SunAz * Math.PI / 180));
+            ResolvedLook town = PlaceLookResolver.Resolve("pyongyangtown");
+            Assert.That(town.Data.Source, Is.EqualTo(PlaceSource.Town));
+            Assert.That(town.Data.SunElevation, Is.EqualTo(PlaceLevels.PySunElevation));
+            // the Last Night: the town under PY_NIGHT, its key light the moon
+            ResolvedLook night = PlaceLookResolver.ResolveMode("pyongyangNight");
+            Assert.That(night.Data.Night, Is.True);
+            Assert.That(night.Data.WeatherName, Is.EqualTo("siegenight"));
+            Assert.That(night.Data.SunElevation, Is.EqualTo(PlaceLevels.PyNightMoon.Elevation));
+            Assert.That(night.Data.Visibility, Is.EqualTo(PlaceLevels.PyNight.Visibility));
+            Assert.That(night.Data.FallKind, Is.EqualTo("ash"));
+        }
+
+        [Test]
+        public void ThePlannedFamiliesNotYetBuiltAreDrawnByTheFieldMarkedInterim()
+        {
+            var planned = new Dictionary<string, string>
+            {
+                ["pyongyangtown"] = PlaceFamilies.Snow, ["edoMansion"] = PlaceFamilies.Snow, ["town"] = PlaceFamilies.Town, ["canaltown"] = PlaceFamilies.Town,
+                ["coastFort"] = PlaceFamilies.Coast, ["hospitallerFort"] = PlaceFamilies.Coast, ["port"] = PlaceFamilies.Night, ["ring"] = PlaceFamilies.Night,
+            };
+            foreach (KeyValuePair<string, string> kv in planned)
+            {
+                ResolvedLook r = PlaceLookResolver.Resolve(kv.Key);
+                Assert.That(r.Planned, Is.EqualTo(kv.Value), kv.Key);
+                Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Field), kv.Key);
+                Assert.That(r.Interim, Is.True, kv.Key);
+            }
+            foreach (string key in new[] { "carrhae", "mobei", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
+            foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
+        }
+
+        [Test]
+        public void TheSunsYawIsTheOpenAirsAzimuthTurnedAsTheRigTurnsIt()
+        {
+            // the way (cos a cos e, sin e, sin a cos e) in the JS's axes, z mirrored into Unity's: Quaternion.Euler(e, yaw, 0) * back shines from there
+            foreach (double azimuth in new[] { -2.6, -0.4, -2.3, 0.9, 2.75, -0.10995574287564275 })
+            {
+                double yaw = PlaceLookResolver.YawOf(azimuth) * Math.PI / 180;
+                // Unity's forward after a yaw: (sin yaw, 0, cos yaw); the light shines along it, so it comes from minus that: JS (-sin yaw, -(cos yaw)) with z mirrored
+                double fromX = -Math.Sin(yaw), fromZjs = Math.Cos(yaw);
+                Assert.That(fromX, Is.EqualTo(Math.Cos(azimuth)).Within(1e-12), "x of " + azimuth);
+                Assert.That(fromZjs, Is.EqualTo(Math.Sin(azimuth)).Within(1e-12), "z of " + azimuth);
+                Assert.That(PlaceLookResolver.YawOf(azimuth), Is.GreaterThanOrEqualTo(0).And.LessThan(360));
+            }
+            Assert.That(PlaceLookResolver.Turn(2 * Math.PI + 0.1), Is.EqualTo(0.1 * 180 / Math.PI).Within(1e-9));
+            Assert.That(PlaceLookResolver.Turn(-Math.PI - 0.1), Is.EqualTo(180 - 0.1 * 180 / Math.PI).Within(1e-9));
+        }
+
+        [Test]
+        public void TheSunAPlaceIsDrawnWithIsTheRootsDrawnSunMovedByTheData()
+        {
+            PlaceData wood = PlaceLookResolver.Resolve("sengoku").Data, gate = PlaceLookResolver.Resolve("lastgate").Data;
+            // the root against itself: the sun the look draws it with (the open air's lifted by the look's lift; or the look's own)
+            PlaceLookResolver.SunFor(true, 16, 0, 0, wood, wood, out double e0, out double y0);
+            Assert.That(e0, Is.EqualTo(wood.SunElevation + 16));
+            Assert.That(y0, Is.EqualTo(PlaceLookResolver.YawOf(wood.SunAzimuth)).Within(1e-9));
+            PlaceLookResolver.SunFor(false, 0, 67, 121, wood, wood, out double e1, out double y1);
+            Assert.That(e1, Is.EqualTo(67));
+            Assert.That(y1, Is.EqualTo(121).Within(1e-9));
+            // another place of the family: the same lift and turn on its own sun
+            PlaceLookResolver.SunFor(true, 16, 0, 0, wood, gate, out double e2, out double y2);
+            Assert.That(e2, Is.EqualTo(gate.SunElevation + 16));
+            Assert.That(y2, Is.EqualTo(PlaceLookResolver.YawOf(gate.SunAzimuth)).Within(1e-9));
+            PlaceLookResolver.SunFor(false, 0, 67, 121, wood, gate, out double e3, out double y3);
+            Assert.That(e3, Is.EqualTo(67 + gate.SunElevation - wood.SunElevation));
+            double turned = (121 + PlaceLookResolver.YawOf(gate.SunAzimuth) - PlaceLookResolver.YawOf(wood.SunAzimuth)) % 360;
+            Assert.That(y3, Is.EqualTo(turned < 0 ? turned + 360 : turned).Within(1e-9));
+            // never under the horizon nor overhead
+            PlaceLookResolver.SunFor(false, 0, 84, 0, gate, wood, out double e4, out _);
+            Assert.That(e4, Is.LessThanOrEqualTo(85));
+        }
+
+        [Test]
+        public void ThePhoneTierCapsWhatThePlanSaysAndThePcTierNothing()
+        {
+            PlaceCaps phone = PlaceCaps.For(PlaceTier.Phone), pc = PlaceCaps.For(PlaceTier.Pc);
+            Assert.That(phone.ShadowResolution, Is.EqualTo(2048));
+            Assert.That(phone.Cascades, Is.EqualTo(2));
+            Assert.That(phone.Msaa, Is.EqualTo(1));
+            Assert.That(phone.NoSsao, Is.True);
+            Assert.That(phone.MarchSteps, Is.EqualTo(24));
+            Assert.That(phone.MarchHalf, Is.True);
+            Assert.That(phone.GrassShare, Is.EqualTo(0.25f));
+            Assert.That(pc.ShadowResolution, Is.EqualTo(0));
+            Assert.That(pc.Cascades, Is.EqualTo(0));
+            Assert.That(pc.Msaa, Is.EqualTo(0));
+            Assert.That(pc.MarchSteps, Is.EqualTo(0));
+            Assert.That(pc.NoSsao, Is.False);
+            Assert.That(pc.GrassShare, Is.EqualTo(1f));
+        }
+    }
+}

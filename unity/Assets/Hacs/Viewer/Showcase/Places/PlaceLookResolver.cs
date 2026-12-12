@@ -1,0 +1,436 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Env;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    // The look preset system's pure half (slice L0, PLAN-PLACES section 5): a place, the level's weather and variant, and the tier, through the open air's own
+    // rules (EnvPlaces.Day, EnvAir), to a ResolvedLook: which family draws the place, what the place's own data says (its sun, its haze, its weather, its
+    // grade), and how far that moves it from the family's root. No Unity types: the tests run in dotnet (unity/dotnet-places) and in the editor.
+    // The Unity half is PlaceLookApplier, which turns a ResolvedLook and the family's asset into the showcase's ShowcaseLook.
+
+    /// <summary>The two render tiers (PLAN-PLACES section 5): the laptop's (today's URP asset) and the iPhone's.</summary>
+    public enum PlaceTier { Pc = 0, Phone = 1 }
+
+    /// <summary>Where a place's light comes from: the open air (PLACE_ENV), a town kit (its own air, or its light and sun alone), the storm (stagelooks.js), or PLACE_LIGHT alone.</summary>
+    public enum PlaceSource { OpenAir, Town, Storm, Light }
+
+    /// <summary>
+    /// The families (PLAN-PLACES section 3). A family is tuned once, on its root, and each place moves from it only by what its data says. L0 has the three roots'
+    /// families (Dust, Mist, Field); a key whose family has no asset yet is drawn by <see cref="StandIn"/> (marked interim) until its slice lands.
+    /// </summary>
+    public static class PlaceFamilies
+    {
+        public const string Dust = "Dust", Mist = "Mist", Field = "Field", Snow = "Snow", Town = "Town", Coast = "Coast", Night = "Night";
+        /// <summary>The families with an asset (made by PlaceLookBuilder from today's flagship values).</summary>
+        public static readonly string[] Built = { Dust, Mist, Field };
+        /// <summary>ShowcaseLooks' indices of the roots' looks (a Unity test holds them to ShowcaseLooks.GoldenHour, Mist, Dust).</summary>
+        public const int LookGoldenHour = 4, LookMist = 5, LookDust = 6;
+
+        public static bool IsBuilt(string family) => Array.IndexOf(Built, family) >= 0;
+
+        /// <summary>The root place of a built family (the flagship it was tuned on), else null.</summary>
+        public static string RootOf(string family) => family == Dust ? "colosseum" : family == Mist ? "sengoku" : family == Field ? "field" : null;
+
+        /// <summary>The ShowcaseLooks index of a built family's root look, else -1.</summary>
+        public static int RootLookOf(string family) => family == Dust ? LookDust : family == Mist ? LookMist : family == Field ? LookGoldenHour : -1;
+
+        /// <summary>The family that draws a place of <paramref name="family"/> now: itself if built, else Field (golden hour: every place but the two flagships' had it before L0).</summary>
+        public static string StandIn(string family) => IsBuilt(family) ? family : Field;
+    }
+
+    /// <summary>
+    /// What a place's own tuning adds to its family's look beyond its data (PlaceLookOverride, a family slice's work): all zero is no change. In L0 every place's
+    /// is zero; a root's must stay zero (the root reproduces itself), which a test holds.
+    /// </summary>
+    [Serializable]
+    public struct PlaceOverrideData
+    {
+        /// <summary>Degrees added to the sun's elevation and to its turn about the vertical.</summary>
+        public float SunLift, SunTurn;
+        /// <summary>Stops added to the sun's intensity, to the men's fog density and to the post's exposure.</summary>
+        public float SunStops, FogStops, ExposureStops;
+        /// <summary>The place keeps its family's look whatever its data says (the deltas are not applied).</summary>
+        public bool IgnoreData;
+
+        public bool IsIdentity => SunLift == 0 && SunTurn == 0 && SunStops == 0 && FogStops == 0 && ExposureStops == 0 && !IgnoreData;
+    }
+
+    /// <summary>
+    /// The caps a tier puts on a place (PLAN-PLACES section 5: the iPhone tier's 2048 shadows, 2 cascades, no MSAA, no SSAO, a half-resolution 24-step march, grass at 25%).
+    /// A zero is "as the PC tier has it" (the asset's or the look's own), so the PC tier changes nothing.
+    /// </summary>
+    [Serializable]
+    public struct PlaceCaps
+    {
+        public float GrassShare;
+        public int MarchSteps;
+        public bool MarchHalf;
+        public int Cascades, ShadowResolution, Msaa, TerrainResolution;
+        public bool NoSsao;
+        public float RenderScale;
+
+        public static PlaceCaps For(PlaceTier tier) => tier == PlaceTier.Phone
+            ? new PlaceCaps { GrassShare = 0.25f, MarchSteps = 24, MarchHalf = true, Cascades = 2, ShadowResolution = 2048, Msaa = 1, TerrainResolution = 513, NoSsao = true, RenderScale = 0.8f }
+            : new PlaceCaps { GrassShare = 1f, MarchSteps = 0, MarchHalf = false, Cascades = 0, ShadowResolution = 0, Msaa = 0, TerrainResolution = 1025, NoSsao = false, RenderScale = 1f };
+    }
+
+    /// <summary>One key's row of the place table: the family planned for it, the family that draws it now, its override.</summary>
+    public sealed class PlaceTableRow
+    {
+        public string Key, Planned, Family;
+        public PlaceOverrideData Override;
+    }
+
+    /// <summary>
+    /// The place table as plain data (PlaceLookTable.asset's, or <see cref="Default"/>): the 29 keys to a family and an override. A key the table lacks (a custom
+    /// place, a record that names none) is drawn by Field with no override, as every place but the flagships' was before L0.
+    /// </summary>
+    public sealed class PlaceTableData
+    {
+        public readonly Dictionary<string, PlaceTableRow> Rows = new Dictionary<string, PlaceTableRow>();
+
+        public PlaceTableRow Row(string key)
+        {
+            if (key != null && Rows.TryGetValue(key, out PlaceTableRow row)) return row;
+            return new PlaceTableRow { Key = key ?? "", Planned = "", Family = PlaceFamilies.Field };
+        }
+
+        public void Add(string key, string planned, string family = null, PlaceOverrideData over = default) =>
+            Rows[key] = new PlaceTableRow { Key = key, Planned = planned, Family = family ?? PlaceFamilies.StandIn(planned), Override = over };
+
+        /// <summary>PLAN-PLACES section 3's families for the 29 keys; each drawn by its family if built, else by Field.</summary>
+        public static PlaceTableData Default()
+        {
+            var t = new PlaceTableData();
+            foreach (string k in new[] { "colosseum", "carrhae", "mobei", "plain" }) t.Add(k, PlaceFamilies.Dust);
+            foreach (string k in new[] { "sengoku", "lastgate" }) t.Add(k, PlaceFamilies.Mist);
+            foreach (string k in new[] { "field", "meadow", "catalaunian", "cerignola", "agincourt", "sarhu", "pearlRiver" }) t.Add(k, PlaceFamilies.Field);
+            foreach (string k in new[] { "pyongyang", "pyongyangtown", "edoMansion" }) t.Add(k, PlaceFamilies.Snow);
+            foreach (string k in new[] { "town", "jiangnan", "canaltown", "cajamarca" }) t.Add(k, PlaceFamilies.Town);
+            foreach (string k in new[] { "coastFort", "coastVillage", "hospitallerFort" }) t.Add(k, PlaceFamilies.Coast);
+            foreach (string k in new[] { "port", "subway", "stadium", "ring", "dunnottar", "stage" }) t.Add(k, PlaceFamilies.Night);
+            return t;
+        }
+    }
+
+    /// <summary>
+    /// A place's own data under a weather, as the page would light it: the sun's way (azimuth rad from +x toward +z, elevation degrees: the open air's measure),
+    /// the haze (visibility and height, m), the weather and its grade, and (in the open air) the sun's light on the ground. Every place has a light
+    /// (<see cref="Light"/>) and a floor (<see cref="Arena"/>).
+    /// </summary>
+    public sealed class PlaceData
+    {
+        public string Key;
+        public PlaceSource Source;
+        /// <summary>The open air draws it (a PLACE_ENV place or a town that described itself), and <see cref="Day"/>, <see cref="Weather"/>, <see cref="SunColour"/> are set.</summary>
+        public bool Open;
+        public EnvPlace Day;
+        public EnvWeather Weather;
+        public string WeatherName, Variant;
+        public bool HasSun;
+        public double SunAzimuth, SunElevation;
+        public double Visibility, HazeHeight;
+        /// <summary>The sun's light on the ground (display, EnvAir.State), null outside the open air.</summary>
+        public double[] SunColour;
+        public double Ev, Contrast, Saturation, White, Warmth, Split, Bloom;
+        public double Cover, Wet, Snow;
+        public string FallKind;
+        public double? FallShare;
+        public bool Night;
+        public PlaceLightEntry Light;
+        public PlaceArenaEntry Arena;
+        public EnvWind Wind;
+    }
+
+    /// <summary>
+    /// How far a place's data moves it from its family's root (each the place's over the root's, or the place's less the root's): identity for the root itself,
+    /// and wherever either has no open air (a hall's PLACE_LIGHT is another measure than the open air's: such a place keeps its family's look until its own slice).
+    /// </summary>
+    public struct PlaceDeltas
+    {
+        /// <summary>Degrees: the place's sun elevation less the root's, and its turn (azimuth) less the root's.</summary>
+        public double SunElevation, SunTurn;
+        /// <summary>The sun's light on the ground: the place's over the root's, its brightest channel's ratio (<see cref="SunGain"/>) and the colour of the ratio (<see cref="SunTint"/>, its brightest channel 1).</summary>
+        public double SunGain;
+        public double[] SunTint;
+        /// <summary>The root's visibility over the place's (the men's fog density times this) and the place's haze height over the root's.</summary>
+        public double FogGain, HazeHeightGain;
+        /// <summary>The weathers' grades: stops added, contrast and saturation and bloom as ratios, warmth added.</summary>
+        public double Ev, ContrastGain, SaturationGain, Warmth, BloomGain;
+
+        public static PlaceDeltas Identity => new PlaceDeltas { SunGain = 1, SunTint = new double[] { 1, 1, 1 }, FogGain = 1, HazeHeightGain = 1, ContrastGain = 1, SaturationGain = 1, BloomGain = 1 };
+
+        public bool IsIdentity => SunElevation == 0 && SunTurn == 0 && SunGain == 1 && SunTint[0] == 1 && SunTint[1] == 1 && SunTint[2] == 1 && FogGain == 1 && HazeHeightGain == 1
+                                  && Ev == 0 && ContrastGain == 1 && SaturationGain == 1 && Warmth == 0 && BloomGain == 1;
+    }
+
+    /// <summary>A place resolved: the family that draws it, its own data, its root's, the deltas between them, its override and its tier's caps.</summary>
+    public sealed class ResolvedLook
+    {
+        public string Key, Level;
+        public PlaceTier Tier;
+        /// <summary>The family planned for the key (PLAN-PLACES section 3), the family that draws it now, and whether that is a stand-in.</summary>
+        public string Planned, Family;
+        public bool Interim;
+        /// <summary>The family's root place and its ShowcaseLooks index.</summary>
+        public string Root;
+        public int RootLook;
+        /// <summary>The place is its family's root under the root's own weather: the family's look as it is, nothing moved.</summary>
+        public bool IsRoot;
+        public PlaceData Data, RootData;
+        public PlaceDeltas Deltas;
+        /// <summary>Whether the data moved the look (not the root; both in the open air; not held by the override).</summary>
+        public bool DeltasFromData;
+        public PlaceOverrideData Override;
+        public PlaceCaps Caps;
+    }
+
+    public static class PlaceLookResolver
+    {
+        private const double Deg = Math.PI / 180;
+
+        /// <summary>A key alone, under its own weather (or <paramref name="weather"/>, a level's).</summary>
+        public static ResolvedLook Resolve(string key, PlaceTier tier = PlaceTier.Pc, LevelWeather weather = null, PlaceTableData table = null, string level = null)
+        {
+            table ??= PlaceTableData.Default();
+            PlaceTableRow row = table.Row(key);
+            string family = row.Family;
+            string root = PlaceFamilies.RootOf(family);
+            PlaceData data = DataOf(key ?? "", weather);
+            PlaceData rootData = root != null ? DataOf(root, null) : data;
+            // (the root is itself only under its own weather: Sekigahara's level mist is the wood under another air, so its data moves it)
+            bool isRoot = key == root && weather == null;
+            bool fromData = !isRoot && data.Open && rootData.Open && !row.Override.IgnoreData;
+            return new ResolvedLook
+            {
+                Key = key ?? "",
+                Level = level,
+                Tier = tier,
+                Planned = row.Planned,
+                Family = family,
+                Interim = row.Planned != family && row.Planned != "",
+                Root = root,
+                RootLook = PlaceFamilies.RootLookOf(family),
+                IsRoot = isRoot,
+                Data = data,
+                RootData = rootData,
+                Deltas = fromData ? DeltasOf(rootData, data) : PlaceDeltas.Identity,
+                DeltasFromData = fromData,
+                Override = row.Override,
+                Caps = PlaceCaps.For(tier),
+            };
+        }
+
+        /// <summary>A level of SCENARIOS: its place under its weather. Null for a key that is not a level.</summary>
+        public static ResolvedLook ResolveLevel(string level, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null)
+        {
+            LevelEntry e = PlaceLevels.Level(level);
+            return e == null ? null : Resolve(e.Scene, tier, e.Weather, table, level);
+        }
+
+        /// <summary>A mode's place (the Last Gate, Dunnottar, the Last Night) under its weather. Null for an unknown mode.</summary>
+        public static ResolvedLook ResolveMode(string mode, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null)
+        {
+            ModeEntry e = PlaceLevels.Mode(mode);
+            if (e == null) return null;
+            ResolvedLook r = Resolve(e.Place, tier, e.Weather, table, mode);
+            if (e.TownWeather != null && e.TownWeather.Name == "night" && e.Place.StartsWith("pyongyang", StringComparison.Ordinal))
+            {
+                // (the Last Night: the town under PY_NIGHT, its key light the moon: places/pyongyang.js :2311, the open air's 'siegenight')
+                PlaceData d = r.Data;
+                d.WeatherName = PlaceLevels.PyNight.Name;
+                d.Weather = PlaceLevels.PyNight;
+                d.SunAzimuth = PlaceLevels.PyNightMoon.Azimuth;
+                d.SunElevation = PlaceLevels.PyNightMoon.Elevation;
+                d.Visibility = PlaceLevels.PyNight.Visibility ?? d.Visibility;
+                d.HazeHeight = PlaceLevels.PyNight.HazeHeight ?? d.HazeHeight;
+                d.Night = true;
+                Grade(d, PlaceLevels.PyNight);
+                d.Cover = PlaceLevels.PyNight.Cover ?? d.Cover;
+                d.Wet = PlaceLevels.PyNight.Wet;
+                d.Snow = PlaceLevels.PyNight.Snow;
+                d.FallKind = PlaceLevels.PyNight.FallKind;
+                d.FallShare = PlaceLevels.PyNight.FallShare;
+            }
+            return r;
+        }
+
+        /// <summary>The open air's place for a key (PLACE_ENV, or a town kit's once it has described itself), or null.</summary>
+        public static EnvPlace OpenPlace(string key) => EnvPlaces.Place(key) ?? PlaceLevels.TownPlace(key);
+
+        /// <summary>
+        /// The weather the open air puts on a place under a level's (env/index.js envWeatherOf, :54-78): a weather the level names (`env`); none for the older looks'
+        /// night (`dim`, `colour`, `halos`: the open air stands aside); the level's fog as the open air's mist at the same thickness; else the place's own.
+        /// <paramref name="variant"/> is the level's, where the place has it.
+        /// </summary>
+        public static EnvWeather WeatherOf(EnvPlace own, LevelWeather level, out string variant)
+        {
+            variant = level?.Variant != null && own.Variants != null && own.Variants.ContainsKey(level.Variant) ? level.Variant : null;
+            if (level != null)
+            {
+                if (level.Env != null)
+                {
+                    EnvWeather named = EnvLookup.Weather(level.Env) ?? PlaceLevels.TownWeather(level.Env);
+                    if (named != null) return named;
+                }
+                if (level.Dim.HasValue || level.Colour.HasValue || level.Halos) return null;
+                if (level.Fog != null) return EnvPlaces.Mist(level.Fog[0], level.Fog[1], level.Sun);
+            }
+            return own.OwnWeather;
+        }
+
+        /// <summary>A key's own data under a level's weather (null: its own).</summary>
+        public static PlaceData DataOf(string key, LevelWeather level)
+        {
+            var d = new PlaceData
+            {
+                Key = key,
+                Light = PlaceLevels.Light(key) ?? PlaceLevels.Light("ring"),
+                Arena = PlaceLevels.Arena(key),
+                Wind = EnvPlaces.WindOf(key),
+                Ev = EnvConfig.Tone.Grade.Ev, Contrast = EnvConfig.Tone.Grade.Contrast, Saturation = EnvConfig.Tone.Grade.Saturation,
+                White = EnvConfig.Tone.Grade.White, Warmth = EnvConfig.Tone.Grade.Warmth, Split = EnvConfig.Tone.Grade.Split, Bloom = 1,
+            };
+            EnvPlace own = OpenPlace(key);
+            EnvWeather weather = own != null ? WeatherOf(own, level, out string variant) : null;
+            if (own != null && weather != null)
+            {
+                // the open air (air.js envAirState): the day under the weather, its key light (the moon by night), the weather's haze over the place's air
+                EnvPlace day = EnvPlaces.Day(own, weather, own.Variants != null && level?.Variant != null && own.Variants.ContainsKey(level.Variant) ? level.Variant : null);
+                double[] keyLight = EnvAir.KeyOf(day);
+                d.Source = EnvPlaces.Place(key) != null ? PlaceSource.OpenAir : PlaceSource.Town;
+                d.Open = true;
+                d.Day = day;
+                d.Weather = weather;
+                d.WeatherName = weather.Name;
+                d.Variant = own.Variants != null && level?.Variant != null && own.Variants.ContainsKey(level.Variant) ? level.Variant : null;
+                d.HasSun = true;
+                d.SunAzimuth = keyLight[0];
+                d.SunElevation = keyLight[1];
+                d.Visibility = weather.Visibility ?? day.AirVisibility;
+                d.HazeHeight = weather.HazeHeight ?? day.AirHazeHeight;
+                d.SunColour = EnvAir.State(day, weather).SunColour;
+                d.Night = day.Night != null;
+                Grade(d, weather);
+                d.Cover = weather.Cover ?? day.CloudCover;
+                d.Wet = weather.Wet;
+                d.Snow = weather.Snow;
+                d.FallKind = weather.FallKind;
+                d.FallShare = weather.FallShare;
+                return d;
+            }
+            // the places the open air does not draw: their PLACE_LIGHT fog as the open air's mist at the same thickness (EnvPlaces.Mist's rule), and a sun where one is known
+            PlaceLightEntry light = d.Light;
+            double[] fog = level?.Fog ?? new[] { light.FogNear, light.FogFar };
+            EnvWeather mist = EnvPlaces.Mist(fog[0], fog[1]);
+            d.Visibility = mist.Visibility.Value;
+            d.HazeHeight = mist.HazeHeight.Value;
+            if (key == "pyongyang" || key == "pyongyangtown")
+            {
+                // (the town kit's day: places/pyongyang.js PY_SUN; its open air is made inside its builder, :2297, and is not exported)
+                d.Source = PlaceSource.Town;
+                d.HasSun = true;
+                d.SunAzimuth = PlaceLevels.PySunAzimuth;
+                d.SunElevation = PlaceLevels.PySunElevation;
+            }
+            else if (key == "dunnottar")
+            {
+                // (the storm's look a run starts in: stagelooks.js DEFAULT_STAGE_LOOK; its az degrees from +x toward +z, as stagesky.js skyDirection)
+                StageLookEntry s = PlaceLevels.StageLook(PlaceLevels.DefaultStageLook);
+                d.Source = PlaceSource.Storm;
+                d.HasSun = true;
+                d.SunAzimuth = s.SunAz * Deg;
+                d.SunElevation = s.SunEl;
+                EnvWeather stormMist = EnvPlaces.Mist(s.FogNear, s.FogFar);
+                d.Visibility = stormMist.Visibility.Value;
+                d.Wet = s.Wet;
+            }
+            else
+            {
+                // (a hall, the quay by night, the test yard: PLACE_LIGHT's rig, whose sun, where the place has one, stands at render.js's (6, 11, 4))
+                d.Source = PlaceSource.Light;
+                d.HasSun = (light.Sun ?? 0) > 0;
+                double[] at = PlaceRig.SunPosition;
+                d.SunAzimuth = Math.Atan2(at[2], at[0]);
+                d.SunElevation = Math.Atan2(at[1], Math.Sqrt(at[0] * at[0] + at[2] * at[2])) / Deg;
+            }
+            return d;
+        }
+
+        // post.js envToneOf's grade: ENV.tone.grade with the weather's over it
+        private static void Grade(PlaceData d, EnvWeather weather)
+        {
+            EnvGrade g = weather.Grade ?? new EnvGrade();
+            d.Ev = g.Ev ?? EnvConfig.Tone.Grade.Ev;
+            d.Contrast = g.Contrast ?? EnvConfig.Tone.Grade.Contrast;
+            d.Saturation = g.Saturation ?? EnvConfig.Tone.Grade.Saturation;
+            d.White = g.White ?? EnvConfig.Tone.Grade.White;
+            d.Warmth = g.Warmth ?? EnvConfig.Tone.Grade.Warmth;
+            d.Split = g.Split ?? EnvConfig.Tone.Grade.Split;
+            d.Bloom = g.Bloom ?? 1;
+        }
+
+        /// <summary>How far <paramref name="place"/>'s data moves it from <paramref name="root"/>'s (both in the open air).</summary>
+        public static PlaceDeltas DeltasOf(PlaceData root, PlaceData place)
+        {
+            var d = PlaceDeltas.Identity;
+            d.SunElevation = place.SunElevation - root.SunElevation;
+            d.SunTurn = Turn(place.SunAzimuth - root.SunAzimuth);
+            var ratio = new double[3];
+            double most = 0;
+            for (int c = 0; c < 3; c++)
+            {
+                ratio[c] = root.SunColour[c] > 1e-9 ? place.SunColour[c] / root.SunColour[c] : 1;
+                most = Math.Max(most, ratio[c]);
+            }
+            d.SunGain = most;
+            d.SunTint = most > 1e-9 ? new[] { ratio[0] / most, ratio[1] / most, ratio[2] / most } : new double[] { 1, 1, 1 };
+            d.FogGain = root.Visibility / place.Visibility;
+            d.HazeHeightGain = place.HazeHeight / root.HazeHeight;
+            d.Ev = place.Ev - root.Ev;
+            d.ContrastGain = place.Contrast / root.Contrast;
+            d.SaturationGain = place.Saturation / root.Saturation;
+            d.Warmth = place.Warmth - root.Warmth;
+            d.BloomGain = place.Bloom / root.Bloom;
+            return d;
+        }
+
+        /// <summary>An azimuth difference (rad) as degrees in (-180, 180].</summary>
+        public static double Turn(double radians)
+        {
+            double degrees = radians / Deg;
+            degrees %= 360;
+            if (degrees > 180) degrees -= 360;
+            if (degrees <= -180) degrees += 360;
+            return degrees;
+        }
+
+        /// <summary>
+        /// The showcase sun's yaw (Unity's Euler y, degrees in [0, 360)) for an azimuth in the open air's measure: Quaternion.Euler(elevation, yaw, 0) then shines
+        /// from the way (cos a cos e, sin e, -sin a cos e) in Unity's axes (the JS's z mirrored), as EnvRig turns the sun (yaw = azimuth - 90 degrees).
+        /// </summary>
+        public static double YawOf(double azimuth)
+        {
+            double yaw = (azimuth / Deg - 90) % 360;
+            return yaw < 0 ? yaw + 360 : yaw;
+        }
+
+        /// <summary>
+        /// The sun as a family draws a place that is not its root: the root's sun as its look draws it (the open air's own way with the look's lift, or the look's
+        /// fixed elevation and yaw), moved by the place's data (its elevation and azimuth less the root's). <paramref name="rootFromAir"/>: the look takes the open
+        /// air's sun (ShowcaseLook.SunFromAir) and lifts it by <paramref name="rootLift"/> degrees (clamped 2 to 85, as the director does); else the look's
+        /// <paramref name="lookElevation"/> and <paramref name="lookYaw"/>. The result is clamped to 2..85 degrees.
+        /// </summary>
+        public static void SunFor(bool rootFromAir, double rootLift, double lookElevation, double lookYaw, PlaceData root, PlaceData place, out double elevation, out double yaw)
+        {
+            double drawnElevation = rootFromAir ? (rootLift != 0 ? Math.Min(85, Math.Max(2, root.SunElevation + rootLift)) : root.SunElevation) : lookElevation;
+            double drawnYaw = rootFromAir ? YawOf(root.SunAzimuth) : lookYaw;
+            double lift = drawnElevation - root.SunElevation;
+            double turn = drawnYaw - YawOf(root.SunAzimuth);
+            elevation = Math.Min(85, Math.Max(2, place.SunElevation + lift));
+            yaw = (YawOf(place.SunAzimuth) + turn) % 360;
+            if (yaw < 0) yaw += 360;
+        }
+    }
+}
