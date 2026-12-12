@@ -9,6 +9,9 @@
 // `z` for null or undefined in an array, `[a,b]`, and an object `{k=v,...}` its keys sorted (UTF-16 order) as `s<length>:<key>`, a key that holds
 // null or undefined left out (the engine's classes hold no difference between absent, null and undefined but by a key log, which no level
 // class has). It is the same text the C# test writes of the made objects.
+//   node unity/Tools~/golden/stage-defs.mjs -> unity/Assets/Hacs/Sim/Tests/Golden/stage-defs.json (a rerun is byte-identical)
+// --check: builds the golden again in memory and compares it byte for byte with the committed file, writing nothing (run.mjs writeGolden;
+// the gate reruns a golden tool that names this flag).
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
