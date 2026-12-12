@@ -52,7 +52,12 @@ namespace Hacs.Menu.UI
         /// <summary>The picture behind the screens; null until Open.</summary>
         public MenuBackdrop Backdrop { get; private set; }
 
-        private void Start() => Open(Environment.TickCount);
+        private void Start()
+        {
+            // (lane B4c: the menu up is the run's end, however it was reached)
+            GameSession.Current.BackToMenu();
+            Open(Environment.TickCount);
+        }
 
         private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
 
@@ -156,12 +161,86 @@ namespace Hacs.Menu.UI
             _tooltips?.ToFront();
         }
 
-        /// <summary>What a press on the home screen does: Battle Mode opens its screen; the others are the next slices', logged until they exist.</summary>
+        /// <summary>
+        /// What a press on the home screen does: Battle Mode opens its screen; Versus, the sandbox and the tutorials start their mode (lane B4c: each
+        /// with its default request until its own setup screen exists, U-SETUP); the story and Last Stand Squad are on hold (D53, D55); the
+        /// rosters are the next slices', logged until they exist.
+        /// </summary>
         public void OnHomeChosen(HomeAction action)
         {
+            GameRequest request = RequestOf(action);
             if (action == HomeAction.Battle) OpenLevels();
             else if (action == HomeAction.Settings) OpenSettings();
+            else if (request != null) StartGame(request);
             else Debug.Log("[menu] " + action + ": no screen yet");
+        }
+
+        /// <summary>
+        /// The request a home press starts (null: it opens a screen, or has none yet). The defaults stand in for the setup screens (U-SETUP): Versus
+        /// the plate knight against the Tosei samurai, the sandbox the murmillo against the retiarius, both in the Colosseum. The story and Last
+        /// Stand Squad give their on-hold request, which the session refuses by name.
+        /// </summary>
+        public static GameRequest RequestOf(HomeAction action)
+        {
+            switch (action)
+            {
+                case HomeAction.Versus: return GameRequest.Versus("plate", "tosei", "colosseum");
+                case HomeAction.Sandbox: return GameRequest.Sandbox(new[] { "murmillo" }, new[] { "retiarius" }, "colosseum", playAs: 0);
+                case HomeAction.Tutorial: return GameRequest.Tutorial("yard");
+                case HomeAction.BattleTutorial: return GameRequest.Tutorial("battle");
+                // ON HOLD (D53, D55): stubbed entry points, refused by GameSession.Begin with their reason
+                case HomeAction.Story: return new GameRequest { Mode = GameModeKeys.Story, Title = "Story" };
+                case HomeAction.Gate: return new GameRequest { Mode = GameModeKeys.LastGate, Title = "Last Stand Squad" };
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// (lane B4c) Starts a run of any mode: the session takes it (Loading; a mode on hold is refused and said), the live scene is handed the
+        /// request (LiveLaunch) and loaded behind the loading card, where the live watch starts it by the host's one path (its entry).
+        /// Returns false when the session refused it.
+        /// </summary>
+        public static bool StartGame(GameRequest request)
+        {
+            if (!GameSession.Current.Begin(request, out string refusal))
+            {
+                Debug.Log("[menu] " + (request.Title ?? request.Mode) + ": " + refusal);
+                var router = FindAnyObjectByType<MenuRouter>();
+                if (router != null) router.ShowRefusal(request.Title ?? request.Mode, refusal);
+                return false;
+            }
+            LiveLaunch.Request(request);
+            FindAnyObjectByType<MenuRouter>()?.ShowLoading(request.Title ?? request.Mode);
+            SceneManager.LoadSceneAsync(LiveLaunch.LiveScene);
+            return true;
+        }
+
+        private VisualElement _overlay;
+
+        /// <summary>The loading card over the menu while the live scene loads (the live scene's own card takes over there, LiveGameFlow).</summary>
+        private void ShowLoading(string title) => Overlay(title, "Loading…", false);
+
+        private void ShowRefusal(string title, string why) => Overlay(title, why, true);
+
+        private void Overlay(string title, string line, bool dismissable)
+        {
+            if (document == null) return;
+            _overlay?.RemoveFromHierarchy();
+            _overlay = new VisualElement { name = dismissable ? "refusal" : "loading", pickingMode = PickingMode.Position };
+            _overlay.StretchToParentSize();
+            _overlay.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, dismissable ? 0.85f : 1f);
+            _overlay.style.justifyContent = Justify.Center;
+            _overlay.style.alignItems = Align.Center;
+            var head = new Label(title) { name = "overlay-title" };
+            head.style.fontSize = 30;
+            head.style.color = new Color(0.93f, 0.86f, 0.7f);
+            var text = new Label(line) { name = "overlay-line" };
+            text.style.fontSize = 15;
+            text.style.color = new Color(0.75f, 0.72f, 0.66f);
+            _overlay.Add(head);
+            _overlay.Add(text);
+            if (dismissable) _overlay.RegisterCallback<PointerDownEvent>(_ => { _overlay?.RemoveFromHierarchy(); _overlay = null; });
+            document.rootVisualElement.Add(_overlay);
         }
 
         private void OpenLevels()
@@ -174,8 +253,10 @@ namespace Hacs.Menu.UI
             var levels = new LevelsScreen(levelsLayout, _strings, _catalog, _emblems, emblemSheet, _images, _tutorialPart.Value);
             levels.TutorialPartChanged += part => _tutorialPart = part;
             levels.Back += Back;
-            levels.CustomChosen += () => Debug.Log("[menu] custom battle: no screen yet");
-            levels.TutorialStarted += part => Debug.Log("[menu] tutorial " + part + ": not in the menu yet");
+            // (lane B4c) the custom battle: the battle kept last (its file, custombattle.js readCustomBattle's storage), else the first visit's; its
+            // setup screen (U-CB) comes later. The tutorial: its part.
+            levels.CustomChosen += () => StartGame(GameRequest.Custom(PlayerPrefs.HasKey(PrefKeys.CustomBattle) ? PlayerPrefs.GetString(PrefKeys.CustomBattle) : null));
+            levels.TutorialStarted += part => StartGame(GameRequest.Tutorial(part == TutorialPart.Battle ? "battle" : "yard"));
             levels.WarChosen += OpenWar;
             levels.DuelChosen += OpenDuel;
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
@@ -217,18 +298,14 @@ namespace Hacs.Menu.UI
             Push(screen.Root, LevelsScreen.PosterGroup, screen);
         }
 
-        // game.level(key): this port plays only the duels of Duels from the menu; a battle with a card there goes to it, the others say so.
+        // game.level(key): a battle with a duel's card goes to its start screen; every other battle card is fought live (lane B4c: its entry,
+        // the host's one path), the red side's general played until the setup screen (U-SETUP) picks the side.
         private void OpenBattle(WarScreen screen, string key)
         {
-            switch (BattleRoutes.For(key))
-            {
-                case BattleRoute.LiveDuel: OpenDuel(key); break;
-                case BattleRoute.NotLive: screen.Note(null, Duels.Find(key).Title, Duels.Find(key).Why); break;
-                default:
-                    screen.Note(null, _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key,
-                        "This battle cannot be fought in the Unity game yet: the live game runs duels, and a battle of armies is a later slice.");
-                    break;
-            }
+            if (BattleRoutes.For(key) == BattleRoute.LiveDuel) { OpenDuel(key); return; }
+            GameRequest request = GameRequest.Battle(key);
+            if (_catalog.Battles.TryGetValue(key, out Battle battle)) request.Title = _strings.Name(battle.Title);
+            StartGame(request);
         }
 
         // A duel's start screen (slice LS5): who plays, then Start hands the duel to the live scene.
@@ -247,8 +324,7 @@ namespace Hacs.Menu.UI
         {
             Duel duel = Duels.Find(key);
             if (duel == null || !duel.Live) return;
-            LiveLaunch.Request(duel, playAs);
-            SceneManager.LoadScene(LiveLaunch.LiveScene);
+            StartGame(GameRequest.OfDuel(duel, playAs));
         }
 
         private static void SetBreakpoints(VisualElement root, float width, float height)
