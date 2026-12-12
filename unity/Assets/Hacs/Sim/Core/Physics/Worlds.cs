@@ -370,7 +370,7 @@ namespace Hacs.Sim.Physics
             return made;
         }
 
-        private static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
+        internal static bool Riding(Tables t, MemoTables memo, BodyInputs inputs) => HorsesFns.IsMounted(t, memo, inputs);
 
         // MUSTER_OPEN (physics.js:2145): how far a man placed in a house looks for open ground, and the room he needs there.
         private const double OpenReach = 16, OpenStep = 0.5, OpenRise = 0.6, OpenFoot = 0.4, OpenRider = 1.4, OpenApart = 0.9, OpenHorses = 2.2, OpenAhead = 0.3;
@@ -380,7 +380,7 @@ namespace Hacs.Sim.Physics
         /// open ground by rings of MUSTER_OPEN.step out to its reach, aside or back from his place (never toward the enemy: red faces +x), each a
         /// step clear of every other man (a rider a horse's room clear of every other rider), and stood on its floor.
         /// </summary>
-        private static void OnOpenGround(Tables t, MemoTables memo, List<Fighter> fighters, Arena arena)
+        internal static void OnOpenGround(Tables t, MemoTables memo, List<Fighter> fighters, Arena arena)
         {
             TerrainData terrain = arena.Terrain;
             for (int i = 0; i < fighters.Count; i++)
@@ -499,14 +499,14 @@ namespace Hacs.Sim.Physics
             }
         }
 
-        private sealed class RoomScale
+        internal sealed class RoomScale
         {
             public double Across;
             public double Deep;
         }
 
         /// <summary>spacedRoom(team, order, arena, front, riding) (physics.js:2553): how much wider and deeper than its order a side stands.</summary>
-        private static RoomScale SpacedRoom(Tables t, MemoTables memo, List<BodyInputs> team, SideOrder order, Arena arena, double front)
+        internal static RoomScale SpacedRoom(Tables t, MemoTables memo, List<BodyInputs> team, SideOrder order, Arena arena, double front)
         {
             if (order?.Placed == true || order?.Ambush != null || team.Count == 0) return new RoomScale { Across = 1, Deep = 1 };
             CfgWorld w = t.Config.World;
@@ -655,7 +655,7 @@ namespace Hacs.Sim.Physics
         /// formation.js:539 placeWings(riders, sign, order, foot, arena, place, horse): the riders on the flanks of the foot line (`foot`: its
         /// front and width), in ranks of `abreast` at a horse's room where the floor lets them, each marked held (`wing`).
         /// </summary>
-        private static void PlaceWings(Tables t, List<Fighter> riders, double sign, WingsOrder order, double footFront, double footWidth, Arena arena, double horseLength, double horseWidth)
+        internal static void PlaceWings(Tables t, List<Fighter> riders, double sign, WingsOrder order, double footFront, double footWidth, Arena arena, double horseLength, double horseWidth)
         {
             // `{ ...WINGS, ...order.wings }`
             AI.WingsTable table = t.Formation.Wings;
@@ -909,7 +909,7 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>wornProps(fighter) (physics.js:2184): the headgear props his inputs ask for that his outfit allows, worn on his head.</summary>
-        private static void WornProps(Tables t, MemoTables memo, Fighter fighter, List<Prop> into)
+        internal static void WornProps(Tables t, MemoTables memo, Fighter fighter, List<Prop> into)
         {
             string[] accessories = fighter.Body.Inputs.Accessories;
             if (accessories == null) return;
