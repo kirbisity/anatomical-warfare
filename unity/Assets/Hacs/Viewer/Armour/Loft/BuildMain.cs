@@ -62,13 +62,17 @@ namespace Hacs.Viewer
         private static PaintFunc RolePaint(string role) => (ring, angle, index, step) => role;
 
         /// <summary>paintFor (:1473): a paint as the loft wants it, a role or a function of the ring and its place.</summary>
-        private static PaintFunc PaintFor(DressValue paint)
+        private static PaintFunc PaintFor(DressValue paint, DressValue armor = null)
         {
             if (paint.IsString) return RolePaint(paint.Text);
             bool far = Js2.Truthy(paint.Get("far"));
             if (far) foreach (string key in FarPatterns) if (Js2.Truthy(paint.Get(key))) throw Unported("a piece's pattern seen from afar (farPaint)");
             if (Js2.Truthy(paint.Get("mail"))) return (ring, angle, index, step) => (index + step) % 2 != 0 ? "mail" : "mail2";
-            if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
+            if (Js2.Truthy(paint.Get("heraldry")))
+            {
+                string field = armor == null ? null : armor.Get("heraldry").AsString();
+                return (ring, angle, index, step) => Heraldry(field, ring.T, PageMath.Sin(angle), PageMath.Cos(angle));
+            }
             DressValue mon = paint.Get("mon");
             string baseRole = paint.Get("base").AsString();
             if (Js2.Truthy(mon))
@@ -357,13 +361,13 @@ namespace Hacs.Viewer
                 }
                 // (a skirt split into leg panels, `legs`: the splits cut from it, their edges bound, the front panel over the split before)
                 LegSplit split = Js2.Truthy(paint.Get("legs")) && !lowDetail ? LegSplitOf(paint, sides) : null;
-                PaintFunc Panel(bool drawn) => PaintFor(Js2.With(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(drawn)), "gaps", DressValue.Null), "mirror", DressValue.Null), "rivets", DressValue.Null));
+                PaintFunc Panel(bool drawn) => PaintFor(Js2.With(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(drawn)), "gaps", DressValue.Null), "mirror", DressValue.Null), "rivets", DressValue.Null), armor);
                 // (a brigandine with its tile: the cloth, its binding and opening in one loft, the rivet heads in the picture)
                 if (material == "studded" && tile != null)
                 {
                     UvMaker worn = ArmourDetail.TileUv(rings, inflate, tile);
                     worn.Worn = tile;
-                    PaintFunc cloth = PaintFor(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null), "rivets", DressValue.Null));
+                    PaintFunc cloth = PaintFor(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null), "rivets", DressValue.Null), armor);
                     Loft(mesh, rings, split != null ? split.Sides : sides, paint: cloth, inflate: inflate, capStart: false, capEnd: false, bones: bones, shape: shape, uv: worn, holes: split?.Holes);
                     if (split != null) LegPanelsOn(mesh, rings, inflate, paint, boned, sides, split, Panel(true), stand => ArmourDetail.TileUv(rings, stand, tile), out _, out _);
                     if (Js2.Truthy(paint.Get("apron"))) ApronOn(mesh, rings, inflate, paint, boned);
@@ -381,7 +385,7 @@ namespace Hacs.Viewer
                 }
                 if (tile != null && tile != "plate" && (material == "steel" || material == "armor"))
                 {
-                    PaintFunc colour = painted ?? (Js2.Truthy(paint.Get("rows")) && !Js2.Truthy(paint.Get("mon")) ? RolePaint(paint.Get("rows")[0].Text) : PaintFor(paint));
+                    PaintFunc colour = painted ?? (Js2.Truthy(paint.Get("rows")) && !Js2.Truthy(paint.Get("mon")) ? RolePaint(paint.Get("rows")[0].Text) : PaintFor(paint, armor));
                     Loft(mesh, rings, sides, paint: colour, inflate: inflate, capStart: overShoulder, capEnd: false, bones: bones, shape: shape, uv: ArmourDetail.TileUv(rings, inflate, tile), holes: frontOnly);
                     if (Js2.Truthy(paint.Get("lames"))) LamesOn(mesh, rings, inflate, paint.Get("lames").Number, boned);
                     if (material == "steel" && Includes(tables.Get("ARMOUR_EDGES").Get(armorKind), slot)) HarnessEdgesOn(mesh, rings, inflate, sides, boned);
@@ -392,7 +396,7 @@ namespace Hacs.Viewer
                 bool studsDrawn = Js2.Truthy(paint.Get("studded")) && !lowDetail;
                 DressValue shown = paint.IsObject && lowDetail ? Js2.With(paint, "far", Js2.Bool(true)) : paint;
                 int heldFrom = Js2.Truthy(paint.Get("splints")) ? mesh.Count : -1;
-                Loft(mesh, rings, split != null ? split.Sides : sides, paint: painted ?? PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown), inflate: inflate,
+                Loft(mesh, rings, split != null ? split.Sides : sides, paint: painted ?? PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown, armor), inflate: inflate,
                     capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: split != null ? split.Holes : frontOnly);
                 if (split != null)
                 {
@@ -657,32 +661,37 @@ namespace Hacs.Viewer
                     if (brassStrips) RopedBorders(mesh, shellRings, shellInflate, RidgedPlate, breastplate, Abdomen);
                 }
             }
-            // :5676-5694 the kit's trunk and skirt pieces
+            // :5676-5694 the kit's trunk and skirt pieces (a field per pale drawn sharp, paleOn, except in a crowd)
+            bool SharpPale(DressValue paint) => Js2.Truthy(paint.Get("heraldry")) && armor.Get("heraldry").AsString() == "pale" && !lowDetail;
             foreach (DressValue piece in ArmorPieces(kit, "trunk", "l"))
             {
                 double from = piece[0].Number, to = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
                 if (Js2.Truthy(paint.Get("boning"))) throw Unported("a boned piece");
-                if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
+                bool sharpPale = SharpPale(paint);
                 int count = Count(Math.Max(4, Js.Round(14 * 1 * (to - from))));
                 ArmourRings rings = Js2.Truthy(kit.Get("straight")) ? StraightRings(from, to, count) : TrunkRings(from, to, count);
                 // :5679-5687 (a kit's steel breastplate, rigidBreastplate, is ridged and its borders roped)
                 bool ridgedPiece = Js2.Truthy(kit.Get("rigidBreastplate")) && paint.IsString && paint.Text == "steel";
-                TablePiece(rings, inflate, paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
+                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, Abdomen, ridgedPiece ? RidgedPlate : (ShapeFunc)null, "trunk", PaintPieces.PieceMaterial(paint),
                     ridgedPiece ? (ring, angle, index, step) => Roped(ring, step) ?? "steel" : (PaintFunc)null);
                 // (its ridged front wears the breastplate's own tile)
                 mesh.PatchTile = ridgedPiece && mesh.SteelUv ? DetailMaps.ArmourTileOf(armorKind, "steel", "trunk") : null;
                 if (ridgedPiece && !lowDetail) BreastplateOn(mesh, rings, inflate, RidgedPlate, breastplate, false, null, Abdomen);
                 mesh.PatchTile = null;
                 if (ridgedPiece && brassStrips) RopedBorders(mesh, rings, inflate, RidgedPlate, breastplate, Abdomen);
+                // (:5688-5689 a field per pale drawn sharp down the middle; a device over it, the Templar's cross pattee)
+                if (sharpPale) PaleOn(mesh, rings, inflate * 1.02, "cloth2", Abdomen);
+                if (Js2.Truthy(paint.Get("heraldry")) && Js2.Truthy(armor.Get("charge")) && !lowDetail) ChargeOn(mesh, rings, armor.Get("charge").Get("kind").AsString(), inflate * 1.06, "charge", Abdomen);
             }
             foreach (DressValue piece in ArmorPieces(kit, "skirt", "l"))
             {
                 double hemAt = piece[0].Number, flare = piece[1].Number, inflate = piece[2].Number;
                 DressValue paint = piece[3];
-                if (Js2.Truthy(paint.Get("heraldry"))) throw Unported("heraldry");
+                bool sharpPale = SharpPale(paint);
                 ArmourRings rings = SkirtRings(SkirtTo(hemAt), Count(6), flare);
-                TablePiece(rings, inflate, paint, (ring, front) => hanging3, null, "skirt", PaintPieces.PieceMaterial(paint));
+                TablePiece(rings, inflate, sharpPale ? Js2.Text("cloth") : paint, (ring, front) => hanging3, null, "skirt", PaintPieces.PieceMaterial(paint));
+                if (sharpPale) PaleOn(mesh, rings, inflate * 1.02, "cloth2", (ring, front) => hanging3);
             }
             // :5695-5699 the kit's belt (round the waist on the shorts' rings, held out over what it gathers: tablePiece's `band`)
             foreach (DressValue piece in ArmorPieces(kit, "belt", "l"))
@@ -801,7 +810,7 @@ namespace Hacs.Viewer
                 UvMaker mailMaps = kitCollar.AsString() == "mail" && detailMaps && !lowDetail ? ArmourDetail.MailUv(collarRings, 1) : null;
                 Stiffen(mesh, collarRings, hasCollar ? StiffnessOf(kitCollar) : "plate");
                 if (hasCollar) foreach (ArmourRing ring in collarRings) ring.Collar = true;
-                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar) : plate ? RolePaint("steel") : RolePaint("armor");
+                PaintFunc collarPaint = hasCollar ? PaintFor(kitCollar, armor) : plate ? RolePaint("steel") : RolePaint("armor");
                 Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false, uv: mailMaps);
                 if (plate && brassStrips) GorgetBorder(mesh, collarRings);
             }
@@ -1108,6 +1117,60 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(feet.Get("socks")) || Js2.Truthy(feet.Get("ankles"))) throw Unported("socks or ankle supports");
             }
             return mesh;
+        }
+
+        /// <summary>heraldry (:3162): a surcoat's field: plain, per pale, quarterly, a cross, a chevron, or a chief.</summary>
+        private static string Heraldry(string kind, double t, double across, double ahead)
+        {
+            switch (kind)
+            {
+                case "pale": return across > 0 ? "cloth" : "cloth2";
+                case "quarterly": return (across > 0) != (t > 0.45) ? "cloth" : "cloth2";
+                case "cross": return ahead > 0 && (Math.Abs(across) < 0.16 || Math.Abs(t - 0.62) < 0.06) ? "cloth2" : "cloth";
+                case "chevron": return ahead > 0 && Math.Abs(t - (0.35 + Math.Abs(across) * 0.5)) < 0.07 ? "cloth2" : "cloth";
+                case "chief": return t > 0.74 ? "cloth2" : "cloth";
+                default: return "cloth";
+            }
+        }
+
+        /// <summary>chargeOn (:3110): a device over the field, as faces of their own: the cross pattee (no other device is drawn).</summary>
+        private static void ChargeOn(ArmourMesh mesh, ArmourRings rings, string kind, double out_, string role, BonesFunc bones)
+        {
+            if (kind != "pattee") return;
+            const double centre = 0.65;
+            const int steps = 12;
+            double Angle(double across) => Math.Asin(Math.Max(-0.95, Math.Min(0.95, across)));
+            void Patch(double[][] corners)
+            {
+                var placed = new double[corners.Length][];
+                for (int k = 0; k < corners.Length; k++) placed[k] = new[] { PlaceAt(rings, corners[k][0]), Angle(corners[k][1]), out_ };
+                AddPatch(mesh, rings, placed, role, bones);
+            }
+            // (the upright half as wide at the middle as at its ends; the arms across as long, as narrow and as flared)
+            const double uReach = 0.2, uMiddle = 0.07, uEnd = 0.17, bReach = 0.62, bMiddle = 0.035, bEnd = 0.085;
+            foreach (int way in new[] { 1, -1 })
+                for (int step = 0; step < steps; step++)
+                {
+                    double a = step / (double)steps, b = (step + 1) / (double)steps;
+                    double Wide(double u) => uMiddle + (uEnd - uMiddle) * u * u;
+                    double T(double u) => centre + way * uReach * u;
+                    Patch(new[] { new[] { T(a), -Wide(a) }, new[] { T(a), Wide(a) }, new[] { T(b), Wide(b) }, new[] { T(b), -Wide(b) } });
+                    double High(double u) => bMiddle + (bEnd - bMiddle) * u * u;
+                    double Across(double u) => way * bReach * u;
+                    Patch(new[] { new[] { centre - High(a), Across(a) }, new[] { centre + High(a), Across(a) }, new[] { centre + High(b), Across(b) }, new[] { centre - High(b), Across(b) } });
+                }
+        }
+
+        /// <summary>paleOn (:3137): a field halved per pale, the second colour laid over the right half as its own faces, a hair out from the cloth.</summary>
+        private static void PaleOn(ArmourMesh mesh, ArmourRings rings, double out_, string role, BonesFunc bones)
+        {
+            const int steps = 24;
+            for (int index = 0; index < rings.Count - 1; index++)
+                for (int step = 0; step < steps; step++)
+                {
+                    double a = -Math.PI + (Math.PI * step) / steps, b = -Math.PI + (Math.PI * (step + 1)) / steps;
+                    AddPatch(mesh, rings, new[] { new double[] { index, a, out_ }, new double[] { index, b, out_ }, new double[] { index + 1, b, out_ }, new double[] { index + 1, a, out_ } }, role, bones);
+                }
         }
 
         /// <summary>plaquesOn (:3152): a belt's plaques, `count` round it, each its own faces a hair out from the leather.</summary>
