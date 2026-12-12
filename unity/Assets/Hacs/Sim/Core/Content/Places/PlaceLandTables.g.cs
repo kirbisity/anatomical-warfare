@@ -10,12 +10,12 @@ namespace Hacs.Content
         {
             switch (place)
             {
-
+                case "agincourt": return new PlaceLandRow { File = "agincourt.hland", HalfX = 100, HalfZ = 60, Slopes = false };
                 default: return null;
             }
         }
 
         /// <summary>The places that have a land file (a fresh array).</summary>
-        public static string[] Places() => new string[] {  };
+        public static string[] Places() => new string[] { "agincourt" };
     }
 }

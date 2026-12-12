@@ -1,0 +1,37 @@
+{
+  "place": "agincourt",
+  "recipe": "land/agincourt.json",
+  "recipeSha256": "40f522fa610197442c8d04e8f0ccd3e6742d5c955fa42356a7518573918c2703",
+  "file": "agincourt.hland",
+  "bytes": 526394,
+  "sha256": "82f1cbb0bd4293bffe29cfc14eadd8cf3adebce9d52970f694cc2922083b534d",
+  "range": 7.031,
+  "zero": 1.1372192292122267,
+  "grades": {
+    "fought": {
+      "cells": 24000,
+      "max": 0.09083,
+      "p50": 0.01953,
+      "p95": 0.05085,
+      "shareOfCellsAtTheSteepest": 0.000583,
+      "shareAbove5": 0.053583,
+      "shareAbove10": 0,
+      "shareAbove15": 0,
+      "shareAbove30": 0
+    },
+    "whole": {
+      "cells": 262144,
+      "max": 0.26537,
+      "p50": 0.02886,
+      "p95": 0.12306,
+      "shareOfCellsAtTheSteepest": 0.000057,
+      "shareAbove5": 0.206646,
+      "shareAbove10": 0.087425,
+      "shareAbove15": 0.021881,
+      "shareAbove30": 0
+    },
+    "heightMin": -1.1372,
+    "heightMax": 5.8922,
+    "zoneMean": 7.627e-16
+  }
+}
