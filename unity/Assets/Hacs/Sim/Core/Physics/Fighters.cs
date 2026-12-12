@@ -135,8 +135,8 @@ namespace Hacs.Sim.Physics
             return intent;
         }
 
-        /// <summary>particleRadii(body) (physics.js:140): each particle's contact radius, the flesh around it.</summary>
-        private static double[] ParticleRadii(Tables t, MemoTables memo, BodyModel body)
+        /// <summary>particleRadii(body) (physics.js:140): each particle's contact radius, the flesh around it (reclothe's too, Revive.cs).</summary>
+        internal static double[] ParticleRadii(Tables t, MemoTables memo, BodyModel body)
         {
             OrderedMap<string, Segment> segments = body.Segments;
             var radii = new double[P.Count];

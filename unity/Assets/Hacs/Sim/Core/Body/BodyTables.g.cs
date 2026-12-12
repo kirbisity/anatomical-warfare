@@ -1503,6 +1503,8 @@ namespace Hacs.Sim.Body
         [Js("helmetOffOnDeath", Optional = true)] public bool? HelmetOffOnDeath;
         [Js("temperament", Optional = true)] public BodyInputsTemperament Temperament;
         [Js("makes", Optional = true)] public TableMap<string> Makes;
+        [Js("doctrine", Optional = true)] public string Doctrine;
+        [Js("saved", Optional = true)] public bool? Saved;
 
         /// <summary>An object made in code (its key list is empty: Has reads it as having none until the code that makes it says otherwise).</summary>
         public BodyInputs() { }
@@ -1555,6 +1557,8 @@ namespace Hacs.Sim.Body
                     case "helmetOffOnDeath": HelmetOffOnDeath = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "temperament": Temperament = global::Hacs.Sim.Body.BodyInputsTemperament.Read(v, links); break;
                     case "makes": Makes = TableMap<string>.Read(v, links, (e0, l0) => e0.IsNull ? null : e0.Text()); break;
+                    case "doctrine": Doctrine = v.IsNull ? null : v.Text(); break;
+                    case "saved": Saved = v.IsNull ? (bool?)null : v.Bool(); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1606,6 +1610,8 @@ namespace Hacs.Sim.Body
             HelmetOffOnDeath = b.Has("helmetOffOnDeath") ? b.HelmetOffOnDeath : a.HelmetOffOnDeath;
             Temperament = b.Has("temperament") ? b.Temperament : a.Temperament;
             Makes = b.Has("makes") ? b.Makes : a.Makes;
+            Doctrine = b.Has("doctrine") ? b.Doctrine : a.Doctrine;
+            Saved = b.Has("saved") ? b.Saved : a.Saved;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -1670,6 +1676,8 @@ namespace Hacs.Sim.Body
             HelmetOffOnDeath = a.HelmetOffOnDeath;
             Temperament = a.Temperament;
             Makes = a.Makes;
+            Doctrine = a.Doctrine;
+            Saved = a.Saved;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -1715,6 +1723,8 @@ namespace Hacs.Sim.Body
                     case "helmetOffOnDeath": HelmetOffOnDeath = u ? default : (bool?)v; break;
                     case "temperament": Temperament = u ? default : (BodyInputsTemperament)v; break;
                     case "makes": Makes = u ? default : (TableMap<string>)v; break;
+                    case "doctrine": Doctrine = u ? default : (string)v; break;
+                    case "saved": Saved = u ? default : (bool?)v; break;
                 }
             }
             HasBuild = Build != null;
@@ -1763,6 +1773,8 @@ namespace Hacs.Sim.Body
                 case "helmetOffOnDeath":
                 case "temperament":
                 case "makes":
+                case "doctrine":
+                case "saved":
                     return true;
                 default: return false;
             }
@@ -1814,6 +1826,8 @@ namespace Hacs.Sim.Body
                 case "helmetOffOnDeath": return HelmetOffOnDeath;
                 case "temperament": return Temperament;
                 case "makes": return Makes;
+                case "doctrine": return Doctrine;
+                case "saved": return Saved;
                 default: return null;
             }
         }
@@ -1873,6 +1887,8 @@ namespace Hacs.Sim.Body
                 case "helmetOffOnDeath": HelmetOffOnDeath = default; break;
                 case "temperament": Temperament = default; break;
                 case "makes": Makes = default; break;
+                case "doctrine": Doctrine = default; break;
+                case "saved": Saved = default; break;
             }
             HasBuild = Build != null;
             SetKeys(keys, undefinedKeys);

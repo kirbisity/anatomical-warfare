@@ -1,7 +1,8 @@
 // Slice B6d: random armies made by the C# port equal by value to the JS's (unity/Tools~/probes-b6d-setups.mjs -> Probes~/b6d-setups/setups.json):
 // eight rolls at seeds 1 to 8, each man (his own keys in order, JsPlain), the places (-0 as -0), lead, units, grades, era, core and the
 // general's first three guards; gradeShares over tiers and sets of grades; pyramidCounts of ARMIES.optimal's pyramids by men and by budget; unitedit.js applyUnitEdit's women (womanRank's queue) over twelve legionaries.
-// Kirbisity's Order's pyramid rolls (randomarmy.js pyramidArmy) the same way, Inconclusive until BodyInputs holds `doctrine` (needs/b6d.md);
+// Kirbisity's Order's pyramid rolls (randomarmy.js pyramidArmy) the same way, against the probe's recorded rolls as they stand (its men carry
+// `doctrine`, BodyInputs' since B-CEN);
 // armythemes.js factionThemes over every pair of factions, the old keys and sides of several.
 using System.Collections.Generic;
 using System.IO;
@@ -81,17 +82,11 @@ namespace Hacs.Sim.Tests
         public void TheOrdersPyramidArmyFourWaysAtFourSeeds_EveryManEqualByValue()
         {
             // randomarmy.js:511 pyramidArmy (ARMIES.optimal, the one army with a `pyramid`): its counts are pinned by
-            // PyramidCountsOfTheOptimalArmy; its men, styleAt's rounding, `cheapest` and the first man's `leads` here, once they can be made.
+            // PyramidCountsOfTheOptimalArmy; its men (each stamped `doctrine: 'pods'` after his `rankUnit`), styleAt's rounding, `cheapest` and
+            // the first man's `leads` here.
             int men = 0;
             var differ = new List<string>();
-            try
-            {
-                RollsEqual(Probe["pyramidRolls"], Probe["pyramidArmies"], 4, differ, ref men);
-            }
-            catch (NotPortedException e)
-            {
-                Assert.Inconclusive("RandomArmy.PyramidArmy is read-verified only until its men can be made (needs/b6d.md): " + e.Message);
-            }
+            RollsEqual(Probe["pyramidRolls"], Probe["pyramidArmies"], 4, differ, ref men);
             Assert.That(differ, Is.Empty, differ.Count + " of " + men + " men differ; the first:\n" + (differ.Count > 0 ? differ[0] : ""));
             Assert.That(men, Is.GreaterThan(0));
         }

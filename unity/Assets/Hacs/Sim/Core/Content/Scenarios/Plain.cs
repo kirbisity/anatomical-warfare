@@ -2,7 +2,8 @@
 // ScenariosTables) and made over by the level's code (`{ ...level.arena, halfX }`, battleOf's formation by corner) before createWorld takes it.
 // Keys in the JS object's order; a spread's keys as the source's spread gives them; JSON as JSON.stringify writes it (a key holding undefined
 // left out, numbers as Number::toString). Immutable: a change is a new object, as each of the source's spreads is. A man's inputs held in plain
-// data made in code (custombattle.js: a man loaded from a saved setup, `inputs`) are the very BodyInputs (Kinds.Record), as the source's object. An arena's works made in code (custombattle.js customPyongyang) are held the same way.
+// data made in code (custombattle.js: a man loaded from a saved setup, `inputs`) are the very BodyInputs (Kinds.Record), as the source's object,
+// written by Body's BodyInputsJson. An arena's works made in code (custombattle.js customPyongyang) are held the same way (no writer: NotPorted).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
@@ -192,7 +193,11 @@ namespace Hacs.Content
                 case Kinds.Bool: sb.Append(v._bool ? "true" : "false"); return;
                 case Kinds.Number: sb.Append(JsJson.NumberText(v._number)); return;
                 case Kinds.String: sb.Append(JsJson.Quoted(v._text)); return;
-                case Kinds.Record: throw new NotPortedException(v._works != null ? "JSON.stringify of an arena's works made in code (custombattle.js:203 customPyongyang: no writer in the port)" : "JSON.stringify of a man's inputs held as an object (savedsetups.js's JSON of BodyInputs: no writer in the port)");
+                case Kinds.Record:
+                    if (v._works != null) throw new NotPortedException("JSON.stringify of an arena's works made in code (custombattle.js:203 customPyongyang: no writer in the port)");
+                    // (A man's inputs made in code: JSON.stringify of the object, as savedsetups.js and writeCustomBattle write it.)
+                    sb.Append(Hacs.Sim.Body.BodyInputsJson.Of(v._inputs));
+                    return;
                 case Kinds.Array:
                     sb.Append('[');
                     for (int i = 0; i < v._items.Count; i++)

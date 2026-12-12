@@ -351,6 +351,8 @@ namespace Hacs.Sim.Tests
                 + "no reader in the simulation. The Unity builder lane (the menu's character builder) wires it",
             ["look.faceId"] = "photoface.js:264, a photographed face by its facecatalog id (levelmode/presets.js:239 pyFather, :246 pyDaughter): the view's, "
                 + "no reader in the simulation. The faces lane wires it (B8's two torch fights wait on it)",
+            ["saved"] = "custombattleview.js:176 (`inputs.saved ? { inputs: own } : {}`: a man loaded from a saved setup keeps his own inputs in the battle) "
+                + "and savedsetups.js:161 fighterCode (left out of a fighter's code): the page's and savedsetups.js, unported. U-CB and E-MODES wire it",
         };
 
         /// <summary>Whether BodyInputs, or for "look.&lt;key&gt;" its BodyLook, has a field for this key (gen-body's census of the inputs).</summary>

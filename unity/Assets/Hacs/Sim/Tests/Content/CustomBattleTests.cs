@@ -1,8 +1,8 @@
 // Slice B6d: test/custombattle.test.js (515af919) ported, each test under its own name with its cases, assertions and tolerances. A battle is
 // plain data (LevelPlain), weighed as deepEqual weighs it (Deep: keys sorted, undefined written, -0 apart from 0; a man's inputs held as an
 // object by RandomArmyTests.Man). What the port cannot make yet is named, never passed: the canal town's ground (places/canaltown.js,
-// not ported; Pyongyang's walls are B7's place, made), a faction whose men carry `doctrine` (Kirbisity's Order) and a man saved with `saved` (both keys BodyInputs lacks:
-// needs/b6d.md); each test asserts what it can first.
+// not ported; Pyongyang's walls are B7's place, made); each test asserts what it can first. A faction whose men carry `doctrine` (Kirbisity's
+// Order) and a man saved with `saved` are made since B-CEN (BodyInputs declares both keys).
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -117,15 +117,6 @@ namespace Hacs.Sim.Tests
         {
             for (int i = 0; i < K.Roster.Warriors.Count; i++) if (K.Roster.Warriors[i].Faction == faction) return K.Roster.Warriors[i];
             return null;
-        }
-
-        /// <summary>Whether a table record's class declares the JS key <paramref name="key"/> (a field bound to it by [Js]).</summary>
-        private static bool Declares(Type type, string key)
-        {
-            System.Reflection.FieldInfo[] fields = type.GetFields();
-            for (int i = 0; i < fields.Length; i++)
-                if (System.Reflection.CustomAttributeExtensions.GetCustomAttribute<JsAttribute>(fields[i])?.Key == key) return true;
-            return false;
         }
 
         private sealed class MemoryStorage : ICustomStorage
@@ -466,13 +457,6 @@ namespace Hacs.Sim.Tests
         public void AManLoadedFromASavedSetupFightsAsHeWasSaved_EvenOfAUnitHisFactionLacks()
         {
             LevelPlain battle = C.FirstBattle();
-            if (!Declares(typeof(BodyInputs), "saved"))
-            {
-                // (The rest of the test, which needs no `saved`, first.) A man of an unknown unit with no inputs of his own is still dropped.
-                Assert.That(C.SettleBattle(WithSide(battle, "red", O(("men", A(O(("unit", S("nobodyKnows")), ("at", A(N(-10), N(0)))))))))["sides"]["red"]["men"].Count, Is.EqualTo(0));
-                Assert.Inconclusive("a saved man's `saved` key: BodyInputs declares none (gen-body.mjs, needs/b6d.md)");
-                return;
-            }
             BodyInputs stranger = BodyInputs.JsWith(BodyInputsClone.Of(FirstWarriorOf("romans").Inputs), ("rosterKey", "nobodyKnows"), ("heightCm", 201.0), ("saved", true));
             BodyInputs own = K.Cast.With(C.CustomLevelOf(battle).Cast()["red"][0], ("heightCm", 150.0), ("saved", true));
             LevelPlain ownMan = battle["sides"]["red"]["men"][0].With(("inputs", LevelPlain.OfInputs(own)));
@@ -485,6 +469,30 @@ namespace Hacs.Sim.Tests
             Assert.That(level.Units["red"].Exists(unit => unit.Id == "nobodyKnows" && unit.Saved));
             // (A man of an unknown unit with no inputs of his own is still dropped.)
             Assert.That(C.SettleBattle(WithSide(battle, "red", O(("men", A(O(("unit", S("nobodyKnows")), ("at", A(N(-10), N(0)))))))))["sides"]["red"]["men"].Count, Is.EqualTo(0));
+        }
+
+        /// <summary>
+        /// B-CEN: custombattle.js:548 writeCustomBattle of a battle holding a man's own inputs made in code (a man loaded from a saved setup,
+        /// `LevelPlain.OfInputs`), written by JSON.stringify (BodyInputsJson) and read back (:537 readCustomBattle): a plain object that is the same
+        /// man by JSON, his height and his `saved` mark kept, and the level made of it casts him so.
+        /// </summary>
+        [Test]
+        public void ABattleHoldingASavedMansOwnInputsIsKeptAndComesBackAsHeWasSaved()
+        {
+            var storage = new MemoryStorage();
+            LevelPlain battle = C.FirstBattle();
+            BodyInputs own = K.Cast.With(C.CustomLevelOf(battle).Cast()["red"][0], ("heightCm", 150.0), ("saved", true));
+            LevelPlain ownMan = battle["sides"]["red"]["men"][0].With(("inputs", LevelPlain.OfInputs(own)));
+            LevelPlain kept = C.SettleBattle(WithSide(battle, "red", battle["sides"]["red"].With(("men", A(ownMan)))));
+            Assert.That(C.WriteCustomBattle(kept, storage));
+            LevelPlain back = C.ReadCustomBattle(storage);
+            LevelPlain inputs = back["sides"]["red"]["men"][0]["inputs"];
+            Assert.That(inputs.Kind, Is.EqualTo(LevelPlain.Kinds.Object), "read from JSON, a plain object");
+            Assert.That(BodyInputsJson.Of(CustomBattles.InputsOf(inputs)), Is.EqualTo(BodyInputsJson.Of(own)), "the same man, by JSON");
+            BodyInputs cast = C.CustomLevelOf(back).Cast()["red"][0];
+            Assert.That(cast.HeightCm, Is.EqualTo(150));
+            Assert.That(cast.Saved, Is.True);
+            Assert.That(Deep(back.With(("sides", LevelPlain.Undefined))), Is.EqualTo(Deep(kept.With(("sides", LevelPlain.Undefined)))), "the rest of the battle as it was");
         }
 
         [Test]

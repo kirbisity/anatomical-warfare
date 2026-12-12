@@ -1,5 +1,5 @@
 // Slice B3-S: physics.js reviveFighter and reclothe (Physics/Revive.cs), the source's own test of them (test/overdraft.test.js:352, its case
-// as there), and reclothe's radii (Physics/RevivePending.cs's copy of physics.js:140 particleRadii, until Fighters.ParticleRadii is reachable)
+// as there), and reclothe's radii (physics.js:140 particleRadii, Fighters.ParticleRadii, internal since B-CEN: RevivePending.cs's copy gone)
 // held to createFighter's own on every preset. The goldens on real calls are ReviveGoldenTests.
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -79,7 +79,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>
-        /// reclothe's radii are particleRadii(buildBody(inputs)) (physics.js:2204), made by RevivePending's copy of Fighters.ParticleRadii: a man
+        /// reclothe's radii are particleRadii(buildBody(inputs)) (physics.js:2204), made by Fighters.ParticleRadii as createFighter's are: a man
         /// put in his own clothes again has, on every particle, the radius createFighter gave him (physics.js:140 through Fighters), bit for bit,
         /// for every preset (each made alone by createFighter on a world of his own, as createWorld makes a man on foot).
         /// </summary>

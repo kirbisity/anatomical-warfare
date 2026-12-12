@@ -58,10 +58,13 @@ await generateModule({
     //     TableRecordsHoldArraysNotLists); no code writes into it, and the codec makes one from an object row (D13).
     // SRC-MOVE-4 (night-r2 515af919): `merciless` he takes no one alive (levelmode/presets.js demonOdachi and torchSamurai; ai.js:3967
     //   merciless reads it): held by hand ahead of the census by SRC-MOVE-3 (Core/Body/BodyInputs.Merciless.cs), declared here as `relentless` is.
+    // B-CEN: `doctrine` his army's way of fighting, stamped on each man it makes (randomarmy.js:133 rankMan `...(doctrine ? { doctrine } : {})`,
+    //   ARMIES.optimal's 'pods'; doctrine.js:140 podOf and :145 doctrineOfInputs read it); `saved` a man loaded from a saved setup
+    //   (custombattle.test.js 'a man loaded from a saved setup': `{ ...inputs, saved: true }`; savedsetups.js:161 fighterCode leaves it out).
     BodyInputs: {
       training: 1, bodyFat: 0.1, aptitude: 1, rankUnit: 'unit', polity: 'polity', simple: true, rosterKey: 'key', footStyle: 'style', arms: { second: 'w', third: 'w' },
       aerobic: 1, pistol: null, pod: 'pod', facialHair: 'f', relentless: true, merciless: true, helmetOffOnDeath: true, temperament: { work: 1, move: 1, burst: 1, mobility: 1 },
-      makes: { matchlock: 'make' },
+      makes: { matchlock: 'make' }, doctrine: 'doctrine', saved: true,
     },
     // (A6b: `hairNatural` a man's own hair colour under the grey, levelmode/presets.js:24 the forger; the builder reads it, main.js:3352.
     // `faceId` a photographed face, a facecatalog id, presets.js:239 pyFather, :246 pyDaughter; photoface.js:264 reads it.)

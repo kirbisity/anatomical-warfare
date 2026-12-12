@@ -53,7 +53,7 @@ namespace Hacs.Sim.Physics
             for (int i = 0; i < masses.Length; i++) invMass[i] = 1 / masses[i];
             fighter.InvMass = invMass;
             fighter.JsSet("invMass");
-            fighter.Radius = RevivePending.ParticleRadii(t, memo, body);
+            fighter.Radius = Fighters.ParticleRadii(t, memo, body);
             fighter.JsSet("radius");
             Weapon[] held = { fighter.Weapon, fighter.OffWeapon };
             for (int w = 0; w < held.Length; w++)
