@@ -745,7 +745,7 @@
    "ported": true,
    "cs": "AiFns.TakeUpStandard",
    "signatures": [
-    "AiFns.TakeUpStandard(AiData d, World world, Fighter fighter) [AI/AiFns.Standard.cs:63]"
+    "AiFns.TakeUpStandard(AiData d, World world, Fighter fighter) [AI/AiFns.Standard.cs:62]"
    ],
    "calls": 1,
    "passed": 0,
