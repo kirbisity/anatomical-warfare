@@ -127,9 +127,11 @@ namespace Hacs.Sim.Tests
         /// <summary>
         /// The corpus worlds that hold the level modules' objects: every row listed at a level module's path loads as the pack's own object there
         /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit only
-        /// places/pyongyang.js's weather and what holds it (pyongyang-night.js's PYONGYANG_NIGHT and its townWeather, whose rows below are
-        /// B7's); and the save is the record. level-pyongyangNight is read without its scenarios.js listing (its rows then load as new objects, as
-        /// without Tables): the pack's ScenariosModule does not hold the pyongyang arena's terrain (B6/B7: ThePyongyangNightRecordStillLacksTheScenariosTerrain).
+        /// places/pyongyang.js's weather (B7's NoTableYet) and a level row that holds, below it, a row the record lists at places/pyongyang.js or
+        /// scenarios.js (pyongyang-night.js's town: its townWeather holds the place's fog and mist, its sections the pyongyang arena's terrain heights),
+        /// "lacks the source's sharing below it"; and the save is the record. level-pyongyangNight is read without its scenarios.js listing (its
+        /// rows then load as new objects, as without Tables): the pack's ScenariosModule does not hold the pyongyang arena's terrain (B6/B7:
+        /// ThePyongyangNightRecordStillLacksTheScenariosTerrain).
         /// </summary>
         [Test]
         public void TheRecordedLevelWorldsBindTheLevelRowsToThePacksObjects()
@@ -139,8 +141,10 @@ namespace Hacs.Sim.Tests
             foreach (string name in Records()) // js-for-of
             {
                 string text = RecordText(name);
+                OrderedSet<int> holdingB7 = RowsHolding(SnapshotDoc.Parse(text), "places/pyongyang.js:", "scenarios.js:");
                 SnapshotDoc doc = name == "level-pyongyangNight.json.gz" ? WithoutListed(text, "scenarios.js") : SnapshotDoc.Parse(text);
                 if (name == "level-pyongyangNight.json.gz") text = doc.ToJson();
+                OrderedMap<string, int> rowAt = ListedRows(doc);
                 var codec = new SnapshotCodec(Packed);
                 World world = codec.LoadProbe(doc);
                 var unfitPaths = new OrderedSet<string>();
@@ -151,8 +155,7 @@ namespace Hacs.Sim.Tests
                     unfitPaths.Add(path);
                     unfit.Add(path + ": " + report.Substring(report.IndexOf(": ", from, StringComparison.Ordinal) + 2));
                     bool weather = path.StartsWith("places/pyongyang.js:", StringComparison.Ordinal);
-                    bool holder = (path == "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT" || path == "levelmode/stages/pyongyang-night.js:PYONGYANG_NIGHT.townWeather")
-                        && report.EndsWith("lacks the source's sharing below it", StringComparison.Ordinal);
+                    bool holder = rowAt.TryGetValue(path, out int listedRow) && holdingB7.Contains(listedRow) && report.EndsWith("lacks the source's sharing below it", StringComparison.Ordinal);
                     Assert.That(weather || holder, Is.True, name + ": loaded unfit: " + report);
                 }
                 int levelRows = 0;
@@ -173,6 +176,37 @@ namespace Hacs.Sim.Tests
             foreach (KeyValuePair<string, int> module in bound) TestContext.Progress.WriteLine("bound: " + module.Key + " " + module.Value + " rows"); // js-for-of
             foreach (string row in unfit) TestContext.Progress.WriteLine("unfit: " + row); // js-for-of
             Assert.That(KeysOf(bound), Is.EquivalentTo(LevelModules), "every level module's rows bind in some record");
+        }
+
+        /// <summary>The rows a record's `tables` lists, by path.</summary>
+        private static OrderedMap<string, int> ListedRows(SnapshotDoc doc)
+        {
+            SnapshotRow root = doc.Rows[doc.Root];
+            SnapshotRow list = doc.Rows[root.Values[root.Keys.IndexOf("tables")].Row];
+            var rows = new OrderedMap<string, int>();
+            for (int i = 0; i + 1 < list.Values.Count; i += 2) rows[list.Values[i + 1].Text] = list.Values[i].Row;
+            return rows;
+        }
+
+        /// <summary>Every row of a record that holds, at any depth below it, a row it lists at a path starting with one of <paramref name="prefixes"/>.</summary>
+        private static OrderedSet<int> RowsHolding(SnapshotDoc doc, params string[] prefixes)
+        {
+            var parents = new List<int>[doc.Rows.Count];
+            for (int r = 0; r < doc.Rows.Count; r++)
+                foreach (SnapshotValue v in doc.Rows[r].Values) // js-for-of
+                    if (v.Kind == SnapshotValueKind.Ref) (parents[v.Row] ??= new List<int>()).Add(r);
+            var holding = new OrderedSet<int>();
+            var todo = new List<int>();
+            foreach (KeyValuePair<string, int> listed in ListedRows(doc)) // js-for-of
+                foreach (string prefix in prefixes) if (listed.Key.StartsWith(prefix, StringComparison.Ordinal)) todo.Add(listed.Value); // js-for-of
+            while (todo.Count > 0)
+            {
+                int r = todo[todo.Count - 1];
+                todo.RemoveAt(todo.Count - 1);
+                if (parents[r] == null) continue;
+                foreach (int parent in parents[r]) if (holding.Add(parent)) todo.Add(parent); // js-for-of
+            }
+            return holding;
         }
 
         /// <summary>A probe record's text with the rows its `tables` lists at <paramref name="module"/>'s paths no longer listed.</summary>
