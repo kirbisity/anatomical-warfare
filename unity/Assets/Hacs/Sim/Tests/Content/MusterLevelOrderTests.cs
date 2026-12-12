@@ -1,9 +1,11 @@
 // Slice B6d: muster.js drawUp's level order ('level': physics.js spacedRoom) and its riders (formation.js placeWings), both reached through
-// MusterPhysicsPending until lane B3-S makes Physics/Worlds.cs's SpacedRoom and PlaceWings internal: written in full, Ignored until then.
+// MusterPhysicsPending until lane B3-S makes Physics/Worlds.cs's SpacedRoom and PlaceWings internal.
 // - test/muster.test.js 'every formation draws a side up inside its own zone, the riders on its flanks', its second half: the level's own
-//   order is where createWorld puts them (wokou, qiJiguang, sekigahara, zeelandia; MusterTests holds the first half);
+//   order is where createWorld puts them (wokou, qiJiguang, sekigahara, zeelandia; MusterTests holds the first half). Ignored until B3-S:
+//   every level it takes draws up in 'level', so none of it runs before;
 // - every side of every level with a cast, and the first custom battle's, drawn up in each shape, riders and all, equal by value to the JS's
-//   (probes-b6d-setups.mjs `drawn`).
+//   (probes-b6d-setups.mjs `drawn`): every shape that reaches neither (MUSTER.formations' for a side without riders) compared now, each one
+//   that does Inconclusive with its NotPorted named.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -78,11 +80,11 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
-        [Ignore(WaitsOnB3S)]
         public void EverySideDrawnUpInEachShape_RidersAndAll_EqualByValueToTheJs()
         {
             var parked = new List<string>();
-            int sides = 0;
+            var shapesParked = new List<string>();
+            int sides = 0, waiting = 0;
             foreach (KeyValuePair<string, DataNode> entry in Probe["drawn"].Members) // js-for-of
             {
                 Assert.That(entry.Value.Has("error"), Is.False, entry.Key + ": the JS threw");
@@ -113,14 +115,26 @@ namespace Hacs.Sim.Tests
                     {
                         string at = entry.Key + " " + corner + " " + shape.Key;
                         Assert.That(shape.Value.IsString, at + ": the JS threw " + (shape.Value.IsString ? "" : shape.Value["error"].Text()));
-                        List<double[]> places = K.Muster.DrawUp(level, corner, cast[corner], shape.Key);
+                        List<double[]> places;
+                        try
+                        {
+                            places = K.Muster.DrawUp(level, corner, cast[corner], shape.Key);
+                        }
+                        catch (NotPortedException e)
+                        {
+                            // (The level order's spacedRoom or the riders' placeWings: MusterPhysicsPending's, each naming its source line.)
+                            if (waiting++ < 6) shapesParked.Add(at + " (" + e.Message + ")");
+                            continue;
+                        }
                         Assert.That(SetupsRollTests.Places(places), Is.EqualTo(shape.Value.Text()), at);
                         sides++;
                     }
                 }
             }
+            TestContext.Progress.WriteLine("drawn up equal by value to the JS's: " + sides + " sides in a shape; " + waiting + " waiting on what is not ported");
             Assert.That(sides, Is.GreaterThan(0));
-            if (parked.Count > 0) Assert.Inconclusive("all else held; not made by the port yet: " + string.Join("; ", parked));
+            if (waiting > 0) parked.Add(waiting + " sides in a shape, the first " + shapesParked.Count + ": " + string.Join("; ", shapesParked));
+            if (parked.Count > 0) Assert.Inconclusive(sides + " sides in a shape held; not made by the port yet: " + string.Join("; ", parked));
         }
     }
 }
