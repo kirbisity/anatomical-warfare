@@ -10,7 +10,8 @@ namespace Hacs.Menu.UI
     /// has none of), its tracking at full strength (<see cref="Tracking"/>). USS cannot fill text with a gradient, so each line is its letters drawn once in the glow, once
     /// in the shadow and then <see cref="Bands"/> times, each copy clipped to a band of the line and coloured as the gradient is there.
     /// </summary>
-    public sealed class GradientTitle : VisualElement
+    [UxmlElement]
+    public sealed partial class GradientTitle : VisualElement
     {
         /// <summary>The bands a line is cut into: a colour step is a fourteenth of the gradient's range, finer than the eye tells at the title's size.</summary>
         public const int Bands = 14;

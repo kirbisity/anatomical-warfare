@@ -477,6 +477,9 @@ namespace Hacs.Sim.Physics
                     Past = StumpOf(joint.Joint) != null ? joint.Side + StumpOf(joint.Joint) : null,
                     Clear = joint.Along.HasValue || joint.Joint == "neck",
                 } : null;
+                // (physics.js:10904 `: undefined`: the key holds undefined, not null. A stroke's literal names it, physics.js:3015; the `with`
+                // stroke's, :3045, does not, and gains it here, last, either way.)
+                if (!through) punch.JsSetUndefined("through");
             }
             if (RootsFeetPlaceholders.Ear(world))
             {

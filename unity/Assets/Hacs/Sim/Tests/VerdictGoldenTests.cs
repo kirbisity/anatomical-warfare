@@ -207,12 +207,10 @@ namespace Hacs.Sim.Tests
         /// other NotPorted, or a C# exception the JS did not throw, fails the row. (A11b swapped stillFighting, strengthOf, pastFighting,
         /// finalChargeMade, finalChargeTradition and boutWinner's inFight for the ports, and A11c the census stand-ins verdict, verdictPending
         /// and finalChargeAuto for the census's fields: their rows may no longer stop; SRC-MOVE-3 swapped canCommand's placeholder for B1b-2's port,
-        /// CommandFns.CanCommand, so a row that reaches it may no longer stop either.)
+        /// CommandFns.CanCommand, so a row that reaches it may no longer stop either; B10b ported command.js giveFinalCharge, the last of them,
+        /// and B10d took its site away: none is left, and no row may stop.)
         /// </summary>
-        private static readonly string[][] InconclusiveOwners =
-        {
-            new[] { "not ported: " + BattleEnd.GiveFinalChargeSite, "A10, command.js" },
-        };
+        private static readonly string[][] InconclusiveOwners = { };
 
         private static string OwnerOf(NotPortedException error)
         {
@@ -382,12 +380,12 @@ namespace Hacs.Sim.Tests
 
         /// <summary>
         /// A duel's path (isBattle false): judgeBattle's first lines, then boutWinner. On each duel's frames it reaches none of BattleEnd's own
-        /// placeholders (A11c: settleVerdict's write, the verdict's census key, is the census's field now: nothing is thrown there).
+        /// placeholders (A11c: settleVerdict's write, the verdict's census key, is the census's field now: nothing is thrown there; B10b ported
+        /// the last of them, giveFinalCharge, so a NotPortedException here has no owner).
         /// </summary>
         [Test]
         public void ADuelsPathReachesNoPlaceholder()
         {
-            string[] placeholders = { BattleEnd.GiveFinalChargeSite };
             DataNode sites = Golden["verdicts"];
             int duels = 0;
             for (int s = 0; s < sites.Count; s++)
@@ -402,7 +400,6 @@ namespace Hacs.Sim.Tests
                 }
                 catch (NotPortedException error)
                 {
-                    for (int p = 0; p < placeholders.Length; p++) Assert.That(error.Message, Does.Not.Contain(placeholders[p]), site["fight"].Text() + ": a duel reached a placeholder");
                     Assert.That(OwnerOf(error), Is.Not.Null, site["fight"].Text() + ": " + error.Message);
                 }
                 duels++;
