@@ -2,8 +2,8 @@
 // inZone), a dragged box's places (boxFill), the formations a side may take (formationsOf), a side's discipline (armyDiscipline), the level as
 // mustered (musterLevel) and leadOf (the man a side plays as). MUSTER is MusterTables' (gen-setups.mjs). A level is a ScenarioLevel (scenarios.js's
 // or custombattle.js's: its plain keys, its cast, its own units where it brings them).
-// drawUp is ported in full (B6d): its 'level' order and its riders reach physics.js spacedRoom and formation.js placeWings, private to
-// Physics/Worlds.cs until lane B3-S makes them internal, through MusterPhysicsPending, which throws NotPortedException until then (needs/b6d.md).
+// drawUp is ported in full (B6d): its 'level' order and its riders reach physics.js spacedRoom and formation.js placeWings, Physics/Worlds.cs's
+// own (SpacedRoom, PlaceWings: public since B3-S, with the source's arguments).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -260,8 +260,8 @@ namespace Hacs.Content
         /// <summary>
         /// :194 drawUp(level, corner, men, key = 'level'): where each man of a side stands drawn up in a formation, in his side's zone: the level's
         /// own order (`'level'`: spaced as createWorld spaces it, physics.js spacedRoom) or one of MUSTER.formations' shapes; the riders on the
-        /// flanks of the foot (formation.js placeWings). spacedRoom and placeWings are Physics/Worlds.cs's, reached through MusterPhysicsPending
-        /// (thrown until lane B3-S makes them internal: needs/b6d.md). Each reads only the floor's halves of the level's `arena` (Floor).
+        /// flanks of the foot (formation.js placeWings). spacedRoom and placeWings are Physics/Worlds.cs's own (SpacedRoom, PlaceWings; B3-S
+        /// made them public). Each reads only the floor's halves of the level's `arena` (Floor).
         /// </summary>
         public List<double[]> DrawUp(ScenarioLevel level, string corner, IReadOnlyList<BodyInputs> men, string key = "level")
         {
@@ -299,7 +299,7 @@ namespace Hacs.Content
                 if (wings.Truthy) for (int r = 0; r < riders.Count; r++) if (!wings["styles"].Truthy || Includes(wings["styles"], men[riders[r]].Style)) wingRiders.Add(riders[r]);
                 var ranked = new List<BodyInputs>();
                 for (int i = 0; i < men.Count; i++) if (!wingRiders.Contains(i)) ranked.Add(men[i]);
-                (double Across, double Deep) widened = MusterPhysicsPending.SpacedRoom(_t, _memo, ranked, SideOrderOf(level, corner), Floor(level), order["front"].NumberOrNull ?? _t.Config.World.TeamStartApart, Rides);
+                Worlds.RoomScale widened = Worlds.SpacedRoom(_t, ranked, SideOrderOf(level, corner), Floor(level), order["front"].NumberOrNull ?? _t.Config.World.TeamStartApart, Rides);
                 double spacing = (order["spacing"].NumberOrNull ?? _t.Config.World.TeamSpacing) * widened.Across;
                 double rowSpacing = (order["rowSpacing"].NumberOrNull ?? _t.Config.World.TeamRowSpacing) * widened.Deep;
                 double perRow = order["perRow"].NumberOrNull ?? Js.Max(1, Math.Floor((2 * (level.Data["arena"]["halfZ"].Number() - 0.5)) / spacing) + 1);
@@ -373,7 +373,7 @@ namespace Hacs.Content
                 // `{ ...(order.wings ?? {}) }`; where there is no foot, the wings' back `wings.back ?? WINGS.back` before the front.
                 WingsOrder wingsOrder = SideOrderOf(level, corner)?.Wings ?? new WingsOrder();
                 double footFront = foot.Count > 0 ? front : front - (wingsOrder.Back ?? _t.Formation.Wings.Back);
-                MusterPhysicsPending.PlaceWings(_t, riders.Count, sign, wingsOrder, footFront, width, Floor(level), (index, x, z) => places[riders[index]] = IntoZone(level, corner, new[] { middle + x, z }));
+                Worlds.PlaceWings(_t, riders.Count, sign, wingsOrder, footFront, width, Floor(level), (index, x, z) => places[riders[index]] = IntoZone(level, corner, new[] { middle + x, z }));
             }
             return new List<double[]>(places);
         }

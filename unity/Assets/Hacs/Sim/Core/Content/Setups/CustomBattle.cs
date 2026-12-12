@@ -379,8 +379,9 @@ namespace Hacs.Content
         }
 
         /// <summary>
-        /// i18n/words.js:39 tname(english) at the module's default language ('en', words.js:10): the English itself (:41). Its Chinese
-        /// (i18n/names.js NAMES_ZH, read from :42 once setLang('zh')) is not ported: no lane holds the i18n tables yet (needs/b6d.md).
+        /// i18n/words.js:39 tname(english) at the module's default language ('en', words.js:10): the English itself (:41), as Game's
+        /// GameWords.TName (B3-S; a Content type may not call Game's). Its Chinese (i18n/names.js NAMES_ZH, read from :42 once setLang('zh'))
+        /// is the UI layer's, not the simulation's (delegated 2026-12-11, D40; GameWords' header): never reached here (needs/b6d.md).
         /// </summary>
         private static string TName(string english) => english ?? "";
 

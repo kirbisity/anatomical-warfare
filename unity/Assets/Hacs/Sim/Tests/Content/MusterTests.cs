@@ -1,7 +1,7 @@
 // Slice B6c: test/muster.test.js ported, its cases and assertions as they are. BATTLES is the JS's own list (the levels with a cast, as the
 // probe wrote it: SetupsTests). What the port cannot reach yet is asserted as far as it goes and then named (Assert.Inconclusive), never
-// passed: drawUp's 'level' order and its riders (physics.js spacedRoom, formation.js placeWings: needs/b6c.md), and the worlds made from a
-// mustered level (createWorld through the level's call: B6c has not wired it). battleOf('pyongyang') is made since B6d (its cast; B7's floor):
+// passed: the worlds made from a mustered level (createWorld through the level's call: B6c has not wired it). drawUp's 'level' order and its
+// riders reach Physics/Worlds.cs's SpacedRoom and PlaceWings (public since B3-S). battleOf('pyongyang') is made since B6d (its cast; B7's floor):
 // "a side set up by hand comes into the world as it was set" asserted up to its world.
 using System;
 using System.Collections.Generic;
@@ -144,23 +144,12 @@ namespace Hacs.Sim.Tests
                 foreach (string corner in Corners) // js-for-of
                     foreach (var (shape, _, _) in muster.FormationsOf()) // js-for-of
                     {
-                        List<double[]> places;
-                        try
-                        {
-                            places = muster.DrawUp(level, corner, cast[corner], shape);
-                        }
-                        catch (NotPortedException)
-                        {
-                            string what = shape == "level" ? "drawUp's level order (spacedRoom)" : "drawUp's riders (placeWings)";
-                            if (!parked.Contains(what)) parked.Add(what);
-                            continue;
-                        }
+                        List<double[]> places = muster.DrawUp(level, corner, cast[corner], shape);
                         Assert.That(places.Count, Is.EqualTo(cast[corner].Count));
                         foreach (double[] place in places) Assert.That(muster.InZone(level, corner, place), key + " " + corner + " " + shape + ": " + place[0] + "," + place[1]); // js-for-of
                     }
             }
-            // The level's own order against createWorld's places: drawUp's 'level' (above) and the world (not wired).
-            parked.Add("the level's own order against createWorld's places (wokou, qiJiguang, sekigahara, zeelandia)");
+            // (The level's own order against createWorld's places, the test's second half: MusterLevelOrderTests.)
             Unreached(parked);
         }
 
@@ -272,6 +261,12 @@ namespace Hacs.Sim.Tests
             double qiDiscipline = scenarios.Armies["qi"]["discipline"].Number();
             ScenarioLevel alone = muster.MusterLevel(level, new MusterSetup { Cast = Cast(red, qi) });
             Assert.That(alone.Data["formation"]["blue"]["discipline"].Number(), Is.EqualTo(qiDiscipline));
+            ScenarioLevel placed = muster.MusterLevel(level, new MusterSetup
+            {
+                Cast = Cast(red, qi),
+                Places = new OrderedMap<string, List<double[]>> { ["red"] = muster.DrawUp(level, "red", red), ["blue"] = muster.DrawUp(level, "blue", qi) },
+            });
+            Assert.That(placed.Data["formation"]["blue"]["discipline"].Number(), Is.EqualTo(qiDiscipline), "kept when placed by hand");
             var mixedMen = new List<BodyInputs>(qi);
             mixedMen.AddRange(coast);
             ScenarioLevel mixed = muster.MusterLevel(level, new MusterSetup { Cast = Cast(red, mixedMen) });
@@ -280,8 +275,6 @@ namespace Hacs.Sim.Tests
             ScenarioLevel qiLevel = scenarios.BattleOf("qiJiguang");
             ScenarioLevel own = muster.MusterLevel(qiLevel, new MusterSetup { Cast = Cast(qiLevel.Cast(Rng.Seeded(2))["red"], qi) });
             Assert.That(own.Data["formation"]["blue"]["discipline"].Number(), Is.EqualTo(1));
-            // 'kept when placed by hand': its places are drawUp's level order (spacedRoom, needs/b6c.md).
-            Assert.Inconclusive("the rest held; 'kept when placed by hand' places by drawUp's level order (physics.js spacedRoom, not reachable)");
         }
 
         private static CastSides Cast(List<BodyInputs> red, List<BodyInputs> blue)
