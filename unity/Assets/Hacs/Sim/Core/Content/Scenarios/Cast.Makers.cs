@@ -90,8 +90,9 @@ namespace Hacs.Content
                 + PickOne(new[] { "Naomasa", "Tadakatsu", "Yoshihiro", "Hideaki", "Yoshitsugu", "Hideie", "Nagamasa", "Tadaoki", "Kiyomasa", "Masanori", "Yukimura", "Takatora" }, random);
             double design = Outfits.RandomDesign(_t, kind, random);
             BodyOutfitTint tint = side == null ? null : TintOf(side["tint"]);
-            // cast.js:361 `banner: side.banner`: a side with no banner key reads undefined (physics.js:2734 reads it only through `??`), held as null.
-            string banner = side == null || !side.Has("banner") || side["banner"].IsNull ? null : side["banner"].Text();
+            // cast.js:361 `banner: side.banner`: a side with no banner key gives the outfit a banner key holding undefined, one with `banner: null`
+            // null (plain and JSON.stringify tell them apart, physics.js:2734's `??` does not): kept apart, as the source keeps them.
+            object banner = side == null || (side.Has("banner") && side["banner"].IsNull) ? null : !side.Has("banner") ? JsValue.Undefined : (object)side["banner"].Text();
             BodyOutfit outfit = Outfit(("kind", kind), ("design", design), ("tint", tint), ("banner", banner));
             BodyInputs man = With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", kind == "ashigaru" ? new string[0] : new[] { "crest" }));
             return BuiltLike(man, PeriodBuild("japanese", ashigaru ? "ashigaru" : "samurai"), random);
