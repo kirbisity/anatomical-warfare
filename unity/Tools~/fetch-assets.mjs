@@ -1,4 +1,4 @@
-// The place families' assets (slice L0, PLAN-PLACES section 4), from a manifest of hashes: node unity/Tools~/fetch-assets.mjs [--pin | --check | --packages]
+// The place families' assets (slice L0, PLAN-PLACES section 4), from a manifest of hashes: node unity/Tools~/fetch-assets.mjs [--pin | --check | --packages] [--only id,id]
 //   --pin       (network) resolve each asset of unity/Tools~/assets/place-assets.json to its files (Poly Haven's API, ambientCG's zip), download each once and
 //               write its SHA-256 into the manifest. An id Poly Haven or ambientCG does not know is reported (exit 2) and left unpinned.
 //   (none)      (network) download every pinned file that is missing or differs, refuse one whose SHA-256 is not the manifest's, put it under
@@ -23,7 +23,10 @@ const ledgerPath = join(unity, 'THIRD-PARTY.md');
 const packagesPath = join(unity, 'Packages', 'manifest.json');
 const mode = process.argv.includes('--pin') ? 'pin' : process.argv.includes('--check') ? 'check' : process.argv.includes('--packages') ? 'packages' : 'fetch';
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const files = manifest.assets.filter((a) => a.source !== 'registry');
+// --only a,b: only those ids (the others are left as they are)
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
+const files = manifest.assets.filter((a) => a.source !== 'registry' && (!only || only.includes(a.id)));
 const packages = manifest.assets.filter((a) => a.source === 'registry');
 const AGENT = { 'User-Agent': 'hacs-fetch-assets' };
 
@@ -115,8 +118,12 @@ if (mode === 'pin') {
       if (f.path.endsWith('.zip')) {
         // (ambientCG's maps come zipped: unpacked beside, the zip itself not kept in the project)
         const unpack = mkdtempSync(join(scratch, 'zip-'));
-        execFileSync('tar', ['-xf', to, '-C', unpack]);
-        for (const name of readdirSync(unpack)) if (/\.(jpg|png)$/i.test(name)) copyFileSync(join(unpack, name), join(dirname(at), name));
+        // (bsdtar reads a zip; on Windows the system's, not a GNU tar that may come first on the path and takes "C:" for a host)
+        const tar = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+        execFileSync(tar, ['-xf', to, '-C', unpack]);
+        // (only the maps the terrain's layers use: the colour and the normal map (OpenGL's), unless the asset names its own)
+        const maps = a.maps ?? ['Color', 'NormalGL'];
+        for (const name of readdirSync(unpack)) if (/\.(jpg|png)$/i.test(name) && maps.some((m) => name.includes(`_${m}.`))) copyFileSync(join(unpack, name), join(dirname(at), name));
         writeFileSync(`${at}.sha256`, `${f.sha256}\n`);
       } else renameSync(to, at);
       got++;

@@ -1,18 +1,198 @@
 {
   "about": "The place families' CC0 and Unity-registry assets (slice L0, PLAN-PLACES section 4): fetched by unity/Tools~/fetch-assets.mjs, each file pinned by its SHA-256 (--pin fills `files`). Poly Haven and ambientCG are CC0 1.0; the registry packages are Unity's (UCL). No Asset Store pack and no store C#. An id marked `plan` is the plan's name for it, to be confirmed by --pin.",
   "assets": [
-    { "id": "kloofendal_43d_clear_puresky", "source": "polyhaven", "kind": "hdri", "res": "4k", "families": ["Dust"], "note": "the Colosseum's sky (C1), lent to the dust's places", "files": [] },
-    { "id": "misty_pines", "source": "polyhaven", "kind": "hdri", "res": "4k", "families": ["Mist"], "note": "the wood's sky (F2)", "files": [] },
-    { "id": "goegap", "source": "polyhaven", "kind": "hdri", "res": "4k", "families": ["Dust"], "plan": true, "note": "F1's hard sun over open desert", "files": [] },
-    { "id": "dry_field", "source": "polyhaven", "kind": "hdri", "res": "4k", "families": ["Field"], "plan": true, "note": "F3's open field", "files": [] },
-    { "id": "ludwikowice_farmland", "source": "polyhaven", "kind": "hdri", "res": "4k", "families": ["Field"], "plan": true, "note": "F3's farmland", "files": [] },
-    { "id": "brown_mud_02", "source": "polyhaven", "kind": "texture", "res": "2k", "maps": ["Diffuse", "nor_gl", "arm"], "families": ["Field"], "plan": true, "note": "plough mud (Agincourt)", "files": [] },
-    { "id": "aerial_mud_1", "source": "polyhaven", "kind": "texture", "res": "2k", "maps": ["Diffuse", "nor_gl", "arm"], "families": ["Field", "Dust"], "plan": true, "note": "trodden ground", "files": [] },
-    { "id": "aerial_beach_01", "source": "polyhaven", "kind": "texture", "res": "2k", "maps": ["Diffuse", "nor_gl", "arm"], "families": ["Dust"], "plan": true, "note": "dune sand (F1)", "files": [] },
-    { "id": "Ground054", "source": "ambientcg", "kind": "texture", "res": "2K-JPG", "families": ["Dust", "Field"], "plan": true, "note": "dry ground", "files": [] },
-    { "id": "Grass004", "source": "ambientcg", "kind": "texture", "res": "2K-JPG", "families": ["Field"], "plan": true, "note": "meadow grass for the terrain's grass role", "files": [] },
-    { "id": "Rock030", "source": "ambientcg", "kind": "texture", "res": "2K-JPG", "families": ["Dust", "Field"], "plan": true, "note": "the terrain's rock role", "files": [] },
-    { "id": "com.unity.terrain-tools", "source": "registry", "kind": "package", "version": "5.3.4", "families": ["Dust", "Mist", "Field"], "note": "erosion, sculpt and heightmap import (editor only)" },
-    { "id": "com.unity.visualeffectgraph", "source": "registry", "kind": "package", "version": "17.6.0", "families": ["Dust", "Mist", "Field"], "note": "rain, snow and dust (the fall's effects); the URP's own version" }
+    {
+      "id": "kloofendal_43d_clear_puresky",
+      "source": "polyhaven",
+      "kind": "hdri",
+      "res": "4k",
+      "families": [
+        "Dust"
+      ],
+      "note": "the Colosseum's sky (C1), lent to the dust's places",
+      "files": []
+    },
+    {
+      "id": "misty_pines",
+      "source": "polyhaven",
+      "kind": "hdri",
+      "res": "4k",
+      "families": [
+        "Mist"
+      ],
+      "note": "the wood's sky (F2)",
+      "files": []
+    },
+    {
+      "id": "goegap",
+      "source": "polyhaven",
+      "kind": "hdri",
+      "res": "4k",
+      "families": [
+        "Dust"
+      ],
+      "plan": true,
+      "note": "F1's hard sun over open desert",
+      "files": []
+    },
+    {
+      "id": "dry_field",
+      "source": "polyhaven",
+      "kind": "hdri",
+      "res": "4k",
+      "families": [
+        "Field"
+      ],
+      "plan": true,
+      "note": "F3's open field",
+      "files": []
+    },
+    {
+      "id": "ludwikowice_farmland",
+      "source": "polyhaven",
+      "kind": "hdri",
+      "res": "4k",
+      "families": [
+        "Field"
+      ],
+      "plan": true,
+      "note": "F3's farmland",
+      "files": []
+    },
+    {
+      "id": "brown_mud_02",
+      "source": "polyhaven",
+      "kind": "texture",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "arm"
+      ],
+      "families": [
+        "Field"
+      ],
+      "plan": true,
+      "note": "plough mud (Agincourt)",
+      "files": []
+    },
+    {
+      "id": "aerial_mud_1",
+      "source": "polyhaven",
+      "kind": "texture",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "arm"
+      ],
+      "families": [
+        "Field",
+        "Dust"
+      ],
+      "plan": true,
+      "note": "trodden ground",
+      "files": []
+    },
+    {
+      "id": "aerial_beach_01",
+      "source": "polyhaven",
+      "kind": "texture",
+      "res": "2k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "arm"
+      ],
+      "families": [
+        "Dust"
+      ],
+      "plan": true,
+      "note": "dune sand (F1)",
+      "files": []
+    },
+    {
+      "id": "Ground054",
+      "source": "ambientcg",
+      "kind": "texture",
+      "res": "2K-JPG",
+      "families": [
+        "Dust",
+        "Field"
+      ],
+      "plan": true,
+      "note": "dry ground",
+      "files": [
+        {
+          "url": "https://ambientcg.com/get?file=Ground054_2K-JPG.zip",
+          "path": "Assets/ThirdParty/AmbientCG/Ground054/Ground054_2K-JPG.zip",
+          "sha256": "643e7c8689bac041f17c660eff6a5459bfe0535d4466737beb0e64902b23235a",
+          "bytes": 32987812
+        }
+      ]
+    },
+    {
+      "id": "Grass004",
+      "source": "ambientcg",
+      "kind": "texture",
+      "res": "2K-JPG",
+      "families": [
+        "Field"
+      ],
+      "plan": true,
+      "note": "meadow grass for the terrain's grass role",
+      "files": [
+        {
+          "url": "https://ambientcg.com/get?file=Grass004_2K-JPG.zip",
+          "path": "Assets/ThirdParty/AmbientCG/Grass004/Grass004_2K-JPG.zip",
+          "sha256": "d7d3f08e8bb1e59aed0c3dbb85ea0b46d5308481f89b6a3fd62c0ec9e862245b",
+          "bytes": 39900302
+        }
+      ]
+    },
+    {
+      "id": "Rock030",
+      "source": "ambientcg",
+      "kind": "texture",
+      "res": "2K-JPG",
+      "families": [
+        "Dust",
+        "Field"
+      ],
+      "plan": true,
+      "note": "the terrain's rock role",
+      "files": [
+        {
+          "url": "https://ambientcg.com/get?file=Rock030_2K-JPG.zip",
+          "path": "Assets/ThirdParty/AmbientCG/Rock030/Rock030_2K-JPG.zip",
+          "sha256": "18992ddc09f8f0cc60eceb875243c0c2449666c662ab7fedbd8bdea4b3d15a99",
+          "bytes": 33491328
+        }
+      ]
+    },
+    {
+      "id": "com.unity.terrain-tools",
+      "source": "registry",
+      "kind": "package",
+      "version": "5.3.4",
+      "families": [
+        "Dust",
+        "Mist",
+        "Field"
+      ],
+      "note": "erosion, sculpt and heightmap import (editor only)"
+    },
+    {
+      "id": "com.unity.visualeffectgraph",
+      "source": "registry",
+      "kind": "package",
+      "version": "17.6.0",
+      "families": [
+        "Dust",
+        "Mist",
+        "Field"
+      ],
+      "note": "rain, snow and dust (the fall's effects); the URP's own version"
+    }
   ]
 }

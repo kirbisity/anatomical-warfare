@@ -28,6 +28,7 @@
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLevelTypes.cs" Link="Places\PlaceLevelTypes.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLevels.g.cs" Link="Places\PlaceLevels.g.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceLookResolver.cs" Link="Places\PlaceLookResolver.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\PlaceRelief.cs" Link="Places\PlaceRelief.cs" />
     <Compile Include="..\Assets\Hacs\Viewer\Showcase\Places\Tests\Pure\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
