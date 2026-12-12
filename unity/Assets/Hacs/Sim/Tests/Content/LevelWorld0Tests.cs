@@ -21,7 +21,8 @@ namespace Hacs.Sim.Tests
     [TestFixture]
     public class LevelWorld0Tests
     {
-        private static readonly Tables T = HacsPack.LoadTables(name => SimFiles.Read("Data", name));
+        // HACS's pack with the places' objects in (PlacesPack: pyongyang's floor), until HacsPack registers them itself (B3-T, needs/b7.md 1).
+        private static readonly Tables T = PlacesPack.LoadTables(name => SimFiles.Read("Data", name));
 
         private static string Fixtures => Path.Combine(SimFiles.Root, "Tests", "Probes~", "b6-world0");
 
@@ -152,7 +153,7 @@ namespace Hacs.Sim.Tests
                 return;
             }
             MemoTables memo = run.World.Memo;
-            string canonical = LevelCanonical.Of(run.Call, run.Level, inputs => run.Content.Cost.KitLevel(memo, inputs), run.Content.Lies.Of);
+            string canonical = LevelCanonical.Of(run.Call, run.Level, inputs => run.Content.Cost.KitLevel(memo, inputs), run.Content.Lies.Of, () => LevelCanonical.TerrainOf(T, run.World));
             Assert.That(Sha256(canonical), Is.EqualTo(want["call"].Text()), key + " seed " + seed + ": the createWorld call differs from the JS's (by value)");
             Assert.That(WorldHash.Of(run.World), Is.EqualTo(want["worldHash"].Text()), key + " seed " + seed + ": world 0's worldHash");
             if (seed != 1) return;

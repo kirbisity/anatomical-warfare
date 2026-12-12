@@ -19,8 +19,12 @@ namespace Hacs.Sim.Tests
 {
     internal static class LevelCanonical
     {
-        /// <summary>The canonical text of <paramref name="call"/>, its men's kit levels by <paramref name="kitLevel"/> and its place's lie by <paramref name="lieOf"/>.</summary>
-        public static string Of(WorldCall call, ScenarioLevel level, Func<BodyInputs, double> kitLevel, Func<string, PlaceLie> lieOf)
+        /// <summary>
+        /// The canonical text of <paramref name="call"/>, its men's kit levels by <paramref name="kitLevel"/> and its place's lie by
+        /// <paramref name="lieOf"/>; a floor whose `terrain` the level's data does not hold (a place's getter: pyongyang's) by
+        /// <paramref name="terrainOf"/> (<see cref="TerrainOf"/>).
+        /// </summary>
+        public static string Of(WorldCall call, ScenarioLevel level, Func<BodyInputs, double> kitLevel, Func<string, PlaceLie> lieOf, Func<LevelPlain> terrainOf = null)
         {
             var args = new List<(string, LevelPlain)>
             {
@@ -53,11 +57,91 @@ namespace Hacs.Sim.Tests
             var fighters = new List<LevelPlain>();
             for (int i = 0; i < call.Entries.Count; i++) fighters.Add(LevelPlain.Object(("body", LevelPlain.Object(("inputs", Record(call.Entries[i].Inputs))))));
             world.Add(("fighters", LevelPlain.Array(fighters)));
-            if (call.Arena != null) world.Add(("arena", Recorded(level.Arena)));
+            if (call.Arena != null)
+            {
+                LevelPlain arena = Recorded(level.Arena);
+                // (`{ ...level.arena, halfX }` called the place's getter: the copy holds its value, which the level's plain data does not.)
+                if (call.Arena.Terrain != null && arena["terrain"].IsUndefined)
+                    arena = arena.With(("terrain", terrainOf?.Invoke() ?? throw new InvalidOperationException("LevelCanonical: " + level.Key + "'s floor holds a terrain its data does not: give terrainOf")));
+                world.Add(("arena", arena));
+            }
             if (call.Rules != null) world.Add(("rules", Recorded(level.Rules)));
             Canonical(sb, LevelPlain.Object(world.ToArray()));
             sb.Append('}');
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// The terrain <paramref name="world"/>'s arena holds (the very object the call gave createWorld), as its probe record writes it:
+        /// probes-b6-world0.mjs `terrainPlain`, its keys with their references followed (`plainOf`: { t, v } a typed array, { s } a Set,
+        /// { m } a Map, the record's tags as written) but its `grid` as each cell's solids' indices in its `solids`.
+        /// </summary>
+        public static LevelPlain TerrainOf(Tables t, World world)
+        {
+            DataNode doc = Data.ParseJson(new SnapshotCodec(t).SaveProbe(world, Lifetime.Carried).ToJson(), "the world's probe record");
+            DataNode rows = doc["rows"];
+            DataNode Row(DataNode reference) => rows[(int)reference["r"].Number()];
+            DataNode root = rows[(int)doc["root"].Number()]["o"];
+            DataNode terrain = Row(Row(Row(root["world"])["o"]["arena"])["o"]["terrain"])["o"];
+            DataNode solids = Row(terrain["solids"])["a"];
+            var indexOf = new Dictionary<int, int>();
+            for (int i = 0; i < solids.Count; i++) indexOf[(int)solids[i]["r"].Number()] = i;
+            var entries = new List<(string, LevelPlain)>();
+            foreach (KeyValuePair<string, DataNode> member in terrain.Members) // js-for-of
+            {
+                if (member.Key != "grid")
+                {
+                    entries.Add((member.Key, PlainOf(rows, member.Value, 0)));
+                    continue;
+                }
+                DataNode cells = Row(member.Value)["m"];
+                var pairs = new List<LevelPlain>();
+                for (int c = 0; c < cells.Count; c++)
+                {
+                    DataNode list = Row(cells[c][1])["a"];
+                    var indices = new List<LevelPlain>();
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        int r = (int)list[i]["r"].Number();
+                        if (!indexOf.TryGetValue(r, out int index)) throw new InvalidOperationException("LevelCanonical.TerrainOf: the terrain's grid holds row " + r + ", not one of its solids");
+                        indices.Add(LevelPlain.Of(index));
+                    }
+                    pairs.Add(LevelPlain.Array(new List<LevelPlain> { PlainOf(rows, cells[c][0], 0), LevelPlain.Array(indices) }));
+                }
+                entries.Add((member.Key, LevelPlain.Object(("m", LevelPlain.Array(pairs)))));
+            }
+            return LevelPlain.Object(entries.ToArray());
+        }
+
+        /// <summary>probes-b6-world0.mjs plainOf(doc, value): the record's value with its references followed.</summary>
+        private static LevelPlain PlainOf(DataNode rows, DataNode value, int depth)
+        {
+            if (depth > 200) throw new InvalidOperationException("LevelCanonical.PlainOf: a record nested past 200 levels (a cycle?)");
+            if (value.IsArray) throw new InvalidOperationException("LevelCanonical.PlainOf: a bare array in a record");
+            if (!value.IsObject || !value.Has("r")) return LevelPlain.From(value);
+            DataNode row = rows[(int)value["r"].Number()];
+            if (row.Has("o"))
+            {
+                var entries = new List<(string, LevelPlain)>();
+                foreach (KeyValuePair<string, DataNode> member in row["o"].Members) entries.Add((member.Key, PlainOf(rows, member.Value, depth + 1))); // js-for-of
+                return LevelPlain.Object(entries.ToArray());
+            }
+            LevelPlain Items(DataNode list)
+            {
+                var items = new List<LevelPlain>();
+                for (int i = 0; i < list.Count; i++) items.Add(PlainOf(rows, list[i], depth + 1));
+                return LevelPlain.Array(items);
+            }
+            if (row.Has("a")) return Items(row["a"]);
+            if (row.Has("t")) return LevelPlain.Object(("t", LevelPlain.From(row["t"])), ("v", Items(row["v"])));
+            if (row.Has("s")) return LevelPlain.Object(("s", Items(row["s"])));
+            if (row.Has("m"))
+            {
+                var pairs = new List<LevelPlain>();
+                for (int i = 0; i < row["m"].Count; i++) pairs.Add(LevelPlain.Array(new List<LevelPlain> { PlainOf(rows, row["m"][i][0], depth + 1), PlainOf(rows, row["m"][i][1], depth + 1) }));
+                return LevelPlain.Object(("m", LevelPlain.Array(pairs)));
+            }
+            throw new InvalidOperationException("LevelCanonical.PlainOf: a row of no kind");
         }
 
         /// <summary>probe/world0.mjs bitsOf(x): "<JS text> <float64 bits, hex>".</summary>
