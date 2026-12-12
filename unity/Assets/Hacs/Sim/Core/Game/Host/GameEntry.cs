@@ -406,34 +406,9 @@ namespace Hacs.Game.Host
             setup.General = new BoutGeneral { Corner = playSide, Index = lead[playSide] };
             setup.BattleMode = !fought.Stage.Truthy;
             setup.SimQuality = "high";
-            AiData ai = content.Ai;
-            RandomArmy armies = content.Armies;
-            SimSetup.ArmGeneralsCall generals = (made, corner, index, isCustom, guards) =>
-                BattleGeneralFns.ArmGenerals(ai, made, corner, index, isCustom, GuardCounts(guards),
-                    (inputs, than) => world.Cost.NoBetterKit(made.Memo, inputs, than),
-                    isCustom ? (general, n) => armies.GuardRetainer(general, (int)n) : (Func<BodyInputs, double, BodyInputs>)null);
-            World bout = SimSetup.CreateSim(setup, level, content.Places, call => SimWorld.CreateWorld(content.T, call, world), generals);
+            World bout = SimSetup.CreateSim(setup, level, content.Places, call => SimWorld.CreateWorld(content.T, call, world),
+                SimGenerals.Of(content.Ai, world, content.Armies.GuardRetainer));
             return new GameBout { Entry = entry, Setup = setup, Level = level, World = bout, Place = fought.Scene, Title = "Custom battle" };
-        }
-
-        /// <summary>A level's guards by corner (SimGenerals' reading, which hands no retainer: the custom battle's needs one).</summary>
-        private static OrderedMap<string, double> GuardCounts(object guards)
-        {
-            if (guards == null) return null;
-            var counts = new OrderedMap<string, double>(jsObjectKeys: true);
-            if (guards is LevelPlain plain)
-            {
-                if (plain.IsNullish) return null;
-                for (int i = 0; i < plain.Keys.Count; i++) counts[plain.Keys[i]] = plain[plain.Keys[i]].Number();
-                return counts;
-            }
-            if (guards is DataNode node)
-            {
-                if (node.IsNull) return null;
-                foreach (KeyValuePair<string, DataNode> member in node.Members) counts[member.Key] = member.Value.Number(); // js-for-of (a read)
-                return counts;
-            }
-            throw new NotPortedException("sim.js:87 armGenerals' `guards` of a " + guards.GetType().Name);
         }
 
         /// <summary>main.js:605-611: a name used twice gets a number.</summary>

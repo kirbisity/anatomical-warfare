@@ -30,8 +30,8 @@ Branch `unity-port/b4c` (from 92f97d95). B4c holds Game/Host (`Sim/Core/Game/Hos
 3. **Showcase (MacBook):** `LiveGame.Begin` hands `duel.Fight` to `WatchLive`; B4c carries an entry in that string (a JSON object; LiveWatch
    starts `{ entry, seed, playAs }` for it, a named fight as before, byte-equal). Cleaner: a `LiveWatch.Entry` set by LiveGame; one line there.
    The HUD's Menu button calls `LiveGame.Menu`, which the session follows (scene load); nothing else is needed.
-4. **SimGenerals (Game/, not B4c's):** hands no `retainer`, so a custom battle's generals threw. `GameEntries.CustomBattle` composes its own
-   call with `RandomArmy.GuardRetainer` and a copy of `CountsOf` (GuardCounts). Better: `SimGenerals.Of(ai, content, retainer)`.
+4. **SimGenerals (done, at review):** `SimGenerals.Of(ai, content, retainer)` is the one owner of the generals call; the custom battle hands it
+   `RandomArmy.GuardRetainer`. (`Of(ai, content)` unchanged: no retainer, a custom battle throws as before.)
 5. **C-CUT:** `Content/Battles/BattleFiles` is not in the base (92f97d95); the custom entry reads a battle file as the custom battle's own
    JSON (`CustomBattles.SettleBattle(LevelPlain.From(...))`, the format `WriteCustomBattle` keeps). When BattleFiles lands, `GameContent`
    should read through it.
@@ -39,6 +39,11 @@ Branch `unity-port/b4c` (from 92f97d95). B4c holds Game/Host (`Sim/Core/Game/Hos
    frozen web (D54), not ported back.
 7. Not ported in the entries (D54: cheap web behaviours left out, named): main.js `normaliseInputs` on match men, the cramped-place rule
    for riders (:614), the bench's `posts` (SimSetup throws `standPosts`), the yard's placing (placeYard).
+
+8. **Statics to retire when saves arrive (review note):** `GameSession.Current` (Menu/Core) and `LiveGameFlow.Running` /
+   `LiveGameFlow.ReturnAfterEnd` (Viewer/Live) are application statics; the save system should own the session instead.
+9. **First Unity compile (review note):** check `LiveBanner.text` (LiveGameFlow) and `LivePlayer.Fighter` (LiveWatch.AdoptPlayer); the
+   Unity-side files of this lane were not compiled by the dotnet jobs.
 
 ## The proof (the lead runs the one Unity job)
 Build the player as for LS7 (Tools~/build/README-PLAYER.txt: `-executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildWindows -hacsOut <build>`), then:
