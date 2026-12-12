@@ -172,7 +172,7 @@ namespace Hacs.Sim.Physics
             string neckGap = capsule.Neck == true && !Contains(Gaps.GapsOf(t, body.Gear).Closed, "neck") ? "neck" : null;
             string gapZone = rigid ? (capsule.Neck == true ? neckGap : zoned ? WoundsPending.FinisherZone(punch.Finisher) : Gaps.GapZoneAt(t, defender, capsule.Key, contactPoint, normal)) : null;
             // A heavy point that wanders (punch.wander, m) is put into a gap the less often: a gap is a hand's breadth (`size`).
-            double placed = blades.Gaps.Size / (blades.Gaps.Size + punch.Wander);
+            double placed = blades.Gaps.Size / (blades.Gaps.Size + (punch.Wander ?? double.NaN));
             // (An open face is not found but met: as often as it is bare: BLADES.gaps.zones `open`.)
             BladesGapZone zoneSpec = gapZone != null ? blades.Gaps.Zones[gapZone] : null;
             bool bareFace = gapZone != null && zoneSpec != null && zoneSpec.Open.HasValue && zoneSpec.Open.Value != 0 && !double.IsNaN(zoneSpec.Open.Value);
@@ -386,7 +386,7 @@ namespace Hacs.Sim.Physics
             // (Whether this blow opened a wound that bleeds: most do not.)
             simEvent.Bleeds = bleeds > 0 || severs;
             // What the section it went into had left to give, before this blow: how deep it is in if it stops there (physics/lodge.js).
-            SectionLeft sectionLeft = severs || glanced || blocked || haft || wasOut || Truthy(defender.Halves) || (cut <= 0.5 && pierce <= 0.5) ? null
+            SectionLeft sectionLeft = severs || glanced || blocked || haft || wasOut || defender.Halves != null || (cut <= 0.5 && pierce <= 0.5) ? null
                 : capsule.Key == "trunk" ? TrunkResistance(t, defender, joint != null && joint.Along.HasValue ? joint : TrunkLevelAt(t, defender, contactPoint))
                 : limb ? (Has(defender.SeveredCapsules, capsule.Key) ? null : LimbResistance(t, defender, LimbSection(capsule, closest.T), capsule.Key)) : Lodge.SkullLeft(t, t.Body.Body.Toughness);
             if (!wasOut)
@@ -477,6 +477,9 @@ namespace Hacs.Sim.Physics
                     Past = StumpOf(joint.Joint) != null ? joint.Side + StumpOf(joint.Joint) : null,
                     Clear = joint.Along.HasValue || joint.Joint == "neck",
                 } : null;
+                // (physics.js:10904 `: undefined`: the key holds undefined, not null. A stroke's literal names it, physics.js:3015; the `with`
+                // stroke's, :3045, does not, and gains it here, last, either way.)
+                if (!through) punch.JsSetUndefined("through");
             }
             if (RootsFeetPlaceholders.Ear(world))
             {

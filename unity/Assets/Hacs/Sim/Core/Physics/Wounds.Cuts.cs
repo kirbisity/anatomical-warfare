@@ -4,9 +4,10 @@
 // severTrunk, stepHalves), wounds and vessels (vital, wound, openVessel), a part cut off (sever, cutOff), and what a blade strikes with
 // (finisherPress, bladeStrike, thrustBodyShare, armsPaced, bodyPace, strikeLiveUntil, edgeAlongPart, edgeSlant).
 //
-// A man cut in two: fighter.trunkCut and fighter.halves (trunkHalf's `Object.create(defender)`, a prototype the snapshot cannot write:
-// simsnapshot.js throws on it) are census gaps (E4a typed a severed entry's `trunk`). severTrunk throws CensusGap at its first write; stepHalves at
-// any halves; trunkHalf and halfPoints, reached only past those, are not ported (needs/c7-4b.md).
+// A man cut in two: fighter.trunkCut (a TrunkCut) and fighter.halves (trunkHalf's `Object.create(defender)`, a prototype the snapshot cannot
+// write: simsnapshot.js throws on it, so no JS record holds one: each half is a Fighter.AsHalf copy of him, its own arrays and its HalfPart,
+// reading the rest of him live) are typed from shape-overrides (B10b: severTrunk, trunkHalf and stepHalves ported; B10d: halfPoints, the
+// view's drawing of a part, which trunkcut.test.js asserts on).
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
@@ -40,6 +41,8 @@ namespace Hacs.Sim.Physics
         public double Hi;
         /// <summary>trunkSection's plane normal in the trunk's frame ([forward, up, left]); null for a level section (trunkLevelAt).</summary>
         public double[] Normal;
+        /// <summary>cutOff's `where.travel`: the blade's travel for a cut made for the tools and tests (null: [0, -1, -3]).</summary>
+        public double[] Travel;
     }
 
     /// <summary>limbResistance's and trunkResistance's `{ flesh, bone, boneWhole, notched, broken }` (skullLeft's: flesh and bone).</summary>
@@ -270,7 +273,7 @@ namespace Hacs.Sim.Physics
         /// <summary>physics.js:9854 trunkSection(defender, contactPoint, bladeDir, travel, edgeLength = Infinity): the section an edge takes through the trunk, or null.</summary>
         public static CutWhere TrunkSection(Tables t, Fighter defender, double[] contactPoint, double[] bladeDir, double[] travel, double edgeLength = double.PositiveInfinity)
         {
-            if (Truthy(defender.TrunkCut)) return null;
+            if (defender.TrunkCut != null) return null;
             var spec = t.Weapons.Blades.TrunkCut;
             TrunkFrame frame = TrunkFrameOf(defender.X);
             double[] normal = V3.Cross(bladeDir, travel);
@@ -410,27 +413,229 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// physics.js:10065 severTrunk(world, defender, section, event, bladeVelocity): cut through the trunk. E4a typed its severed entry's
-        /// `trunk`: that write and the unhorsing run; fighter.trunkCut and fighter.halves (trunkHalf's prototypes of him) are still untyped
-        /// (JsValue, only ever undefined in the census), so the trunkCut write throws. (trunkSides, between them, is pure: thrown before it.)
+        /// physics.js:10065 severTrunk(world, defender, section, event, bladeVelocity): cut through the trunk. He is dead at once; what is above
+        /// the cut (with the arms and head on that side, and all they wear) and what is below become two limp bodies that fall as bodies fall
+        /// (fighter.halves: TrunkHalf, StepHalves), still his own particles. The great vessels of the trunk empty him in `bleedSeconds`.
         /// </summary>
         internal static void SeverTrunk(World world, Fighter defender, CutWhere section, SimEvent simEvent, double[] bladeVelocity)
         {
+            Tables t = world.Tables;
+            SeverPart part = SeverPartOf(section.Joint);
             if (defender.Severed == null) defender.Severed = new List<Severed>();
             defender.Severed.Add(new Severed { Joint = section.Joint, Side = "", Trunk = true });
             // Out of the saddle first: a part of him is no rider (physics/mounted.js).
             if (defender.Mount != null) Mounted.Unhorse(world, defender, "cut from the saddle", false);
-            WoundsPending.CensusGap("fighter.trunkCut, fighter.halves", "physics.js:10071 severTrunk");
+            TrunkSides sides = TrunkSidesOf(t, defender.X, section);
+            defender.TrunkCut = new TrunkCut { Joint = section.Joint, Along = section.Along.Value, Cos = section.Cos, Normal = section.Normal, Upper = sides.Upper, Time = world.Time };
+            if (defender.SeveredCapsules == null) defender.SeveredCapsules = new OrderedSet<string>();
+            List<CapsuleCacheList> built = Capsules.BuildCapsules(t, defender);
+            for (int i = 0; i < built.Count; i++) defender.SeveredCapsules.Add(built[i].Key);
+            Fighter attacker = FighterAt(world, simEvent.Attacker) ?? defender;
+            simEvent.Severed = section.Joint;
+            simEvent.JsSet("severed");
+            var severed = new SimEvent
+            {
+                Time = world.Time, Kind = "severed", Fighter = defender.Id, Attacker = simEvent.Attacker, Joint = section.Joint, Side = "", Trunk = true,
+                Along = JsValue.Of(section.Along.Value), Normal = sides.Normal, Travel = V3.Normalize(bladeVelocity), Point = sides.Origin,
+                Effects = new List<string> { part.Label },
+            };
+            severed.JsKeysFrom("time", "kind", "fighter", "attacker", "joint", "side", "trunk", "along", "normal", "travel", "point", "effects");
+            world.Events.Add(severed);
+            if (RootsFeetPlaceholders.Ear(world)) SoundLog.SoundWound(world, defender, "cut", 1, sides.Origin);
+            if (!defender.DiedAt.HasValue) defender.DiedAt = world.Time;
+            defender.Damage["trunk"] = 1;
+            defender.DamageVersion += 1;
+            // A machine (gear.machine) has no blood.
+            if (!defender.Body.Gear.Machine) OpenVessel(t, defender, t.Weapons.Blades.TrunkCut.BleedSeconds, attacker);
+            KnockOut(world, defender, simEvent, part.Label + ": dead", "killed");
+            defender.Clinch = null;
+            defender.Climbing = null;
+            defender.Halves = new List<Fighter> { TrunkHalf(t, defender, sides, false), TrunkHalf(t, defender, sides, true) };
+            // The blade's push goes on into the part it drove before it: the upper, with what of the blade's motion its mass takes.
+            Fighter upper = defender.Halves[1];
+            double mass = 0;
+            for (int i = 0; i < upper.Part.Real.Length; i++) mass += 1 / upper.InvMass[upper.Part.Real[i]];
+            double[] push = V3.Scale(bladeVelocity, Js.Min(0.2, (t.Weapons.Blades.TrunkCut.Carry * (simEvent.StrikeMass ?? 1)) / Js.Max(1, mass)));
+            for (int i = 0; i < upper.Part.Real.Length; i++) for (int axis = 0; axis < 3; axis += 1) defender.V[upper.Part.Real[i] * 3 + axis] += push[axis];
+        }
+
+        // physics.js:10040-10052: the particles that go with the neck's end of the trunk, the six the trunk's mass is in, and TRUNK_HALF.
+        private static bool NeckEnd(int index) =>
+            index == P.Head || index == P.Neck || index == P.LShoulder || index == P.RShoulder || index == P.LElbow || index == P.RElbow || index == P.LHand || index == P.RHand;
+
+        private static bool TrunkParticle(int index) =>
+            index == P.Pelvis || index == P.Neck || index == P.LShoulder || index == P.RShoulder || index == P.LHip || index == P.RHip;
+
+        // TRUNK_PARTICLES_ALL's `at`th, in its order (the pelvis first): trunkHalf sums a part's trunk mass in it. (By index, as Solver's
+        // OffRibs: no static array in Hacs.Sim, ArchitectureTests.NoMutableStaticStateInHacsSim.)
+        private const int TrunkParticlesAll = 6;
+
+        private static int TrunkParticleAll(int at)
+        {
+            switch (at)
+            {
+                case 0: return P.Pelvis;
+                case 1: return P.Neck;
+                case 2: return P.LShoulder;
+                case 3: return P.RShoulder;
+                case 4: return P.LHip;
+                default: return P.RHip;
+            }
+        }
+
+        private const double HalfPhantom = 0.004, HalfStubMass = 0.25, HalfStubRadius = 0.6, HalfNoFloor = -1e3;
+
+        private static double Gap(double[] x, int i, int j) =>
+            JsMath.Hypot(x[i * 3] - x[j * 3], x[i * 3 + 1] - x[j * 3 + 1], x[i * 3 + 2] - x[j * 3 + 2]);
+
+        /// <summary>
+        /// physics.js:10069 trunkHalf(defender, sides, upper): one part of a man cut through the trunk, as a limp body of its own: his whole
+        /// skeleton again (so every joint's limit keeps its frame), the particles of the other part made phantoms and the cut end's particle
+        /// (`stub`) brought to the cut. The JS's `Object.create(defender)` is a Fighter.AsHalf copy: his own arrays here, the rest his, read
+        /// live each step (Fighter.ReadLive).
+        /// </summary>
+        internal static Fighter TrunkHalf(Tables t, Fighter defender, TrunkSides sides, bool upper)
+        {
+            int count = t.Body.Particles.Length;
+            Fighter half = defender.AsHalf();
+            half.X = (double[])defender.X.Clone();
+            half.V = (double[])defender.V.Clone();
+            half.Prev = (double[])defender.Prev.Clone();
+            half.InvMass = (double[])defender.InvMass.Clone();
+            half.Radius = (double[])defender.Radius.Clone();
+            half.Limp = new OrderedSet<double>();
+            for (int index = 0; index < count; index++) half.Limp.Add(index);
+            half.MotorScale = 0;
+            half.StillFor = 0;
+            half.AtLimits = new List<JointAtLimit>();
+            half.Strain = new OrderedMap<string, double>(jsObjectKeys: true);
+            half.LimbCache = null;
+            var real = new List<int>();
+            for (int index = 0; index < count; index++) if (sides.Upper[index] == upper) real.Add(index);
+            var mine = new OrderedSet<int>();
+            for (int r = 0; r < real.Count; r++) mine.Add(real[r]);
+            int stub = upper ? P.Pelvis : P.Neck;
+            int anchor = upper ? P.Neck : P.Pelvis;
+            // The other end's phantoms go with the stub to the cut; a phantom at this part's own end (the other shoulder of a shoulder-to-hip
+            // cut) stays where it is.
+            double[] shift = V3.Sub(sides.Origin, RootsFeetPlaceholders.Point(defender.X, stub));
+            var moved = new List<int>();
+            for (int index = 0; index < count; index++) if (!mine.Contains(index) && NeckEnd(index) == NeckEnd(stub)) moved.Add(index);
+            double[] before = defender.X;
+            for (int m = 0; m < moved.Count; m++)
+                for (int axis = 0; axis < 3; axis += 1)
+                {
+                    half.X[moved[m] * 3 + axis] += shift[axis];
+                    half.Prev[moved[m] * 3 + axis] += shift[axis];
+                }
+            // The bones and braces as they were, those between a moved particle and one that stayed as long as they are now.
+            var isMoved = new OrderedSet<int>();
+            for (int r = 0; r < moved.Count; r++) isMoved.Add(moved[r]);
+            half.Constraints = new List<Constraint>(defender.Constraints.Count);
+            for (int c = 0; c < defender.Constraints.Count; c++)
+            {
+                Constraint constraint = defender.Constraints[c];
+                if (isMoved.Contains((int)constraint.I) == isMoved.Contains((int)constraint.J)) { half.Constraints.Add(constraint); continue; }
+                double was = Gap(before, (int)constraint.I, (int)constraint.J);
+                half.Constraints.Add(new Constraint { I = constraint.I, J = constraint.J, Rest = was > 1e-6 ? (constraint.Rest * Gap(half.X, (int)constraint.I, (int)constraint.J)) / was : constraint.Rest, Compliance = constraint.Compliance });
+            }
+            double trunkMass = 0;
+            for (int k = 0; k < TrunkParticlesAll; k++)
+            {
+                int index = TrunkParticleAll(k);
+                if (mine.Contains(index)) trunkMass += 1 / defender.InvMass[index];
+            }
+            for (int index = 0; index < count; index += 1)
+            {
+                if (mine.Contains(index))
+                {
+                    if (TrunkParticle(index)) half.InvMass[index] /= 1 - HalfStubMass;
+                    continue;
+                }
+                half.InvMass[index] /= HalfPhantom;
+                half.Radius[index] = HalfNoFloor;
+            }
+            half.InvMass[stub] = 1 / Js.Max(1e-3, HalfStubMass * trunkMass);
+            half.Radius[stub] = defender.Body.Segments["trunk"].SkinRadius * HalfStubRadius;
+            double whole = upper ? 1 - defender.TrunkCut.Along : defender.TrunkCut.Along;
+            half.Part = new HalfPart { Upper = upper, Real = real.ToArray(), Stub = stub, Anchor = anchor, Scale = 1 / whole, Moved = moved.ToArray() };
+            return half;
         }
 
         /// <summary>
-        /// physics.js:10101 stepHalves(world, fighter, h, time): the two parts of a man cut through the trunk, each stepped as a limp body. Halves
-        /// are trunkHalf's prototypes of him, which no world the census saw holds (and simsnapshot cannot write): any are a census gap.
+        /// physics.js:10101 stepHalves(world, fighter, h, time): the two parts of a man cut through the trunk, each stepped as any limp body is
+        /// (its muscles let go, its bones and joint limits, the floor), on its own skeleton; what is really his in each is read from him first
+        /// (so a push on him is felt) and written back after, and a part lying still is left so.
         /// </summary>
         public static void StepHalves(World world, Fighter fighter, double h, double time)
         {
-            if (!fighter.Halves.IsNullish) WoundsPending.CensusGap("fighter.halves", "physics.js:10101 stepHalves");
-            throw new NotPortedException("physics.js:10102 stepHalves: `for (const half of fighter.halves)` of no halves (TypeError in JS)");
+            Tables t = world.Tables;
+            for (int p = 0; p < fighter.Halves.Count; p++)
+            {
+                Fighter half = fighter.Halves[p];
+                int[] real = half.Part.Real;
+                bool pushed = false;
+                for (int r = 0; r < real.Length; r++)
+                    for (int axis = 0; axis < 3; axis += 1)
+                    {
+                        int at = real[r] * 3 + axis;
+                        if (half.V[at] != fighter.V[at]) pushed = true;
+                        half.V[at] = fighter.V[at];
+                    }
+                if (pushed) half.StillFor = 0;
+                if ((half.StillFor ?? 0) > t.Config.World.Ragdoll.SleepSeconds)
+                {
+                    for (int r = 0; r < real.Length; r++)
+                        for (int axis = 0; axis < 3; axis += 1)
+                        {
+                            int at = real[r] * 3 + axis;
+                            fighter.V[at] = half.V[at] = 0;
+                        }
+                    System.Array.Copy(half.X, half.Prev, half.X.Length);
+                    continue;
+                }
+                // (What the part does not own it reads of him as he is now: `Object.create(defender)`.)
+                half.ReadLive(fighter);
+                Solver.RelaxedTone(t, half, h);
+                Motors.Integrate(world, half, h, time);
+                Solver.SolveConstraints(half, h);
+                Solver.SolveJointLimits(world, half, h);
+                GroundContact.CollideGround(world, half, h, world.Arena);
+                for (int index = 0; index < half.V.Length; index += 1) half.V[index] = (half.X[index] - half.Prev[index]) / h;
+                Solver.StopAtLimits(t, half);
+                half.KeepOwnWrites(fighter);
+                // (Still by its own parts: a phantom swinging under the floor does not keep it awake.)
+                double fastest = 0;
+                for (int r = 0; r < real.Length; r++)
+                {
+                    int at = real[r] * 3;
+                    fastest = Js.Max(fastest, JsMath.Hypot(half.V[at], half.V[at + 1], half.V[at + 2]));
+                }
+                half.StillFor = fastest < t.Config.World.Ragdoll.SleepSpeed ? (half.StillFor ?? 0) + h : 0;
+                for (int r = 0; r < real.Length; r++)
+                    for (int axis = 0; axis < 3; axis += 1)
+                    {
+                        int at = real[r] * 3 + axis;
+                        fighter.X[at] = half.X[at];
+                        fighter.V[at] = half.V[at];
+                        fighter.Prev[at] = half.Prev[at];
+                    }
+            }
+        }
+
+        /// <summary>
+        /// physics.js:10125 halfPoints(half): a part's particles as it is drawn, each a whole skeleton again: its trunk's line told on from the
+        /// anchor through the cut end (`stub`) to its whole length (`rebuild.scale`), the other end's phantoms (`moved`) carried out with it.
+        /// Fresh points.
+        /// </summary>
+        public static double[][] HalfPoints(Fighter half)
+        {
+            HalfPart rebuild = half.Part;
+            var points = new double[P.Count][];
+            for (int index = 0; index < P.Count; index++) points[index] = RootsFeetPlaceholders.Point(half.X, index);
+            double[] @out = V3.Scale(V3.Sub(points[rebuild.Stub], points[rebuild.Anchor]), rebuild.Scale - 1);
+            for (int m = 0; m < rebuild.Moved.Length; m++) points[rebuild.Moved[m]] = V3.Add(points[rebuild.Moved[m]], @out);
+            return points;
         }
 
         /// <summary>physics.js:10140 vital(defender, capsule, contactPoint): into the chest or the head, where a deep stab kills.</summary>
@@ -542,16 +747,22 @@ namespace Hacs.Sim.Physics
 
         /// <summary>
         /// physics.js:10240 cutOff(world, fighter, where, attacker, joules = 0): a limb (or the head) cut off as a blade's blow does it, for the
-        /// tools and the tests. The trunk's (`where.joint` waist or chest) goes to severTrunk (a census gap). Returns the severed event.
+        /// tools and the tests. The trunk's (`where.joint` waist or chest) goes to severTrunk. Returns the severed event.
         /// </summary>
         public static SimEvent CutOff(World world, Fighter fighter, CutWhere where, Fighter attacker, double joules = 0)
         {
             Tables t = world.Tables;
             var simEvent = new SimEvent { Time = world.Time, Kind = "landed", Attacker = attacker.Id, Defender = fighter.Id, Effects = new List<string>() };
+            simEvent.JsKeysFrom("time", "kind", "attacker", "defender", "effects");
             if (SeverPartOf(where.Joint).Trunk)
             {
-                if (Truthy(fighter.TrunkCut)) return null;
-                SeverTrunk(world, fighter, where, simEvent, new double[] { 0, -1, -3 });
+                if (fighter.TrunkCut != null) return null;
+                // (`where.along` up the pelvis-to-neck line, by a plane of `where.normal` in the trunk's frame, level unless given.)
+                double[] normal = V3.Normalize(where.Normal ?? new double[] { 0, 1, 0 });
+                double along = where.Along ?? (where.Joint == "waist" ? 0.3 : 0.6);
+                double reach = (fighter.Body.Segments["trunk"].SkinRadius * JsMath.Sqrt(1 - normal[1] * normal[1])) / normal[1] / fighter.Body.Lengths.Trunk;
+                SeverTrunk(world, fighter, new CutWhere { Joint = where.Joint, Side = "", Along = along, Cos = normal[1], Lo = along - reach, Hi = along + reach, Normal = normal }, simEvent, where.Travel ?? new double[] { 0, -1, -3 });
+                for (int at = world.Events.Count - 1; at >= 0; at--) if (world.Events[at].Kind == "severed") return world.Events[at];
                 return null;
             }
             if (joules > 0) Wound(t, fighter, "cut", joules, where.Joint == "neck" ? "head" : "limb", attacker);

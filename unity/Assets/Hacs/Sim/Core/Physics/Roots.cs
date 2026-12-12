@@ -139,7 +139,7 @@ namespace Hacs.Sim.Physics
             double drive = fighter.Move;
             // A lunge: the legs drive the body in behind the point while it travels.
             Punch punch = fighter.Punch;
-            if (punch != null && JsValueRead.Truthy(punch.Spec.Step) && !(punch.Load > 0) && !RootsFeetPlaceholders.OnKnees(fighter) && !JsValueRead.Truthy(punch.Low) && !punch.Planted
+            if (punch != null && JsValueRead.Truthy(punch.Spec.Step) && !(punch.Load > 0) && !RootsFeetPlaceholders.OnKnees(fighter) && !JsValueRead.Truthy(punch.Low) && punch.Planted != true
                 && punch.T >= N(punch.Spec.Windup) - (punch.Spec.StepLead ?? 0) && punch.T <= N(punch.Spec.ExtendUntil))
                 drive = Js.Max(drive, punch.Spec.Step.Value);
             // A weapon art that steps back first (arts.js retreatDrive); a whip stroke at a man drawing out of reach (whip.js).

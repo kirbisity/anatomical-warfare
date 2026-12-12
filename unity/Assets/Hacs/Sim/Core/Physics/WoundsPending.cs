@@ -37,11 +37,6 @@ namespace Hacs.Sim.Physics
 
         private static void No(string site) => throw new NotPortedException(site);
 
-        /// <summary>A key the census has no place for, written: thrown, naming it and the site (E4 census key logs).</summary>
-        internal static T CensusGap<T>(string field, string site) => throw new NotPortedException(site + ": " + field + " (census: never seen)");
-
-        internal static void CensusGap(string field, string site) => throw new NotPortedException(site + ": " + field + " (census: never seen)");
-
         // ---- (2) census stand-ins ----
 
         /// <summary>`fighter.finisher.mode` (finisher.js:464 startExecution writes it; lodge.js:94 executionLodges reads it).</summary>

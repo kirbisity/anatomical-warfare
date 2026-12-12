@@ -18,8 +18,8 @@
 //   `JsSetUndefined`), in the source's order; a key createFighter's literal always holds needs no log (its Set would change nothing).
 // - `plan` is the bout's StrategySpec copied (`{ ...basePlan, ... }`) and written; `choices`, `fitOf`, `drilled`, `openers` are plain JS
 //   objects (OrderedMap with jsObjectKeys); `Object.entries(x)` is a copy taken before its loop.
-// - `fighter.aiPunished = opened` where `opened` is his man's jump (:5094) throws NotPorted: the census has aiPunished as a Punch only
-//   (unity/Docs~/lead/needs/d1.md).
+// - `fighter.aiPunished = opened` where `opened` is his man's jump (:5094): aiPunished is the face of both (Engine/Fighter.Punished.cs IPunished;
+//   B10b: it threw NotPorted while the census had it as a Punch only, unity/Docs~/lead/needs/d1.md).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim.Body;
@@ -729,9 +729,8 @@ namespace Hacs.Sim.AI
             object opened = whiff ?? (opponent.Committed > 0 ? opponent.Punch : null) ?? (opponent.Jump != null && opponent.Jump.Over != null ? (object)opponent.Jump : null);
             if (pressing && spacing.KickRoom && opened != null && !ReferenceEquals(fighter.AiPunished, opened))
             {
-                // (`fighter.aiPunished = opened`: the census has the key as a Punch, so his man's jump cannot be kept in it.)
-                if (!(opened is Punch)) throw new NotPortedException("ai.js:5096 fighter.aiPunished = opponent.jump (census: fighter.aiPunished is a Punch only; needs/d1.md)");
-                fighter.AiPunished = (Punch)opened;
+                // (`fighter.aiPunished = opened`: his man's blow or his jump, the face of both: IPunished.)
+                fighter.AiPunished = (IPunished)opened;
                 fighter.JsSet("aiPunished");
                 fighter.Cooldown = Js.Min(fighter.Cooldown, ai.Press.Punish);
             }

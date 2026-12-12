@@ -48,6 +48,8 @@ namespace Hacs.Menu.Editor
             so.FindProperty("homeLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Home/HomeScreen.uxml");
             so.FindProperty("levelsLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/LevelsScreen.uxml");
             so.FindProperty("duelLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/DuelScreen.uxml");
+            so.FindProperty("warLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/WarScreen.uxml");
+            so.FindProperty("settingsLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/SettingsScreen.uxml");
             so.FindProperty("emblemSheet").objectReferenceValue = Load<Texture2D>("Emblems/emblems.png");
             foreach (string field in new[] { "uiStrings:ui-strings", "names:names", "catalog:catalog", "icons:icons", "posters:posters", "emblems:emblems" })
                 so.FindProperty(field.Split(':')[0]).objectReferenceValue = Load<TextAsset>("Data/" + field.Split(':')[1] + ".json");

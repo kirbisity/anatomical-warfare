@@ -24,7 +24,7 @@ namespace Hacs.Sim.Physics
             {
                 Fighter fighter = bodies[at];
                 int every = physics.StepEvery[physics.BodyIndex[at]];
-                if (every == 0 || s.Index % every != every - 1 || SolverPending.Truthy(fighter.Halves) || Solver.Asleep(world.Tables, fighter)) continue;
+                if (every == 0 || s.Index % every != every - 1 || fighter.Halves != null || Solver.Asleep(world.Tables, fighter)) continue;
                 physics.Moving.Add(fighter);
                 physics.MovingSpan.Add(every == 1 ? s.H : every * s.H);
             }
@@ -72,7 +72,7 @@ namespace Hacs.Sim.Physics
             for (int at = 0; at < bodies.Count; at += 1)
             {
                 Fighter fighter = bodies[at];
-                if (SolverPending.Truthy(fighter.Halves))
+                if (fighter.Halves != null)
                 {
                     if (fighter.Dormant != true) SolverPending.StepHalves(world, fighter, s.H, s.Time);
                     continue;

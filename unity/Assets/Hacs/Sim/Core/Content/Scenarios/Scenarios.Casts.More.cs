@@ -1,0 +1,375 @@
+// src/scenarios.js (slice B6b): the seventeen levels' code B6a left, each level's `cast` (and its wings' `cast`) line for line, every draw in the
+// source's order (Scenarios.Casts.cs registers the first sixteen; Casts() calls this for the rest): agincourt, ainJalut, byeokjegwan, cajamarca,
+// cerignola, malta, mohi, nanjing, otumba, pavia, qiJiguang, rhodes, ronin47, sarhu, tumu, wokou, zeelandia. The makers are Cast.Makers.cs's and
+// Cast.Peoples.cs's (cast.js); the tables are ScenariosTables.g.cs's (gen-scenarios.mjs). pinNamedSides is LevelCast's wrapper (:2759).
+using System;
+using System.Collections.Generic;
+using Hacs.Sim;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Content
+{
+    public sealed partial class Scenarios
+    {
+        /// <summary>`company({ [style]: count }, make)` for one style.</summary>
+        private static List<BodyInputs> CompanyOf(string style, DataNode count, Func<string, BodyInputs> make)
+        {
+            var men = new List<BodyInputs>();
+            for (int index = 0; index < count.Number(); index += 1) men.Add(make(style));
+            return men;
+        }
+
+        /// <summary>`[...a, ...b, ...c]`.</summary>
+        private static List<BodyInputs> Join(params List<BodyInputs>[] lists)
+        {
+            var joined = new List<BodyInputs>();
+            for (int i = 0; i < lists.Length; i++) joined.AddRange(lists[i]);
+            return joined;
+        }
+
+        /// <summary>:1735 steppeRiders(random, ranks): each rank's riders, mounted, in the ranks' order.</summary>
+        private List<BodyInputs> SteppeRiders(Rng random, DataNode ranks)
+        {
+            var riders = new List<BodyInputs>();
+            foreach (KeyValuePair<string, DataNode> rank in ranks.Members) riders.AddRange(Company(rank.Value, style => _cast.SteppeWarrior(random, style, rank.Key, true))); // js-for-of (Object.entries(...).flatMap)
+            return riders;
+        }
+
+        /// <summary>:377 wokouRaiders(random, mix): the Japanese first (the rōnin spread evenly along the first rank), then the Chinese.</summary>
+        private List<BodyInputs> WokouRaiders(Rng random, DataNode mix)
+        {
+            CastMakers c = _cast;
+            List<BodyInputs> ronin = Company(mix["ronin"], style => c.RoninWarrior(random, style));
+            List<BodyInputs> japanese = Company(mix["samurai"], style =>
+            {
+                BodyInputs man = c.WokouSamurai(random, style);
+                return mix.Has("bareHead") && mix["bareHead"].Bool() ? c.With(man, ("outfit", BodyOutfit.JsWith(man.Outfit, ("bareHead", true)))) : man;
+            });
+            double every = _d["WOKOU_RAIDERS_ORDER"]["perRow"].Number() / ronin.Count;
+            for (int index = 0; index < ronin.Count; index++)
+                japanese.Insert((int)Js.Min(japanese.Count, Math.Floor(index * every + every / 2)), ronin[index]); // splice(at, 0, man)
+            return Join(japanese, Company(mix["chinese"], style => c.WokouRaider(random, style, "chinese")));
+        }
+
+        /// <summary>:513 qiArmy(random, { weapons }).men: Qi's squads, each man in the squad's order.</summary>
+        private List<BodyInputs> QiArmy(Rng random, bool weapons)
+        {
+            DataNode qi = _d["QI"];
+            string[] unarmed = CastMakers.Strings(_d["QI_UNARMED_MIX"]);
+            var men = new List<BodyInputs>();
+            for (int squad = 0; squad < qi["squads"].Number(); squad += 1)
+            {
+                int index = 0;
+                foreach (DataNode member in qi["squad"].Items) // js-for-of (QI.squad.entries())
+                {
+                    men.Add(_cast.MingSoldier(random, weapons ? member[0].Text() : unarmed[index], "eliteInfantry", _d["MING_PEOPLE"]["qi"].Text(), qi["design"]["eliteInfantry"].Number()));
+                    index += 1;
+                }
+            }
+            return men;
+        }
+
+        /// <summary>The ranks of a table of ranks, each rank's men by `make(style, rank)`, in the ranks' order (`Object.entries(ranks).flatMap(([rank, styles]) => company(styles, ...))`).</summary>
+        private static List<BodyInputs> Ranks(DataNode ranks, Func<string, string, BodyInputs> make, string except = null)
+        {
+            var men = new List<BodyInputs>();
+            foreach (KeyValuePair<string, DataNode> rank in ranks.Members) // js-for-of
+            {
+                if (rank.Key == except) continue;
+                men.AddRange(Company(rank.Value, style => make(style, rank.Key)));
+            }
+            return men;
+        }
+
+        private List<BodyInputs> OttomanWave(Rng random, DataNode wave) => Join(
+            Company(wave["heavy"], style => _cast.OttomanSoldier(random, style, "heavy")),
+            Company(wave["janissary"], style => _cast.OttomanSoldier(random, style, "janissary")),
+            Company(wave["azap"], style => _cast.OttomanSoldier(random, style, "azap")));
+
+        private void CastsMore()
+        {
+            CastMakers c = _cast;
+
+            // :1219 agincourt.cast (AGINCOURT_LEVEL)
+            DataNode agincourt = _d["AGINCOURT"];
+            _levelCasts["agincourt"] = random =>
+            {
+                DataNode french = agincourt["french"];
+                List<BodyInputs> red = Join(
+                    Company(french["foot"], style => c.FrenchKnight(random, style, false)),
+                    Company(french["retinue"], style => c.FrenchFoot(random, style)),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    Company(french["horse"], style => c.FrenchKnight(random, style, true)));
+                // :1117 agincourtArchers: the longbow, a share with the lead maul at the belt, the rest the falchion.
+                DataNode english = agincourt["english"];
+                List<BodyInputs> archers = CompanyOf("longbow", english["archer"], style => c.EnglishArcher(random, style));
+                for (int index = 0; index < archers.Count; index++)
+                    if (index % english["maulEvery"].Number() < english["maul"].Number()) archers[index] = c.With(archers[index], ("arms", c.ArmsOf("maul")));
+                List<BodyInputs> blue = Join(archers, Company(english["men"], style => c.EnglishManAtArms(random, style)));
+                return CastSides.Of(red, blue);
+            };
+
+            // :1241 cerignola.cast (CERIGNOLA_LEVEL)
+            DataNode cerignola = _d["CERIGNOLA"];
+            _levelCasts["cerignola"] = random =>
+            {
+                DataNode french = cerignola["french"], spanish = cerignola["spanish"];
+                List<BodyInputs> red = Join(
+                    CompanyOf("pike", french["swiss"], style => c.Pikeman(random, "swiss", style)),
+                    CompanyOf("crossbow", french["crossbow"], style => c.FrenchFoot(random, style)),
+                    CompanyOf("lance", french["gendarme"], style => c.FrenchKnight(random, style, true)));
+                List<BodyInputs> blue = Join(
+                    CompanyOf("pike", spanish["pike"], style => c.Pikeman(random, "landsknecht", style)),
+                    CompanyOf("rodelero", spanish["rodelero"], type => c.EuropeanSoldier(random, type)),
+                    CompanyOf("arquebusier", spanish["arquebusier"], type => c.EuropeanSoldier(random, type)));
+                return CastSides.Of(red, blue);
+            };
+
+            // :1366 byeokjegwan.cast (BYEOKJEGWAN_LEVEL)
+            DataNode byeokjegwan = _d["BYEOKJEGWAN"];
+            _levelCasts["byeokjegwan"] = random =>
+            {
+                List<BodyInputs> red = Join(
+                    Company(byeokjegwan["ming"]["mounted"], style => c.MingHorseman(random, style)),
+                    Company(byeokjegwan["ming"]["foot"], style => c.With(c.MingHorseman(random, style), ("mounted", false))));
+                red[0] = c.With(red[0], ("name", "Li Rusong"), ("age", 44.0), ("leads", true));
+                // :1361 byeokjegwanJapanese(random): the van, then each hillside's body.
+                List<BodyInputs> Body(DataNode ranks) => ShootersBehind(Ranks(ranks, (style, rank) => c.SengokuWarrior(random, _d["BYEOKJEGWAN_COLOURS"], style, rank)));
+                List<BodyInputs> van = Body(byeokjegwan["van"]);
+                List<BodyInputs> hillA = Body(byeokjegwan["flank"]);
+                List<BodyInputs> hillB = Body(byeokjegwan["flank"]);
+                van[0] = c.With(van[0], ("name", "Tachibana Muneshige"));
+                hillA[0] = c.With(hillA[0], ("name", "Kobayakawa Takakage"), ("age", 60.0), ("leads", true));
+                return CastSides.Of(red, Join(van, hillA, hillB));
+            };
+
+            // :1423 ronin47.cast (RONIN47_LEVEL)
+            DataNode ronin47 = _d["RONIN47"];
+            _levelCasts["ronin47"] = random =>
+            {
+                List<BodyInputs> front = Company(ronin47["front"], style => c.EdoSamurai(random, style, "ako"));
+                List<BodyInputs> back = Company(ronin47["back"], style => c.EdoSamurai(random, style, "ako"));
+                front[0] = c.With(front[0], ("name", "Ōishi Kuranosuke"), ("age", 44.0), ("leads", true));
+                back[0] = c.With(back[0], ("name", "Ōishi Chikara"), ("age", 15.0));
+                List<BodyInputs> household = Company(ronin47["household"], style => c.EdoSamurai(random, style, "retainer"));
+                household[0] = c.With(household[0], ("name", "Kobayashi Heihachirō"), ("leads", true));
+                return CastSides.Of(Join(front, back), household);
+            };
+
+            // :1740 mohi.cast, mohiSides(random)
+            DataNode mohi = _d["MOHI"];
+            _levelCasts["mohi"] = random =>
+            {
+                List<BodyInputs> knights = Company(mohi["hungary"]["knight"], style => c.Hungarian(random, style, "knight", true));
+                knights[0] = c.With(knights[0], ("name", "Béla IV"), ("age", 34.0), ("leads", true));
+                knights[1] = c.With(knights[1], ("name", "Koloman of Galicia"), ("age", 33.0));
+                knights[2] = c.With(knights[2], ("name", "Ugrin Csák"));
+                List<BodyInputs> foot = ShootersBehind(Company(mohi["hungary"]["foot"], style => c.Hungarian(random, style, "foot", false)));
+                List<BodyInputs> mongols = SteppeRiders(random, mohi["mongols"]);
+                int heavy = mongols.Count - (int)Total(mohi["mongols"]["heavy"]);
+                mongols[heavy] = c.With(mongols[heavy], ("name", "Batu"), ("age", 34.0), ("leads", true));
+                mongols[heavy + 1] = c.With(mongols[heavy + 1], ("name", "Subutai"), ("age", 65.0));
+                return CastSides.Of(Join(foot, knights), mongols);
+            };
+
+            // :1754 ainJalut.cast, ainJalutSides(random)
+            DataNode ainJalut = _d["AIN_JALUT"];
+            _levelCasts["ainJalut"] = random =>
+            {
+                List<BodyInputs> mamluks = Ranks(ainJalut["mamluks"], (style, rank) => c.Mamluk(random, style, rank, true));
+                int emirs = mamluks.Count - (int)Total(ainJalut["mamluks"]["emir"]);
+                mamluks[emirs] = c.With(mamluks[emirs], ("name", "Qutuz"), ("leads", true));
+                mamluks[emirs + 1] = c.With(mamluks[emirs + 1], ("name", "Baybars"), ("age", 37.0));
+                List<BodyInputs> auxiliaries = Company(ainJalut["auxiliaries"], style => c.SteppeWarrior(random, style, "light", true));
+                List<BodyInputs> mongols = SteppeRiders(random, ainJalut["mongols"]);
+                mongols[mongols.Count - 1] = c.With(mongols[mongols.Count - 1], ("name", "Kitbuqa"), ("leads", true));
+                return CastSides.Of(Join(mamluks, auxiliaries), mongols);
+            };
+
+            // :1766 tumu.cast, tumuSides(random)
+            DataNode tumu = _d["TUMU"];
+            _levelCasts["tumu"] = random =>
+            {
+                List<BodyInputs> ming = Ranks(tumu["ming"], (style, rank) => c.MingSoldier(random, style, rank, "ming"), "horse");
+                ming[0] = c.With(ming[0], ("name", "Zhu Qizhen, the Zhengtong Emperor"), ("age", 21.0), ("leads", true));
+                ming[1] = c.With(ming[1], ("name", "Wang Zhen"), ("age", 49.0));
+                ming[2] = c.With(ming[2], ("name", "Fan Zhong"));
+                List<BodyInputs> oirats = SteppeRiders(random, tumu["oirats"]);
+                oirats[oirats.Count - 1] = c.With(oirats[oirats.Count - 1], ("name", "Esen Taishi"), ("age", 42.0), ("leads", true));
+                return CastSides.Of(Join(ming, Company(tumu["ming"]["horse"], style => c.MingHorseman(random, style))), oirats);
+            };
+
+            // :1997 pavia.cast (PAVIA_LEVEL)
+            DataNode pavia = _d["PAVIA"];
+            _levelCasts["pavia"] = random =>
+            {
+                List<BodyInputs> gendarmes = Company(pavia["french"]["gendarme"], style => c.FrenchKnight(random, style, true));
+                // Francis I, thirty, 'a head taller than the rest'.
+                gendarmes.Insert(0, c.With(c.FrenchKnight(random, "lance", true), ("name", "Francis I"), ("age", 30.0), ("heightCm", 190.0), ("leads", true)));
+                List<BodyInputs> horse = Company(pavia["imperial"]["horse"], style => c.ConquistadorHorseman(random, style));
+                horse.Insert(0, c.With(c.ConquistadorHorseman(random, "lance"), ("name", "Charles de Lannoy"), ("age", 38.0), ("leads", true)));
+                List<BodyInputs> landsknechts = Join(Company(pavia["imperial"]["doppelsoeldner"], style => c.Landsknecht(random, style)), Company(pavia["imperial"]["pike"], style => c.Landsknecht(random, style)));
+                landsknechts[7] = c.With(landsknechts[7], ("name", "Georg von Frundsberg"), ("age", 51.0));
+                List<BodyInputs> red = Join(
+                    Company(pavia["french"]["swiss"], style => c.FrenchPike(random, style, "swiss")),
+                    Company(pavia["french"]["blackBand"], style => c.FrenchPike(random, style, "blackBand")),
+                    gendarmes);
+                List<BodyInputs> blue = Join(landsknechts, CompanyOf("arquebusier", pavia["imperial"]["arquebusier"], type => c.EuropeanSoldier(random, type)), horse);
+                return CastSides.Of(red, blue);
+            };
+
+            // :2053 otumba.cast (OTUMBA_LEVEL)
+            DataNode otumba = _d["OTUMBA"];
+            _levelCasts["otumba"] = random =>
+            {
+                List<BodyInputs> horse = Company(otumba["spanish"]["horse"], style => c.ConquistadorHorseman(random, style));
+                string[] names = { "Gonzalo de Sandoval", "Cristóbal de Olid", "Pedro de Alvarado", "Juan de Salamanca" };
+                for (int index = 0; index < names.Length; index++) horse[index] = c.With(horse[index], ("name", names[index]));
+                horse.Insert(0, c.With(c.ConquistadorHorseman(random, "lance"), ("name", "Hernán Cortés"), ("age", 35.0), ("leads", true)));
+                var spaniards = new List<BodyInputs>();
+                spaniards.AddRange(CompanyOf("rodelero", otumba["spanish"]["rodelero"], type => c.EuropeanSoldier(random, type)));
+                spaniards.AddRange(CompanyOf("hidalgo", otumba["spanish"]["hidalgo"], type => c.EuropeanSoldier(random, type)));
+                spaniards.AddRange(CompanyOf("arquebusier", otumba["spanish"]["arquebusier"], type => c.EuropeanSoldier(random, type)));
+                List<BodyInputs> warriors = Ranks(otumba["mexica"], (style, rank) => c.OtumbaWarrior(random, style, rank));
+                // The cihuacoatl in his eagle's suit, behind the press among the orders (the last of the cast: the rearmost rank).
+                BodyInputs cihuacoatl = c.With(c.OtumbaWarrior(random, "macuahuitl", "elite"), ("name", "Matlatzincatzin"), ("age", 45.0), ("leads", true));
+                cihuacoatl = c.With(cihuacoatl, ("outfit", BodyOutfit.JsWith(cihuacoatl.Outfit, ("design", 1.0))));
+                List<BodyInputs> red = Join(spaniards, Company(otumba["tlaxcalans"], style => c.OtumbaWarrior(random, style, "tlaxcalan")), horse);
+                List<BodyInputs> blue = Join(warriors, new List<BodyInputs> { cihuacoatl });
+                return CastSides.Of(red, blue);
+            };
+
+            // :2263 malta.cast (MALTA_LEVEL)
+            DataNode malta = _d["MALTA"];
+            _levelCasts["malta"] = random =>
+            {
+                List<BodyInputs> knights = Company(malta["order"]["knight"], style => c.Hospitaller(random, style, "knight"));
+                knights[0] = c.With(knights[0], ("name", "Jean de Valette"), ("age", 70.0), ("leads", true));
+                List<BodyInputs> spanish = Company(malta["spanish"], type => c.EuropeanSoldier(random, type));
+                List<BodyInputs> red = ShootersBehind(Join(knights, Company(malta["order"]["sergeant"], style => c.Hospitaller(random, style, "sergeant")), spanish, Company(malta["maltese"], style => c.MalteseMan(random, style))));
+                List<BodyInputs> blue = ShootersBehind(OttomanWave(random, malta["ottomans"]));
+                return CastSides.Of(red, blue);
+            };
+
+            // :2654 rhodes.cast
+            DataNode rhodes = _d["RHODES"];
+            _levelCasts["rhodes"] = random =>
+            {
+                List<BodyInputs> red = ShootersBehind(Join(
+                    Company(rhodes["hospitallers"]["knight"], style => c.Hospitaller(random, style, "knight")),
+                    Company(rhodes["hospitallers"]["sergeant"], style => c.Hospitaller(random, style, "sergeant"))));
+                List<BodyInputs> blue = ShootersBehind(OttomanWave(random, rhodes["ottomans"]));
+                return CastSides.Of(red, blue);
+            };
+
+            // :2556 sarhu.cast, sarhuSides(random)
+            DataNode sarhu = _d["SARHU"];
+            _levelCasts["sarhu"] = random =>
+            {
+                var ming = new List<BodyInputs>();
+                foreach (KeyValuePair<string, DataNode> rank in sarhu["ming"].Members) // js-for-of
+                    ming.AddRange(Company(rank.Value, style => c.MingSoldier(random, style, rank.Key, "ming")));
+                List<BodyInputs> banners = ShootersBehind(Company(sarhu["banners"], style => c.Bannerman(random, style)));
+                List<BodyInputs> red = ShootersBehind(ming);
+                red[0] = c.With(red[0], ("name", "Du Song"), ("leads", true));
+                // Nurhaci under his own banner, the Plain Yellow (the kit's first design), sixty that spring.
+                banners[0] = c.With(c.Bannerman(random, banners[0].Style, "banner", 0.0), ("name", "Nurhaci"), ("age", 60.0), ("leads", true));
+                return CastSides.Of(red, banners);
+            };
+            // :2561 sarhu.wings.cast
+            _wingsCasts["sarhu"] = (random, sides) =>
+            {
+                List<BodyInputs> bayara = Company(sarhu["bayara"], style => c.Bannerman(random, style, "bayara", null, true));
+                bayara[0] = c.With(bayara[0], ("name", "Yangguri"));
+                return CastSides.Of(sides["red"], Join(sides["blue"], bayara));
+            };
+
+            // :2628 nanjing.cast, nanjingSides(random)
+            DataNode nanjing = _d["NANJING"];
+            _levelCasts["nanjing"] = random =>
+            {
+                var army = new List<BodyInputs>();
+                foreach (KeyValuePair<string, DataNode> rank in nanjing["koxinga"].Members) // js-for-of
+                    army.AddRange(Company(rank.Value, style => c.MingSoldier(random, style, rank.Key, "mingSouth")));
+                List<BodyInputs> red = ShootersBehind(army);
+                red[0] = c.With(red[0], ("name", "Gan Hui"), ("leads", true));
+                return CastSides.Of(red, ShootersBehind(Company(nanjing["banners"], style => c.Bannerman(random, style))));
+            };
+            // :2633 nanjing.wings.cast
+            _wingsCasts["nanjing"] = (random, sides) => CastSides.Of(sides["red"], Join(sides["blue"], Company(nanjing["bayara"], style => c.Bannerman(random, style, "bayara", null, true))));
+
+            // :2598 zeelandia.cast
+            DataNode zeelandia = _d["ZEELANDIA"];
+            _levelCasts["zeelandia"] = random =>
+            {
+                DataNode army = zeelandia["koxinga"];
+                // The iron men (OUTFITS ironMan): the long zhanmadao, or the dao behind the great rattan shield.
+                List<BodyInputs> ironMen = Company(army["ironMan"], style => c.MingSoldier(random, style, "ironMan", "mingSouth"));
+                List<BodyInputs> regulars = Company(army["brigandine"], style => c.MingSoldier(random, style, "brigandine", "mingSouth"));
+                List<BodyInputs> lamellar = Company(army["lamellar"], style =>
+                {
+                    double design = 3 + Math.Floor(random.Next() * 2); // (the argument's draw comes before the maker's)
+                    return c.MingSoldier(random, style, "brigandine", "mingSouth", design);
+                });
+                List<BodyInputs> garrison = Company(army["garrison"], style => c.MingSoldier(random, style, "garrison", "mingSouth"));
+                List<BodyInputs> red = ShootersBehind(Company(zeelandia["dutch"], type => c.EuropeanSoldier(random, type)));
+                List<BodyInputs> blue = ShootersBehind(Join(ironMen, regulars, lamellar, garrison, Company(army["ronin"], style => c.RoninWarrior(random, style))));
+                return CastSides.Of(red, blue);
+            };
+
+            // :2673 wokou.cast
+            DataNode wokou = _d["WOKOU"];
+            _levelCasts["wokou"] = random =>
+            {
+                List<BodyInputs> red = WokouRaiders(random, wokou["raid"]);
+                List<BodyInputs> blue = ShootersBehind(Join(
+                    Company(wokou["garrison"]["brigandine"], style => c.MingSoldier(random, style, "brigandine", "mingCoast", wokou["design"]["brigandine"].Number())),
+                    Company(wokou["garrison"]["garrison"], style => c.MingSoldier(random, style, "garrison", "mingCoast", wokou["design"]["garrison"].Number()))));
+                return CastSides.Of(red, blue);
+            };
+
+            // :556 qiJiguang.cast (qiJiguangLevel(), weapons)
+            _levelCasts["qiJiguang"] = random =>
+            {
+                List<BodyInputs> red = WokouRaiders(random, wokou["band"]);
+                return CastSides.Of(red, QiArmy(random, true));
+            };
+
+            // :2584 cajamarca.cast
+            DataNode cajamarca = _d["CAJAMARCA"];
+            _levelCasts["cajamarca"] = random =>
+            {
+                // :300 cajamarcaSpaniards(random): Pizarro's men, in CAJAMARCA.spanish's order, each by name; Pizarro (about fifty-four) leads.
+                var spaniards = new List<BodyInputs>();
+                foreach (DataNode row in cajamarca["spanish"].Items) // js-for-of (.map)
+                {
+                    string type = row[0].Text();
+                    BodyInputs man = type == "horse" ? c.ConquistadorHorseman(random, row[1].Text()) : c.EuropeanSoldier(random, type);
+                    string name = row[3].Text();
+                    spaniards.Add(name == "Francisco Pizarro" ? c.With(man, ("name", name), ("age", 54.0), ("leads", true)) : c.With(man, ("name", name)));
+                }
+                // :291 cajamarcaInca(random): Atahualpa's retinue in order from the middle out.
+                DataNode inca = cajamarca["inca"];
+                List<BodyInputs> lords = Company(inca["noble"], style => c.IncaMan(random, style, "noble"));
+                List<BodyInputs> unarmed = CompanyOf("unskilled", inca["commoner"]["unskilled"], style => c.IncaMan(random, style, "commoner"));
+                List<BodyInputs> armed = CompanyOf("champi", inca["commoner"]["champi"], style => c.IncaMan(random, style, "commoner"));
+                var commons = new List<BodyInputs>();
+                double champiEvery = cajamarca["champiEvery"].Number();
+                while (unarmed.Count > 0 || armed.Count > 0)
+                {
+                    BodyInputs next;
+                    if (commons.Count % champiEvery == 1 && armed.Count > 0) { next = armed[0]; armed.RemoveAt(0); }
+                    else if (unarmed.Count > 0) { next = unarmed[0]; unarmed.RemoveAt(0); }
+                    else { next = armed[0]; armed.RemoveAt(0); }
+                    commons.Add(next);
+                }
+                var retinue = new List<BodyInputs> { c.Atahualpa(random) };
+                retinue.AddRange(lords);
+                retinue.AddRange(commons);
+                return CastSides.Of(spaniards, retinue);
+            };
+        }
+    }
+}

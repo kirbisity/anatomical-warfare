@@ -392,6 +392,35 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void TwoViewsBlinkAtOtherTimesAndTwoRecordingsMatch()
+        {
+            // D27: the page's blinks come from Math.random, so each view differs; a recording's seam (view seed 0) is the same every run.
+            uint v1 = FaceRig.DrawViewSeed(), v2;
+            do { v2 = FaceRig.DrawViewSeed(); } while (v2 == v1);
+            Assert.AreNotEqual(0u, v1);
+            var frame = new FaceExprFrame();
+            var view1 = new FaceRig(7, true, v1);
+            var view2 = new FaceRig(7, true, v2);
+            var rec1 = new FaceRig(7, true, 0);
+            var rec2 = new FaceRig(7);
+            bool viewsDiffer = false;
+            int blinks = 0, blinksView = 0;
+            for (int step = 0; step < 60 * 40; step++)
+            {
+                view1.Update(1 / 60.0, frame); view2.Update(1 / 60.0, frame); rec1.Update(1 / 60.0, frame); rec2.Update(1 / 60.0, frame);
+                Assert.AreEqual(rec1.Lid, rec2.Lid, "two recordings blink alike");
+                Assert.AreEqual(rec1.GazeX, rec2.GazeX, "two recordings glance alike");
+                if (view1.Lid != view2.Lid || view1.GazeX != view2.GazeX) viewsDiffer = true;
+                if (rec1.Blinking && rec1.Lid > 0.5) blinks++;
+                if (view1.Blinking) blinksView++;
+                Assert.LessOrEqual(Math.Abs(view1.GazeX), 0.05 + 1e-12);
+            }
+            Assert.IsTrue(viewsDiffer, "two views blink at other times");
+            Assert.Greater(blinks, 0);
+            Assert.Greater(blinksView, 0, "a view keeps the page's rate");
+        }
+
+        [Test]
         public void TheSeededBlinkAndGazeAreTheMansOwnAndTheSamePlayedTwice()
         {
             var a = new FaceRig(7);

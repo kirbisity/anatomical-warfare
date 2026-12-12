@@ -28,14 +28,14 @@ namespace Hacs.Game.Frames
         public double[] Point;
     }
 
-    /// <summary>Keys of an event the recorders read: `big` (SimEvent's), and `trunk`, which the census has never seen (D19): read as absent, so false.</summary>
+    /// <summary>Keys of an event the recorders read: `big` and `trunk` (SimEvent's: `trunk` since B10b's severTrunk, once a D19 stand-in for a key the census never saw).</summary>
     public static class EventCensusGap
     {
         /// <summary>`event.big` (impactrecord.mjs flags 16; deflect.js:96 writes it): SimEvent.Big since E4c's census.</summary>
         public static bool Big(SimEvent e) => e.Big == true;
 
-        /// <summary>`event.trunk` (a trunk cut through, physics.js:10076; dressrecord.mjs dressEventText, woundDetail's flag 64): not in the census's SimEvent.</summary>
-        public static bool Trunk(SimEvent e) => false;
+        /// <summary>`event.trunk` (a trunk cut through, physics.js:10083; dressrecord.mjs dressEventText, woundDetail's flag 64): SimEvent.Trunk since B10b.</summary>
+        public static bool Trunk(SimEvent e) => e.Trunk == true;
     }
 
     public static class HrplEvents

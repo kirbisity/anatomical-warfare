@@ -40,7 +40,9 @@ namespace Hacs.Menu
                     pair.Key,
                     Json.String(Get(b, "title"), pair.Key + ".title"),
                     Json.String(Get(b, "place"), pair.Key + ".place"),
-                    Get(b, "hasCast") is bool cast && cast);
+                    Get(b, "hasCast") is bool cast && cast,
+                    b.TryGetValue("blurb", out object blurb) ? ReadLocalized(blurb, pair.Key + ".blurb") : default,
+                    b.TryGetValue("roster", out object roster) ? ReadLocalized(roster, pair.Key + ".roster") : default);
             }
 
             foreach (object war in Json.Array(Get(root, "wars"), "catalog.wars"))

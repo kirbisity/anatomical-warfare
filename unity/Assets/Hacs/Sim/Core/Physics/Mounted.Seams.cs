@@ -59,11 +59,28 @@ namespace Hacs.Sim.Physics
 
         // ---- a horse's breed and robot keys (E4a: horse.spec is the breed's own object, a HorseBreed or a RobotDog; horse.shape a DogShape,
         // a dog's or HORSE_SHAPE; the state a robot's jump, recoil or a cut-off leg writes is typed) ------------------------------------------
-        // Reads are the source's. The robot's own writes (its jump, recoil, a leg cut off, clearance) are not ported: they throw (Census).
-
-        private static NotPortedException Census(string what) => new NotPortedException(what + " (a robot dog's mechanics: not ported yet)");
+        // Reads are the source's; the robot's own writes (its jump, its turret and recoil, a leg cut off) are Mounted.Robot.cs's (B9r).
 
         private static RobotDog Dog(Horse horse) => horse.Spec as RobotDog;
+
+        /// <summary>
+        /// `{ ...WORLD.mount.horse, ...horse.spec?.harm }[key]` (mounted.js:1553 harmHorse, :1645 horseHealth): a robot dog's own limit
+        /// (robotdogs.js `harm`, DogHarm: legBreak, legSever, headStun, trunkFatal) where its harm holds the key; null where it does not (the
+        /// caller reads WORLD.mount.horse's). A horse's breed has no `harm`.
+        /// </summary>
+        private static double? RobotHarm(Horse horse, string key)
+        {
+            DogHarm harm = Dog(horse)?.Harm;
+            if (harm == null || !harm.Has(key)) return null;
+            switch (key)
+            {
+                case "legBreak": return harm.LegBreak;
+                case "legSever": return harm.LegSever;
+                case "headStun": return harm.HeadStun;
+                case "trunkFatal": return harm.TrunkFatal;
+                default: throw new ArgumentException("robotdogs.js harm holds no " + key);
+            }
+        }
 
         /// <summary>`horse.spec?.robot`.</summary>
         private static bool SpecRobot(Horse horse) => Dog(horse)?.Robot == true;

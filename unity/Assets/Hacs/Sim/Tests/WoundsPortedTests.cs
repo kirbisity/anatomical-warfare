@@ -110,32 +110,6 @@ namespace Hacs.Sim.Tests
         // ---- the census stand-ins (needs/c7-4b.md) ----
 
         /// <summary>
-        /// A man cut through the trunk: severTrunk writes a severed entry with `trunk: true` (E4a typed the key; the tripwire that stood here,
-        /// on its absence, fired and was retired), then throws at fighter.trunkCut, which the census still holds untyped.
-        /// </summary>
-        [Test]
-        public void CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut()
-        {
-            World world = Bare();
-            var defender = new Fighter { Id = 1 };
-            var attacker = new Fighter { Id = 0 };
-            Assert.That(() => Wounding.CutOff(world, defender, new CutWhere { Joint = "waist", Side = "" }, attacker),
-                Throws.TypeOf<NotPortedException>().With.Message.Contains("fighter.trunkCut"));
-            Assert.That(defender.Severed.Count, Is.EqualTo(1));
-            Assert.That(defender.Severed[0].Joint, Is.EqualTo("waist"));
-            Assert.That(defender.Severed[0].Side, Is.EqualTo(""));
-            Assert.That(defender.Severed[0].Trunk, Is.True);
-        }
-
-        /// <summary>stepHalves: a man in halves (trunkHalf's prototypes of him) is a world the census never saw.</summary>
-        [Test]
-        public void SteppingHalvesThrowsAtTheHalvesTheCensusNeverSaw()
-        {
-            var fighter = new Fighter { Id = 1, Halves = JsValue.OfObject(new List<JsValue>()) };
-            Assert.That(() => Wounding.StepHalves(Bare(), fighter, 1.0 / 60, 0), Throws.TypeOf<NotPortedException>().With.Message.Contains("fighter.halves"));
-        }
-
-        /// <summary>
         /// armourwear.js wearArmour: the o-yoroi's sode cut five times hard at one spot reaches `gone` (kebiki: cap 0.4 a blow, gone at 2): the
         /// piece is `gone` and falls as debris (dropArmourPiece). The four blows before it wear the spot through every stage. (E4a typed
         /// piece.gone and piece.debris; the tripwire that stood here, a throw at the `gone` write, fired and was retired.)
@@ -178,8 +152,8 @@ namespace Hacs.Sim.Tests
         /// of those keys this fails, naming the stand-in to replace with the field (else the port would go on reading absent while the world
         /// holds a value). E4a declared finisher.mode, punch.finisher.zone, coldHarm, executableUntil, severed[].trunk, a piece's gone and
         /// debris, wear.fallenRow, an event's assisted and world.ear: their stand-ins read or write the fields now
-        /// (TheStandInsE4aTypedReadTheirFields, CuttingAManInTwoWritesTheTrunkEntryThenThrowsAtTrunkCut, AHangingPieceCutAwayFallsAsDebris).
-        /// fighter.trunkCut and fighter.halves are declared but untyped (JsValue): severTrunk throws at trunkCut until they are typed.
+        /// (TheStandInsE4aTypedReadTheirFields, WoundsSeverTrunkTests.CuttingAManInTwoWritesTheTrunkEntry, AHangingPieceCutAwayFallsAsDebris).
+        /// fighter.trunkCut and fighter.halves are typed since B10b (TrunkCut, List<Fighter>): severTrunk, trunkHalf and stepHalves are ported.
         /// </summary>
         [Test]
         public void TheCensusStandInsStandForKeysNoEngineTypeHolds()
@@ -198,10 +172,10 @@ namespace Hacs.Sim.Tests
                 if (field != null) declared.Add(standIn.On.Name + "." + standIn.Key + " is declared (" + field + "): replace " + standIn.StandIn + " with the field");
             }
             Assert.That(declared, Is.Empty);
-            Assert.That(typeof(Fighter).GetField("TrunkCut").FieldType, Is.EqualTo(typeof(JsValue)),
-                "fighter.trunkCut is typed now: port Wounding.SeverTrunk past its CensusGap (physics.js:10071) and this check");
-            Assert.That(typeof(Fighter).GetField("Halves").FieldType, Is.EqualTo(typeof(JsValue)),
-                "fighter.halves is typed now: port Wounding.SeverTrunk and StepHalves past their CensusGaps (physics.js:10080, :10101) and this check");
+            Assert.That(typeof(Fighter).GetField("TrunkCut").FieldType, Is.EqualTo(typeof(TrunkCut)),
+                "fighter.trunkCut is typed (B10b: severTrunk is ported; its tests are WoundsSeverTrunkTests)");
+            Assert.That(typeof(Fighter).GetField("Halves").FieldType, Is.EqualTo(typeof(List<Fighter>)),
+                "fighter.halves is typed (B10b: severTrunk and stepHalves are ported; their tests are WoundsSeverTrunkTests)");
         }
 
         /// <summary>

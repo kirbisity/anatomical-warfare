@@ -52,7 +52,7 @@
     --slow: 0.32s;
 
     /* Type (index.html:8 loads these weights; Fonts/README.md). The Latin faces' CJK fallbacks (--cjk) are the system's in the
-       browser; Unity has no system fallback here, so Chinese is shown only where a font file below has the glyphs. */
+       browser; Unity has no system fallback here: Chinese is drawn from Noto Sans SC (OFL), fetched by Tools~/setup-cjk-font.mjs and made the panel's fallback by CjkFonts.cs (absent: boxes). */
     --title: url("../Fonts/cormorantgaramond/CormorantGaramond[wght].ttf");
     --title-italic: url("../Fonts/cormorantgaramond/CormorantGaramond-Italic[wght].ttf");
     --display: url("../Fonts/ibmplexsanscondensed/IBMPlexSansCondensed-Medium.ttf");
@@ -67,4 +67,17 @@
     color: var(--fg);
     -unity-font-definition: var(--body);
     font-size: 14px;
+}
+
+/* The tooltip (Tooltips.cs): the page's `title` attributes, as a small plate under the element. */
+.tooltip-box {
+    margin: 0;
+    padding: 5px 9px;
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: var(--r);
+    background-color: var(--panel-solid);
+    color: var(--fg);
+    font-size: 12px;
+    white-space: normal;
 }

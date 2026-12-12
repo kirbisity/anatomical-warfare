@@ -38,9 +38,13 @@ namespace Hacs.Sim.Tests
         /// presence masks, a SimEvent 1,608 to 1,632 B (+24, measured by 1,000 `new`) on the same 33 substep events; +11,456 B are the key
         /// logs of the 14 substep events now logged where they are made (landed 9, blocked 4, bladeBlock 1; about 818 B an event: a log of
         /// 35 keys 536 B, the params array 304 B, the lists' growth), measured, not derived to the byte; three processes all equal. The
-        /// fights' every step record byte-identical; a static key array per literal would take most of the second part back (P1).
+        /// fights' every step record byte-identical; a static key array per literal would take most of the second part back (P1). Raised a
+        /// fifth time, by the lead's ruling, to 190,849,128 B (+320 B) on B10b (2026-12-11): SimEvent's census field trunk (bool?,
+        /// physics.js:10154) makes one SimEvent 1,640 B against 1,632 (+8) and CutWhere's travel (physics.js:10327) one CutWhere 88 against
+        /// 80 (+8); 33 x 8 + 7 x 8 = 320, measured by new T(); with both fields out the count is 190,848,808 B to the byte and the fight's
+        /// worldHash unchanged.
         /// </summary>
-        private const long Ceiling = 190848808;
+        private const long Ceiling = 190849128;
         private const int CountedRuns = 5;
 
         private sealed class SubstepBytes : IPhaseProbe

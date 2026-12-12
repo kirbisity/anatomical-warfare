@@ -43,15 +43,53 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// B6b: EVERY key of env/config.js PLACE_ENV, against Tests/Probes~/b6-placelie/place-env.json (unity/Tools~/probes-b6-placelie.mjs, which reads
+        /// the live module at 515af919 on its own, apart from gen-placelie.mjs): the places held are the module's keys in its order, and each place's
+        /// `own`, terrain seed and layers (from, length, height, shape) are the module's. (B6a pinned the two flagship places by name here.)
+        /// </summary>
         [Test]
-        public void APlaceWithNoEntryHasNoLie_AndOneWhoseLieIsNotGeneratedIsRefused()
+        public void EveryPlacesLieIsTheOneEnvConfigHolds()
+        {
+            DataNode places = Data.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Tests", "Probes~", "b6-placelie", "place-env.json")), "place-env.json")["tables"]["places"];
+            var keys = new System.Collections.Generic.List<string>();
+            foreach (System.Collections.Generic.KeyValuePair<string, DataNode> member in places.Members) keys.Add(member.Key); // js-for-of
+            Assert.That(keys.Count, Is.GreaterThan(0));
+            Assert.That(Lies.Held(), Is.EqualTo(keys.ToArray()), "the lies held are every key of PLACE_ENV, in its order");
+            foreach (string place in keys)
+            {
+                Assert.That(Lies.HasEntry(place), Is.True, place);
+                PlaceLie got = Lies.Of(place);
+                Assert.That(got, Is.Not.Null, place);
+                Assert.That(got, Is.SameAs(Lies.Of(place)), place + ": one object a place, as PLACE_ENV holds one");
+                PlaceLie want = World0Args.LieOf(places[place]);
+                Assert.That(got.Own == true, Is.EqualTo(want.Own == true), place + ".own");
+                Assert.That(got.Terrain == null, Is.EqualTo(want.Terrain == null), place + ".terrain");
+                if (want.Terrain == null) continue;
+                Assert.That(SimFiles.Canonical(got.Terrain.Seed), Is.EqualTo(SimFiles.Canonical(want.Terrain.Seed)), place + ".terrain.seed");
+                Assert.That(got.Terrain.Layers == null, Is.EqualTo(want.Terrain.Layers == null), place + ".terrain.layers");
+                if (want.Terrain.Layers == null) continue;
+                Assert.That(got.Terrain.Layers.Count, Is.EqualTo(want.Terrain.Layers.Count), place + ".terrain.layers");
+                for (int i = 0; i < want.Terrain.Layers.Count; i++)
+                {
+                    LieLayer a = got.Terrain.Layers[i], b = want.Terrain.Layers[i];
+                    string at = place + ".terrain.layers[" + i + "]";
+                    Assert.That(a.From, Is.EqualTo(b.From), at + ".from");
+                    Assert.That(SimFiles.Canonical(a.Length), Is.EqualTo(SimFiles.Canonical(b.Length)), at + ".length");
+                    Assert.That(SimFiles.Canonical(a.Height), Is.EqualTo(SimFiles.Canonical(b.Height)), at + ".height");
+                    Assert.That(a.Shape, Is.EqualTo(b.Shape), at + ".shape");
+                }
+            }
+        }
+
+        [Test]
+        public void APlaceWithNoEntryHasNoLie()
         {
             Assert.That(Lies.Of(null), Is.Null, "no place");
             Assert.That(Lies.Of("noSuchPlace"), Is.Null, "PLACE_ENV has no entry: envLieOf gives null");
+            Assert.That(Lies.HasEntry("noSuchPlace"), Is.False);
             Assert.That(Lies.HasEntry("field"), Is.True, "the field is a PLACE_ENV entry");
-            Assert.That(Lies.Held(), Does.Not.Contain("field"));
-            Assert.Throws<NotPortedException>(() => Lies.Of("field"), "an entry whose lie is not generated is refused, never read as none");
-            Assert.That(Lies.Held(), Is.EqualTo(new[] { "sengoku", "colosseum" }));
+            Assert.That(Lies.Held(), Does.Contain("field"));
         }
     }
 }

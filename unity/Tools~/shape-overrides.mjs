@@ -55,6 +55,8 @@ export const NAMES = {
   'world.fighters[].weapon': 'Weapon',
   'world.fighters[].shield': 'Shield',
   'world.fighters[].punch': 'Punch',
+  // B10b: the cut across a man's trunk (physics.js:10077 severTrunk); never seen by the census (UNSEEN), its keys the source's literal (ADDED).
+  'world.fighters[].trunkCut': 'TrunkCut',
   'world.fighters[].constraints[]': 'Constraint',
   'world.fighters[].atLimits[]': 'JointAtLimit',
   'world.fighters[].feet<>': 'Foot',
@@ -175,7 +177,21 @@ export const ADDED_KEY_ORDERS = {
       ['time,kind,attacker,defender,weapon,target,speed,impulse,transferred,force,headDeltaV,point,normal,effects', 'physics/whip.js:183 (the lash on a shield)'],
       ['time,kind,attacker,defender,punch,target,speed,impulse,force,headDeltaV,effects,point,normal,harm,through,strikerDeltaV,strikerShare,transferred', 'physics.js:9489 through, :9325 kickRebound (:9407-9408), :9757 transferred; no guard, no covered (:9491)'],
     ],
+    // B10b: a man cut through the trunk (severTrunk's literal, physics.js:10083); the part's own `severed` has debris, no trunk.
+    severed: [['time,kind,fighter,attacker,joint,side,trunk,along,normal,travel,point,effects', 'physics.js:10083 severTrunk']],
     armourFell: [['time,kind,fighter,piece,construction,debris,point:u,effects', 'physics/armourwear.js:314 dropArmourPiece (`point: place?.point`)']],
+  },
+};
+
+/**
+ * B10b: a key of an event kind the source can write undefined where the census saw it hold a value only (a path no corpus fight takes), by
+ * the path of the keyed class and the kind: `[JsKeyOrders]` then marks it `:u`, so a C#-made event of the kind with no value there writes
+ * undefined (as the JS's `leap: undefined`, a key with no value, which no JSON line holds) and not null. The generator fails once the census
+ * sees the key undefined there (drop it then).
+ */
+export const KIND_UNDEFINED = {
+  'world.events[]': {
+    jump: { leap: 'physics.js:4707 startJump `leap: leap ? leap.over : undefined` (the corpus saw a leap over a man only: no standing jump, the 32 x1 jumps)' },
   },
 };
 
@@ -250,16 +266,21 @@ export const PLACE_TYPES = {
   // The census saw these only empty or undefined; the source says what they hold (C7.5d, C7.3a):
   'world.worksState.broken': { type: 'OrderedSet<double>', why: 'fieldworks.js:302-331 a Set of the stake ids broken (numbers)' },
   'world.fighters[].landBruise': { type: 'Sided<double>', why: 'physics.js:5001 `fighter.landBruise ??= { l: 0, r: 0 }`, :4770-4778 `= undefined` when healed' },
+  // B10b: the census saw both undefined only (no corpus fight cuts a man through the trunk): physics.js:10077 severTrunk writes the cut, and
+  // :10165 `defender.halves = [trunkHalf(...), trunkHalf(...)]`, each part one of him (`Object.create(defender)`: a man of his own arrays, the
+  // rest his), so a Fighter in C#; simsnapshot.js throws on such a man, so no JS record holds one.
+  'world.fighters[].trunkCut': { type: 'TrunkCut', why: 'physics.js:10077 severTrunk `defender.trunkCut = { joint, along, cos, normal, upper, time }`; :9933 trunkSection reads it as a truth' },
+  'world.fighters[].halves': { type: 'List<Fighter>', why: 'physics.js:10165 severTrunk `defender.halves = [trunkHalf(defender, sides, false), trunkHalf(defender, sides, true)]`: the lower part, then the upper' },
   // The census saw a man's id only; a blow at no man holds null (C7.5c: whip.js:93 and physics.js:2898 test `punch.target === null`):
   'world.fighters[].punch.target': { type: 'double?', why: 'physics.js:3012 throwPunch `target: target?.id ?? null`' },
-  'world.fighters[].punch.with.target': { type: 'double?', why: 'physics.js:3045 the second blade\'s `target: target?.id ?? null`' },
   // The census saw a man's id or undefined; the readers test `!== undefined`, so a null held there counts as holding (tableduel.js:160;
   // FireGunsGoldenTests' case `{ holding: null }`): undefined, null and a number told apart.
   'world.fighters[].holding': { type: 'JsValue', why: 'tableduel.js:160 `fighter.holding !== undefined` (null counts); brush.js:96, :156 write an id or undefined' },
-  // A by-identity place (probe/census.mjs IDENTITY_PLACES: the census holds, never unions nor walks, what is there), typed Punch as before
-  // (the lead's ruling on SRC-MOVE-4's stop): the other man's `jump` held there (ai.js:5190, scenario:wokou step 1715) is AiFns.Decide.cs's
-  // NotPorted (needs/d1.md row 1), a later Core slice's.
-  'world.fighters[].aiPunished': { type: 'Punch', why: 'ai.js:5191-5192 `fighter.aiPunished !== opened` then `= opened` (a whiff\'s punch or the other man\'s jump; held, compared by identity, never read through); physics.js:224 starts it undefined' },
+  // A by-identity place (probe/census.mjs IDENTITY_PLACES: the census holds, never unions nor walks, what is there). ai.js:5190-5192 keeps
+  // there the blow or the jump of his man: a Punch (a whiff, a committed blow) or a JumpState (his man in the air over a body on the floor,
+  // physics/stepover.js; scenario:wokou step 1715). The type is the face of both (Engine/Fighter.Punished.cs IPunished, an interface as
+  // IBreed is), with [JsAny] naming the two classes the codec makes it as (B10b: it was typed Punch, and AiFns.Decide.cs threw on a jump).
+  'world.fighters[].aiPunished': { type: 'IPunished', any: ['Punch', 'JumpState'], why: 'ai.js:5191-5192 `fighter.aiPunished !== opened` then `= opened` (a whiff\'s punch or the other man\'s jump; held, compared by identity, never read through); physics.js:224 starts it undefined' },
   // The census saw men's ids only; a ball through a horse adds `h<id>` (C7.5e): one Set of both kinds, keyed as JS does (JsValue: SameValueZero).
   // The census saw a rank only; the volley starts with none (C8b's VolleyDue and volleyCalled read `=== volley.rank`):
   'world.formations<>.volley.rank': { type: 'double?', why: 'formation.js:349 volleyDue `formation.volley ??= { opened: -Infinity, rank: null, ranks: null }` (needs/c8b.md)' },
@@ -309,6 +330,15 @@ export const ADDED = {
       after: 'also',
       why: 'outfits.js:4472 gearTraits `...(arms ? { arms: arms.table } : {})`: the arm slot\'s piece, armPieceOf\'s table (OutfitsTypes.cs ArmTable, the type of the same object at look.armor.arms); no corpus man wears another kit\'s arm guard or none (outfit.arms, outfit.bareArms)',
     },
+  },
+  // B10b: severTrunk's `trunkCut` (physics.js:10077): the keys of the literal, in its order, each always written.
+  'world.fighters[].trunkCut': {
+    joint: { type: 'string', present: true, why: 'physics.js:10077 `joint: section.joint` (waist or chest, trunkSection)' },
+    along: { type: 'double', present: true, why: 'physics.js:10077 `along: section.along` (the cut height up the trunk, 0 to 1)' },
+    cos: { type: 'double', present: true, why: 'physics.js:10077 `cos: section.cos` (the cosine of the lean of the blade)' },
+    normal: { type: 'double[]', present: true, why: 'physics.js:10077 `normal: section.normal` ([forward, up, left] of the cut plane)' },
+    upper: { type: 'bool[]', present: true, why: 'physics.js:10077 `upper: sides.upper` (trunkSides: by particle, true for the upper part)' },
+    time: { type: 'double', present: true, why: 'physics.js:10077 `time: world.time`' },
   },
   // E4a: numbers the physics slices write that no corpus fight reaches (the source's tests set them up by hand or over minutes).
   'world.fighters[]': {
@@ -392,6 +422,10 @@ export const ADDED = {
     gone: { type: 'bool?', why: 'physics/armourwear.js:284 `piece.gone = true` (a hung piece whose cords are cut)' },
     debris: { type: 'double?', why: 'physics/armourwear.js:307 dropArmourPiece `piece.debris = world.debris.length`' },
   },
+  // B10b: the event severTrunk writes for a man cut through the trunk (physics.js:10083): `trunk: true` and `along` in place of a part's `debris`.
+  'world.events[]': {
+    trunk: { type: 'bool?', after: 'side', why: 'physics.js:10083 the severed event of severTrunk `{ ..., joint, side, trunk: true, along, normal, travel, point, effects }`' },
+  },
   'world.debris[]': {
     piece: { type: 'string', after: 'kind', why: 'physics/armourwear.js:309 dropArmourPiece `{ id, kind: \'armour\', piece, construction, owner, ... }`' },
     construction: { type: 'string', after: 'piece', why: 'physics/armourwear.js:309 (the fallen piece\'s construction)' },
@@ -404,6 +438,7 @@ export const ADDED = {
  * the codec throws on any key it meets in one. Their fields wait for a corpus that holds them.
  */
 export const UNSEEN = {
+  'world.fighters[].trunkCut': 'physics.js:10077 severTrunk: no corpus fight cuts a man through the trunk, and simsnapshot.js cannot write the man it leaves (his `halves` are Object.create(him))',
   'engine.ai.headcount': 'ai.js:932-942, set and cleared inside thinkEach: null at every step boundary',
 };
 
@@ -470,6 +505,9 @@ export const RECORDS = [];
 /** Classes that are one kind though the census never saw one object at both places. */
 export const MERGE = [
   ['world.fighters[].weapon', 'world.fighters[].offWeapon'],
+  // B10b: a two-bladed move's second stroke (physics.js:3045 `fighter.punch.with = { type, spec, zone, t, age, aim, target, landed, load, at, edgeTilt,
+  // heavy, beaten }`) is a stroke as the first is: strokeOf (:466) returns either as `the stroke`, and what reads one reads the other.
+  ['world.fighters[].punch', 'world.fighters[].punch.with'],
   ['engine.crowdgrid.crowdGrids.think', 'engine.crowdgrid.crowdGrids.step'], // crowdgrid.js:25, both newCrowdGrid()
   ['engine.ai.nearGrid', 'engine.ai.sightGrid'], // ai.js:904-905, both floorGrid()
   // E4a:
