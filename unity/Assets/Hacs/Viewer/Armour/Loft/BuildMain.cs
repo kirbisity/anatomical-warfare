@@ -584,7 +584,8 @@ namespace Hacs.Viewer
                 Loft(mesh, SkirtRings(SkirtTo(0.22), Count(2), 0.5), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             // :5555 the hoplomachus's broad belt of bronze, its middle band gilt
             if (hoplomachus) Loft(mesh, ShortsRings(0.04, 0.24, Count(3)), sides, paint: (ring, angle, index, step) => index == 1 ? "gold" : "steel", inflate: 1.14, capStart: false, capEnd: false, bones: Abdomen);
-            if (Js2.Truthy(topShape.Get("inner"))) throw Unported("a top's inner layer");
+            // :5557 a top's inner layer (an under-robe): its trunk under the robe's, from the waist to the neck
+            if (Js2.Truthy(topShape.Get("inner"))) Loft(mesh, TrunkRings(-0.02, 0.99, Count(12)), trunkSides, color: "shirt", inflate: TOPS.Get(topShape.Get("inner").Text).Get("loose").Number, capStart: false, capEnd: false, bones: Abdomen);
             // :5557-5560 a top's skirt (a tunic's, to mid-thigh), hung from the hips, and its belt unless it has none or wears it over
             if (Js2.Truthy(topShape.Get("skirt")))
             {
@@ -864,30 +865,36 @@ namespace Hacs.Viewer
                 mesh.BaseParts.Add(new SkinPartShape { Name = side + "Upper", A = shoulder, B = elbow, Forward = armForward, Depth = upperDepth, Width = upperWidth, Offset = _ => 0 });
                 mesh.BaseParts.Add(RingProfiles(side + "Fore", t => Along(elbow, hand, armForward, 0, t, t, foreDepth, foreWidth, null, new[] { t })[0], elbow, hand, armForward));
                 // :5867-5937 the top's sleeve
-                if (Js2.Truthy(topShape.Get("sleeve")))
+                // :5867-5974 a sleeve (sleeveOf): the under-robe's (`inner`, role 'shirt') under the top's
+                void SleeveOf(DressValue worn, string role)
                 {
+                    if (!Js2.Truthy(worn.Get("sleeve"))) return;
+                    bool own = role == "top";
                     double head = LOFT.Get("sleeveHead").Number;
-                    double sleeve = topShape.Get("sleeve").Number;
-                    double sleeveLoose = tight ? Fitted(Js2.Num(topShape.Get("sleeveLoose"), 1)) : topShape.Get("sleeveLoose").Number;
+                    double sleeve = worn.Get("sleeve").Number;
+                    double sleeveLoose = tight && own ? Fitted(Js2.Num(worn.Get("sleeveLoose"), 1)) : worn.Get("sleeveLoose").Number;
                     if (plate) sleeveLoose = Math.Min(sleeveLoose, harnessUnder);
                     // (:5873-5876 a sleeve's pattern: a stripe down its outside, the flannel's checks, the aloha's print)
                     double outerSide = left ? 1 : -1;
-                    PaintFunc sleevePattern = (ring, angle, index, step) => "top";
-                    if (Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
-                    if (topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
-                    if (topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
+                    PaintFunc sleevePattern = (ring, angle, index, step) => role;
+                    if (own && Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
+                    if (own && topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
+                    if (own && topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
                     foreach (string key in new[] { "torn", "sleeveFlare", "puff" })
-                        if (Js2.Truthy(topShape.Get(key))) throw Unported("a sleeve's " + key);
+                        if (Js2.Truthy(worn.Get(key))) throw Unported("a sleeve's " + key);
                     Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                     if (sleeve > 1)
                     {
                         Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                         // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
-                        if (Js2.Truthy(topShape.Get("ribbed")) || topKind == "suit")
+                        if (Js2.Truthy(worn.Get("ribbed")) || topKind == "suit")
                             Loft(mesh, ForearmRings(sleeve - 1.07, sleeve - 1, 1), sides, color: topKind == "suit" ? "shirt" : "trim", inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
                     }
                 }
-                if (Js2.Truthy(look.Get("prajioud"))) throw Unported("prajioud");
+                if (Js2.Truthy(topShape.Get("inner"))) SleeveOf(TOPS.Get(topShape.Get("inner").Text), "shirt");
+                SleeveOf(topShape, "top");
+                // :5978 prajioud: a Muay Thai fighter's twisted cloth bands round each upper arm over the biceps
+                if (Js2.Truthy(look.Get("prajioud")) && !Js2.Truthy(topShape.Get("sleeve"))) Loft(mesh, UpperArmRings(0.33, 0.45, 3), sides, color: "rope", inflate: 1.17, capStart: false, capEnd: false);
                 // :5979-6030 the arm's armour
                 DressValue armKit = armor.Get("arms");
                 void TableArms(DressValue table)
