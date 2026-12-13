@@ -32,7 +32,12 @@ per-place lighting is the flagship lane's (`mac/flagship`).
 - Proof JPGs (`unity/Docs~/lead/proof/mac-fx/`, each left | right, 1600x450):
   1 sarhu before | after (the demonstration volley's smoke, shadow reach 95 m), 2 field before | after rain, 3 Sekigahara before | after snow,
   4 sarhu Low | High, 5 the volley close-up before | after, 6 the field blow before | Low.
-- Tests: `Viewer/Showcase/Fx/Tests/LaneFxTests.cs` (12); the full Viewer EditMode run (-nographics) 660 of 660 passed, 0 error CS.
+- Tests: `Viewer/Showcase/Fx/Tests/LaneFxTests.cs` (12); the full Viewer EditMode run (-nographics) 660 of 660 passed, 0 error CS. After merging
+  w3h-candidate (b51fd205): 703 of 704; the one failure, `PlaceLandTests.TwoPlacesWithOtherNumbersHaveOtherHeightsColoursAndLayers`, is a 180 s timeout under load;
+  run alone it passes (2 of 2, 179.6 s, right at the limit: the hub may want a longer TimeoutAttribute).
+- Perf (ShowcaseCapture.Bench, sarhu60, 60 men, golden hour, 1600x900, this Mac's editor, 190 frames): **High 32.2 ms** (draw 4.8 + render 27.4, 31 fps),
+  **Low 24.2 ms** (draw 5.0 + render 19.2, 41 fps): Low saves about a quarter of the frame. The smoke and weather add particles only (a volley: 144 puffs at High,
+  60 at Low; rain 6000/900 drops, snow 3600/540 flakes); not benched separately. No iPhone measure yet (lane 6).
 
 ## Found on the way
 - **ImpactFx drew nothing in editor captures**: a ParticleSystem never played takes no `Emit` (a probe: 0 particles after Emit on a stopped system, 10 after
