@@ -61,6 +61,13 @@ namespace Hacs.Viewer.Showcase
         public ShowcaseProfile Profile = new ShowcaseProfile();
         public ShowcaseDust Dust => _dust;
         private ShowcaseDust _dust;
+        // (lane 5: the look's quality step, the gun smoke and the weather: Fx/Quality, Fx/Smoke, Fx/Weather)
+        public global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality Quality => _quality;
+        public global::Hacs.Viewer.Showcase.Fx.GunSmoke Smoke => _smoke;
+        public global::Hacs.Viewer.Showcase.Fx.WeatherFx Weather => _weather;
+        private global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality _quality;
+        private global::Hacs.Viewer.Showcase.Fx.GunSmoke _smoke;
+        private global::Hacs.Viewer.Showcase.Fx.WeatherFx _weather;
         private Volume _switchVolume;
         private Bloom _switchBloom;
         private MotionBlur _motionBlur;
@@ -120,6 +127,9 @@ namespace Hacs.Viewer.Showcase
             int at = Array.IndexOf(names, "Showcase");
             _qualityBefore = QualitySettings.GetQualityLevel();
             if (at >= 0) QualitySettings.SetQualityLevel(at, true);
+            // (lane 5: the player's quality step, read again for each showcase; Low draws with the iPhone's URP asset and caps)
+            global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choose();
+            if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             ShaderLookup.Override = Resolve;
@@ -175,6 +185,9 @@ namespace Hacs.Viewer.Showcase
             _dust = new ShowcaseDust(transform);
             _leaves = new ShowcaseLeaves(transform, leafShader != null ? leafShader : Shader.Find("Hacs/Showcase/Leaf"));
             _volumetric = new ShowcaseVolumetric(volumetricShader != null ? volumetricShader : Shader.Find("Hacs/Showcase/Volumetric"));
+            _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
+            _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
+            _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
             ApplyLook();
         }
@@ -196,6 +209,9 @@ namespace Hacs.Viewer.Showcase
             _leaves?.Destroy(); _leaves = null;
             if (rendererData != null) foreach (var feature in rendererData.rendererFeatures) if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(true);
             _dust?.Destroy(); _dust = null;
+            _smoke?.Destroy(); _smoke = null;
+            _weather?.Destroy(); _weather = null;
+            _quality?.Destroy(); _quality = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
@@ -541,6 +557,21 @@ namespace Hacs.Viewer.Showcase
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = l.FogColour;
             RenderSettings.fogDensity = l.FogDensity;
+            // (lane 5: the place's rain or snow, its fog thickened by it, and the smoke's drift in its wind and colour in its light)
+            if (_weather != null)
+            {
+                global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
+                _weather.Set(weather);
+                RenderSettings.fogDensity = l.FogDensity * weather.FogGain;
+            }
+            if (_smoke != null)
+            {
+                Hacs.Viewer.Env.EnvWind wind = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data?.Wind : null;
+                Color lit = Color.Lerp(RenderSettings.ambientSkyColor, sun.color * Mathf.Min(1.5f, l.SunIntensity), 0.45f);
+                float grey = Mathf.Clamp(lit.maxColorComponent, 0.35f, 1f);
+                _smoke.SetAir(global::Hacs.Viewer.Showcase.Fx.SmokeRules.Drift(wind != null ? wind.X : 0.6, wind != null ? wind.Z : 0.3, wind != null ? wind.Speed : 0.6),
+                    new Color(0.74f * lit.r / grey, 0.73f * lit.g / grey, 0.71f * lit.b / grey, 1f) * Mathf.Lerp(0.5f, 0.9f, grey));
+            }
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 1f;
 
@@ -783,6 +814,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyProfile()
         {
             ShowcaseProfile p = Profile;
+            global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Gate(p); // (lane 5: the switches the quality step cannot pay for, off)
             TintCamps();
             Shader.SetGlobalFloat("_HacsSss", p.Subsurface ? 1f : 0f);
             Shader.SetGlobalFloat("_HacsSweat", p.Sweat ? 1f : 0f);
@@ -830,6 +862,8 @@ namespace Hacs.Viewer.Showcase
             // the sun's lens flare: a bright core and a few ghosts, only while the sun is up in the look and the profile has it
             EnsureFlare();
             if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
+            // (lane 5: the quality step's renderer, shadows and post over the look's)
+            _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, rendererData);
         }
 
         // SSAO's intensity (URP keeps its settings internal: set by reflection, as the builder sets the asset's)
@@ -987,6 +1021,11 @@ namespace Hacs.Viewer.Showcase
             // (FX-B: the blood and the marks of harm, from the record and its wounds file)
             (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
             FrameCost.Lap("blood");
+            // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
+            _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
+            _weather?.Update(v.Playback.Time, v.ViewCamera);
+            _quality?.Frame(v.ViewCamera, v.Drawn);
+            FrameCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;

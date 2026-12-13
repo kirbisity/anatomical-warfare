@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "edoMansion",
+  "surface": "snow",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 18,
+      "halfZ": 10
+    }
+  }
+}
