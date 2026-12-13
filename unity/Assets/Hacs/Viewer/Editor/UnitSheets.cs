@@ -493,7 +493,7 @@ namespace Hacs.Viewer.Editor
             BodyRenderer bodies = viewer.Bodies;
             string armour = !bodies.Lofted(man) ? "not lofted" : bodies.ArmourOf(man) != null ? "lofted armour" : "bare: " + bodies.ArmourNote(man);
             bool baked = viewer.Helmets != null && viewer.Helmets.Draws(source, man, bodies);
-            string helmet = baked ? "baked" : info.Helm.a > 0 ? "G1 ellipsoid" : "none";
+            string helmet = baked ? (viewer.Helmets.LookPiecesOf(source, man) != null ? "baked look" : "baked") : info.Helm.a > 0 ? "G1 ellipsoid" : "none";
             string horse = "", tack = "";
             if (info.Horse != null)
             {

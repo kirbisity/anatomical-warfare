@@ -7,7 +7,7 @@ namespace Hacs.Viewer
     /// <summary>
     /// What is done to the fitted pieces after fitClothToBase (loftbody.js :6177-6180): the points that ride a piece go out with it (ridePieces
     /// :1651), the caps of the lofts follow their rings (capsFollow :1639), and the boards are laid on what is under them (clearBoards :1831).
-    /// The decals (relayDecals) are not ported: no man of the duel carries any (the golden refuses a mesh that has them).
+    /// The decals are laid again on the fitted cloth between the riders and the caps (ArmourLoft.RelayDecals, :6178).
     /// </summary>
     public static class FitBoards
     {

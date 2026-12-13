@@ -140,6 +140,13 @@ namespace Hacs.Viewer
         public bool[] HasHeat;
         /// <summary>mesh.falls: the points of a hung bag (vertex, its ring's id, its angle round, the points round the ring), in insertion order.</summary>
         public List<(int vertex, int ring, double angle, int points)> Falls = new List<(int, int, double, int)>();
+        /// <summary>The build's decals (decalOn), laid again once fitted (relayDecals), their points' host faces and least looseness (decalsFollow).</summary>
+        internal List<DecalLaid> Decals;
+        internal HashSet<NotedPiece> DecalPieces;
+        public Dictionary<int, (int vertex, double share)[]> DecalHosts;
+        /// <summary>How many decals the build laid.</summary>
+        public int DecalCount => Decals?.Count ?? 0;
+        internal Dictionary<int, double> DecalLoose;
 
         // what the fit makes
         public Dictionary<int, string> WornPart = new Dictionary<int, string>();
