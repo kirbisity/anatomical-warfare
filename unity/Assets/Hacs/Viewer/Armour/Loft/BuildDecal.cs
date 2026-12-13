@@ -266,12 +266,23 @@ namespace Hacs.Viewer
         /// and laid again once it is fitted to a base body (relayDecals). `taut`: drawn tight, flat on from where each row stands foremost. `stiffFrom`:
         /// only its rows from this one on are of the stiff body being built (`mesh.body`).
         /// </summary>
-        internal static void DecalOn(ArmourMesh mesh, NotedPiece piece, Func<IDecalMesh, DecalTarget[][]> layout, double lift, string role, BonesFunc bones, int facing = 1, bool taut = false, int stiffFrom = int.MaxValue)
+        internal static void DecalOn(ArmourMesh mesh, NotedPiece piece, Func<IDecalMesh, DecalTarget[][]> layout, double lift, string role, BonesFunc bones, int facing = 1, bool taut = false,
+            int stiffFrom = int.MaxValue, Func<double[], double[]> uv = null, double loose = 0)
         {
             var decal = new DecalLaid { Piece = piece, Layout = layout, Lift = lift, Facing = facing, Taut = taut, Start = mesh.Count };
             mesh.DecalPieces.Add(piece);
             var view = new BuildDecalMesh(mesh);
             DecalTarget[][] grid = layout(view);
+            // (`loose`: the least it hangs, 0..1, however close the cloth under it lies: a fold standing well off it; `uv`: each point's texture
+            // coordinates from its place in the layout)
+            int flat = decal.Start;
+            foreach (DecalTarget[] row in grid)
+                foreach (DecalTarget target in row)
+                {
+                    if (loose != 0) mesh.DecalLoose[flat] = loose * Math.Min(1, (target.Place != null && target.Place.Length > 2 ? target.Place[2] : 0) / L("hood.out"));
+                    if (uv != null && target.Place != null) mesh.Uvs[flat] = uv(target.Place);
+                    flat++;
+                }
             LayDecal(view, mesh, decal, role, bones, stiffFrom, mesh.DecalHosts);
             int columns = grid[0].Length;
             int start = decal.Start;
@@ -349,6 +360,81 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>pieceTopEdge (:2829): a noted piece's top edge in front as it lies now: its height at `left`, between the points of its last ring.</summary>
+        internal static Func<double, double> PieceTopEdge(IDecalMesh mesh, NotedPiece piece)
+        {
+            double topT = piece.Rings[piece.Rings.Count - 1].T;
+            var points = new List<double[]>();
+            for (int vertex = piece.From; vertex < piece.To; vertex++)
+                if (mesh.RingT(vertex) == topT && PageMath.Cos(mesh.RingA(vertex)) > 0.1) points.Add(PlaceInPiece(mesh, piece, vertex));
+            points.Sort((a, b) => a[1].CompareTo(b[1]));
+            return left =>
+            {
+                int next = Math.Max(1, points.FindIndex(p => p[1] >= left));
+                double[] a = points[next - 1], b = points[next];
+                double span = b[1] - a[1];
+                return a[0] + (b[0] - a[0]) * Math.Max(0, Math.Min(1, (left - a[1]) / (span == 0 ? 1 : span)));
+            };
+        }
+
+        /// <summary>
+        /// decalUv (:2848): a decal's texture coordinates by its place in the layout [up, left] (m): a drawn tile's (DETAIL_ARMOUR, repeating), else its role's
+        /// cloth's cell in the cloth atlas, the weave at its own size; null where neither is drawn.
+        /// </summary>
+        internal static Func<double[], double[]> DecalUv(ArmourMesh mesh, string role, string drawn = null)
+        {
+            if (mesh.ClothOf == null) return null;
+            if (drawn != null)
+            {
+                double band = ArmourDetail.DetailArmour(drawn).Get("band").AsNumber();
+                double[] size = DetailMaps.TileSize(drawn);
+                return place => new[] { band + place[1] / size[0], place[0] / size[1] };
+            }
+            string material = mesh.ClothOf(role);
+            if (material == null || !DetailMaps.ClothFamilyOf(material, out int cell, out double metres, out double scale)) return null;
+            double tile = metres * scale;
+            // (half a band in, so a point either side of the middle stays in its cell: the atlas reads fract())
+            double u0 = -DetailMaps.ClothBand * (1 + (cell % DetailMaps.ClothGrid)) + DetailMaps.ClothBand / 2, v0 = DetailMaps.ClothBand * Math.Floor(cell / (double)DetailMaps.ClothGrid) + DetailMaps.ClothBand / 2;
+            return place => new[] { u0 + place[1] / tile, v0 + place[0] / tile };
+        }
+
+        /// <summary>buttonLayout (:2864): a round button as a decal's layout at [up, left], `radius` (m), domed `dome` (m) at its middle.</summary>
+        internal static Func<IDecalMesh, DecalTarget[][]> ButtonLayout(double up, double left, double radius, double dome) => _ =>
+        {
+            double[] reaches = { 0, 0.55, 1 };
+            var grid = new DecalTarget[3][];
+            for (int r = 0; r < 3; r++)
+            {
+                grid[r] = new DecalTarget[11];
+                for (int step = 0; step < 11; step++)
+                {
+                    double turn = (step / 10.0) * Math.PI * 2;
+                    grid[r][step] = new[] { up + reaches[r] * radius * PageMath.Sin(turn), left + reaches[r] * radius * PageMath.Cos(turn), dome * (1 - reaches[r] * reaches[r]) };
+                }
+            }
+            return grid;
+        };
+
+        /// <summary>stripLayout (:2872): a flat strip as a decal's layout, from [up, left] `a` to `b`, `wide` (m) across, standing `rise` (m) proud along its middle.</summary>
+        internal static Func<IDecalMesh, DecalTarget[][]> StripLayout(double[] a, double[] b, double wide, double rise = 0, int rows = 6) => _ =>
+        {
+            double length = Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
+            if (length == 0) length = 1;
+            double nu = -(b[1] - a[1]) / length, nl = (b[0] - a[0]) / length;
+            var grid = new DecalTarget[rows + 1][];
+            for (int row = 0; row <= rows; row++)
+            {
+                grid[row] = new DecalTarget[3];
+                for (int k = 0; k < 3; k++)
+                {
+                    int across = k - 1;
+                    double share = row / (double)rows;
+                    grid[row][k] = new[] { a[0] + (b[0] - a[0]) * share + nu * across * wide * 0.5, a[1] + (b[1] - a[1]) * share + nl * across * wide * 0.5, rise * (1 - Math.Abs(across)) };
+                }
+            }
+            return grid;
+        };
+
         /// <summary>
         /// wrappedCollarOn (:2670): a wrapped robe's front (a kosode's, a gi's: TOPS `collar`): the two collar bands from the neck's sides down across the
         /// breast, the wearer's left over the right, and inside them the under-robe (`inner`): its own collar edges showing, its cloth closing the opening
@@ -359,24 +445,9 @@ namespace Hacs.Viewer
             double wide = spec.Get("wide").Number, side = spec.Get("side").Number, cross = spec.Get("cross").Number, foot = spec.Get("foot").Number, under = spec.Get("under").Number;
             ArmourRings rings = piece.Rings;
             double Height(double t) => InPiece(piece, RingAt(rings, PlaceAt(rings, t)).Center)[0];
-            double topT = rings[rings.Count - 1].T;
             // (the robe's top edge in front as it lies now: its height at `left`, between the points of its last ring; read on the mesh being laid,
             // the build's or, relaid, the fit's)
-            Func<double, double> Edge(IDecalMesh current)
-            {
-                var points = new List<double[]>();
-                for (int vertex = piece.From; vertex < piece.To; vertex++)
-                    if (current.RingT(vertex) == topT && PageMath.Cos(current.RingA(vertex)) > 0.1) points.Add(PlaceInPiece(current, piece, vertex));
-                points.Sort((a, b) => a[1].CompareTo(b[1]));
-                return left =>
-                {
-                    int found = points.FindIndex(p => p[1] >= left);
-                    int next = Math.Max(1, found);
-                    double[] a = points[next - 1], b = points[next];
-                    double span = b[1] - a[1];
-                    return a[0] + (b[0] - a[0]) * Math.Max(0, Math.Min(1, (left - a[1]) / (span == 0 ? 1 : span)));
-                };
-            }
+            Func<double, double> Edge(IDecalMesh current) => PieceTopEdge(current, piece);
             double reach = side * neckR;
             double crossAt = Height(cross), footAt = Height(foot);
             const int steps = 26;

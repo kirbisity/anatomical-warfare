@@ -175,6 +175,7 @@ namespace Hacs.Viewer.Tests
         [TestCase("coatOver", "joan")]
         [TestCase("corsetAndGown", "ladyAshford")]
         [TestCase("robeCollar", "ronin,koxinga.ronin.ronin,raiders.ronin.ronin,swordSaint,judo,taekwondo")]
+        [TestCase("tailoredAndCreased", "lordAshford")]
         [Timeout(600000)]
         public void TheFeatureBuildsForTheUnitsThatWearIt(string feature, string unitIds)
         {

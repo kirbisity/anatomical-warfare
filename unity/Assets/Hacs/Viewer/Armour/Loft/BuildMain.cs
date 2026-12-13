@@ -309,7 +309,9 @@ namespace Hacs.Viewer
             double tightShare = tight ? LOFT.Get("tight").Get("share").Number : 1;
             double Fitted(double loose) => tight && loose > 1 ? 1 + (loose - 1) * tightShare : loose;
             DressValue topShape = topLook.IsNull ? DressValue.Null : TOPS.Get(topLook.Get("kind").Text);
-            if (topLook.Get("cut").IsString && LOFT.Get("tailoring").Has(topLook.Get("cut").Text)) throw Unported("a tailored cut");
+            // (:5152 a tailored cut, LOFT.tailoring: its lapels, buttons, pockets and skirt, where the design names one; a shell's zip cut is not ported)
+            Tailoring cut = Tailoring.Of(topLook, LOFT.Get("tailoring"), LOFT.Get("tailoringLapels"));
+            if (cut != null && cut.Has("zip")) throw Unported("a shell's zip cut");
             DressValue bottom = look.Get("bottom");
             mesh.SteelUv = detailMaps && !lowDetail && Js2.Truthy(armor) && !Js2.Truthy(armor.Get("matte"));
             // (:5160 a fluted harness, `armor.fluted` true (the Maximilian): its kind's fluted tiles where it has them, the flutes in the normal map)
@@ -468,6 +470,9 @@ namespace Hacs.Viewer
             {
                 // (a wrapped robe's collar round the nape: its own top edge, behind the neck's sides)
                 if (robeCollar && ring.T > topNeckAt - 0.01 && PageMath.Cos(angle) < 0.5) return "trim";
+                // (:5302 a tailored cut draws its front as faces of its own, tailoredOn; a shell's lower panels in their colour)
+                if (cut != null && Js2.Truthy(topLook.Get("block")) && !cut["block"].IsNull && ring.T < cut.N("block")) return "block";
+                if (cut != null && !lowDetail && !armoured) return "top";
                 // (:5304-5330 a zip, a suit's V with the shirt and tie in it, an open shirt, checks, a print, quilting, a seam down the side)
                 double u = ring.T, ahead = PageMath.Cos(angle), across = Math.Abs(PageMath.Sin(angle));
                 switch (topKind)
@@ -616,7 +621,6 @@ namespace Hacs.Viewer
             }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             if (skirted) throw Unported("a skirt");
-            // (hakama worn long, LOFT.hakama: pleated, the legs cut straight and flattened, its board behind: not ported; worn short they are trousers, below)
             // :5429-5455 hakama worn long (LOFT.hakama): over the hips one piece from the waist to the crotch, pleated across the front, open at each side;
             // its cords tied round the waist over it, knotted in front (the board behind is laid with the robe, below)
             bool longHakama = bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"));
@@ -698,6 +702,62 @@ namespace Hacs.Viewer
                     Loft(mesh, ShortsRings(0.1, 0.16, 1), sides, color: "belt", inflate: 1.16, capStart: false, capEnd: false, bones: Abdomen);
             }
             // :5600-5605 rags: this man's tear (outfits.js RAGS), cut from a coarse wrap (TOPS.rags.torn)
+            // :5562-5598 a tailored coat's skirt (`cut.skirt`): hung from the pelvis and both thighs as any skirt, flared to its hem, open in front (an open
+            // sheet round the rest of each ring, its fronts sloping apart down it), its hem lowered in front or behind or on one side (`tilt`), a vent up
+            // the middle of the back (a seam's line, the cloth lapped). A belt of its cloth round the waist, its ends knotted on his left and hanging.
+            void CoatSkirt(NotedPiece piece, double topLoose)
+            {
+                DressValue spec = cut["skirt"];
+                if (Js2.Truthy(spec))
+                {
+                    double skirtTop = spec.Get("top").Number;
+                    double hemAt = SkirtTo(spec.Get("hem").Number);
+                    ArmourRings made = SkirtRings(hemAt, Count(lowDetail ? 4 : 8), spec.Get("flare").Number, skirtTop);
+                    D3 up = D3.Normalize(D3.Sub(At(P.Neck), At(P.Pelvis)));
+                    DressValue tilt = spec.Get("tilt");
+                    foreach (ArmourRing ring in made)
+                    {
+                        // (`ring.fall` in loftbody.js: kept apart from a hung sleeve's bone, ArmourRing.Fall)
+                        ring.Down = Math.Max(0, Math.Min(1, (skirtTop - ring.T) / (skirtTop - hemAt)));
+                        ring.Hung = Math.Max(0, Math.Min(1, (-0.05 - ring.T) / (-0.05 - hemAt)));
+                        // (aslant: each ring leant about its middle, the hem most, as an overskirt is hung)
+                        if (Js2.Truthy(tilt))
+                        {
+                            double front = tilt[0].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5), aside = tilt[1].Number * Lg[BodyRecord.Thigh] * Math.Pow(ring.Down, 1.5);
+                            ring.DepthAxis = D3.Normalize(D3.Sub(Scale(ring.DepthAxis, ring.Depth), Scale(up, front)));
+                            ring.WidthAxis = D3.Normalize(D3.Sub(Scale(ring.WidthAxis, ring.Width), Scale(up, aside)));
+                        }
+                    }
+                    double shut = spec.Get("open")[0].Number, wideOpen = spec.Get("open")[1].Number;
+                    ArcFunc arc = null;
+                    if (shut > 0 || wideOpen > 0)
+                        arc = (ArmourRing ring, out double from, out double to) =>
+                        {
+                            double gap = shut + (wideOpen - shut) * Math.Pow(ring.Down, 1.3);
+                            from = gap;
+                            to = Math.PI * 2 - gap;
+                        };
+                    string skirtRole = Js2.Truthy(topLook.Get("block")) && !cut["block"].IsNull ? "block" : "top";
+                    NotedPiece skirtPiece = NotedPiece(mesh, made, rings => Loft(mesh, rings, lowDetail ? sides : sides * 2, color: skirtRole, inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3, arc: arc));
+                    DressValue vent = spec.Get("vent");
+                    if (Js2.Truthy(vent) && !lowDetail && !armoured)
+                    {
+                        double ventUp = InPiece(skirtPiece, RingAt(made, PlaceAt(made, skirtTop - (skirtTop - hemAt) * vent[1].Number)).Center)[0];
+                        double topUp = InPiece(skirtPiece, made[0].Center)[0];
+                        DecalOn(mesh, skirtPiece, StripLayout(new[] { topUp + 0.01, 0 }, new[] { ventUp, 0.0 }, 0.0025, 0.0005, 6), CollarLift[0], "seam", (ring, front) => hanging3, facing: -1);
+                        DecalOn(mesh, skirtPiece, StripLayout(new[] { ventUp, -0.012 }, new[] { topUp + 0.01, -0.012 }, 0.003, 0.0008, 6), CollarLift[0], "seam", (ring, front) => hanging3, facing: -1);
+                    }
+                }
+                DressValue belt = cut["belt"];
+                if (Js2.Truthy(belt)) Loft(mesh, TrunkRings(belt[0].Number, belt[1].Number, 2), trunkSides, color: "top", inflate: topLoose + 0.04, capStart: false, capEnd: false, bones: Abdomen);
+                if (Js2.Truthy(belt) && cut.Has("tails") && !lowDetail && !armoured)
+                {
+                    double beltUp = InPiece(piece, RingAt(piece.Rings, PlaceAt(piece.Rings, (belt[0].Number + belt[1].Number) / 2)).Center)[0];
+                    double width = RingAt(piece.Rings, PlaceAt(piece.Rings, belt[0].Number)).Width;
+                    foreach (var (off, along) in new[] { (0.28, 1.0), (0.4, 0.8) })
+                        DecalOn(mesh, piece, StripLayout(new[] { beltUp, off * width }, new[] { beltUp - cut.N("tails") * along, (off + 0.08) * width }, (belt[1].Number - belt[0].Number) * 0.32, 0.002, 6), 0.012, "top", Abdomen);
+                }
+            }
             DressValue tornSpec = topShape.Get("torn");
             if (Js2.Truthy(tornSpec))
             {
@@ -714,7 +774,8 @@ namespace Hacs.Viewer
                 double topNeck = topShape.Get("neck").Number;
                 HolesFunc behind = null;
                 if (coatTop >= LOFT.Get("closedJoint").Get("top").Get("trunk").Number && coatTop < topNeck && !lowDetail) behind = (t, angle) => t > coatTop && PageMath.Cos(angle) < 0;
-                double topHem = topShape.Get("hem").Number;
+                // (:5612 a tailored coat's trunk ends at its own `body`: its skirt hangs on below, CoatSkirt)
+                double topHem = cut != null ? cut.Body : topShape.Get("hem").Number;
                 ArmourRings topRings = TrunkRings(topHem, topNeck, Count(Math.Max(4, Js.Round(14 * (topNeck - topHem)))));
                 double topLoose = Fitted(topShape.Get("loose").Number);
                 mesh.TopPiece = NotedPiece(mesh, topRings, rings => Loft(mesh, rings, trunkSides, paint: topPattern, inflate: topLoose, capStart: false, capEnd: false, bones: Abdomen, holes: behind));
@@ -756,8 +817,12 @@ namespace Hacs.Viewer
                     }, board.Get("lift").Number, "kit", Abdomen, facing: -1, taut: true);
                     mesh.Body = 0;
                 }
-                // (:5644 a ribbed hem)
-                if (Js2.Truthy(topShape.Get("ribbed"))) Loft(mesh, TrunkRings(topHem, topHem + 0.06, 1), trunkSides, color: "trim", inflate: topLoose + 0.012, capStart: false, capEnd: false, bones: Abdomen);
+                // (:5642-5644 a tailored coat: its skirt, its belt, its front's faces (not under armour))
+                if (cut != null) CoatSkirt(mesh.TopPiece, topLoose);
+                if (cut != null && !lowDetail && !armoured)
+                    TailoredOn(mesh, mesh.TopPiece, cut, topLook, neckR, Js2.Truthy(cut["skirt"]) ? cut["skirt"].Get("top").Number : double.NaN, Abdomen);
+                // (:5645 a ribbed hem, not on a tailored coat)
+                if (Js2.Truthy(topShape.Get("ribbed")) && cut == null) Loft(mesh, TrunkRings(topHem, topHem + 0.06, 1), trunkSides, color: "trim", inflate: topLoose + 0.012, capStart: false, capEnd: false, bones: Abdomen);
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");
             }
             // :5647-5673 body armour over the top: the plate's shell, its breastplate's front and borders
@@ -980,6 +1045,23 @@ namespace Hacs.Viewer
                 Loft(mesh, collarRings, sides, paint: collarPaint, capStart: false, capEnd: false, uv: mailMaps);
                 if (plate && brassStrips) GorgetBorder(mesh, collarRings);
             }
+            // :5795-5816 a tailored coat's collar round the back of the neck over the shirt's collar band, open in front where its ends come down to the
+            // lapels (TailoredOn). (`free`, as a hakama's leg: standing clear of the neck on its own rings, not fitted to the flesh.)
+            if (cut != null && !armoured)
+            {
+                ArmourRings NeckRings(double from, double to, int count, Func<double, double> outOf)
+                {
+                    ArmourRings made = Tagged("neck", Along(At(P.Neck), At(P.Head), forward, count, from, to, u => neckR * neckGirth * outOf(u), u => neckR * 1.05 * neckGirth * outOf(u)));
+                    foreach (ArmourRing ring in made) ring.Free = true;
+                    return made;
+                }
+                if (!lowDetail) Loft(mesh, NeckRings(0.05, 0.3, 2, _ => 1.12), sides, color: "shirt", capStart: false, capEnd: false);
+                double collarOpen = LOFT.Get("tailoringLapels").Get("collarOpen").Number;
+                ArmourRings coatCollar = NeckRings(-0.4, 0.2, Count(3), u => 1.3 - 0.12 * Math.Max(0, u) / 0.2);
+                UvMaker velvet = Js2.Truthy(topLook.Get("velvet")) && detailMaps && !lowDetail ? ArmourDetail.TileUv(coatCollar, 1, "velvet") : null;
+                Loft(mesh, coatCollar, lowDetail ? sides : sides * 2, color: "collar", capStart: false, capEnd: false, uv: velvet,
+                    arc: (ArmourRing ring, out double from, out double to) => { from = collarOpen; to = Math.PI * 2 - collarOpen; });
+            }
             if (Js2.Truthy(topShape.Get("standCollar"))) throw Unported("a standing collar");
             // :5818-5826 a plate harness's pieces
             double harnessUnder = LOFT.Get("harness").Get("under").Number;
@@ -1029,6 +1111,53 @@ namespace Hacs.Viewer
                 mesh.BaseParts.Add(new SkinPartShape { Name = side + "Upper", A = shoulder, B = elbow, Forward = armForward, Depth = upperDepth, Width = upperWidth, Offset = _ => 0 });
                 mesh.BaseParts.Add(RingProfiles(side + "Fore", t => Along(elbow, hand, armForward, 0, t, t, foreDepth, foreWidth, null, new[] { t })[0], elbow, hand, armForward));
                 // :5867-5937 the top's sleeve
+                // :5938-5972 a tailored sleeve's end (LOFT.tailoring): buttons on the cuff where the sleeve's seam runs out behind (`cuff`), a cuff turned back
+                // and the shirt's frill out of it (`cuffs`, `ruffle`); a shell's seams over the elbow (`elbows`) and its cuff drawn in with a tab (`wrist`)
+                void SleeveTailoring(ArmourRings foreSleeve, double sleeve, double sleeveLoose, PaintFunc forePattern)
+                {
+                    double end = sleeve - 1;
+                    double foreLength = D3.Length(D3.Sub(hand, elbow));
+                    double Share(double metres) => metres / foreLength;
+                    double back = (left ? 1 : -1) * (Math.PI / 2 + LOFT.Get("tailoringLapels").Get("cuffTurn").Number);
+                    void Button(ArmourRings rings, double t, double radius, double outAt, string buttonRole)
+                    {
+                        double place = PlaceAt(rings, t);
+                        ArmourRing ring = RingAt(rings, place);
+                        double spacing = Math.Abs(rings[1].T - rings[0].T) * foreLength;
+                        var corners = new double[8][];
+                        for (int step = 0; step < 8; step++)
+                        {
+                            double turn = (step / 8.0) * Math.PI * 2;
+                            corners[step] = new[] { place + (radius / spacing) * PageMath.Sin(turn), back + (radius / (ring.Width * outAt)) * PageMath.Cos(turn), outAt + 0.012 };
+                        }
+                        AddPatch(mesh, rings, corners, buttonRole, NoBones);
+                    }
+                    if (cut.Has("cuffs"))
+                    {
+                        double cuffs = cut.N("cuffs");
+                        ArmourRings cuff = ForearmRings(end - Share(cuffs), end + 0.005, 2);
+                        Loft(mesh, cuff, sides, color: "top", inflate: sleeveLoose + 0.08, capStart: false, capEnd: false);
+                        ArmourRings frill = ForearmRings(end - 0.01, end + Share(cut.N("ruffle")), 2);
+                        ArmourRing frillEnd = frill[frill.Count - 1];
+                        Loft(mesh, frill, sides * 2, color: "shirt", inflate: sleeveLoose, capStart: false, capEnd: false, shape: (ring, angle) => (ring == frillEnd ? 1.18 : 0.95) * (1 + 0.05 * PageMath.Cos(angle * 14)));
+                        for (int index = 0; index < cut.N("cuff"); index++)
+                            Button(cuff, end - Share(cuffs * (0.35 + 0.35 * index)), 0.007, sleeveLoose + 0.08, Js2.Truthy(topLook.Get("brass")) ? "gold" : "button");
+                    }
+                    else for (int index = 0; index < cut.N("cuff"); index++) Button(foreSleeve, end - Share(0.03 + 0.017 * index), 0.0055, sleeveLoose, "button");
+                    if (cut.Has("elbows"))
+                    {
+                        DressValue elbows = cut["elbows"];
+                        Loft(mesh, UpperArmRings(elbows[0].Number - 0.012, elbows[0].Number + 0.012, 1), sides, color: "seam", inflate: sleeveLoose + 0.015, capStart: false, capEnd: false);
+                        Loft(mesh, ForearmRings(elbows[1].Number - 0.012, elbows[1].Number + 0.012, 1), sides, color: "seam", inflate: sleeveLoose + 0.015, capStart: false, capEnd: false);
+                    }
+                    if (cut.Has("wrist"))
+                    {
+                        ArmourRings cuff = ForearmRings(end - Share(0.07), end, 2);
+                        Loft(mesh, cuff, sides, paint: forePattern, inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
+                        double a = PlaceAt(cuff, end - Share(0.055)), b = PlaceAt(cuff, end - Share(0.02)), o = sleeveLoose + 0.06;
+                        AddPatch(mesh, cuff, new[] { new[] { a, back - 0.35, o }, new[] { a, back + 0.35, o }, new[] { b, back + 0.35, o }, new[] { b, back - 0.35, o } }, "seam", NoBones);
+                    }
+                }
                 // :5867-5974 a sleeve (sleeveOf): the under-robe's (`inner`, role 'shirt') under the top's
                 void SleeveOf(DressValue worn, string role)
                 {
@@ -1110,13 +1239,19 @@ namespace Hacs.Viewer
                         else Loft(mesh, UpperArmRings(sleeve - 0.05, sleeve + 0.02, 1), sides, color: "trim", inflate: sleeveLoose + 0.03, capStart: false, capEnd: false);
                         return;
                     }
-                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                    // (:5927-5929 a tailored coat's: its sleeve's head padded square, `cut.pads`; a shell's forearm in its lower panels' colour)
+                    bool tailored = own && cut != null && !armoured;
+                    ShapeFunc padded = tailored && cut.Has("pads") ? (ring, angle) => 1 + cut.N("pads") * Math.Exp(-Math.Pow((ring.T + 0.05) / 0.14, 2)) : (ShapeFunc)null;
+                    PaintFunc forePattern = tailored && Js2.Truthy(topLook.Get("block")) && !cut["block"].IsNull ? (ring, angle, index, step) => "block" : sleevePattern;
+                    Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
-                        Loft(mesh, ForearmRings(-0.06, sleeve - 1, Count(5)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                        ArmourRings foreSleeve = ForearmRings(-0.06, sleeve - 1, Count(5));
+                        Loft(mesh, foreSleeve, sides, paint: forePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                         // (:5938 a ribbed cuff; a suit's shirt cuff out of the sleeve)
-                        if (Js2.Truthy(worn.Get("ribbed")) || topKind == "suit")
+                        if ((Js2.Truthy(worn.Get("ribbed")) && !tailored) || topKind == "suit")
                             Loft(mesh, ForearmRings(sleeve - 1.07, sleeve - 1, 1), sides, color: topKind == "suit" ? "shirt" : "trim", inflate: sleeveLoose + 0.04, capStart: false, capEnd: false);
+                        if (tailored && !lowDetail) SleeveTailoring(foreSleeve, sleeve, sleeveLoose, forePattern);
                     }
                 }
                 if (Js2.Truthy(topShape.Get("inner"))) SleeveOf(TOPS.Get(topShape.Get("inner").Text), "shirt");
@@ -1278,7 +1413,16 @@ namespace Hacs.Viewer
                     if (bottomKind == "cargo" && ring.T > 0.35 && ring.T < 0.62 && PageMath.Sin(angle) * outer > 0.55) return "trim2";
                     return "kit";
                 };
-                if (Js2.Truthy(bottom.Get("crease")) || Js2.Truthy(bottom.Get("under")) || Js2.Truthy(bottom.Get("vents"))) throw Unported("trousers' crease, under-layer or vents");
+                if (Js2.Truthy(bottom.Get("under")) || Js2.Truthy(bottom.Get("vents"))) throw Unported("trousers' under-layer or vents");
+                // (:6063-6069 a pressed crease down the front and back of the leg, LOFT.trousers, drawn on twice the sides so it is a line)
+                bool creased = Js2.Truthy(bottom.Get("crease")) && !lowDetail;
+                DressValue trousersSpec = LOFT.Get("trousers");
+                double crease = trousersSpec.Get("crease").Number, creaseWide = trousersSpec.Get("creaseWide").Number;
+                ShapeFunc creaseShape = (ring, angle) =>
+                {
+                    double off = Math.Abs(PageMath.Atan2(PageMath.Sin(angle), PageMath.Cos(angle)));
+                    return 1 + crease * (Math.Exp(-Math.Pow(off / creaseWide, 2)) + Math.Exp(-Math.Pow((Math.PI - off) / creaseWide, 2)));
+                };
                 // (:6071 rags: a plain coarse tube down the thigh, LOFT.rags)
                 DressValue ragLeg = bottomKind == "ragTrousers" ? LOFT.Get("rags") : null;
                 // (:6073-6076 long hakama: a straight cut from the hip to the knee, LOFT.hakama, on twice the sides for its pleats, flat and clear of the leg)
@@ -1290,7 +1434,7 @@ namespace Hacs.Viewer
                 else if (legReach[0] > 0 && !skirted)
                 {
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
-                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
+                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
                 if (bottomKind == "hakama" && !skirted && !longHakama) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
@@ -1355,7 +1499,7 @@ namespace Hacs.Viewer
                     // (long hakama: on from the knee's breadth, a hair inside it, to the hem)
                     if (longHakama)
                         Loft(mesh, Tagged(side + "Shin", HakamaLeg(straight, (hakamaSpec.Get("knee").Number / 1.2) * 0.985, hakamaSpec.Get("hem").Number / 1.2)), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
-                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged);
+                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged, shape: creased ? creaseShape : null);
                     // (:6140 joggers and track pants gathered into a cuff)
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
