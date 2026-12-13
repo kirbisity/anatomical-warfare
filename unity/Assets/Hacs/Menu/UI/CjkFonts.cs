@@ -14,7 +14,18 @@ namespace Hacs.Menu.UI
     /// </summary>
     public static class CjkFonts
     {
-        public const string RegularFile = "NotoSansSC-Regular.otf", BoldFile = "NotoSansSC-Bold.otf";
+        /// <summary>The full faces (8 MB each), fetched by setup-cjk-font.mjs; the game loads the subsets below where they are made.</summary>
+        public const string FullRegularFile = "NotoSansSC-Regular.otf", FullBoldFile = "NotoSansSC-Bold.otf";
+
+        /// <summary>The faces cut down to the characters the game writes and the common ones (Tools~/subset-cjk-font.py; about 0.9 MB each).</summary>
+        public const string SubsetRegularFile = "NotoSansSC-Regular-Subset.otf", SubsetBoldFile = "NotoSansSC-Bold-Subset.otf";
+
+        /// <summary>The files loaded: the subsets where they exist, else the full faces.</summary>
+        public static string RegularFile => Pick(SubsetRegularFile, FullRegularFile);
+
+        public static string BoldFile => Pick(SubsetBoldFile, FullBoldFile);
+
+        private static string Pick(string subset, string full) => File.Exists(Path.Combine(Directory, subset)) ? subset : full;
 
         private static FontAsset _regular, _bold;
         private static bool _warned;
