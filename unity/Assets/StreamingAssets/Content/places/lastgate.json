@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "lastgate",
+  "surface": "mud",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 18,
+      "halfZ": 10.5
+    }
+  }
+}

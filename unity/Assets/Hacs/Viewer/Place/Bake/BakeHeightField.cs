@@ -17,6 +17,11 @@ namespace Hacs.Viewer
         public bool HasBase;
         public double Base;
 
+        /// <summary>An imported field's middle as its data had it (the sim's frame, relative to its floor or the root): kept while the transform stands within float
+        /// rounding of it, as BakeSolid's source numbers are.</summary>
+        public bool HasSourceAt;
+        public double SourceAtX, SourceAtZ;
+
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(0.3f, 0.9f, 0.4f, 0.8f);

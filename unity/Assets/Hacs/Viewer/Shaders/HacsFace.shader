@@ -294,9 +294,12 @@ Shader "Hacs/Face"
             float spotPlace = max(forehead, exp(-pow((du - 0.13) / 0.07, 2.0) - pow((row - 0.48) / 0.08, 2.0)));
             float spot = step(faceHash(floor(spotCell) + _Seed * 5.1), 0.09) * sstep(0.38, 0.15, length(frac(spotCell) - 0.5 + (faceHash(floor(spotCell) + 9.0) - 0.5) * 0.3));
             texel.rgb *= 1.0 - float3(0.16, 0.24, 0.3) * spot * old * spotPlace;
-            float foldLine = du - (0.042 + 0.024 * saturate((row - 0.6) / 0.12));
-            float foldAt = exp(-pow(foldLine / 0.008, 2.0)) * sstep(0.59, 0.62, row) * sstep(0.74, 0.7, row);
-            float foldDeep = saturate(old + _Wrinkles * 0.25);
+            // (lane hair 2: the war cry's weight, for the folds, the lips and the lids below as well as the mouth)
+            float cryK = saturate(_MouthBare.w);
+            // (lane hair 2: the war cry deepens the nasolabial folds, the cheeks pushed up and out over them, the fold running lower past the corners)
+            float foldLine = du - (0.042 + 0.024 * saturate((row - 0.6) / 0.12) + 0.007 * cryK);
+            float foldAt = exp(-pow(foldLine / lerp(0.008, 0.011, cryK), 2.0)) * sstep(0.59, 0.62, row) * sstep(lerp(0.74, 0.78, cryK), lerp(0.7, 0.73, cryK), row);
+            float foldDeep = saturate(old + _Wrinkles * 0.25 + 0.75 * cryK);
             texel.rgb *= 1.0 - float3(0.28, 0.36, 0.36) * foldAt * foldDeep;
             // the lower lids' bags: a shadowed crescent under each eye
             float bagAt = exp(-pow((du - EyeU - 0.004) / 0.032, 2.0) - pow((row - EyeRow - 0.032) / 0.009, 2.0)) * (1.0 - eyeIn);
@@ -308,6 +311,14 @@ Shader "Hacs/Face"
             float lipRed = saturate((texel.r - 0.5 * (texel.g + texel.b)) / max(1e-3, texel.r) * 3.0);
             float lipFade = lipAt * sstep(0.0, 0.25, lipRed) * saturate(0.3 * (1.0 - _Female) + 0.35 * old);
             texel.rgb = lerp(texel.rgb, lerp(float3(1, 1, 1) * lum(texel.rgb), cheekTone * lum(texel.rgb) / max(1e-3, lum(cheekTone)), 0.6), lipFade);
+            // (lane hair 2, the lead's review: in a war cry the lips stretch thin over the teeth: the vermilion narrows to a strip at the opening, paler,
+            // its outer part going to skin, so no rolled band of lip shows above and below the teeth)
+            float upperOuter = sstep(_MouthBand.x - 0.005, _MouthBand.x - 0.014, row) * sstep(_MouthBand.x - 0.05, _MouthBand.x - 0.034, row);
+            float lowerOuter = sstep(_MouthBand.y + 0.02, _MouthBand.y + 0.032, row) * sstep(_MouthBand.y + 0.06, _MouthBand.y + 0.045, row);
+            float lipBand = sstep(_MouthBand.z * 1.35, _MouthBand.z * 0.85, du) * sstep(_MouthBand.x - 0.05, _MouthBand.x - 0.034, row) * sstep(_MouthBand.y + 0.055, _MouthBand.y + 0.04, row);
+            float3 lipSkin = cheekTone * lum(texel.rgb) / max(1e-3, lum(cheekTone));
+            texel.rgb = lerp(texel.rgb, lipSkin * 1.04, cryK * 0.85 * max(upperOuter, lowerOuter) * sstep(_MouthBand.z * 1.35, _MouthBand.z * 0.85, du));
+            texel.rgb = lerp(texel.rgb, lerp(texel.rgb, lipSkin, 0.35) * 1.05, cryK * lipBand);
             // The scalp's hair, painted to an irregular hairline, and a beard's or moustache's density under its cards.
             float strandTone = faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed));
             // (lane 2: grey comes hair by hair, salt and pepper, the share of grey hairs rising with age; a grey hair a neutral white, not the page's brownish blond)
@@ -337,7 +348,8 @@ Shader "Hacs/Face"
             for (int side = -1; side <= 1; side += 2)
             {
                 float struckHere = side > 0 ? struckRight : 1.0 - struckRight;
-                float lid = max(_Lid, 0.3 * bruiseK * struckHere);
+                // (lane hair 2: a war cry narrows the eyes, the upper lid a little down over them as the cheeks come up under them)
+                float lid = max(max(_Lid, 0.3 * bruiseK * struckHere), 0.24 * cryK);
                 float2 eye = float2(0.5 + side * EyeU, 1.0 - EyeRow);
                 float2 d = (uv - eye) / float2(EyeHalf.x * 1.25, EyeHalf.y * 1.6);
                 float lidEdge = d.y - (1.0 - 2.0 * lid);
@@ -383,33 +395,72 @@ Shader "Hacs/Face"
             float3 albedo = skinTone * texel.rgb * IN.color.rgb;
             // The mouth's inside: the lip line's strip, as far as the jaw has pulled it open here (rest: shut, nothing drawn).
             float mouthT = (row - _MouthBand.x) / (_MouthBand.y - _MouthBand.x);
-            float mouthOut = du / (_MouthBand.z * (1.0 + 0.3 * saturate(_MouthBare.w)));
-            // (lane 2, owner 2026-12-13: a battle cry's mouth (_MouthBare.w, the cry's weight) is a wide, squarer opening, not the page's lens: corners pulled out)
-            float mouthOpen = _Mouth.x * pow(max(0.0, 1.0 - mouthOut * mouthOut), _MouthBand.w * lerp(1.0, 0.35, saturate(_MouthBare.w)));
+            float cry = cryK;
+            // (lane 2, owner 2026-12-13, softened after the lead's review (lane hair 2): a battle cry's mouth is wider than the page's lens, but still opens
+            // more at the centre than at the corners, not a flat slot)
+            float mouthOut = du / (_MouthBand.z * (1.0 + 0.2 * cry));
+            float mouthOpen = _Mouth.x * pow(max(0.0, 1.0 - mouthOut * mouthOut), _MouthBand.w * lerp(1.0, 0.8, cry));
             float mouthTall = _Mouth.y + mouthOpen;
             float mouthEdge = min(0.5, 0.8 / mouthTall);
             float mouthIn = step(0.0, mouthT) * step(mouthT, 1.0) * sstep(0.0, mouthEdge, mouthT) * sstep(0.0, mouthEdge, 1.0 - mouthT) * sstep(0.6, 3.0, mouthOpen);
             float mouthLens = mouthOpen / max(_Mouth.x, 1e-4);
             float mouthY = mouthT * mouthTall;
+            // ---- the page's mouth (no cry): a teeth row under the upper lip, a lower row when the jaw drops, a deep red inside
             float upperRow = 3.5 + _MouthBare.x * mouthLens;
-            // (lane hair, owner 2026-12-13: the war cry bares the upper teeth to their full height and some of the lower: the lips drawn off them, not two red
-            // rolls over a dark slot; 0 at gain 1, so the page's mouth is untouched)
-            float cry = saturate(_MouthBare.w);
             // (lane 2: the lower row shows once the jaw is well down, a shout's, not only past the page's 5 mm of the jaw's own drop)
             float lowerRow = max(2.5 * sstep(5.0, 13.0, _MouthBare.z), 2.2 * sstep(7.0, 14.0, mouthTall)) + _MouthBare.y * mouthLens;
-            upperRow = lerp(upperRow, max(upperRow, min(9.5, mouthTall * 0.46)), cry);
-            lowerRow = lerp(lowerRow, max(lowerRow, min(6.0, mouthTall * 0.26)), cry);
             float upperTeeth = 1.0 - sstep(upperRow - 0.9, upperRow, mouthY);
             float lowerTeeth = sstep(mouthTall - lowerRow, mouthTall - lowerRow + 0.9, mouthY) * step(upperRow, mouthY) * step(0.05, lowerRow);
-            float teeth = max(upperTeeth, 0.85 * lowerTeeth) * (1.0 - sstep(lerp(0.5, 0.62, cry), lerp(0.72, 0.86, cry), mouthOut)) * sstep(1.2, 3.0, mouthOpen);
-            // (soft gaps between the teeth, not ruled lines)
+            float teeth = max(upperTeeth, 0.85 * lowerTeeth) * (1.0 - sstep(0.5, 0.72, mouthOut)) * sstep(1.2, 3.0, mouthOpen);
             teeth *= 1.0 - 0.12 * sstep(0.36, 0.5, abs(frac((uv.x - 0.5) / 0.0165) - 0.5));
-            // (lane 2: teeth an ivory lit by the place, the upper lip's shadow over the top third of the opening, darker toward the corners; the inside a deep
-            // red that darkens toward the throat)
-            float teethShade = lerp(lerp(0.45, 0.8, cry), 1.0, sstep(0.0, mouthTall * 0.33, mouthY)) * (1.0 - lerp(0.55, 0.35, cry) * sstep(0.25, 0.7, mouthOut));
+            float teethShade = lerp(0.45, 1.0, sstep(0.0, mouthTall * 0.33, mouthY)) * (1.0 - 0.55 * sstep(0.25, 0.7, mouthOut));
             float3 teethTone = float3(0.78, 0.72, 0.62) * teethShade * 0.68;
             float3 inside = lerp(float3(0.16, 0.04, 0.04), float3(0.03, 0.006, 0.006), sstep(0.0, 0.5, min(mouthT, 1.0 - mouthT)) * sstep(0.2, 0.0, mouthOut));
-            albedo = lerp(albedo, lerp(inside, teethTone, teeth), mouthIn);
+            float3 pageMouth = lerp(inside, teethTone, teeth);
+            // ---- (lane hair 2, the lead's review) the war cry's mouth, drawn tooth by tooth in millimetres from the midline (the rest mouth's corner is
+            // about 25 mm out): the upper teeth bared, each its own (the centrals widest, the laterals a little shorter, the canines longer and pointed),
+            // a darker line between them; the lower incisors narrower and partly behind the lower lip; the tongue low in the mouth; the cavity darkening
+            // toward the throat
+            float mm = du * 25.0 / max(_MouthBand.z, 1e-4);
+            float cUpper = min(9.0, mouthTall * 0.42);
+            float cLower = min(4.2, mouthTall * 0.17);
+            float uIdx = step(8.5, mm) + step(15.0, mm) + step(22.5, mm) + step(29.5, mm);
+            float uLo = uIdx < 0.5 ? 0.0 : uIdx < 1.5 ? 8.5 : uIdx < 2.5 ? 15.0 : uIdx < 3.5 ? 22.5 : 29.5;
+            float uHi = uIdx < 0.5 ? 8.5 : uIdx < 1.5 ? 15.0 : uIdx < 2.5 ? 22.5 : uIdx < 3.5 ? 29.5 : 36.5;
+            float uT = saturate((mm - uLo) / (uHi - uLo));
+            float uLen = uIdx < 0.5 ? 1.0 : uIdx < 1.5 ? 0.88 : uIdx < 2.5 ? 1.06 : 0.84;
+            float uRound = abs(2.0 * uT - 1.0);
+            // (the incisal edges a smile's curve: the centre teeth reach lower than the side teeth)
+            float uEdge = cUpper * uLen + 1.6 * (1.0 - saturate(mm / 26.0)) * (1.0 - saturate(mm / 26.0)) - (uIdx > 1.5 && uIdx < 2.5 ? 1.3 * uRound : 0.8 * pow(uRound, 4.0));
+            float cUpperTeeth = 1.0 - sstep(uEdge - 0.45, uEdge, mouthY);
+            float uGap = exp(-pow(min(mm - uLo, uHi - mm) / 0.3, 2.0));
+            float lIdx = step(5.5, mm) + step(11.5, mm) + step(18.5, mm);
+            float lLo = lIdx < 0.5 ? 0.0 : lIdx < 1.5 ? 5.5 : lIdx < 2.5 ? 11.5 : 18.5;
+            float lHi = lIdx < 0.5 ? 5.5 : lIdx < 1.5 ? 11.5 : lIdx < 2.5 ? 18.5 : 25.5;
+            float lT = saturate((mm - lLo) / (lHi - lLo));
+            float lTop = mouthTall - cLower * (lIdx > 1.5 && lIdx < 2.5 ? 1.1 : 1.0) + 0.5 * pow(abs(2.0 * lT - 1.0), 4.0);
+            float cLowerTeeth = sstep(lTop, lTop + 0.45, mouthY) * step(0.05, cLower);
+            float lGap = exp(-pow(min(mm - lLo, lHi - mm) / 0.28, 2.0));
+            // (the teeth past the canines turn away into the cheek's shadow and are lost in it before the corners)
+            float cBack = max(sstep(0.4, 0.85, mouthOut), sstep(13.0, 26.0, mm));
+            float cTeeth = max(cUpperTeeth, cLowerTeeth) * (1.0 - sstep(0.6, 0.85, mouthOut)) * (1.0 - sstep(24.0, 30.0, mm)) * sstep(1.2, 3.0, mouthOpen);
+            float cTeethShade = lerp(0.62, 1.0, sstep(0.0, cUpper * 0.4, mouthY)) * (1.0 - 0.5 * cBack);
+            cTeethShade *= 1.0 - 0.55 * (cUpperTeeth > cLowerTeeth ? uGap : lGap);
+            cTeethShade *= cUpperTeeth > cLowerTeeth ? 1.0 - 0.15 * sstep(uEdge - 1.5, uEdge, mouthY) : lerp(0.62, 0.8, sstep(lTop, lTop + 2.0, mouthY));
+            float3 cTeethTone = float3(0.8, 0.74, 0.63) * cTeethShade * 0.7 * lerp(0.96, 1.04, faceHash(float2(uIdx + lIdx * 7.0, _Seed)));
+            // (the incisal edge a little grey and see-through; a sliver of gum under the raised upper lip)
+            cTeethTone = lerp(cTeethTone, cTeethTone * float3(0.82, 0.84, 0.9), cUpperTeeth * sstep(uEdge - 1.2, uEdge - 0.2, mouthY));
+            cTeethTone = lerp(cTeethTone, float3(0.42, 0.2, 0.19) * cTeethShade, cUpperTeeth * sstep(0.9, 0.2, mouthY) * sstep(18.0, 6.0, mm) * 0.8);
+            float gapH = max(0.0, (mouthTall - cLower) - cUpper);
+            float tongueH = min(3.2, gapH * 0.3);
+            float tongueTop = mouthTall - cLower - tongueH * max(0.0, 1.0 - pow(mouthOut / 0.45, 2.0));
+            float tongue = sstep(tongueTop - 0.4, tongueTop + 0.4, mouthY) * sstep(0.48, 0.3, mouthOut) * step(0.5, tongueH);
+            float3 tongueTone = float3(0.34, 0.11, 0.1) * lerp(0.45, 0.8, sstep(tongueTop, tongueTop + tongueH, mouthY)) * (1.0 - 0.4 * cBack);
+            float depth = sstep(0.0, 2.0, min(mouthY - cUpper, mouthTall - cLower - mouthY)) * sstep(0.9, 0.35, mouthOut);
+            float3 cInside = lerp(float3(0.1, 0.026, 0.024), float3(0.014, 0.003, 0.003), depth);
+            cInside = lerp(cInside, tongueTone, tongue);
+            float3 cryMouth = lerp(cInside, cTeethTone, cTeeth);
+            albedo = lerp(albedo, lerp(pageMouth, cryMouth, cry), mouthIn);
             o.Albedo = albedo;
             o.Metallic = 0;
             // (lane 2, owner 2026-12-13: painted hair shades itself and does not mirror the sky as skin does: a black head of hair read brown in daylight)

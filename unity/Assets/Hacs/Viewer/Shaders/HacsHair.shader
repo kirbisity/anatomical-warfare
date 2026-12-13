@@ -67,18 +67,19 @@ Shader "Hacs/Hair"
             half4 frag(Varyings i) : SV_Target
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
-                float alpha, along, strand, shade;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade);
-                clip(alpha - _Cutoff);
-                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb);
+                float alpha, along, strand, shade, blur;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+                float cut = HairCut(_Cutoff, blur);
+                clip(alpha - cut);
+                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 ambient = SampleSH(N);
-                float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(0.55, 1.0, i.hair.z) : 1.0;
+                float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0;
                 float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade));
                 c = MixFog(c, i.fog);
-                return half4(c, saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3));
+                return half4(c, saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur)));
             }
             ENDHLSL
         }
@@ -125,8 +126,8 @@ Shader "Hacs/Hair"
             half4 frag(Varyings i) : SV_Target
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
-                float alpha, along, strand, shade;
-                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade);
+                float alpha, along, strand, shade, blur;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 clip(alpha - 0.5);
                 return 0;
             }
@@ -195,16 +196,18 @@ Shader "Hacs/Hair"
         void surf(Input IN, inout SurfaceOutputHair o)
         {
             float cover = HairScalpCover(IN.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
-            float alpha, along, strand, shade;
-            HairStrands(IN.hair.xy, IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade);
-            clip(alpha - _Cutoff);
-            o.Albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb);
+            float alpha, along, strand, shade, blur;
+            HairStrands(IN.hair.xy, IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade, blur);
+            float cut = HairCut(_Cutoff, blur);
+            clip(alpha - cut);
+            o.Albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb, blur);
             o.Strand = IN.strand;
-            o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(0.55, 1.0, IN.hair.z) : 1.0;
+            // (lane hair 2: far off the layers' own shade is averaged, so a shell reads the tone the painted scalp under it has)
+            o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, IN.hair.z), 0.85, blur) : 1.0;
             o.Shift = (strand - 0.5) * 0.2;
             o.SpecMask = HairSpecMask(IN.hair.w, shade);
             o.Emission = 0;
-            o.Alpha = saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3);
+            o.Alpha = saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur));
         }
         ENDCG
     }

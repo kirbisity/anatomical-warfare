@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "colosseum",
+  "surface": "sand",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 13,
+      "halfZ": 8
+    }
+  }
+}
