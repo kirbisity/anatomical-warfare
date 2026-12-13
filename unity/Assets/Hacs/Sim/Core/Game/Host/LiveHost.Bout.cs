@@ -141,6 +141,10 @@ namespace Hacs.Game.Host
         /// </summary>
         private void Start(DataNode request)
         {
+            // (a restart the player asks for in a tutorial bout: the same part begun again at the step it is on, its steps kept)
+            TutorialGuide before = _bout?.Guide;
+            string keep = before?.RestartFor;
+            string keepPart = before?.Part;
             if (_bout != null) Finish();
             string fight = TextOr(request, "fight", null);
             double? seed = request.Has("seed") && !request["seed"].IsNull ? request["seed"].Number() : (double?)null;
@@ -210,7 +214,7 @@ namespace Hacs.Game.Host
             if (entry != null && entry.Mode == GameModes.Tutorial)
             {
                 // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
-                string resume = _resumeAt;
+                string resume = _resumeAt ?? (keepPart == entry.Key ? keep : null);
                 _resumeAt = null;
                 bout.Guide = entry.Key == "battle"
                     ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)

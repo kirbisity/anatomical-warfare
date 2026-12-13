@@ -5,6 +5,7 @@ using System.Text;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
 using Hacs.Game.Tutorial;
+using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
 
@@ -28,8 +29,18 @@ namespace Hacs.Sim.Tests
             public readonly List<string> Errors = new List<string>();
             private double _clock;
 
+            private readonly string _part;
+
+            /// <summary>The player's Restart: the same entry started again.</summary>
+            public void Restart()
+            {
+                byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"tutorial\",\"key\":\"" + _part + "\"},\"seed\":1,\"playAs\":0}");
+                Host.Receive(LivePackets.Start, start, start.Length);
+            }
+
             public Run(string part)
             {
+                _part = part;
                 Host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
                 {
                     if (kind == LivePackets.Error) Errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]);
@@ -313,6 +324,163 @@ namespace Hacs.Sim.Tests
             Assert.That(run.Errors, Is.Empty);
             Assert.That(run.Host.World, Is.Not.SameAs(before));
             Assert.That(Link.Current.Part, Is.EqualTo("battle"));
+        }
+
+        // ---- slice u-btut: the battle's staging, each step driven by its input, a restart ---------------------------------------------------
+
+        private static int GeneralOf(Run run) => (int)run.Host.World.Commanders["red"].Value;
+
+        private static string Order(Run run, string kind, string dir = "[1,0]") =>
+            "\"actions\":[{\"kind\":\"order\",\"fighter\":" + GeneralOf(run) + ",\"order\":\"" + kind + "\",\"dir\":" + dir + ",\"group\":\"all\"}]";
+
+        private static string FireAction(Run run, bool hold) =>
+            "\"actions\":[{\"kind\":\"fire\",\"fighter\":" + GeneralOf(run) + ",\"hold\":" + (hold ? "true" : "false") + "}]";
+
+        private static void TickFor(Run run, double seconds)
+        {
+            for (double t = 0; t < seconds; t += 0.1) run.Tick(0.1);
+        }
+
+        /// <summary>Ticks until the card is on a step other than `key` (done, its tick shown, the next called up), up to `seconds`.</summary>
+        private static bool Moves(Run run, string key, double seconds)
+        {
+            for (double t = 0; t < seconds && Link.Current.Key == key; t += 0.1) run.Tick(0.1);
+            return Link.Current.Key != key;
+        }
+
+        private static void SkipToBattle(Run run, string key)
+        {
+            for (int i = 0; i < BattleSteps.All.Count && Link.Current.Key != key; i++) Skips(run, 1);
+            Assert.That(Link.Current.Key, Is.EqualTo(key));
+        }
+
+        private static double Nearest(World world, int general)
+        {
+            double least = double.PositiveInfinity;
+            foreach (var foe in world.Fighters)
+            {
+                if (foe.Corner != "blue" || !BattleTutorialFns.StandingUp(foe)) continue;
+                foreach (var own in world.Fighters)
+                    if (own.Corner == "red" && own.Id != general && own.Mount == null && own.GuardOf == null && own.State != "out")
+                    {
+                        double[] a = BattleTutorialFns.Spot(foe), b = BattleTutorialFns.Spot(own);
+                        double d = System.Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+                        if (d < least) least = d;
+                    }
+            }
+            return least;
+        }
+
+        [Test]
+        public void TheBattleBeginsHoldingFire_HisMenHolding_TheSpearmenHoldingTheirLine()
+        {
+            var run = new Run("battle");
+            World world = run.Host.World;
+            Assert.That(CommandFns.HoldingFire(world, "red"), Is.True);
+            Assert.That(BattleTutorialFns.NewestOrder(world, "red")?.Kind, Is.EqualTo("hold"));
+            Assert.That(world.Commands["blue"].Kind, Is.EqualTo("line"));
+            TickFor(run, 1);
+            Assert.That(Link.Current.Key, Is.EqualTo("line"), "nothing done by itself");
+        }
+
+        [Test]
+        public void TheLineAndTheShapeStepsComplete_WhenTheirOrdersAreGivenAndTheMenAreInPlace()
+        {
+            var run = new Run("battle");
+            run.Tick(0.1, Order(run, "line"));
+            Assert.That(Moves(run, "line", 40), Is.True, "the line formed");
+            Assert.That(Link.Current.Key, Is.EqualTo("toggle"));
+            run.Tick(0.1, Order(run, "wedge"));
+            TickFor(run, 0.5);
+            Assert.That(Link.Current.Key, Is.EqualTo("toggle"), "another shape alone is not enough");
+            run.Tick(0.1, Order(run, "line"));
+            Assert.That(Moves(run, "toggle", 40), Is.True, "and back into the line");
+            Assert.That(Link.Current.Key, Is.EqualTo("march"));
+            Assert.That(run.Errors, Is.Empty);
+        }
+
+        [Test]
+        public void TheMarchCompletes_OnAdvanceThenFallBackThenHold()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "march");
+            Assert.That(BattleTutorialFns.NewestOrder(run.Host.World, "red").Kind, Is.EqualTo("line"), "his line is drawn up for the step");
+            run.Tick(0.1, Order(run, "advance"));
+            TickFor(run, 4);
+            Assert.That(Link.Current.Key, Is.EqualTo("march"));
+            run.Tick(0.1, Order(run, "fallback"));
+            TickFor(run, 0.5);
+            run.Tick(0.1, Order(run, "hold"));
+            Assert.That(Moves(run, "march", 3), Is.True);
+            Assert.That(Link.Current.Key, Is.EqualTo("fire"));
+        }
+
+        [Test]
+        public void TheFireStep_SendsTheSpearmenOn_AndCompletesWhenFireIsOpenedAtTheRange()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "fire");
+            World world = run.Host.World;
+            int general = GeneralOf(run);
+            Assert.That(CommandFns.HoldingFire(world, "red"), Is.True);
+            Assert.That(world.Commands["blue"].Kind, Is.EqualTo("advance"), "the spearmen come on");
+            double range = new BattleWatch(HostData.Value.Ai, world, general).Range;
+            Assert.That(range, Is.GreaterThan(0));
+            double start = Nearest(world, general);
+            bool opened = false;
+            for (int i = 0; i < 1200 && !opened && Link.Current.Key == "fire"; i++)
+            {
+                if (Nearest(world, general) <= range * 0.9) { run.Tick(0.05, FireAction(run, false)); opened = true; }
+                else run.Tick(0.05);
+            }
+            Assert.That(opened, Is.True, "they came within the range from " + start + " (range " + range + ")");
+            Assert.That(Link.Current.Mistake, Is.Null);
+            Assert.That(Moves(run, "fire", 3), Is.True);
+            Assert.That(Link.Current.Key, Is.EqualTo("charge"));
+        }
+
+        [Test]
+        public void FireOpenedTooSoon_IsTheEarlyFireMistake()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "fire");
+            run.Tick(0.05, FireAction(run, false));
+            Assert.That(Link.Current.Mistake, Is.EqualTo("earlyFire"));
+        }
+
+        [Test]
+        public void TheChargeStep_LetsTheGunsGo_AndCompletesWhenTheSpearmenAreBeaten()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "charge");
+            World world = run.Host.World;
+            Assert.That(CommandFns.HoldingFire(world, "red"), Is.False, "skipping the fire step lets the guns go");
+            TickFor(run, 0.5);
+            Assert.That(Link.Current.Key, Is.EqualTo("charge"));
+            foreach (var f in world.Fighters) if (f.Corner == "blue") f.State = "out";
+            Assert.That(Moves(run, "charge", 3), Is.True);
+            Assert.That(Link.Current.Finished, Is.True);
+        }
+
+        [Test]
+        public void ARestart_BeginsAgainAtTheStepItWasOn_StepsKept_ItsStagingDoneAnew()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "march");
+            run.Tick(0.1, Order(run, "advance"));
+            TickFor(run, 2);
+            World before = run.Host.World;
+            run.Restart();
+            Assert.That(run.Host.World, Is.Not.SameAs(before));
+            Assert.That(Link.Current.Key, Is.EqualTo("march"));
+            Assert.That(Link.Current.Index, Is.EqualTo(2));
+            Assert.That(BattleTutorialFns.NewestOrder(run.Host.World, "red").Kind, Is.EqualTo("line"));
+            Assert.That(run.Errors, Is.Empty);
+            // (the fire step: begun again, the spearmen are sent on again)
+            SkipToBattle(run, "fire");
+            run.Restart();
+            Assert.That(Link.Current.Key, Is.EqualTo("fire"));
+            Assert.That(run.Host.World.Commands["blue"].Kind, Is.EqualTo("advance"));
         }
 
         [Test]
