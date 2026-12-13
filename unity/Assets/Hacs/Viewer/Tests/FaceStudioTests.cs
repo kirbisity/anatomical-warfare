@@ -158,6 +158,8 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(((Color)black).r, HeadRenderer.HairAt(black, 30).r, 1e-6, "no grey at 30");
             Color old = HeadRenderer.HairAt(black, 75);
             Assert.Greater(old.r, 0.6f, "most of the way to white at 75");
+            Assert.AreEqual(0, HeadRenderer.HairGrey(35), 1e-9, "no grey hairs at 35");
+            Assert.Greater(HeadRenderer.HairGrey(55), 0.3, "salt and pepper at 55");
             Assert.Less(Math.Abs(old.r - old.b), 0.05f, "a neutral grey, not a yellow blond");
             var material = new Material(Shader.Find("Hacs/Face"));
             var heads = new HeadRenderer(material, material);
@@ -169,10 +171,15 @@ namespace Hacs.Viewer.Tests
                 Vector4 tint = head.Block.GetVector("_HairTint");
                 Color skin = head.Block.GetColor("_Color");
                 float neutral = head.Block.GetFloat("_Neutral");
-                Color want = HeadRenderer.HairAt(record.Cast.Paint, 75);
+                Color want = record.Cast.Paint;
                 Assert.AreEqual(want.r, tint.x * neutral * skin.r, 0.01, "red");
                 Assert.AreEqual(want.g, tint.y * neutral * skin.g, 0.01, "green");
                 Assert.AreEqual(want.b, tint.z * neutral * skin.b, 0.01, "blue");
+                // the grey hairs are the neutral grey white, lighter than his skin and all
+                Vector4 grey = head.Block.GetVector("_GreyTint");
+                Assert.AreEqual(HeadRenderer.AgeGrey.r, grey.x * neutral * skin.r, 0.01, "grey red");
+                Assert.AreEqual(HeadRenderer.AgeGrey.b, grey.z * neutral * skin.b, 0.01, "grey blue");
+                Assert.AreEqual(HeadRenderer.HairGrey(75), head.Block.GetFloat("_HairGrey"), 1e-6, "nearly all grey at 75");
                 Assert.AreEqual(75f, head.Block.GetFloat("_Age"), 1e-6);
             }
             UnityEngine.Object.DestroyImmediate(material);

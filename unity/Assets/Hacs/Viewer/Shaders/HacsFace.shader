@@ -60,6 +60,8 @@ Shader "Hacs/Face"
         _Age ("Age (years)", Float) = 30
         _Female ("Female", Float) = 0
         _Sheen ("The second, sharper lobe's weight", Float) = 0.25
+        _HairGrey ("The share of the hairs gone grey", Float) = 0
+        _GreyTint ("A grey hair over the skin", Vector) = (1, 1, 1, 0)
     }
     SubShader
     {
@@ -78,7 +80,8 @@ Shader "Hacs/Face"
         float _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _HairSeed, _Beard, _Mustache;
         float _Lid;
         float4 _Mouth, _MouthBare, _MouthBand, _Gaze;
-        float _Flush, _Bruise, _SkinEnv, _Catchlight, _Age, _Female, _Sheen;
+        float _Flush, _Bruise, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey;
+        float4 _GreyTint;
         float4 _ScatterTint;
 
         // Standard's output and the oily zone's weight (the second lobe's: forehead, nose, cheekbones)
@@ -166,8 +169,8 @@ Shader "Hacs/Face"
         #else
             half4 c = LightingStandard(s, viewDir, gi);
             half nl = dot(s.Normal, gi.light.dir);
-            // (lane 2: under a weak key (a moon at 0.35) the wrap is tighter, 0.3, so the face keeps its form)
-            half scatter = lerp(0.3, _Scatter, saturate((Key(gi.light.color) - 0.3) / 0.5));
+            // (lane 2: under a weak key (a moon at 0.35: its brightness about 0.2, a low sun's 0.4) the wrap is tighter, 0.3, so the face keeps its form)
+            half scatter = lerp(0.3, _Scatter, saturate((Key(gi.light.color) - 0.22) / 0.13));
             half wrap = saturate((nl + scatter) / ((1.0 + scatter) * (1.0 + scatter)));
             // (lane 2: the light let through the skin comes out red, as blood colours it: the terminator warm, not grey; the most where the light grazes)
             half3 through = lerp(half3(1, 1, 1), _ScatterTint.rgb, saturate(1.0 - abs(nl) * 1.6));
@@ -191,8 +194,10 @@ Shader "Hacs/Face"
         #ifndef _PAINTED
             gi.indirect.diffuse *= _Fill;
             // (lane 2: a faint warm fill from the key's other side under a weak key: a fire or a lamp somewhere, so a moonlit face is not one flat grey brown)
-            half weak = 1.0 - saturate((Key(data.light.color) - 0.2) / 0.6);
+            half weak = 1.0 - saturate((Key(data.light.color) - 0.22) / 0.13);
             float3 fillDir = normalize(float3(-data.light.dir.x, 0.25, -data.light.dir.z) + float3(0, 1e-3, 0));
+            // (and the hall's flat ambient shaped by the key's side, so the moon gives the face a lit and a shaded half)
+            gi.indirect.diffuse *= lerp(1.0, 0.45 + 0.8 * saturate(dot(s.Normal, data.light.dir) * 0.5 + 0.5), weak);
             gi.indirect.diffuse += half3(1.0, 0.72, 0.5) * 0.07 * weak * saturate(dot(s.Normal, fillDir) * 0.7 + 0.3) * s.Occlusion;
             // (lane 2: the sky the skin reflects is the place's own ambient seen along the reflection, not Unity's default skybox, which no place draws:
             // that cube's bright blue-white made a milky veil over every face, frosting the brows, lids and lips)
@@ -217,7 +222,7 @@ Shader "Hacs/Face"
             // the atlas's place: round from the face's middle (du) and down from the crown (row)
             float du = abs(uv.x - 0.5);
             float row = 1.0 - uv.y;
-            float old = sstep(50.0, 78.0, _Age);
+            float old = sstep(45.0, 75.0, _Age);
             // (lane 2) the struck side of a bruised head: one side, by his seed
             float struckRight = step(0.5, faceHash(float2(_Seed, 2.0)));
             float bruiseK = saturate(_Bruise / 0.6);
@@ -270,20 +275,27 @@ Shader "Hacs/Face"
             float spot = step(faceHash(floor(spotCell) + _Seed * 5.1), 0.09) * sstep(0.38, 0.15, length(frac(spotCell) - 0.5 + (faceHash(floor(spotCell) + 9.0) - 0.5) * 0.3));
             texel.rgb *= 1.0 - float3(0.16, 0.24, 0.3) * spot * old * spotPlace;
             float foldLine = du - (0.042 + 0.024 * saturate((row - 0.6) / 0.12));
-            float foldAt = exp(-pow(foldLine / 0.006, 2.0)) * sstep(0.59, 0.62, row) * sstep(0.735, 0.7, row);
-            float foldDeep = saturate(old * 0.9 + _Wrinkles * 0.25);
-            texel.rgb *= 1.0 - float3(0.2, 0.26, 0.26) * foldAt * foldDeep;
-            float browAt = exp(-pow((du - 0.068) / 0.05, 2.0) - pow((row - 0.384) / 0.014, 2.0));
-            float browHair = browAt * sstep(0.75, 0.45, lum(texel.rgb) / max(1e-3, lum(cheekTone)));
-            float greyK = sstep(40.0, 75.0, _Age) * 0.8;
-            texel.rgb = lerp(texel.rgb, lum(cheekTone) * float3(1.02, 1.0, 0.98) * 1.05, browHair * greyK);
+            float foldAt = exp(-pow(foldLine / 0.008, 2.0)) * sstep(0.59, 0.62, row) * sstep(0.74, 0.7, row);
+            float foldDeep = saturate(old + _Wrinkles * 0.25);
+            texel.rgb *= 1.0 - float3(0.28, 0.36, 0.36) * foldAt * foldDeep;
+            // the lower lids' bags: a shadowed crescent under each eye
+            float bagAt = exp(-pow((du - EyeU - 0.004) / 0.032, 2.0) - pow((row - EyeRow - 0.032) / 0.009, 2.0)) * (1.0 - eyeIn);
+            texel.rgb *= 1.0 - float3(0.16, 0.2, 0.18) * bagAt * old;
+            float browAt = exp(-pow((du - 0.068) / 0.055, 2.0) - pow((row - 0.382) / 0.022, 2.0)) * (1.0 - eyeIn);
+            float browHair = browAt * sstep(0.85, 0.5, lum(texel.rgb) / max(1e-3, lum(cheekTone)));
+            texel.rgb = lerp(texel.rgb, _GreyTint.rgb * _Neutral * 0.9, browHair * _HairGrey * 0.85);
             float lipAt = sstep(_MouthBand.z * 1.15, _MouthBand.z * 0.7, du) * sstep(_MouthBand.x - 0.03, _MouthBand.x - 0.012, row) * sstep(_MouthBand.y + 0.035, _MouthBand.y + 0.012, row);
             float lipRed = saturate((texel.r - 0.5 * (texel.g + texel.b)) / max(1e-3, texel.r) * 3.0);
-            float lipFade = lipAt * lipRed * saturate(0.3 * (1.0 - _Female) + 0.35 * old);
+            float lipFade = lipAt * sstep(0.0, 0.25, lipRed) * saturate(0.3 * (1.0 - _Female) + 0.35 * old);
             texel.rgb = lerp(texel.rgb, lerp(float3(1, 1, 1) * lum(texel.rgb), cheekTone * lum(texel.rgb) / max(1e-3, lum(cheekTone)), 0.6), lipFade);
             // The scalp's hair, painted to an irregular hairline, and a beard's or moustache's density under its cards.
             float strandTone = faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed));
-            float3 hairTone = _HairTint.rgb * _Neutral * (0.65 + 0.7 * strandTone);
+            // (lane 2: grey comes hair by hair, salt and pepper, the share of grey hairs rising with age; a grey hair a neutral white, not the page's brownish blond)
+            // (a hash can come out exactly 0: strictly under the share, so none is grey at a share of 0; the hairs averaged where a pixel holds several)
+            float2 greyCell = uv * float2(1400.0, 700.0);
+            float greyPerPixel = max(fwidth(greyCell.x), fwidth(greyCell.y));
+            float greyHair = lerp(1.0 - step(_HairGrey, faceHash(floor(greyCell) * 0.71 + _HairSeed * 0.13)), _HairGrey, sstep(0.3, 1.0, greyPerPixel));
+            float3 hairTone = lerp(_HairTint.rgb, _GreyTint.rgb, greyHair) * _Neutral * (0.65 + 0.7 * strandTone);
             float scalp = faceScalp(uv);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
             float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));
@@ -358,7 +370,7 @@ Shader "Hacs/Face"
             // (lane 2: teeth an ivory lit by the place, the upper lip's shadow over the top third of the opening, darker toward the corners; the inside a deep
             // red that darkens toward the throat)
             float teethShade = lerp(0.45, 1.0, sstep(0.0, mouthTall * 0.33, mouthY)) * (1.0 - 0.55 * sstep(0.25, 0.7, mouthOut));
-            float3 teethTone = float3(0.78, 0.72, 0.62) * teethShade * 0.85;
+            float3 teethTone = float3(0.78, 0.72, 0.62) * teethShade * 0.68;
             float3 inside = lerp(float3(0.16, 0.04, 0.04), float3(0.03, 0.006, 0.006), sstep(0.0, 0.5, min(mouthT, 1.0 - mouthT)) * sstep(0.2, 0.0, mouthOut));
             albedo = lerp(albedo, lerp(inside, teethTone, teeth), mouthIn);
             o.Albedo = albedo;

@@ -195,10 +195,11 @@ namespace Hacs.Viewer
             block.SetTexture("_Pores", Texture("pores"));
             float neutral = (float)_data.Neutral;
             float[] skin = { cast.Skin.r / 255f, cast.Skin.g / 255f, cast.Skin.b / 255f };
-            Color greyed = HairAt(cast.Paint, cast.Age);
-            float[] hair = { greyed.r, greyed.g, greyed.b };
+            float[] hair = { cast.Paint.r / 255f, cast.Paint.g / 255f, cast.Paint.b / 255f };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
+            block.SetVector("_GreyTint", new Vector4(Tint(AgeGrey.r, skin[0]), Tint(AgeGrey.g, skin[1]), Tint(AgeGrey.b, skin[2]), 0f));
+            block.SetFloat("_HairGrey", (float)HairGrey(cast.Age));
             block.SetFloat("_Neutral", neutral);
             block.SetFloat("_Seed", (float)cast.Detail[0]);
             block.SetFloat("_Stubble", (float)cast.Detail[1]);
@@ -227,18 +228,21 @@ namespace Hacs.Viewer
         private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
 
         /// <summary>(lane 2, Fable review 1 #3) The grey white age brings (from 40, most of the way by 75).</summary>
-        public static readonly Color AgeGrey = new Color(0.75f, 0.74f, 0.72f);
+        public static readonly Color AgeGrey = new Color(0.64f, 0.65f, 0.67f);
 
         /// <summary>
-        /// (lane 2) His painted hair at his age: his look's colour taken toward a neutral grey white from 40, most of the way (0.85) by 75. The look's colour
-        /// (HRPL FACE paint) is not greyed by the recorder; the page greyed only the cast's own toward a brownish 0x9a958e, which read as blond.
+        /// (lane 2) The share of his hairs gone grey (<see cref="AgeGrey"/>) at his age: none at 38, about half at 55, nearly all (0.95) by 72. The look's colour
+        /// (HRPL FACE paint) is not greyed by the recorder; the page greyed only the cast's own toward a brownish 0x9a958e, which read as blond. The shader
+        /// greys hair by hair (salt and pepper), the brows with it.
         /// </summary>
-        public static Color HairAt(Color32 look, double age)
+        public static double HairGrey(double age)
         {
-            double t = Math.Min(1, Math.Max(0, (age - 40) / 35));
-            float grey = (float)(t * t * (3 - 2 * t) * 0.85);
-            return Color.Lerp(look, AgeGrey, grey);
+            double t = Math.Min(1, Math.Max(0, (age - 38) / 34));
+            return t * t * (3 - 2 * t) * 0.95;
         }
+
+        /// <summary>His painted hair's mean colour at his age (the look's and the grey, by <see cref="HairGrey"/>).</summary>
+        public static Color HairAt(Color32 look, double age) => Color.Lerp(look, AgeGrey, (float)HairGrey(age));
 
         /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
         public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)
