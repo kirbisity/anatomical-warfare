@@ -55,7 +55,7 @@ namespace Hacs.Menu.UI
             _firsts = Chips("firsts");
             _secondTitle = Heading("second-title");
             _seconds = Chips("seconds");
-            _use = Small("use-adjusted", UseAdjusted);
+            _use = Small("use-adjusted", () => UseAdjusted());
             _editor.Add(_firstTitle);
             _editor.Add(_firsts);
             _editor.Add(_secondTitle);
