@@ -111,7 +111,7 @@ namespace Hacs.Viewer.Tests
                     byte[] rgba = Convert.FromBase64String(want.full.rgba), smooth = Convert.FromBase64String(want.full.smooth), metal = Convert.FromBase64String(want.full.metal);
                     ushort[] indices = U16(want.full.indices);
                     Vector3[] v = mesh.vertices, normals = mesh.normals;
-                    Color32[] colours = mesh.colors32;
+                    Color[] colours = mesh.colors;
                     Vector2[] uv = mesh.uv;
                     int[] triangles = mesh.triangles;
                     Assert.AreEqual(want.vertices, v.Length, at);
@@ -120,8 +120,9 @@ namespace Hacs.Viewer.Tests
                     {
                         worst = Mathf.Max(worst, Mathf.Abs(v[i].x - p[i * 3]), Mathf.Abs(v[i].y - p[i * 3 + 1]), Mathf.Abs(v[i].z + p[i * 3 + 2]));
                         worst = Mathf.Max(worst, Mathf.Abs(normals[i].x - n[i * 3]), Mathf.Abs(normals[i].y - n[i * 3 + 1]), Mathf.Abs(normals[i].z + n[i * 3 + 2]));
-                        Assert.AreEqual(rgba[i * 4], colours[i].r, at + " r " + i);
-                        Assert.AreEqual(rgba[i * 4 + 3], colours[i].a, at + " tint " + i);
+                        // (D61: the JS's sRGB bytes reach the mesh linear, LookColor; the tint weight as it is)
+                        Assert.AreEqual(Mathf.GammaToLinearSpace(rgba[i * 4] / 255f), colours[i].r, 1e-5f, at + " r " + i);
+                        Assert.AreEqual(rgba[i * 4 + 3] / 255f, colours[i].a, 1e-5f, at + " tint " + i);
                         Assert.AreEqual(smooth[i] / 255f, uv[i].x, 1e-6f, at + " smooth");
                         Assert.AreEqual(metal[i] / 255f, uv[i].y, 1e-6f, at + " metal");
                     }

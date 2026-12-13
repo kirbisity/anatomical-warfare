@@ -95,9 +95,10 @@ Shader "Hacs/Helm"
                 if (_Mode < 1.5) albedo = albedo * sheet.rgb;
                 else if (_Mode < 2.5)
                 {
-                    fixed3 tint = GammaToLinearSpace(_MaskTint.rgb);
+                    // (D61: a Color property is made linear by Unity, SetColor and the default alike: converting it here as well drew the lacquer too dark)
+                    fixed3 tint = _MaskTint.rgb;
                     albedo = lerp(sheet.rgb, sheet.rgb * tint + max(sheet.rgb - 0.86, 0) * fixed3(1.7, 0.6, 0.35), sheet.a);
-                    if (back) albedo = GammaToLinearSpace(_MaskInside.rgb) * (0.8 + 0.25 * sheet.a);
+                    if (back) albedo = _MaskInside.rgb * (0.8 + 0.25 * sheet.a);
                 }
                 else
                 {

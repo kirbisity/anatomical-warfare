@@ -127,7 +127,7 @@ namespace Hacs.Viewer
             _coat = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "horse coat", wrapMode = TextureWrapMode.Repeat };
             _coat.LoadImage(Convert.FromBase64String(HorseBaseData.Image));
             _material.mainTexture = _coat;
-            _material.SetFloat("_Gain", (float)HorseBaseData.CoatGain);
+            _material.SetFloat("_Gain", LookColor.Multiple((float)HorseBaseData.CoatGain));
             _bones = new ComputeBuffer(n * RowsPerHorse, 16);
             _bones.SetData(_rows);
             _block.Clear();
@@ -280,7 +280,7 @@ namespace Hacs.Viewer
             {
                 points[v] = new Vector3(model.Positions[v * 3], model.Positions[v * 3 + 1], -model.Positions[v * 3 + 2]);
                 normals[v] = new Vector3(model.Normals[v * 3], model.Normals[v * 3 + 1], -model.Normals[v * 3 + 2]);
-                colours[v] = new Color(model.Colours[v * 3], model.Colours[v * 3 + 1], model.Colours[v * 3 + 2], 1f);
+                colours[v] = LookColor.ToLinear(new Color(model.Colours[v * 3], model.Colours[v * 3 + 1], model.Colours[v * 3 + 2], 1f));
                 uvs[v] = new Vector2(model.Uvs[v * 2], model.Uvs[v * 2 + 1]);
                 bones.Add(new Vector4(model.SkinIndex[v * 4], model.SkinIndex[v * 4 + 1], model.SkinIndex[v * 4 + 2], model.SkinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(model.SkinWeight[v * 4], model.SkinWeight[v * 4 + 1], model.SkinWeight[v * 4 + 2], model.SkinWeight[v * 4 + 3]));
