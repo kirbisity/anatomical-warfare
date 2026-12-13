@@ -77,6 +77,7 @@ namespace Hacs.Viewer.Showcase.Editor
             var phoneRenderer = RendererOf(PhonePipelinePath) ?? throw new InvalidOperationException("the iPhone tier's renderer is not found at " + PhonePipelinePath + " (run PlaceLookBuilder.Build)");
             ScriptableRendererFeature decals = null;
             int instancing = -1;
+            string spatializer = AudioPlugin("m_SpatializerPlugin", null);
             BuildReport report;
             try
             {
@@ -86,6 +87,9 @@ namespace Hacs.Viewer.Showcase.Editor
                 IncludeShaders();
                 decals = AddDecals(phoneRenderer);
                 instancing = KeepInstancing(2);
+                // (the hub's ruling, 2026-12-13: Steam Audio stays out of the iPhone build for the first demo: its assembly and native libraries exclude iOS,
+                // and the player gets Unity's own spatialisation, no spatializer plugin)
+                AudioPlugin("m_SpatializerPlugin", "");
                 PlayerSettings.SetApplicationIdentifier(target, bundleId);
                 PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
                 PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
@@ -113,6 +117,7 @@ namespace Hacs.Viewer.Showcase.Editor
             finally
             {
                 RemoveDecals(decals, phoneRenderer);
+                if (spatializer != null) AudioPlugin("m_SpatializerPlugin", spatializer);
                 if (instancing >= 0) KeepInstancing(instancing);
                 AssetDatabase.DeleteAsset(tables);
                 AssetDatabase.DeleteAsset(KeepAsset);
@@ -137,6 +142,19 @@ namespace Hacs.Viewer.Showcase.Editor
             IosShaderStrip.WriteStats(Path.Combine(logs, "shader-variants.tsv"));
             File.WriteAllText(Path.Combine(logs, "build-report.md"), ReportSummary(report, output, simulator));
             Debug.Log("[build] iOS done: " + output + "; report " + Path.Combine(logs, "build-report.md"));
+        }
+
+        /// <summary>An audio plugin's name in ProjectSettings/AudioManager.asset (<paramref name="property"/>): set to <paramref name="value"/> unless it is null; gives back what it was.</summary>
+        private static string AudioPlugin(string property, string value)
+        {
+            UnityEngine.Object[] all = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset");
+            if (all.Length == 0) return null;
+            var audio = new SerializedObject(all[0]);
+            SerializedProperty p = audio.FindProperty(property);
+            if (p == null) return null;
+            string before = p.stringValue;
+            if (value != null && value != before) { p.stringValue = value; audio.ApplyModifiedPropertiesWithoutUndo(); }
+            return before;
         }
 
         /// <summary>Is <paramref name="path"/> the folder <paramref name="root"/> or under it?</summary>

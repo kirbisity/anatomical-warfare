@@ -15,7 +15,7 @@ namespace Hacs.Viewer.Showcase
         public static string State = "not marked";
         public static int Triangles, Trunks, CampMeshes;
 
-#if STEAMAUDIO_ENABLED
+#if STEAMAUDIO_ENABLED && !UNITY_IOS   // (lane 6: Steam Audio is left out of the iPhone build; its assembly excludes iOS)
         private static SteamAudio.StaticMesh _mesh;
         private static SteamAudio.Scene _scene;
 
