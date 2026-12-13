@@ -459,10 +459,9 @@ namespace Hacs.Viewer
             int[] hanging3 = { Rig.Pelvis, Rig.LThigh, Rig.RThigh };
             // :5295-5332 the top's pattern on the trunk
             string topKind = topLook.Get("kind").AsString();
-            // (a wrapped robe's collar bands, wrappedCollarOn, are laid as decals (decalOn: not ported), and only where no armour hides them, :5625)
+            // (a wrapped robe's collar bands, wrappedCollarOn, are laid as decals, and only where no armour hides them, :5625)
             bool armoured = Js2.Truthy(look.Get("armor"));
             bool robeCollar = Js2.Truthy(topShape.Get("collar"));
-            if (robeCollar && !armoured) throw Unported("a wrapped robe's collar");
             bool zip = Js2.Truthy(topLook.Get("zip")), waistcoatOver = Js2.Truthy(topLook.Get("waistcoat"));
             double topNeckAt = Js2.Truthy(topShape) ? topShape.Get("neck").Number : 0;
             PaintFunc topPattern = (ring, angle, index, step) =>
@@ -688,8 +687,11 @@ namespace Hacs.Viewer
                     Loft(mesh, bertha, trunkSides * (lowDetail ? 1 : 2), color: "trim", inflate: topLoose + 0.05, shape: (ring, angle) => 1 + 0.02 * (ring == berthaTop ? 1 : 0) * PageMath.Cos(angle * 24),
                         capStart: false, capEnd: false, bones: Abdomen, uv: LaceUv(bertha, topLoose + 0.05));
                 }
-                foreach (string key in new[] { "jabot", "beltOver" })
-                    if (Js2.Truthy(topShape.Get(key))) throw Unported("a top's " + key);
+                if (Js2.Truthy(topShape.Get("jabot"))) throw Unported("a top's jabot");
+                // (:5627 a wrapped robe's collar bands and the under-robe in its opening, not under armour, where they are not seen)
+                if (robeCollar && !lowDetail && !armoured) WrappedCollarOn(mesh, mesh.TopPiece, topShape.Get("collar"), neckR, "trim", "shirt", Abdomen);
+                // (:5629 a martial-arts belt, about 4-5 cm wide round the jacket at the hips, lofted after it so it is held outside it)
+                if (Js2.Truthy(topShape.Get("beltOver"))) Loft(mesh, ShortsRings(0.05, 0.15, 2), sides, color: "trim2", inflate: topLoose + 0.15, capStart: false, capEnd: false, bones: Abdomen);
                 // (:5644 a ribbed hem)
                 if (Js2.Truthy(topShape.Get("ribbed"))) Loft(mesh, TrunkRings(topHem, topHem + 0.06, 1), trunkSides, color: "trim", inflate: topLoose + 0.012, capStart: false, capEnd: false, bones: Abdomen);
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");

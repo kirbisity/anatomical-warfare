@@ -56,10 +56,13 @@ namespace Hacs.Viewer
 
     /// <summary>
     /// Faces laid on a lofted piece of cloth as its own (src/loftbody.js :2469-2670: notedPiece's frame, placeInPiece, inPiece, pieceFace, decalRow,
-    /// decalOn, decalsFollow, relayDecals).
+    /// decalOn, decalsFollow, relayDecals) and the wrapped robe's collar laid with them (wrappedCollarOn :2670).
     /// </summary>
     internal static partial class ArmourLoft
     {
+        // COLLAR_LIFT (:2826): a collar band's lift off the cloth, and each band's over the one before
+        internal static readonly double[] CollarLift = { 0.0045, 0.002 };
+
         private sealed class BuildDecalMesh : IDecalMesh
         {
             private readonly ArmourMesh _mesh;
@@ -344,6 +347,82 @@ namespace Hacs.Viewer
                     sway[vertex] = (float)Math.Max(least, sum);
                 }
             }
+        }
+
+        /// <summary>
+        /// wrappedCollarOn (:2670): a wrapped robe's front (a kosode's, a gi's: TOPS `collar`): the two collar bands from the neck's sides down across the
+        /// breast, the wearer's left over the right, and inside them the under-robe (`inner`): its own collar edges showing, its cloth closing the opening
+        /// to the neck. (Left over right: the living are dressed so; Dalby, Kimono: Fashioning Culture, 1993.)
+        /// </summary>
+        internal static void WrappedCollarOn(ArmourMesh mesh, NotedPiece piece, DressValue spec, double neckR, string role, string inner, BonesFunc bones)
+        {
+            double wide = spec.Get("wide").Number, side = spec.Get("side").Number, cross = spec.Get("cross").Number, foot = spec.Get("foot").Number, under = spec.Get("under").Number;
+            ArmourRings rings = piece.Rings;
+            double Height(double t) => InPiece(piece, RingAt(rings, PlaceAt(rings, t)).Center)[0];
+            double topT = rings[rings.Count - 1].T;
+            // (the robe's top edge in front as it lies now: its height at `left`, between the points of its last ring; read on the mesh being laid,
+            // the build's or, relaid, the fit's)
+            Func<double, double> Edge(IDecalMesh current)
+            {
+                var points = new List<double[]>();
+                for (int vertex = piece.From; vertex < piece.To; vertex++)
+                    if (current.RingT(vertex) == topT && PageMath.Cos(current.RingA(vertex)) > 0.1) points.Add(PlaceInPiece(current, piece, vertex));
+                points.Sort((a, b) => a[1].CompareTo(b[1]));
+                return left =>
+                {
+                    int found = points.FindIndex(p => p[1] >= left);
+                    int next = Math.Max(1, found);
+                    double[] a = points[next - 1], b = points[next];
+                    double span = b[1] - a[1];
+                    return a[0] + (b[0] - a[0]) * Math.Max(0, Math.Min(1, (left - a[1]) / (span == 0 ? 1 : span)));
+                };
+            }
+            double reach = side * neckR;
+            double crossAt = Height(cross), footAt = Height(foot);
+            const int steps = 26;
+            Func<IDecalMesh, DecalTarget[][]> Band(int hand, Func<double, double> to, double shift, int columns = 4) => current =>
+            {
+                double top = Edge(current)(hand * reach) - 0.004;
+                double slope = reach / (top - crossAt);
+                double level = wide / PageMath.Cos(PageMath.Atan(slope));
+                var grid = new DecalTarget[steps + 1][];
+                for (int step = 0; step <= steps; step++)
+                {
+                    double up = top + ((to(slope) - top) * step) / steps;
+                    grid[step] = new DecalTarget[columns + 1];
+                    for (int column = 0; column <= columns; column++) grid[step][column] = new[] { up, hand * (slope * (up - crossAt) - shift) + (column / (double)columns - 0.5) * level };
+                }
+                return grid;
+            };
+            DecalTarget[][] Opening(IDecalMesh current)
+            {
+                Func<double, double> top = Edge(current);
+                double slope = reach / (top(reach) - crossAt);
+                const int rows = 10;
+                double[] shares = { -1, -0.66, -0.33, 0, 0.33, 0.66, 1 };
+                var grid = new DecalTarget[rows + 1][];
+                for (int row = 0; row <= rows; row++)
+                {
+                    grid[row] = new DecalTarget[shares.Length];
+                    for (int k = 0; k < shares.Length; k++)
+                    {
+                        double share = shares[k];
+                        double low = crossAt;
+                        double left = share * reach;
+                        double high = top(left) - 0.001;
+                        double up = low + ((high - low) * row) / rows;
+                        grid[row][k] = new[] { up, share * Math.Max(0.006, Math.Min(reach, slope * (up - crossAt) + wide * 0.2)) };
+                    }
+                }
+                return grid;
+            }
+            DecalOn(mesh, piece, Opening, CollarLift[0], inner, bones);
+            // (the under-robe's edges, then the robe's own: the right first, the left over it; each band that passes under another ends where the upper
+            // one first covers its whole width)
+            DecalOn(mesh, piece, Band(-1, slope => crossAt + under / (2 * slope) + 0.004, under), CollarLift[0] + CollarLift[1] * 1, inner, bones);
+            DecalOn(mesh, piece, Band(1, slope => crossAt + under / (2 * slope) + 0.004, under), CollarLift[0] + CollarLift[1] * 2, inner, bones);
+            DecalOn(mesh, piece, Band(-1, _ => crossAt + 0.003, 0), CollarLift[0] + CollarLift[1] * 3, role, bones);
+            DecalOn(mesh, piece, Band(1, _ => footAt, 0), CollarLift[0] + CollarLift[1] * 4, role, bones);
         }
     }
 }
