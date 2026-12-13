@@ -112,14 +112,15 @@ namespace Hacs.Content
                 if (!same) return "terrain.solids[" + i + "]";
             }
             if (ta.Grid.Count != tb.Grid.Count) return "terrain.grid";
-            using (IEnumerator<KeyValuePair<double, List<Solid>>> ea = ta.Grid.GetEnumerator(), eb = tb.Grid.GetEnumerator())
+            var cells = new List<KeyValuePair<double, List<Solid>>>(tb.Grid.Count);
+            foreach (KeyValuePair<double, List<Solid>> cell in tb.Grid) cells.Add(cell); // js-for-of (the grid's cells in their order)
+            int at = 0;
+            foreach (KeyValuePair<double, List<Solid>> cell in ta.Grid) // js-for-of (the grid's cells in their order)
             {
-                while (ea.MoveNext() && eb.MoveNext())
-                {
-                    if (!Same(ea.Current.Key, eb.Current.Key) || ea.Current.Value.Count != eb.Current.Value.Count) return "terrain.grid";
-                    for (int k = 0; k < ea.Current.Value.Count; k++)
-                        if (ta.Solids.IndexOf(ea.Current.Value[k]) != tb.Solids.IndexOf(eb.Current.Value[k])) return "terrain.grid";
-                }
+                KeyValuePair<double, List<Solid>> other = cells[at++];
+                if (!Same(cell.Key, other.Key) || cell.Value.Count != other.Value.Count) return "terrain.grid";
+                for (int k = 0; k < cell.Value.Count; k++)
+                    if (ta.Solids.IndexOf(cell.Value[k]) != tb.Solids.IndexOf(other.Value[k])) return "terrain.grid";
             }
             return null;
         }

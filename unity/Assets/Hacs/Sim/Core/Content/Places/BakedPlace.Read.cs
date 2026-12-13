@@ -12,14 +12,15 @@ namespace Hacs.Content
 {
     public sealed partial class BakedPlace
     {
-        private static readonly string[] RootKeys = { "version", "kind", "place", "surface", "floors", "ground", "soft", "solids", "sea" };
-        private static readonly string[] FloorKeys = { "at", "halfX", "halfZ", "ring", "camps", "forts", "paddies", "storm", "open", "drop", "ride", "ground", "soft" };
-        private static readonly string[] FieldKeys = { "at", "size", "cells", "base", "heights", "chunks" };
-        private static readonly string[] SoftKeys = { "x", "z", "depth", "firm", "viscosity", "footing", "surface", "edge", "water", "shape", "murk", "bare" };
-        private static readonly string[] SolidKeys = { "kind", "at", "size", "yaw", "top", "bottom", "from", "to", "steps", "rise", "cells", "heights", "id", "style" };
-        private static readonly string[] DropKeys = { "at", "floor", "to", "reason" };
-        private static readonly string[] RideKeys = { "x", "z", "edge" };
-        private static readonly string[] ChunkKeys = { "version", "kind", "place", "field", "from", "corners", "heights" };
+        // Each object's keys, comma-delimited (consts: content holds no static state).
+        private const string RootKeys = ",version,kind,place,surface,floors,ground,soft,solids,sea,";
+        private const string FloorKeys = ",at,halfX,halfZ,ring,camps,forts,paddies,storm,open,drop,ride,ground,soft,";
+        private const string FieldKeys = ",at,size,cells,base,heights,chunks,";
+        private const string SoftKeys = ",x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare,";
+        private const string SolidKeys = ",kind,at,size,yaw,top,bottom,from,to,steps,rise,cells,heights,id,style,";
+        private const string DropKeys = ",at,floor,to,reason,";
+        private const string RideKeys = ",x,z,edge,";
+        private const string ChunkKeys = ",version,kind,place,field,from,corners,heights,";
 
         /// <summary>
         /// A place file's root node (Data.Parse: version 1) read; <paramref name="chunks"/> is the folder its chunk files are read from (null: a
@@ -121,7 +122,7 @@ namespace Hacs.Content
                     if (chunk["kind"].Text() != ChunkKind || chunk["place"].Text() != placeName || chunk["field"].Text() != name)
                         throw new FormatException(path + ": not the chunk of " + placeName + " " + name);
                     int i0 = ci * f.Chunks[0], j0 = cj * f.Chunks[1];
-                    int ni = Math.Min(f.Chunks[0], f.Nu - i0) + 1, nj = Math.Min(f.Chunks[1], f.Nv - j0) + 1;
+                    int ni = (int)Js.Min(f.Chunks[0], f.Nu - i0) + 1, nj = (int)Js.Min(f.Chunks[1], f.Nv - j0) + 1;
                     DataNode from = chunk["from"], corners = chunk["corners"];
                     if (from[0].Int() != i0 || from[1].Int() != j0 || corners[0].Int() != ni || corners[1].Int() != nj)
                         throw new FormatException(path + ": from and corners must be [" + i0 + ", " + j0 + "] and [" + ni + ", " + nj + "]");
@@ -146,7 +147,7 @@ namespace Hacs.Content
 
         /// <summary>A height field's chunk file: `places/&lt;key&gt;/&lt;field&gt;-&lt;ci&gt;-&lt;cj&gt;.json` (ci along x, cj along z).</summary>
         public static string ChunkPath(string key, string field, int ci, int cj) =>
-            Folder + "/" + CheckedKey(key) + "/" + field + "-" + ci.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + cj.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".json";
+            Folder + "/" + CheckedKey(key) + "/" + field + "-" + Js.NumberToString(ci) + "-" + Js.NumberToString(cj) + ".json";
 
         private static List<Soft> Softs(DataNode list)
         {
@@ -155,15 +156,9 @@ namespace Hacs.Content
             {
                 DataNode n = list[i];
                 Only(n, SoftKeys);
-                var s = new Soft
-                {
-                    X = Numbers(n["x"]), Z = Numbers(n["z"]), Depth = n["depth"].Number(), Firm = n["firm"].Number(), Viscosity = n["viscosity"].Number(),
-                    Footing = n["footing"].Number(), Surface = n["surface"].Text(), Edge = n["edge"].Number(), Water = n["water"].Number(),
-                };
-                if (n.Has("shape")) s.Shape = n["shape"].Text();
-                if (n.Has("murk")) s.Murk = n["murk"].Text();
-                if (n.Has("bare")) s.Bare = n["bare"].Bool();
-                areas.Add(s);
+                areas.Add(SoftAt(Numbers(n["x"]), Numbers(n["z"]), n["depth"].Number(), n["firm"].Number(), n["viscosity"].Number(), n["footing"].Number(),
+                    n["surface"].Text(), n["edge"].Number(), n["water"].Number(), n.Has("shape") ? n["shape"].Text() : null, n.Has("murk") ? n["murk"].Text() : null,
+                    n.Has("bare") ? n["bare"].Bool() : (bool?)null));
             }
             return areas;
         }
@@ -189,10 +184,10 @@ namespace Hacs.Content
             return s;
         }
 
-        private static void Only(DataNode n, string[] keys)
+        private static void Only(DataNode n, string keys)
         {
             foreach (KeyValuePair<string, DataNode> member in n.Members) // js-for-of
-                if (Array.IndexOf(keys, member.Key) < 0) throw new FormatException(n.Path + "." + member.Key + ": not a key of the baked place format (BAKED-PLACE.md)");
+                if (member.Key.IndexOf(',') >= 0 || keys.IndexOf("," + member.Key + ",", StringComparison.Ordinal) < 0) throw new FormatException(n.Path + "." + member.Key + ": not a key of the baked place format (BAKED-PLACE.md)");
         }
 
         private static double[] Pair(DataNode n)

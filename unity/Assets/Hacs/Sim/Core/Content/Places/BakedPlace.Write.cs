@@ -3,7 +3,6 @@
 // pack writes them (DataWrite.NumberText: the shortest text that reads back to the same double), the pack's layout (DataWrite.Pretty).
 // A field with `Chunks` is written as chunk files beside the place file; every other field inline.
 using System.Collections.Generic;
-using System.Text;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
@@ -15,8 +14,8 @@ namespace Hacs.Content
         /// <summary>The place file's text (its fields in chunks named, not held).</summary>
         public string Text()
         {
-            var o = new StringBuilder();
-            o.Append("{\"version\":").Append(Version).Append(",\"kind\":").Append(JsJson.Quoted(Kind)).Append(",\"place\":").Append(JsJson.Quoted(Place));
+            var o = new TextSink(1024);
+            o.Append("{\"version\":").Append(Js.NumberToString(Version)).Append(",\"kind\":").Append(JsJson.Quoted(Kind)).Append(",\"place\":").Append(JsJson.Quoted(Place));
             if (Surface != null) o.Append(",\"surface\":").Append(JsJson.Quoted(Surface));
             o.Append(",\"floors\":{");
             bool first = true;
@@ -42,7 +41,7 @@ namespace Hacs.Content
             }
             if (!double.IsNegativeInfinity(Sea)) o.Append(",\"sea\":").Append(DataWrite.NumberText(Sea));
             o.Append('}');
-            return DataWrite.Pretty(Data.Parse(o.ToString(), PathOf(KeyOf(Place))));
+            return DataWrite.Pretty(Data.Parse(o.Text(), PathOf(KeyOf(Place))));
         }
 
         /// <summary>The chunk files of the fields written in chunks, by path, in the order the reader reads them.</summary>
@@ -76,11 +75,11 @@ namespace Hacs.Content
                     for (int ci = 0; ci * f.Chunks[0] < f.Nu; ci++)
                     {
                         int i0 = ci * f.Chunks[0], j0 = cj * f.Chunks[1];
-                        int ni = System.Math.Min(f.Chunks[0], f.Nu - i0) + 1, nj = System.Math.Min(f.Chunks[1], f.Nv - j0) + 1;
-                        var o = new StringBuilder();
-                        o.Append("{\"version\":").Append(Version).Append(",\"kind\":").Append(JsJson.Quoted(ChunkKind)).Append(",\"place\":").Append(JsJson.Quoted(Place))
-                            .Append(",\"field\":").Append(JsJson.Quoted(name)).Append(",\"from\":[").Append(i0).Append(',').Append(j0).Append("],\"corners\":[")
-                            .Append(ni).Append(',').Append(nj).Append("],\"heights\":[");
+                        int ni = (int)Js.Min(f.Chunks[0], f.Nu - i0) + 1, nj = (int)Js.Min(f.Chunks[1], f.Nv - j0) + 1;
+                        var o = new TextSink(1024);
+                        o.Append("{\"version\":").Append(Js.NumberToString(Version)).Append(",\"kind\":").Append(JsJson.Quoted(ChunkKind)).Append(",\"place\":").Append(JsJson.Quoted(Place))
+                            .Append(",\"field\":").Append(JsJson.Quoted(name)).Append(",\"from\":[").Append(Js.NumberToString(i0)).Append(',').Append(Js.NumberToString(j0)).Append("],\"corners\":[")
+                            .Append(Js.NumberToString(ni)).Append(',').Append(Js.NumberToString(nj)).Append("],\"heights\":[");
                         for (int j = 0; j < nj; j++)
                             for (int i = 0; i < ni; i++)
                             {
@@ -89,13 +88,13 @@ namespace Hacs.Content
                             }
                         o.Append("]}");
                         string path = ChunkPath(key, name, ci, cj);
-                        texts[path] = DataWrite.Pretty(Data.Parse(o.ToString(), path));
+                        texts[path] = DataWrite.Pretty(Data.Parse(o.Text(), path));
                     }
                 }
             }
         }
 
-        private static void FloorText(StringBuilder o, BakedFloor f)
+        private static void FloorText(TextSink o, BakedFloor f)
         {
             o.Append("{\"at\":");
             NumbersText(o, f.At);
@@ -122,7 +121,7 @@ namespace Hacs.Content
             o.Append('}');
         }
 
-        private static void FieldsText(StringBuilder o, List<BakedField> fields)
+        private static void FieldsText(TextSink o, List<BakedField> fields)
         {
             o.Append('[');
             for (int k = 0; k < fields.Count; k++)
@@ -136,7 +135,7 @@ namespace Hacs.Content
                 o.Append(",\"cells\":");
                 NumbersText(o, f.Cells);
                 if (f.Base != null) o.Append(",\"base\":").Append(DataWrite.NumberText(f.Base.Value));
-                if (f.Chunks != null) o.Append(",\"chunks\":[").Append(f.Chunks[0]).Append(',').Append(f.Chunks[1]).Append(']');
+                if (f.Chunks != null) o.Append(",\"chunks\":[").Append(Js.NumberToString(f.Chunks[0])).Append(',').Append(Js.NumberToString(f.Chunks[1])).Append(']');
                 else
                 {
                     o.Append(",\"heights\":");
@@ -147,7 +146,7 @@ namespace Hacs.Content
             o.Append(']');
         }
 
-        private static void SoftsText(StringBuilder o, List<Soft> areas)
+        private static void SoftsText(TextSink o, List<Soft> areas)
         {
             o.Append('[');
             for (int i = 0; i < areas.Count; i++)
@@ -170,7 +169,7 @@ namespace Hacs.Content
             o.Append(']');
         }
 
-        private static void SolidText(StringBuilder o, SolidSpec s)
+        private static void SolidText(TextSink o, SolidSpec s)
         {
             o.Append("{\"kind\":").Append(JsJson.Quoted(s.Kind));
             if (s.At != null) NumbersText(o.Append(",\"at\":"), s.At);
@@ -189,17 +188,17 @@ namespace Hacs.Content
             o.Append('}');
         }
 
-        private static void Flag(StringBuilder o, string key, bool? value)
+        private static void Flag(TextSink o, string key, bool? value)
         {
             if (value != null) o.Append(",\"").Append(key).Append("\":").Append(value.Value ? "true" : "false");
         }
 
-        private static void Number(StringBuilder o, string key, double? value)
+        private static void Number(TextSink o, string key, double? value)
         {
             if (value != null) o.Append(",\"").Append(key).Append("\":").Append(DataWrite.NumberText(value.Value));
         }
 
-        private static void NumbersText(StringBuilder o, double[] values)
+        private static void NumbersText(TextSink o, double[] values)
         {
             o.Append('[');
             for (int i = 0; i < values.Length; i++)

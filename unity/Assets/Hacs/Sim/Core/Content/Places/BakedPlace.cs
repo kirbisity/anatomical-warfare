@@ -139,24 +139,32 @@ namespace Hacs.Content
             if (_made.TryGetValue(floor, out Arena made)) return made;
             if (!Floors.TryGetValue(floor, out BakedFloor f)) throw new ArgumentException(Place + " has no floor " + floor);
             double ax = f.At[0], az = f.At[1];
-            var arena = new Arena { HalfX = f.HalfX, HalfZ = f.HalfZ };
-            if (f.Ring != null) arena.Ring = f.Ring;
+            // Made as the levels' arenas are read (PackReaders.ArenaOf, LevelWorld.ArenaOf): a key log, each key logged as it is written,
+            // in the format's order (the census' order of Arena's keys).
+            var arena = new Arena();
+            arena.JsKeysFrom();
+            arena.HalfX = f.HalfX;
+            arena.JsSet("halfX");
+            arena.HalfZ = f.HalfZ;
+            arena.JsSet("halfZ");
+            if (f.Ring != null) { arena.Ring = f.Ring.Value; arena.JsSet("ring"); }
             List<Ground> ground = f.Ground != null ? GroundOf(f.Ground, 0, 0, false) : Ground != null ? GroundOf(Ground, ax, az, true) : null;
             List<Soft> soft = f.Soft != null ? SoftOf(f.Soft, 0, 0, false) : Soft != null ? SoftOf(Soft, ax, az, true) : null;
-            if (ground != null || soft != null) arena.Works = new Works { Ground = ground, Soft = soft };
-            if (f.Camps != null) arena.Camps = f.Camps;
-            if (f.Forts != null) arena.Forts = f.Forts;
-            if (f.Paddies != null) arena.Paddies = f.Paddies;
-            if (f.Storm != null) arena.Storm = f.Storm;
+            if (ground != null || soft != null) { arena.Works = new Works { Ground = ground, Soft = soft }; arena.JsSet("works"); }
+            if (f.Camps != null) { arena.Camps = f.Camps.Value; arena.JsSet("camps"); }
+            if (f.Forts != null) { arena.Forts = f.Forts.Value; arena.JsSet("forts"); }
+            if (f.Paddies != null) { arena.Paddies = f.Paddies.Value; arena.JsSet("paddies"); }
+            if (f.Storm != null) { arena.Storm = f.Storm.Value; arena.JsSet("storm"); }
             if (Solids != null)
             {
                 var moved = new List<SolidSpec>(Solids.Count);
                 for (int i = 0; i < Solids.Count; i++) moved.Add(MovedSolid(Solids[i], ax, az));
                 arena.Terrain = Terrain.CreateTerrain(config, moved, Sea);
+                arena.JsSet("terrain");
             }
-            if (f.Drop != null) arena.Drop = new Drop { At = f.Drop.At, Floor = f.Drop.Floor, To = f.Drop.To, Reason = f.Drop.Reason };
-            if (f.Open != null) arena.Open = f.Open;
-            if (f.Ride != null) arena.Ride = new ArenaRide { X = (double[])f.Ride.X.Clone(), Z = (double[])f.Ride.Z.Clone(), Edge = f.Ride.Edge };
+            if (f.Drop != null) { arena.Drop = new Drop { At = f.Drop.At, Floor = f.Drop.Floor, To = f.Drop.To, Reason = f.Drop.Reason }; arena.JsSet("drop"); }
+            if (f.Open != null) { arena.Open = f.Open.Value; arena.JsSet("open"); }
+            if (f.Ride != null) { arena.Ride = new ArenaRide { X = (double[])f.Ride.X.Clone(), Z = (double[])f.Ride.Z.Clone(), Edge = f.Ride.Edge }; arena.JsSet("ride"); }
             _made[floor] = arena;
             return arena;
         }
@@ -193,18 +201,40 @@ namespace Hacs.Content
             for (int i = 0; i < areas.Count; i++)
             {
                 Soft s = areas[i];
-                var soft = new Soft
-                {
-                    X = move ? Moved(s.X, x) : Copy(s.X),
-                    Z = move ? Moved(s.Z, z) : Copy(s.Z),
-                    Depth = s.Depth, Firm = s.Firm, Viscosity = s.Viscosity, Footing = s.Footing, Surface = s.Surface, Edge = s.Edge, Water = s.Water,
-                };
-                if (s.Shape != null) soft.Shape = s.Shape;
-                if (s.Murk != null) soft.Murk = s.Murk;
-                if (s.Bare != null) soft.Bare = s.Bare;
-                list.Add(soft);
+                list.Add(SoftAt(move ? Moved(s.X, x) : Copy(s.X), move ? Moved(s.Z, z) : Copy(s.Z), s.Depth, s.Firm, s.Viscosity, s.Footing, s.Surface, s.Edge, s.Water,
+                    s.Shape, s.Murk, s.Bare));
             }
             return list;
+        }
+
+        /// <summary>A soft area made with its own key log, each key logged as it is written (PackReaders' SoftOf); shape, murk and bare only where given.</summary>
+        internal static Soft SoftAt(double[] x, double[] z, double depth, double firm, double viscosity, double footing, string surface, double edge, double water,
+            string shape, string murk, bool? bare)
+        {
+            var soft = new Soft();
+            soft.JsKeysFrom();
+            soft.X = x;
+            soft.JsSet("x");
+            soft.Z = z;
+            soft.JsSet("z");
+            soft.Depth = depth;
+            soft.JsSet("depth");
+            soft.Firm = firm;
+            soft.JsSet("firm");
+            soft.Viscosity = viscosity;
+            soft.JsSet("viscosity");
+            soft.Footing = footing;
+            soft.JsSet("footing");
+            soft.Surface = surface;
+            soft.JsSet("surface");
+            soft.Edge = edge;
+            soft.JsSet("edge");
+            soft.Water = water;
+            soft.JsSet("water");
+            if (shape != null) { soft.Shape = shape; soft.JsSet("shape"); }
+            if (murk != null) { soft.Murk = murk; soft.JsSet("murk"); }
+            if (bare != null) { soft.Bare = bare.Value; soft.JsSet("bare"); }
+            return soft;
         }
 
         private static double[] Moved(double[] values, double by)
@@ -223,15 +253,15 @@ namespace Hacs.Content
         public static string KeyOf(string place)
         {
             if (string.IsNullOrEmpty(place) || !(place[0] >= 'a' && place[0] <= 'z')) throw new ArgumentException("a place's name starts with a small letter: " + place);
-            var key = new System.Text.StringBuilder(place.Length + 4);
+            string key = "";
             for (int i = 0; i < place.Length; i++)
             {
                 char c = place[i];
-                if (c >= 'A' && c <= 'Z') key.Append('-').Append((char)(c - 'A' + 'a'));
-                else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) key.Append(c);
+                if (c >= 'A' && c <= 'Z') key += "-" + (char)(c - 'A' + 'a');
+                else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) key += c;
                 else throw new ArgumentException("a place's name is letters and digits: " + place);
             }
-            return key.ToString();
+            return key;
         }
 
         /// <summary>A place file's key: small letters, digits, '-' and '_' after a small letter (no capitals: NTFS folds case).</summary>
