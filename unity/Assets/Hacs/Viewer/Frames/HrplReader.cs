@@ -36,6 +36,8 @@ namespace Hacs.Viewer
         public int ExprCount;
         /// <summary>The bytes of a frame's fighter records, deltas and absolute; of its EXPR block.</summary>
         public int DeltaBytes, AbsoluteBytes, ExprBytes;
+        /// <summary>The bytes of one man's EXPR record: <see cref="FaceExprFrame.Bytes"/>, and in v13 the two more (head side, out: <see cref="EraExpr"/>).</summary>
+        public int ExprStride;
         /// <summary>The offset past the FIGHTERS block: where frame 0 starts in a file.</summary>
         public int End;
 
@@ -44,12 +46,22 @@ namespace Hacs.Viewer
         /// <summary>The header of <paramref name="raw"/> (inflated) from its start. Throws <see cref="InvalidDataException"/> for a file that is not HRPL or of a version not read.</summary>
         public static HrplHeader Read(byte[] raw)
         {
+            try { return ReadHeader(raw); }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
+            {
+                // (a header cut short is a bad file, not a bug: named by its version, as a version refused is)
+                throw new InvalidDataException("HRPL version " + (raw.Length >= 6 ? raw[4] | (raw[5] << 8) : 0) + ": the header is cut short", e);
+            }
+        }
+
+        private static HrplHeader ReadHeader(byte[] raw)
+        {
             var h = new HrplHeader();
             var r = new HrplCursor(raw);
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'R' || raw[2] != 'P' || raw[3] != 'L') throw new InvalidDataException("not an HRPL replay");
             r.At = 4;
             int version = r.U16();
-            if (version < RecordedJsFrames.OldestVersion || version > RecordedJsFrames.Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + RecordedJsFrames.OldestVersion + " to " + RecordedJsFrames.Version);
+            if (version < RecordedJsFrames.OldestVersion || version > RecordedJsFrames.NewestVersion) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + RecordedJsFrames.OldestVersion + " to " + RecordedJsFrames.NewestVersion);
             h.Version = version;
             r.U16();
             h.StepHz = r.F32();
@@ -173,6 +185,12 @@ namespace Hacs.Viewer
                         if (info.Body != null) info.Body.CrowdBase = crowdBase;
                     }
                 }
+                if (version >= RecordedJsFrames.EraVersion)
+                {
+                    // ERA (v13, K-ERA): his own face colour (ARGB, 0 none), and for a rider whether the stirrups are drawn
+                    info.FaceColor = r.U32();
+                    if (info.Horse != null) info.Horse.Stirrups = r.U8() != 0;
+                }
                 fighters[i] = info;
                 h.ChannelStart[i + 1] = h.ChannelStart[i] + HrplReader.ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= RecordedJsFrames.ArmsVersion ? RecordedJsFrames.ArmsChannels : 0);
             }
@@ -187,7 +205,8 @@ namespace Hacs.Viewer
             }
             h.ExprSlot = new int[fighters.Length];
             for (int f = 0; f < fighters.Length; f++) h.ExprSlot[f] = version >= RecordedJsFrames.ExprVersion && fighters[f].Body?.Base != null ? h.ExprCount++ : -1;
-            h.ExprBytes = h.ExprCount * FaceExprFrame.Bytes;
+            h.ExprStride = FaceExprFrame.Bytes + (version >= RecordedJsFrames.EraVersion ? EraExpr.Extra : 0);
+            h.ExprBytes = h.ExprCount * h.ExprStride;
             h.DeltaBytes = fighters.Length * HrplReader.MetaBytes + 2 * h.ChannelsPerFrame;
             h.AbsoluteBytes = fighters.Length * HrplReader.MetaBytes + 4 * h.ChannelsPerFrame;
             h.End = r.At;

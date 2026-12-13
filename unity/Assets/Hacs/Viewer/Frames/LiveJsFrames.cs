@@ -107,8 +107,17 @@ namespace Hacs.Viewer
             int slot = _h.ExprSlot[fighter];
             if (slot < 0 || FrameCount == 0) return false;
             frame = Math.Clamp(frame, 0, FrameCount - 1);
-            into.Read(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * FaceExprFrame.Bytes);
+            into.Read(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
             return true;
+        }
+
+        /// <summary>HRPL v13: the man's head side and out kind at <paramref name="frame"/> (default, both 0, for a man with no EXPR record and in a v12 stream).</summary>
+        public EraExpr ReadEraExpr(int frame, int fighter)
+        {
+            int slot = _h == null ? -1 : _h.ExprSlot[fighter];
+            if (slot < 0 || FrameCount == 0 || _h.Version < RecordedJsFrames.EraVersion) return default;
+            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            return EraExpr.At(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
         }
 
         public FrameBuffer CreateBuffer()
