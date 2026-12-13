@@ -302,7 +302,7 @@ namespace Hacs.Menu.UI
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
-            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets());
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets(), fighters.Kits);
             screen.Back += Back;
             screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
             Push(screen.Root, HomeScreen.PosterGroup, screen);
