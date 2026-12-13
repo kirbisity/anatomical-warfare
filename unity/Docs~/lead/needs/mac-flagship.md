@@ -31,10 +31,27 @@ Seen = Battle Mode levels (33) + Duels. Bad = the `bare` capture.
 | 13 | coastFort | 1 | slab | sand, sea, Zeelandia's bastion (stone, brick top), brick houses, ships |
 | 14 | cajamarca | 1 | slab | packed earth square, kallanka halls with trapezoid doors, usnu |
 | 15 | catalaunian, agincourt, cerignola | 1 each | slab / L0 land | wagon laager; Village + baggage; masserie and vines |
-| 16 | field, sarhu | 4 / 2, viewer-drawn | the web's stylised land | restaged: Terrain, scanned layers, the wood's plants |
+| 16 | field, sarhu | 4 / 2, viewer-drawn | the web's stylised land | kept as drawn (`ShowcaseDirector.RestageDrawn` off): the stage's grass read paler than the drawn field |
 | 17 | sengoku, colosseum | 3 + Duels | already finished (forest, arena) | unchanged |
 | 18 | meadow, coastVillage, ring | Custom only | slab / ring | village, fences, haystacks; fishing beach; ring unchanged (tournament) |
 | 19 | stage, dunnottar, lastgate, pyongyangtown, canaltown | Story, on hold | slab | yard, ruin, castle gate, hanok square, canal town |
+
+## Cost (pc tier, Tracking shot, UnityStats in the editor)
+
+The dressing is cheap: 5 to 140 renderers, 0.2k to 5.8k triangles a place, SRP Batcher and instancing on, at most 4 unshadowed lamps.
+The frame's triangles are the grass: e.g. Maidstone 282 draw calls / 22.6M triangles, Jiangnan 222 / 13.9M, Pyongyang 273 / 6.2M, port
+225 / 0.11M, stadium 125 / 0.08M; L0's land places were already 97M at Agincourt (pc). A place without its own land grows 0.4 of a land's
+grass, times the family's phone GrassShare on the phone. Phone-tier numbers were not captured (no Unity slot): run
+`PlaceStills.ContactSheet -placeTier phone -placePasses after` to get them.
+
+## Open (look)
+
+- The stood ground reads blue-violet under the open air's sky (Maidstone, Jiangnan, the port): the stage ambient or the layers' tint
+  wants warming. `StageExposure` (-1 EV) fixed the white ground; the indoor places (stadium, subway) now read too dark and want it off
+  or lamps brighter.
+- The meadow's own look ("heavy" weather, warmth -0.27, saturation 1.25) renders almost without red: broken before this lane too.
+- Dust looks (carrhae, mobei, plain) are a wall of dust at the battle camera: the dressing is not seen.
+- Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
 
 ## For mac/p-bake (no sim-read data changed)
 
