@@ -54,3 +54,14 @@ out 2 (half-open eyes) where it used to shut the lids. `FaceStudio.GuanYu(faceCo
   `return source.RebuiltSerial(fighter);`. `RebuiltFrame(i)` and `LiveJsFrames.FighterRebuilt` are not used: a serial check each drawn
   frame is enough, because `Fighter(i)` already returns the latest record.
 - **Needs (hub):** push the v14 branch (53d290f9) so the seam can be wired.
+
+## Proof (`unity/Docs~/lead/proof/mac-v13-draw/`)
+
+All face shots use the studio (`FaceCapture.Sheets -sheets v13`, duel place, night look) on chinese-m2, age 45.
+1. `1-guanyu-untinted-tinted-34.jpg`: untinted, tinted #b06c48 and tinted three-quarter. The tone moves to the red-brown, and the photo's
+   shading, brows, eyes and stubble stay.
+2. `2-bruise-his-left-vs-his-right.jpg`: headSide 1 against 2. He faces the camera, so his left is on the viewer's right.
+3. `3-knocked-out-vs-dead.jpg`: out 1 has shut lids and a closed mouth. Out 2 has the eyes half open and the jaw slack (teeth show).
+4. `4-stirrups-with-vs-remade-without.jpg` (`V13Proof.Stirrups`): the mounted pilot rider (Mace Sipahi), then remade through
+   `FighterRebuilder.RebuildFighter` with `Stirrups = false`. The iron under the boot and the leather are gone. From this side the near
+   leg hides most of the iron, so the difference is small. The test (`ARiderWithoutStirrupsHasAHorseLookWithoutThem`) counts the vertices.
