@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Hacs.Menu.Setup;
 using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -175,6 +177,7 @@ namespace Hacs.Menu.UI
             GameRequest request = RequestOf(action);
             if (action == HomeAction.Battle) OpenLevels();
             else if (action == HomeAction.Settings) OpenSettings();
+            else if (action == HomeAction.Versus) OpenVersus();
             else if (request != null) StartGame(request);
             else Debug.Log("[menu] " + action + ": no screen yet");
         }
@@ -266,6 +269,17 @@ namespace Hacs.Menu.UI
             Push(levels.Root, LevelsScreen.PosterGroup, levels);
             War kept = _branch.Resolve(_catalog.Wars());
             if (kept != null) OpenWar(kept.Key);
+        }
+
+        // Deadliest Warrior (VersusScreen): two corners pick a fighter each, Fight starts the bout with those two (the dice from the clock).
+        private void OpenVersus()
+        {
+            string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
+            VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount);
+            screen.Back += Back;
+            screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
         }
 
         // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
