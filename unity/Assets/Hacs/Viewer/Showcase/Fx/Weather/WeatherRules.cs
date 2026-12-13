@@ -1,0 +1,63 @@
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Fx
+{
+    /// <summary>What falls: nothing, rain or snow.</summary>
+    public enum FallKind { None = 0, Rain = 1, Snow = 2 }
+
+    /// <summary>A place's weather as the effects draw it: what falls and how thick (0..1), the wind on it (m/s, Unity axes), and how much it thickens the men's fog.</summary>
+    public struct WeatherPlan
+    {
+        public FallKind Fall;
+        public float Share;
+        public Vector3 Wind;
+        public float FogGain;
+        /// <summary>Drops or flakes in the air round the camera at this quality step.</summary>
+        public int Count;
+    }
+
+    /// <summary>
+    /// The weather hooks (lane 5): a place's own weather (the page's ENV_WEATHER, with the place's over it: its <c>FallKind</c> and <c>FallShare</c>, its wind) to the
+    /// rain or snow drawn round the camera and the fog gain. Per-place light stays the flagship lane's; this only says what falls. Pure: EditMode tests hold it.
+    /// </summary>
+    public static class WeatherRules
+    {
+        public static FallKind KindOf(string fallKind)
+        {
+            if (string.IsNullOrEmpty(fallKind)) return FallKind.None;
+            switch (fallKind.Trim().ToLowerInvariant())
+            {
+                case "rain": case "showers": case "drizzle": return FallKind.Rain;
+                case "snow": case "flurries": case "sleet": return FallKind.Snow;
+                default: return FallKind.None; // (dust and leaves are the other systems')
+            }
+        }
+
+        /// <summary>
+        /// The plan for a weather that drops <paramref name="fallKind"/> at <paramref name="fallShare"/> (null: all of it), the place's wind (the JS's x and z, z mirrored
+        /// here, its speed a share of a breeze), at a quality step that keeps <paramref name="most"/> drops in the air at full fall.
+        /// </summary>
+        public static WeatherPlan Plan(string fallKind, double? fallShare, double windX, double windZ, double windSpeed, int most)
+        {
+            FallKind kind = KindOf(fallKind);
+            float share = kind == FallKind.None ? 0f : Mathf.Clamp01((float)(fallShare ?? 1.0));
+            var way = new Vector3((float)windX, 0f, -(float)windZ);
+            if (way.sqrMagnitude > 1e-6f) way.Normalize();
+            // (rain is barely pushed; snow drifts with the air)
+            float push = kind == FallKind.Snow ? 1.4f : 0.6f;
+            var plan = new WeatherPlan
+            {
+                Fall = kind,
+                Share = share,
+                Wind = way * Mathf.Clamp((float)windSpeed, 0f, 3f) * push,
+                FogGain = kind == FallKind.Rain ? 1f + 0.8f * share : kind == FallKind.Snow ? 1f + 1.2f * share : 1f,
+                Count = Mathf.RoundToInt(most * share * (kind == FallKind.Snow ? 0.6f : 1f)),
+            };
+            return plan;
+        }
+
+        /// <summary>The fall's speed (m/s), the drops' or flakes' size (m) and their life in the box round the camera (s).</summary>
+        public static (float speed, float size, float life) Body(FallKind kind) =>
+            kind == FallKind.Rain ? (8.5f, 0.018f, 1.7f) : kind == FallKind.Snow ? (1.1f, 0.04f, 13f) : (0f, 0f, 0f);
+    }
+}
