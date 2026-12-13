@@ -19,7 +19,8 @@ const CHECK = process.argv.includes('--check');
 const ALL = process.argv.includes('--all');
 const OUT = join(root, 'unity', 'Assets', 'Hacs', 'Viewer', 'Resources', 'Armour');
 const TILES = ['plate', 'fluted', 'harnessEdge', 'mail', 'yokohagi', 'sugake', 'kozane'];
-const LINEAR = new Set(['normal', 'orm']);
+// (The cloth atlas is data too: normal RG, shade B, roughness A, read linear as the page loads it.)
+const LINEAR = new Set(['normal', 'orm', 'atlas']);
 
 const { DETAIL_MAP_DATA } = await import(pathToFileURL(join(root, 'src', 'detailmaps-data.js')).href);
 const { CLOTH_MAP_DATA } = await import(pathToFileURL(join(root, 'src', 'clothmaps-data.js')).href);
