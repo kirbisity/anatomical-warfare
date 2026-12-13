@@ -77,6 +77,11 @@ namespace Hacs.Game.Host
         public DataNode Battle;
         /// <summary>A battle card as set up (its object, GameMusters), or null: the card's own armies, drawn from the seed.</summary>
         public DataNode Muster;
+        /// <summary>
+        /// The sandbox's own choices (its object `{ mounted?: bool, still?: "" | "red" | "blue" | "crawl:red" | "crawl:blue" }`: everyone who can
+        /// ride rides; that side stands still or crawls, the step's standStill), or null. Sandbox only.
+        /// </summary>
+        public DataNode Sandbox;
 
         /// <summary>An entry from its JSON object. An unknown mode is thrown; an on-hold one reads (and is refused where it would be built).</summary>
         public static GameEntry Read(DataNode node)
@@ -88,6 +93,7 @@ namespace Hacs.Game.Host
             entry.Blue = Keys(node, "blue");
             entry.Battle = node.Has("battle") && node["battle"].IsObject ? node["battle"] : null;
             entry.Muster = node.Has("muster") && node["muster"].IsObject ? node["muster"] : null;
+            entry.Sandbox = node.Has("sandbox") && node["sandbox"].IsObject ? node["sandbox"] : null;
             return entry;
         }
 
@@ -113,6 +119,7 @@ namespace Hacs.Game.Host
             if (Place != null) o.Value("place", Place);
             if (Battle != null) { o.Key("battle"); Write(o, Battle); }
             if (Muster != null) { o.Key("muster"); Write(o, Muster); }
+            if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
             return o.Close().Text;
         }
 
@@ -217,6 +224,15 @@ namespace Hacs.Game.Host
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
         }
 
+        /// <summary>The content as the live host makes it, from the sim's data files alone (<paramref name="readData"/>: a file of Sim/Data by its name): the menu's setup screens open it without a live host.</summary>
+        public static GameContent Open(Func<string, string> readData)
+        {
+            if (readData == null) throw new ArgumentNullException(nameof(readData));
+            Tables t = HacsPack.LoadTables(readData);
+            var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
+            return new GameContent(t, AiData.Load(readData), readData, scenarios);
+        }
+
         // (The setup screens' reckoning: what a unit or a side costs, asked of the content so that a screen names no body or engine type.)
         private readonly MemoTables _memo = new MemoTables();
 
@@ -236,6 +252,12 @@ namespace Hacs.Game.Host
             return men == null ? 0 : Cost.ArmyCostOf(_memo, men);
         }
 
+        /// <summary>Whether a man of the roster's <paramref name="key"/> can ride (horses.js canRide): the sandbox offers its Mounted choice for him.</summary>
+        public bool CanRide(string key) => HorsesFns.CanRide(T, _memo, Warrior(key));
+
+        /// <summary>horses.js mountAll(roster, on): the men who can ride are set to ride (or to fight on foot); the rest are left. Returns how many can ride.</summary>
+        public double MountAll(IReadOnlyList<BodyInputs> men, bool on) => HorsesFns.MountAll(T, _memo, men, on);
+
         /// <summary>`structuredClone(WARRIOR.get(key).inputs)` (roster.js); an unknown key is thrown, naming it.</summary>
         public BodyInputs Warrior(string key)
         {
@@ -252,6 +274,8 @@ namespace Hacs.Game.Host
         public BoutSetup Setup;
         public IBoutLevel Level;
         public World World;
+        /// <summary>The side that stands still or crawls (the sandbox's choice, the step's standStill: "red", "blue", "crawl:red", "crawl:blue"), else "".</summary>
+        public string StandStill = "";
         /// <summary>The place the viewer dresses.</summary>
         public string Place;
         /// <summary>The bout's title for the recording's header.</summary>
@@ -288,6 +312,7 @@ namespace Hacs.Game.Host
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (GameModes.OnHold(entry.Mode)) throw new GameModeOnHoldException(entry.Mode);
             if (entry.Muster != null && entry.Mode != GameModes.Battle) throw new ArgumentException("a muster sets up a battle card (the battle mode), not a " + entry.Mode + " entry");
+            if (entry.Sandbox != null && entry.Mode != GameModes.Sandbox) throw new ArgumentException("sandbox choices belong to the sandbox mode, not a " + entry.Mode + " entry");
             switch (entry.Mode)
             {
                 case GameModes.Battle: return BattleCard(entry, seed, content, playAs);
@@ -295,10 +320,31 @@ namespace Hacs.Game.Host
                 case GameModes.Versus: case GameModes.Sandbox: case GameModes.Bench: case GameModes.Tutorial:
                 {
                     GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content);
-                    return match.Battle != null ? CustomBattle(entry, match.Battle, seed, content) : MatchBout(entry, match, seed, content);
+                    if (match.Battle != null) return CustomBattle(entry, match.Battle, seed, content);
+                    string still = SandboxStill(entry);
+                    if (entry.Mode == GameModes.Sandbox && entry.Sandbox != null && entry.Sandbox.Has("mounted") && entry.Sandbox["mounted"].IsBool)
+                    {
+                        bool on = entry.Sandbox["mounted"].Bool();
+                        content.MountAll(match.Red, on);
+                        content.MountAll(match.Blue, on);
+                    }
+                    GameBout made = MatchBout(entry, match, seed, content);
+                    made.StandStill = still;
+                    return made;
                 }
                 default: throw new ArgumentException("no game mode '" + entry.Mode + "'");
             }
+        }
+
+        /// <summary>The sandbox's still side (`sandbox.still`): "", "red", "blue", "crawl:red" or "crawl:blue"; anything else is thrown.</summary>
+        public static string SandboxStill(GameEntry entry)
+        {
+            if (entry.Sandbox == null || !entry.Sandbox.Has("still") || entry.Sandbox["still"].IsNull) return "";
+            if (!entry.Sandbox["still"].IsString) throw new ArgumentException("a sandbox's `still` is \"\", \"red\", \"blue\", \"crawl:red\" or \"crawl:blue\"");
+            string still = entry.Sandbox["still"].Text();
+            if (still != "" && still != "red" && still != "blue" && still != "crawl:red" && still != "crawl:blue")
+                throw new ArgumentException("a sandbox's `still` is \"\", \"red\", \"blue\", \"crawl:red\" or \"crawl:blue\", not \"" + still + "\"");
+            return still;
         }
 
         /// <summary>
