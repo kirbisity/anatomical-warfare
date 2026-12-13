@@ -5,6 +5,9 @@
 // the sun let a way through the skin (PHOTO_FACES.scatter 0.5, in the lighting function). The eyelids, mouth and gaze are the page's own and are
 // driven by uniforms (G5c); here they hold their rest values (lid open, mouth shut, gaze centred).
 // _PAINTED (a crowd man's coarse head): no maps, Lambert on the vertex colours that paintFromFace and the scalp painted (face.js :654-662).
+// Lane 2 (faces as drawn) departs from the page where the look gained: the sky the skin reflects is the place's ambient (not Unity's default skybox),
+// the light through the skin is red-shifted, the flush of effort and a blotched bruise are drawn (_Flush, _Bruise), the eyes have a catchlight,
+// the teeth are ivory, the age lines deeper.
 // Built-in render pipeline, Gamma colour space (the JS page does no colour conversion either).
 Shader "Hacs/Face"
 {
@@ -43,6 +46,11 @@ Shader "Hacs/Face"
         _MouthBare ("Mouth bare", Vector) = (0, 0, 0, 0)
         _MouthBand ("Mouth band", Vector) = (0.69, 0.7, 0.05, 1)
         _Gaze ("Gaze", Vector) = (0, 0, 0, 0)
+        _Flush ("Flush (effort, 0..1)", Float) = 0
+        _Bruise ("Bruise (head damage times the bruise share)", Float) = 0
+        _ScatterTint ("The colour light takes through the skin", Color) = (1, 0.62, 0.52, 1)
+        _SkinEnv ("The sky's reflection on the skin (of the ambient)", Float) = 0.55
+        _Catchlight ("The eyes' catchlight", Float) = 0.5
     }
     SubShader
     {
@@ -61,6 +69,8 @@ Shader "Hacs/Face"
         float _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _HairSeed, _Beard, _Mustache;
         float _Lid;
         float4 _Mouth, _MouthBare, _MouthBand, _Gaze;
+        float _Flush, _Bruise, _SkinEnv, _Catchlight;
+        float4 _ScatterTint;
 
         struct Input
         {
@@ -122,7 +132,9 @@ Shader "Hacs/Face"
             half4 c = LightingStandard(s, viewDir, gi);
             half nl = dot(s.Normal, gi.light.dir);
             half wrap = saturate((nl + _Scatter) / ((1.0 + _Scatter) * (1.0 + _Scatter)));
-            c.rgb += s.Albedo * gi.light.color * (wrap - saturate(nl));
+            // (lane 2: the light let through the skin comes out red, as blood colours it: the terminator warm, not grey; the most where the light grazes)
+            half3 through = lerp(half3(1, 1, 1), _ScatterTint.rgb, saturate(1.0 - abs(nl) * 1.6));
+            c.rgb += s.Albedo * gi.light.color * through * max(0.0, wrap - saturate(nl));
             return c;
         #endif
         }
@@ -134,6 +146,11 @@ Shader "Hacs/Face"
             if (uHacsLook > 0.5) gi.indirect.diffuse = HacsProbeIrradiance(s.Normal) / UNITY_PI * s.Occlusion;
         #ifndef _PAINTED
             gi.indirect.diffuse *= _Fill;
+            // (lane 2: the sky the skin reflects is the place's own ambient seen along the reflection, not Unity's default skybox, which no place draws:
+            // that cube's bright blue-white made a milky veil over every face, frosting the brows, lids and lips)
+            float3 seen = reflect(-data.worldViewDir, s.Normal);
+            float3 sky = uHacsLook > 0.5 ? HacsProbeIrradiance(seen) / UNITY_PI : ShadeSH9(float4(seen, 1.0));
+            gi.indirect.specular = max(0.0, sky) * _SkinEnv * s.Occlusion;
         #endif
         }
 
@@ -164,7 +181,8 @@ Shader "Hacs/Face"
             float2 moleCell = uv * float2(110.0, 55.0);
             float mole = step(faceHash(floor(moleCell) + _Seed * 3.3), _Moles) * sstep(0.2, 0.1, length(frac(moleCell) - 0.5));
             texel.rgb *= 1.0 - float3(0.45, 0.5, 0.5) * mole * area.a;
-            texel.rgb *= 1.0 - area.b * _Wrinkles * 0.1;
+            // (lane 2: age lines deeper than the page's 0.1 and 0.2, which left a man of 75 with a 30-year-old's skin)
+            texel.rgb *= 1.0 - area.b * _Wrinkles * 0.2;
             // The scalp's hair, painted to an irregular hairline, and a beard's or moustache's density under its cards.
             float strandTone = faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed));
             float3 hairTone = _HairTint.rgb * _Neutral * (0.65 + 0.7 * strandTone);
@@ -194,6 +212,23 @@ Shader "Hacs/Face"
                 faceEyeOpen *= 1.0 - shut;
                 lidDown = max(lidDown, shut);
             }
+            // (lane 2) The flush of effort: blood up in the cheeks, nose and ears (the detail map's ruddy areas, and some over the whole face).
+            float flushAt = saturate(0.35 + area.g * 0.9) * (1.0 - scalp) * (1.0 - faceEyeOpen);
+            texel.rgb *= lerp(float3(1, 1, 1), float3(1.06, 0.8, 0.78), saturate(_Flush) * flushAt);
+            // A bruised head: blotches round the eyes, over the cheekbones and the brow, not the whole face (_Bruise: the damage times the bruise share, at most 0.6).
+            float bruiseK = saturate(_Bruise / 0.6);
+            if (bruiseK > 0.001)
+            {
+                float2 bp = float2(abs(uv.x - 0.5), 1.0 - uv.y);
+                float socket = exp(-pow((bp.x - EyeU) / 0.05, 2.0) - pow((bp.y - EyeRow - 0.012) / 0.035, 2.0));
+                float cheekbone = exp(-pow((bp.x - 0.12) / 0.045, 2.0) - pow((bp.y - 0.5) / 0.04, 2.0));
+                float brow = exp(-pow((bp.x - 0.06) / 0.06, 2.0) - pow((bp.y - 0.36) / 0.03, 2.0));
+                float side = uv.x > 0.5 ? 1.0 : 0.55 + 0.45 * faceHash(float2(_Seed, 2.0));
+                float blot = saturate((socket + cheekbone * 0.8 + brow * 0.6) * side * (0.55 + 0.9 * faceNoise(uv * float2(90.0, 45.0) + _Seed)));
+                float b = saturate(blot * bruiseK * 1.3) * (1.0 - scalp) * (1.0 - faceEyeOpen);
+                texel.rgb *= lerp(float3(1, 1, 1), float3(0.72, 0.5, 0.62), b);
+                texel.rgb *= lerp(float3(1, 1, 1), float3(1.05, 0.86, 0.9), bruiseK * 0.35 * (1.0 - scalp));
+            }
             float3 albedo = _Color.rgb * texel.rgb * IN.color.rgb;
             // The mouth's inside: the lip line's strip, as far as the jaw has pulled it open here (rest: shut, nothing drawn).
             float mouthT = ((1.0 - uv.y) - _MouthBand.x) / (_MouthBand.y - _MouthBand.x);
@@ -210,20 +245,31 @@ Shader "Hacs/Face"
             float lowerTeeth = sstep(mouthTall - lowerRow, mouthTall - lowerRow + 0.6, mouthY) * step(upperRow, mouthY) * step(0.05, lowerRow);
             float teeth = max(upperTeeth, 0.85 * lowerTeeth) * (1.0 - sstep(0.54, 0.72, mouthOut)) * sstep(1.2, 3.0, mouthOpen);
             teeth *= 1.0 - 0.3 * sstep(0.44, 0.5, abs(frac((uv.x - 0.5) / 0.0165) - 0.5));
-            albedo = lerp(albedo, lerp(float3(0.035, 0.008, 0.008), float3(0.42, 0.38, 0.31), teeth), mouthIn);
+            // (lane 2: ivory teeth, not khaki, and the mouth's inside a deep red that darkens toward the throat)
+            float3 inside = lerp(float3(0.16, 0.04, 0.04), float3(0.03, 0.006, 0.006), sstep(0.0, 0.5, min(mouthT, 1.0 - mouthT)) * sstep(0.2, 0.0, mouthOut));
+            albedo = lerp(albedo, lerp(inside, float3(0.66, 0.6, 0.5), teeth), mouthIn);
             o.Albedo = albedo;
             o.Metallic = 0;
             // The relief: the head model's, the face's own fine relief, age lines and pores over it; flat over an open eye, a shut lid and the mouth's inside.
             float3 mapN = tex2D(_Relief, uv).xyz * 2.0 - 1.0;
             mapN.xy += (tex2D(_Fine, uv).xy * 2.0 - 1.0) * _FineGain;
-            mapN.xy += (tex2D(_Wrinkle, uv).xy * 2.0 - 1.0) * _Wrinkles * 0.2;
+            mapN.xy += (tex2D(_Wrinkle, uv).xy * 2.0 - 1.0) * _Wrinkles * 0.45;
             mapN.xy += (tex2D(_Pores, uv * float2(40.0, 20.0)).xy * 2.0 - 1.0) * 0.5 * area.a;
             mapN = lerp(mapN, float3(0, 0, 1), max(max(faceEyeOpen, lidDown), mouthIn));
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);
             float roughness = tex2D(_Rough, uv).g;
             roughness = lerp(roughness, 0.12, faceEyeOpen);
-            roughness = lerp(roughness, 0.7, mouthIn);
+            roughness = lerp(roughness, 0.45, mouthIn);
+            // The eyes' catchlight: the sky's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
+            float glintAt = 0.0;
+            for (int eyeSide = -1; eyeSide <= 1; eyeSide += 2)
+            {
+                // (the same side of each eye: one light, seen in both)
+                float2 g = (uv - float2(0.5 + eyeSide * EyeU + 0.0035, 1.0 - EyeRow + 0.0045) - _Gaze.xy * EyeHalf) / float2(0.0042, 0.0058);
+                glintAt = max(glintAt, sstep(1.0, 0.25, dot(g, g)));
+            }
+            o.Emission = _Catchlight * glintAt * sstep(0.4, 0.8, faceEyeOpen) * float3(0.95, 0.97, 1.0) * (uHacsLook > 0.5 ? HacsProbeIrradiance(float3(0, 1, 0)) / UNITY_PI : ShadeSH9(float4(0, 1, 0, 1)));
             o.Smoothness = 1.0 - roughness;
             o.Alpha = 1;
         #endif

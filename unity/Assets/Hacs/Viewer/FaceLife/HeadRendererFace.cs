@@ -10,10 +10,14 @@ namespace Hacs.Viewer
     public sealed partial class HeadRenderer
     {
         private static readonly int LidId = Shader.PropertyToID("_Lid"), MouthId = Shader.PropertyToID("_Mouth"), MouthBareId = Shader.PropertyToID("_MouthBare"),
-            MouthBandId = Shader.PropertyToID("_MouthBand"), GazeId = Shader.PropertyToID("_Gaze");
+            MouthBandId = Shader.PropertyToID("_MouthBand"), GazeId = Shader.PropertyToID("_Gaze"),
+            BruiseId = Shader.PropertyToID("_Bruise"), FlushId = Shader.PropertyToID("_Flush");
 
         /// <summary>A seek of more than this many frames settles the faces over the frames before it, <see cref="LeadIn"/> of them, rather than step them.</summary>
         public const int Jump = 30, LeadIn = 60;
+
+        /// <summary>(lane 2) The situation's expressions drawn this much stronger than the page's (<see cref="HeadFace.Gain"/>).</summary>
+        public const double ExpressionGain = 1.5;
 
         private readonly FaceExprFrame _expr = new FaceExprFrame();
         private int _drivenTo = -1;
@@ -26,7 +30,7 @@ namespace Hacs.Viewer
 
         private void AttachFace(Man man, HeadMesh head, HeadGeometry geometry, int fighter)
         {
-            var face = new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed);
+            var face = new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed) { Gain = ExpressionGain };
             man.Face = face;
             // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
             // an error in this Unity, logged every frame and the faces left as they were)
@@ -75,19 +79,28 @@ namespace Hacs.Viewer
                 Man man = _men[i];
                 HeadFace face = man?.Face;
                 if (face == null) continue;
-                HeadMesh head = man.Head;
-                if (face.Changed && !bodies.Culled(i))
-                {
-                    face.WriteVertices(head.Points);
-                    head.Mesh.SetVertices(head.Points, 0, head.Points.Length);
-                    FaceMouth mouth = face.Mouth;
-                    head.Block.SetVector(MouthId, new Vector4((float)(mouth.Parted * 1000), (float)(mouth.Rest * 1000), 0, 0));
-                    head.Block.SetVector(MouthBareId, new Vector4((float)(mouth.Upper * 1000), (float)(mouth.Lower * 1000), (float)(mouth.Jaw * 1000), 0));
-                }
-                head.Block.SetFloat(LidId, (float)face.Rig.ShaderLid);
-                head.Block.SetVector(GazeId, new Vector4(HeadFace.Slide(face.Rig.GazeX), HeadFace.Slide(face.Rig.GazeY), 0, 0));
-                head.Block.SetColor(ColourId, face.Skin(head.BaseSkin));
+                ApplyFace(man.Head, face, !bodies.Culled(i));
             }
+        }
+
+        /// <summary>One face's state onto its drawn head: the points where they moved (when <paramref name="drawn"/>), the lids, mouth, gaze and skin's uniforms.</summary>
+        private static void ApplyFace(HeadMesh head, HeadFace face, bool drawn)
+        {
+            if (face.Changed && drawn)
+            {
+                face.WriteVertices(head.Points);
+                head.Mesh.SetVertices(head.Points, 0, head.Points.Length);
+                FaceMouth mouth = face.Mouth;
+                head.Block.SetVector(MouthId, new Vector4((float)(mouth.Parted * 1000), (float)(mouth.Rest * 1000), 0, 0));
+                head.Block.SetVector(MouthBareId, new Vector4((float)(mouth.Upper * 1000), (float)(mouth.Lower * 1000), (float)(mouth.Jaw * 1000), 0));
+            }
+            head.Block.SetFloat(LidId, (float)face.Rig.ShaderLid);
+            head.Block.SetVector(GazeId, new Vector4(HeadFace.Slide(face.Rig.GazeX), HeadFace.Slide(face.Rig.GazeY), 0, 0));
+            // (lane 2: the bruise is drawn as blotches by the shader (_Bruise), where the page took the whole skin's colour toward 0x9c3b48 (HeadFace.Skin);
+            // the flush of effort, which the page draws only on its drawn heads, is drawn on the photo's skin too)
+            head.Block.SetColor(ColourId, head.BaseSkin);
+            head.Block.SetFloat(BruiseId, (float)face.Rig.Bruise);
+            head.Block.SetFloat(FlushId, (float)face.Rig.Flush);
         }
     }
 }

@@ -32,7 +32,7 @@ namespace Hacs.Viewer
             public HeadFace Face;
         }
 
-        private sealed class HeadMesh
+        internal sealed class HeadMesh
         {
             public Mesh Mesh;
             public bool Painted, HasFar;

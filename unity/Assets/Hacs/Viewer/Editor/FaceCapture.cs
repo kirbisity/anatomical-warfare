@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Hacs.Sim;
 using Debug = UnityEngine.Debug;
 
 namespace Hacs.Viewer.Editor
@@ -89,6 +90,153 @@ namespace Hacs.Viewer.Editor
             }
             EditorApplication.update += Tick;
         }
+
+        private const int CellWidth = 600, CellHeight = 750;
+
+        /// <summary>
+        /// The face contact sheets (lane 2): studio heads (<see cref="FaceStudio"/>), each built as a man drawn in full is, under the lit place of a pilot fight,
+        /// close up, front and three-quarter. Writes cells/*.png, their labels (*.txt) and cells.tsv (file, group) for a sheet maker:
+        ///   Unity -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.FaceCapture.Sheets -captureOut DIR [-sheets neutral,expressions] [-place duel]
+        /// The key light comes 35 degrees off the face's front on its right; the three-quarter view turns the camera 40 degrees to its left (the shadow side).
+        /// </summary>
+        public static void Sheets() =>
+            SheetsTo(Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required"), Argument("-sheets") ?? "neutral,expressions", Argument("-place") ?? "duel", true);
+
+        /// <summary>The sheets into <paramref name="outDir"/>; <paramref name="exit"/> false for an editor left open (the live loop: <c>unity command script eval</c>).</summary>
+        public static void SheetsTo(string outDir, string wanted, string place, bool exit)
+        {
+            string cells = Path.Combine(outDir, "cells");
+            Directory.CreateDirectory(cells);
+            ShaderUtil.allowAsyncCompilation = false;
+            EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
+            var viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer");
+            int ticks = 0;
+            void Tick()
+            {
+                try
+                {
+                    if (ticks++ == 0)
+                    {
+                        int index = -1;
+                        for (int i = 0; i < viewer.ReplayCount; i++) if (viewer.ReplayName(i) == place) index = i;
+                        if (index < 0) throw new InvalidOperationException("no replay " + place);
+                        viewer.Open(index);
+                        viewer.Playback.Playing = false;
+                        viewer.Playback.SeekFrame(0);
+                        viewer.DrawFrame();
+                        return;
+                    }
+                    EditorApplication.update -= Tick;
+                    RenderSheets(viewer, cells, outDir, wanted);
+                    if (exit) EditorApplication.Exit(0);
+                }
+                catch (Exception e)
+                {
+                    EditorApplication.update -= Tick;
+                    Debug.LogError("[facesheets] " + e);
+                    if (exit) EditorApplication.Exit(1);
+                }
+            }
+            EditorApplication.update += Tick;
+        }
+
+        private static void RenderSheets(BattleViewer viewer, string cells, string outDir, string wanted)
+        {
+            HeadRenderer heads = viewer.Heads ?? throw new InvalidOperationException("the viewer draws no photo heads");
+            FaceData data = FaceData.Shared();
+            Dictionary<string, (Color32 Skin, Color32 Hair)> manifest = Manifest();
+            double radius = viewer.Source.Fighter(0).Body.Lengths[BodyRecord.HeadRadius];
+            Camera camera = viewer.ViewCamera;
+            var target = new RenderTexture(CellWidth, CellHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            camera.targetTexture = target;
+            camera.aspect = CellWidth / (float)CellHeight;
+            float fov = camera.fieldOfView;
+            camera.fieldOfView = 30f;
+            // the sun, as the place lights it; the head turned so it comes 35 degrees off his face's front, from his right
+            Light sun = null;
+            foreach (Light light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude))
+                if (light.type == LightType.Directional && (sun == null || light.intensity > sun.intensity)) sun = light;
+            Vector3 toSun = sun != null ? -sun.transform.forward : new Vector3(1, 1, 0);
+            float sunYaw = Mathf.Atan2(toSun.z, toSun.x) * Mathf.Rad2Deg;
+            FighterInfo first = viewer.Source.Fighter(0);
+            viewer.Bodies.HeadFrame(0, out BoneFrame f0);
+            // (well above the place's men, so nothing of theirs is in the frame or shades him)
+            var at = new Vector3((float)f0.Origin.X, (float)f0.Origin.Y + 6f, -(float)f0.Origin.Z);
+            var table = new System.Text.StringBuilder();
+            int shot = 0;
+
+            void Shoot(FaceStudio.Subject subject, FaceStudio.Pose pose, string group, string name, string label)
+            {
+                if (manifest.TryGetValue(subject.FaceId, out var tones)) { subject.Skin = tones.Skin; subject.Hair = tones.Hair; }
+                FaceRecord record = FaceStudio.Record(data, subject);
+                if (record == null) { Debug.LogWarning("[facesheets] no face " + subject.FaceId); return; }
+                double r = subject.Female ? radius * 0.95 : radius;
+                using (HeadRenderer.StudioHead head = heads.Studio(record, subject.Female, r, 1 + shot))
+                {
+                    head.Settle(pose.Frame());
+                    if (pose.Out) head.Settle(pose.Frame(), 0.5);
+                    // his face's front (the JS's x, Unity's x in the head's own frame) turned toward the sun, less 35 degrees
+                    float faceYaw = sunYaw + 35f;
+                    Quaternion turn = Quaternion.AngleAxis(-faceYaw, Vector3.up);
+                    Matrix4x4 matrix = Matrix4x4.TRS(at, turn, Vector3.one);
+                    Vector3 front = turn * Vector3.right;
+                    foreach ((string view, float off) in new[] { ("front", 0f), ("34", 40f), ("game", 20f) })
+                    {
+                        Vector3 look = Quaternion.AngleAxis(off, Vector3.up) * front;
+                        Vector3 aim = at + new Vector3(0, (float)(-0.12 * r), 0);
+                        // (the game view: 4 m off in a lens that gives his head the pixels a 1080-row screen at the game's 40 degrees gives it; the sheet crops and enlarges it)
+                        bool game = view == "game";
+                        camera.fieldOfView = game ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * CellHeight / 1080f) * Mathf.Rad2Deg : 30f;
+                        float distance = game ? 4f : (float)(r * 4.4);
+                        viewer.DrawFrame();
+                        camera.transform.position = aim + look * distance + new Vector3(0, (float)(0.05 * r), 0);
+                        camera.transform.rotation = Quaternion.LookRotation(aim - camera.transform.position, Vector3.up);
+                        heads.DrawStudio(head, matrix, camera);
+                        camera.Render();
+                        var image = new Texture2D(CellWidth, CellHeight, TextureFormat.RGB24, false);
+                        RenderTexture.active = target;
+                        image.ReadPixels(new Rect(0, 0, CellWidth, CellHeight), 0, 0);
+                        RenderTexture.active = null;
+                        string file = group + "-" + name + "-" + view + ".png";
+                        File.WriteAllBytes(Path.Combine(cells, file), image.EncodeToPNG());
+                        File.WriteAllText(Path.Combine(cells, file.Substring(0, file.Length - 4) + ".txt"), label + " (" + (view == "front" ? "front" : game ? "at 4 m, 1080p pixels" : "3/4") + ")");
+                        table.Append(file).Append('\t').Append(group).Append('\n');
+                        UnityEngine.Object.DestroyImmediate(image);
+                    }
+                }
+                shot++;
+            }
+
+            FaceStudio.Pose calm = FaceStudio.Expressions()[0];
+            if (wanted.Contains("neutral"))
+                foreach (FaceStudio.Subject s in FaceStudio.NeutralSpread())
+                    Shoot(s, calm, "neutral", s.FaceId + "-" + s.Age + "-" + s.Build, s.Label);
+            if (wanted.Contains("expressions"))
+                foreach (FaceStudio.Subject s in FaceStudio.ExpressionSitters())
+                    foreach (FaceStudio.Pose pose in FaceStudio.Expressions())
+                        Shoot(s, pose, "expr-" + s.FaceId, pose.Name, s.FaceId + ": " + pose.Name + "\n" + pose.Why);
+            File.WriteAllText(Path.Combine(outDir, "cells.tsv"), table.ToString());
+            camera.targetTexture = null;
+            camera.fieldOfView = fov;
+            target.Release();
+            Debug.Log("[facesheets] look " + Shader.GetGlobalFloat("uHacsLook") + ", sun " + (sun != null ? sun.color + " x " + sun.intensity + " pitch " + sun.transform.eulerAngles.x : "none") + ", ambient " + RenderSettings.ambientMode + " " + RenderSettings.ambientLight + ", background " + camera.backgroundColor);
+            Debug.Log("[facesheets] " + shot + " heads, " + first.Name + "'s head radius " + radius + ", sun yaw " + sunYaw + " into " + outDir);
+        }
+
+        /// <summary>Each face's skin and hair from the web's manifest (assets/faces/manifest.json at the repository's root).</summary>
+        private static Dictionary<string, (Color32, Color32)> Manifest()
+        {
+            var tones = new Dictionary<string, (Color32, Color32)>();
+            string path = Path.Combine(Application.dataPath, "..", "..", "assets", "faces", "manifest.json");
+            if (!File.Exists(path)) return tones;
+            string text = File.ReadAllText(path);
+            var entry = new System.Text.RegularExpressions.Regex("\"([A-Za-z]+-[mw][0-9]+)\"\\s*:\\s*\\{[^{}]*?\"skin\"\\s*:\\s*\"#([0-9a-fA-F]{6})\"\\s*,\\s*\"hair\"\\s*:\\s*\"#([0-9a-fA-F]{6})\"");
+            foreach (System.Text.RegularExpressions.Match m in entry.Matches(text))
+                tones[m.Groups[1].Value] = (Hex(m.Groups[2].Value), Hex(m.Groups[3].Value));
+            return tones;
+        }
+
+        private static Color32 Hex(string h) => new Color32(Convert.ToByte(h.Substring(0, 2), 16), Convert.ToByte(h.Substring(2, 2), 16), Convert.ToByte(h.Substring(4, 2), 16), 255);
 
         private static string Argument(string name)
         {

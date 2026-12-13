@@ -21,6 +21,13 @@ namespace Hacs.Viewer
         /// <summary>The mouth band's four numbers (face.js :839): the lip line's two atlas rows, the corner's reach, the lens.</summary>
         public readonly double[] Band;
 
+        /// <summary>
+        /// (lane 2) How much more the situation's channels (fury, fear, shout, pain) are drawn than the page draws them, each still at most 1. The page caps
+        /// them well short of the shapes' full (faceexpr.js FACE_EXPRESSION.most: "no cartoon"), which at a fighting distance left a snarl or a grimace
+        /// under a pixel; 1 is the page's. The battle's heads take <see cref="HeadRenderer.ExpressionGain"/>.
+        /// </summary>
+        public double Gain = 1;
+
         private readonly bool _fearParts;
         private readonly Vector3[] _rest;
         private readonly double[] _mix = new double[HeadExpressions.Slots];
@@ -50,6 +57,7 @@ namespace Hacs.Viewer
         {
             Rig.Update(dt, frame);
             Rig.Mix(frame, _mix);
+            if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);
             if (!Expressions.Set(_mix, _fearParts)) return false;
             Mouth = Expressions.Mouth();
             Changed = true;
