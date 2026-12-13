@@ -9,6 +9,11 @@
       "halfX": 2.85,
       "halfZ": 2.85,
       "ring": true
+    },
+    "pride": {
+      "at": [0, 0],
+      "halfX": 3,
+      "halfZ": 3
     }
   }
 }
