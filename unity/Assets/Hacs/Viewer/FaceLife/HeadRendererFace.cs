@@ -19,6 +19,18 @@ namespace Hacs.Viewer
         /// <summary>(lane 2) The situation's expressions drawn this much stronger than the page's (<see cref="HeadFace.Gain"/>).</summary>
         public const double ExpressionGain = 1.5;
 
+        /// <summary>(lane 2, Fable review 1) Fury's and pain's lips, and fear's inner brow, drawn at their own strength (<see cref="HeadFace.LipGain"/>, <see cref="HeadFace.FearBrowGain"/>).</summary>
+        public const double LipGain = 1.2, FearBrowGain = 1.3;
+
+        /// <summary>A battle head's face with the drawn gains (<paramref name="gain"/>: one gain for every part, as a test or a page-equal view wants).</summary>
+        public static HeadFace Gained(HeadFace face, double? gain = null)
+        {
+            face.Gain = gain ?? ExpressionGain;
+            face.LipGain = gain ?? LipGain;
+            face.FearBrowGain = gain ?? FearBrowGain;
+            return face;
+        }
+
         private readonly FaceExprFrame _expr = new FaceExprFrame();
         private int _drivenTo = -1;
 
@@ -30,7 +42,7 @@ namespace Hacs.Viewer
 
         private void AttachFace(Man man, HeadMesh head, HeadGeometry geometry, int fighter)
         {
-            var face = new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed) { Gain = ExpressionGain };
+            HeadFace face = Gained(new HeadFace(geometry, _data.Skull, fighter, true, ViewSeed));
             man.Face = face;
             // (the whole head's points: the skull's are moved each frame, the ears' kept as they were made: a mesh given fewer vertices than its triangles reference is
             // an error in this Unity, logged every frame and the faces left as they were)

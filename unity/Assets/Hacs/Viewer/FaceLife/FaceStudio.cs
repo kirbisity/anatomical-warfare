@@ -21,6 +21,8 @@ namespace Hacs.Viewer
             public double Age = 30;
             /// <summary>The cast's skin and hair (the manifest's for the face: assets/faces/manifest.json).</summary>
             public Color32 Skin = new Color32(0xb3, 0x86, 0x76, 255), Hair = new Color32(0x32, 0x1a, 0x14, 255);
+            /// <summary>His look's hair colour (the roster's hairColor, which the game paints the scalp in over the face's own), or null: the face's.</summary>
+            public Color32? LookHair;
         }
 
         /// <summary>The seven builds' morph inputs (facemorph.js faceMorphWeights: bmi, smi, bodyFat, exercise, frame), E emaciated to F4 the fattest.</summary>
@@ -68,7 +70,9 @@ namespace Hacs.Viewer
             // (the hair greys from 42, as photoFaceFor has it)
             double grey = Math.Min(1, Math.Max(0, (s.Age - 42) / 30)) * 0.75;
             Color hair = Color.Lerp(s.Hair, new Color(0x9a / 255f, 0x95 / 255f, 0x8e / 255f), (float)grey);
-            cast.Hair = cast.Paint = hair;
+            cast.Hair = hair;
+            // (the scalp's paint is his look's colour, else the cast's: not greyed, as the recorder writes it; the drawn head greys it by age, HeadRenderer.HairAt)
+            cast.Paint = s.LookHair ?? s.Hair;
             double[] build = BuildInputs(s.Build, s.Female);
             int seed = 17;
             foreach (char c in s.FaceId) seed = unchecked(seed * 31 + c);
@@ -140,7 +144,7 @@ namespace Hacs.Viewer
                 S("russian-w4", true, 25, "N"), S("afghan-m3", false, 40, "N", "beard"), S("iranian-w4", true, 30, "N"), S("chinese-m2", false, 30, "N"),
                 S("japanese-w4", true, 28, "N"), S("korean-m4", false, 30, "N"), S("mongolian-m1", false, 35, "M"), S("thai-m4", false, 30, "N"),
                 S("westAfrican-m1", false, 30, "M"), S("ethiopian-w1", true, 28, "N"), S("africanAmerican-m4", false, 30, "N"), S("mexican-w4", true, 30, "N"),
-                S("graecoRoman-m2", false, 30, "N"), S("jurchen-m4", false, 35, "N", "mustache"), S("preColonialAndean-m3", false, 30, "N"), S("uzbek-w2", true, 30, "N"),
+                S("graecoRoman-m2", false, 30, "N"), Jurchen(S("jurchen-m4", false, 35, "N", "mustache")), S("preColonialAndean-m3", false, 30, "N"), S("uzbek-w2", true, 30, "N"),
                 // ages on one face
                 S("german-m2", false, 20, "N"), S("german-m2", false, 45, "N"), S("german-m2", false, 60, "N"), S("german-m2", false, 75, "N"),
                 // the seven builds on one face
@@ -153,6 +157,16 @@ namespace Hacs.Viewer
         public static Subject[] ExpressionSitters()
         {
             return new[] { S("british-m2", false, 30, "N"), S("westAfrican-m1", false, 30, "N"), S("japanese-w4", true, 28, "N"), S("afghan-m3", false, 40, "N", "beard") };
+        }
+
+        /// <summary>
+        /// A Jurchen as the roster dresses him: black hair (roster-cards WARRIORS, every Jurchen unit's look hairColor #120d0a). The face's own hair in the web's
+        /// manifest (jurchen-m1, m2, m4: #56-#58 grey brown) was measured off the photo's shaved pate; the game paints the look's colour over it.
+        /// </summary>
+        private static Subject Jurchen(Subject s)
+        {
+            s.LookHair = new Color32(0x12, 0x0d, 0x0a, 255);
+            return s;
         }
 
         private static Subject S(string id, bool female, double age, string build, string facialHair = "none") =>

@@ -41,12 +41,12 @@ namespace Hacs.Viewer
         {
             _data ??= FaceData.Shared();
             if (_data == null || record?.Cast == null) return null;
-            HeadGeometry geometry = HeadGeometries.Build(_data, record, female, radius, painted: false);
+            HeadGeometry geometry = HeadGeometries.Build(_data, record, female, radius, painted: false, drawn: true);
             HeadMesh head = Make(geometry, record, female, "studio " + record.Cast.FaceId);
             var man = new Man { Draws = true, Radius = radius };
             AttachFace(man, head, geometry, seed);
             // (the studio's faces do not blink or wander: a sheet is a still)
-            var face = new HeadFace(geometry, _data.Skull, seed, blinks: false) { Gain = gain ?? ExpressionGain };
+            HeadFace face = Gained(new HeadFace(geometry, _data.Skull, seed, blinks: false), gain);
             return new StudioHead { Head = head, Face = face };
         }
 

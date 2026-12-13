@@ -99,9 +99,10 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// The head of a cast on a man: <paramref name="painted"/> a crowd's (coarse, painted from the thumbnail and the scalp, no residual), else a
-        /// man drawn in full. <paramref name="radius"/> his body's headRadius.
+        /// man drawn in full. <paramref name="radius"/> his body's headRadius. <paramref name="drawn"/> (lane 2): a battle head, morphed by
+        /// <see cref="FaceMorph.HeadPointDrawn"/>; false, the page's morph (the parity tests').
         /// </summary>
-        public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted)
+        public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted, bool drawn = false)
         {
             FaceCast cast = record.Cast;
             string set = data.FaceSets[cast.Face];
@@ -109,7 +110,7 @@ namespace Hacs.Viewer
             HeadShape shape = FaceBases.ShapeForCast(data, set, cast.FaceId, female);
             float[] residual = !painted ? FaceBases.Residual(data, shape.Residual) : null;
             MorphWeights morph = FaceMorph.Weights(female, record.Morph);
-            LatticeHead skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female);
+            LatticeHead skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted);
             int sv = skull.Vertices;
             double[] skullAxes = data.Skull;
             var geometry = new HeadGeometry { Skull = skull, SkullVertices = sv, Vertices = sv + 2 * EarVertices, Painted = painted, Radius = radius, Near = skull.Indices, Far = skull.FarIndices };

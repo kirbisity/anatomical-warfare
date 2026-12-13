@@ -28,6 +28,12 @@ namespace Hacs.Viewer
         /// </summary>
         public double Gain = 1;
 
+        /// <summary>
+        /// (lane 2) Parts drawn at their own strength in place of <see cref="Gain"/>: fury's and pain's lip raise and lower-lip push (at 1.5 the lower lip
+        /// bulged into a blob), and fear's inner-brow raise (at 1.5 the painted brow stretched into an S). 1, with <see cref="Gain"/> 1, is the page's.
+        /// </summary>
+        public double LipGain = 1, FearBrowGain = 1;
+
         private readonly bool _fearParts;
         private readonly Vector3[] _rest;
         private readonly double[] _mix = new double[HeadExpressions.Slots];
@@ -57,12 +63,19 @@ namespace Hacs.Viewer
         {
             Rig.Update(dt, frame);
             Rig.Mix(frame, _mix);
+            double fury = _mix[0], fear = _mix[1], pain = _mix[3];
             if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);
+            _mix[HeadExpressions.SlotFuryLips] = Part(fury, LipGain);
+            _mix[HeadExpressions.SlotPainLips] = Part(pain, LipGain);
+            _mix[HeadExpressions.SlotFearBrowIn] = Part(fear, FearBrowGain);
             if (!Expressions.Set(_mix, _fearParts)) return false;
             Mouth = Expressions.Mouth();
             Changed = true;
             return true;
         }
+
+        /// <summary>What a part's own gain adds to (or takes off) its shape's gained weight: zero where the two gains are the same.</summary>
+        private double Part(double weight, double gain) => gain == Gain ? 0 : Math.Min(1, weight * gain) - Math.Min(1, weight * Gain);
 
         /// <summary>The skull's points drawn now (<see cref="HeadGeometry.SkullVertices"/> of them, the rest points moved by the offsets), in Unity's axes.</summary>
         public void WriteVertices(Vector3[] into)

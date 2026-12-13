@@ -81,6 +81,111 @@ namespace Hacs.Viewer.Tests
             }
         }
 
+        private static HeadFace Posed(HeadGeometry g, FaceStudio.Pose pose, double? gain)
+        {
+            HeadFace face = HeadRenderer.Gained(new HeadFace(g, Data.Skull, 3, blinks: false), gain);
+            for (int k = 0; k < 90; k++) face.Step(1 / 60.0, pose.Frame());
+            return face;
+        }
+
+        [Test]
+        public void TheLipsAndFearsInnerBrowAreGainedLess_TheRestAsTheWhole()
+        {
+            FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
+            HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
+            FaceStudio.Pose Named(string name) => Array.Find(FaceStudio.Expressions(), p => p.Name == name);
+            Assert.Less(HeadRenderer.LipGain, HeadRenderer.ExpressionGain);
+            Assert.Less(HeadRenderer.FearBrowGain, HeadRenderer.ExpressionGain);
+            foreach (string name in new[] { "fury", "pain" })
+            {
+                HeadFace page = Posed(g, Named(name), 1), whole = Posed(g, Named(name), HeadRenderer.ExpressionGain), drawn = Posed(g, Named(name), null);
+                // the lips' own pulls: the upper lip's rise and the lower lip's drop off the teeth
+                double Lips(HeadFace f) => f.Expressions.Mouth().Upper + f.Expressions.Mouth().Lower;
+                Assert.Less(Lips(drawn), Lips(whole) - 1e-6, name + ": the lips are drawn less than at the whole gain");
+                Assert.Greater(Lips(drawn), Lips(page) + 1e-6, name + ": and more than the page's");
+                Assert.AreEqual(whole.Expressions.Mouth().Jaw, drawn.Expressions.Mouth().Jaw, 1e-9, name + ": the jaw keeps the whole gain");
+            }
+            HeadFace fearPage = Posed(g, Named("fear"), 1), fearWhole = Posed(g, Named("fear"), HeadRenderer.ExpressionGain), fearDrawn = Posed(g, Named("fear"), null);
+            Assert.Less(Moved(fearDrawn), Moved(fearWhole), "fear's inner brow is raised less than at the whole gain");
+            Assert.Greater(Moved(fearDrawn), Moved(fearPage), "fear is still drawn stronger than the page's");
+            // a gain of 1 everywhere is the page's to the bit
+            foreach (FaceStudio.Pose pose in FaceStudio.Expressions())
+            {
+                var plain = new HeadFace(g, Data.Skull, 3, blinks: false);
+                for (int k = 0; k < 90; k++) plain.Step(1 / 60.0, pose.Frame());
+                CollectionAssert.AreEqual(plain.Expressions.Offsets, Posed(g, pose, 1).Expressions.Offsets, pose.Name);
+            }
+        }
+
+        [Test]
+        public void AHeavyFaceIsWidestAtTheJawsAngle_NotAShelfAtMouthHeight()
+        {
+            MorphWeights heavy = FaceMorph.Weights(false, Append(FaceStudio.BuildInputs("F4", false), 30));
+            double Push(bool drawn, double y)
+            {
+                double most = 0;
+                for (double x = -0.4; x <= 0.9; x += 0.05)
+                    for (double z = 0.3; z <= 0.95; z += 0.05)
+                    {
+                        double ox, oy, oz;
+                        if (drawn) FaceMorph.HeadPointDrawn(x, y, z, heavy, out ox, out oy, out oz);
+                        else FaceMorph.HeadPoint(x, y, z, heavy, out ox, out oy, out oz);
+                        most = Math.Max(most, oz - z);
+                    }
+                return most;
+            }
+            // the page's shelf: the cheek pushed out sideways at mouth height (y -0.45)
+            Assert.Less(Push(true, -0.45), Push(false, -0.45) * 0.6, "the sideways push at mouth height is cut by 40% or more");
+            Assert.Greater(Push(true, -0.75), Push(true, -0.45), "the drawn face is widest at the jaw's angle, below the mouth");
+            FaceMorph.HeadPoint(0.15, -0.85, 0, heavy, out _, out double pageY, out _);
+            FaceMorph.HeadPointDrawn(0.15, -0.85, 0, heavy, out _, out double drawnY, out _);
+            Assert.Less(drawnY, pageY, "fuller under the chin");
+            // an old face sags at the jowls and hoods its lids; a young ordinary face is the page's at the cheek
+            MorphWeights young = FaceMorph.Weights(false, Append(FaceStudio.BuildInputs("N", false), 30));
+            MorphWeights aged = FaceMorph.Weights(false, Append(FaceStudio.BuildInputs("N", false), 75));
+            FaceMorph.HeadPointDrawn(0.2, -0.8, 0.5, young, out _, out double youngJowl, out _);
+            FaceMorph.HeadPointDrawn(0.2, -0.8, 0.5, aged, out _, out double agedJowl, out _);
+            Assert.Less(agedJowl, youngJowl - 0.005, "the jowls sag at 75");
+            FaceMorph.HeadPoint(0.7, -0.45, 0.5, young, out double px, out double py, out double pz);
+            FaceMorph.HeadPointDrawn(0.7, -0.45, 0.5, young, out double qx, out double qy, out double qz);
+            Assert.AreEqual(px, qx, 1e-9); Assert.AreEqual(py, qy, 1e-9); Assert.AreEqual(pz, qz, 1e-9);
+        }
+
+        [Test]
+        public void HairGreysToANeutralWhite_AndPaintsLighterThanTheSkin()
+        {
+            var black = new Color32(0x12, 0x0d, 0x0a, 255);
+            Assert.AreEqual(((Color)black).r, HeadRenderer.HairAt(black, 30).r, 1e-6, "no grey at 30");
+            Color old = HeadRenderer.HairAt(black, 75);
+            Assert.Greater(old.r, 0.6f, "most of the way to white at 75");
+            Assert.Less(Math.Abs(old.r - old.b), 0.05f, "a neutral grey, not a yellow blond");
+            var material = new Material(Shader.Find("Hacs/Face"));
+            var heads = new HeadRenderer(material, material);
+            var sitter = new FaceStudio.Subject { FaceId = "german-m2", Age = 75 };
+            FaceRecord record = FaceStudio.Record(Data, sitter);
+            using (HeadRenderer.StudioHead head = heads.Studio(record, false, 0.1))
+            {
+                // the painted hair is the tint times the atlas's neutral times the skin over the neutral: the hair at his age, channel by channel
+                Vector4 tint = head.Block.GetVector("_HairTint");
+                Color skin = head.Block.GetColor("_Color");
+                float neutral = head.Block.GetFloat("_Neutral");
+                Color want = HeadRenderer.HairAt(record.Cast.Paint, 75);
+                Assert.AreEqual(want.r, tint.x * neutral * skin.r, 0.01, "red");
+                Assert.AreEqual(want.g, tint.y * neutral * skin.g, 0.01, "green");
+                Assert.AreEqual(want.b, tint.z * neutral * skin.b, 0.01, "blue");
+                Assert.AreEqual(75f, head.Block.GetFloat("_Age"), 1e-6);
+            }
+            UnityEngine.Object.DestroyImmediate(material);
+        }
+
+        [Test]
+        public void TheJurchenSitterWearsTheRostersBlackHair()
+        {
+            FaceStudio.Subject jurchen = Array.Find(FaceStudio.NeutralSpread(), s => s.FaceId == "jurchen-m4");
+            FaceRecord record = FaceStudio.Record(Data, jurchen);
+            Assert.AreEqual(new Color32(0x12, 0x0d, 0x0a, 255), record.Cast.Paint);
+        }
+
         [Test]
         public void ShoutAndPainOpenTheMouth_CalmLeavesItShut()
         {

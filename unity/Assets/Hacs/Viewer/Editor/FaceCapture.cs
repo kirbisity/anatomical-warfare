@@ -145,7 +145,8 @@ namespace Hacs.Viewer.Editor
             HeadRenderer heads = viewer.Heads ?? throw new InvalidOperationException("the viewer draws no photo heads");
             FaceData data = FaceData.Shared();
             Dictionary<string, (Color32 Skin, Color32 Hair)> manifest = Manifest();
-            double radius = viewer.Source.Fighter(0).Body.Lengths[BodyRecord.HeadRadius];
+            // (one head size whatever the place's first man: day and night sheets at the same scale)
+            double radius = StudioRadius;
             Camera camera = viewer.ViewCamera;
             var target = new RenderTexture(CellWidth, CellHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             camera.targetTexture = target;
@@ -180,14 +181,15 @@ namespace Hacs.Viewer.Editor
                     Quaternion turn = Quaternion.AngleAxis(-faceYaw, Vector3.up);
                     Matrix4x4 matrix = Matrix4x4.TRS(at, turn, Vector3.one);
                     Vector3 front = turn * Vector3.right;
-                    foreach ((string view, float off) in new[] { ("front", 0f), ("34", 40f), ("game", 20f) })
+                    // front, three-quarter (pulled back so the whole face and the ear are in), a true profile, and the game view; the neck's top in each
+                    foreach ((string view, float off) in new[] { ("front", 0f), ("34", 40f), ("profile", 90f), ("game", 20f) })
                     {
                         Vector3 look = Quaternion.AngleAxis(off, Vector3.up) * front;
-                        Vector3 aim = at + new Vector3(0, (float)(-0.12 * r), 0);
+                        Vector3 aim = at + new Vector3(0, (float)(-0.3 * r), 0);
                         // (the game view: 4 m off in a lens that gives his head the pixels a 1080-row screen at the game's 40 degrees gives it; the sheet crops and enlarges it)
                         bool game = view == "game";
                         camera.fieldOfView = game ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * CellHeight / 1080f) * Mathf.Rad2Deg : 30f;
-                        float distance = game ? 4f : (float)(r * 4.4);
+                        float distance = game ? 4f : (float)(r * (view == "front" ? 5.2 : 5.6));
                         viewer.DrawFrame();
                         camera.transform.position = aim + look * distance + new Vector3(0, (float)(0.05 * r), 0);
                         camera.transform.rotation = Quaternion.LookRotation(aim - camera.transform.position, Vector3.up);
@@ -199,7 +201,7 @@ namespace Hacs.Viewer.Editor
                         RenderTexture.active = null;
                         string file = group + "-" + name + "-" + view + ".png";
                         File.WriteAllBytes(Path.Combine(cells, file), image.EncodeToPNG());
-                        File.WriteAllText(Path.Combine(cells, file.Substring(0, file.Length - 4) + ".txt"), label + " (" + (view == "front" ? "front" : game ? "at 4 m, 1080p pixels" : "3/4") + ")");
+                        File.WriteAllText(Path.Combine(cells, file.Substring(0, file.Length - 4) + ".txt"), label + " (" + (view == "front" ? "front" : game ? "at 4 m, 1080p pixels" : view == "profile" ? "profile" : "3/4") + ")");
                         table.Append(file).Append('\t').Append(group).Append('\n');
                         UnityEngine.Object.DestroyImmediate(image);
                     }
@@ -222,6 +224,9 @@ namespace Hacs.Viewer.Editor
             Debug.Log("[facesheets] look " + Shader.GetGlobalFloat("uHacsLook") + ", sun " + (sun != null ? sun.color + " x " + sun.intensity + " pitch " + sun.transform.eulerAngles.x : "none") + ", ambient " + RenderSettings.ambientMode + " " + RenderSettings.ambientLight + ", background " + camera.backgroundColor);
             Debug.Log("[facesheets] " + shot + " heads, " + first.Name + "'s head radius " + radius + ", sun yaw " + sunYaw + " into " + outDir);
         }
+
+        /// <summary>The studio heads' radius (a man's, about the pilot's): one size for every sheet and place.</summary>
+        public const double StudioRadius = 0.0955;
 
         /// <summary>Each face's skin and hair from the web's manifest (assets/faces/manifest.json at the repository's root).</summary>
         private static Dictionary<string, (Color32, Color32)> Manifest()

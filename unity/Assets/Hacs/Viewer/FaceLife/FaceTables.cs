@@ -168,6 +168,15 @@ namespace Hacs.Viewer
             new[] { Move(Corner, 0, -0.04, 0) },
         };
 
+        // ---- (lane 2) parts of the page's shapes, drawn at their own strength (HeadFace.LipGain, FearBrowGain): a shape's changes on some bones only.
+        /// <summary>The parts, in <see cref="HeadExpressions"/>' part slots' order: fury's lip raise and lower-lip push, pain's, fear's inner-brow raise.</summary>
+        public static readonly FaceChange[][] PartChanges =
+        {
+            Of(Fury, LipUpper, LipLower), Of(Pain, LipUpper, LipLower), Of(Fear, BrowIn),
+        };
+
+        private static FaceChange[] Of(int shape, params int[] bones) => Array.FindAll(ShapeChanges[shape], change => Array.IndexOf(bones, change.Bone) >= 0);
+
         // ---- solver.js FACE_COUPLING (the slider cross-talk: not used by the battle's expressions, kept so the table and its matrix are pinned)
         public struct Coupling
         {

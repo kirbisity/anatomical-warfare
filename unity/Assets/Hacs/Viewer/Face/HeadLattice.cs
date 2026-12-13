@@ -354,7 +354,7 @@ namespace Hacs.Viewer
         /// buildLatticeHead on the cast path: <paramref name="weights"/> his set's shares of the bases (over the data's bases), <paramref name="residual"/> his face's own
         /// head over the half lattice or null, <paramref name="jitter"/> width, eyeRow, mouthRow, <paramref name="morph"/> the body's (null: none), <paramref name="radius"/> the head's.
         /// </summary>
-        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true)
+        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true, bool drawn = false)
         {
             FaceData.Lattice lattice = data.Lattices[female ? 1 : 0];
             double[] skull = data.Skull;
@@ -423,7 +423,9 @@ namespace Hacs.Viewer
                 double x = own[v * 3], y = own[v * 3 + 1], z = own[v * 3 + 2];
                 if (morph.HasValue)
                 {
-                    FaceMorph.HeadPoint(x, y, z, morph.Value, out double mx, out double my, out double mz);
+                    double mx, my, mz;
+                    if (drawn) FaceMorph.HeadPointDrawn(x, y, z, morph.Value, out mx, out my, out mz);
+                    else FaceMorph.HeadPoint(x, y, z, morph.Value, out mx, out my, out mz);
                     finalUnit[v * 3] = x + (mx - x) * PhotoHead.MorphGain;
                     finalUnit[v * 3 + 1] = y + (my - y) * PhotoHead.MorphGain;
                     finalUnit[v * 3 + 2] = z + (mz - z) * PhotoHead.MorphGain;
