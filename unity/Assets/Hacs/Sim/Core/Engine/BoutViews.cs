@@ -94,6 +94,10 @@ namespace Hacs.Sim.Engine
         double? BloodLost { get; }
         /// <summary>The bones broken (fighter.broken), or null.</summary>
         IEnumerable<string> BrokenBones { get; }
+        /// <summary>When he died (fighter.diedAt: killed, drowned or bled out; null: not dead, however he is `out`).</summary>
+        double? DiedAt { get; }
+        /// <summary>The way he faces, radians about the vertical (fighter.yaw: 0 faces +x, a positive turn brings his left, +z, forward).</summary>
+        double Yaw { get; }
     }
 
     /// <summary>A body as built (body.js buildBody; ENGINE-ARCHITECTURE.md 9.1's Rig): its proportions, and the inputs it was built from.</summary>
