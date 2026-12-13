@@ -95,6 +95,8 @@ Shader "Hacs/Face"
             half Occlusion;
             fixed Alpha;
             half Oily;
+            // (lane 2, owner 2026-12-13) how thin the skin is (the ears' rim: vertex alpha, one less it): light from behind comes through it red
+            half Thin;
         };
 
         SurfaceOutputStandard Std(SurfaceOutputSkin s)
@@ -181,6 +183,9 @@ Shader "Hacs/Face"
             half power = 120.0;
             half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, viewDir)), 5.0);
             c.rgb += gi.light.color * (so.Oily * _Sheen * (power + 8.0) / 25.13 * pow(nh, power) * saturate(nl) * fresnel);
+            // (lane 2, owner 2026-12-13) the ear's rim lit through from behind, red, and a little of it always (the ear's thin cartilage glows on any side)
+            half behind = pow(saturate(dot(viewDir, -normalize(gi.light.dir + s.Normal * 0.4))), 3.0);
+            c.rgb += so.Thin * s.Albedo * gi.light.color * _ScatterTint.rgb * _ScatterTint.rgb * (behind * 1.2 + 0.2 * saturate(1.0 - nl));
             return c;
         #endif
         }
@@ -217,6 +222,7 @@ Shader "Hacs/Face"
             o.Smoothness = 0;
             o.Alpha = 1;
             o.Oily = 0;
+            o.Thin = 0;
         #else
             float2 uv = IN.uv_MainTex;
             // the atlas's place: round from the face's middle (du) and down from the crown (row)
@@ -296,7 +302,8 @@ Shader "Hacs/Face"
             float greyPerPixel = max(fwidth(greyCell.x), fwidth(greyCell.y));
             float greyHair = lerp(1.0 - step(_HairGrey, faceHash(floor(greyCell) * 0.71 + _HairSeed * 0.13)), _HairGrey, sstep(0.3, 1.0, greyPerPixel));
             float3 hairTone = lerp(_HairTint.rgb, _GreyTint.rgb, greyHair) * _Neutral * (0.65 + 0.7 * strandTone);
-            float scalp = faceScalp(uv);
+            // (lane 2, owner 2026-12-13: no painted hair on the ear's shell (vertex alpha under 1), whose texture coordinates are the scalp's beside it)
+            float scalp = faceScalp(uv) * step(0.99, IN.color.a);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
             float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));
             texel.rgb = lerp(texel.rgb, hairTone, beardCover * (0.5 + 0.45 * step(0.45, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed))));
@@ -352,8 +359,9 @@ Shader "Hacs/Face"
             float3 albedo = skinTone * texel.rgb * IN.color.rgb;
             // The mouth's inside: the lip line's strip, as far as the jaw has pulled it open here (rest: shut, nothing drawn).
             float mouthT = (row - _MouthBand.x) / (_MouthBand.y - _MouthBand.x);
-            float mouthOut = du / _MouthBand.z;
-            float mouthOpen = _Mouth.x * pow(max(0.0, 1.0 - mouthOut * mouthOut), _MouthBand.w);
+            float mouthOut = du / (_MouthBand.z * (1.0 + 0.3 * saturate(_MouthBare.w)));
+            // (lane 2, owner 2026-12-13: a battle cry's mouth (_MouthBare.w, the cry's weight) is a wide, squarer opening, not the page's lens: corners pulled out)
+            float mouthOpen = _Mouth.x * pow(max(0.0, 1.0 - mouthOut * mouthOut), _MouthBand.w * lerp(1.0, 0.35, saturate(_MouthBare.w)));
             float mouthTall = _Mouth.y + mouthOpen;
             float mouthEdge = min(0.5, 0.8 / mouthTall);
             float mouthIn = step(0.0, mouthT) * step(mouthT, 1.0) * sstep(0.0, mouthEdge, mouthT) * sstep(0.0, mouthEdge, 1.0 - mouthT) * sstep(0.6, 3.0, mouthOpen);
@@ -375,7 +383,8 @@ Shader "Hacs/Face"
             albedo = lerp(albedo, lerp(inside, teethTone, teeth), mouthIn);
             o.Albedo = albedo;
             o.Metallic = 0;
-            o.Occlusion = lerp(1.0, 0.55, mouthIn);
+            // (lane 2, owner 2026-12-13: painted hair shades itself and does not mirror the sky as skin does: a black head of hair read brown in daylight)
+            o.Occlusion = lerp(1.0, 0.55, mouthIn) * lerp(1.0, 0.7, scalp);
             // The relief: the head model's, the face's own fine relief, age lines and pores over it; flat over an open eye, a shut lid and the mouth's inside.
             float3 mapN = tex2D(_Relief, uv).xyz * 2.0 - 1.0;
             mapN.xy += (tex2D(_Fine, uv).xy * 2.0 - 1.0) * _FineGain;
@@ -387,6 +396,7 @@ Shader "Hacs/Face"
             mapN.x += (faceNoise(float2(uv.x * 900.0, (1.0 - uv.y) * 45.0 + _HairSeed)) - 0.5) * 1.2 * scalp;
             o.Normal = normalize(mapN);
             float roughness = tex2D(_Rough, uv).g;
+            roughness = lerp(roughness, max(roughness, 0.7), scalp);
             roughness = lerp(roughness, 0.12, faceEyeOpen);
             roughness = lerp(roughness, 0.45, mouthIn);
             roughness = lerp(roughness, min(roughness, 0.5), bruiseShine * 0.8);
@@ -406,6 +416,7 @@ Shader "Hacs/Face"
             float keyLight = saturate(Key(_LightColor0.rgb));
             o.Emission = _Catchlight * glintAt * sstep(0.4, 0.8, faceEyeOpen) * float3(0.95, 0.97, 1.0) * (sky * 0.5 + _LightColor0.rgb * 0.5) * sstep(0.05, 0.6, keyLight + lum(sky) * 0.5);
             o.Smoothness = 1.0 - roughness;
+            o.Thin = 1.0 - IN.color.a;
             o.Alpha = 1;
         #endif
         }

@@ -210,13 +210,16 @@ namespace Hacs.Viewer.Editor
             }
 
             FaceStudio.Pose calm = FaceStudio.Expressions()[0];
+            // (a quick look in the live loop: "only=<face ids and pose names, | between>" shoots just those sitters (neutral) and poses (expressions))
+            int onlyAt = wanted.IndexOf("only=", StringComparison.Ordinal);
+            string[] only = onlyAt >= 0 ? wanted.Substring(onlyAt + 5).Split(',')[0].Split('|') : null;
             if (wanted.Contains("neutral"))
                 foreach (FaceStudio.Subject s in FaceStudio.NeutralSpread())
-                    Shoot(s, calm, "neutral", s.FaceId + "-" + s.Age + "-" + s.Build, s.Label);
+                    if (only == null || Array.IndexOf(only, s.FaceId) >= 0) Shoot(s, calm, "neutral", s.FaceId + "-" + s.Age + "-" + s.Build, s.Label);
             if (wanted.Contains("expressions"))
                 foreach (FaceStudio.Subject s in FaceStudio.ExpressionSitters())
                     foreach (FaceStudio.Pose pose in FaceStudio.Expressions())
-                        Shoot(s, pose, "expr-" + s.FaceId, pose.Name, s.FaceId + ": " + pose.Name + "\n" + pose.Why);
+                        if (only == null || Array.IndexOf(only, pose.Name) >= 0) Shoot(s, pose, "expr-" + s.FaceId, pose.Name, s.FaceId + ": " + pose.Name + "\n" + pose.Why);
             File.WriteAllText(Path.Combine(outDir, "cells.tsv"), table.ToString());
             camera.targetTexture = null;
             camera.fieldOfView = fov;

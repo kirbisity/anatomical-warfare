@@ -101,11 +101,14 @@ namespace Hacs.Viewer
         // the scapha, the antihelix ridge, the concha's bowl down to the ear canal, the lobe soft below and the ear's back closed onto the head; 154 triangles.
         // The page's sphere (Ear) is kept for reference only.
 
-        /// <summary>The sculpted ear's rings, outer to inner: the share of the outline each sits at and how far it stands off the head (of the radius).</summary>
-        private static readonly double[] EarRingScale = { 1.0, 0.9, 0.78, 0.64, 0.42 }, EarRingRise = { 0.085, 0.12, 0.075, 0.105, 0.04 };
+        /// <summary>The sculpted ear's rings, outer to inner: the share of the outline each sits at and how far it stands off the ear's plane (of the radius).</summary>
+        // (lane 2, owner 2026-12-13: the helix a thicker roll (rings 0 and 1 apart and both high), the rest low, so the ear is a slim shell, not a tab)
+        private static readonly double[] EarRingScale = { 1.0, 0.86, 0.76, 0.62, 0.42 }, EarRingRise = { 0.045, 0.06, 0.018, 0.04, 0.008 };
         public const int EarSegments = 14;
         /// <summary>The sculpted ear's vertices: five rings, the concha's floor, the back's root ring.</summary>
         public const int SculptedEarVertices = 5 * EarSegments + 1 + EarSegments;
+        /// <summary>(lane 2, owner 2026-12-13) The angle the ear's shell stands off the skull, its free edge behind (the cephalo-auricular angle: 15-25 degrees).</summary>
+        public const double EarAngle = 20 * Math.PI / 180;
 
         private static double EarSmooth(double a, double b, double x)
         {
@@ -119,57 +122,73 @@ namespace Hacs.Viewer
             int ring = vertex / EarSegments;
             switch (ring)
             {
-                case 0: return 0.92f;
+                case 0: return 0.95f;
                 case 1: return 1f;
-                case 2: return 0.8f;
-                case 3: return 0.95f;
-                case 4: return 0.7f;
+                case 2: return 0.78f;
+                case 3: return 0.93f;
+                case 4: return 0.68f;
                 default: return vertex == 5 * EarSegments ? 0.45f : 0.7f;
             }
         }
 
-        /// <summary>One sculpted ear (head local, float32): positions, smooth normals and its triangles, for the side (+1 left, -1 right) of a skull whose ear line is <paramref name="earZ"/>.</summary>
+        /// <summary>(lane 2, owner 2026-12-13) How thin the ear is at a vertex, 0 to 1: the helix's rim lets the light through (the shader's red back light), the bowl less.</summary>
+        public static float EarThin(int vertex)
+        {
+            int ring = vertex / EarSegments;
+            return ring == 0 ? 1f : ring == 1 ? 0.8f : ring < 5 ? 0.45f : vertex == 5 * EarSegments ? 0.3f : 0f;
+        }
+
+        /// <summary>
+        /// One sculpted ear (head local, float32): positions, smooth normals and its triangles, for the side (+1 left, -1 right) of a skull whose ear line is
+        /// <paramref name="earZ"/>. Its front (the tragus and the helix's root) sits on the head; the shell opens back at <see cref="EarAngle"/>, so the concha
+        /// faces forward and out and from the front only a slim edge of helix shows.
+        /// </summary>
         public static void SculptedEar(int side, double earZ, double r, double[] skull, out float[] positions, out float[] normals, out int[] indices)
         {
             int n = EarSegments;
             var p = new double[SculptedEarVertices * 3];
-            // the outline: t from the top round the back (x negative) to the lobe and up the front; the front half narrower (it joins the face at the
-            // tragus and the helix's root), the lobe narrower and rounder
+            // the outline: t from the top round the back (sin t > 0: x negative) to the lobe and up the front (sin t < 0); the front half narrower (it joins
+            // the face at the tragus and the helix's root), the lobe narrower and rounder
             double halfWide = 0.17 * r, halfTall = 0.3 * r;
             double centreX = -0.07 * r, centreY = -0.1 * r;
-            double baseZ = side * (earZ * skull[2] + 0.005) * r;
+            double baseZ = side * (earZ * skull[2] - 0.01) * r;
+            double rootX = 0.55 * halfWide, open = Math.Tan(EarAngle);
             const double tilt = -0.2; // the ear leans back
             void Put(int vertex, double a, double b, double rise)
             {
                 double x = a * Math.Cos(tilt) - b * Math.Sin(tilt), y = a * Math.Sin(tilt) + b * Math.Cos(tilt);
                 p[vertex * 3] = centreX + x;
                 p[vertex * 3 + 1] = centreY + y;
-                p[vertex * 3 + 2] = baseZ + side * rise;
+                // the shell opens away from the head behind its root, as far as the angle takes it
+                p[vertex * 3 + 2] = baseZ + side * (rise + Math.Max(0, rootX - a) * open);
             }
             for (int ring = 0; ring < 5; ring++)
                 for (int k = 0; k < n; k++)
                 {
                     double t = 2 * Math.PI * k / n;
-                    double front = EarSmooth(0.1, 0.9, Math.Sin(t));
+                    double front = EarSmooth(-0.1, -0.9, Math.Sin(t));
                     double low = EarSmooth(-0.3, -0.9, Math.Cos(t));
                     double a = -halfWide * Math.Sin(t) * (1 - 0.45 * front) * (1 - 0.2 * low);
                     double b = halfTall * Math.Cos(t) * (1 - 0.12 * low);
                     double scale = EarRingScale[ring];
-                    // the lobe has no helix or antihelix: one soft swell
-                    double rise = EarRingRise[ring] * (1 - 0.65 * front);
-                    if (low > 0) rise += ((ring == 4 ? 0.05 : 0.08) - rise) * low;
-                    // the ear's back edge stands off the head more than its front
-                    rise += 0.06 * EarSmooth(0, -1, Math.Sin(t)) * (1 - ring / 5.0);
+                    // the lobe has no helix or antihelix: one soft swell; the front (tragus) low on the head
+                    double rise = EarRingRise[ring] * (1 - 0.6 * front);
+                    if (low > 0) rise += ((ring == 4 ? 0.02 : 0.035) - rise) * low;
                     Put(ring * n + k, a * scale, b * scale - (1 - scale) * 0.05 * r, rise * r);
                 }
             // the concha's floor, at the ear canal: forward and low of the middle
-            Put(5 * n, 0.04 * r, -0.05 * r, 0.015 * r);
-            // the root: where the ear's back meets the head
+            Put(5 * n, 0.04 * r, -0.05 * r, 0.0);
+            // the root: where the ear's back meets the head (on the head, not opened out)
             for (int k = 0; k < n; k++)
             {
                 double t = 2 * Math.PI * k / n;
-                double front = EarSmooth(0.1, 0.9, Math.Sin(t));
-                Put(5 * n + 1 + k, -halfWide * Math.Sin(t) * (1 - 0.45 * front) * 0.62, halfTall * Math.Cos(t) * 0.78 - 0.02 * r, -0.02 * r);
+                double front = EarSmooth(-0.1, -0.9, Math.Sin(t));
+                double a = -halfWide * Math.Sin(t) * (1 - 0.45 * front) * 0.62, b = halfTall * Math.Cos(t) * 0.78 - 0.02 * r;
+                double x = a * Math.Cos(tilt) - b * Math.Sin(tilt), y = a * Math.Sin(tilt) + b * Math.Cos(tilt);
+                int vertex = 5 * n + 1 + k;
+                p[vertex * 3] = centreX + x;
+                p[vertex * 3 + 1] = centreY + y;
+                p[vertex * 3 + 2] = baseZ - side * 0.02 * r;
             }
             var tris = new System.Collections.Generic.List<int>();
             void Tri(int a, int b, int c, bool back)
@@ -227,7 +246,7 @@ namespace Hacs.Viewer
         /// <summary>
         /// The head of a cast on a man: <paramref name="painted"/> a crowd's (coarse, painted from the thumbnail and the scalp, no residual), else a
         /// man drawn in full. <paramref name="radius"/> his body's headRadius. <paramref name="drawn"/> (lane 2): a battle head, morphed by
-        /// <see cref="FaceMorph.HeadPointDrawn"/>; false, the page's morph (the parity tests'). Every head
+        /// <see cref="FaceMorph.HeadPointDrawn"/> (a crowd head: its black hair painted as <see cref="HeadRenderer.DrawnHair"/>); false, the page's (the parity tests'). Every head
         /// wears the sculpted ears (<see cref="SculptedEar"/>, PARITY D60).
         /// </summary>
         public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted, bool drawn = false)
@@ -280,10 +299,11 @@ namespace Hacs.Viewer
                     geometry.Tangents[(at + k) * 4 + 2] = (float)(tz / length);
                     geometry.Tangents[(at + k) * 4 + 3] = -1f;
                     // (the sculpted ear's own shade: the concha's bowl and the scapha's groove darker, the root in the head's shadow)
-                    float shade = EarShade(k);
+                    // (owner 2026-12-13: the ear a little redder than the face, the rim most: blood near the surface)
+                    float shade = EarShade(k), red = 0.06f + 0.06f * EarThin(k);
                     geometry.Colours[(at + k) * 3] = shade;
-                    geometry.Colours[(at + k) * 3 + 1] = shade * 0.96f;
-                    geometry.Colours[(at + k) * 3 + 2] = shade * 0.95f;
+                    geometry.Colours[(at + k) * 3 + 1] = shade * (0.96f - red);
+                    geometry.Colours[(at + k) * 3 + 2] = shade * (0.95f - red);
                 }
                 foreach (int index in ei) ears.Add(index + at);
             }
@@ -297,7 +317,8 @@ namespace Hacs.Viewer
                 // (The geometry's uv attribute is a Float32BufferAttribute: the colours are read at its float32 coordinates.)
                 for (int k = 0; k < sv * 2; k++) skullUv[k] = geometry.Uvs[k];
                 float[] colours = HeadPaint.FromFace(data, cast, skullUv, skullColours);
-                HeadPaint.PaintScalp(colours, skullUv, geometry.Scalp, cast.Paint);
+                // (lane 2: a battle's crowd head paints a black the way the photo heads draw it, HeadRenderer.DrawnHair; the parity tests' heads, the look's own)
+                HeadPaint.PaintScalp(colours, skullUv, geometry.Scalp, drawn ? (UnityEngine.Color32)HeadRenderer.DrawnHair(cast.Paint) : cast.Paint);
                 Array.Copy(colours, geometry.Colours, colours.Length);
                 var earUv = new double[2 * SculptedEarVertices * 2];
                 for (int k = 0; k < earUv.Length; k++) earUv[k] = geometry.Uvs[sv * 2 + k];
