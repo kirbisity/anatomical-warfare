@@ -36,8 +36,7 @@ out 2 (half-open eyes) where it used to shut the lids. `FaceStudio.GuanYu(faceCo
   the same: its body used skinTone and its head used faceColor. If the owner wants the neck blended, the reader (or a v13 field) would need
   to say how far down the colour goes. The Mac could also feather it in the head shader.
 - `HisLeftU` assumes `EraExpr.HeadSide` is anatomical in the sim's own right-handed frame. Please confirm.
-- **LiveTwinTests (4 failing, hub-owned).** The hello packets of the two producers first differ at byte 2: the Node sidecar against `CSharpSim`,
-  which now writes `RecordedJsFrames.EraVersion` (13). This looks like the HRPL version byte (12 against 13) after u-v13. No Mac file is involved.
+- LiveTwinTests failed 4 on u-v13 alone: the hello packets first differed at byte 2, the version byte. They are green after w3h.
 
 ## HRPL v14 REBUILT (a man remade mid-bout): the Mac seam
 
@@ -64,3 +63,8 @@ All face shots use the studio (`FaceCapture.Sheets -sheets v13`, duel place, nig
 4. `4-stirrups-with-vs-remade-without.jpg` (`V13Proof.Stirrups`): the mounted pilot rider (Mace Sipahi), then remade through
    `FighterRebuilder.RebuildFighter` with `Stirrups = false`. The iron under the boot and the leather are gone. From this side the near
    leg hides most of the iron, so the difference is small. The test (`ARiderWithoutStirrupsHasAHorseLookWithoutThem`) counts the vertices.
+
+## Gate
+
+After merging w3h (pilot-next c11ad869), the full Viewer EditMode run (`-testFilter Hacs.Viewer`, -nographics) was **707 / 707 passed**, with 0 error CS.
+The hub's V13EraReadTests passed 6 / 6.
