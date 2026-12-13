@@ -337,6 +337,43 @@
       "slows": 0.9,
       "least": 0.6,
       "tires": 4
+    },
+    "RIDER_ERA": {
+      "about": "K-ERA: what a rider's kit looks like on a horse by its era. Drawn only: the seat and the physics are the sim's own. stirrups false: the horse is drawn without irons and stirrup leathers (a rider before the 4th century AD). A kit's own entry (the outfit kind, outfits.json) is before its faction's (the kit's `faction`). Read by Game/Frames/RiderEra.cs.",
+      "factions": {
+        "romans": {
+          "stirrups": false
+        },
+        "gladiators": {
+          "stirrups": false
+        },
+        "goths": {
+          "stirrups": false
+        },
+        "parthians": {
+          "stirrups": false
+        }
+      },
+      "kits": {
+        "hanSoldier": {
+          "stirrups": false
+        },
+        "hanCavalry": {
+          "stirrups": false
+        },
+        "guanYu": {
+          "stirrups": false
+        },
+        "xiongnu": {
+          "stirrups": false
+        },
+        "hun": {
+          "stirrups": false
+        },
+        "hunNoble": {
+          "stirrups": false
+        }
+      }
     }
   },
   "links": {

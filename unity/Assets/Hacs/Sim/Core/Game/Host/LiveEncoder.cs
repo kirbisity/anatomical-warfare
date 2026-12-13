@@ -25,14 +25,19 @@ namespace Hacs.Game.Host
         private readonly HrplCrowdKeys _crowdKeys;
         private readonly int[] _exprMen;
         private readonly HrplFaceState[] _expr;
+        private readonly int _version;
+        private readonly RiderEra _era;
 
         /// <summary>The weapon and shield tables, each man's channels as last written, the mounts as made, the arms' drawing state.</summary>
         public readonly HrplFrameState State;
         /// <summary>The events' kind and text tables and how far the world's events are collected.</summary>
         public readonly HrplEventState Events = new HrplEventState();
 
-        public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces)
+        public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces, int version = HrplHeaderRecords.Version, RiderEra era = null)
         {
+            _era = era ?? RiderEra.None();
+            if (version != HrplHeaderRecords.Version && version != HrplEra.Version) throw new ArgumentOutOfRangeException(nameof(version), "the wire speaks HRPL " + HrplHeaderRecords.Version + " (the page's) or " + HrplEra.Version + " (K-ERA's)");
+            _version = version;
             _t = t;
             _world = world;
             _spec = spec;
@@ -66,7 +71,7 @@ namespace Hacs.Game.Host
         public int WriteHeader(HrplWriter out_, double frames)
         {
             IBoutView bout = _world;
-            HrplHeaderRecords.WriteArena(out_, _spec, frames, _arena);
+            HrplHeaderRecords.WriteArena(out_, _spec, frames, _arena, _version);
             int tablesAt = out_.At;
             HrplHeaderRecords.WriteWeapons(out_, State);
             HrplHeaderRecords.WriteShields(out_, State);
@@ -83,6 +88,7 @@ namespace Hacs.Game.Host
                 HrplFaceRecords.Write(out_, _faces[who]);
                 if (horse != null) HrplHeader.WriteTack(out_, horse);
                 HrplBody.WriteCrowd(out_, bout, _crowdKeys, who);
+                if (_version >= HrplEra.Version) HrplEra.WriteFighter(out_, _t, _era, man, _faces[who], horse);
             }
             return tablesAt;
         }
