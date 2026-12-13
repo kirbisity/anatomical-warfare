@@ -53,10 +53,56 @@ namespace Hacs.Viewer.Showcase.Places
         /// The family's layers for a land (made now; the caller destroys them): each role whose colour map loads (ShowcaseForest.Load: the editor's assets or the player's
         /// table), tinted (TerrainLayer.diffuseRemapMax, URP's _DiffuseRemapScale) by the land's colour over the map's own mean, so the ground's colour is the place's.
         /// </summary>
-        public static TerrainLayer[] Layers(string family, LandPlace land)
+        /// <summary>A place's four roles: its family's, with the grass and soil scans the place's dressing names (snow, sand, paving: PlaceDress).</summary>
+        public static Role[] RolesFor(string place, string family)
+        {
+            Role[] roles = RolesOf(family);
+            PlaceDress d = PlaceDress.For(place);
+            Role Scan(string name, string id, float tile) => id.StartsWith("Grass0") || id.StartsWith("Ground0") || id.StartsWith("Rock0") ? AmbientCg(name, id, tile) : PolyHaven(name, id, tile);
+            if (d.SoilMap != null) roles[Soil] = Scan("soil", d.SoilMap, d.SoilTile);
+            if (d.GrassMap != null) { roles[Grass] = Scan("grass", d.GrassMap, d.GrassTile); roles[Dry] = Scan("dry", d.GrassMap, d.GrassTile); }
+            return roles;
+        }
+
+        /// <summary>The land a place's ground and cover take, with the place's own colours and blades over it where its dressing names them (PlaceDress): a copy, the
+        /// table's land untouched.</summary>
+        public static LandPlace DressedLand(string place, string family)
+        {
+            LandPlace land = LandOf(place, family);
+            PlaceDress d = PlaceDress.For(place);
+            if (d.Grass == 0 && d.Dry == 0 && d.Soil == 0 && d.Rock == 0 && double.IsNaN(d.BladeLow) && double.IsNaN(d.BladeHigh) && double.IsNaN(d.DryShare)) return land;
+            var copy = (LandPlace)typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(land, null);
+            if (d.Grass != 0) copy.Grass = d.Grass;
+            if (d.Dry != 0) copy.Dry = d.Dry;
+            if (d.Soil != 0) copy.Soil = d.Soil;
+            if (d.Rock != 0) copy.Rock = d.Rock;
+            if (!double.IsNaN(d.BladeLow)) copy.BladeLow = d.BladeLow;
+            if (!double.IsNaN(d.BladeHigh)) copy.BladeHigh = d.BladeHigh;
+            if (!double.IsNaN(d.DryShare)) copy.DryShare = d.DryShare;
+            return copy;
+        }
+
+        /// <summary>The bare ground of the place's dressing laid over a splat (PlaceDress.Bare: a square, a street, a beach): its share of the grass and straw moved to the soil.</summary>
+        public static void Paint(float[,,] splat, double size, Func<double, double, double> bare)
+        {
+            if (bare == null) return;
+            int a = splat.GetLength(0);
+            double half = size / 2;
+            for (int az = 0; az < a; az++)
+                for (int ax = 0; ax < a; ax++)
+                {
+                    double x = -half + ax * size / (a - 1), z = -half + az * size / (a - 1);
+                    float b = (float)Math.Min(1, Math.Max(0, bare(x, z)));
+                    if (b <= 0) continue;
+                    float g = splat[az, ax, Grass] * b, d = splat[az, ax, Dry] * b;
+                    splat[az, ax, Grass] -= g; splat[az, ax, Dry] -= d; splat[az, ax, Soil] += g + d;
+                }
+        }
+
+        public static TerrainLayer[] Layers(string family, LandPlace land, Role[] roles = null)
         {
             if (ShowcaseForest.Load == null) return Array.Empty<TerrainLayer>();
-            Role[] roles = RolesOf(family);
+            roles ??= RolesOf(family);
             Color[] colours = ColoursOf(land);
             var layers = new List<TerrainLayer>();
             for (int k = 0; k < roles.Length; k++)

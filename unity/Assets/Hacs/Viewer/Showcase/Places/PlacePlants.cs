@@ -78,7 +78,9 @@ namespace Hacs.Viewer.Showcase.Places
         /// wood sows its own), each as tall as the source's blade there (lerp(BladeLow, BladeHigh, r) times the near map's sward: short where grazed, trodden or worn),
         /// none shorter than the source's least blade; straw where envDryAt with the blade's own share (r - 0.5) / 2 says, as the source colours its blades.
         /// </summary>
-        public static List<Stand> Grass(LandPlace land, NearMapData map, int count, double reach, int seed)
+        private static int Seed(string key) { int h = 17; foreach (char c in key ?? "") h = h * 31 + c; return h & 0xffff; }
+
+        public static List<Stand> Grass(LandPlace land, NearMapData map, int count, double reach, int seed, Func<double, double, double> sward = null)
         {
             var stands = new List<Stand>();
             if (land == null) return stands;
@@ -88,8 +90,8 @@ namespace Hacs.Viewer.Showcase.Places
                 double r = Math.Pow(random.NextDouble(), 0.75) * reach, a = random.NextDouble() * 2.0 * Math.PI;
                 double share = random.NextDouble(), straw = random.NextDouble(), turn = random.NextDouble() * 360.0;
                 double x = Math.Cos(a) * r, z = Math.Sin(a) * r;
-                double sward = map != null ? PlaceGround.MapAt(map, x, z, 1) : 1.0;
-                double tall = (land.BladeLow + (land.BladeHigh - land.BladeLow) * share) * sward;
+                double kept = (map != null ? PlaceGround.MapAt(map, x, z, 1) : 1.0) * (sward != null ? sward(x, z) : 1.0);
+                double tall = (land.BladeLow + (land.BladeHigh - land.BladeLow) * share) * kept;
                 if (tall < LeastBlade) continue;
                 double dry = Math.Min(1.0, Math.Max(0.0, PlaceGround.DryAt(x, z, land.DryShare) + (share - 0.5) * 0.5));
                 stands.Add(new Stand { Form = straw < dry ? Form.Dry : Form.Grass, Kind = -1, X = x, Z = z, Height = tall, Turn = turn });
@@ -117,12 +119,15 @@ namespace Hacs.Viewer.Showcase.Places
         /// Stand <paramref name="key"/>'s plants on <paramref name="surface"/> (a point's height on the ground drawn: the stage's near Terrain, or its tiles), the planting on <paramref name="height"/>
         /// under <paramref name="sun"/>, the grass over <paramref name="map"/>; <paramref name="grassShare"/> of the wood's tufts (the tier's cap).
         /// </summary>
-        public PlacePlants(string key, HeightField height, NearMapData map, double[] sun, double halfX, double halfZ, Func<Vector3, float> surface, float grassShare)
+        /// <para><paramref name="landOver"/> (lane 4): a place without a land of its own sows its dressed land's grass alone (no planting), thinned by <paramref name="sward"/> (the source's x, z: 0..1).</para>
+        public PlacePlants(string key, HeightField height, NearMapData map, double[] sun, double halfX, double halfZ, Func<Vector3, float> surface, float grassShare,
+            LandPlace landOver = null, Func<double, double, double> sward = null)
         {
             Shader shader = Shader.Find("Hacs/Showcase/Forest");
-            LandPlace land = LandPlaces.Find(key);
+            LandPlace land = landOver ?? LandPlaces.Find(key);
             PlantPlace place = PlantedOf(key);
-            if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || place == null) return;
+            if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) return;
+            int seed = place != null ? (int)place.Seed * 131 + 7 : Seed(key);
             // (the family recipe: the flagship wood's numbers as its kept look tunes them)
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
@@ -144,7 +149,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
 
             // ---- the planting
-            foreach (Stand s in Plan(key, height, sun, halfX, halfZ, look.TreeReach, look.TallFrom))
+            foreach (Stand s in place != null ? Plan(key, height, sun, halfX, halfZ, look.TreeReach, look.TallFrom) : new List<Stand>())
             {
                 var at = new Vector3((float)s.X, 0f, -(float)s.Z);
                 at.y = Ground(s.X, s.Z);
@@ -212,7 +217,7 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 float across = look.GrassWide / Mathf.Max(0.01f, look.GrassTall);
                 var random = new System.Random(look.Seed);
-                foreach (Stand s in Grass(land, map, count, look.GrassReach, (int)place.Seed * 131 + 7))
+                foreach (Stand s in Grass(land, map, count, look.GrassReach, seed, sward))
                 {
                     var at = new Vector3((float)s.X, 0f, -(float)s.Z);
                     at.y = Ground(s.X, s.Z) - 0.02f;

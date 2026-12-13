@@ -34,6 +34,8 @@ namespace Hacs.Viewer.Showcase.Places
         public string Family { get; private set; }
         /// <summary>The plants stood on the near Terrain (PlacePlants: the source's planting and grass in the wood's models), or null where the place has no land.</summary>
         public PlacePlants Plants { get; private set; }
+        /// <summary>The place's set dressing (PlaceDressing), or null.</summary>
+        public PlaceDressing Dressing { get; private set; }
         private TerrainData _data, _farData;
         private Material _material;
         private TerrainLayer[] _layers = Array.Empty<TerrainLayer>();
@@ -76,13 +78,27 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.StandAuthored(authored, parent);
             else
                 stage.StandTerrain(ground, halfX, halfZ, parent);
+            PlaceDress dress = PlaceDress.For(key);
+            Terrain drawn = stage.Terrain;
+            float share = (PlaceLookApplier.Tier == PlaceTier.Phone ? PlaceLookApplier.Family(stage.Family).PhoneCaps.GrassShare : 1f) * dress.Cover;
             if (live && stage.Land != null && PlacePlants.PlantedOf(key) is Hacs.Viewer.Env.Plants.PlantPlace planted)
             {
                 // (the day's sun the source plants for: the open air's, else the place's own)
                 double[] day = stage.OpenAir ? stage.Rig.Air.Sun : EnvAir.SunWay(planted.SunAzimuth, planted.SunElevation);
-                float share = PlaceLookApplier.Tier == PlaceTier.Phone ? PlaceLookApplier.Family(stage.Family).PhoneCaps.GrassShare : 1f;
-                Terrain near = stage.Terrain;
-                stage.Plants = new PlacePlants(key, stage.Land.Height, stage.Land.Map, day, halfX, halfZ, at => near.SampleHeight(at) + near.GetPosition().y, share);
+                stage.Plants = new PlacePlants(key, stage.Land.Height, stage.Land.Map, day, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share);
+            }
+            else if (live && share > 0 && drawn != null && !dress.Indoor && PlaceDress.Enabled)
+            {
+                // (lane 4: a place without a land of its own still has its ground cover, through the fight: the dressed land's blades, thinned where the ground is bare)
+                Func<double, double, double> bare = dress.Bare;
+                stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share,
+                    PlaceGround.DressedLand(key, stage.Family), bare == null ? (Func<double, double, double>)null : (x, z) => 1 - 0.85 * bare(x, -z));
+            }
+            if (live && drawn != null && PlaceDress.Enabled)
+            {
+                // (lane 4: the set dressing, on the ground as drawn, outside the floor and its margin)
+                stage.Dressing = new PlaceDressing(key, halfX, halfZ, (x, z) => drawn.SampleHeight(new Vector3(x, 0, z)) + drawn.GetPosition().y);
+                stage.Dressing.Stand(parent);
             }
             return stage;
         }
@@ -105,21 +121,39 @@ namespace Hacs.Viewer.Showcase.Places
 
         private void StandTerrain(Func<double, double, double> ground, double halfX, double halfZ, Transform parent)
         {
-            LandPlace land = PlaceGround.LandOf(Key, Family);
+            LandPlace land = PlaceGround.DressedLand(Key, Family);
+            PlaceDress dress = PlaceDress.For(Key);
             PlaceRelief.Recipe recipe = PlaceRelief.For(Family, Land != null);
             // (the grids are the floor's (PlaceRelief.NearFor, FarFor), not fixed: a larger place a larger grid at the same metres a sample, and its splat at the same
             // metres a texel: one a metre near, two samples' worth far)
             Near = PlaceRelief.NearFor(halfX, halfZ, EnvLie.Margin);
             Heights = PlaceRelief.Heights(ground, halfX, halfZ, EnvLie.Margin, recipe);
+            // (lane 4: the sea or the canal carved into the land past the floor (PlaceDress.Carve never touches the floor and its margin))
+            if (dress.SeaSide != 0) Carve(Heights, Near, dress, halfX, halfZ, 0);
             FarHeights = PlaceRelief.FarHeights(ground, Heights, recipe);
             Far = PlaceRelief.FarFor(Near);
+            if (dress.SeaSide != 0) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
-            _layers = PlaceGround.Layers(Family, land);
+            _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
-            Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map),
-                phone ? 8 : 3, true, parent, out _data);
+            float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map);
+            PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
+            Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 3, true, parent, out _data);
             FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null),
                 phone ? 16 : 6, false, parent, out _farData);
+        }
+
+        /// <summary>The sea carved into a grid's heights (row by Unity z, column by x), past <paramref name="inside"/> m of the middle (the far grid leaves the near square alone).</summary>
+        public static void Carve(double[] heights, PlaceRelief.Grid grid, PlaceDress dress, double halfX, double halfZ, double inside)
+        {
+            int n = grid.Samples;
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    double x = grid.X(i), z = grid.X(j);
+                    if (inside > 0 && Math.Abs(x) <= inside && Math.Abs(z) <= inside) continue;
+                    heights[j * n + i] = dress.Carve(heights[j * n + i], x, z, halfX, halfZ);
+                }
         }
 
         /// <summary>
@@ -171,6 +205,8 @@ namespace Hacs.Viewer.Showcase.Places
 
         public void Dispose()
         {
+            Dressing?.Dispose();
+            Dressing = null;
             Plants?.Dispose();
             Plants = null;
             if (_viewerFloor != null) _viewerFloor.SetActive(true);

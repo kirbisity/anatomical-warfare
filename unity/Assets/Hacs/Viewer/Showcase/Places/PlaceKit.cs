@@ -1,0 +1,344 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Showcase.Colosseum;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// The set-dressing kit of a staged place (lane 4, flagship places): simple architectural shapes (boxes, gabled and hipped roofs, poles, cones, discs) laid in the
+    /// scanned CC0 surfaces the project already holds (Poly Haven plaster, planks, sandstone, linen; ambientCG ground and rock) on the flagship wood's shader, so a
+    /// dressed place is lit, fogged and shadowed as the wood and the Colosseum are. Shapes are gathered per piece (a building, a wall run, a stack) and per surface,
+    /// so each piece is one renderer a surface (few draw calls, SRP-batched), and a piece that stands between the camera and the fight can be put to shadows only
+    /// (<see cref="ClearView"/>). Every texture is laid by the metre (uv in metres over the surface's tile). Decoration only: no collider is made.
+    /// </summary>
+    public sealed class PlaceKit : IDisposable
+    {
+        /// <summary>A surface: a scanned map (Poly Haven or ambientCG id) tinted, how rough and how bumpy, and the metres one tile spans.</summary>
+        public struct Surface
+        {
+            public string Map;
+            public Color Tint;
+            public float Rough, Normal, Tile;
+            /// <summary>Both faces drawn (cloth, thin boards).</summary>
+            public bool TwoSided;
+            /// <summary>Smooth and dark (water): no map, the tint is the colour.</summary>
+            public bool Water;
+            public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; }
+        }
+
+        /// <summary>The kit's surfaces by name. Tints are linear multipliers over the scan's own colours.</summary>
+        public static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
+        {
+            ["plaster"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.92f, 0.86f), 3f, 1f, 0.6f),
+            ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f),
+            ["whitewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.05f, 1.02f), 3f, 1f, 0.5f),
+            ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
+            ["timber"] = new Surface("weathered_planks", new Color(0.42f, 0.33f, 0.25f), 2f, 1f, 1f),
+            ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
+            ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
+            ["thatch"] = new Surface("Grass004", new Color(0.92f, 0.74f, 0.42f), 1.6f, 1f, 1.4f),
+            ["tiles"] = new Surface("Rock030", new Color(0.42f, 0.42f, 0.44f), 2f, 0.9f, 1.2f),
+            ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
+            ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
+            ["greystone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.62f, 0.62f), 4f, 1f, 1f),
+            ["incastone"] = new Surface("sandstone_blocks_05", new Color(0.72f, 0.66f, 0.6f), 3f, 1f, 1.2f),
+            ["limestone"] = new Surface("white_sandstone_blocks_02", new Color(1f, 0.96f, 0.88f), 4f, 1f, 1f),
+            ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
+            ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
+            ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
+            ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
+            ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
+            ["bluecloth"] = new Surface("rough_linen", new Color(0.22f, 0.3f, 0.52f), 1.5f, 1f, 0.6f, true),
+            ["hessian"] = new Surface("hessian_230", new Color(0.7f, 0.64f, 0.52f), 1f, 1f, 0.8f, true),
+            ["felt"] = new Surface("hessian_230", new Color(0.86f, 0.8f, 0.68f), 1.5f, 1f, 0.8f),
+            ["hay"] = new Surface("Grass004", new Color(1.1f, 0.88f, 0.48f), 1.2f, 1f, 1.5f),
+            ["concrete"] = new Surface("Ground054", new Color(0.6f, 0.6f, 0.6f), 6f, 0.8f, 0.4f),
+            ["steel"] = new Surface("weathered_planks", new Color(0.3f, 0.32f, 0.34f), 4f, 0.5f, 0.2f),
+            ["container-red"] = new Surface("weathered_planks", new Color(0.62f, 0.16f, 0.1f), 1.2f, 0.7f, 0.5f),
+            ["container-blue"] = new Surface("weathered_planks", new Color(0.12f, 0.24f, 0.46f), 1.2f, 0.7f, 0.5f),
+            ["container-green"] = new Surface("weathered_planks", new Color(0.16f, 0.36f, 0.22f), 1.2f, 0.7f, 0.5f),
+            ["container-grey"] = new Surface("weathered_planks", new Color(0.55f, 0.56f, 0.56f), 1.2f, 0.7f, 0.5f),
+            ["tilewall"] = new Surface("painted_plaster_wall", new Color(0.92f, 0.88f, 0.74f), 1.2f, 0.5f, 0.4f),
+            ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
+            ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 1f, 0.3f),
+            ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
+            ["sea"] = new Surface(null, new Color(0.05f, 0.12f, 0.14f), 8f, 0.06f, 0f) { Water = true },
+            ["canal"] = new Surface(null, new Color(0.08f, 0.12f, 0.09f), 8f, 0.08f, 0f) { Water = true },
+            ["paddy"] = new Surface(null, new Color(0.16f, 0.17f, 0.12f), 8f, 0.1f, 0f) { Water = true },
+            ["ice"] = new Surface(null, new Color(0.55f, 0.62f, 0.66f), 8f, 0.25f, 0f) { Water = true },
+        };
+
+        /// <summary>One piece: its shapes per surface, and when built its renderers.</summary>
+        public sealed class Piece
+        {
+            public string Name;
+            public readonly Dictionary<string, StoneBuilder> Parts = new Dictionary<string, StoneBuilder>();
+            public readonly List<Renderer> Renderers = new List<Renderer>();
+            public Bounds Bounds;
+            /// <summary>Low things (a fence, a cart) never hide the fight: they are not put to shadows only.</summary>
+            public bool Low;
+            public bool Cast = true;
+        }
+
+        public readonly List<Piece> Pieces = new List<Piece>();
+        public long Triangles { get; private set; }
+        public int Renderers { get; private set; }
+        private readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
+        private Piece _piece;
+
+        /// <summary>Begin a new piece: what follows goes into it until the next.</summary>
+        public Piece Begin(string name, bool low = false, bool cast = true)
+        {
+            _piece = new Piece { Name = name, Low = low, Cast = cast };
+            Pieces.Add(_piece);
+            return _piece;
+        }
+
+        private StoneBuilder B(string surface)
+        {
+            if (_piece == null) Begin("piece");
+            if (!_piece.Parts.TryGetValue(surface, out StoneBuilder b))
+            {
+                float tile = Surfaces.TryGetValue(surface, out Surface s) ? s.Tile : 3f;
+                _piece.Parts[surface] = b = new StoneBuilder { Tile = tile };
+            }
+            return b;
+        }
+
+        private static readonly Color32 White = new Color32(255, 255, 255, 255);
+
+        // ---- shapes (every point in the place's frame: Unity's world about the floor's middle; yaw in degrees about the up axis)
+
+        private static Vector3 Turn(Vector3 v, float yaw) => Quaternion.Euler(0f, yaw, 0f) * v;
+
+        /// <summary>A box from <paramref name="foot"/> (its middle at the bottom) <paramref name="size"/> wide (x), tall (y), deep (z), turned <paramref name="yaw"/>; <paramref name="bottom"/> false leaves the underside off.</summary>
+        public void Box(string surface, Vector3 foot, Vector3 size, float yaw, bool bottom = false)
+        {
+            StoneBuilder b = B(surface);
+            float hx = size.x / 2, hz = size.z / 2, h = size.y;
+            Vector3 P(float x, float y, float z) => foot + Turn(new Vector3(x, y, z), yaw);
+            Vector3 ex = Turn(Vector3.right, yaw), ez = Turn(Vector3.forward, yaw);
+            // the four sides: uv along the side and up
+            b.Quad(P(-hx, 0, -hz), P(hx, 0, -hz), P(hx, h, -hz), P(-hx, h, -hz), -ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), White);
+            b.Quad(P(hx, 0, hz), P(-hx, 0, hz), P(-hx, h, hz), P(hx, h, hz), ez, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, h), new Vector2(0, h), White);
+            b.Quad(P(hx, 0, -hz), P(hx, 0, hz), P(hx, h, hz), P(hx, h, -hz), ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), White);
+            b.Quad(P(-hx, 0, hz), P(-hx, 0, -hz), P(-hx, h, -hz), P(-hx, h, hz), -ex, new Vector2(0, 0), new Vector2(size.z, 0), new Vector2(size.z, h), new Vector2(0, h), White);
+            b.Quad(P(-hx, h, -hz), P(hx, h, -hz), P(hx, h, hz), P(-hx, h, hz), Vector3.up, new Vector2(0, 0), new Vector2(size.x, 0), new Vector2(size.x, size.z), new Vector2(0, size.z), White);
+            if (bottom) b.Quad(P(-hx, 0, -hz), P(-hx, 0, hz), P(hx, 0, hz), P(hx, 0, -hz), Vector3.down, new Vector2(0, 0), new Vector2(0, size.z), new Vector2(size.x, size.z), new Vector2(size.x, 0), White);
+        }
+
+        /// <summary>
+        /// A gabled roof over a box of <paramref name="width"/> (x) by <paramref name="length"/> (z) whose eaves are at <paramref name="eaves"/> over <paramref name="foot"/>: the ridge along z,
+        /// <paramref name="rise"/> m up, the slopes hanging <paramref name="overhang"/> m past the walls; the two gable ends in <paramref name="gable"/> (null: none).
+        /// </summary>
+        public void Gable(string roof, string gable, Vector3 foot, float width, float length, float eaves, float rise, float overhang, float yaw, float thickness = 0.15f)
+        {
+            float hx = width / 2 + overhang, hz = length / 2 + overhang, wx = width / 2, wz = length / 2;
+            float drop = overhang * rise / Mathf.Max(0.1f, width / 2);
+            Vector3 P(float x, float y, float z) => foot + Turn(new Vector3(x, y, z), yaw);
+            StoneBuilder r = B(roof);
+            float slope = Mathf.Sqrt(hx * hx + (rise + drop) * (rise + drop));
+            Vector3 nl = Turn(new Vector3(-rise, wx, 0).normalized, yaw), nr = Turn(new Vector3(rise, wx, 0).normalized, yaw);
+            float y0 = eaves - drop, y1 = eaves + rise;
+            r.Quad(P(-hx, y0, -hz), P(0, y1, -hz), P(0, y1, hz), P(-hx, y0, hz), nl, new Vector2(0, 0), new Vector2(0, slope), new Vector2(2 * hz, slope), new Vector2(2 * hz, 0), White);
+            r.Quad(P(hx, y0, hz), P(0, y1, hz), P(0, y1, -hz), P(hx, y0, -hz), nr, new Vector2(0, 0), new Vector2(0, slope), new Vector2(2 * hz, slope), new Vector2(2 * hz, 0), White);
+            // the slopes' thickness at the eaves and the verges (seen against the sky)
+            Vector3 down = Vector3.down * thickness;
+            r.Quad(P(-hx, y0, -hz), P(-hx, y0, hz), P(-hx, y0, hz) + down, P(-hx, y0, -hz) + down, Turn(Vector3.left, yaw), Vector2.zero, new Vector2(2 * hz, 0), new Vector2(2 * hz, thickness), new Vector2(0, thickness), White);
+            r.Quad(P(hx, y0, hz), P(hx, y0, -hz), P(hx, y0, -hz) + down, P(hx, y0, hz) + down, Turn(Vector3.right, yaw), Vector2.zero, new Vector2(2 * hz, 0), new Vector2(2 * hz, thickness), new Vector2(0, thickness), White);
+            // the underside (seen from below the eaves)
+            r.Quad(P(-hx, y0, -hz) + down, P(-hx, y0, hz) + down, P(0, y1, hz) + down, P(0, y1, -hz) + down, Turn(new Vector3(rise, -wx, 0).normalized, yaw), Vector2.zero, new Vector2(2 * hz, 0), new Vector2(2 * hz, slope), new Vector2(0, slope), White);
+            r.Quad(P(0, y1, -hz) + down, P(0, y1, hz) + down, P(hx, y0, hz) + down, P(hx, y0, -hz) + down, Turn(new Vector3(-rise, -wx, 0).normalized, yaw), Vector2.zero, new Vector2(2 * hz, 0), new Vector2(2 * hz, slope), new Vector2(0, slope), White);
+            if (gable == null) return;
+            StoneBuilder g = B(gable);
+            Vector3 ez = Turn(Vector3.forward, yaw);
+            g.Triangle(P(-wx, eaves, -wz), P(wx, eaves, -wz), P(0, y1, -wz), -ez, new Vector2(0, 0), new Vector2(width, 0), new Vector2(wx, rise), White);
+            g.Triangle(P(wx, eaves, wz), P(-wx, eaves, wz), P(0, y1, wz), ez, new Vector2(0, 0), new Vector2(width, 0), new Vector2(wx, rise), White);
+        }
+
+        /// <summary>A hipped roof (four slopes up to a ridge, or a point where the box is square) over a box of <paramref name="width"/> by <paramref name="length"/>.</summary>
+        public void Hip(string roof, Vector3 foot, float width, float length, float eaves, float rise, float overhang, float yaw)
+        {
+            float hx = width / 2 + overhang, hz = length / 2 + overhang;
+            float ridge = Mathf.Max(0f, hz - hx);
+            float y0 = eaves - overhang * rise / Mathf.Max(0.1f, width / 2), y1 = eaves + rise;
+            Vector3 P(float x, float y, float z) => foot + Turn(new Vector3(x, y, z), yaw);
+            StoneBuilder r = B(roof);
+            Vector3 a = P(-hx, y0, -hz), b = P(hx, y0, -hz), c = P(hx, y0, hz), d = P(-hx, y0, hz), t0 = P(0, y1, -ridge), t1 = P(0, y1, ridge);
+            float s = Mathf.Sqrt(hx * hx + (y1 - y0) * (y1 - y0));
+            r.Quad(d, t1, t0, a, Turn(new Vector3(-(y1 - y0), hx, 0).normalized, yaw), new Vector2(0, 0), new Vector2(hz - ridge, s), new Vector2(hz + ridge, s), new Vector2(2 * hz, 0), White);
+            r.Quad(b, t0, t1, c, Turn(new Vector3(y1 - y0, hx, 0).normalized, yaw), new Vector2(0, 0), new Vector2(hz - ridge, s), new Vector2(hz + ridge, s), new Vector2(2 * hz, 0), White);
+            r.Triangle(a, t0, b, Turn(new Vector3(0, hx, -(y1 - y0)).normalized, yaw), new Vector2(0, 0), new Vector2(hx, s), new Vector2(2 * hx, 0), White);
+            r.Triangle(c, t1, d, Turn(new Vector3(0, hx, y1 - y0).normalized, yaw), new Vector2(0, 0), new Vector2(hx, s), new Vector2(2 * hx, 0), White);
+        }
+
+        /// <summary>A pole (a post, a log, a mast, a beam) from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        public void Pole(string surface, Vector3 from, Vector3 to, float r0, float r1, int sides = 6) => RingShapes.Pole(B(surface), from, to, r0, r1, 1f, sides);
+
+        /// <summary>A cylinder standing on <paramref name="foot"/> with its top capped (a tower, a well, a ger's wall, a barrel).</summary>
+        public void Cylinder(string surface, Vector3 foot, float radius, float height, int sides = 12, float topRadius = -1f)
+        {
+            float top = topRadius < 0 ? radius : topRadius;
+            RingShapes.Pole(B(surface), foot, foot + Vector3.up * height, radius, top, 1f, sides);
+            Cone(surface, foot + Vector3.up * height, top, 0f, sides);
+        }
+
+        /// <summary>A cone (a tent, a haystack, a ger's roof): its base circle at <paramref name="foot"/>, its point <paramref name="height"/> m up (0: a flat disc).</summary>
+        public void Cone(string surface, Vector3 foot, float radius, float height, int sides = 12)
+        {
+            StoneBuilder b = B(surface);
+            Vector3 tip = foot + Vector3.up * height;
+            float slant = Mathf.Sqrt(radius * radius + height * height);
+            for (int k = 0; k < sides; k++)
+            {
+                float a0 = Mathf.PI * 2f * k / sides, a1 = Mathf.PI * 2f * (k + 1) / sides, am = (a0 + a1) / 2;
+                Vector3 p0 = foot + new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * radius, p1 = foot + new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * radius;
+                Vector3 n = height > 1e-3f ? new Vector3(Mathf.Cos(am) * height, radius, Mathf.Sin(am) * height).normalized : Vector3.up;
+                b.Triangle(p0, p1, tip, n, new Vector2(radius * a0, 0), new Vector2(radius * a1, 0), new Vector2(radius * am, slant), White);
+            }
+        }
+
+        /// <summary>A flat level quad (water, a floor, a paved yard) <paramref name="width"/> by <paramref name="length"/> about <paramref name="middle"/>.</summary>
+        public void Flat(string surface, Vector3 middle, float width, float length, float yaw)
+        {
+            StoneBuilder b = B(surface);
+            float hx = width / 2, hz = length / 2;
+            Vector3 P(float x, float z) => middle + Turn(new Vector3(x, 0, z), yaw);
+            b.Quad(P(-hx, -hz), P(-hx, hz), P(hx, hz), P(hx, -hz), Vector3.up, new Vector2(0, 0), new Vector2(0, length), new Vector2(width, length), new Vector2(width, 0), White);
+        }
+
+        /// <summary>A sloped quad (a ramp, a bank of seats, a lean-to) from the edge at <paramref name="a0"/>..<paramref name="a1"/> to <paramref name="b1"/>..<paramref name="b0"/>.</summary>
+        public void Slab(string surface, Vector3 a0, Vector3 a1, Vector3 b1, Vector3 b0)
+        {
+            Vector3 n = Vector3.Cross(a1 - a0, b0 - a0);
+            if (n.y < 0) n = -n;
+            float w = Vector3.Distance(a0, a1), l = Vector3.Distance(a0, b0);
+            B(surface).Quad(a0, a1, b1, b0, n, new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, l), new Vector2(0, l), White);
+        }
+
+        // ---- standing the pieces
+
+        /// <summary>Build every piece under <paramref name="parent"/>: a renderer a surface a piece, on the wood's shader in the scanned maps; returns the pieces built.</summary>
+        public int Build(Transform parent)
+        {
+            Shader shader = Shader.Find("Hacs/Showcase/Forest");
+            int built = 0;
+            foreach (Piece piece in Pieces)
+            {
+                if (piece.Parts.Count == 0) continue;
+                var go = new GameObject(piece.Name) { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(parent, false);
+                bool first = true;
+                foreach (KeyValuePair<string, StoneBuilder> part in piece.Parts)
+                {
+                    if (part.Value.Triangles == 0) continue;
+                    Mesh mesh = part.Value.Build(piece.Name + " " + part.Key);
+                    _owned.Add(mesh);
+                    Triangles += part.Value.Triangles;
+                    var o = new GameObject(part.Key) { hideFlags = HideFlags.DontSave };
+                    o.transform.SetParent(go.transform, false);
+                    o.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var renderer = o.AddComponent<MeshRenderer>();
+                    renderer.sharedMaterial = MaterialOf(part.Key, shader);
+                    bool water = Surfaces.TryGetValue(part.Key, out Surface s) && s.Water;
+                    renderer.shadowCastingMode = water || !piece.Cast ? ShadowCastingMode.Off : s.TwoSided ? ShadowCastingMode.TwoSided : ShadowCastingMode.On;
+                    renderer.receiveShadows = true;
+                    renderer.lightProbeUsage = LightProbeUsage.Off;
+                    renderer.reflectionProbeUsage = water ? ReflectionProbeUsage.BlendProbesAndSkybox : ReflectionProbeUsage.Off;
+                    piece.Renderers.Add(renderer);
+                    Renderers++;
+                    if (first) { piece.Bounds = renderer.bounds; first = false; } else piece.Bounds.Encapsulate(renderer.bounds);
+                }
+                built++;
+            }
+            return built;
+        }
+
+        /// <summary>A surface's material, made once: the wood's shader with the scan's colour, normal and arm maps, tinted; water as a smooth dark sheet (URP Lit).</summary>
+        public Material MaterialOf(string surface, Shader shader)
+        {
+            if (_materials.TryGetValue(surface, out Material made)) return made;
+            Surface s = Surfaces.TryGetValue(surface, out Surface found) ? found : new Surface("Ground054", Color.white, 3f);
+            Material m;
+            if (s.Water || shader == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
+                m.SetColor("_BaseColor", s.Tint);
+                m.SetFloat("_Smoothness", 1f - s.Rough);
+                m.SetFloat("_Metallic", 0f);
+                m.SetFloat("_EnvironmentReflections", 1f);
+            }
+            else
+            {
+                m = new Material(shader) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
+                string root = s.Map.StartsWith("Grass004") || s.Map.StartsWith("Ground054") || s.Map.StartsWith("Rock030") ? "Assets/ThirdParty/AmbientCG/" : ShowcaseForest.Root;
+                void Map(string property, string path) { if (ShowcaseForest.Load != null && ShowcaseForest.Load(path, typeof(Texture)) is Texture t) m.SetTexture(property, t); }
+                if (root == ShowcaseForest.Root)
+                {
+                    Map("_BaseMap", root + s.Map + "/" + s.Map + "_diff_2k.jpg");
+                    Map("_NormalMap", root + s.Map + "/" + s.Map + "_nor_gl_2k.jpg");
+                    Map("_ArmMap", root + s.Map + "/" + s.Map + "_arm_2k.jpg");
+                }
+                else
+                {
+                    Map("_BaseMap", root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
+                    Map("_NormalMap", root + s.Map + "/" + s.Map + "_2K-JPG_NormalGL.jpg");
+                }
+                m.SetColor("_Tint", s.Tint); m.SetColor("_Tint2", s.Tint);
+                m.SetFloat("_Rough", s.Rough); m.SetFloat("_NormalScale", s.Normal);
+                m.SetVector("_Wind", Vector4.zero);
+                m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
+            }
+            m.enableInstancing = true;
+            _materials[surface] = m;
+            _owned.Add(m);
+            return m;
+        }
+
+        /// <summary>
+        /// Keep the fight in view: a tall piece whose bounds cross the line from <paramref name="eye"/> to <paramref name="aim"/> (fattened by <paramref name="radius"/>) draws its
+        /// shadow only, every other piece is drawn. Returns how many are hidden.
+        /// </summary>
+        public int ClearView(Vector3 eye, Vector3 aim, float radius = 1.2f)
+        {
+            int hidden = 0;
+            Vector3 way = aim - eye;
+            float length = way.magnitude;
+            var ray = new Ray(eye, length > 1e-4f ? way / length : Vector3.forward);
+            foreach (Piece piece in Pieces)
+            {
+                if (piece.Renderers.Count == 0) continue;
+                bool block = false;
+                if (!piece.Low)
+                {
+                    Bounds fat = piece.Bounds;
+                    fat.Expand(radius * 2f);
+                    block = fat.Contains(eye) || (fat.IntersectRay(ray, out float at) && at < length);
+                }
+                foreach (Renderer r in piece.Renderers)
+                {
+                    if (block) { if (r.shadowCastingMode != ShadowCastingMode.Off) r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; else r.enabled = false; }
+                    else
+                    {
+                        r.enabled = true;
+                        if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;
+                    }
+                }
+                if (block) hidden++;
+            }
+            return hidden;
+        }
+
+        public void Dispose()
+        {
+            foreach (UnityEngine.Object o in _owned) if (o != null) UnityEngine.Object.DestroyImmediate(o);
+            _owned.Clear();
+            _materials.Clear();
+            Pieces.Clear();
+        }
+    }
+}
