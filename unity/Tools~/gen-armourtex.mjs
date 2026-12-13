@@ -44,6 +44,13 @@ const info = {
   cloth: { families: CLOTH_MAP_DATA.families, size: CLOTH_MAP_DATA.size, grid: CLOTH_MAP_DATA.grid, cell: CLOTH_MAP_DATA.cell, pad: CLOTH_MAP_DATA.pad, means: CLOTH_MAP_DATA.means },
 };
 
+// Tiles in tiles.json that this bake does not make (the MacBook's armourtex-mac.mjs adds its own) are kept as they are, after this bake's.
+const tilesPath = join(OUT, 'tiles.json');
+if (existsSync(tilesPath)) {
+  const kept = JSON.parse(readFileSync(tilesPath, 'utf8')).tiles ?? {};
+  for (const [name, tile] of Object.entries(kept)) if (!(name in info.tiles)) info.tiles[name] = tile;
+}
+
 const guid = (path) => createHash('md5').update(`hacs-armourtex/${path}`).digest('hex');
 const meta = (name) => {
   const linear = LINEAR.has(name.split('-').at(-1)) ? 0 : 1;

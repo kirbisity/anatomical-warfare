@@ -134,6 +134,10 @@ namespace Hacs.Game
 
         public static SimCommand NewCommand() => new SimCommand();
 
+        /// <summary>Every man thought for and nobody played (ai.js thinkAll): for a driver that steps the world itself, such as the viewer's
+        /// unit sheets and their tests, which reach the simulation through the game layer, not the AI.</summary>
+        public static void ThinkAll(AiData ai, World world, double dt, OrderedSet<double> still) => Hacs.Sim.AI.Think.ThinkAll(ai, world, dt, still);
+
         // ---- sim.js:131 WALK_KEYS -----------------------------------------------------------------------------------------------------------
 
         /// <summary>WALK_KEYS[key]: walk mode's keys as [ahead, left] on the screen; null for any other key.</summary>

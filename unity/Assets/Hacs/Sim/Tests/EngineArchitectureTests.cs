@@ -635,8 +635,13 @@ namespace Hacs.Sim.Tests
         private static readonly string[] PresentationInnerBaseline =
         {
             "Viewer/Armour/Loft/ArmourPipeline.cs | Hacs.Sim.Body | K1: the rig's build and proportions come through the contract",
+            "Viewer/Editor/UnitSheets.cs | Hacs.Sim.Body | K1: the men's dress and proportions come through the contract",
+            "Viewer/Head/HelmetLooks.cs | Hacs.Sim.Body | K1",
             "Viewer/Kit/HandsFeetDress.cs | Hacs.Sim.Body | K1",
             "Viewer/Land/EnvLie.cs | Hacs.Sim.Physics | K1: the ground a place lies on is the contract's",
+            "Viewer/Tests/ArmourFeatureTests.cs | Hacs.Sim.Body | K1",
+            "Viewer/Tests/HelmetLooksTests.cs | Hacs.Sim.Body | K1",
+            "Viewer/Tests/HorseTackRosterTests.cs | Hacs.Sim.Body | K1",
         };
 
         private static readonly Regex SimNamespaceUse = new Regex(@"\bHacs\s*\.\s*(Sim|Content|Game)(?:\s*\.\s*([A-Z]\w*))?");
