@@ -66,6 +66,9 @@ namespace Hacs.Menu.UI
 
         private const string MotionKey = PrefKeys.Motion;
 
+        // The test bench's unit from Settings: the page's button picks none (its bench opens from a roster entry), so the plate knight, as the versus default.
+        private const string BenchUnit = "plate";
+
         private static bool _prefsMigrated;
 
         /// <summary>PlayerPrefs as the migration's store.</summary>
@@ -268,8 +271,10 @@ namespace Hacs.Menu.UI
         // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
         private void OpenSettings()
         {
-            var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced());
+            var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
+            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
+            screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
             screen.LangPicked += lang =>
             {
                 PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
