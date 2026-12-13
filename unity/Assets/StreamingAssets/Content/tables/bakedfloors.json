@@ -2,28 +2,97 @@
   "version": 1,
   "kind": "baked-floors",
   "levels": {
-    "thirty": { "place": "field", "floor": "main" },
-    "pyongyang": { "place": "pyongyangtown", "floor": "main" },
-    "byeokjegwan": { "place": "sarhu", "floor": "main" },
-    "legion": { "place": "plain", "floor": "legion" },
-    "otumba": { "place": "plain", "floor": "otumba" },
-    "mobei": { "place": "mobei", "floor": "mobei" },
-    "ainJalut": { "place": "mobei", "floor": "mobei" },
-    "tumu": { "place": "mobei", "floor": "mobei" },
-    "catalaunian": { "place": "catalaunian", "floor": "catalaunian" },
-    "carrhae": { "place": "carrhae", "floor": "carrhae" },
-    "hattin": { "place": "carrhae", "floor": "carrhae" },
-    "cajamarca": { "place": "cajamarca", "floor": "main" },
-    "ronin47": { "place": "edoMansion", "floor": "ronin47" },
-    "rebellion": { "place": "town", "floor": "rebellion" },
-    "pride": { "place": "stadium", "floor": "pride" },
-    "subway": { "place": "subway", "floor": "main" },
-    "wokou": { "place": "jiangnan", "floor": "wokou" },
-    "canton": { "place": "pearlRiver", "floor": "canton" },
-    "sanyuanli": { "place": "pearlRiver", "floor": "sanyuanli" },
-    "port": { "place": "port", "floor": "port" },
-    "zeelandia": { "place": "coastFort", "floor": "zeelandia" },
-    "sekigahara": { "place": "sengoku", "floor": "sekigahara" },
-    "shiroyama": { "place": "sengoku", "floor": "shiroyama" }
+    "thirty": {
+      "place": "field",
+      "floor": "main"
+    },
+    "pyongyang": {
+      "place": "pyongyangtown",
+      "floor": "main"
+    },
+    "byeokjegwan": {
+      "place": "sarhu",
+      "floor": "main"
+    },
+    "legion": {
+      "place": "plain",
+      "floor": "legion"
+    },
+    "otumba": {
+      "place": "plain",
+      "floor": "otumba"
+    },
+    "mobei": {
+      "place": "mobei",
+      "floor": "mobei"
+    },
+    "ainJalut": {
+      "place": "mobei",
+      "floor": "mobei"
+    },
+    "tumu": {
+      "place": "mobei",
+      "floor": "mobei"
+    },
+    "catalaunian": {
+      "place": "catalaunian",
+      "floor": "catalaunian"
+    },
+    "carrhae": {
+      "place": "carrhae",
+      "floor": "carrhae"
+    },
+    "hattin": {
+      "place": "carrhae",
+      "floor": "carrhae"
+    },
+    "cajamarca": {
+      "place": "cajamarca",
+      "floor": "main"
+    },
+    "ronin47": {
+      "place": "edoMansion",
+      "floor": "ronin47"
+    },
+    "rebellion": {
+      "place": "town",
+      "floor": "rebellion"
+    },
+    "pride": {
+      "place": "stadium",
+      "floor": "pride"
+    },
+    "subway": {
+      "place": "subway",
+      "floor": "main"
+    },
+    "wokou": {
+      "place": "jiangnan",
+      "floor": "wokou"
+    },
+    "canton": {
+      "place": "pearlRiver",
+      "floor": "canton"
+    },
+    "sanyuanli": {
+      "place": "pearlRiver",
+      "floor": "sanyuanli"
+    },
+    "port": {
+      "place": "port",
+      "floor": "port"
+    },
+    "zeelandia": {
+      "place": "coastFort",
+      "floor": "zeelandia"
+    },
+    "sekigahara": {
+      "place": "sengoku",
+      "floor": "sekigahara"
+    },
+    "shiroyama": {
+      "place": "sengoku",
+      "floor": "shiroyama"
+    }
   }
 }

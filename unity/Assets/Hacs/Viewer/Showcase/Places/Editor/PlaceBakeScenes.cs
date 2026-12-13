@@ -182,12 +182,13 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 lines.Add(Line(w.Level, w.Place, w.Floor));
                 added.Add(w.Level);
             }
-            string text = "{\n  \"version\": 1,\n  \"kind\": \"baked-floors\",\n  \"levels\": {\n" + string.Join(",\n", lines) + "\n  }\n}\n";
+            // (the pack writer's own layout, DataWrite.Pretty, as ContentPackTests holds every pack file to)
+            string text = DataWrite.Pretty(Data.Parse("{\"version\":1,\"kind\":\"baked-floors\",\"levels\":{" + string.Join(",", lines) + "}}", BakedFloors.File));
             File.WriteAllText(Path.Combine(Application.streamingAssetsPath, "Content", BakedFloors.File), text);
             return added;
         }
 
-        private static string Line(string level, string place, string floor) => "    \"" + level + "\": { \"place\": \"" + place + "\", \"floor\": \"" + floor + "\" }";
+        private static string Line(string level, string place, string floor) => "\"" + level + "\":{\"place\":\"" + place + "\",\"floor\":\"" + floor + "\"}";
 
         [MenuItem("Hacs/Places/Stand the proof bake scenes (new ones only)")]
         public static void BuildAll()
