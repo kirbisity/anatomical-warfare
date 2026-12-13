@@ -120,11 +120,9 @@ namespace Hacs.Content
             bool front = rank == "banner" && !Ranged(style);
             double drawn = design ?? Outfits.RandomDesign(_t, kind, random);
             BodyOutfit outfit = front ? Outfit(("kind", kind), ("design", drawn), ("under", "mail")) : Outfit(("kind", kind), ("design", drawn));
-            // (Black hair, as the roster's Jurchen: the source kept the varied character's random colour, blond among them. Drawn only; no draw added.)
-            BodyLook look = BodyLook.JsWith(b.Look, ("hairColor", "#120d0a"));
             BodyInputs soldier = mounted
-                ? With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]), ("look", look), ("mounted", true))
-                : With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]), ("look", look));
+                ? With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]), ("mounted", true))
+                : With(b, ("sex", "male"), ("name", name), ("style", style), ("outfit", outfit), ("accessories", new string[0]));
             return BuiltLike(soldier, PeriodBuild("jurchen", rank), random);
         }
 
