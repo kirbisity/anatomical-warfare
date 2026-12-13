@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Hacs.Menu.Setup;
 using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -256,7 +258,7 @@ namespace Hacs.Menu.UI
             levels.Back += Back;
             // (lane B4c) the custom battle: the battle kept last (its file, custombattle.js readCustomBattle's storage), else the first visit's; its
             // setup screen (U-CB) comes later. The tutorial: its part.
-            levels.CustomChosen += () => StartGame(GameRequest.Custom(PlayerPrefs.HasKey(PrefKeys.CustomBattle) ? PlayerPrefs.GetString(PrefKeys.CustomBattle) : null));
+            levels.CustomChosen += OpenCustomPicker;
             levels.TutorialStarted += part => StartGame(GameRequest.Tutorial(part == TutorialPart.Battle ? "battle" : "yard"));
             levels.WarChosen += OpenWar;
             levels.DuelChosen += OpenDuel;
@@ -294,8 +296,7 @@ namespace Hacs.Menu.UI
             var screen = new WarScreen(warLayout, _strings, _catalog, war, _images);
             screen.Back += () => { _branch.Keep(null); Back(); };
             screen.BattleChosen += battle => OpenBattle(screen, battle);
-            screen.SetupChosen += battle => screen.Note(null, _strings.T("menu.levels.setup"),
-                "The setup screen (the armies, their order, the man played) is not in the Unity menu yet.");
+            screen.SetupChosen += battle => OpenBattleSetup(battle);
             Push(screen.Root, LevelsScreen.PosterGroup, screen);
         }
 
@@ -307,6 +308,68 @@ namespace Hacs.Menu.UI
             GameRequest request = GameRequest.Battle(key);
             if (_catalog.Battles.TryGetValue(key, out Battle battle)) request.Title = _strings.Name(battle.Title);
             StartGame(request);
+        }
+
+        // ---- The battle setup and the custom battle (slices S3, S4) -------------------------------------------------------------------------------
+
+        private SetupDesk _desk;
+
+        // The setup content, made at the first need from the sim's data files (the editor's project folder; a player's copy under its data folder).
+        private SetupDesk Desk => _desk ??= SetupDesk.Open(name => File.ReadAllText(Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
+
+        // A battle card's setup: the floor from above, the armies as the card has them, to be changed; Fight starts the battle with the men as put.
+        private void OpenBattleSetup(string key)
+        {
+            try
+            {
+                string title = _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key;
+                ShowSetup(new BattleSetupScreen(Desk.Battle(key), _strings, title), title);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(key, SetupWords.Of(_strings, "failed") + ": " + e.Message);
+            }
+        }
+
+        // The custom battle (a new entry beside the battle cards): ground and factions are picked, then the same setup screen is shown on them.
+        private void OpenCustomPicker()
+        {
+            try
+            {
+                var picker = new CustomPickerScreen(Desk, _strings);
+                picker.Back += Back;
+                picker.Chosen += (map, red, blue) =>
+                {
+                    try
+                    {
+                        ShowSetup(new BattleSetupScreen(Desk.Custom(map, red, blue), _strings, SetupWords.Of(_strings, "custom")), SetupWords.Of(_strings, "custom"));
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                        ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+                    }
+                };
+                Push(picker.Root, LevelsScreen.PosterGroup, picker);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+            }
+        }
+
+        private void ShowSetup(BattleSetupScreen screen, string title)
+        {
+            screen.Back += Back;
+            screen.Fight += sheet =>
+            {
+                GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
+                request.Title = title;
+                StartGame(request);
+            };
+            Push(screen.Root, LevelsScreen.PosterGroup, screen);
         }
 
         // A duel's start screen (slice LS5): who plays, then Start hands the duel to the live scene.

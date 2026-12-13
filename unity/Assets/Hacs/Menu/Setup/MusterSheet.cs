@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Game.Host;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Menu.Setup
+{
+    /// <summary>One man on a setup screen's ground: the unit he is of (its key) and where he stands (x, z in the arena's frame, m).</summary>
+    public struct PlacedMan
+    {
+        public string Unit;
+        public double X, Z;
+    }
+
+    /// <summary>A formation a side may be drawn up in (muster.js formationsOf): its key and label.</summary>
+    public sealed class FormationOption
+    {
+        public readonly string Key, Label;
+
+        public FormationOption(string key, string label)
+        {
+            Key = key;
+            Label = label;
+        }
+    }
+
+    /// <summary>
+    /// A battle being set up (muster.js, musterview.js): the ground's size, each side's zone, units and men as put, what each side costs, and what the
+    /// screen does to them: place a man, fill a box, take one away, draw a side up in a formation, clear or reset a side. Plain data and plain calls, no
+    /// Unity type and no sim type in its face, so a screen of any kind holds it. <see cref="Request"/> is what Fight sends; <see cref="Save"/> is the
+    /// setup as a file (the hook the saved setups slice takes: its text is the muster or the battle file the host reads).
+    /// A battle card's sheet starts from the card's own armies; a custom battle's from the armies its map and factions roll.
+    /// </summary>
+    public sealed class MusterSheet
+    {
+        private static readonly string[] Corners = { "red", "blue" };
+
+        private readonly GameContent _content;
+        private readonly string _battle;           // a battle card's key, or null for a custom battle
+        private readonly LevelPlain _file;         // a custom battle's file as the picker made it (the men are the sheet's)
+        private readonly ScenarioLevel _level;
+        private readonly List<SetupUnit>[] _units = new List<SetupUnit>[2];
+        private readonly List<SetupMan>[] _men = new List<SetupMan>[2];
+        private readonly List<SetupMan>[] _start = new List<SetupMan>[2];
+        private readonly double[] _cost = new double[2];
+        private bool _costed;
+        private int _serial = 1000;
+
+        private MusterSheet(GameContent content, string battle, LevelPlain file, ScenarioLevel level, string title)
+        {
+            _content = content;
+            _battle = battle;
+            _file = file;
+            _level = level;
+            Title = title;
+            var formations = new List<FormationOption>();
+            foreach ((string key, string label, string glyph) in content.Muster.FormationsOf()) formations.Add(new FormationOption(key, label)); // js-for-of
+            Formations = formations;
+        }
+
+        /// <summary>The battle card's key, or "custom".</summary>
+        public string Title { get; }
+
+        public bool IsCustom => _battle == null;
+
+        public IReadOnlyList<FormationOption> Formations { get; }
+
+        /// <summary>The side played: 0 red, 1 blue.</summary>
+        public int PlayAs { get; set; }
+
+        /// <summary>Half the floor's length (x) and width (z), m.</summary>
+        public double HalfX => _level.Data["arena"]["halfX"].Number();
+
+        public double HalfZ => _level.Data["arena"]["halfZ"].Number();
+
+        /// <summary>The most men one side may have, and both together (the level's caps; infinity where none).</summary>
+        public double SideCap => _content.Muster.CapsOf(_level).Side;
+
+        public double TotalCap => _content.Muster.CapsOf(_level).Total;
+
+        // ---- Making -----------------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The setup of the battle card <paramref name="battle"/>, each side as the card has it (an unknown key is thrown).</summary>
+        public static MusterSheet ForBattle(GameContent content, string battle)
+        {
+            if (content == null) throw new ArgumentNullException(nameof(content));
+            if (string.IsNullOrEmpty(battle)) throw new ArgumentException("a setup is of a battle (its key)");
+            ScenarioLevel level = content.Scenarios.BattleOf(battle);
+            var sheet = new MusterSheet(content, battle, null, level, battle);
+            for (int c = 0; c < 2; c++)
+            {
+                sheet._units[c] = content.Muster.UnitsOf(level, Corners[c]);
+                sheet._men[c] = SetupMen.OwnArmy(content, level, Corners[c]);
+            }
+            return sheet.Started();
+        }
+
+        /// <summary>The setup of a custom battle on ground <paramref name="map"/> (a key of <see cref="CustomMaps"/>), the sides of factions <paramref name="red"/> and <paramref name="blue"/> (keys of <see cref="CustomFactions"/>).</summary>
+        public static MusterSheet ForCustom(GameContent content, string map, string red, string blue)
+        {
+            if (content == null) throw new ArgumentNullException(nameof(content));
+            CustomBattles custom = content.Custom;
+            if (!custom.HasMap(map)) throw new ArgumentException("no custom ground '" + map + "'");
+            var factions = new OrderedMap<string, string>();
+            factions["red"] = red;
+            factions["blue"] = blue;
+            LevelPlain file = custom.ChangeBattle(custom.FirstBattle(), LevelPlain.Of(map), factions);
+            return OfCustom(content, file);
+        }
+
+        /// <summary>The setup of a custom battle from its file (a saved setup's, or the picker's).</summary>
+        public static MusterSheet OfCustom(GameContent content, LevelPlain file)
+        {
+            if (content == null) throw new ArgumentNullException(nameof(content));
+            CustomLevel level = content.Custom.CustomLevelOf(file);
+            var sheet = new MusterSheet(content, null, file, level.Level, "custom");
+            for (int c = 0; c < 2; c++)
+            {
+                sheet._units[c] = level.Units[Corners[c]];
+                sheet._men[c] = SetupMen.FileArmy(file, Corners[c]);
+            }
+            return sheet.Started();
+        }
+
+        private MusterSheet Started()
+        {
+            for (int c = 0; c < 2; c++) _start[c] = Copy(_men[c]);
+            return this;
+        }
+
+        // (the men are moved in place by a drawing up, so the start is kept as copies)
+        private static List<SetupMan> Copy(List<SetupMan> men)
+        {
+            var list = new List<SetupMan>(men.Count);
+            foreach (SetupMan man in men) list.Add(new SetupMan { Unit = man.Unit, X = man.X, Z = man.Z, Serial = man.Serial, Inputs = man.Inputs }); // js-for-of
+            return list;
+        }
+
+        // ---- Reading ----------------------------------------------------------------------------------------------------------------------------
+
+        private static int Side(string corner)
+        {
+            if (corner == "red") return 0;
+            if (corner == "blue") return 1;
+            throw new ArgumentException("a side is 'red' or 'blue', not '" + corner + "'");
+        }
+
+        /// <summary>The side's units, in the level's order, each priced.</summary>
+        public IReadOnlyList<UnitOption> Units(string corner) => UnitOption.All(_content, _units[Side(corner)]);
+
+        public SideZone Zone(string corner) => SideZone.Of(_content, _level, corner);
+
+        public int Count(string corner) => _men[Side(corner)].Count;
+
+        /// <summary>The side's men as they stand now.</summary>
+        public IReadOnlyList<PlacedMan> Men(string corner)
+        {
+            List<SetupMan> men = _men[Side(corner)];
+            var list = new List<PlacedMan>(men.Count);
+            for (int i = 0; i < men.Count; i++) list.Add(new PlacedMan { Unit = men[i].Unit, X = men[i].X, Z = men[i].Z });
+            return list;
+        }
+
+        /// <summary>How many more men the side may have under the caps.</summary>
+        public int Room(string corner) => (int)_content.Muster.RoomFor(_level, _men[0].Count, _men[1].Count, corner, 1e9);
+
+        /// <summary>What the side's men cost (armycost.js armyCost), summed as the army is.</summary>
+        public SideCost Cost(string corner)
+        {
+            int side = Side(corner);
+            if (!_costed)
+            {
+                if (IsCustom)
+                {
+                    LevelPlain file = SetupMen.CustomFile(_content, _file, _men[0], _men[1]);
+                    for (int c = 0; c < 2; c++) _cost[c] = _men[c].Count == 0 ? 0 : _content.Custom.SideCost(file, Corners[c]);
+                }
+                else
+                {
+                    CastSides cast = CastSides.Of(SetupMen.InputsOf(_units[0], _men[0]), SetupMen.InputsOf(_units[1], _men[1]));
+                    for (int c = 0; c < 2; c++) _cost[c] = _content.SideCost(cast, Corners[c]);
+                }
+                _costed = true;
+            }
+            return new SideCost(corner, _men[side].Count, _cost[side]);
+        }
+
+        /// <summary>Both sides have men to fight with.</summary>
+        public bool CanFight => _men[0].Count > 0 && _men[1].Count > 0;
+
+        // ---- Doing ------------------------------------------------------------------------------------------------------------------------------
+
+        private SetupUnit Unit(int side, string key)
+        {
+            foreach (SetupUnit unit in _units[side]) if (unit.Id == key) return unit; // js-for-of
+            throw new ArgumentException("no unit '" + key + "' on the " + Corners[side] + " side");
+        }
+
+        /// <summary>Puts one man of <paramref name="unit"/> at (x, z) on the side's ground; false where it is outside the side's zone or the caps are full.</summary>
+        public bool Add(string corner, string unit, double x, double z)
+        {
+            int side = Side(corner);
+            SetupUnit made = Unit(side, unit);
+            if (!_content.Muster.InZone(_level, corner, new[] { x, z }) || Room(corner) < 1) return false;
+            _men[side].Add(new SetupMan { Unit = made.Id, X = x, Z = z, Serial = _serial++ });
+            _costed = false;
+            return true;
+        }
+
+        /// <summary>Fills the box dragged from (x0, z0) to (x1, z1) on the side's ground with men of <paramref name="unit"/> (muster.js boxFill); how many were put.</summary>
+        public int Fill(string corner, string unit, double x0, double z0, double x1, double z1)
+        {
+            int side = Side(corner);
+            SetupUnit made = Unit(side, unit);
+            List<double[]> spots = _content.Muster.BoxFill(_level, corner, new[] { x0, z0 }, new[] { x1, z1 }, made, _men[0].Count, _men[1].Count);
+            for (int i = 0; i < spots.Count; i++) _men[side].Add(new SetupMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
+            if (spots.Count > 0) _costed = false;
+            return spots.Count;
+        }
+
+        /// <summary>Takes away the man of the side nearest (x, z) within <paramref name="reach"/> m; false where none is.</summary>
+        public bool Remove(string corner, double x, double z, double reach)
+        {
+            int side = Side(corner);
+            int best = -1;
+            double nearest = reach * reach;
+            for (int i = 0; i < _men[side].Count; i++)
+            {
+                double dx = _men[side][i].X - x, dz = _men[side][i].Z - z, d = dx * dx + dz * dz;
+                if (d <= nearest) { nearest = d; best = i; }
+            }
+            if (best < 0) return false;
+            _men[side].RemoveAt(best);
+            _costed = false;
+            return true;
+        }
+
+        /// <summary>Sends every man of the side home.</summary>
+        public void Clear(string corner)
+        {
+            _men[Side(corner)].Clear();
+            _costed = false;
+        }
+
+        /// <summary>Puts the side back as the setup began.</summary>
+        public void Reset(string corner)
+        {
+            int side = Side(corner);
+            _men[side] = Copy(_start[side]);
+            _costed = false;
+        }
+
+        /// <summary>Draws the side's men up in the formation <paramref name="key"/> (one of <see cref="Formations"/>), in its zone.</summary>
+        public void DrawUp(string corner, string formation)
+        {
+            int side = Side(corner);
+            List<SetupMan> men = _men[side];
+            if (men.Count == 0) return;
+            List<double[]> places = _content.Muster.DrawUp(_level, corner, SetupMen.InputsOf(_units[side], men), formation);
+            for (int i = 0; i < men.Count; i++)
+            {
+                if (places[i] == null) continue;
+                men[i].X = places[i][0];
+                men[i].Z = places[i][1];
+            }
+        }
+
+        // ---- Handing back -----------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>The setup as text: a battle card's muster (`{ cast, places, lead? }`) or a custom battle's file, as the host reads them. The saved setups' hook.</summary>
+        public string Save() => IsCustom ? CustomFile().Json() : MusterJson();
+
+        private string MusterJson() => SetupMen.MusterJson(_units[0], _men[0], _units[1], _men[1], null);
+
+        private LevelPlain CustomFile() => SetupMen.CustomFile(_content, _file, _men[0], _men[1], PlayAs == 1 ? "blue" : null);
+
+        /// <summary>The request Fight sends: the battle with its muster, or the custom battle's file.</summary>
+        public GameRequest Request(int seed = 1)
+        {
+            if (!CanFight) throw new InvalidOperationException("a battle needs men on both sides");
+            if (IsCustom) return GameRequest.Custom(Save(), seed, PlayAs);
+            return GameRequest.Battle(_battle, seed, PlayAs, Save());
+        }
+    }
+}
