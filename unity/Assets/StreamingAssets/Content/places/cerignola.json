@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "cerignola",
+  "surface": "earth",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 32,
+      "halfZ": 11
+    }
+  }
+}

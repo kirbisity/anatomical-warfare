@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "agincourt",
+  "surface": "mud",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 50,
+      "halfZ": 11.5
+    }
+  }
+}
