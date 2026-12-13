@@ -37,6 +37,8 @@ namespace Hacs.Sim.Engine
         IWornView WornBy(IFighterView man);
         /// <summary>What his face shows of what is happening to him: the facts it reads (his blood up, fear, a charge, blows and harm, his breath).</summary>
         IMoodView MoodOf(IFighterView man);
+        /// <summary>The made face the man wears (the face customiser's: a plain object of the cast's choices), or null. Drawn only, never read by the fight; optional.</summary>
+        Hacs.Sim.Foundation.OrderedMap<string, JsValue> MadeFaceOf(IFighterView man);
 
         /// <summary>The orders the sides are under (world.commands, world.groupCommands: OrderViews.cs).</summary>
         IOrdersView Orders { get; }

@@ -13,14 +13,14 @@ using NUnit.Framework;
 namespace Hacs.Sim.Tests
 {
     /// <summary>
-    /// A made face (look.faceCustom, the face customiser's): the man who carries one is cast from it, a man without one is cast as he always was,
+    /// A made face (BoutEntry.Face, the face customiser's): the man who carries one is cast from it, a man without one is cast as he always was,
     /// and the face in `entry.face` is worn by the man played (GameFaces).
     /// </summary>
     public class FaceRecordCustomTests
     {
         private const string Wear = "{\"faceId\":\"chinese-m2\",\"skin\":\"#8d5524\",\"hair\":\"#1a1a1a\",\"width\":1,\"eyeRow\":-0.5,\"mouthRow\":0.25,\"stubble\":0.7,\"freckles\":0.4,\"moles\":0.02,\"redness\":0.1,\"wrinkles\":0.9}";
 
-        /// <summary>Kirbis (blue) and a Han lancer (red), kirbis wearing <paramref name="face"/> as his look's faceCustom where it is given.</summary>
+        /// <summary>Kirbis (blue) and a Han lancer (red), kirbis wearing <paramref name="face"/> as his entry's Face where it is given.</summary>
         private static World Men(string face)
         {
             LiveHostData data = EraWorlds.HostData.Value;
@@ -33,11 +33,13 @@ namespace Hacs.Sim.Tests
                     if (key != "hanLancer" && key != "kirbis") continue;
                     if (entries.Length > 0) entries.Append(',');
                     JsonObject inputs = JsonNode.Parse(unit.GetProperty("inputs").GetRawText()).AsObject();
-                    if (key == "kirbis" && face != null) inputs["look"].AsObject()["faceCustom"] = JsonNode.Parse(face);
-                    entries.Append("{\"inputs\":").Append(inputs.ToJsonString()).Append(",\"corner\":\"").Append(key == "kirbis" ? "blue" : "red").Append("\"}");
+                                        entries.Append("{\"inputs\":").Append(inputs.ToJsonString()).Append(",\"corner\":\"").Append(key == "kirbis" ? "blue" : "red").Append("\"}");
                 }
                 string setup = "{\"mode\":\"sandbox\",\"scenario\":null,\"muster\":null,\"entries\":[" + entries + "],\"seed\":3,\"place\":null}";
-                return LiveSetup.CreateSim(LiveSetup.Read(Data.ParseJson(setup, "face"), null), data.T, data.Ai, data.ReadData);
+                BoutSetup made = LiveSetup.Read(Data.ParseJson(setup, "face"), null);
+                // (the made face is worn beside the man's inputs, BoutEntry.Face: it is no key of his look)
+                if (face != null) foreach (BoutEntry entry in made.Entries) if (entry.Corner == "blue") entry.Face = BodyLook.ReadMade(Data.ParseJson(face, "face"));
+                return LiveSetup.CreateSim(made, data.T, data.Ai, data.ReadData);
             }
         }
 
@@ -130,12 +132,13 @@ namespace Hacs.Sim.Tests
             entries.Add(new BoutEntry { Inputs = b, Corner = "blue" });
             GameFaces.Wear(Data.ParseJson("{\"faceId\":\"british-m1\",\"hair\":\"#222222\",\"eyeColor\":\"#336699\",\"facialHair\":\"beard\"}", "face"), entries, "blue", 0);
             Assert.That(entries[0].Inputs, Is.SameAs(a), "the red man is untouched");
-            Assert.That(entries[0].Inputs.Look.Has("faceCustom"), Is.False);
-            Assert.That(entries[1].Inputs.Look.Has("faceCustom"), Is.True);
+            Assert.That(entries[0].Face, Is.Null);
+            Assert.That(entries[1].Face, Is.Not.Null);
             Assert.That(entries[1].Inputs.Look.HairColor, Is.EqualTo("#222222"));
             Assert.That(entries[1].Inputs.Look.EyeColor, Is.EqualTo("#336699"));
             Assert.That(entries[1].Inputs.Look.FacialHair, Is.EqualTo("beard"));
             Assert.That(b.Look.Has("faceCustom"), Is.False, "the roster's man is not changed");
+            Assert.That(world.MadeFaces, Is.Null, "no face worn, no table");
         }
 
         [Test]

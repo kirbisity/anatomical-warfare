@@ -1,5 +1,5 @@
 // The player's own face in a fight (the Face customiser's hand-back): `entry.face`, a plain object, is worn by the man the player plays. It is his look's
-// `faceCustom` (the cast HrplFaceRecords.CustomPhotoCast makes from it) and the look keys beside it that the head already draws (hairColor, eyeColor,
+// BoutEntry.Face (the cast HrplFaceRecords.CustomPhotoCast makes from it) and the look keys beside it that the head already draws (hairColor, eyeColor,
 // facialHair, hairStyle). The look is the only thing changed: the face is drawn from it, never fought with, so the bout is the one it would have been.
 //   faceId     a face of the manifest (the twin of his sex is worn if it is the other's);
 //   skin, hair '#rrggbb' (the face's own where left out); eyeColor, facialHair, hairStyle: the look's own keys' values;
@@ -26,11 +26,12 @@ namespace Hacs.Game.Host
             foreach (BoutEntry entry in entries) // js-for-of
             {
                 if (entry.Corner != corner || seen++ != index) continue;
-                var changes = new List<(string Key, object Value)> { ("faceCustom", JsValue.OfObject(BodyLook.ReadMade(face))) };
+                var changes = new List<(string Key, object Value)>();
                 foreach (string[] pair in new[] { new[] { "hair", "hairColor" }, new[] { "eyeColor", "eyeColor" }, new[] { "facialHair", "facialHair" }, new[] { "hairStyle", "hairStyle" } }) // js-for-of (the face's key, then the look's)
                     if (face.Has(pair[0]) && face[pair[0]].IsString && face[pair[0]].Text().Length > 0) changes.Add((pair[1], face[pair[0]].Text()));
                 BodyLook look = BodyLook.JsWith(entry.Inputs.Look ?? BodyLook.JsLiteral(), changes.ToArray());
                 entry.Inputs = BodyInputs.JsWith(entry.Inputs, ("look", look));
+                entry.Face = BodyLook.ReadMade(face);
                 return;
             }
         }

@@ -3637,8 +3637,8 @@ namespace Hacs.Sim.Engine
         public List<JsValue> Open;
     }
 
-    /// <summary>world.stage.level.checkpoint.gear.inputs.look: 11 keys.</summary>
-    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor,faceShape,faceRegion,skinShade,hairNatural,faceId,faceCustom")]
+    /// <summary>world.stage.level.checkpoint.gear.inputs.look: 10 keys.</summary>
+    [JsKeys("skinTone,hairStyle,hairColor,facialHair,eyeColor,faceShape,faceRegion,skinShade,hairNatural,faceId")]
     public sealed partial class InputsLook
     {
         public string SkinTone;
@@ -3651,7 +3651,6 @@ namespace Hacs.Sim.Engine
         [Js(Optional = true)] public double? SkinShade;
         [Js(Optional = true)] public string HairNatural;
         [Js(Optional = true)] public string FaceId;
-        [Js(Optional = true)] public JsValue FaceCustom;
     }
 
     /// <summary>world.stage.level.checkpoint.gear.inputs.outfit: 4 keys.</summary>

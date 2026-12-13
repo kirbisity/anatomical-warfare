@@ -54,6 +54,13 @@ namespace Hacs.Sim.Engine
         }
 
         IMoodView IBoutView.MoodOf(IFighterView man) => new MoodView(Tables, (Fighter)man);
+        OrderedMap<string, JsValue> IBoutView.MadeFaceOf(IFighterView man)
+        {
+            string name = (man.Rig.Inputs as BodyInputs)?.Name;
+            OrderedMap<string, JsValue> made = null;
+            if (name != null && MadeFaces != null) MadeFaces.TryGetValue(name, out made);
+            return made;
+        }
 
         IOrdersView IBoutView.Orders => this;
 

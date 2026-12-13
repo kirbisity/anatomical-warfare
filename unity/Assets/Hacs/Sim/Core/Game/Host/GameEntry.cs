@@ -88,7 +88,7 @@ namespace Hacs.Game.Host
         /// </summary>
         public DataNode Fighters;
         /// The player's own made face (its object `{ faceId, skin?, hair?, eyeColor?, facialHair?, hairStyle?, width?, eyeRow?, mouthRow?, stubble?,
-        /// freckles?, moles?, redness?, wrinkles? }`: GameFaces), worn by the man the player plays (his look's `faceCustom`, and the look keys beside it), or
+        /// freckles?, moles?, redness?, wrinkles? }`: GameFaces), worn by the man the player plays (his entry's `Face`, and the look keys beside it), or
         /// null (everyone's face as the casting deals it). Looks only: the fight is fought the same.
         /// </summary>
         public DataNode Face;

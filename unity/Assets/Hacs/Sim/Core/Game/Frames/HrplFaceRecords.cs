@@ -13,7 +13,7 @@
 // Read from the pack: the faces' manifest (assets/faces/manifest.json, as the page fetches it: PHOTO_FACES.base + manifest.json) through the
 // caller's reader, as Tables are read. The source's tables (facecatalog.js, faceregions.js, PHOTO_FACES, the headgear's kinds) are
 // HrplFaceTables.g.cs (unity/Tools~/gen-facecast.mjs). The colours are threelite's Color (three.js r128's, the recorder's page), its doubles
-// as the source holds them (HrplColor). A made face (look.faceCustom: customPhotoCast) is read as the port's plain object (CustomPhotoCast).
+// as the source holds them (HrplColor). A made face (BoutEntry.Face, World.MadeFaces: customPhotoCast) is read as the port's plain object (CustomPhotoCast).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -432,12 +432,12 @@ namespace Hacs.Game.Frames
         /// photoface.js photoFaceFor(inputs, outfitRegion) on a copy of his inputs (facerecord.mjs: never one the casting has kept): null for a man
         /// with no origin (not counted); else his place in the casting is taken and his face dealt.
         /// </summary>
-        public static HrplCast PhotoFaceFor(HrplFaceManifest manifest, HrplFaceCasting casting, TableRecord inputs, object outfitRegion)
+        public static HrplCast PhotoFaceFor(HrplFaceManifest manifest, HrplFaceCasting casting, TableRecord inputs, object outfitRegion, OrderedMap<string, JsValue> made = null)
         {
             if (!HasOrigin(inputs)) return null;
             TableRecord look = JsRecord.Record(inputs, "look");
             string sex = At(inputs, "sex") as string == "female" ? "female" : "male";
-            if (At(look, "faceCustom") is OrderedMap<string, JsValue> made)
+            if (made != null)
             {
                 // (a made face takes its turn in the fight's count, drawing nothing from the casting's stream: the men after it are dealt as they always were)
                 casting.Count += 1;
@@ -656,7 +656,7 @@ namespace Hacs.Game.Frames
                 var record = new HrplFaceRecord { HelmKind = helmKind, HelmFlags = helmFlags, Morph = MorphInputs(man.Rig) };
                 // (outfitOf(inputs).faceRegion: outfits.js outfitOf returns none, so photoFaceFor's default, null)
                 // (the page's `look.faceColor ? null : ...` is not kept: Guan Yu is cast a face like any Han man, his colour carried beside it)
-                HrplCast cast = PhotoFaceFor(manifest, casting, inputs, null);
+                HrplCast cast = PhotoFaceFor(manifest, casting, inputs, null, bout.MadeFaceOf(man));
                 if (Look("faceColor") is string faceColor && faceColor.Length > 0) record.FaceColor = Argb(HrplColor.Of(faceColor).GetHex());
                 if (cast != null)
                 {
