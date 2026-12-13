@@ -143,8 +143,12 @@ namespace Hacs.Viewer
         }
 
         /// <summary>Draw the men of <paramref name="source"/> that have pieces baked, as they stand at <paramref name="frame"/> (the buffer <paramref name="posed"/> holds).</summary>
+        /// <summary>(lane hair, tools only) True: no helmet is drawn (the hair sheets' bare-headed battle shots).</summary>
+        public bool Hidden;
+
         public void Draw(IFrameSource source, BodyRenderer bodies, int frame, HeadRenderer heads = null)
         {
+            if (Hidden) return;
             Bind(source);
             if (source.Live) _events = DressEvents.Of(source.Events);
             FrameBuffer posed = bodies.Posed;

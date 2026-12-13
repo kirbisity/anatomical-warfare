@@ -129,5 +129,32 @@ namespace Hacs.Viewer
                 }
             }
         }
+
+        /// <summary>(lane hair) A short cut's scalp with no balding: where a man's own hairline would put hair.</summary>
+        public static readonly Scalp Natural = new Scalp { Hairline = 0.215, Temple = 0.02, Sideburn = 0.5, Nape = 0.66, Density = 1, Crown = 0 };
+
+        /// <summary>
+        /// (lane hair) A crowd head's shaved pate (the queue's front, the sakayaki, the kegul's band: what a man's own hairline would cover and his painted scalp
+        /// does not) painted as stubble, the skin grey and cool under the hair's dark (<paramref name="colours"/> changed in place), not the photo's pale pate.
+        /// </summary>
+        public static void PaintShaved(float[] colours, double[] uvs, in Scalp scalp, Color32 hair)
+        {
+            int count = uvs.Length / 2;
+            double[] h = { hair.r / 255.0, hair.g / 255.0, hair.b / 255.0 };
+            double[] cool = { 0.9, 0.92, 0.97 };
+            for (int index = 0; index < count; index++)
+            {
+                double u = uvs[index * 2], v = uvs[index * 2 + 1];
+                double shaved = Math.Max(0, Cover(u, v, Natural) - Cover(u, v, scalp));
+                if (shaved <= 0) continue;
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    double was = colours[index * 3 + channel];
+                    double stubble = was * cool[channel] * 0.97;
+                    stubble += (h[channel] - stubble) * 0.4;
+                    colours[index * 3 + channel] = (float)(was + (stubble - was) * shaved);
+                }
+            }
+        }
     }
 }
