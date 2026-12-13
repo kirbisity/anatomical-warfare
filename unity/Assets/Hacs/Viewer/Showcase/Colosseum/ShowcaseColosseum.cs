@@ -119,7 +119,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>Queue the crowd for this frame; the clock is the fight's (a frame of the clip is the same every time).</summary>
         public void Draw(float seconds, ColosseumLook look)
         {
-            Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 0f));
+            Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 1f));  // (w: the strength; only the crowd here asks the wind (lane 4): the stone, cloth and sand keep _Wind 0)
             // (the viewer's own floor and features for a place it does not know: not drawn while the amphitheatre stands)
             if (_arenaHidden == null)
             {

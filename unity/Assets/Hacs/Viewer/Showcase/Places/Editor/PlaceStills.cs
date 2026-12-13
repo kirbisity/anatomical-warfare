@@ -141,7 +141,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         // ---- the contact sheet
 
         /// <summary>
-        /// -placeOut DIR [-placeTier phone] [-placeKeys a,b,...] [-placeFight duel-field] [-placeFrame 150] [-placeLevel key] [-placeShots Tracking,Wide]
+        /// -placeOut DIR [-placeTier phone] [-placeKeys a,b,...] [-placeFight duel-field] [-placeFrame 150 | -placeFrames 150,240] [-placeLevel key] [-placeShots Tracking,Wide]
         /// [-placePasses bare,before,after] [-size WxH] [-off ...] [-set ...]: each place's still from each shot (place-KEY-TIER-SHOT.png), a sheet a shot
         /// (contact-TIER-SHOT.png, the keys in render.js's order, six to a row) and the legend with each frame's cost (contact-TIER.txt); a folder a pass.
         /// </summary>
@@ -150,20 +150,24 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             string outDir = Argument("-placeOut") ?? throw new ArgumentException("-placeOut <dir> is required");
             // (-placePasses bare,before,after: each pass into its own folder, in one editor session; default: the game as it stands)
             string[] passes = (Argument("-placePasses") ?? (Argument("-placeBare") == "1" ? "bare" : "after")).Split(',');
-            int at = 0;
+            // (-placeFrames 150,240,330: each pass at each frame, a folder a frame (f150, ...): blows looked for without a session a frame)
+            string[] frames = (Argument("-placeFrames") ?? Argument("-placeFrame") ?? "150").Split(',');
+            int at = 0, total = passes.Length * frames.Length;
             void Next()
             {
-                if (at >= passes.Length) { EditorApplication.Exit(0); return; }
-                string pass = passes[at++];
-                ContactSheetPass(passes.Length > 1 ? Path.Combine(outDir, pass) : outDir, pass, Next);
+                if (at >= total) { EditorApplication.Exit(0); return; }
+                string pass = passes[at / frames.Length], frame = frames[at % frames.Length];
+                at++;
+                string dir = passes.Length > 1 ? Path.Combine(outDir, pass) : outDir;
+                if (frames.Length > 1) dir = Path.Combine(dir, "f" + frame);
+                ContactSheetPass(dir, pass, int.Parse(frame), Next);
             }
             Next();
         }
 
-        private static void ContactSheetPass(string outDir, string pass, Action done)
+        private static void ContactSheetPass(string outDir, string pass, int frame, Action done)
         {
             Directory.CreateDirectory(outDir);
-            int frame = int.Parse(Argument("-placeFrame") ?? "150");
             string fight = Argument("-placeFight") ?? "duel-field";
             string[] keys = Argument("-placeKeys")?.Split(',') ?? PlaceLevels.Keys;
             // (-placeShots Tracking,Wide: each place from each shot, one sheet a shot; -placeBare 1: the place as the game drew it before the director stood the stage)
