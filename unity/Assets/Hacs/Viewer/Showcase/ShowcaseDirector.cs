@@ -398,6 +398,16 @@ namespace Hacs.Viewer.Showcase
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
         }
 
+        /// <summary>How far from <paramref name="from"/> along the level <paramref name="way"/> (unit) the ellipse of half axes rx (x), rz (z) about the world's middle ends.</summary>
+        public static float WideInside(Vector3 from, Vector3 way, float rx, float rz)
+        {
+            float a = way.x * way.x / (rx * rx) + way.z * way.z / (rz * rz);
+            float b = 2f * (from.x * way.x / (rx * rx) + from.z * way.z / (rz * rz));
+            float c = from.x * from.x / (rx * rx) + from.z * from.z / (rz * rz) - 1f;
+            float disc = b * b - 4f * a * c;
+            return a < 1e-9f || disc < 0f ? float.MaxValue : (-b + Mathf.Sqrt(disc)) / (2f * a);
+        }
+
         private void HideFloor(BattleViewer v, bool hide)
         {
             foreach (Renderer r in _floorHidden) if (r != null) r.enabled = true;
@@ -1235,8 +1245,22 @@ namespace Hacs.Viewer.Showcase
                     Vector3 view = new Vector3(across.z, 0, -across.x);
                     float d = Mathf.Max(22f, spread * 1.9f + 8f);
                     aim = centre;
-                    eye = centre + view * d + Vector3.up * Mathf.Max(4f, d * 0.13f);
-                    fov = 30f; aperture = 2.2f; focal = 85f; weight = 1f;
+                    float rise = Mathf.Max(4f, d * 0.13f);
+                    fov = 30f;
+                    if (_colosseum != null && ColosseumLook != null)
+                    {
+                        // (lane 4: the Colosseum's sand is 2 Rx by 2 Rz; 22 m off across its short axis stood the lens in the stands, the crowd's backs filling
+                        // the frame. Held inside the sand's edge, raised to the podium's top, the lens widened to keep the men as large)
+                        float inside = WideInside(centre, view, ColosseumLook.Plan.Rx, ColosseumLook.Plan.Rz) - 1.2f;
+                        if (inside < d && inside > 4f)
+                        {
+                            fov = Mathf.Min(52f, 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(15f * Mathf.Deg2Rad) * d / inside));
+                            rise = Mathf.Max(rise, ColosseumLook.Plan.Podium + 1.6f);
+                            d = inside;
+                        }
+                    }
+                    eye = centre + view * d + Vector3.up * rise;
+                    aperture = 2.2f; focal = 85f; weight = 1f;
                     break;
                 }
             }
