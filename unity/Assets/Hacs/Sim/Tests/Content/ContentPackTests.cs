@@ -74,7 +74,7 @@ namespace Hacs.Sim.Tests
         {
             List<string> files = PackFiles();
             Assert.That(files, Does.Contain("tables/scenarios.json").And.Contain("battles/" + Skirmish + ".json"));
-            Assert.That(files.Count, Is.EqualTo(19), "the eleven content tables (CONTENT-PACK.md section 1), the seven item tables (K-PACK) and the skirmish");
+            Assert.That(files.Count, Is.EqualTo(21), "the eleven content tables (CONTENT-PACK.md section 1), the seven item tables (K-PACK), the two place tables (P-WIRE: bakedfloors, softground) and the skirmish");
             for (int i = 0; i < files.Count; i++)
             {
                 string text = Pack.Read(files[i]).Replace("\r\n", "\n");

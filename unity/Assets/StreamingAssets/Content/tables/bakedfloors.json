@@ -2,8 +2,17 @@
   "version": 1,
   "kind": "baked-floors",
   "levels": {
-    "thirty": { "place": "field", "floor": "main" },
-    "pyongyang": { "place": "pyongyangtown", "floor": "main" },
-    "byeokjegwan": { "place": "sarhu", "floor": "main" }
+    "thirty": {
+      "place": "field",
+      "floor": "main"
+    },
+    "pyongyang": {
+      "place": "pyongyangtown",
+      "floor": "main"
+    },
+    "byeokjegwan": {
+      "place": "sarhu",
+      "floor": "main"
+    }
   }
 }
