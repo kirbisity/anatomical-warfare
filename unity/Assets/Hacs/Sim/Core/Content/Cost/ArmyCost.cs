@@ -171,6 +171,28 @@ namespace Hacs.Content
             return new ManCost(kit * ppp, food * ppp, wage * ppp, nominal * ppp, nominal);
         }
 
+        /// <summary>
+        /// armourCost(raw) (:275, lane E-MODES): what his armour cost (silver ounces, PPP): a machine's kit, else his outfit's armour by the kilo
+        /// at its grade (armourPrice), at his period's buying power. The armour roster's price (armourroster.js).
+        /// </summary>
+        public double ArmourCost(MemoTables memo, BodyInputs raw)
+        {
+            BodyInputs inputs = Bodies.NormaliseInputs(_t, raw);
+            string kind = Outfits.OutfitOf(_t, memo, inputs).Kind;
+            return ((At(_p.MachineKits, kind) ?? 0) + ArmourPrice(memo, inputs, _p.EraPrices[EraOf(memo, inputs)])) * BuyingPower(memo, inputs);
+        }
+
+        /// <summary>
+        /// weaponCost(key, raw) (:286, lane E-MODES): what a weapon cost (silver ounces, PPP): its kind's price (weaponKind; 'shield' for a shield)
+        /// in the price table of the man who carries it (his period), at that period's buying power. The weapon roster's price (weaponroster.js).
+        /// </summary>
+        public double WeaponCost(MemoTables memo, string key, BodyInputs raw)
+        {
+            BodyInputs inputs = Bodies.NormaliseInputs(_t, raw);
+            string kind = key == "shield" ? "shield" : WeaponKind(key);
+            return (At(_p.EraPrices[EraOf(memo, inputs)].Weapons, kind) ?? 0) * BuyingPower(memo, inputs);
+        }
+
         /// <summary>kitLevel(inputs) (:256): what his kit cost (manCost's `kit`): one measure for every man.</summary>
         public double KitLevel(MemoTables memo, BodyInputs inputs) => ManCostOf(memo, inputs).Kit;
 

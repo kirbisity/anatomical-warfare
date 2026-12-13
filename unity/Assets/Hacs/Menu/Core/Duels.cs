@@ -68,6 +68,19 @@ namespace Hacs.Menu
             PlayAs = playAs;
         }
 
+        /// <summary>
+        /// (lane B4c) A run of any mode handed over as the live scene takes a duel: its <see cref="Duel.Fight"/> is the request's fight or entry
+        /// (<see cref="GameRequest.FightOrEntry"/>: the live watch starts an entry by the host's one path), its seed and title the request's, and
+        /// PlayAs the side played (0 red, 1 blue, -1 watched). Returns the duel handed over.
+        /// </summary>
+        public static Duel Request(GameRequest request)
+        {
+            if (request == null) throw new System.ArgumentNullException(nameof(request));
+            var duel = new Duel { Key = request.Key ?? request.Mode, Fight = request.FightOrEntry, Seed = request.Seed, Title = request.Title ?? request.Mode };
+            Request(duel, request.PlayAs);
+            return duel;
+        }
+
         /// <summary>The request, taken (the live scene starts the bout once); null when there is none.</summary>
         public static Duel Take(out int playAs)
         {

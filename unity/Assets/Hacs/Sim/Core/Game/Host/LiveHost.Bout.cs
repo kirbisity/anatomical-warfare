@@ -36,6 +36,8 @@ namespace Hacs.Game.Host
             public bool Key, Bannered;
             public int SentWeapons, SentShields, SentKinds, SentTexts = 1;
             public double[] Lost;
+            /// <summary>(lane B4c) The game's entry the bout was made from, or null (a named duel, a start's own setup).</summary>
+            public GameEntry Entry;
         }
 
         private readonly HrplWriter _out = new HrplWriter(1 << 16);
@@ -50,6 +52,11 @@ namespace Hacs.Game.Host
         /// <summary>The bout's world and host (null with none): for tests.</summary>
         public World World => _bout?.World;
         public SimHost Host => _bout?.Host;
+        /// <summary>(lane B4c) The bout's game entry (null: none, or no bout).</summary>
+        public GameEntry Entry => _bout?.Entry;
+
+        /// <summary>(lane B4c) Whether the bout is over and how: its mode's own end (E-MODES' rules) or the verdict; null while it goes on or with no bout.</summary>
+        public string Ended => _bout == null ? null : GameEntries.EndOf(_bout.World, _bout.Entry != null ? _data.Modes.Of(_bout.Entry.Mode) : null);
 
         /// <summary>A packet begun in the packet writer, ended by <see cref="End"/>.</summary>
         private HrplWriter Begin() => _out.Reset();
@@ -129,7 +136,25 @@ namespace Hacs.Game.Host
             double? seed = request.Has("seed") && !request["seed"].IsNull ? request["seed"].Number() : (double?)null;
             World world;
             string title, key, place, mode, setupJson = null;
-            if (!string.IsNullOrEmpty(fight))
+            DataNode command = NodeOr(request, "command");
+            GameEntry entry = null;
+            if (NodeOr(request, "entry") != null)
+            {
+                // (lane B4c) a game's entry: one of the menu's modes, made by the one path (GameEntries), its man played the side `playAs` asks for
+                // (0 red, 1 blue; a battle's general), unless the start's own command names him
+                entry = GameEntry.Read(request["entry"]);
+                int playAs = request.Has("playAs") && request["playAs"].IsNumber ? request["playAs"].Int() : -1;
+                GameBout made = GameEntries.Create(entry, seed ?? 1, _data.Game, _data.Modes.Of(entry.Mode), playAs);
+                world = made.World;
+                title = TextOr(request, "title", made.Title);
+                key = TextOr(request, "key", entry.Mode + (entry.Key != null ? "-" + entry.Key : ""));
+                place = made.Place;
+                mode = made.Setup.Mode;
+                int player = made.PlayerOf(playAs);
+                if (command == null && player >= 0) command = Data.ParseJson("{\"player\":" + player + "}", "command");
+                setupJson = "{\"entry\":" + entry.Json() + ",\"seed\":" + new JsJson().Number(seed ?? 1).Text + "}";
+            }
+            else if (!string.IsNullOrEmpty(fight))
             {
                 if (TitleOf(fight) == null) throw new ArgumentException("livesim: no fight '" + fight + "' (duel-sengoku, duel-colosseum)");
                 world = FlagshipDuels.Create(_data.T, _data.ReadData, fight, seed);
@@ -156,11 +181,11 @@ namespace Hacs.Game.Host
                 setupJson = LiveSetup.Json(given, seedGiven);
             }
             int hashEvery = request.Has("hashEvery") && !request["hashEvery"].IsNull ? request["hashEvery"].Int() : 60;
-            var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, NodeOr(request, "command"), NodeOr(request, "orders"), hashEvery);
+            var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, command, NodeOr(request, "orders"), hashEvery);
             _bouts += 1;
             var bout = new Bout
             {
-                Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host,
+                Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry,
                 Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],

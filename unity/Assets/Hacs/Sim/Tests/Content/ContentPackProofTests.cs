@@ -61,7 +61,7 @@ namespace Hacs.Sim.Tests
         }
 
         /// <summary>The worlds of proof (a), by name: each its world 0's hash, or what stopped it.</summary>
-        private static List<string> Worlds(PackKit k, out int made, bool cardsOnly = false)
+        internal static List<string> Worlds(PackKit k, out int made, bool cardsOnly = false)
         {
             var rows = new List<(string Name, Func<string> Make)>();
             List<string> levels = k.Scenarios.Keys();

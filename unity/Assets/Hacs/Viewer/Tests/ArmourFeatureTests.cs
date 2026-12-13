@@ -100,7 +100,7 @@ namespace Hacs.Viewer.Tests
                 },
                 Step = w =>
                 {
-                    Hacs.Sim.AI.Think.ThinkAll(data.Ai, w, Dt, none);
+                    Hacs.Game.SimStep.ThinkAll(data.Ai, w, Dt, none);
                     Stepping.Step(w, Dt);
                 },
             };

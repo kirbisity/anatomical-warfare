@@ -3,6 +3,7 @@ using System.Collections;
 using System.Diagnostics;
 using Hacs.Menu;
 using Hacs.Menu.UI;
+using Hacs.Player;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;

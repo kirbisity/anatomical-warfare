@@ -368,11 +368,14 @@ namespace Hacs.Sim.Tests
         /// </summary>
         private static readonly string[][] Registries =
         {
-            new[] { "weapons.json", "WEAPONS" }, new[] { "weapons.json", "SHIELDS" }, new[] { "weapons.json", "THROWABLES" },
-            new[] { "outfits.json", "OUTFITS" }, new[] { "outfits.json", "FACTIONS" }, new[] { "outfits.json", "HEADGEAR" },
-            new[] { "moves.json", "STYLES" }, new[] { "horses.json", "HORSES" }, new[] { "scenarios.json", "SCENARIOS" },
+            new[] { "tables/weapons.json", "WEAPONS" }, new[] { "tables/weapons.json", "SHIELDS" }, new[] { "tables/weapons.json", "THROWABLES" },
+            new[] { "tables/outfits.json", "OUTFITS" }, new[] { "tables/outfits.json", "FACTIONS" }, new[] { "tables/outfits.json", "HEADGEAR" },
+            new[] { "moves.json", "STYLES" }, new[] { "tables/horses.json", "HORSES" }, new[] { "scenarios.json", "SCENARIOS" },
             new[] { "cast.json", "PERIOD_BUILD" },
         };
+
+        /// <summary>A registry's file: tables/... the content pack's (K-PACK), else Sim/Data's.</summary>
+        private static string RegistryText(string file) => file.StartsWith("tables/", StringComparison.Ordinal) ? DataFolder.Content().Read(file) : SimFiles.Read("Data", file);
 
         private static List<string> ContentKeys()
         {
@@ -380,7 +383,7 @@ namespace Hacs.Sim.Tests
             var seen = new OrderedSet<string>();
             void Add(string key) { if (!seen.Contains(key)) { seen.Add(key); keys.Add(key); } }
             foreach (string[] registry in Registries)
-                foreach (KeyValuePair<string, DataNode> member in Data.Parse(SimFiles.Read("Data", registry[0]), registry[0])["tables"][registry[1]].Members) // js-for-of
+                foreach (KeyValuePair<string, DataNode> member in Data.Parse(RegistryText(registry[0]), registry[0])["tables"][registry[1]].Members) // js-for-of
                     Add(member.Key);
             foreach (DataNode warrior in Data.Parse(SimFiles.Read("Data", "roster.json"), "roster.json")["tables"]["WARRIORS"].Items) Add(warrior["key"].Text());
             return keys;
@@ -632,8 +635,13 @@ namespace Hacs.Sim.Tests
         private static readonly string[] PresentationInnerBaseline =
         {
             "Viewer/Armour/Loft/ArmourPipeline.cs | Hacs.Sim.Body | K1: the rig's build and proportions come through the contract",
+            "Viewer/Editor/UnitSheets.cs | Hacs.Sim.Body | K1: the men's dress and proportions come through the contract",
+            "Viewer/Head/HelmetLooks.cs | Hacs.Sim.Body | K1",
             "Viewer/Kit/HandsFeetDress.cs | Hacs.Sim.Body | K1",
             "Viewer/Land/EnvLie.cs | Hacs.Sim.Physics | K1: the ground a place lies on is the contract's",
+            "Viewer/Tests/ArmourFeatureTests.cs | Hacs.Sim.Body | K1",
+            "Viewer/Tests/HelmetLooksTests.cs | Hacs.Sim.Body | K1",
+            "Viewer/Tests/HorseTackRosterTests.cs | Hacs.Sim.Body | K1",
         };
 
         private static readonly Regex SimNamespaceUse = new Regex(@"\bHacs\s*\.\s*(Sim|Content|Game)(?:\s*\.\s*([A-Z]\w*))?");
