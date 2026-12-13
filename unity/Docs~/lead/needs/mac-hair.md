@@ -98,6 +98,27 @@ Survey: in the bundled replays, mingHat (17 men), clothWrap (11) and loovuuz (1)
 hair under every headgear it does not clear by name, so eight hat kinds need the table. The hub's answer (2026-12-13): `BackHairHats` is
 the only list and the Mac owns it. The sim gets no copy, the FACE flags stay, and the list wins for the back hair only.
 
+## Pass 3 (2026-12-13)
+
+- **Studio body.** Sheets draw a plain neck, shoulders and upper back under every head (`HeadRenderer.StudioBody`; `body=off` drops it). "busts"
+  adds a bust view and a back view. Judged on it, long hair sank into the upper back: the back hang now lies at 1.18 r + 0.3 drape behind the
+  head's centre (was 0.95 r) and spreads over the shoulder blades (proof 8).
+- **The cloth wrap opens on top.** `BackHairHats["clothWrap"] = true` means OpenHat. `HelmetRenderer.OpenCrown` draws the laid cloth's points within
+  0.42 rad of the top out to a rim at the cloth's own radius just below the opening, so the topknot comes through. Only the Mac's helmet renderer and
+  dresser changed; HelmetFit and the kit files are untouched (proof 10).
+- **Andean pageboy blank cell.** The root cause was the proof script's key (`andean` against the face id `preColonialAndean`), not the render. The script is
+  fixed, and the pageboy renders (proof 8, last cell).
+- **Hair swing.** `HairSwing` is a damped spring (1.3 Hz, damping ratio 0.3) per head. It takes the head's acceleration and tilt from the drawn frames,
+  and every hair point moves by lean times its weight. The weight is the length run down a card, a plait or a queue; the cap and the chonmage weigh 0.
+  It is on at Medium and higher (off at Very Low and Low), only for near heads (hair level 0), and only on heads with long locks. `HairSwingTests` covers it (7 tests).
+  The sheets tool's `swing` option writes a strip: a 60 degree turn and a side step, seen from behind (proof 9).
+- **Wet hair.** In rain (`uEnvWet.x`), the shell lies flatter, card strands gather into clumps, the albedo halves and the highlight rises 40%. On
+  the built-in pass only; the cap reads darker, and the long lengths clump (proof 11). The sheets tool's `wet=on` option shoots in rain.
+- **Black hair after linear colour** (`mac/linear-colour` merged). `HeadRenderer.DrawnHair` used to draw the roster's #120d0a as about #070606. With
+  colours now reaching the shader as linear, that crushed it to a flat #000 with no sheen. It now loses most of its warmth but only a tenth of its
+  light (about #0e0d0c), so the strands and the sheen show. Hair above 0.1 luminance is unchanged, so brown stays brown (proof 7). `FaceStudioTests`
+  now pins the black's luminance between 0.045 and 0.054, and its red minus blue under 0.01.
+
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
 | style | near | far |

@@ -254,7 +254,9 @@ namespace Hacs.Viewer.Tests
         public void BlackHairIsDrawnANearNeutralBlack_BrownStaysBrown()
         {
             Color black = HeadRenderer.DrawnHair(new Color32(0x12, 0x0d, 0x0a, 255));
-            Assert.Less(black.r * 0.3f + black.g * 0.59f + black.b * 0.11f, 0.035f, "the roster's black drawn darker than its 5%: at a daylit face's light it read dark brown");
+            float blackL = black.r * 0.3f + black.g * 0.59f + black.b * 0.11f;
+            Assert.Less(blackL, 0.054f, "the roster's black drawn a touch darker than its 5%");
+            Assert.Greater(blackL, 0.045f, "but not crushed: in linear colour the old 0.2 of its light drew a flat #000 with no sheen (mac-hair)");
             Assert.Less(black.r - black.b, 0.01f, "and nearly neutral");
             var brown = new Color32(0x6b, 0x4a, 0x2a, 255);
             Color drawnBrown = HeadRenderer.DrawnHair(brown);

@@ -566,7 +566,8 @@ namespace Hacs.Viewer
                     }
                     else if (drape > 0 || leave.x < 0)
                     {
-                        float backX = (float)(-(0.95 + 0.35 * drape) * _r);
+                        // (mac-hair pass 3: judged on the studio body, the back of a man's upper back is about 1.1 r behind the head's centre: at 0.95 r the hair sank into it)
+                        float backX = (float)(-(1.18 + 0.3 * drape) * _r);
                         float pull = (float)(shoulder * (leave.x < -0.2 * _r ? 1 : Math.Max(drape, 0.35) / 0.55));
                         next.x = Mathf.Lerp(next.x, Mathf.Min(next.x, backX), Mathf.Clamp01(pull));
                         // (lane hair 2: lower down it spreads over the back and the shoulder blades, its edges wrapping forward a little: a mass lying

@@ -103,8 +103,11 @@ namespace Hacs.Viewer.Editor
             SheetsTo(Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required"), Argument("-sheets") ?? "neutral,expressions", Argument("-place") ?? "duel", true);
 
         /// <summary>The sheets into <paramref name="outDir"/>; <paramref name="exit"/> false for an editor left open (the live loop: <c>unity command script eval</c>).</summary>
+        private static bool _wet;
+
         public static void SheetsTo(string outDir, string wanted, string place, bool exit)
         {
+            _wet = wanted.Contains("wet=on");
             string cells = Path.Combine(outDir, "cells");
             Directory.CreateDirectory(cells);
             ShaderUtil.allowAsyncCompilation = false;
@@ -195,6 +198,8 @@ namespace Hacs.Viewer.Editor
                         camera.fieldOfView = game ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * CellHeight / 1080f) * Mathf.Rad2Deg : 30f;
                         float distance = game ? 4f : (float)(r * (bust ? 11.5 : view == "front" ? 6.4 : 6.8));
                         viewer.DrawFrame();
+                        // (lane hair 3: "wet=on" shoots the sheet in rain, the place's own weather overridden, for the wet-hair look)
+                        if (_wet) Shader.SetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet, new Vector4(1, 0, 0, 0));
                         camera.transform.position = aim + look * distance + new Vector3(0, (float)(0.05 * r), 0);
                         camera.transform.rotation = Quaternion.LookRotation(aim - camera.transform.position, Vector3.up);
                         heads.DrawStudio(head, matrix, camera);

@@ -95,7 +95,7 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
             // (lane hair 2: near the hairline the strands thin out and shorten, wisps over the painted scalp, not a hard edge)
             float edgeK = saturate(cover * 1.25);
             float reach = lerp(0.3, 1.05, h) * edgeK * (1.0 - 0.3 * hhWet);
-            float width = lerp(0.95, 0.35, layer) * lerp(0.55, 1.0, hhStep(0.0, 0.45, cover)) * lerp(1.0, 0.6, hhWet);
+            float width = lerp(0.95, 0.35, layer) * lerp(0.55, 1.0, hhStep(0.0, 0.45, cover)) * lerp(1.0, 0.85, hhWet);
             float sparse = step(hhHash(float2(column * 0.37, seed + 4.1)), hhStep(0.0, 0.4, cover) * 1.1);
             alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width) * sparse;
             // far: the strands' mean coverage, a little fuller (the eye sums the strands into a mass)
@@ -120,7 +120,7 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         float ci = floor(cu);
         float ch = hhHash(float2(ci, seed + 5.3));
         float gather = lerp(1.0, lerp(0.4, 0.62, ch), pow(saturate(along), 1.4));
-        gather = lerp(gather, lerp(0.3, 0.42, ch), hhWet * hhStep(0.05, 0.3, along));
+        gather = lerp(gather, lerp(0.38, 0.48, ch), hhWet * hhStep(0.05, 0.3, along));
         float f = 0.5 + (frac(cu) - 0.5) / gather;
         float inClump = step(abs(f - 0.5), 0.5);
         float strandsIn = 7.0;
@@ -198,8 +198,8 @@ float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float
 }
 
 // (lane hair 3) Wet hair: darker (water fills the gaps between the strands) and glossier.
-float3 HairWet(float3 albedo) { return albedo * lerp(1.0, 0.6, hhWet); }
-float HairWetShine() { return 1.0 + 1.2 * hhWet; }
+float3 HairWet(float3 albedo) { return albedo * lerp(1.0, 0.5, hhWet); }
+float HairWetShine() { return 1.0 + 0.4 * hhWet; }
 
 // Light on hair: a wrapped diffuse (light passes into a mass of hair) and two strand highlights along the hair's direction (Kajiya-Kay, as Scheuermann
 // split it): a white one shifted toward the tip and a broader one in the hair's own colour toward the root. N the mass's outward normal, T the strand.

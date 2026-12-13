@@ -146,12 +146,20 @@ namespace Hacs.Viewer
         {
             Vector3[] points = mesh.vertices;
             float cos = Mathf.Cos(CrownOpening), sin = Mathf.Sin(CrownOpening);
+            // (the rim at the cloth's own radius just below the opening: a tall bulb over the knot, drawn out at its own radius, stood up as a wide cone)
+            float rim = 0, below = Mathf.Cos(CrownOpening + 0.15f);
+            for (int i = 0; i < points.Length; i++)
+            {
+                float m = points[i].magnitude;
+                if (m > 1e-6f && points[i].y / m < cos && points[i].y / m >= below) rim = Mathf.Max(rim, m);
+            }
             bool moved = false;
             for (int i = 0; i < points.Length; i++)
             {
                 Vector3 p = points[i];
                 float m = p.magnitude;
                 if (m < 1e-6f || p.y / m < cos) continue;
+                if (rim > 0) m = rim;
                 Vector2 way = new Vector2(p.x, p.z);
                 way = way.sqrMagnitude > 1e-12f ? way.normalized : Vector2.right;
                 points[i] = new Vector3(way.x * sin * m, cos * m, way.y * sin * m);
