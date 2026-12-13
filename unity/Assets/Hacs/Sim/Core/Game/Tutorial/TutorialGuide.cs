@@ -9,6 +9,8 @@ using Hacs.Game.Control;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Tutorial
 {
@@ -58,6 +60,8 @@ namespace Hacs.Game.Tutorial
         private TutorialView _view;
 
         private readonly World _world;
+        private readonly AiData _ai;
+        private double? _startSerial;
         private readonly int _generalId = -1;
         private string _restartKey;
         private Punch _lastPunch;
@@ -86,16 +90,20 @@ namespace Hacs.Game.Tutorial
 
         /// <summary>
         /// The battle's guide: the run over `world`, `generalId` the player's general (-1 with none); `resumeAt` (a step's key; null: the first) a part
-        /// begun again after a defeat. (Its staging, the line drawn up and the spearmen's advance, is not ported: BattleSteps' `stage` names are not acted on.)
+        /// begun again after a defeat or a restart. The battle is staged as battletutorial's main.js does: hold fire on and his men holding, the spearmen's leader
+        /// holding their line; the step's `stage` ('line': his gunners drawn up; 'enemyAdvance': the same, and the spearmen sent on) as it begins.
         /// </summary>
         public TutorialGuide(AiData ai, World world, int generalId, string resumeAt = null)
         {
             _part = Battle;
             _world = world;
             _generalId = generalId;
+            _ai = ai;
             _battle = new BattleRun();
             _watch = new BattleWatch(ai, world, generalId);
+            PlaceBattle();
             if (resumeAt != null) _battle.RestartAt(resumeAt);
+            BeginBattle();
             Refresh();
         }
 
@@ -105,6 +113,12 @@ namespace Hacs.Game.Tutorial
         /// makes the bout again and a new guide resumes there.
         /// </summary>
         public string RestartKey => _restartKey;
+
+        /// <summary>
+        /// Where a restart the player asks for (the HUD's) begins the part again: the battle's step it is on, or the step its defeat starts from, so
+        /// the run's steps done are kept and this step's staging is done again on the new world; null for the yard (it begins again) or a finished run.
+        /// </summary>
+        public string RestartFor => _part == Battle && !_battle.Finished && _battle.Step != null ? BattleSteps.RestartStepFor(_battle.Step.Key) : null;
 
         /// <summary>The sim's hooks for the bout's steps (the yard's partner and his swings); null for the battle.</summary>
         public SimHooks Hooks() => _part == Yard ? _stage.Hooks() : null;
@@ -132,7 +146,7 @@ namespace Hacs.Game.Tutorial
         /// <summary>The step as it begins (tutorial.js begin(step)): the yard staged for it, 'step:key' then the step's own.</summary>
         private void Begin()
         {
-            if (_part != Yard) return;
+            if (_part == Battle) { BeginBattle(); return; }
             TutorialStep step = _yard.Step;
             if (_yard.Finished) _stage.Stage("finished");
             else if (step != null)
@@ -140,6 +154,73 @@ namespace Hacs.Game.Tutorial
                 _stage.Stage("step:" + step.Key);
                 if (step.Stage != null) _stage.Stage(step.Stage);
             }
+        }
+
+        // ---- the battle's staging (main.js placeBattle, battleLineUp, battleStage) ---------------------------------------------------
+
+        private Fighter General => _world.Commanders != null && _world.Commanders.TryGetValue("red", out double? id) && id != null && id.Value >= 0 && id.Value < _world.Fighters.Count ? _world.Fighters[(int)id.Value] : null;
+
+        private Fighter FoeLeader => _world.Commanders != null && _world.Commanders.TryGetValue("blue", out double? id) && id != null && id.Value >= 0 && id.Value < _world.Fighters.Count ? _world.Fighters[(int)id.Value] : null;
+
+        /// <summary>The way from his gunners to the spearmen ([x, z], a unit): their middle from his men's.</summary>
+        private double[] TowardFoe()
+        {
+            double[] from = _watch.ShotCentre(), to = _watch.EnemyCentre();
+            if (from == null || to == null) return new double[] { 1, 0 };
+            double length = Js.Or(JsMath.Hypot(to[0] - from[0], to[1] - from[1]), 1);
+            return new[] { (to[0] - from[0]) / length, (to[1] - from[1]) / length };
+        }
+
+        /// <summary>A world just made: hold fire on, his men holding where they stand, the spearmen's leader holding their line.</summary>
+        private void PlaceBattle()
+        {
+            Fighter general = General;
+            if (general == null) return;
+            CommandFns.GiveFireOrder(_ai, _world, general, true);
+            _startSerial = CommandFns.GiveOrder(_ai, _world, general, "hold")?.Serial;
+            Fighter leader = FoeLeader;
+            if (leader != null) CommandFns.GiveOrder(_ai, _world, leader, "line", new double[] { -1, 0 });
+            _watch.Skip();
+        }
+
+        /// <summary>
+        /// His gunners drawn up in a line facing the spearmen, only where he never drew them up himself (a world just made, or the steps before
+        /// skipped); in a world just made each man is stood in his place at once, with no waiting while they walk.
+        /// </summary>
+        private void LineUp()
+        {
+            Fighter general = General;
+            if (general == null) return;
+            bool fresh = _world.Time < 0.5;
+            Command standing = BattleTutorialFns.NewestOrder(_world, "red");
+            if (!fresh && standing?.Serial != _startSerial) return;
+            Command command = CommandFns.GiveOrder(_ai, _world, general, "line", TowardFoe());
+            if (command?.Places == null || !fresh) return;
+            foreach (System.Collections.Generic.KeyValuePair<string, double[]> entry in command.Places) // js-for-of
+            {
+                int id = (int)Js.ToNumber(entry.Key);
+                if (id >= 0 && id < _world.Fighters.Count) Fighters.PlaceFighter(_world.Fighters[id], entry.Value[0], entry.Value[1]);
+            }
+        }
+
+        /// <summary>The battle's step as it begins (main.js battleStage): its `stage`, then 'step:key'.</summary>
+        private void BeginBattle()
+        {
+            BattleStep step = _battle.Step;
+            if (step == null) return;
+            Fighter general = General;
+            if (step.Stage == "line") LineUp();
+            else if (step.Stage == "enemyAdvance")
+            {
+                LineUp();
+                if (general != null && !CommandFns.HoldingFire(_world, "red")) CommandFns.GiveFireOrder(_ai, _world, general, true);
+                // The spearmen come on: their leader's line told to advance (it becomes their charge near the guns).
+                Fighter leader = FoeLeader;
+                if (leader != null) CommandFns.GiveOrder(_ai, _world, leader, "advance", new double[] { -1, 0 });
+                _watch.Skip();
+            }
+            // (The fire step skipped: the guns let go for the charge, as opening fire would have.)
+            if (step.Key == "charge" && general != null && CommandFns.HoldingFire(_world, "red")) CommandFns.GiveFireOrder(_ai, _world, general, false);
         }
 
         /// <summary>kit.js update: a blow of the trainee's begun (a strike, by whatever asked for it) is the strike step's signal.</summary>
@@ -228,6 +309,7 @@ namespace Hacs.Game.Tutorial
             else
             {
                 _battle.Next();
+                BeginBattle();
                 _watch.Skip();
             }
         }
