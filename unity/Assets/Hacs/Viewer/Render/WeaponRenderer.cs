@@ -13,11 +13,14 @@ namespace Hacs.Viewer
         private readonly WeaponMeshes _meshes;
         private readonly Material _material;
         private readonly bool _shadows;
-        private readonly InstanceBatch[] _batches;
+        private readonly InstanceBatch[] _batches, _glassBatches;
+        private readonly Material _glass;
         private readonly List<InstanceBatch> _used = new List<InstanceBatch>();
         private IFrameSource _source;
         private int[] _weaponMesh = System.Array.Empty<int>(), _shieldMesh = System.Array.Empty<int>();
         private Color32[] _weaponTint = System.Array.Empty<Color32>(), _shieldTint = System.Array.Empty<Color32>();
+
+        public const string GlassShader = "Hacs/PropsGlass";
 
         public WeaponRenderer(WeaponMeshes meshes, Material material, bool castShadows = true)
         {
@@ -25,6 +28,10 @@ namespace Hacs.Viewer
             _material = material;
             _shadows = castShadows;
             _batches = new InstanceBatch[meshes.Count];
+            _glassBatches = new InstanceBatch[meshes.Count];
+            // (the clear parts, a riot shield's board; where the shader is not there they are drawn in the props' own material)
+            Shader glass = ShaderLookup.Find(GlassShader);
+            _glass = glass != null ? new Material(glass) { enableInstancing = true } : null;
         }
 
         /// <summary>Instances drawn in the last frame, and the draw calls they took.</summary>
@@ -84,7 +91,11 @@ namespace Hacs.Viewer
                 int shield = f.ShieldKind[i] - 1;
                 int mesh = _shieldMesh[shield];
                 var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
-                if (mesh >= 0 && WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 matrix)) Batch(mesh).Add(matrix, _shieldTint[shield]);
+                if (mesh >= 0 && WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 matrix))
+                {
+                    Batch(mesh).Add(matrix, _shieldTint[shield]);
+                    if (_meshes.Glass(mesh) != null) GlassBatch(mesh).Add(matrix, _shieldTint[shield]);
+                }
             }
         }
 
@@ -107,6 +118,17 @@ namespace Hacs.Viewer
                 Instances += batch.Drawn;
                 Calls += batch.Calls;
             }
+        }
+
+        private InstanceBatch GlassBatch(int mesh)
+        {
+            InstanceBatch batch = _glassBatches[mesh];
+            if (batch == null)
+            {
+                batch = _glassBatches[mesh] = new InstanceBatch(_meshes.Glass(mesh), _glass ?? _material, false);
+                _used.Add(batch);
+            }
+            return batch;
         }
 
         private InstanceBatch Batch(int mesh)

@@ -11,11 +11,25 @@ namespace Hacs.Viewer
     {
         private readonly WeaponMeshFile _file;
         private readonly Mesh[] _meshes;
+        private readonly Mesh[] _glass;
+        private readonly bool[] _glassMade;
 
         public WeaponMeshes(WeaponMeshFile file)
         {
             _file = file;
             _meshes = new Mesh[file.Entries.Length];
+            _glass = new Mesh[file.Entries.Length];
+            _glassMade = new bool[file.Entries.Length];
+        }
+
+        /// <summary>The clear part of the kind at <paramref name="index"/> drawn apart (the riot shield's board: <see cref="RiotShield"/>), or null.</summary>
+        public Mesh Glass(int index)
+        {
+            if (_glassMade[index]) return _glass[index];
+            _glassMade[index] = true;
+            WeaponMeshFile.Entry e = _file.Entries[index];
+            WeaponMeshFile.Entry glass = e.Kind == 1 && e.Key == RiotShield.Key && e.Vertices > 0 ? RiotShield.Glass(e) : null;
+            return _glass[index] = glass == null ? null : Make(glass);
         }
 
         public WeaponMeshFile File => _file;
@@ -34,6 +48,8 @@ namespace Hacs.Viewer
             if (e.Key == HeaterShield.Key) return HeaterShield.Make(e);
             // (the late Roman oval: its baked face is the uncut painted rectangle, the square plane behind the oval)
             if (e.Key == OvalShield.Key && OvalShield.FaceVertices(e) > 0) return OvalShield.Make(e);
+            // (the riot shield: its clear board drawn apart, see-through: Glass)
+            if (e.Key == RiotShield.Key) return RiotShield.Opaque(e);
             return e;
         }
 
