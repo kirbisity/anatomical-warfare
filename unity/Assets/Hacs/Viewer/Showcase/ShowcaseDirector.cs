@@ -348,6 +348,12 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Stand every place the parity look does not draw (lane 4, flagship places): PlaceStage's Terrains, open air, plants and dressing, as a fight opens in it.
         /// Off: the viewer's own slab (the captures' "bare", how the game drew such a place before).</summary>
         public bool StagePlaces = true;
+
+        /// <summary>Stops added to the exposure while a PlaceStage stands (lane 4: the stage's lit ground against the viewer's drawn land the grades were set on).</summary>
+        public float StageExposure = -1.0f;
+
+        /// <summary>Stand the stage over the places the viewer draws itself (the field, Sarhu) too. Off: their drawn look still reads better (lane 4, 2026-12-13).</summary>
+        public bool RestageDrawn = false;
         /// <summary>The place stood for the fight open (null: a place the viewer or the wood or the Colosseum draws).</summary>
         public Places.PlaceStage Stage => _stage;
         private Places.PlaceStage _stage;
@@ -362,7 +368,8 @@ namespace Hacs.Viewer.Showcase
             var arena = v.Source?.Arena;
             string key = arena != null ? ShowcaseLooks.PlaceOf(v.Source) : null;
             // (the open fields the viewer draws in the web's own look, the field and Sarhu, are stood too once the dressing is on: Terrain, scanned layers, the wood's plants)
-            bool restaged = key == PlaceSpec.Field || key == PlaceSpec.Sarhu;
+            // (off for now: the stage's grass reads paler than the viewer's own field, the most-seen place; on when the stage's grass and ground grade match it)
+            bool restaged = RestageDrawn && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
             bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
             string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled : "";
             if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
@@ -821,7 +828,9 @@ namespace Hacs.Viewer.Showcase
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
-            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
+            // drawn land: measured on the field, the same light came out 1.2 EV brighter on the stage, the ground white and the men blown)
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage != null ? StageExposure : 0f));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
