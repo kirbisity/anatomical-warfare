@@ -23,6 +23,9 @@ namespace Hacs.Viewer.Showcase.Editor
             public string Name, Fight, Weather;
             public int Frame, Look = -1;
             public bool DemoShots;
+            // (round 2: the sun lifted for the ring's shadow; a ford put across the fight with a plain water surface; a burning house off the fight)
+            public float SunElevation;
+            public bool Ford, Blaze;
         }
 
         /// <summary>The frame of the n-th event of one of <paramref name="kinds"/> (+ <paramref name="after"/>), else <paramref name="fallback"/>.</summary>
@@ -56,11 +59,18 @@ namespace Hacs.Viewer.Showcase.Editor
             var jobs = new Queue<Job>();
             jobs.Enqueue(new Job { Name = "fx1-duel-clash", Fight = "duel" });
             jobs.Enqueue(new Job { Name = "fx2-field-blow", Fight = "duel-field" });
+            jobs.Enqueue(new Job { Name = "fx3-colosseum-clash", Fight = "duel-colosseum" });
             jobs.Enqueue(new Job { Name = "fx4-mounted-hooves", Fight = "mounted", Frame = 300 });
             jobs.Enqueue(new Job { Name = "fx5-sarhu-battle", Fight = "sarhu60", Frame = 420, DemoShots = true });
             jobs.Enqueue(new Job { Name = "fx6-sengoku-mist", Fight = "duel-sengoku" });
             jobs.Enqueue(new Job { Name = "fx7-field-rain", Fight = "duel-field", Weather = "rain" });
             jobs.Enqueue(new Job { Name = "fx8-sengoku-snow", Fight = "duel-sengoku", Weather = "snow" });
+            jobs.Enqueue(new Job { Name = "fx9-ring-sun45", Fight = "duel", SunElevation = 45f });
+            jobs.Enqueue(new Job { Name = "fx10-field-night-torches", Fight = "duel-field", Look = 3 });
+            jobs.Enqueue(new Job { Name = "fx11-mounted-ford", Fight = "mounted", Frame = 300, Ford = true });
+            jobs.Enqueue(new Job { Name = "fx12-field-ford-blow", Fight = "duel-field", Ford = true });
+            jobs.Enqueue(new Job { Name = "fx13-sengoku-night-ash-blaze", Fight = "duel-sengoku", Look = 3, Weather = "ash", Blaze = true });
+            jobs.Enqueue(new Job { Name = "fx14-colosseum-blow", Fight = "duel-colosseum" });
             string only = ShowcaseCapture.Argument("-only");
             if (only != null) { var kept = new Queue<Job>(); foreach (Job j in jobs) if (j.Name.Contains(only)) kept.Enqueue(j); jobs = kept; }
 
@@ -125,6 +135,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(shot);
                 Debug.Log("[fx] " + path + " frame " + job.Frame + " look " + director.Look + " struck " + impact.Struck + " grounded " + impact.Grounded + Report(director));
+                if (ShowcaseCapture.Argument("-diag") != null) Diagnose(director);
                 EndJob(director, job);
                 job = null;
                 return true;
@@ -133,9 +144,17 @@ namespace Hacs.Viewer.Showcase.Editor
 
         // ---- the lane's own effects
 
+        private static GameObject _water;
+        private static bool _blazed;
+
         private static void BeginJob(ShowcaseDirector director, Job job)
         {
-            WeatherFx.Forced = job.Weather;
+            // (-round1: the "before" of round 2: no fire, splashes, puffs or ash, as round 1 drew them)
+            bool round1 = ShowcaseCapture.Argument("-round1") != null;
+            if (director.Fire != null) director.Fire.On = !round1;
+            if (director.Splash != null) director.Splash.On = !round1;
+            if (director.Hits != null) director.Hits.On = !round1;
+            WeatherFx.Forced = round1 && job.Weather == "ash" ? null : job.Weather;
             if (job.Weather != null) director.SetLook(director.Look); // (the look again, so the forced weather and its fog are put on)
             director.Smoke?.Clear();
         }
@@ -146,6 +165,37 @@ namespace Hacs.Viewer.Showcase.Editor
         /// </summary>
         private static void StepJob(ShowcaseDirector director, Job job, int frame)
         {
+            if (job.SunElevation > 0f && RenderSettings.sun != null)
+            {
+                Vector3 e = RenderSettings.sun.transform.eulerAngles;
+                RenderSettings.sun.transform.rotation = Quaternion.Euler(job.SunElevation, e.y, 0f);
+            }
+            if ((job.Ford || job.Blaze) && _water == null && _blazed == false && director.Viewer.Drawn != null)
+            {
+                FrameBuffer d = director.Viewer.Drawn;
+                Vector3 c = Vector3.zero; int n = 0;
+                for (int i = 0; i < d.FighterCount; i++) if (FrameFlags.State(d.Flags[i]) != FrameFlags.Out) { c += d.Particle(i, Hacs.Sim.P.Pelvis); n++; }
+                if (n > 0) c /= n;
+                float ground = ShowcaseDirector.GroundAt(c);
+                if (job.Ford)
+                {
+                    // a ford 16 m across the fight and 60 m along it, 0.3 m deep, its surface a flat sheet of still water (the place lane draws the real one)
+                    float surface = ground + 0.1f;
+                    SplashFx.Forced = new Ford(new Vector3(c.x - 8f, surface, c.z - 30f), new Vector3(c.x + 8f, surface, c.z + 30f), 0.3f);
+                    _water = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                    _water.name = "Capture ford";
+                    UnityEngine.Object.DestroyImmediate(_water.GetComponent<Collider>());
+                    _water.transform.position = new Vector3(c.x, surface, c.z);
+                    _water.transform.localScale = new Vector3(1.6f, 1f, 6f);
+                    var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                    m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 0);
+                    m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0);
+                    m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = 3000;
+                    m.SetColor("_BaseColor", new Color(0.16f, 0.2f, 0.2f, 0.72f)); m.SetFloat("_Smoothness", 0.93f);
+                    _water.GetComponent<MeshRenderer>().sharedMaterial = m;
+                }
+                if (job.Blaze && director.Fire != null) { director.Fire.AddBlaze(new Vector3(c.x + 9f, ground, c.z + 7f), 7f); _blazed = true; }
+            }
             if (!job.DemoShots || director.Smoke == null) return;
             BattleViewer v = director.Viewer;
             FrameBuffer drawn = v.Drawn;
@@ -168,10 +218,43 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
-        private static void EndJob(ShowcaseDirector director, Job job) { WeatherFx.Forced = null; }
+        /// <summary>The light's state for a still (the ring's missing sun shadow, round 2): the sun, the shadow settings, and what stands round the fight.</summary>
+        private static void Diagnose(ShowcaseDirector director)
+        {
+            var b = new System.Text.StringBuilder("[fx diag] ");
+            Light sun = RenderSettings.sun;
+            if (sun != null) b.Append("sun ").Append(sun.enabled).Append(" i ").Append(sun.intensity.ToString("F2")).Append(" shadows ").Append(sun.shadows).Append(" strength ").Append(sun.shadowStrength.ToString("F2"))
+                .Append(" elev ").Append((-sun.transform.forward.y * Mathf.Rad2Deg).ToString("F1")).Append(" dir ").Append(sun.transform.forward.ToString("F2")).Append(" cull ").Append(sun.cullingMask).Append(" layer-mask ").Append(sun.renderingLayerMask);
+            if (QualitySettings.renderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+                b.Append(" | urp ").Append(urp.name).Append(" dist ").Append(urp.shadowDistance).Append(" casc ").Append(urp.shadowCascadeCount).Append(" res ").Append(urp.mainLightShadowmapResolution).Append(" depthBias ").Append(urp.shadowDepthBias).Append(" normalBias ").Append(urp.shadowNormalBias);
+            Camera cam = director.Viewer.ViewCamera;
+            b.Append(" | cam ").Append(cam.transform.position.ToString("F1")).Append(" renderShadows ").Append(UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam).renderShadows);
+            b.Append(" | ambient ").Append(RenderSettings.ambientMode).Append(" ").Append(RenderSettings.ambientSkyColor).Append(" fog ").Append(RenderSettings.fogDensity.ToString("F4"));
+            foreach (Light l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) b.Append(" | light ").Append(l.name).Append(' ').Append(l.type).Append(' ').Append(l.enabled && l.gameObject.activeInHierarchy).Append(" i ").Append(l.intensity.ToString("F2")).Append(" sh ").Append(l.shadows);
+            foreach (MeshRenderer r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || r.bounds.SqrDistance(Vector3.zero) > 25f) continue;
+                b.Append(" | mr ").Append(r.name).Append(' ').Append(r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null").Append(" recv ").Append(r.receiveShadows).Append(" cast ").Append(r.shadowCastingMode).Append(" layer ").Append(r.gameObject.layer);
+            }
+            Debug.Log(b.ToString());
+        }
+
+        private static void EndJob(ShowcaseDirector director, Job job)
+        {
+            WeatherFx.Forced = null;
+            SplashFx.Forced = null;
+            if (_water != null) { UnityEngine.Object.DestroyImmediate(_water.GetComponent<MeshRenderer>().sharedMaterial); UnityEngine.Object.DestroyImmediate(_water); _water = null; }
+            director.Fire?.ClearBlazes();
+            _blazed = false;
+            director.Splash?.Clear();
+            director.Hits?.Clear();
+        }
 
         private static string Report(ShowcaseDirector director) =>
             " quality " + ShowcaseQuality.Choice.Quality + " reach " + (director.Quality != null ? director.Quality.Reach : -1f) + " scale " + (director.Quality != null ? director.Quality.Scale : -1f)
-            + " smoke " + (director.Smoke != null ? director.Smoke.Fired + "/" + director.Smoke.CloudsNow : "-") + " weather " + (director.Weather != null ? director.Weather.Plan.Fall + " " + director.Weather.Now : "-");
+            + " smoke " + (director.Smoke != null ? director.Smoke.Fired + "/" + director.Smoke.CloudsNow : "-") + " weather " + (director.Weather != null ? director.Weather.Plan.Fall + " " + director.Weather.Now : "-")
+            + " fire " + (director.Fire != null ? director.Fire.Torches + "t/" + director.Fire.Blazes + "b/" + director.Fire.Alive : "-")
+            + " splash " + (director.Splash != null ? director.Splash.Splashes + "/" + director.Splash.Alive : "-")
+            + " hits " + (director.Hits != null ? director.Hits.Puffs + "/" + director.Hits.Alive : "-");
     }
 }

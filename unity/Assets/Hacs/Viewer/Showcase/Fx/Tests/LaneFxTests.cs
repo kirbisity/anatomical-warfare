@@ -91,10 +91,20 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(LookQuality.High, none.Quality);
             Assert.IsFalse(none.FromPrefs);
             Assert.IsTrue(none.MotionBlur);
-            Assert.IsFalse(none.DynamicResolution);
+            Assert.IsTrue(none.DynamicResolution, "the Settings screen's default: on");
             QualityChoice phone = QualityRules.Choose(null, true);
             Assert.AreEqual(LookQuality.Low, phone.Quality);
             Assert.IsTrue(phone.DynamicResolution);
+
+            Assert.AreEqual(Hacs.Prefs.PrefKeys.Quality, QualityRules.QualityKey);
+            var words = new Dictionary<string, string> { [QualityRules.QualityKey] = "auto", [QualityRules.MotionBlurKey] = "off", [QualityRules.DynamicResolutionKey] = "off" };
+            QualityChoice menu = QualityRules.Choose(k => words.TryGetValue(k, out string v) ? v : null, false);
+            Assert.AreEqual(LookQuality.High, menu.Quality, "auto: the tier's");
+            Assert.IsFalse(menu.FromPrefs);
+            Assert.IsFalse(menu.MotionBlur, "off");
+            Assert.IsFalse(menu.DynamicResolution, "off");
+            words[QualityRules.MotionBlurKey] = "cinematic";
+            Assert.IsTrue(QualityRules.Choose(k => words.TryGetValue(k, out string v) ? v : null, false).MotionBlur);
 
             var prefs = new Dictionary<string, string> { [QualityRules.QualityKey] = "1", [QualityRules.MotionBlurKey] = "0", [QualityRules.DynamicResolutionKey] = "1" };
             QualityChoice set = QualityRules.Choose(k => prefs.TryGetValue(k, out string v) ? v : null, false);
@@ -245,6 +255,157 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 Assert.AreEqual(FallKind.Rain, WeatherFx.PlanFor("colosseum").Fall, "a forced weather on any place");
             }
             finally { WeatherFx.Forced = forced; }
+        }
+
+        // ---- round 2: fire, water, the landed blow's puff, ash
+
+        [Test]
+        public void FireCostsLessAtEachLowerStepAndTheLowStepCastsNoTorchShadow()
+        {
+            for (int i = 1; i < Steps.Length; i++)
+            {
+                FireSpec lo = FireRules.For(Steps[i - 1]), hi = FireRules.For(Steps[i]);
+                Assert.Less(lo.Flames, hi.Flames, Steps[i].ToString());
+                Assert.LessOrEqual(lo.Embers, hi.Embers);
+                Assert.LessOrEqual(lo.Smoke, hi.Smoke);
+                Assert.LessOrEqual(lo.ShadowedLights, hi.ShadowedLights);
+            }
+            FireSpec low = FireRules.For(LookQuality.Low);
+            Assert.AreEqual(0, low.ShadowedLights);
+            Assert.AreEqual(LightShadows.None, low.Shadows);
+            Assert.AreEqual(0f, low.Smoke);
+            Assert.IsFalse(FireRules.Shadowed(low, 0));
+            Assert.IsTrue(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 1));
+            Assert.IsFalse(FireRules.Shadowed(FireRules.For(LookQuality.Medium), 2));
+        }
+
+        [Test]
+        public void TheTorchFlickersAboutItsLightTheSameEachRun()
+        {
+            float least = 9f, most = 0f, sum = 0f;
+            int n = 0;
+            for (double t = 0; t < 30; t += 0.013, n++)
+            {
+                float f = FireRules.Flicker(t, 2);
+                least = Mathf.Min(least, f); most = Mathf.Max(most, f); sum += f;
+                Assert.AreEqual(f, FireRules.Flicker(t, 2), "the same time, the same light");
+            }
+            Assert.GreaterOrEqual(least, 0.72f);
+            Assert.LessOrEqual(most, 1.12f);
+            Assert.Greater(most - least, 0.12f, "it moves");
+            Assert.AreEqual(1f, sum / n, 0.05f, "about its light");
+            Assert.AreNotEqual(FireRules.Flicker(3.0, 0), FireRules.Flicker(3.0, 1), "each torch its own");
+        }
+
+        [Test]
+        public void ANightPlaceStandsTorchesThoughItsLookNamesNone()
+        {
+            Assert.AreEqual(4, FireRules.TorchesFor(4, false));
+            Assert.AreEqual(6, FireRules.TorchesFor(6, true));
+            Assert.AreEqual(FireRules.NightTorches, FireRules.TorchesFor(0, true));
+            Assert.AreEqual(0, FireRules.TorchesFor(0, false));
+        }
+
+        [Test]
+        public void TheTorchesBurnUnderTheirLightsAndFlicker()
+        {
+            var parent = new GameObject("fire test");
+            var lights = new List<Light>();
+            try
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var o = new GameObject("t" + i);
+                    o.transform.SetParent(parent.transform);
+                    o.transform.position = new Vector3(i * 4f, 2.3f, 0f);
+                    var l = o.AddComponent<Light>();
+                    l.type = LightType.Point;
+                    lights.Add(l);
+                }
+                lights[2].enabled = false;
+                var fire = new FireFx(parent.transform);
+                fire.SetQuality(LookQuality.Medium);
+                fire.Update(lights, 1.0, Vector3.zero);
+                Assert.AreEqual(2, fire.Torches, "one fire a lit torch");
+                Assert.Greater(fire.Alive, 10, "a seek fills the fire as if it had been burning");
+                Assert.AreEqual(FireRules.TorchIntensity * FireRules.Flicker(1.0, 0), lights[0].intensity, 1e-4f);
+                Assert.AreEqual(LightShadows.Hard, lights[0].shadows, "the nearest casts at Medium");
+                fire.Update(lights, 1.05, Vector3.zero);
+                fire.SetQuality(LookQuality.Low);
+                fire.Update(lights, 1.1, Vector3.zero);
+                Assert.AreEqual(LightShadows.None, lights[0].shadows, "none at Low");
+                fire.AddBlaze(new Vector3(10, 0, 10), 7f);
+                fire.Update(lights, 5.0, Vector3.zero);
+                Assert.AreEqual(1, fire.Blazes);
+                fire.ClearBlazes();
+                Assert.AreEqual(0, fire.Blazes);
+                fire.Destroy();
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
+        public void AFordSplashesMoreForAHarderBlowAndAHorse()
+        {
+            var fords = new List<Ford> { new Ford(new Vector3(-2, 0.1f, -10), new Vector3(2, 0.1f, 10), 0.3f) };
+            Assert.AreEqual(0.3f, SplashRules.DepthAt(fords, new Vector3(1, 0, 5)));
+            Assert.AreEqual(0f, SplashRules.DepthAt(fords, new Vector3(3, 0, 5)));
+            Assert.AreEqual(0f, SplashRules.DepthAt(null, Vector3.zero));
+            Assert.AreEqual(0.1f, SplashRules.SurfaceAt(fords, Vector3.zero));
+            SplashSpec soft = SplashRules.Of(0.1f, 0.3f, 1f), hard = SplashRules.Of(0.9f, 0.3f, 1f), horse = SplashRules.Of(0.5f, 0.3f, 1f, true), low = SplashRules.Of(0.9f, 0.3f, 0.4f);
+            Assert.Less(soft.Drops, hard.Drops);
+            Assert.Less(soft.Up, hard.Up);
+            Assert.Greater(horse.Ring, SplashRules.Of(0.5f, 0.3f, 1f).Ring);
+            Assert.Less(low.Drops, hard.Drops, "the quality's share");
+            Assert.Less(SplashRules.Of(0.5f, 0.05f, 1f).Drops, SplashRules.Of(0.5f, 0.4f, 1f).Drops, "deeper water, more thrown");
+        }
+
+        [Test]
+        public void TheSplashSystemThrowsAtTheStrikesTime()
+        {
+            var parent = new GameObject("splash test");
+            try
+            {
+                var splash = new SplashFx(parent.transform);
+                splash.Fords.Add(new Ford(new Vector3(-5, 0, -5), new Vector3(5, 0, 5), 0.3f));
+                Assert.AreEqual(0.3f, splash.DepthAt(Vector3.zero));
+                splash.Update(1f, null, null);
+                splash.Strike(1.02f, Vector3.zero, 0.8f, 0.3f);
+                Assert.AreEqual(0, splash.Alive, "not before the step");
+                splash.Update(1.04f, null, null);
+                Assert.AreEqual(1, splash.Splashes);
+                Assert.Greater(splash.Alive, 5);
+                splash.Update(4f, null, null);   // (a seek: what was in the air is gone)
+                Assert.AreEqual(0, splash.Alive);
+                splash.Destroy();
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
+        public void TheLandedBlowPuffsByItsKindAndTheAir()
+        {
+            var blunt = new FightEvent { Kind = "landed", Impulse = 40f, Edge = 0f };
+            var cut = new FightEvent { Kind = "landed", Impulse = 8f, Edge = 90f };
+            Assert.IsFalse(HitRules.Cut(blunt));
+            Assert.IsTrue(HitRules.Cut(cut));
+            HitSpec b = HitRules.Of(blunt, 0f, 0f, 1f), c = HitRules.Of(cut, 0f, 0f, 1f);
+            Assert.Greater(b.Dust, 0, "a blunt blow knocks dust out of the clothes");
+            Assert.AreEqual(0, c.Dust, "a cut leaves the blood to FX-B");
+            Assert.AreEqual(0, b.Spray + b.Snow, "dry air");
+            Assert.Greater(HitRules.Of(cut, 1f, 0f, 1f).Spray, 0, "soaked cloth sprays");
+            Assert.Greater(HitRules.Of(blunt, 0f, 1f, 1f).Snow, 0);
+            Assert.AreEqual(0, HitRules.Of(new FightEvent { Kind = "blocked", Impulse = 40f }, 1f, 1f, 1f).Dust, "only a landed blow");
+            Assert.Less(HitRules.Of(blunt, 0f, 0f, 0.4f).Dust, b.Dust, "the quality's share");
+        }
+
+        [Test]
+        public void AshFallsSlowAndThin()
+        {
+            Assert.AreEqual(FallKind.Ash, WeatherRules.KindOf("ash"));
+            WeatherPlan ash = WeatherRules.Plan("ash", 1.0, 1, 0, 1, 1000), snow = WeatherRules.Plan("snow", 1.0, 1, 0, 1, 1000);
+            Assert.Less(ash.Count, snow.Count);
+            Assert.Less(WeatherRules.Body(FallKind.Ash).speed, WeatherRules.Body(FallKind.Snow).speed);
         }
     }
 }

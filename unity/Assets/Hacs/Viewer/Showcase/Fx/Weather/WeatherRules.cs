@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Hacs.Viewer.Showcase.Fx
 {
     /// <summary>What falls: nothing, rain or snow.</summary>
-    public enum FallKind { None = 0, Rain = 1, Snow = 2 }
+    public enum FallKind { None = 0, Rain = 1, Snow = 2, Ash = 3 }
 
     /// <summary>A place's weather as the effects draw it: what falls and how thick (0..1), the wind on it (m/s, Unity axes), and how much it thickens the men's fog.</summary>
     public struct WeatherPlan
@@ -29,6 +29,7 @@ namespace Hacs.Viewer.Showcase.Fx
             {
                 case "rain": case "showers": case "drizzle": return FallKind.Rain;
                 case "snow": case "flurries": case "sleet": return FallKind.Snow;
+                case "ash": case "cinders": return FallKind.Ash;   // (round 2: the Last Night's burning town, PY_NIGHT fallKind 'ash')
                 default: return FallKind.None; // (dust and leaves are the other systems')
             }
         }
@@ -44,20 +45,20 @@ namespace Hacs.Viewer.Showcase.Fx
             var way = new Vector3((float)windX, 0f, -(float)windZ);
             if (way.sqrMagnitude > 1e-6f) way.Normalize();
             // (rain is barely pushed; snow drifts with the air)
-            float push = kind == FallKind.Snow ? 1.4f : 0.6f;
+            float push = kind == FallKind.Snow ? 1.4f : kind == FallKind.Ash ? 1.6f : 0.6f;
             var plan = new WeatherPlan
             {
                 Fall = kind,
                 Share = share,
                 Wind = way * Mathf.Clamp((float)windSpeed, 0f, 3f) * push,
-                FogGain = kind == FallKind.Rain ? 1f + 0.8f * share : kind == FallKind.Snow ? 1f + 1.2f * share : 1f,
-                Count = Mathf.RoundToInt(most * share * (kind == FallKind.Snow ? 0.6f : 1f)),
+                FogGain = kind == FallKind.Rain ? 1f + 0.8f * share : kind == FallKind.Snow ? 1f + 1.2f * share : kind == FallKind.Ash ? 1f + 0.4f * share : 1f,
+                Count = Mathf.RoundToInt(most * share * (kind == FallKind.Snow ? 0.6f : kind == FallKind.Ash ? 0.3f : 1f)),
             };
             return plan;
         }
 
         /// <summary>The fall's speed (m/s), the drops' or flakes' size (m) and their life in the box round the camera (s).</summary>
         public static (float speed, float size, float life) Body(FallKind kind) =>
-            kind == FallKind.Rain ? (8.5f, 0.018f, 1.7f) : kind == FallKind.Snow ? (1.1f, 0.04f, 13f) : (0f, 0f, 0f);
+            kind == FallKind.Rain ? (8.5f, 0.018f, 1.7f) : kind == FallKind.Snow ? (1.1f, 0.04f, 13f) : kind == FallKind.Ash ? (0.6f, 0.03f, 18f) : (0f, 0f, 0f);
     }
 }

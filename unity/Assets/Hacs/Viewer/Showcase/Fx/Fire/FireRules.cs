@@ -1,0 +1,55 @@
+using System;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Fx
+{
+    /// <summary>A fire's cost at one quality step: its flame, embers and smoke a second (each torch), and how many of its lights cast shadows.</summary>
+    public struct FireSpec
+    {
+        public LookQuality Quality;
+        public float Flames, Embers, Smoke;
+        /// <summary>How many torches' lights cast shadows (the nearest first); their kind.</summary>
+        public int ShadowedLights;
+        public LightShadows Shadows;
+        public float LightRange;
+    }
+
+    /// <summary>
+    /// Fire's rules (lane 5, round 2): the three steps, the torch's flicker (a sum of a few unrelated waves, the fight's time, so a still is the same
+    /// each run), where torches stand when a night place has none of its own, and how strong their light is as the night's key.
+    /// </summary>
+    public static class FireRules
+    {
+        /// <summary>The torch's light at its mean flicker (the night look's 9, the key light of a night with a low moon).</summary>
+        public const float TorchIntensity = 9f;
+        /// <summary>How many torches a night place stands round the fight when its look names none.</summary>
+        public const int NightTorches = 4;
+
+        public static FireSpec For(LookQuality q)
+        {
+            switch (q)
+            {
+                case LookQuality.Low: return new FireSpec { Quality = q, Flames = 22, Embers = 1.5f, Smoke = 0, ShadowedLights = 0, Shadows = LightShadows.None, LightRange = 13f };
+                case LookQuality.Medium: return new FireSpec { Quality = q, Flames = 40, Embers = 4, Smoke = 2, ShadowedLights = 2, Shadows = LightShadows.Hard, LightRange = 15f };
+                default: return new FireSpec { Quality = q, Flames = 64, Embers = 8, Smoke = 4, ShadowedLights = 4, Shadows = LightShadows.Soft, LightRange = 16f };
+            }
+        }
+
+        /// <summary>The flicker at <paramref name="seconds"/> for torch <paramref name="seed"/>: about 1, between 0.72 and 1.12; the slow sway, the lick, the gutter.</summary>
+        public static float Flicker(double seconds, int seed)
+        {
+            double t = seconds + seed * 1.713;
+            double slow = Math.Sin(t * 2.3 + seed) * 0.05 + Math.Sin(t * 3.7 + seed * 2.1) * 0.04;
+            double lick = Math.Sin(t * 11.0 + seed * 0.7) * 0.035 + Math.Sin(t * 17.3 + seed * 1.3) * 0.025 + Math.Sin(t * 23.9) * 0.015;
+            double gutter = Math.Max(0.0, Math.Sin(t * 0.9 + seed * 2.9)) ;
+            gutter = gutter * gutter * gutter * gutter * 0.08;
+            return Mathf.Clamp((float)(0.98 + slow + lick - gutter), 0.72f, 1.12f);
+        }
+
+        /// <summary>How many torches stand round the fight: the look's own, else <see cref="NightTorches"/> at a place whose look says night.</summary>
+        public static int TorchesFor(int lookTorches, bool night) => lookTorches > 0 ? lookTorches : night ? NightTorches : 0;
+
+        /// <summary>Whether torch <paramref name="index"/> of those ranked nearest the camera first casts shadows at this step.</summary>
+        public static bool Shadowed(FireSpec spec, int rank) => rank < spec.ShadowedLights;
+    }
+}

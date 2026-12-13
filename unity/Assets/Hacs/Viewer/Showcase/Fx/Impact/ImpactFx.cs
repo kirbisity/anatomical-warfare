@@ -458,9 +458,21 @@ namespace Hacs.Viewer.Showcase.Fx
 
         // ---- the ground
 
+        /// <summary>The fords' water (lane 5, round 2: Fx/Water): a ground strike in a ford splashes there instead of raising dust.</summary>
+        public static SplashFx Water;
+
         private void Ground(ImpactPlan.Ground g, int index)
         {
             Grounded++;
+            if (Water != null)
+            {
+                float depth = Water.DepthAt(g.At);
+                if (depth > 0f)
+                {
+                    Water.Strike(g.Seconds, g.At, g.Trail ? g.Strength * 0.35f : g.Strength, depth);
+                    return;
+                }
+            }
             var rng = new System.Random(index * 104729 + 7);
             float R() => (float)rng.NextDouble();
             ShowcaseDust look = _director.Dust;
