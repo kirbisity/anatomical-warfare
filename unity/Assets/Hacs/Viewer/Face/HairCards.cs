@@ -1,0 +1,856 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// A man's hair as built (lane hair): one mesh in the head's own frame, in the JS's axes (x forward, y up, z to the head's left) like
+    /// <see cref="HeadGeometry"/>, two index lists (near: every shell layer and card; far: fewer layers, the silhouette's cards), and for each point the
+    /// lattice vertex it moves with (the face's expressions move the scalp a little and the jaw a lot: a beard follows the chin).
+    /// Vertex data the shader (<c>Hacs/Hair</c>) reads: uv0 the atlas place (shells) or across and along the card (cards); uv1 (the layer's height of the
+    /// shell, 0 to 1, or a card's raggedness; the kind); colour (r: occlusion, gb: the comb's direction in the atlas, a: how much hair stands there).
+    /// </summary>
+    public sealed class HairMesh
+    {
+        /// <summary>The shader's kinds (uv1.y).</summary>
+        public const float ShellStraight = 0, ShellCurly = 1, Card = 2, CardWavy = 3, Braid = 4, Solid = 5, Knot = 6, BeardShell = 7;
+
+        public readonly List<Vector3> Points = new List<Vector3>(), Normals = new List<Vector3>();
+        public readonly List<Vector4> Tangents = new List<Vector4>();
+        public readonly List<Vector2> Uv = new List<Vector2>(), Uv2 = new List<Vector2>();
+        public readonly List<Color> Colours = new List<Color>();
+        public readonly List<int> Anchors = new List<int>();
+        public readonly List<int> Near = new List<int>(), Far = new List<int>();
+        public HairShape Shape;
+        public string FacialHair;
+        public HairCards.Helm Helm;
+
+        public int Count => Points.Count;
+        public bool Empty => Near.Count == 0;
+        public int NearTriangles => Near.Count / 3;
+        public int FarTriangles => Far.Count / 3;
+
+        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector2 uv, Vector2 uv2, Color c, int anchor)
+        {
+            Points.Add(p);
+            Normals.Add(n.sqrMagnitude > 1e-12f ? n.normalized : Vector3.up);
+            Tangents.Add(new Vector4(t.x, t.y, t.z, 1));
+            Uv.Add(uv);
+            Uv2.Add(uv2);
+            Colours.Add(c);
+            Anchors.Add(anchor);
+            return Points.Count - 1;
+        }
+
+        internal void Tri(int a, int b, int c, bool near, bool far)
+        {
+            if (near) { Near.Add(a); Near.Add(b); Near.Add(c); }
+            if (far) { Far.Add(a); Far.Add(b); Far.Add(c); }
+        }
+    }
+
+    /// <summary>The head's lattice as a surface over the atlas (du round from the face's middle, row down from the crown): points, normals, the polar angle.</summary>
+    public sealed class HeadSurface
+    {
+        private readonly LatticeHead _l;
+        private readonly double[] _du, _row;
+        /// <summary>+1 where a positive du is the head's left (the JS's +z).</summary>
+        public readonly double LeftSign;
+        public readonly double Radius;
+
+        public HeadSurface(LatticeHead lattice, double radius)
+        {
+            _l = lattice;
+            Radius = radius;
+            _du = new double[lattice.Stride];
+            for (int c = 0; c < lattice.Stride; c++) _du[c] = lattice.Uvs[c * 2] - 0.5;
+            _row = lattice.RowValues;
+            At(0.25, 0.4, out Vector3 p, out _, out _);
+            LeftSign = p.z >= 0 ? 1 : -1;
+        }
+
+        private static void Bracket(double[] a, double x, out int i0, out int i1, out double t)
+        {
+            int n = a.Length;
+            bool up = a[n - 1] >= a[0];
+            if (up ? x <= a[0] : x >= a[0]) { i0 = i1 = 0; t = 0; return; }
+            if (up ? x >= a[n - 1] : x <= a[n - 1]) { i0 = i1 = n - 1; t = 0; return; }
+            for (int i = 0; i < n - 1; i++)
+            {
+                double lo = a[i], hi = a[i + 1];
+                if ((x - lo) * (x - hi) <= 0)
+                {
+                    i0 = i; i1 = i + 1;
+                    t = hi == lo ? 0 : (x - lo) / (hi - lo);
+                    return;
+                }
+            }
+            i0 = i1 = n - 1; t = 0;
+        }
+
+        private Vector3 P(int v) => new Vector3((float)_l.Positions[v * 3], (float)_l.Positions[v * 3 + 1], (float)_l.Positions[v * 3 + 2]);
+        private Vector3 N(int v) => new Vector3(_l.Normals[v * 3], _l.Normals[v * 3 + 1], _l.Normals[v * 3 + 2]);
+
+        /// <summary>The surface's point and normal at (du, row), and the lattice vertex nearest it.</summary>
+        public void At(double du, double row, out Vector3 point, out Vector3 normal, out int anchor)
+        {
+            Bracket(_du, du, out int c0, out int c1, out double tc);
+            Bracket(_row, row, out int r0, out int r1, out double tr);
+            int s = _l.Stride;
+            int a = r0 * s + c0, b = r0 * s + c1, c = r1 * s + c0, d = r1 * s + c1;
+            float fc = (float)tc, fr = (float)tr;
+            point = Vector3.Lerp(Vector3.Lerp(P(a), P(b), fc), Vector3.Lerp(P(c), P(d), fc), fr);
+            normal = Vector3.Lerp(Vector3.Lerp(N(a), N(b), fc), Vector3.Lerp(N(c), N(d), fc), fr).normalized;
+            anchor = (fr < 0.5f ? r0 : r1) * s + (fc < 0.5f ? c0 : c1);
+        }
+
+        /// <summary>The du of an azimuth (radians from the face, + the head's left).</summary>
+        public double DuOf(double azimuth)
+        {
+            double a = Math.Atan2(Math.Sin(azimuth), Math.Cos(azimuth));
+            return a / (2 * Math.PI) * LeftSign;
+        }
+
+        public static double PolarOf(Vector3 p) => Math.Acos(Math.Max(-1, Math.Min(1, p.y / Math.Max(1e-9, p.magnitude))));
+
+        /// <summary>The atlas row at which the surface in column <paramref name="du"/> reaches <paramref name="polar"/> (radians from the crown).</summary>
+        public double RowAtPolar(double du, double polar)
+        {
+            double last = 0, lastPolar = 0;
+            for (int r = 0; r < _row.Length; r++)
+            {
+                At(du, _row[r], out Vector3 p, out _, out _);
+                double q = PolarOf(p);
+                if (r > 0 && (q - polar) * (lastPolar - polar) <= 0 && q != lastPolar)
+                    return last + (_row[r] - last) * (polar - lastPolar) / (q - lastPolar);
+                last = _row[r];
+                lastPolar = q;
+            }
+            return polar <= 0.01 ? _row[0] : _row[_row.Length - 1];
+        }
+
+        /// <summary>The surface at a polar and an azimuth.</summary>
+        public void AtPolar(double polar, double azimuth, out Vector3 point, out Vector3 normal, out int anchor, out double du, out double row)
+        {
+            du = DuOf(azimuth);
+            row = RowAtPolar(du, polar);
+            At(du, row, out point, out normal, out anchor);
+        }
+
+        /// <summary>The surface's distance from the head's centre along <paramref name="direction"/> (head local), by its nearest lattice points.</summary>
+        public double RadiusAlong(Vector3 direction)
+        {
+            Vector3 d = direction.normalized;
+            double best = -2, radius = Radius;
+            int n = _l.Vertices;
+            double sum = 0, weight = 0;
+            for (int v = 0; v < n; v++)
+            {
+                Vector3 p = P(v);
+                float m = p.magnitude;
+                if (m < 1e-6f) continue;
+                double c = Vector3.Dot(p / m, d);
+                if (c > best) { best = c; radius = m; }
+                if (c > 0.995) { double w = (c - 0.995) + 1e-4; sum += m * w; weight += w; }
+            }
+            return weight > 0 ? sum / weight : radius;
+        }
+    }
+
+    /// <summary>
+    /// The Unity hair cards (lane hair; the owner's call 2026-12-12: own cards built from the hair data, no port of the web's builders, no bought asset):
+    /// a shell cap of layers over the scalp, hanging cards, knots, plaits, ropes, and a beard's shell and cards, all fitted to the man's own lattice head
+    /// (so to his build and face), from his recorded style (<see cref="HairStyles"/>), facial hair and headgear.
+    /// </summary>
+    public static class HairCards
+    {
+        /// <summary>What his headgear leaves of his hair: all, under a band (the cap kept low), under a hat (only below its brim), none (a helmet that hides it).</summary>
+        public enum Helm { None, Band, Hat, Hidden }
+
+        /// <summary>The shell's layers near and far, and the hang's cards round the head near and far.</summary>
+        public const int ShellNear = 7, ShellFar = 3, BeardNear = 5, BeardFar = 2, HangNear = 30, HangFar = 14;
+        /// <summary>Below this polar a hat's brim hides the hair.</summary>
+        public const double BrimPolar = 1.45;
+
+        private static readonly HashSet<string> Bands = new HashSet<string> { "hachimaki", "llautu", "featherBand", "headguard" };
+
+        /// <summary>The headgear's effect on the hair (the FACE record's kind and flags).</summary>
+        public static Helm HelmOf(FaceRecord record)
+        {
+            if (record == null || string.IsNullOrEmpty(record.HelmKind)) return Helm.None;
+            if (record.Closed || record.HidesHair) return Helm.Hidden;
+            return Bands.Contains(record.HelmKind) ? Helm.Band : Helm.Hat;
+        }
+
+        private static double Smooth(double a, double b, double x)
+        {
+            double t = Math.Min(1, Math.Max(0, (x - a) / (b - a)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>Where the hair leaves the scalp (polar from the crown) by azimuth: the hairline, lifted over the ears (the web's hairLeavePolar).</summary>
+        public static double LeavePolar(double azimuth)
+        {
+            double f = Math.Abs(Math.Atan2(Math.Sin(azimuth), Math.Cos(azimuth))) / Math.PI;
+            return 0.95 + 1.2 * Smooth(0.05, 0.95, f) - 0.28 * Math.Exp(-Math.Pow((Math.Abs(f * Math.PI) - 1.6) / 0.35, 2));
+        }
+
+        /// <summary>The painted beard's area (the face atlas's detail map, red: a rounded box under the nose to under the chin, the lips left bare), 0 to 1.</summary>
+        public static double BeardArea(double du, double row, string facialHair)
+        {
+            du = Math.Abs(du);
+            bool beard = HairStyles.Beard(facialHair);
+            double box = Smooth(0.16, 0.135, du) * Smooth(0.625, 0.645, row) * Smooth(0.93, 0.905, row);
+            double lips = Smooth(0.075, 0.055, du) * Smooth(0.668, 0.68, row) * Smooth(0.73, 0.718, row);
+            double area = box * (1 - lips);
+            if (beard) return area;
+            if (!HairStyles.Mustache(facialHair)) return 0;
+            double wide = facialHair == "handlebar" ? 0.095 : 0.075;
+            double tash = Smooth(wide, wide - 0.02, du) * Smooth(0.632, 0.645, row) * Smooth(0.684, 0.672, row);
+            if (facialHair == "goatee") tash = Math.Max(tash, Smooth(0.07, 0.05, du) * Smooth(0.72, 0.735, row) * Smooth(0.86, 0.84, row));
+            return tash;
+        }
+
+        /// <summary>A bundle's radius (m) holding <paramref name="share"/> of a head's hair (about 100 000 hairs of 0.07 mm), packed as a plait, a tail or a loc.</summary>
+        public static double BundleRadius(double share, string packing)
+        {
+            double pack = packing == "plait" ? 0.3 : packing == "loc" ? 0.2 : 0.25;
+            return Math.Sqrt(share * 100000 * Math.Pow(0.000035, 2) / pack);
+        }
+
+        /// <summary>Build a man's hair for his lattice head (<paramref name="g"/>, its painted scalp), his style, facial hair and headgear.</summary>
+        public static HairMesh Build(HeadGeometry g, string style, string length, string facialHair, Helm helm, int seed)
+        {
+            HairShape shape = HairStyles.Of(style, length);
+            var mesh = new HairMesh { Shape = shape, FacialHair = facialHair ?? "none", Helm = helm };
+            var surface = new HeadSurface(g.Skull, g.Radius);
+            var b = new Builder(mesh, g, surface, shape, helm, seed);
+            if (helm != Helm.Hidden && shape.Family != HairFamily.Bald)
+            {
+                b.Shell();
+                if (shape.Hang) b.Hang();
+                foreach (HairPart part in shape.Parts)
+                {
+                    b.Part(part, 1);
+                    if (part.Mirror) b.Part(part, -1);
+                }
+            }
+            if (HairStyles.Mustache(mesh.FacialHair)) b.Beard();
+            return mesh;
+        }
+
+        private sealed class Builder
+        {
+            private readonly HairMesh _m;
+            private readonly HeadGeometry _g;
+            private readonly HeadSurface _s;
+            private readonly HairShape _shape;
+            private readonly Helm _helm;
+            private readonly double _r;
+            private readonly System.Random _random;
+            private Vector3 _knot;
+            private bool _hasKnot;
+
+            public Builder(HairMesh m, HeadGeometry g, HeadSurface s, HairShape shape, Helm helm, int seed)
+            {
+                _m = m; _g = g; _s = s; _shape = shape; _helm = helm; _r = g.Radius;
+                _random = new System.Random(seed);
+                // tied hair is combed toward its knot or its tie
+                foreach (HairPart part in shape.Parts)
+                {
+                    if (part.Kind == HairPart.Kinds.Knot || (part.Kind == HairPart.Kinds.Plait && part.Fall == "back" && part.Azimuth > 3) || part.Kind == HairPart.Kinds.Chonmage)
+                    {
+                        _s.AtPolar(part.Polar, part.Azimuth, out _knot, out _, out _, out _, out _);
+                        _hasKnot = true;
+                        break;
+                    }
+                }
+            }
+
+            private float R(double share) => (float)(share * _r);
+
+            /// <summary>The cap's thickness (m) at a scalp point.</summary>
+            private double Thickness(double polar, double azimuth, Vector3 p)
+            {
+                if (!_shape.Cap) return _shape.Length == "crop" || _shape.Length == "bald" ? 0.028 * _r : 0.05 * _r;
+                double leave = LeavePolar(azimuth);
+                double s = Math.Min(1, polar / leave);
+                double t = _shape.Crown + (_shape.Edge - _shape.Crown) * Smooth(0.35, 1, s);
+                t += _shape.Front * Math.Exp(-Math.Pow(azimuth / 0.6, 2)) * Smooth(0.35, 0.85, s) * (1 - Smooth(0.9, 1.05, s));
+                double[] round = _shape.Round;
+                if (round != null)
+                {
+                    Vector3 centre = new Vector3(0, R(round[4]), 0);
+                    Vector3 d = (p - centre).normalized;
+                    double ax = (d.x >= 0 ? round[0] : round[1]) * _r, ay = round[2] * _r, az = round[3] * _r;
+                    double reach = 1 / Math.Sqrt(Math.Pow(d.x / ax, 2) + Math.Pow(Math.Max(0, d.y) / ay, 2) + Math.Pow(Math.Min(0, d.y) / (_r * 1.05), 2) + Math.Pow(d.z / az, 2));
+                    double outer = (centre + d * (float)reach).magnitude - p.magnitude;
+                    t = Math.Max(t * _r, outer * Smooth(1.15, 0.8, s)) / _r;
+                }
+                t *= _r;
+                if (_helm == Helm.Band) t = Math.Min(t, 0.04 * _r);
+                if (_helm == Helm.Hat) t = Math.Min(t, 0.03 * _r);
+                return Math.Max(0.012 * _r, t);
+            }
+
+            /// <summary>Whether the cap's hair stands here (not cut to a fade's stubble, not under a hat's crown), 0 to 1.</summary>
+            private double CapMask(double polar)
+            {
+                double m = 1;
+                if (_shape.Top > 0) m *= Smooth(_shape.Top + 0.1, _shape.Top - 0.05, polar);
+                if (_helm == Helm.Hat) m *= Smooth(BrimPolar - 0.05, BrimPolar + 0.1, polar);
+                return m;
+            }
+
+            private Vector3 CombAt(Vector3 p, Vector3 n)
+            {
+                Vector3 dir;
+                if (_hasKnot && _shape.Family != HairFamily.Loose) dir = _knot - p;
+                else if (_shape.Key == "sweptBack" || _shape.Family == HairFamily.Queue) dir = new Vector3(-1, -0.4f, 0);
+                else
+                {
+                    // combed down from a whorl a little behind the crown
+                    var whorl = new Vector3(-0.35f * (float)_r, (float)_r, 0);
+                    dir = p - whorl;
+                }
+                Vector3 t = dir - n * Vector3.Dot(dir, n);
+                if (t.sqrMagnitude < 1e-12f) t = Vector3.Cross(n, Vector3.forward);
+                return t.normalized;
+            }
+
+            /// <summary>The comb's direction in the atlas's strand cells (u 1400, v 700 to the unit), from a 3D surface direction.</summary>
+            private Vector2 CombUv(double du, double row, Vector3 t)
+            {
+                const double h = 0.004;
+                _s.At(du + h, row, out Vector3 pu, out _, out _);
+                _s.At(du - h, row, out Vector3 pu0, out _, out _);
+                _s.At(du, row + h, out Vector3 pv, out _, out _);
+                _s.At(du, row - h, out Vector3 pv0, out _, out _);
+                Vector3 dPdu = (pu - pu0) / (float)(2 * h), dPdrow = (pv - pv0) / (float)(2 * h);
+                // u = 0.5 + du, v = 1 - row: dP/dv = -dP/drow
+                float a = Vector3.Dot(t, dPdu) / Mathf.Max(1e-9f, dPdu.sqrMagnitude) * 1400f;
+                float c = -Vector3.Dot(t, dPdrow) / Mathf.Max(1e-9f, dPdrow.sqrMagnitude) * 700f;
+                var v = new Vector2(a, c);
+                return v.sqrMagnitude > 1e-12f ? v.normalized : new Vector2(0, -1);
+            }
+
+            /// <summary>The shell cap: layers over the scalp's lattice triangles where hair can stand.</summary>
+            public void Shell()
+            {
+                LatticeHead l = _g.Skull;
+                int[] tris = l.FarIndices ?? l.Indices;
+                int n = l.Vertices;
+                var cover = new double[n];
+                var used = new bool[n];
+                for (int v = 0; v < n; v++)
+                {
+                    double u = l.Uvs[v * 2], vv = l.Uvs[v * 2 + 1];
+                    Vector3 p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                    // (the painted scalp's cover, its density taken out: a fade's crop is the stubble under the cap; the cap's own mask)
+                    double paint = HeadPaint.Cover(u, vv, _g.Scalp);
+                    double density = Math.Max(0.05, _g.Scalp.Density);
+                    cover[v] = Math.Min(1, paint / density) * CapMask(HeadSurface.PolarOf(p));
+                }
+                var keep = new List<int>();
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (Math.Max(cover[a], Math.Max(cover[b], cover[c])) < 0.02) continue;
+                    keep.Add(a); keep.Add(b); keep.Add(c);
+                    used[a] = used[b] = used[c] = true;
+                }
+                if (keep.Count == 0) return;
+                bool curly = _shape.Curly;
+                float kind = curly ? HairMesh.ShellCurly : HairMesh.ShellStraight;
+                var map = new Dictionary<long, int>();
+                var thickOf = new double[n];
+                var combOf = new Vector3[n];
+                var combUvOf = new Vector2[n];
+                for (int v = 0; v < n; v++)
+                {
+                    if (!used[v]) continue;
+                    double du = l.Uvs[v * 2] - 0.5, row = 1 - l.Uvs[v * 2 + 1];
+                    var p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                    var nrm = new Vector3(l.Normals[v * 3], l.Normals[v * 3 + 1], l.Normals[v * 3 + 2]).normalized;
+                    double azimuth = du * 2 * Math.PI * _s.LeftSign;
+                    thickOf[v] = Thickness(HeadSurface.PolarOf(p), azimuth, p) * (0.35 + 0.65 * Smooth(0, 0.6, cover[v]));
+                    combOf[v] = CombAt(p, nrm);
+                    combUvOf[v] = CombUv(du, row, combOf[v]);
+                }
+                for (int layer = 0; layer < ShellNear; layer++)
+                {
+                    float f = (layer + 1f) / ShellNear;
+                    // the far shell: three of the seven layers (the 2nd, 4th and outermost), each drawn for more
+                    bool far = layer == 1 || layer == 3 || layer == ShellNear - 1;
+                    for (int v = 0; v < n; v++)
+                    {
+                        if (!used[v]) continue;
+                        double u = l.Uvs[v * 2], vv = l.Uvs[v * 2 + 1];
+                        var p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                        var nrm = new Vector3(l.Normals[v * 3], l.Normals[v * 3 + 1], l.Normals[v * 3 + 2]).normalized;
+                        double thick = thickOf[v];
+                        Vector3 comb = combOf[v];
+                        // the outer layers droop a little along the comb (the hair's own weight)
+                        Vector3 at = p + nrm * (float)(thick * f) + comb * (float)(thick * 0.25 * f * f);
+                        Vector2 cuv = combUvOf[v];
+                        var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
+                        map[(long)layer * n + v] = _m.Add(at, nrm, comb, new Vector2((float)u, (float)vv), new Vector2(f, kind), colour, v);
+                    }
+                    for (int t = 0; t < keep.Count; t += 3)
+                        _m.Tri(map[(long)layer * n + keep[t]], map[(long)layer * n + keep[t + 1]], map[(long)layer * n + keep[t + 2]], true, far);
+                }
+            }
+
+            /// <summary>A path's points resampled to <paramref name="count"/> equal steps.</summary>
+            private static List<Vector3> Resample(List<Vector3> path, int count)
+            {
+                var lengths = new double[path.Count];
+                for (int i = 1; i < path.Count; i++) lengths[i] = lengths[i - 1] + (path[i] - path[i - 1]).magnitude;
+                double total = lengths[path.Count - 1];
+                var result = new List<Vector3>();
+                int k = 1;
+                for (int i = 0; i <= count; i++)
+                {
+                    double want = total * i / count;
+                    while (k < path.Count - 1 && lengths[k] < want) k++;
+                    double span = lengths[k] - lengths[k - 1];
+                    float t = span > 1e-12 ? (float)((want - lengths[k - 1]) / span) : 0;
+                    result.Add(i == 0 ? path[0] : Vector3.Lerp(path[k - 1], path[k], Mathf.Clamp01(t)));
+                }
+                return result;
+            }
+
+            /// <summary>
+            /// The way a lock falls from a root on the scalp: over the head's surface (out by <paramref name="offset"/>, the cap's thickness and more as it
+            /// goes) while the head still bulges, kept clear of the face, then down under its weight to <paramref name="toY"/> (m from the head's centre),
+            /// standing out by <paramref name="flare"/>, back over the shoulders by <paramref name="drape"/>, before the chest (<paramref name="front"/>).
+            /// </summary>
+            private List<Vector3> Fall(double polar, double azimuth, double offset, double toY, double flare, double drape, bool front, out int anchor, double maxLength = double.PositiveInfinity, bool aside = true)
+            {
+                var path = new List<Vector3>();
+                _s.AtPolar(polar, azimuth, out Vector3 p0, out Vector3 n0, out anchor, out _, out _);
+                path.Add(p0 + n0 * (float)(offset * 0.6));
+                double side = Math.Sign(azimuth == 0 ? 1 : azimuth);
+                double az = azimuth, q = polar;
+                double length = 0;
+                Vector3 last = path[0], leave = path[0], outward = new Vector3(n0.x, 0, n0.z);
+                for (int step = 0; step < 40; step++)
+                {
+                    q += 0.07;
+                    // (round the face: a lock beside it goes out to the cheek's side as it comes down)
+                    double faceSide = 1.25;
+                    if (aside && Math.Abs(az) < faceSide && q > LeavePolar(az) - 0.25) az = side * (Math.Abs(az) + (faceSide - Math.Abs(az)) * 0.45);
+                    _s.AtPolar(q, az, out Vector3 p, out Vector3 n, out _, out _, out _);
+                    Vector3 at = p + n * (float)(offset * (1 + 0.04 * step));
+                    if (at.y < toY || n.y < -0.25 || q > 2.9) break;
+                    length += (at - last).magnitude;
+                    path.Add(at);
+                    last = at;
+                    leave = at;
+                    outward = new Vector3(n.x, 0, n.z);
+                    if (length > maxLength) return path;
+                }
+                if (outward.sqrMagnitude < 1e-8f) outward = new Vector3(-1, 0, 0);
+                outward.Normalize();
+                // then straight down
+                double y = leave.y;
+                double stepY = 0.25 * _r;
+                Vector3 at2 = leave;
+                while (y > toY && length < maxLength)
+                {
+                    y = Math.Max(toY, y - stepY);
+                    double below = leave.y - y;
+                    Vector3 next = new Vector3(leave.x, (float)y, leave.z) + outward * (float)(flare * _r * Smooth(0, 1.2 * _r, below) + 0.02 * _r * Smooth(0, 0.5 * _r, below));
+                    // the shoulders: below the jaw, long hair lies on the back (drape) or before the chest (front), and narrows to the neck's width
+                    double shoulder = Smooth(-1.0 * _r, -2.0 * _r, y);
+                    if (front)
+                    {
+                        next.x = Mathf.Lerp(next.x, (float)(0.55 * _r), (float)shoulder);
+                        next.z = Mathf.Lerp(next.z, (float)(Math.Sign(next.z) * 1.05 * _r), (float)shoulder);
+                    }
+                    else if (drape > 0 || leave.x < 0)
+                    {
+                        float backX = (float)(-(0.95 + 0.35 * drape) * _r);
+                        float pull = (float)(shoulder * (leave.x < -0.2 * _r ? 1 : Math.Max(drape, 0.35) / 0.55));
+                        next.x = Mathf.Lerp(next.x, Mathf.Min(next.x, backX), Mathf.Clamp01(pull));
+                        next.z = Mathf.Lerp(next.z, Mathf.Clamp(next.z, (float)(-0.9 * _r), (float)(0.9 * _r)), (float)shoulder);
+                    }
+                    length += (next - at2).magnitude;
+                    path.Add(next);
+                    at2 = next;
+                }
+                return path;
+            }
+
+            /// <summary>One card along a path: a strip <paramref name="width"/> wide (tapering by <paramref name="taper"/> to the tip), lying round the head.</summary>
+            private void Strip(List<Vector3> path, double width, double taper, float kind, float ragged, int anchor, bool near, bool far, double twist = 0)
+            {
+                int count = path.Count;
+                if (count < 2) return;
+                var ids = new int[count * 2];
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 p = path[i];
+                    Vector3 along = (path[Math.Min(count - 1, i + 1)] - path[Math.Max(0, i - 1)]).normalized;
+                    Vector3 radial = new Vector3(p.x, p.y * 0.3f, p.z);
+                    if (radial.sqrMagnitude < 1e-10f) radial = Vector3.up;
+                    radial.Normalize();
+                    Vector3 across = Vector3.Cross(along, radial);
+                    if (across.sqrMagnitude < 1e-10f) across = Vector3.Cross(along, Vector3.right);
+                    across.Normalize();
+                    if (twist != 0) across = Quaternion.AngleAxis((float)twist, along) * across;
+                    Vector3 normal = Vector3.Cross(across, along).normalized;
+                    if (Vector3.Dot(normal, radial) < 0) normal = -normal;
+                    float t = (float)i / (count - 1);
+                    float w = (float)(width * (1 - taper * t) * 0.5);
+                    // root shade: the card's root sits in the cap's shadow
+                    float ao = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t * 3));
+                    var c = new Color(ao, 0.5f, 0, 1);
+                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor);
+                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor);
+                }
+                for (int i = 0; i < count - 1; i++)
+                {
+                    _m.Tri(ids[i * 2], ids[i * 2 + 1], ids[i * 2 + 2], near, far);
+                    _m.Tri(ids[i * 2 + 1], ids[i * 2 + 3], ids[i * 2 + 2], near, far);
+                }
+            }
+
+            private double CapThickAt(double polar, double azimuth)
+            {
+                _s.AtPolar(polar, azimuth, out Vector3 p, out _, out _, out _, out _);
+                return Thickness(polar, azimuth, p);
+            }
+
+            /// <summary>The hang: cards round the head from inside the cap down to where the cut ends (the fringe over the brow, the sides, the back).</summary>
+            public void Hang()
+            {
+                float kind = _shape.Texture == "straight" ? HairMesh.Card : HairMesh.CardWavy;
+                float ragged = _shape.Blunt ? 0.08f : 0.45f;
+                for (int ring = 0; ring < 2; ring++)
+                {
+                    int count = HangNear;
+                    for (int i = 0; i < count; i++)
+                    {
+                        double azimuth = -Math.PI + (i + 0.5 * ring + 0.25) * 2 * Math.PI / count;
+                        double a = Math.Abs(azimuth);
+                        bool far = ring == 0 && i % 2 == 0;
+                        bool fringe = !double.IsNaN(_shape.Fringe) && a < 0.75;
+                        if (fringe)
+                        {
+                            if (_helm == Helm.Hat) continue;
+                            double top = 0.25 + 0.1 * ring;
+                            double thick = CapThickAt(top, azimuth);
+                            List<Vector3> path = Fall(top, azimuth, thick * (0.85 + 0.15 * ring), _shape.Fringe * _r, 0, 0, false, out int an, aside: false);
+                            Strip(Resample(path, far ? 3 : 6), 2 * Math.PI * _r * 0.75 / count * 1.9, 0.15, kind, ragged, an, true, far);
+                            continue;
+                        }
+                        if (double.IsNaN(_shape.Fringe) && a < 0.5) continue;
+                        double w = Smooth(1.2, 1.8, a);
+                        double sides = double.IsNaN(_shape.Sides) ? double.NaN : _shape.Sides;
+                        double back = double.IsNaN(_shape.Back) ? double.NaN : _shape.Back;
+                        if (double.IsNaN(sides) && double.IsNaN(back)) continue;
+                        if (double.IsNaN(sides)) { if (w < 0.5) continue; sides = back; }
+                        if (double.IsNaN(back)) { if (w > 0.5) continue; back = sides; }
+                        double toY = (sides + (back - sides) * w) * _r;
+                        if (_helm == Helm.Hat) toY = Math.Min(toY, -0.3 * _r);
+                        double root = Math.Max(_helm == Helm.Hat ? BrimPolar : 0.3, LeavePolar(azimuth) - 0.55 + 0.12 * ring);
+                        double thick2 = CapThickAt(root, azimuth);
+                        double jitter = (_random.NextDouble() - 0.5) * 0.15 * _r;
+                        List<Vector3> fall = Fall(root, azimuth, thick2 * (0.8 + 0.25 * ring), toY + jitter, _shape.Flare + 0.02 * ring, _shape.Drape, false, out int anchor);
+                        int segments = far ? 4 : Math.Max(4, Math.Min(10, (int)(fall.Count * 0.6)));
+                        double width = 2 * Math.PI * _r * 1.05 / count * (ring == 0 ? 2.0 : 1.7);
+                        Strip(Resample(fall, segments), width, 0.3, kind, ragged, anchor, true, far, (_random.NextDouble() - 0.5) * 20);
+                    }
+                }
+            }
+
+            public void Part(HairPart part, int mirror)
+            {
+                double azimuth = part.Azimuth * mirror;
+                switch (part.Kind)
+                {
+                    case HairPart.Kinds.Knot:
+                        if (_helm == Helm.Hat) return;
+                        Knot(part.Polar, azimuth, part.SizeX, part.SizeY, part.SizeZ, part.Lift, part.Band);
+                        break;
+                    case HairPart.Kinds.Plait:
+                        if (_helm == Helm.Hat && part.Polar < 1.2) return;
+                        Plait(part, azimuth);
+                        break;
+                    case HairPart.Kinds.Ropes:
+                        if (_helm == Helm.Hat) return;
+                        Ropes(part);
+                        break;
+                    case HairPart.Kinds.Chonmage:
+                        if (_helm == Helm.Hat) return;
+                        Chonmage();
+                        break;
+                    case HairPart.Kinds.Ribbon:
+                        if (_helm == Helm.Hat) return;
+                        Ribbons(part);
+                        break;
+                }
+            }
+
+            /// <summary>A knot: an ellipsoid of coiled hair (a bun, a topknot) set on the cap, a band round its foot.</summary>
+            private void Knot(double polar, double azimuth, double sx, double sy, double sz, double lift, bool band)
+            {
+                _s.AtPolar(polar, azimuth, out Vector3 p, out Vector3 n, out int anchor, out _, out _);
+                double thick = Thickness(polar, azimuth, p);
+                Vector3 up = n;
+                Vector3 fwd = Vector3.ProjectOnPlane(Vector3.right, up);
+                if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.ProjectOnPlane(Vector3.up, up);
+                fwd.Normalize();
+                Vector3 side = Vector3.Cross(up, fwd).normalized;
+                Vector3 centre = p + up * (float)(thick + (sy * 0.42 + lift) * _r);
+                int lon = 12, lat = 8;
+                var ids = new int[(lon + 1) * (lat + 1)];
+                for (int j = 0; j <= lat; j++)
+                {
+                    double th = Math.PI * j / lat;
+                    for (int i = 0; i <= lon; i++)
+                    {
+                        double ph = 2 * Math.PI * i / lon;
+                        // a coiled knot is lumpy: its turns stand out a little
+                        double lump = 1 + 0.06 * Math.Sin(3 * ph + 2 * th) * Math.Sin(th);
+                        Vector3 d = fwd * (float)(Math.Sin(th) * Math.Cos(ph) * sx * 0.5 * lump * _r) + up * (float)(Math.Cos(th) * sy * 0.5 * _r) + side * (float)(Math.Sin(th) * Math.Sin(ph) * sz * 0.5 * lump * _r);
+                        Vector3 nn = (fwd * (float)(Math.Sin(th) * Math.Cos(ph) / sx) + up * (float)(Math.Cos(th) / sy) + side * (float)(Math.Sin(th) * Math.Sin(ph) / sz)).normalized;
+                        // the hair wound round it: along the turns
+                        Vector3 t = (-fwd * (float)Math.Sin(ph) + side * (float)Math.Cos(ph)).normalized;
+                        float ao = (float)(0.6 + 0.4 * Smooth(1, 0.2, (double)j / lat));
+                        ids[j * (lon + 1) + i] = _m.Add(centre + d, nn, t, new Vector2((float)i / lon, (float)j / lat), new Vector2(0, HairMesh.Knot), new Color(ao, 0.5f, 0, 1), anchor);
+                    }
+                }
+                for (int j = 0; j < lat; j++)
+                    for (int i = 0; i < lon; i++)
+                    {
+                        int a = ids[j * (lon + 1) + i], b = ids[j * (lon + 1) + i + 1], c = ids[(j + 1) * (lon + 1) + i], d = ids[(j + 1) * (lon + 1) + i + 1];
+                        _m.Tri(a, c, b, true, true);
+                        _m.Tri(b, c, d, true, true);
+                    }
+                if (band) Ring(centre - up * (float)(sy * 0.3 * _r), up, Math.Max(sx, sz) * 0.33 * _r, 0.05 * _r, new Color(0.1f, 0.08f, 0.07f), anchor);
+            }
+
+            /// <summary>A tie or a band: a short tube of solid colour round <paramref name="axis"/>.</summary>
+            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor)
+            {
+                axis.Normalize();
+                Vector3 a = Vector3.Cross(axis, Vector3.right);
+                if (a.sqrMagnitude < 1e-6f) a = Vector3.Cross(axis, Vector3.up);
+                a.Normalize();
+                Vector3 b = Vector3.Cross(axis, a);
+                int sides = 8;
+                var ids = new int[(sides + 1) * 2];
+                for (int i = 0; i <= sides; i++)
+                {
+                    double ph = 2 * Math.PI * i / sides;
+                    Vector3 d = a * (float)Math.Cos(ph) + b * (float)Math.Sin(ph);
+                    for (int k = 0; k < 2; k++)
+                        ids[i * 2 + k] = _m.Add(centre + d * (float)radius + axis * (float)((k - 0.5) * height), d, axis, new Vector2((float)i / sides, k), new Vector2(0, HairMesh.Solid), colour, anchor);
+                }
+                for (int i = 0; i < sides; i++)
+                {
+                    _m.Tri(ids[i * 2], ids[i * 2 + 2], ids[i * 2 + 1], true, true);
+                    _m.Tri(ids[i * 2 + 1], ids[i * 2 + 2], ids[i * 2 + 3], true, true);
+                }
+            }
+
+            /// <summary>A tube along a path (a plait, a tail, a rope, the chonmage): <paramref name="lobes"/> for a plait's crossings.</summary>
+            private void Tube(List<Vector3> path, double radius, double tipRadius, int sides, float kind, bool lobes, int anchor, bool near, bool far, double tieAt = -1, Color tie = default)
+            {
+                int count = path.Count;
+                if (count < 2) return;
+                var ids = new int[count * (sides + 1)];
+                double total = 0;
+                var lengths = new double[count];
+                for (int i = 1; i < count; i++) { total += (path[i] - path[i - 1]).magnitude; lengths[i] = total; }
+                Vector3 prevA = Vector3.zero;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 along = (path[Math.Min(count - 1, i + 1)] - path[Math.Max(0, i - 1)]).normalized;
+                    Vector3 a = i == 0 ? Vector3.Cross(along, Vector3.up) : prevA - along * Vector3.Dot(prevA, along);
+                    if (a.sqrMagnitude < 1e-8f) a = Vector3.Cross(along, Vector3.right);
+                    a.Normalize();
+                    prevA = a;
+                    Vector3 b = Vector3.Cross(along, a);
+                    double s = lengths[i] / Math.Max(1e-9, total);
+                    double rad = radius + (tipRadius - radius) * Smooth(0.6, 1, s);
+                    // past a tie the hair spreads a little, then ends in a point
+                    if (tieAt > 0 && s > tieAt) rad = radius * 0.8 * (1 + 0.4 * Smooth(tieAt, tieAt + 0.04, s)) * (1 - Smooth(tieAt + 0.04, 1, s) * 0.85);
+                    if (lobes) rad *= 1 + 0.2 * Math.Abs(Math.Sin(Math.PI * lengths[i] / (2.2 * radius)));
+                    for (int k = 0; k <= sides; k++)
+                    {
+                        double ph = 2 * Math.PI * k / sides;
+                        Vector3 d = a * (float)Math.Cos(ph) + b * (float)Math.Sin(ph);
+                        ids[i * (sides + 1) + k] = _m.Add(path[i] + d * (float)rad, d, along, new Vector2((float)k / sides, (float)(lengths[i] / (2 * radius) / 8)),
+                            new Vector2((float)s, kind), new Color(1, 0.5f, 0, 1), anchor);
+                    }
+                }
+                for (int i = 0; i < count - 1; i++)
+                    for (int k = 0; k < sides; k++)
+                    {
+                        int p0 = ids[i * (sides + 1) + k], p1 = ids[i * (sides + 1) + k + 1], p2 = ids[(i + 1) * (sides + 1) + k], p3 = ids[(i + 1) * (sides + 1) + k + 1];
+                        _m.Tri(p0, p2, p1, near, far);
+                        _m.Tri(p1, p2, p3, near, far);
+                    }
+                if (tieAt > 0)
+                {
+                    int at = 0;
+                    while (at < count - 1 && lengths[at] / total < tieAt) at++;
+                    Vector3 axis = (path[Math.Min(count - 1, at + 1)] - path[Math.Max(0, at - 1)]).normalized;
+                    Ring(path[at], axis, radius * 0.85, radius * 0.9, tie, anchor);
+                }
+            }
+
+            private static Color Hex(string hex, Color fallback)
+            {
+                if (hex != null && ColorUtility.TryParseHtmlString(hex, out Color c)) return c;
+                return fallback;
+            }
+
+            /// <summary>A plait or a tail from its root, falling to its length (a loop, half way and back).</summary>
+            private void Plait(HairPart part, double azimuth)
+            {
+                double radius = BundleRadius(part.Share, part.Braid ? "plait" : "tail");
+                double thick = CapThickAt(part.Polar, azimuth);
+                double length = part.Length * _r * (part.Loop ? 0.5 : 1);
+                List<Vector3> path = Fall(part.Polar, azimuth, thick + radius * 0.7, -10 * _r, part.Arc, part.Fall == "back" ? 0.4 : 0, part.Fall == "front", out int anchor, length);
+                // (a tail stands off its root a little, where the hair is gathered)
+                List<Vector3> near = Resample(path, Math.Max(6, Math.Min(24, (int)(part.Length * 4))));
+                List<Vector3> far = Resample(path, Math.Max(3, Math.Min(8, (int)(part.Length * 1.5))));
+                float kind = part.Braid ? HairMesh.Braid : HairMesh.Knot;
+                Color tie = Hex(part.Tie, new Color(0.08f, 0.07f, 0.06f));
+                double tieAt = part.Tie != null || part.Braid ? 0.86 : -1;
+                Tube(near, radius, radius * (part.Braid ? 0.7 : 0.35), 6, kind, part.Braid, anchor, true, false, tieAt, tie);
+                Tube(far, radius, radius * 0.6, 4, kind, false, anchor, false, true);
+            }
+
+            /// <summary>Ropes (locs, a moran's braids) from roots spread over the scalp.</summary>
+            private void Ropes(HairPart part)
+            {
+                double radius = BundleRadius(part.Share, "loc");
+                for (int i = 0; i < part.Count; i++)
+                {
+                    double golden = i * 2.39996;
+                    double azimuth = Math.Atan2(Math.Sin(golden), Math.Cos(golden));
+                    if (Math.Abs(azimuth) < 0.5) azimuth = Math.Sign(azimuth + 1e-9) * (0.5 + Math.Abs(azimuth) * 0.3);
+                    double polar = 0.35 + (LeavePolar(azimuth) - 0.55) * ((i * 0.618) % 1);
+                    double thick = CapThickAt(polar, azimuth);
+                    double length = part.Length * _r * (0.85 + 0.3 * _random.NextDouble());
+                    List<Vector3> path = Fall(polar, azimuth, thick + radius, -10 * _r, 0.03, 0.3, false, out int anchor, length);
+                    bool far = i % 2 == 0;
+                    Tube(Resample(path, 6), radius, radius * 0.7, 4, part.Braid ? HairMesh.Braid : HairMesh.Knot, false, anchor, true, false);
+                    if (far) Tube(Resample(path, 3), radius * 1.2, radius, 3, HairMesh.Knot, false, anchor, false, true);
+                }
+            }
+
+            /// <summary>The chonmage: the queue oiled, folded forward and laid along the shaved pate from the crown's back.</summary>
+            private void Chonmage()
+            {
+                double radius = 0.06 * _r;
+                var path = new List<Vector3>();
+                int anchor = -1;
+                for (int i = 0; i <= 8; i++)
+                {
+                    double t = i / 8.0;
+                    // from the back of the crown (polar 0.62 behind) over the top to just before the crown in front (polar 0.3)
+                    double polar = 0.62 - 0.92 * t;
+                    double azimuth = polar >= 0 ? Math.PI : 0;
+                    _s.AtPolar(Math.Abs(polar), azimuth, out Vector3 p, out Vector3 n, out int an, out _, out _);
+                    if (i == 0) anchor = an;
+                    double lift = radius * (1.2 + 0.8 * Math.Sin(Math.PI * Math.Min(1, t * 1.2)));
+                    path.Add(p + n * (float)lift);
+                }
+                Tube(path, radius * 1.15, radius * 0.6, 6, HairMesh.Knot, false, anchor, true, true);
+                // the tie at its root
+                Vector3 axis = (path[1] - path[0]).normalized;
+                Ring(path[1], axis, radius * 1.1, radius * 0.8, new Color(0.85f, 0.85f, 0.82f), anchor);
+            }
+
+            private void Ribbons(HairPart part)
+            {
+                Color colour = Hex(part.Tie, new Color(0.16f, 0.23f, 0.36f));
+                for (int k = 0; k < part.Count; k++)
+                {
+                    double azimuth = part.Azimuth + (k - (part.Count - 1) * 0.5) * 0.22;
+                    double thick = CapThickAt(part.Polar, azimuth);
+                    List<Vector3> path = Fall(part.Polar, azimuth, thick + 0.05 * _r, -10 * _r, 0.05, 0.3, false, out int anchor, part.Length * _r);
+                    int start = _m.Count;
+                    Strip(Resample(path, 6), 0.09 * _r * 2, 0, HairMesh.Solid, 0, anchor, true, true, 15 * (k * 2 - 1));
+                    for (int v = start; v < _m.Count; v++) _m.Colours[v] = colour;
+                }
+            }
+
+            /// <summary>The beard: a shell over the painted beard's area (the chin's, the jaw's, the lip's), and a long beard's cards hanging from the chin.</summary>
+            public void Beard()
+            {
+                LatticeHead l = _g.Skull;
+                int[] tris = l.FarIndices ?? l.Indices;
+                int n = l.Vertices;
+                string fh = _m.FacialHair;
+                var cover = new double[n];
+                var used = new bool[n];
+                for (int v = 0; v < n; v++) cover[v] = BeardArea(l.Uvs[v * 2] - 0.5, 1 - l.Uvs[v * 2 + 1], fh);
+                var keep = new List<int>();
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (Math.Max(cover[a], Math.Max(cover[b], cover[c])) < 0.02) continue;
+                    // (not across the mouth's slit: a triangle joining the lips would close the mouth)
+                    keep.Add(a); keep.Add(b); keep.Add(c);
+                    used[a] = used[b] = used[c] = true;
+                }
+                double thickBase = fh == "longBeard" ? 0.09 : HairStyles.Beard(fh) ? 0.065 : 0.045;
+                var map = new Dictionary<long, int>();
+                for (int layer = 0; layer < BeardNear; layer++)
+                {
+                    float f = (layer + 1f) / BeardNear;
+                    bool far = layer == 1 || layer == BeardNear - 1;
+                    for (int v = 0; v < n; v++)
+                    {
+                        if (!used[v]) continue;
+                        double du = l.Uvs[v * 2] - 0.5, row = 1 - l.Uvs[v * 2 + 1];
+                        var p = new Vector3((float)l.Positions[v * 3], (float)l.Positions[v * 3 + 1], (float)l.Positions[v * 3 + 2]);
+                        var nrm = new Vector3(l.Normals[v * 3], l.Normals[v * 3 + 1], l.Normals[v * 3 + 2]).normalized;
+                        // fuller on the chin, thin over the lip and up the cheek
+                        double thick = thickBase * _r * (0.45 + 0.55 * Smooth(0.66, 0.8, row)) * (0.4 + 0.6 * Smooth(0, 0.5, cover[v]));
+                        Vector3 down = Vector3.ProjectOnPlane(new Vector3(0.15f, -1, 0), nrm);
+                        // a moustache combed down and out from the philtrum
+                        if (row < 0.69) down = Vector3.ProjectOnPlane(new Vector3(0, -1, (float)(Math.Sign(du) * _s.LeftSign * 0.8)), nrm);
+                        down.Normalize();
+                        Vector3 at = p + nrm * (float)(thick * f) + down * (float)(thick * 0.35 * f);
+                        Vector2 cuv = CombUv(du, row, down);
+                        var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);
+                        map[(long)layer * n + v] = _m.Add(at, nrm, down, new Vector2((float)l.Uvs[v * 2], (float)l.Uvs[v * 2 + 1]), new Vector2(f, HairMesh.BeardShell), colour, v);
+                    }
+                    for (int t = 0; t < keep.Count; t += 3)
+                        _m.Tri(map[(long)layer * n + keep[t]], map[(long)layer * n + keep[t + 1]], map[(long)layer * n + keep[t + 2]], true, far);
+                }
+                if (fh != "longBeard") return;
+                // the long beard: cards from the chin and the jaw down onto the chest, drawn together to a rounded point
+                int cards = 9;
+                _s.At(0, 0.86, out Vector3 chin, out _, out _);
+                for (int i = 0; i < cards; i++)
+                {
+                    double s = (i - (cards - 1) * 0.5) / ((cards - 1) * 0.5);
+                    double du = s * 0.13, row = 0.8 + 0.06 * (1 - s * s);
+                    _s.At(du, row, out Vector3 p, out Vector3 nrm, out int anchor);
+                    Vector3 root = p + nrm * (float)(thickBase * _r * 0.6);
+                    var path = new List<Vector3> { root };
+                    Vector3 end = new Vector3(chin.x + (float)(0.12 * _r), chin.y - (float)(0.75 * _r), root.z * 0.35f);
+                    for (int k = 1; k <= 6; k++)
+                    {
+                        float t = k / 6f;
+                        Vector3 q = Vector3.Lerp(root, end, t);
+                        // bowed out over the chin and the throat
+                        q.x += (float)(Math.Sin(Math.PI * t) * 0.12 * _r);
+                        path.Add(q);
+                    }
+                    Strip(path, 0.11 * _r * 2.2, 0.55, HairMesh.CardWavy, 0.45f, anchor, true, i % 2 == 0);
+                }
+            }
+        }
+    }
+}

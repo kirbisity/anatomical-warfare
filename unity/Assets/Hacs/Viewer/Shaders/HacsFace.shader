@@ -62,6 +62,7 @@ Shader "Hacs/Face"
         _Sheen ("The second, sharper lobe's weight", Float) = 0.25
         _HairGrey ("The share of the hairs gone grey", Float) = 0
         _GreyTint ("A grey hair over the skin", Vector) = (1, 1, 1, 0)
+        _Shaved ("A shaved pate (queue, sakayaki, kegul): drawn as stubble", Float) = 0
     }
     SubShader
     {
@@ -80,7 +81,7 @@ Shader "Hacs/Face"
         float _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _HairSeed, _Beard, _Mustache;
         float _Lid;
         float4 _Mouth, _MouthBare, _MouthBand, _Gaze;
-        float _Flush, _Bruise, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey;
+        float _Flush, _Bruise, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey, _Shaved;
         float4 _GreyTint;
         float4 _ScatterTint;
 
@@ -158,6 +159,19 @@ Shader "Hacs/Face"
             float perPixel = max(fwidth(hairCell.x), fwidth(hairCell.y));
             float hairs = lerp(step(faceHash(floor(hairCell) * 0.37 + _HairSeed), edge * 1.15), min(1.0, edge * 1.15), sstep(0.35, 1.0, perPixel)) * step(0.002, edge);
             return lerp(hairs, 1.0, sstep(hairEdge - 0.02 - fade, hairEdge - 0.06 - fade, row)) * (1.0 - ear) * crown * _HairDensity;
+        }
+
+        // (lane hair) Where a man's own hairline would put hair (a short cut's: photohair.js, no balding): on a shaved pate, what is shaved to stubble.
+        float faceNaturalScalp(float2 uv)
+        {
+            float du = abs(uv.x - 0.5);
+            float row = 1.0 - uv.y;
+            float front = 0.215 + 0.02 * sstep(0.03, 0.1, du) * (1.0 - sstep(0.12, 0.16, du));
+            float side = lerp(front, 0.5, pow(sstep(0.115, 0.235, du), 1.7));
+            float hairEdge = lerp(side, 0.66, sstep(0.24, 0.32, du));
+            hairEdge += (faceNoise(float2(uv.x * 140.0, _HairSeed + 11.0)) - 0.5) * 0.016;
+            float ear = sstep(1.0, 0.6, length(float2((du - 0.258) / 0.035, (row - 0.48) / 0.09)));
+            return sstep(hairEdge + 0.012, hairEdge - 0.02, row) * (1.0 - ear);
         }
 
         // The sun let a way through the skin: the term the light's cosine is replaced by (PHOTO_FACES.scatter), the whole no brighter for it.
@@ -304,6 +318,16 @@ Shader "Hacs/Face"
             float3 hairTone = lerp(_HairTint.rgb, _GreyTint.rgb, greyHair) * _Neutral * (0.65 + 0.7 * strandTone);
             // (lane 2, owner 2026-12-13: no painted hair on the ear's shell (vertex alpha under 1), whose texture coordinates are the scalp's beside it)
             float scalp = faceScalp(uv) * step(0.99, IN.color.a);
+            // (lane hair) A shaved pate (the queue's front, the sakayaki, the kegul's band): the photo's pale pate drawn as a scalp shaved a day or two ago, the
+            // skin a little grey and cool under the dark of the stubble, the stubble's dots in the hair's colour
+            float shavedAt = _Shaved * saturate(faceNaturalScalp(uv) - scalp) * step(0.99, IN.color.a);
+            float stubbleDot = step(0.42, faceHash(floor(uv * float2(1800.0, 900.0)) + _Seed));
+            float2 stubbleCell = uv * float2(1800.0, 900.0);
+            float stubblePerPixel = max(fwidth(stubbleCell.x), fwidth(stubbleCell.y));
+            stubbleDot = lerp(stubbleDot, 0.58, sstep(0.35, 1.0, stubblePerPixel));
+            float3 bareScalp = cheekTone * float3(0.9, 0.92, 0.97) * 0.97;
+            float3 stubbleTone = lerp(bareScalp, lerp(bareScalp, _HairTint.rgb * _Neutral, 0.75), 0.55 * stubbleDot);
+            texel.rgb = lerp(texel.rgb, stubbleTone, shavedAt);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
             float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));
             texel.rgb = lerp(texel.rgb, hairTone, beardCover * (0.5 + 0.45 * step(0.45, faceHash(floor(uv * float2(1100.0, 550.0)) + _Seed))));
@@ -368,16 +392,21 @@ Shader "Hacs/Face"
             float mouthLens = mouthOpen / max(_Mouth.x, 1e-4);
             float mouthY = mouthT * mouthTall;
             float upperRow = 3.5 + _MouthBare.x * mouthLens;
+            // (lane hair, owner 2026-12-13: the war cry bares the upper teeth to their full height and some of the lower: the lips drawn off them, not two red
+            // rolls over a dark slot; 0 at gain 1, so the page's mouth is untouched)
+            float cry = saturate(_MouthBare.w);
             // (lane 2: the lower row shows once the jaw is well down, a shout's, not only past the page's 5 mm of the jaw's own drop)
             float lowerRow = max(2.5 * sstep(5.0, 13.0, _MouthBare.z), 2.2 * sstep(7.0, 14.0, mouthTall)) + _MouthBare.y * mouthLens;
+            upperRow = lerp(upperRow, max(upperRow, min(9.5, mouthTall * 0.46)), cry);
+            lowerRow = lerp(lowerRow, max(lowerRow, min(6.0, mouthTall * 0.26)), cry);
             float upperTeeth = 1.0 - sstep(upperRow - 0.9, upperRow, mouthY);
             float lowerTeeth = sstep(mouthTall - lowerRow, mouthTall - lowerRow + 0.9, mouthY) * step(upperRow, mouthY) * step(0.05, lowerRow);
-            float teeth = max(upperTeeth, 0.85 * lowerTeeth) * (1.0 - sstep(0.5, 0.72, mouthOut)) * sstep(1.2, 3.0, mouthOpen);
+            float teeth = max(upperTeeth, 0.85 * lowerTeeth) * (1.0 - sstep(lerp(0.5, 0.62, cry), lerp(0.72, 0.86, cry), mouthOut)) * sstep(1.2, 3.0, mouthOpen);
             // (soft gaps between the teeth, not ruled lines)
             teeth *= 1.0 - 0.12 * sstep(0.36, 0.5, abs(frac((uv.x - 0.5) / 0.0165) - 0.5));
             // (lane 2: teeth an ivory lit by the place, the upper lip's shadow over the top third of the opening, darker toward the corners; the inside a deep
             // red that darkens toward the throat)
-            float teethShade = lerp(0.45, 1.0, sstep(0.0, mouthTall * 0.33, mouthY)) * (1.0 - 0.55 * sstep(0.25, 0.7, mouthOut));
+            float teethShade = lerp(lerp(0.45, 0.8, cry), 1.0, sstep(0.0, mouthTall * 0.33, mouthY)) * (1.0 - lerp(0.55, 0.35, cry) * sstep(0.25, 0.7, mouthOut));
             float3 teethTone = float3(0.78, 0.72, 0.62) * teethShade * 0.68;
             float3 inside = lerp(float3(0.16, 0.04, 0.04), float3(0.03, 0.006, 0.006), sstep(0.0, 0.5, min(mouthT, 1.0 - mouthT)) * sstep(0.2, 0.0, mouthOut));
             albedo = lerp(albedo, lerp(inside, teethTone, teeth), mouthIn);

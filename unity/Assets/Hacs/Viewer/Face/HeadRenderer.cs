@@ -41,6 +41,8 @@ namespace Hacs.Viewer
             public Vector3[] Points;
             public Color BaseSkin;
             public HeadGeometry Geometry;
+            /// <summary>(lane hair) His hair cards, or null.</summary>
+            internal HairDraw Hair;
         }
 
         private readonly Material _full, _painted;
@@ -101,7 +103,9 @@ namespace Hacs.Viewer
                     {
                         bool theirFemale = of.Body.Has(BodyRecord.Female);
                         double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
-                        shared = Make(HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true), theirs, theirFemale, "crowd " + of.Name);
+                        HeadGeometry theirGeometry = HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true);
+                        shared = Make(theirGeometry, theirs, theirFemale, "crowd " + of.Name);
+                        shared.Hair = MakeHair(theirGeometry, theirs, shared, "crowd " + of.Name);
                         _templates.Add(template, shared);
                         _owned.Add(shared);
                     }
@@ -113,6 +117,7 @@ namespace Hacs.Viewer
                 {
                     HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
+                    mine.Hair = MakeHair(geometry, face, mine, info.Name);
                     _owned.Add(mine);
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
@@ -223,6 +228,8 @@ namespace Hacs.Viewer
             block.SetFloat("_Female", female ? 1f : 0f);
             block.SetFloat("_Beard", beard ? 0.85f : 0f);
             block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
+            // (lane hair) a shaved pate drawn as stubble, not the photo's pale one
+            block.SetFloat("_Shaved", HairCardsOn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band") ? 1f : 0f);
             return block;
         }
 
@@ -268,6 +275,8 @@ namespace Hacs.Viewer
         {
             Instances = 0;
             Calls = 0;
+            HairCalls = 0;
+            HairTriangles = 0;
             foreach (List<Matrix4x4> list in _crowd.Values) list.Clear();
             if (_data == null) return;
             double scale = HeadSize * (1 - HeadSmaller);
@@ -288,6 +297,7 @@ namespace Hacs.Viewer
                 {
                     if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
                     list.Add(matrix);
+                    QueueCrowdHair(man.Head, matrix, PixelsOf(man.Head.Radius * man.Ratio, matrix, camera));
                     continue;
                 }
                 // the coarse triangles when the head stands under HEAD_LOD pixels, with a band so it does not flicker at the edge
@@ -298,7 +308,9 @@ namespace Hacs.Viewer
                 Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
+                DrawHair(man.Head.Hair, matrix, px, null);
             }
+            DrawCrowdHair();
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
@@ -315,7 +327,7 @@ namespace Hacs.Viewer
 
         private void Release()
         {
-            foreach (HeadMesh head in _owned) Destroy(head.Mesh);
+            foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
