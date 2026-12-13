@@ -22,7 +22,7 @@ namespace Hacs.Viewer
         public double Radius;
     }
 
-    /// <summary>face.js buildHead's head on the photo path: <see cref="Build"/>. The ears (face.js :481-514) are three.js's SphereGeometry(1, 12, 10), scaled, turned and set at the skull's side, their texture coordinates the skull's nearest point's.</summary>
+    /// <summary>face.js buildHead's head on the photo path: <see cref="Build"/>. The ears are sculpted (<see cref="SculptedEar"/>, lane 2, PARITY D60); the page's (face.js :481-514, three.js's SphereGeometry(1, 12, 10), scaled, turned and set at the skull's side) is <see cref="Ear"/>, kept for reference. Their texture coordinates are the skull's nearest point's.</summary>
     public static class HeadGeometries
     {
         private const int EarWidth = 12, EarHeight = 10;
@@ -97,10 +97,138 @@ namespace Hacs.Viewer
             }
         }
 
+        // ---- (lane 2; the owner's call on the Fable review 1 #9, PARITY D60) a sculpted ear in place of the page's flattened sphere: a helix rolled over
+        // the scapha, the antihelix ridge, the concha's bowl down to the ear canal, the lobe soft below and the ear's back closed onto the head; 154 triangles.
+        // The page's sphere (Ear) is kept for reference only.
+
+        /// <summary>The sculpted ear's rings, outer to inner: the share of the outline each sits at and how far it stands off the head (of the radius).</summary>
+        private static readonly double[] EarRingScale = { 1.0, 0.9, 0.78, 0.64, 0.42 }, EarRingRise = { 0.085, 0.12, 0.075, 0.105, 0.04 };
+        public const int EarSegments = 14;
+        /// <summary>The sculpted ear's vertices: five rings, the concha's floor, the back's root ring.</summary>
+        public const int SculptedEarVertices = 5 * EarSegments + 1 + EarSegments;
+
+        private static double EarSmooth(double a, double b, double x)
+        {
+            double t = Math.Min(1, Math.Max(0, (x - a) / (b - a)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>A sculpted ear vertex's shade (multiplied into the skin): the rings' cavities darker, as their occlusion would make them.</summary>
+        public static float EarShade(int vertex)
+        {
+            int ring = vertex / EarSegments;
+            switch (ring)
+            {
+                case 0: return 0.92f;
+                case 1: return 1f;
+                case 2: return 0.8f;
+                case 3: return 0.95f;
+                case 4: return 0.7f;
+                default: return vertex == 5 * EarSegments ? 0.45f : 0.7f;
+            }
+        }
+
+        /// <summary>One sculpted ear (head local, float32): positions, smooth normals and its triangles, for the side (+1 left, -1 right) of a skull whose ear line is <paramref name="earZ"/>.</summary>
+        public static void SculptedEar(int side, double earZ, double r, double[] skull, out float[] positions, out float[] normals, out int[] indices)
+        {
+            int n = EarSegments;
+            var p = new double[SculptedEarVertices * 3];
+            // the outline: t from the top round the back (x negative) to the lobe and up the front; the front half narrower (it joins the face at the
+            // tragus and the helix's root), the lobe narrower and rounder
+            double halfWide = 0.17 * r, halfTall = 0.3 * r;
+            double centreX = -0.07 * r, centreY = -0.1 * r;
+            double baseZ = side * (earZ * skull[2] + 0.005) * r;
+            const double tilt = -0.2; // the ear leans back
+            void Put(int vertex, double a, double b, double rise)
+            {
+                double x = a * Math.Cos(tilt) - b * Math.Sin(tilt), y = a * Math.Sin(tilt) + b * Math.Cos(tilt);
+                p[vertex * 3] = centreX + x;
+                p[vertex * 3 + 1] = centreY + y;
+                p[vertex * 3 + 2] = baseZ + side * rise;
+            }
+            for (int ring = 0; ring < 5; ring++)
+                for (int k = 0; k < n; k++)
+                {
+                    double t = 2 * Math.PI * k / n;
+                    double front = EarSmooth(0.1, 0.9, Math.Sin(t));
+                    double low = EarSmooth(-0.3, -0.9, Math.Cos(t));
+                    double a = -halfWide * Math.Sin(t) * (1 - 0.45 * front) * (1 - 0.2 * low);
+                    double b = halfTall * Math.Cos(t) * (1 - 0.12 * low);
+                    double scale = EarRingScale[ring];
+                    // the lobe has no helix or antihelix: one soft swell
+                    double rise = EarRingRise[ring] * (1 - 0.65 * front);
+                    if (low > 0) rise += ((ring == 4 ? 0.05 : 0.08) - rise) * low;
+                    // the ear's back edge stands off the head more than its front
+                    rise += 0.06 * EarSmooth(0, -1, Math.Sin(t)) * (1 - ring / 5.0);
+                    Put(ring * n + k, a * scale, b * scale - (1 - scale) * 0.05 * r, rise * r);
+                }
+            // the concha's floor, at the ear canal: forward and low of the middle
+            Put(5 * n, 0.04 * r, -0.05 * r, 0.015 * r);
+            // the root: where the ear's back meets the head
+            for (int k = 0; k < n; k++)
+            {
+                double t = 2 * Math.PI * k / n;
+                double front = EarSmooth(0.1, 0.9, Math.Sin(t));
+                Put(5 * n + 1 + k, -halfWide * Math.Sin(t) * (1 - 0.45 * front) * 0.62, halfTall * Math.Cos(t) * 0.78 - 0.02 * r, -0.02 * r);
+            }
+            var tris = new System.Collections.Generic.List<int>();
+            void Tri(int a, int b, int c, bool back)
+            {
+                // wound so that it faces out of the ear's front, or (its back) away from the ear's middle and toward the head
+                double ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+                double vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
+                double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+                double mx = (p[a * 3] + p[b * 3] + p[c * 3]) / 3 - centreX, my = (p[a * 3 + 1] + p[b * 3 + 1] + p[c * 3 + 1]) / 3 - centreY;
+                double want = back ? nx * mx + ny * my - nz * side * 0.2 * r : nz * side;
+                tris.Add(a);
+                if (want < 0) { tris.Add(c); tris.Add(b); }
+                else { tris.Add(b); tris.Add(c); }
+            }
+            for (int ring = 0; ring < 4; ring++)
+                for (int k = 0; k < n; k++)
+                {
+                    int k1 = (k + 1) % n;
+                    int a = ring * n + k, b = ring * n + k1, c = (ring + 1) * n + k, d = (ring + 1) * n + k1;
+                    Tri(a, b, d, false);
+                    Tri(a, d, c, false);
+                }
+            for (int k = 0; k < n; k++) Tri(4 * n + k, 4 * n + (k + 1) % n, 5 * n, false);
+            for (int k = 0; k < n; k++)
+            {
+                int k1 = (k + 1) % n;
+                Tri(k, k1, 5 * n + 1 + k1, true);
+                Tri(k, 5 * n + 1 + k1, 5 * n + 1 + k, true);
+            }
+            indices = tris.ToArray();
+            // smooth normals: the triangles' area-weighted normals summed at their corners
+            var acc = new double[p.Length];
+            for (int t = 0; t < indices.Length; t += 3)
+            {
+                int a = indices[t], b = indices[t + 1], c = indices[t + 2];
+                double ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+                double vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
+                double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+                foreach (int v in new[] { a, b, c }) { acc[v * 3] += nx; acc[v * 3 + 1] += ny; acc[v * 3 + 2] += nz; }
+            }
+            positions = new float[p.Length];
+            normals = new float[p.Length];
+            for (int v = 0; v < SculptedEarVertices; v++)
+            {
+                double length = Math.Sqrt(acc[v * 3] * acc[v * 3] + acc[v * 3 + 1] * acc[v * 3 + 1] + acc[v * 3 + 2] * acc[v * 3 + 2]);
+                if (length == 0) length = 1;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    positions[v * 3 + axis] = (float)p[v * 3 + axis];
+                    normals[v * 3 + axis] = (float)(acc[v * 3 + axis] / length);
+                }
+            }
+        }
+
         /// <summary>
         /// The head of a cast on a man: <paramref name="painted"/> a crowd's (coarse, painted from the thumbnail and the scalp, no residual), else a
         /// man drawn in full. <paramref name="radius"/> his body's headRadius. <paramref name="drawn"/> (lane 2): a battle head, morphed by
-        /// <see cref="FaceMorph.HeadPointDrawn"/>; false, the page's morph (the parity tests').
+        /// <see cref="FaceMorph.HeadPointDrawn"/>; false, the page's morph (the parity tests'). Every head
+        /// wears the sculpted ears (<see cref="SculptedEar"/>, PARITY D60).
         /// </summary>
         public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted, bool drawn = false)
         {
@@ -113,7 +241,7 @@ namespace Hacs.Viewer
             LatticeHead skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted);
             int sv = skull.Vertices;
             double[] skullAxes = data.Skull;
-            var geometry = new HeadGeometry { Skull = skull, SkullVertices = sv, Vertices = sv + 2 * EarVertices, Painted = painted, Radius = radius, Near = skull.Indices, Far = skull.FarIndices };
+            var geometry = new HeadGeometry { Skull = skull, SkullVertices = sv, Vertices = sv + 2 * SculptedEarVertices, Painted = painted, Radius = radius, Near = skull.Indices, Far = skull.FarIndices };
             int n = geometry.Vertices;
             geometry.Positions = new float[n * 3];
             geometry.Normals = new float[n * 3];
@@ -131,11 +259,11 @@ namespace Hacs.Viewer
             for (int e = 0; e < 2; e++)
             {
                 int side = e == 0 ? 1 : -1;
-                Ear(side, skull.EarZ, radius, skullAxes, out float[] ep, out float[] en, out int[] ei);
-                int at = sv + e * EarVertices;
+                SculptedEar(side, skull.EarZ, radius, skullAxes, out float[] ep, out float[] en, out int[] ei);
+                int at = sv + e * SculptedEarVertices;
                 Array.Copy(ep, 0, geometry.Positions, at * 3, ep.Length);
                 Array.Copy(en, 0, geometry.Normals, at * 3, en.Length);
-                for (int k = 0; k < EarVertices; k++)
+                for (int k = 0; k < SculptedEarVertices; k++)
                 {
                     skull.UvAt(ep[k * 3], ep[k * 3 + 1], ep[k * 3 + 2], out double u, out double v);
                     geometry.Uvs[(at + k) * 2] = (float)u;
@@ -151,7 +279,11 @@ namespace Hacs.Viewer
                     geometry.Tangents[(at + k) * 4 + 1] = (float)(ty / length);
                     geometry.Tangents[(at + k) * 4 + 2] = (float)(tz / length);
                     geometry.Tangents[(at + k) * 4 + 3] = -1f;
-                    geometry.Colours[(at + k) * 3] = geometry.Colours[(at + k) * 3 + 1] = geometry.Colours[(at + k) * 3 + 2] = 1f;
+                    // (the sculpted ear's own shade: the concha's bowl and the scapha's groove darker, the root in the head's shadow)
+                    float shade = EarShade(k);
+                    geometry.Colours[(at + k) * 3] = shade;
+                    geometry.Colours[(at + k) * 3 + 1] = shade * 0.96f;
+                    geometry.Colours[(at + k) * 3 + 2] = shade * 0.95f;
                 }
                 foreach (int index in ei) ears.Add(index + at);
             }
@@ -167,7 +299,7 @@ namespace Hacs.Viewer
                 float[] colours = HeadPaint.FromFace(data, cast, skullUv, skullColours);
                 HeadPaint.PaintScalp(colours, skullUv, geometry.Scalp, cast.Paint);
                 Array.Copy(colours, geometry.Colours, colours.Length);
-                var earUv = new double[2 * EarVertices * 2];
+                var earUv = new double[2 * SculptedEarVertices * 2];
                 for (int k = 0; k < earUv.Length; k++) earUv[k] = geometry.Uvs[sv * 2 + k];
                 float[] earColours = HeadPaint.FromFace(data, cast, earUv, null);
                 Array.Copy(earColours, 0, geometry.Colours, sv * 3, earColours.Length);
