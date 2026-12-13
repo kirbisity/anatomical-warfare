@@ -220,6 +220,12 @@ namespace Hacs.Game.Host
         // (The setup screens' reckoning: what a unit or a side costs, asked of the content so that a screen names no body or engine type.)
         private readonly MemoTables _memo = new MemoTables();
 
+        /// <summary>factions.js polityKey: the faction a key names, or what an old key stands for now (null for neither). The saved setups' codes read through it.</summary>
+        public string PolityKey(string key) => Cost.PolityKey(key);
+
+        /// <summary>Whether a key is a fighting style (a key of moves.js STYLES): a fighter's code is read only where it is.</summary>
+        public bool IsStyle(string key) => key != null && T.Moves.Styles.ContainsKey(key);
+
         /// <summary>What one man of <paramref name="unit"/> costs (armycost.js manCost(...).total): the man it makes (seeded 1; a custom battle's, its first).</summary>
         public double UnitCost(SetupUnit unit)
         {
