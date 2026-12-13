@@ -414,7 +414,7 @@ namespace Hacs.Viewer
                 bool thick = _shape.Round != null || _shape.Crown > 0.15;
                 Layers(Thinned(4, 0.4), cover, ShellNear + (thick ? 2 : 0), 0, true, false, kind, (v, p, nrm, du, row) =>
                     (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
-                Layers(Thinned(8, 0.5), cover, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
+                Layers(Thinned(8, 0.6), cover, ShellFar, 0.3, false, true, kind, (v, p, nrm, du, row) =>
                     (Thickness(HeadSurface.PolarOf(p), du * 2 * Math.PI * _s.LeftSign, p) * EdgeTaper(cover[v]), CombAt(p, nrm)));
             }
 
@@ -480,8 +480,10 @@ namespace Hacs.Viewer
                         var nrm = new Vector3(l.Normals[v * 3], l.Normals[v * 3 + 1], l.Normals[v * 3 + 2]).normalized;
                         double thick = thickOf[v];
                         Vector3 comb = combOf[v];
-                        // (at least 2.2 mm off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
-                        float off = Mathf.Max((float)(thick * f), 0.0022f);
+                        // (2 mm and more off the skin, which bulges between a thinned lattice's points; the outer layers droop along the comb)
+                        // (lane hair 2: a base under every layer, not a floor: the drawn head bulges a couple of millimetres off its lattice's points in
+                        // places, and a thin cap's layers sank under it there in pale blotches)
+                        float off = 0.002f + (float)(thick * f);
                         Vector3 point = p + nrm * off + comb * (float)(thick * 0.25 * f * f);
                         Vector2 cuv = combUvOf[v];
                         var colour = new Color(1, cuv.x * 0.5f + 0.5f, cuv.y * 0.5f + 0.5f, (float)cover[v]);

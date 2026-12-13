@@ -101,7 +101,8 @@ namespace Hacs.Viewer
             var block = new MaterialPropertyBlock();
             Color hair = DrawnHair(cast.Paint);
             block.SetColor(HairColourId, hair);
-            block.SetColor(GreyColourId, AgeGrey);
+            // (lane hair 2: a touch lighter than the painted scalp's grey, which the shell's own shade darkens, so the two read one tone at a distance)
+            block.SetColor(GreyColourId, AgeGrey * 1.12f);
             block.SetFloat(HairGreyId, (float)HairGrey(cast.Age));
             block.SetFloat(HairSeedId, (float)scalp.Seed);
             block.SetFloat("_Hairline", (float)scalp.Hairline);

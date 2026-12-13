@@ -51,6 +51,52 @@ hair from the nape down, and the beard.
 - Tools: `Editor/HairCapture.cs` (Survey; Shots: near, back and 4 m views of a replay man, hair off and on, helmet as recorded or
   taken off). `FaceCapture`: `hair=off` and a cell name `-<style>`. `FaceStudio` sitters now carry period styles (40 sitters).
 
+## Pass 2 (the lead's review of the proof, 2026-12-13)
+
+Worst first; tuned in the live editor with `FaceCapture.SheetsTo only=...` on the same sitters. Sheets: `aw-logs/hair/after2/`.
+
+1. **War cry mouth** (`Shaders/HacsFace.shader`, `FaceLife/FaceTables.cs` ShoutCry). The opening is drawn tooth by tooth in millimetres
+   from the midline: upper centrals widest, laterals a little shorter, canines longer and pointed, a darker gap between teeth, the
+   incisal edges on a smile's curve, a grey see-through edge, a sliver of gum; lower incisors narrower, about 4 mm, partly behind
+   the lip; a dark tongue low in the mouth; the cavity darkening toward the throat; the teeth past the canines lost in the cheek's
+   shadow. The lips stretch to a thin, paler strip (no rolled band), the nasolabial folds deepen and run lower, the upper lids
+   come down a quarter. The bone moves are softened: corners out 0.045 (was 0.065) and not down, upper lip up 0.026 (0.04), lower lip
+   down 0.05 (the centre opens more than the corners; the jaw kept as the owner set it, wider not taller), cheeks higher, eyes narrower. The page's mouth (no cry) is
+   unchanged.
+2. **Long loose hair** (`Face/HairCards.cs` Hang/Fall, `Shaders/HacsHairStrands.hlsl`). Long styles get a third ring of narrower cards
+   turned up to 35 degrees, with jittered azimuths, widths and lengths and a soft V at the back. The strands gather in three clumps per card
+   toward the tips, the tips are soft and taper, the colour lightens from root to tip (a warm brown on near-black), and below the
+   shoulders the hair spreads over the back and wraps forward a little instead of hanging as a plane.
+3. **Crown line and hard hairline.** Card roots fade in over their first 2.7 cm, strand by strand, into the cap. The cap's crown band
+   is fixed: the lattice's rows are 0.15 rad apart over the crown, so the 4th or 8th row there made chords that sank under the
+   skin. Rows are now added until no step is over 0.4 rad near and 0.6 far. Every layer sits 2 mm off the skin (a base, not a floor;
+   pale blotches where the drawn head bulged are gone). The cap thins to the skin at the hairline, the strands there are sparse, finer
+   and shorter, and the innermost layer closes only well inside the hairline.
+4. **Afro**: `Round` {1.25, 1.52, 1.45, 1.52, lift 0.22} (was {1.5, 1.95, 1.85, 1.95, 0.42}), crown/edge 0.36/0.18. That is about 60% of
+   the hair's reach beyond the skull. The curls are a dense mass whose noise is averaged away under two pixels, with a broad sheen
+   and no glints.
+5. **Age greying**: the shader now knows how many strands a pixel holds (`blur`). Where it holds several, grey share, tone and
+   shade are the strands' mean, the shell's coverage is their mean (clip down to 0.08, so a thinning mass blends evenly and does not
+   break into islands), and the far shell's occlusion is averaged. The shell's grey is 12% lighter to match the painted scalp under it.
+6. **Long beard**: a body of five wide cards, solid in their middle 70% (strands only at the edge), curved round the chin and turned
+   at the sides, in the near and far lists, under the nine fringe cards.
+
+Cost after pass 2 (budgets unchanged, tests hold them): near under 4,000 and far under 700 per style. Curly caps carry 8 layers near
+(were 9) and 3 far (were 4), which pays for the crown rows.
+
+### The hub's ask: hats that let the back hair out
+
+`HairCards.BackHairHats`: for these kinds, even when FACE says hidesHair, the hair is drawn as under a hat. That means the shell below
+the brim (polar 1.45), and the queue, a tail or plaits from under the brim (rooted at the brim, the part above hidden). It also means
+a topknot when the hat is open on top, and still nothing on the crown under the brim. The FACE flags are untouched. The table holds
+mingHat, clothWrap (open on top), loovuuz, furHat, feltHat, topHat, shako and policeCap. A closed helmet still hides it all.
+Any plait rooted under a hat (also qingHat, jingasa, which never hid the hair) now shows from the brim down, where it was dropped before.
+Test: `ASoftHat_FlaggedHidesHair_LetsTheBackHairOut` (a mingHat with a queue draws the queue down the back, nothing above the brim;
+the clothWrap's topknot shows; a kettleHat still hides).
+
+Survey: in the bundled replays, mingHat (17 men), clothWrap (11) and loovuuz (1) need it. In the roster outfits, wardrobe.js hides the
+hair under every headgear it does not clear by name, so eight hat kinds need the table. That is more than a handful: see Hub needs.
+
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
 | style | near | far |
@@ -91,8 +137,9 @@ Gate: the Viewer EditMode run (`-testFilter ^Hacs\.Viewer\.Tests\.`, batch, -nog
 1. **The bare-headed battle shot does not take the helmet off** in every replay: `HelmetDresser.Hidden` stops its own draw, but some
    helmets are drawn by the unit look's dresser. The hair under the shot does change (Orlok's kegul plaits, Nurhaci's queue).
    The samurai's long grey hair in shot 5 is his kabuto's mane, not ours.
-2. Look: the card roots show as a line on the crown of loose styles; the cap's hairline is hard; the afro uses the web's numbers
-   and reads too large; age greying is speckled rather than streaked.
+2. Look (pass 2 addressed the lead's six points). Still open: long hair is judged without a body in the studio sheets, so the back
+   hair reads as a curtain below the jaw there; the Unity clothWrap is drawn as a closed dome, so the topknot the table lets through
+   sits inside it (the web's wrap is wound below the knot).
 3. No hair swing and no body collision (the web's hairswing.js): long hair is rigid with the head.
 4. The URP Showcase has not been checked by eye (the URP pass compiles).
 5. The resident editor's include cache once kept an old `HacsHairCommon.hlsl` and drew every hair flat yellow; the include was renamed
@@ -100,8 +147,9 @@ Gate: the Viewer EditMode run (`-testFilter ^Hacs\.Viewer\.Tests\.`, batch, -nog
 
 ## Hub needs
 
-- Soft hats flagged `hidesHair` (mingHat, clothWrap) hide a queue or topknot that would show beside or under them. Consider dropping
-  the flag on them, or a "hat" flag so the hair keeps under the brim.
+- Soft hats flagged `hidesHair`: the viewer now overrides eight kinds (`HairCards.BackHairHats`: mingHat, clothWrap, loovuuz, furHat,
+  feltHat, topHat, shako, policeCap). That is more than a handful, so a sim-side "back hair shows" list (or flag) in HEADGEAR/FACE
+  would be better. With it, `BackHairHats` becomes a no-op. Open on top: clothWrap.
 - Bannermen's hair colours are random in the sim (Nurhaci #6b4a2a brown). The viewer now overrides them (above). If the sim is ever
   fixed, `HairColours` becomes a no-op.
 - Hair swing (hairswing.js) would need a per-frame head velocity. The viewer can derive one; no recorder change is needed.

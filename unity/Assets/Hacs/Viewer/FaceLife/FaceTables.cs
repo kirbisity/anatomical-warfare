@@ -176,9 +176,9 @@ namespace Hacs.Viewer
         /// </summary>
         public static readonly FaceChange[] ShoutCry =
         {
-            // (lane hair 2, the lead's review: the corners pulled out less and not down, the jaw a little more dropped (the mouth opens more at the centre
-            // than at the corners), the upper lip raised less, so it reads human; the cheeks higher and the eyes narrower)
-            Turn(Jaw, 2, -0.03, "hinge"), Move(LipUpper, 0.004, 0.026, 0), Move(LipLower, 0.004, -0.05, 0), Move(Corner, -0.012, 0.004, 0.04),
+            // (lane hair 2, the lead's review: the corners pulled out less and not down, the jaw as before (the owner's "wider, not taller"; the centre opens
+            // more than the corners by the lower lip drawn down), the upper lip raised less, so it reads human; the cheeks higher and the eyes narrower)
+            Turn(Jaw, 2, 0.01, "hinge"), Move(LipUpper, 0.004, 0.026, 0), Move(LipLower, 0.004, -0.05, 0), Move(Corner, -0.012, 0.004, 0.04),
             Move(BrowIn, 0, -0.03, -0.015), Move(Brow, 0, -0.02, 0), Move(Alar, 0, 0.012, 0.03), Move(Cheek, 0.004, 0.032, 0.006), Grow(Eye, 0, -0.3, 0),
         };
 
