@@ -8,6 +8,7 @@
 // Licence: SIL Open Font License 1.1 (free to use, embed and redistribute with a game; the font may not be sold by itself, and the licence text goes with it).
 //   The licence is saved beside the fonts as OFL.txt, and listed in unity/THIRD-PARTY.md.
 
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,5 +49,11 @@ for (const file of FILES) {
   writeFileSync(`${path}.part`, bytes);
   renameSync(`${path}.part`, path);   // (a file is in place whole or not at all)
   console.log(`ok       ${file.name} (${bytes.length} bytes, sha256 checked)`);
+}
+// Then the small faces the game loads (CjkFonts.cs): the full ones cut to the characters the game writes and the common ones (about 0.9 MB each).
+// Needs Python 3 with fonttools (pip install fonttools); without it the game loads the full faces, as it did.
+if (!checkOnly && !bad) {
+  const cut = spawnSync('python', [join(here, 'subset-cjk-font.py')], { stdio: 'inherit' });
+  if (cut.status !== 0) console.warn('the subset was not made (python with fonttools is needed: pip install fonttools); the game loads the full fonts');
 }
 process.exit(bad ? 1 : 0);
