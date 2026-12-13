@@ -80,6 +80,11 @@ namespace Hacs.Menu.Setup
             return Of(_made);
         }
 
+        /// <summary>The rating, cost and Random fight of these fighters (<see cref="VersusMatch"/>).</summary>
+        public VersusMatch Match => _match ??= new VersusMatch(_content, this);
+
+        private VersusMatch _match;
+
         /// <summary>The index of a fighter by his key, -1 if none.</summary>
         public int IndexOf(string key)
         {

@@ -296,6 +296,27 @@ namespace Hacs.Game.Host
         /// <summary>horses.js isMounted(inputs): whether the man rides (a saved fighter keeps it).</summary>
         public bool IsMounted(BodyInputs inputs) => HorsesFns.IsMounted(T, _memo, inputs);
 
+        // (The versus screen's reckoning: a fighter's rating and cost, and the Random fight's draw.)
+        private Hacs.Game.Modes.RandomFight _randomFight;
+
+        /// <summary>A roster warrior's fighting rating (roster.js ratingOf; Maximus is 100), null if his type was never rated.</summary>
+        public double? WarriorRating(string key) => Roster.RatingOf(Warrior(key));
+
+        /// <summary>What a roster warrior costs (armycost.js manCost(...).total).</summary>
+        public double WarriorCost(string key) => Cost.ManCostOf(_memo, Warrior(key)).Total;
+
+        /// <summary>
+        /// randomfight.js randomPair: the keys of two roster warriors of about the same cost and the same period, drawn by weight (never two of one unit),
+        /// in a random order; null for a roster with no fair pair. <paramref name="random"/> gives a number in [0, 1), so a seed gives the same draw.
+        /// </summary>
+        public string[] RandomFightPair(Func<double> random)
+        {
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            _randomFight ??= new Hacs.Game.Modes.RandomFight(T, Cost, Roster, _memo);
+            RosterCard[] pair = _randomFight.RandomPair(random);
+            return pair == null ? null : new[] { pair[0].Key, pair[1].Key };
+        }
+
         /// <summary>`structuredClone(WARRIOR.get(key).inputs)` (roster.js); an unknown key is thrown, naming it.</summary>
         public BodyInputs Warrior(string key)
         {
