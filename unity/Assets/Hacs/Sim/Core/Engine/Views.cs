@@ -147,6 +147,8 @@ namespace Hacs.Sim.Engine
         string IFighterView.CommandArm => CommandArm;
         double? IFighterView.BloodLost => BloodLost;
         IEnumerable<string> IFighterView.BrokenBones => Broken;
+        double? IFighterView.DiedAt => DiedAt;
+        double IFighterView.Yaw => Yaw;
     }
 
     public sealed partial class Segment : IRigSegmentView

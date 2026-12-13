@@ -226,10 +226,10 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>hrpl.mjs writeHeader up to the tables: "HRPL", the version, the step rate, the stride, the frame count, the quantum, the title and key, the arena.</summary>
-        public static void WriteArena(HrplWriter out_, HrplSpec spec, double frames, HrplArena arena)
+        public static void WriteArena(HrplWriter out_, HrplSpec spec, double frames, HrplArena arena, int version = Version)
         {
             out_.Latin1("HRPL");
-            out_.U16(Version);
+            out_.U16(version);
             out_.U16(0);
             out_.F32(StepHz);
             out_.U16(spec.Stride);

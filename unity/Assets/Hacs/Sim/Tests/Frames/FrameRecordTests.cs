@@ -713,6 +713,8 @@ namespace Hacs.Sim.Tests.Frames
             public string CommandArm => _man.CommandArm;
             public double? BloodLost => _man.BloodLost;
             public IEnumerable<string> BrokenBones => _man.BrokenBones;
+            public double? DiedAt => _man.DiedAt;
+            public double Yaw => _man.Yaw;
         }
 
         /// <summary>A bout as it is, its men those given.</summary>

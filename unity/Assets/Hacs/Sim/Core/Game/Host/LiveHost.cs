@@ -21,6 +21,9 @@ namespace Hacs.Game.Host
         public readonly ControlPlay Play;
         public readonly Func<string, string> ReadData;
         public readonly HrplFaceManifest Faces;
+        /// <summary>The era of a rider's kit (the pack's tables/horses.json RIDER_ERA, K-ERA), read the first time a bout speaks HRPL 13.</summary>
+        public RiderEra Era => _era.Value;
+        private readonly Lazy<RiderEra> _era = new Lazy<RiderEra>(() => RiderEra.Load());
         // (slice B5s: the content's levels, made the first time a start's setup names one, scenarios.js battleOf)
         private readonly Lazy<Scenarios> _levels;
 
@@ -61,12 +64,18 @@ namespace Hacs.Game.Host
         private readonly LiveHostData _data;
         private readonly Func<double> _clock;
         private readonly Action<byte, byte[], int> _send;
+        private readonly int _wireVersion;
 
         /// <summary>The runtime the hello names (livesim's: Node's version, V8's).</summary>
         public const string Runtime = "hacs-csharp";
 
-        public LiveHost(LiveHostData data, Func<double> clock, Action<byte, byte[], int> send)
+        /// <summary>
+        /// <paramref name="wireVersion"/>: the HRPL version the host speaks: the page's (12, the default: every record byte-equal to the sidecar's) or
+        /// K-ERA's (13, <see cref="HrplEra"/>: the same records with the era and face extras a viewer that reads 13 draws from).
+        /// </summary>
+        public LiveHost(LiveHostData data, Func<double> clock, Action<byte, byte[], int> send, int wireVersion = HrplHeaderRecords.Version)
         {
+            _wireVersion = wireVersion;
             _data = data ?? throw new ArgumentNullException(nameof(data));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _send = send ?? throw new ArgumentNullException(nameof(send));
