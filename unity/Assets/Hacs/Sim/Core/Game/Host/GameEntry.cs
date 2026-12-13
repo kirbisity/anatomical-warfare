@@ -87,6 +87,11 @@ namespace Hacs.Game.Host
         /// A side with men here fights with them (the entry's `red`/`blue` keys for that side are then not read), else with its keys. Or null.
         /// </summary>
         public DataNode Fighters;
+        /// The player's own made face (its object `{ faceId, skin?, hair?, eyeColor?, facialHair?, hairStyle?, width?, eyeRow?, mouthRow?, stubble?,
+        /// freckles?, moles?, redness?, wrinkles? }`: GameFaces), worn by the man the player plays (his look's `faceCustom`, and the look keys beside it), or
+        /// null (everyone's face as the casting deals it). Looks only: the fight is fought the same.
+        /// </summary>
+        public DataNode Face;
 
         /// <summary>An entry from its JSON object. An unknown mode is thrown; an on-hold one reads (and is refused where it would be built).</summary>
         public static GameEntry Read(DataNode node)
@@ -100,6 +105,7 @@ namespace Hacs.Game.Host
             entry.Muster = node.Has("muster") && node["muster"].IsObject ? node["muster"] : null;
             entry.Sandbox = node.Has("sandbox") && node["sandbox"].IsObject ? node["sandbox"] : null;
             entry.Fighters = node.Has("fighters") && node["fighters"].IsObject ? node["fighters"] : null;
+            entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             return entry;
         }
 
@@ -127,6 +133,7 @@ namespace Hacs.Game.Host
             if (Muster != null) { o.Key("muster"); Write(o, Muster); }
             if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
             if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
+            if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
 
@@ -360,7 +367,7 @@ namespace Hacs.Game.Host
                         content.MountAll(match.Red, on);
                         content.MountAll(match.Blue, on);
                     }
-                    GameBout made = MatchBout(entry, match, seed, content);
+                    GameBout made = MatchBout(entry, match, seed, content, playAs);
                     made.StandStill = still;
                     return made;
                 }
@@ -402,12 +409,13 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>main.js matchSteps then newBoutSteps: the sides as given, the names told apart (:605-611), no level, the place given.</summary>
-        private static GameBout MatchBout(GameEntry entry, GameMatch match, double seed, GameContent content)
+        private static GameBout MatchBout(GameEntry entry, GameMatch match, double seed, GameContent content, int playAs)
         {
             var entries = new List<BoutEntry>();
             foreach (BodyInputs man in match.Red) entries.Add(new BoutEntry { Inputs = man, Corner = "red" }); // js-for-of
             foreach (BodyInputs man in match.Blue) entries.Add(new BoutEntry { Inputs = man, Corner = "blue" }); // js-for-of
             TellNamesApart(entries);
+            GameFaces.Wear(entry.Face, entries, playAs == 1 ? "blue" : "red", 0);
             var setup = new BoutSetup
             {
                 Mode = GameModes.GameOf(entry.Mode), Scenario = null, Muster = null, Entries = entries, Seed = seed,
@@ -465,6 +473,7 @@ namespace Hacs.Game.Host
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
             string side = named ? muster.Lead["corner"].Text() : playAs == 1 ? "blue" : "red";
+            GameFaces.Wear(entry.Face, entries, side, lead[side]);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = scenario.Scene;
@@ -508,6 +517,7 @@ namespace Hacs.Game.Host
             foreach (string corner in new[] { "red", "blue" }) // js-for-of
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
+            GameFaces.Wear(entry.Face, entries, playSide, lead[playSide]);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = fought.Scene;

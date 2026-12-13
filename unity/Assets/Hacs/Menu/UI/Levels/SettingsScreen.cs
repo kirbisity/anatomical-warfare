@@ -23,6 +23,8 @@ namespace Hacs.Menu.UI
         private static readonly Localized BenchLabel = new Localized("Open the test bench", "打开测试台");
 
         // The words of the motion row: the page has none (it only follows the system), so they are this port's, in both languages.
+        private static readonly Localized FaceLabel = new Localized("My face", "我的面孔");
+
         private static readonly Localized MotionTitle = new Localized("Reduced motion", "减弱动态效果");
         private static readonly Localized MotionNote = new Localized("Still pictures and no embers behind the menus. Auto follows the system's setting.", "菜单背景只显示静止画面，没有火星。“自动”跟随系统设置。");
         private static readonly Localized[] MotionOptions =
@@ -66,6 +68,9 @@ namespace Hacs.Menu.UI
         /// <summary>The test-bench button was pressed.</summary>
         public event Action BenchChosen;
 
+        /// <summary>The "My face" button was pressed (the face customiser: the player's assembly opens it).</summary>
+        public event Action FaceChosen;
+
         public void Dispose() => _strings.LangChanged -= Bind;
 
         private void Bind()
@@ -87,6 +92,11 @@ namespace Hacs.Menu.UI
             bench.AddToClassList("option");
             bench.clicked += () => BenchChosen?.Invoke();
             _rows.Add(bench);
+            var face = new Button { text = FaceLabel.Pick(_strings.Lang), name = "face-open" };
+            face.RemoveFromClassList(Button.ussClassName);
+            face.AddToClassList("option");
+            face.clicked += () => FaceChosen?.Invoke();
+            _rows.Add(face);
         }
 
         // One of the page's quality-row sections: the title, the values as a segmented choice, the note of the value held.
