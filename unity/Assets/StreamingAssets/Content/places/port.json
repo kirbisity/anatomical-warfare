@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "port",
+  "surface": "stone",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 10,
+      "halfZ": 6
+    }
+  }
+}

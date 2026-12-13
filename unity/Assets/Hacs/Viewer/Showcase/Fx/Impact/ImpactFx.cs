@@ -172,6 +172,8 @@ namespace Hacs.Viewer.Showcase.Fx
             renderer.renderMode = mode;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            // (lane 5: a system never played takes no Emit in the editor, so a capture drew none of these: start it paused)
+            system.Simulate(0.0001f, false, true, false);
             return system;
         }
 
@@ -303,7 +305,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         public void Clear()
         {
-            foreach (ParticleSystem s in new[] { _clash, _deflect, _flash, _chips, _dust, _clods, _spray, _bits }) s.Clear(true);
+            foreach (ParticleSystem s in new[] { _clash, _deflect, _flash, _chips, _dust, _clods, _spray, _bits }) { s.Clear(true); s.Simulate(0.0001f, false, true, false); }
             _last = float.NaN;
         }
 
