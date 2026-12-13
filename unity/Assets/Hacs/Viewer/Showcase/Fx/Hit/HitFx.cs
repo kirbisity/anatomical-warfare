@@ -98,6 +98,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Throw(FightEvent e, int index)
         {
+            if (e.Kind == FightShots.LandKind) { Land(e, index); return; }
             HitSpec s = HitRules.Of(e, Wet, Snow, Particles);
             if (s.Dust + s.Spray + s.Snow == 0) return;
             Puffs++;
@@ -131,6 +132,52 @@ namespace Hacs.Viewer.Showcase.Fx
                 }, 1);
             }
         }
+
+        /// <summary>
+        /// A shot coming down (the "shotLand" events IFrameSource.LandingsAt reads, v14): a miss or a wall kicks up the ground (dust and earth, or a splash in
+        /// a ford); a man or a horse struck takes the impact's puff off his clothes (his blood is FX-B's).
+        /// </summary>
+        private void Land(FightEvent e, int index)
+        {
+            Landed++;
+            var rng = new System.Random(index * 7727 + 11);
+            float R() => (float)rng.NextDouble();
+            bool ground = HitRules.KicksGround(e.Text);
+            float share = Mathf.Clamp(Particles, 0.3f, 1f);
+            if (ground)
+            {
+                float depth = ImpactFx.Water != null ? ImpactFx.Water.DepthAt(e.Point) : 0f;
+                if (depth > 0f) { ImpactFx.Water.Strike(e.Frame * _source.FrameSeconds, e.Point, 0.7f, depth); return; }
+                int puffs = Mathf.RoundToInt(10 * share), clods = Mathf.RoundToInt(14 * share);
+                for (int k = 0; k < puffs; k++)
+                {
+                    float turn = R() * 6.2832f, out_ = 0.4f + 0.9f * R();
+                    float shade = 0.85f + 0.3f * R();
+                    _dust.Emit(new ParticleSystem.EmitParams
+                    {
+                        position = e.Point + new Vector3(0, 0.05f, 0), velocity = new Vector3(Mathf.Cos(turn) * out_, 0.8f + 1.8f * R(), Mathf.Sin(turn) * out_),
+                        startSize = 0.18f + 0.25f * R(), startLifetime = 0.9f + 0.8f * R(), rotation = R() * 6.28f,
+                        startColor = new Color(DustTone.r * shade, DustTone.g * shade, DustTone.b * shade, 0.35f),
+                    }, 1);
+                }
+                for (int k = 0; k < clods; k++)
+                {
+                    float turn = R() * 6.2832f, out_ = 0.5f + 1.6f * R();
+                    _spray.Emit(new ParticleSystem.EmitParams
+                    {
+                        position = e.Point + new Vector3(0, 0.03f, 0), velocity = new Vector3(Mathf.Cos(turn) * out_, 1.6f + 2.6f * R(), Mathf.Sin(turn) * out_),
+                        startSize = 0.012f + 0.02f * R(), startLifetime = 0.5f + 0.3f * R(),
+                        startColor = new Color(DustTone.r * 0.45f, DustTone.g * 0.4f, DustTone.b * 0.35f, 1f),
+                    }, 1);
+                }
+                return;
+            }
+            // a man or a horse struck: the ball's puff off him (a bullet's blow is hard and blunt)
+            Throw(new FightEvent { Kind = "landed", Point = e.Point, Impulse = 30f, Edge = 0f, Frame = e.Frame }, index);
+        }
+
+        /// <summary>The shots come down so far (the capture's log).</summary>
+        public int Landed { get; private set; }
 
         private static Vector3 Random3(System.Func<float> r) => new Vector3(r() - 0.5f, r() - 0.5f, r() - 0.5f) * 2f;
 

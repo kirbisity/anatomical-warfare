@@ -400,6 +400,19 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
         }
 
         [Test]
+        public void AShotsLandingKicksTheGroundOnlyWhenItStruckNoOne()
+        {
+            Assert.IsTrue(HitRules.KicksGround("missed"));
+            Assert.IsTrue(HitRules.KicksGround("works"));
+            Assert.IsFalse(HitRules.KicksGround("torso"));
+            Assert.IsFalse(HitRules.KicksGround("horse"));
+            Assert.IsTrue(SmokeRules.IsQuiet("bow"));
+            Assert.IsTrue(SmokeRules.IsQuiet("crossbow"));
+            Assert.IsFalse(SmokeRules.IsQuiet("matchlock"));
+            Assert.AreEqual(FightShots.ShotKind, "shot");
+        }
+
+        [Test]
         public void AshFallsSlowAndThin()
         {
             Assert.AreEqual(FallKind.Ash, WeatherRules.KindOf("ash"));

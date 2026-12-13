@@ -160,16 +160,44 @@ namespace Hacs.Viewer.Showcase.Fx
             _root.SetActive(On);
             if (!On || source == null) return;
             if (!ReferenceEquals(source, _source)) Open(source);
-            _found.Clear();
-            _scanned = SmokeRules.Scan(source.Events, _scanned, seconds, source.FrameSeconds, WeaponOf(source, drawn), _found);
-            foreach ((FightEvent e, GunKind kind) in _found)
+            // (round 2: the shots the record logs (v14, U-SHOTS: IFrameSource.ShotsAt): each gun round, misses too, from its muzzle; its way toward where
+            // the same man's shot came down (LandingsAt) where that is logged, else along his barrel in the drawn frame; a bow's shot raises no smoke)
+            int now = Mathf.FloorToInt(seconds / Mathf.Max(1e-6f, source.FrameSeconds) + 1e-4f);
+            System.Func<int, string> weaponOf = null;
+            for (int f = Mathf.Max(_scanned, 0); f <= now && f < source.FrameCount; f++)
             {
-                Vector3 way = Vector3.zero;
-                Vector3 muzzle = MuzzleOf(drawn, e.A, ref way);
-                if (muzzle == Vector3.zero) muzzle = e.Point;
-                _shots.Add(new SmokeShot { Seconds = e.Frame * source.FrameSeconds, Muzzle = muzzle, Way = way, Kind = kind, Shooter = e.A });
+                _fired.Clear();
+                source.ShotsAt(f, _fired);
+                foreach (FightShot shot in _fired)
+                {
+                    GunKind kind = SmokeRules.KindOf(shot.Text);
+                    if (kind == GunKind.None && !SmokeRules.IsQuiet(shot.Text)) { weaponOf ??= WeaponOf(source, drawn); kind = SmokeRules.KindOf(weaponOf(shot.Shooter)); }
+                    if (kind == GunKind.None) continue;
+                    Vector3 way = Vector3.zero;
+                    Vector3 barrel = MuzzleOf(drawn, shot.Shooter, ref way);
+                    Vector3 muzzle = shot.Point != Vector3.zero ? shot.Point : barrel;
+                    if (LandingOf(source, shot, out Vector3 landed)) way = landed - muzzle;
+                    _shots.Add(new SmokeShot { Seconds = shot.Frame * source.FrameSeconds, Muzzle = muzzle, Way = way, Kind = kind, Shooter = shot.Shooter });
+                }
             }
+            _scanned = Mathf.Max(_scanned, now + 1);
             Advance(seconds);
+        }
+
+        private readonly List<FightShot> _fired = new List<FightShot>(), _landings = new List<FightShot>();
+
+        /// <summary>Where <paramref name="shot"/> came down: its shooter's next landing within two seconds (a missed arrow's and a ball that only hits ground are not logged).</summary>
+        private bool LandingOf(IFrameSource source, FightShot shot, out Vector3 at)
+        {
+            int last = Mathf.Min(source.FrameCount - 1, shot.Frame + Mathf.CeilToInt(2f / Mathf.Max(1e-6f, source.FrameSeconds)));
+            for (int f = shot.Frame; f <= last; f++)
+            {
+                _landings.Clear();
+                source.LandingsAt(f, _landings);
+                foreach (FightShot l in _landings) if (l.Shooter == shot.Shooter) { at = l.Point; return true; }
+            }
+            at = Vector3.zero;
+            return false;
         }
 
         /// <summary>A shot from outside the frames (a capture's demonstration, or a future event the hub adds): smoke it at the fight's <paramref name="seconds"/>.</summary>

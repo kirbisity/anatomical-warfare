@@ -14,6 +14,9 @@ namespace Hacs.Viewer.Showcase.Fx
     /// edge's energy past the light one) throws no dust, a blunt blow does; wet and snow from the place's air.</summary>
     public static class HitRules
     {
+        /// <summary>Whether a shot's landing (its text: a body part, "horse", "works" or "missed") kicks up the ground rather than striking someone.</summary>
+        public static bool KicksGround(string landed) => landed == "missed" || landed == "works" || string.IsNullOrEmpty(landed);
+
         public static bool Cut(FightEvent e) => e.Edge >= ImpactRules.EnergyLight && e.Edge >= e.Impulse * 0.5f;
 
         public static HitSpec Of(FightEvent e, float wet, float snow, float particles)

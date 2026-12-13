@@ -96,6 +96,13 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (Array.IndexOf(catalogue, job.Fight) < 0) { Debug.LogWarning("[fx] no replay " + job.Fight); job = null; return true; }
                     if (open != job.Fight) { viewer.Open(Array.IndexOf(catalogue, job.Fight)); viewer.Playback.Playing = false; open = job.Fight; }
                     IFrameSource source = viewer.Source;
+                    // (round 2: a fight whose record carries its volleys (v14 shots) is caught just after its last shot, the clouds of all of them in the air)
+                    if (job.DemoShots)
+                    {
+                        int shots = 0;
+                        foreach (FightEvent e in source.Events) if (e.Kind == FightShots.ShotKind) shots++;
+                        if (shots > 0) job.Frame = EventFrame(source, new[] { FightShots.ShotKind }, shots - 1, 20, job.Frame);
+                    }
                     if (job.Frame == 0)
                         job.Frame = job.Name.Contains("blow")
                             ? EventFrame(source, new[] { "landed" }, 1, 3, source.FrameCount / 2)
@@ -160,7 +167,7 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>
-        /// The demonstration volley (fx5): the recorded fights carry no shot events (the replays predate them; needs/mac-fx.md), so each man holding a matchlock
+        /// The demonstration volley (fx5), a fallback only: a record with shot events (v14) smokes its own volleys; one without (an old replay) has each man holding a matchlock
         /// fires once in the roll-up, from his own muzzle in the drawn frame, through the same <see cref="GunSmoke.Add"/> a shot event takes.
         /// </summary>
         private static void StepJob(ShowcaseDirector director, Job job, int frame)
@@ -198,6 +205,8 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             if (!job.DemoShots || director.Smoke == null) return;
             BattleViewer v = director.Viewer;
+            // (round 2: the record's own volleys (v14 shots) drive the smoke; the demonstration is only a fallback for a record without them)
+            foreach (FightEvent e in v.Source.Events) if (e.Kind == FightShots.ShotKind) return;
             FrameBuffer drawn = v.Drawn;
             if (drawn == null) return;
             int start = Mathf.Max(0, job.Frame - Preroll);
@@ -255,6 +264,6 @@ namespace Hacs.Viewer.Showcase.Editor
             + " smoke " + (director.Smoke != null ? director.Smoke.Fired + "/" + director.Smoke.CloudsNow : "-") + " weather " + (director.Weather != null ? director.Weather.Plan.Fall + " " + director.Weather.Now : "-")
             + " fire " + (director.Fire != null ? director.Fire.Torches + "t/" + director.Fire.Blazes + "b/" + director.Fire.Alive : "-")
             + " splash " + (director.Splash != null ? director.Splash.Splashes + "/" + director.Splash.Alive : "-")
-            + " hits " + (director.Hits != null ? director.Hits.Puffs + "/" + director.Hits.Alive : "-");
+            + " hits " + (director.Hits != null ? director.Hits.Puffs + "/" + director.Hits.Landed + "l/" + director.Hits.Alive : "-");
     }
 }
