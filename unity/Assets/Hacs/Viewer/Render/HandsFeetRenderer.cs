@@ -122,7 +122,7 @@ namespace Hacs.Viewer
             }
         }
 
-        private Vector4 SkinOf(int hex) => new Vector4(((hex >> 16) & 255) / 255f * _skinTint.r, ((hex >> 8) & 255) / 255f * _skinTint.g, (hex & 255) / 255f * _skinTint.b, 1f);
+        private Vector4 SkinOf(int hex) => LookColor.ToLinear(new Vector4(((hex >> 16) & 255) / 255f * _skinTint.r, ((hex >> 8) & 255) / 255f * _skinTint.g, (hex & 255) / 255f * _skinTint.b, 1f));
         private bool _draws;
 
         /// <summary>Meshes drawn in the last frame, and the meshes (postures, turns, blends and shoes) built and kept.</summary>
@@ -531,7 +531,7 @@ namespace Hacs.Viewer
                 var mesh = new Mesh { name = name, indexFormat = _points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(_points);
                 mesh.SetNormals(_normals);
-                mesh.SetColors(_colours);
+                mesh.SetColors(LookColor.ToLinear(_colours));
                 mesh.SetUVs(0, _finish);
                 mesh.subMeshCount = 2;
                 mesh.SetTriangles(_skinTriangles, 0);

@@ -145,7 +145,9 @@ namespace Hacs.Viewer
                 uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
                 // (lane 2: alpha is how thin the skin is there, one less it: the ears' rim lets the light through, HeadGeometries.EarThin)
                 float thin = v >= g.SkullVertices && !g.Painted ? HeadGeometries.EarThin((v - g.SkullVertices) % HeadGeometries.SculptedEarVertices) : 0f;
-                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f - thin);
+                // (D61: a painted head's vertex colours are its skin, sRGB, and go to the shader linear; a photo head's are shade multiples, left as they are)
+                var paint = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f - thin);
+                colours[v] = g.Painted ? LookColor.ToLinear(paint) : paint;
             }
             var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
             mesh.vertices = points;
@@ -208,10 +210,13 @@ namespace Hacs.Viewer
             Color drawnHair = DrawnHair(cast.Paint);
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
-            block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
-            block.SetVector("_GreyTint", new Vector4(Tint(AgeGrey.r, skin[0]), Tint(AgeGrey.g, skin[1]), Tint(AgeGrey.b, skin[2]), 0f));
+            // (D61: _Color is a SetColor, made linear by Unity; the hair's tints over it and the neutral they are drawn at are made linear here)
+            // (the shader paints hair at tint x _Neutral x _Color: each tint made so that comes to the hair's linear value)
+            float Lin(float over, float s) => LookColor.Over(over * Mathf.Max(0.05f, s), s / neutral) / LookColor.ToLinear(neutral);
+            block.SetVector("_HairTint", new Vector4(Lin(Tint(hair[0], skin[0]), skin[0]), Lin(Tint(hair[1], skin[1]), skin[1]), Lin(Tint(hair[2], skin[2]), skin[2]), 0f));
+            block.SetVector("_GreyTint", new Vector4(Lin(Tint(AgeGrey.r, skin[0]), skin[0]), Lin(Tint(AgeGrey.g, skin[1]), skin[1]), Lin(Tint(AgeGrey.b, skin[2]), skin[2]), 0f));
             block.SetFloat("_HairGrey", (float)HairGrey(cast.Age));
-            block.SetFloat("_Neutral", neutral);
+            block.SetFloat("_Neutral", LookColor.ToLinear(neutral));
             block.SetFloat("_Seed", (float)cast.Detail[0]);
             block.SetFloat("_Stubble", (float)cast.Detail[1]);
             block.SetFloat("_Freckles", (float)cast.Detail[2]);
