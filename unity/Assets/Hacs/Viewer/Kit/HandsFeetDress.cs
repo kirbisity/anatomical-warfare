@@ -310,8 +310,19 @@ namespace Hacs.Viewer
                 Gold = colours.Get("gold").GetHex(),
                 Trim = HexOf(feet.Get("trim"), -1, cornerHex),
             };
+            // (the Unity look, Fable review 1 B #11: a modern boot's colour is a dye named in sRGB, so it is drawn as one: the page took it as linear, which
+            // turned a coyote or olive boot near white in the sun)
+            if (r.FeetKind == "tacticalBoot") r.Palette.Upper = SrgbToLinearHex(r.Palette.Upper);
             r.Stuff = DetailMaps.ClothMaterialOf(DressJson.Object(("feet", DressJson.Object(("kind", new DressValue(DressKind.String) { Text = r.FeetKind })))), "boot", dress.Faction, worn.Kind) ?? "";
             return r;
+        }
+
+        /// <summary>A 0xRRGGBB colour read as sRGB and written as the linear value the page's convention draws (so it shows as the colour named).</summary>
+        public static int SrgbToLinearHex(int hex)
+        {
+            if (hex < 0) return hex;
+            int Channel(int c) { double x = c / 255.0; x = x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); return (int)Math.Round(x * 255); }
+            return (Channel((hex >> 16) & 255) << 16) | (Channel((hex >> 8) & 255) << 8) | Channel(hex & 255);
         }
 
         /// <summary>
