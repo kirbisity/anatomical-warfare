@@ -153,7 +153,11 @@ namespace Hacs.Game.Host
                 place = made.Place;
                 mode = made.Setup.Mode;
                 int player = made.PlayerOf(playAs);
-                if (command == null && player >= 0) command = Data.ParseJson("{\"player\":" + player + "}", "command");
+                // (the sandbox's still side is the step's standStill, as the page's selector sets it; a start's own command wins)
+                string still = made.StandStill;
+                if (command == null && (player >= 0 || still.Length > 0))
+                    command = Data.ParseJson("{" + (player >= 0 ? "\"player\":" + player : "") + (player >= 0 && still.Length > 0 ? "," : "")
+                        + (still.Length > 0 ? "\"standStill\":\"" + still + "\"" : "") + "}", "command");
                 setupJson = "{\"entry\":" + entry.Json() + ",\"seed\":" + new JsJson().Number(seed ?? 1).Text + "}";
             }
             else if (!string.IsNullOrEmpty(fight))

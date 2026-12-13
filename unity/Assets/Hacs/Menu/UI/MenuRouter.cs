@@ -27,6 +27,7 @@ namespace Hacs.Menu.UI
         [SerializeField] private VisualTreeAsset homeLayout;
         [SerializeField] private VisualTreeAsset levelsLayout;
         [SerializeField] private VisualTreeAsset duelLayout;
+        [SerializeField] private VisualTreeAsset sandboxLayout;
         [SerializeField] private VisualTreeAsset warLayout;
         [SerializeField] private VisualTreeAsset settingsLayout;
         [SerializeField] private TextAsset uiStrings;
@@ -182,6 +183,7 @@ namespace Hacs.Menu.UI
         {
             GameRequest request = RequestOf(action);
             if (action == HomeAction.Battle) OpenLevels();
+            else if (action == HomeAction.Sandbox && sandboxLayout != null) OpenSandbox();
             else if (action == HomeAction.Settings) OpenSettings();
             else if (action == HomeAction.Versus) OpenVersus();
             else if (action == HomeAction.Armour) OpenRoster(RosterKind.Armour);
@@ -322,6 +324,18 @@ namespace Hacs.Menu.UI
                 ShowRefusal(_strings.T(kind == RosterKind.Armour ? "roster.armour.title" : kind == RosterKind.Weapons ? "roster.weapons.title" : "roster.units.title"),
                     "The roster could not be made: " + e.Message);
             }
+        }
+
+        private SandboxSetup _sandbox;   // the sandbox's choices, kept for the session (made from the sim's data the first time it is opened)
+
+        // The sandbox's setup (U-SB): the place, the men of each side, Mounted, Stand still, who plays; Fight starts the sandbox with them.
+        private void OpenSandbox()
+        {
+            _sandbox ??= SandboxSetup.Open(name => System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
+            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox);
+            screen.Back += Back;
+            screen.Fight += request => StartGame(request);
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
         }
 
         // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
