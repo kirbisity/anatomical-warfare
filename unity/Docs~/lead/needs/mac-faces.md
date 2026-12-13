@@ -126,6 +126,21 @@ But was (0.25, 0.5)", from the w3f merge).
 None. No test pins the ear's shape: FaceTests, FaceDriveTests, FaceLifeTests and HelmetFitTests all pass with the sculpted ear (the
 painted-head golden checks the skull and the scalp, not the ears' points).
 
+## After the owner's look at the interim proof (2026-12-13)
+
+| # | Owner's call | Done |
+|---|---|---|
+| shout | A gasp (a tall dark oval), not a war cry | `FaceTables.ShoutCry`, a lane-2 shape added over the shout in its own slot (`HeadExpressions.SlotShoutCry`, weighed by `HeadFace.ShoutCry` times the gained shout; `HeadRenderer.ShoutCry` 1): corners out and a little down, the upper lip raised off the upper teeth, the lower lip down off the lower, the jaw a little less dropped, brows down and in, nostrils flared, cheeks up, eyes narrowed. The shader draws the cry's opening wider and squarer (`_MouthBare.w`). At gain 1 the cry is 0: FaceDriveTests and the all-poses page test are untouched. No other pose changes. |
+| ears | Flat tabs from the front | `HeadGeometries.SculptedEar`: the front (tragus, helix root) sits on the head and the shell opens back at `EarAngle` 20 degrees (the old code had the free edge in front), the rings lower, the helix a thicker roll. Each ear is a little redder, the rim most. The rim lets the light through: vertex alpha is the thinness (`EarThin`), and the skin's lighting adds a red back light. No painted hair on the ear's shell. Checked front, 3/4 and profile. |
+| jurchen-m4 | Hair dark brown, not black | Two viewer causes. (1) `Tint` had a floor of 0.12 times the skin, channel by channel: black came out a skin-hued brown. The floor is now 0.015. (2) The roster's #120d0a is a warm 5%, which under a daylit face's light (gamma space) still read as dark brown (#3a2d25 on the sheet). `HeadRenderer.DrawnHair` draws a black under luminance 0.1 near neutral and darker (#120d0a to about #070606). Photo heads use it, and crowd heads too (`Build(painted, drawn: true)`; the parity painted-head golden keeps the look's own colour). Painted hair also shades itself and is rougher (occlusion 0.7, roughness at least 0.7). In game: sarhu60's Jurchen all wear `qingHelm`. A crowd Jurchen with #120d0a paints (0.024, 0.024, 0.020) where the page painted (0.071, 0.051, 0.039). |
+
+Sheets (not committed): `aw-logs/faces/after3-day/sheets/` (Sarhu daylight) and `aw-logs/faces/after3/sheets/` (the duel's hall at night), compared with
+`after2-day/` and `after2/`. The proof JPGs (same names) now compare the review 1 fixes state (before) with these fixes (after), and `6-profile-ears` shows
+ears before and after in front, 3/4 and profile. `FaceCapture.SheetsTo` takes `only=<ids and poses, | between>` for a quick look in the live loop.
+
+Tests: FaceStudioTests gains 3 (the ear's angle and seat, black hair drawn black on photo and crowd heads, the shout a war cry with gain 1 still the
+page's). Gate (batch, -nographics, after the live editor quit): the full Viewer EditMode set is **640/640 passed, 0 error CS** (Hacs.Viewer.Tests 510, Showcase and Audio 130). FaceStudioTests is 14 in all.
+
 ## What the hub must add (optional; drawn from what exists meanwhile)
 
 | Need | Why | Today |
@@ -136,4 +151,5 @@ painted-head golden checks the skull and the scalp, not the ears' points).
 | The face customizer's preview uses `HeadRenderer.ExpressionGain` | So its expression preview matches the fight | Hub-side; the shader change reaches the customizer by itself |
 | The face customizer's preview uses `HeadRenderer.Gained` (whole, lip and fear-brow gains) | Same as above, per part | Hub-side |
 | The web manifest's hair for jurchen-m1, m2, m4 (`assets/faces/manifest.json`: #564e49, #574d46, #584e46) to black (#120d0a or near) | It was measured off the composite's shaved pate. It is the fallback for a man whose look gives no hairColor (every Jurchen roster unit has one, so today it only shows in tools) | Studio sitters use the roster's colour |
+| Bannermen's hair (`Cast.Makers.cs` Bannerman, cast.js:383) to black #120d0a | `VaryCharacter` gives a Jurchen bannerman a random hairColor: in sarhu60, Nurhaci is #6b4a2a and Mergen and two Gaha are #c9a25e (blond). Hidden today by the `qingHelm` | The viewer draws whatever the look gives |
 | A replacement for the photo albedo's pale pate on shaved-front peoples (Jurchen, Manchu queue) | The painted hair covers it today; once hair has volume (own hair cards, its own lane), the shaved front needs a stubble-grey scalp, not the photo's pale one | Painted scalp |
