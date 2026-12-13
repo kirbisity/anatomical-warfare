@@ -281,7 +281,7 @@ namespace Hacs.Viewer.Tests
             HeadGeometry drawn = HeadGeometries.Build(Data, crowd, false, 0.1, true, drawn: true), page = HeadGeometries.Build(Data, crowd, false, 0.1, true);
             double darkest = 1, pageDarkest = 1;
             for (int v = 0; v < drawn.SkullVertices; v++) { darkest = Math.Min(darkest, drawn.Colours[v * 3]); pageDarkest = Math.Min(pageDarkest, page.Colours[v * 3]); }
-            Assert.Less(darkest, pageDarkest - 0.02, "the crowd head's hair is the drawn black");
+            Assert.Less(darkest, pageDarkest - 0.01, "the crowd head's hair is the drawn black (mac-hair: eased black, red 0.055 against the page's 0.071)");
         }
 
         [Test]
