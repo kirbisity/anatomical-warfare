@@ -89,13 +89,10 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
-        public void TheStartPacketIsTheNamedFightsAsBeforeOrTheEntrys()
+        public void ADuelsRequestNamesItsFight()
         {
-            // (a named duel's start is byte for byte what LiveWatch wrote before: the recorded sessions are such starts)
-            Assert.That(GameRequest.StartJson("duel-sengoku", 7, 0), Is.EqualTo("{\"fight\":\"duel-sengoku\",\"seed\":7,\"command\":{\"player\":0}}"));
-            Assert.That(GameRequest.StartJson("duel-colosseum", 152, -1), Is.EqualTo("{\"fight\":\"duel-colosseum\",\"seed\":152}"));
-            string entry = GameRequest.Battle("port").FightOrEntry;
-            Assert.That(GameRequest.StartJson(entry, 3, 1), Is.EqualTo("{\"entry\":{\"mode\":\"battle\",\"key\":\"port\"},\"seed\":3,\"playAs\":1}"));
+            // (the start packet built from it is the Viewer's: Hacs.Viewer.LiveStart, LiveStartTests)
+            Assert.That(GameRequest.Battle("port").FightOrEntry, Is.EqualTo("{\"mode\":\"battle\",\"key\":\"port\"}"));
             Assert.That(GameRequest.OfDuel(Duels.Find("duel-sengoku"), 0).FightOrEntry, Is.EqualTo("duel-sengoku"));
         }
 

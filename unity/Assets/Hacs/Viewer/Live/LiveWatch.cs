@@ -162,7 +162,7 @@ namespace Hacs.Viewer
         }
 
         // (a bout played from its start: the command's player in its start, as the page's newBout sets state.command.player)
-        // (lane B4c) A Fight that is a JSON object is a game entry (Hacs.Menu.GameRequest.FightOrEntry: one of the menu's modes, made by the host's
+        // (lane B4c) A Fight that is a JSON object is a game entry (the menu's GameRequest.FightOrEntry: one of the menu's modes, made by the host's
         // one path, Hacs.Game.Host.GameEntries): its start is `{ entry, seed, playAs }`, PlayAs the side played (0 red, 1 blue: in a battle its
         // general), and the man played is the one the producer names (its player packet), adopted by the pad when he is first named.
         public bool IsEntry => Fight != null && Fight.StartsWith("{", StringComparison.Ordinal);
@@ -176,7 +176,7 @@ namespace Hacs.Viewer
             _adoptPlayer = entry && PlayAs >= 0;
             Feel.Reset();
             _keyAt = double.NaN;
-            Sim.StartBout(Hacs.Menu.GameRequest.StartJson(Fight, seed, PlayAs));
+            Sim.StartBout(LiveStart.Json(Fight, seed, PlayAs));
         }
 
         /// <summary>(lane B4c) An entry's man played, once the producer names him: the pad plays him (his id is the host's: a battle's general).</summary>

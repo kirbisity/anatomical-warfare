@@ -84,17 +84,6 @@ namespace Hacs.Menu
         /// </summary>
         public string FightOrEntry => Mode == GameModeKeys.Duel ? Fight : EntryJson();
 
-        /// <summary>
-        /// The start packet's JSON for a bout at <paramref name="seed"/> with <paramref name="playAs"/> played (PROTOCOL.md start): a named fight's
-        /// `{ fight, seed, command? }` or an entry's `{ entry, seed, playAs }` (Hacs.Game.Host.LiveHost reads both).
-        /// </summary>
-        public static string StartJson(string fightOrEntry, int seed, int playAs)
-        {
-            string s = seed.ToString(CultureInfo.InvariantCulture), p = playAs.ToString(CultureInfo.InvariantCulture);
-            if (fightOrEntry != null && fightOrEntry.StartsWith("{", StringComparison.Ordinal)) return "{\"entry\":" + fightOrEntry + ",\"seed\":" + s + ",\"playAs\":" + p + "}";
-            return playAs >= 0 ? "{\"fight\":" + Quote(fightOrEntry) + ",\"seed\":" + s + ",\"command\":{\"player\":" + p + "}}" : "{\"fight\":" + Quote(fightOrEntry) + ",\"seed\":" + s + "}";
-        }
-
         public string ToJson()
         {
             var o = new StringBuilder("{\"mode\":").Append(Quote(Mode));
