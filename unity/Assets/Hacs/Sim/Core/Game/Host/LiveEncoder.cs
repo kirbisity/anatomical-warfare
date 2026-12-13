@@ -22,6 +22,7 @@ namespace Hacs.Game.Host
         private readonly HrplArena _arena;
         private readonly int[] _templates;
         private readonly HrplFaceRecord[] _faces;
+        private readonly HrplFaceManifest _faceManifest;
         private readonly HrplCrowdKeys _crowdKeys;
         private readonly int[] _exprMen;
         private readonly HrplFaceState[] _expr;
@@ -39,7 +40,7 @@ namespace Hacs.Game.Host
         public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces, int version = HrplHeaderRecords.Version, RiderEra era = null)
         {
             _era = era ?? RiderEra.None();
-            if (version != HrplHeaderRecords.Version && version != HrplEra.Version) throw new ArgumentOutOfRangeException(nameof(version), "the wire speaks HRPL " + HrplHeaderRecords.Version + " (the page's) or " + HrplEra.Version + " (K-ERA's)");
+            if (version != HrplHeaderRecords.Version && version != HrplEra.Version && version != HrplRebuilt.Version) throw new ArgumentOutOfRangeException(nameof(version), "the wire speaks HRPL " + HrplHeaderRecords.Version + " (the page's), " + HrplEra.Version + " (K-ERA's) or " + HrplRebuilt.Version + " (K-ERA's with the REBUILT packet)");
             _version = version;
             _headBlow = new double[world.Fighters.Count][];
             _t = t;
@@ -57,6 +58,7 @@ namespace Hacs.Game.Host
             }
             _crowdKeys = new HrplCrowdKeys(t);
             _templates = HrplBody.Firsts(bout, _crowdKeys, true);
+            _faceManifest = faces;
             _faces = HrplFaceRecords.Records(t, bout, faces, _crowdKeys);
             // (v8, G5c: each man drawn in full has his face's state, created from his id, which is his index)
             bool[] full = HrplBody.DrawnInFull(bout);
@@ -80,21 +82,74 @@ namespace Hacs.Game.Host
             HrplHeaderRecords.WriteWeapons(out_, State);
             HrplHeaderRecords.WriteShields(out_, State);
             HrplHeader.WriteCount(out_, bout);
-            for (int who = 0; who < bout.Men.Count; who++)
-            {
-                IFighterView man = bout.Men[who];
-                IMountView horse = State.MountOf[who] >= 0 ? bout.Mounts[State.MountOf[who]] : null;
-                HrplHeaderRecords.WriteFighter(out_, bout, man, horse);
-                HrplBody.Write(out_, HrplBody.Record(bout, man), _templates[who]);
-                HrplBody.WriteBase(out_, bout, who);
-                if (horse != null) { if (_version >= HrplEra.Version) HrplHeader.WriteHorse(out_, horse, HrplEra.Caparison(_t, _era, man)); else HrplHeader.WriteHorse(out_, horse); }
-                HrplDress.Write(out_, bout, man);
-                HrplFaceRecords.Write(out_, _faces[who]);
-                if (horse != null) HrplHeader.WriteTack(out_, horse);
-                HrplBody.WriteCrowd(out_, bout, _crowdKeys, who);
-                if (_version >= HrplEra.Version) HrplEra.WriteFighter(out_, _t, _era, man, _faces[who], horse);
-            }
+            for (int who = 0; who < bout.Men.Count; who++) WriteMan(out_, who);
             return tablesAt;
+        }
+
+        /// <summary>One man's block of the header, in the header's order: FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE, TACK, CROWD, and v13's ERA.</summary>
+        private void WriteMan(HrplWriter out_, int who)
+        {
+            IBoutView bout = _world;
+            IFighterView man = bout.Men[who];
+            IMountView horse = State.MountOf[who] >= 0 ? bout.Mounts[State.MountOf[who]] : null;
+            HrplHeaderRecords.WriteFighter(out_, bout, man, horse);
+            HrplBody.Write(out_, HrplBody.Record(bout, man), _templates[who]);
+            HrplBody.WriteBase(out_, bout, who);
+            if (horse != null) { if (_version >= HrplEra.Version) HrplHeader.WriteHorse(out_, horse, HrplEra.Caparison(_t, _era, man)); else HrplHeader.WriteHorse(out_, horse); }
+            HrplDress.Write(out_, bout, man);
+            HrplFaceRecords.Write(out_, _faces[who]);
+            if (horse != null) HrplHeader.WriteTack(out_, horse);
+            HrplBody.WriteCrowd(out_, bout, _crowdKeys, who);
+            if (_version >= HrplEra.Version) HrplEra.WriteFighter(out_, _t, _era, man, _faces[who], horse);
+        }
+
+        // ---- v14: a man rebuilt ------------------------------------------------------------------------------------------------------
+
+        private readonly List<int> _rebuilt = new List<int>();
+
+        /// <summary>Whether a man has been noted rebuilt (<see cref="MarkRebuilt"/>) and not yet taken (<see cref="TakeRebuilt"/>).</summary>
+        public bool HasRebuilt => _rebuilt.Count > 0;
+
+        /// <summary>
+        /// The man of fighter id <paramref name="id"/> was made over (a remake or revive). Noted for the next frame to be written, where the packet
+        /// goes out (<see cref="WriteRebuilt"/>); a stream below v14 notes nothing, and an id that is no man's is ignored.
+        /// </summary>
+        public void MarkRebuilt(int id)
+        {
+            if (_version < HrplRebuilt.Version) return;
+            for (int i = 0; i < _world.Fighters.Count; i++)
+            {
+                if (_world.Fighters[i].Id != id) continue;
+                if (!_rebuilt.Contains(i)) _rebuilt.Add(i);
+                return;
+            }
+        }
+
+        /// <summary>The men noted rebuilt (by index, each once, in the order first noted), and the note cleared.</summary>
+        public int[] TakeRebuilt()
+        {
+            int[] taken = _rebuilt.ToArray();
+            _rebuilt.Clear();
+            return taken;
+        }
+
+        /// <summary>
+        /// The REBUILT packet's payload for man <paramref name="who"/>, to apply from <paramref name="frame"/>: u32 frame, u16 who, then his header block
+        /// made again from the man as he now is (his face and crowd shape too). Throws if the frames' layout for him would change.
+        /// </summary>
+        public void WriteRebuilt(HrplWriter out_, int who, int frame)
+        {
+            IBoutView bout = _world;
+            int channels = 0;
+            foreach (int count in HrplFrames.Layout(bout, State, who)) channels += count; // js-for-of
+            if (channels != State.Previous[who].Length) throw new InvalidOperationException("replay: fighter " + who + " was rebuilt with " + channels + " channels, the frames hold " + State.Previous[who].Length);
+            bool full = HrplBody.DrawnInFull(bout)[who];
+            if (full != (Array.IndexOf(_exprMen, who) >= 0)) throw new InvalidOperationException("replay: fighter " + who + " was rebuilt " + (full ? "into" : "out of") + " the EXPR block's men; the frames' layout is fixed");
+            _faces[who] = HrplFaceRecords.Records(_t, bout, _faceManifest, _crowdKeys)[who];
+            _templates[who] = HrplBody.Firsts(bout, _crowdKeys, true)[who];
+            out_.U32(frame);
+            out_.U16(who);
+            WriteMan(out_, who);
         }
 
         /// <summary>hrpl.mjs collect(frame): the world's new kept events given to `frame` (the tables grown); with each its event.</summary>

@@ -48,7 +48,17 @@ namespace Hacs.Viewer
 
         ArenaInfo Arena { get; }
 
+        /// <summary>
+        /// The man's record, as it stands now (HRPL v14: the latest REBUILT packet's, if his kit was changed mid-fight; the header's else). A drawing that
+        /// keeps a model per man rebuilds it when <see cref="RebuiltSerial"/> changes.
+        /// </summary>
         FighterInfo Fighter(int index);
+
+        /// <summary>How many times fighter <paramref name="index"/> has been rebuilt in this fight (HRPL v14's REBUILT packets): 0 until he is, and for any source that never says so.</summary>
+        int RebuiltSerial(int index) => 0;
+
+        /// <summary>The first frame drawn with the man's latest record (the frame of his last REBUILT packet); 0 while <see cref="RebuiltSerial"/> is 0.</summary>
+        int RebuiltFrame(int index) => 0;
 
         /// <summary>The weapon table: a frame's <see cref="FrameBuffer.MainKind"/> indexes it.</summary>
         IReadOnlyList<WeaponInfo> Weapons { get; }

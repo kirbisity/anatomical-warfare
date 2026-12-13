@@ -23,6 +23,8 @@ namespace Hacs.Viewer
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
         public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, SoundKind = 0x8d, Error = 0x8f;
+        /// <summary>HRPL v14 (PROTOCOL.md 0x90): a man's header record again, from a frame (his kit was changed mid-fight). The C# host sends it when it speaks 14.</summary>
+        public const byte RebuiltKind = 0x90;
 
         private HrplHeader _h;
         private byte[] _raw = new byte[1 << 16];
@@ -31,6 +33,7 @@ namespace Hacs.Viewer
         private readonly List<bool> _absolute = new List<bool>();
         private readonly List<int[]> _keys = new List<int[]>();
         private int[] _head;
+        private int[] _rebuiltSerial, _rebuiltFrame;
         private readonly List<WeaponInfo> _weapons = new List<WeaponInfo>();
         private readonly List<ShieldInfo> _shields = new List<ShieldInfo>();
         private readonly List<string> _kinds = new List<string>();
@@ -82,6 +85,10 @@ namespace Hacs.Viewer
         public float FrameSeconds => _h?.FrameSeconds ?? 1f / 60f;
         public ArenaInfo Arena => _h?.Arena;
         public FighterInfo Fighter(int index) => _h.Fighters[index];
+        public int RebuiltSerial(int index) => _rebuiltSerial != null && index >= 0 && index < _rebuiltSerial.Length ? _rebuiltSerial[index] : 0;
+        public int RebuiltFrame(int index) => _rebuiltFrame != null && index >= 0 && index < _rebuiltFrame.Length ? _rebuiltFrame[index] : 0;
+        /// <summary>Raised on the main thread when a REBUILT packet has been applied: the man's index. <see cref="Fighter"/> is already his new record, and <see cref="RebuiltSerial"/> his count.</summary>
+        public event Action<int> FighterRebuilt;
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
         public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
@@ -199,9 +206,14 @@ namespace Hacs.Viewer
                     _weapons.AddRange(_h.Weapons);
                     _shields.AddRange(_h.Shields);
                     _head = new int[_h.ChannelsPerFrame];
+                    _rebuiltSerial = new int[_h.Fighters.Length];
+                    _rebuiltFrame = new int[_h.Fighters.Length];
                     Wounds = WoundRecord.Live(_h.Key);
                     return false;
                 }
+                case RebuiltKind:
+                    ApplyRebuilt(payload, length);
+                    return false;
                 case Table:
                 {
                     int table = c.U8(), index = c.U16();
@@ -271,6 +283,23 @@ namespace Hacs.Viewer
                 default:
                     return false;
             }
+        }
+
+        // u32 frame, u16 who, then the man's header block (HrplHeader.ReadFighter): replaces his record; the frames' layout must be what it was
+        private void ApplyRebuilt(byte[] payload, int length)
+        {
+            if (_h == null) throw new InvalidDataException("live: a rebuilt packet before the header");
+            var c = new HrplCursor(payload);
+            int frame = (int)c.U32(), who = c.U16();
+            if (who >= _h.Fighters.Length) throw new InvalidDataException("live: rebuilt fighter " + who + " of " + _h.Fighters.Length);
+            FighterInfo old = _h.Fighters[who], made = HrplHeader.ReadFighter(c, payload, _h.Version, who);
+            if (c.At != length) throw new InvalidDataException("live: a rebuilt packet's length");
+            if ((made.Horse?.FloatCount ?? 0) != (old.Horse?.FloatCount ?? 0)) throw new InvalidDataException("live: fighter " + who + " rebuilt with another horse; the frames' layout is fixed");
+            if (_h.Version >= RecordedJsFrames.ExprVersion && (made.Body?.Base != null) != (_h.ExprSlot[who] >= 0)) throw new InvalidDataException("live: fighter " + who + " rebuilt in or out of the EXPR block's men; the frames' layout is fixed");
+            _h.Fighters[who] = made;
+            _rebuiltSerial[who]++;
+            _rebuiltFrame[who] = frame;
+            FighterRebuilt?.Invoke(who);
         }
 
         private static void Expect(int index, int count, string table)

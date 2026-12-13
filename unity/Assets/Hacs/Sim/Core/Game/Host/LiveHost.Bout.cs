@@ -222,6 +222,8 @@ namespace Hacs.Game.Host
                 host.OnLook = guide.Looked;
                 host.OnAsk = guide.Asked;
                 host.OnHold = guide.Held;
+                // (a man made over where he stands: the stream says so from the next frame, in HRPL 14)
+                guide.Rebuilt = bout.Encoder.MarkRebuilt;
             }
             host.OnStepped = EmitFrame;
             host.OnError = text => TextPacket(LivePackets.Error, text);
@@ -303,6 +305,17 @@ namespace Hacs.Game.Host
             int frame = bout.Frames;
             var kept = new List<SimEvent>();
             List<HrplEvent> events = encoder.Collect(frame, kept);
+            // v14: the men rebuilt since the last frame, each his record again, before the frame that is drawn with it
+            if (encoder.HasRebuilt)
+            {
+                foreach (int who in encoder.TakeRebuilt()) // js-for-of
+                {
+                    _frameBytes.Reset();
+                    encoder.WriteRebuilt(_frameBytes, who, frame);
+                    byte[] rebuilt = _frameBytes.Done();
+                    _send(LivePackets.Rebuilt, rebuilt, rebuilt.Length);
+                }
+            }
             _frameBytes.Reset();
             bool keyframe = encoder.WriteFrame(frame, _frameBytes, bout.Key);
             bout.Key = false;
