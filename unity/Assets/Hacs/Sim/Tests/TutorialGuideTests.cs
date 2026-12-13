@@ -16,7 +16,6 @@ namespace Hacs.Sim.Tests
     /// among the steps, its finish) each tick; the card's Skip passes a step, and the steps run out to a finish. The words are the C# tutorial's own
     /// (TutorialSteps, BattleSteps), in English and Chinese.
     /// </summary>
-    [NonParallelizable]
     public class TutorialGuideTests
     {
         private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));

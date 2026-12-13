@@ -15,7 +15,6 @@ namespace Hacs.Sim.Tests
     /// said to the stream once, as his header block made again and the frame it applies from, before that frame; a stream with no remake sends none,
     /// and below v14 (the page's 12 and K-ERA's 13) no packet is ever sent, whatever is remade.
     /// </summary>
-    [NonParallelizable]
     public class RebuiltPacketTests
     {
         private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));
