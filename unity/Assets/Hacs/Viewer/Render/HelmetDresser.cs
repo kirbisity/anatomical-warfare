@@ -59,6 +59,9 @@ namespace Hacs.Viewer
         public int Instances => _renderer.Instances + (_lookRenderer?.Instances ?? 0);
         public int Calls => _renderer.Calls + (_lookRenderer?.Calls ?? 0);
 
+        /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>
+        public void Forget() => _source = null;
+
         private void Bind(IFrameSource source)
         {
             if (ReferenceEquals(_source, source)) return;
