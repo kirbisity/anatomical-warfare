@@ -217,6 +217,15 @@ namespace Hacs.Game.Host
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
         }
 
+        /// <summary>The content made from the sim's data files (<paramref name="readData"/>: a file of Sim/Data by its name), as the live host makes it (LiveHostData): for a menu with no host.</summary>
+        public static GameContent Load(Func<string, string> readData)
+        {
+            if (readData == null) throw new ArgumentNullException(nameof(readData));
+            Tables t = HacsPack.LoadTables(readData);
+            var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
+            return new GameContent(t, AiData.Load(readData), readData, scenarios);
+        }
+
         // (The setup screens' reckoning: what a unit or a side costs, asked of the content so that a screen names no body or engine type.)
         private readonly MemoTables _memo = new MemoTables();
 
