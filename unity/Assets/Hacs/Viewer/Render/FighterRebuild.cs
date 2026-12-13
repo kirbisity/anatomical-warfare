@@ -3,23 +3,11 @@ using System.Collections.Generic;
 
 namespace Hacs.Viewer
 {
-    /// <summary>
-    /// (HRPL v14 REBUILT, Mac seam) A source that can say a man was remade mid-bout (armour put on, the knight swapped in, a bow handed over): his record's serial,
-    /// 0 until a remake, bumped each time. The hub's <c>IFrameSource.RebuiltSerial(i)</c> is the real one; <see cref="RebuildSeam.SerialOf"/> is the one place that reads it.
-    /// </summary>
-    public interface IRebuildSerials
-    {
-        int RebuiltSerial(int fighter);
-    }
-
+    /// <summary>(HRPL v14 REBUILT) The one place the drawing reads a man's rebuild serial: 0 until he is remade mid-bout (armour put on, the knight swapped in, a bow handed over), bumped each time.</summary>
     public static class RebuildSeam
     {
-        /// <summary>
-        /// Man <paramref name="fighter"/>'s rebuild serial. STUB (v14 not merged): the hub's IFrameSource.RebuiltSerial(i) is not fetchable on this branch yet,
-        /// so a source is read through the Mac's <see cref="IRebuildSerials"/> (a test's fake), and every other source is serial 0, as a recorded file is.
-        /// Once the hub's v14 branch is merged: <c>return source.RebuiltSerial(fighter);</c>.
-        /// </summary>
-        public static int SerialOf(IFrameSource source, int fighter) => source is IRebuildSerials serials ? serials.RebuiltSerial(fighter) : 0;
+        /// <summary>Man <paramref name="fighter"/>'s rebuild serial: the hub's <see cref="IFrameSource.RebuiltSerial"/> (0 for a recorded file).</summary>
+        public static int SerialOf(IFrameSource source, int fighter) => source.RebuiltSerial(fighter);
     }
 
     /// <summary>Compares each man's rebuild serial with the one last seen; a new source starts from its own serials (no rebuild at open).</summary>
@@ -53,7 +41,7 @@ namespace Hacs.Viewer
 
     /// <summary>
     /// Remakes a man's drawn model when his record changes mid-bout, through the same path that first built him: the skins (body and armour), the head,
-    /// the hands and feet (kit), the horse's look and tack, and the helmets' binding. The figures (weapons and the arms' drawing state) are not rebuilt:
+    /// the hands and feet (kit), the machines' shells, the horse's look and tack, and the helmets' binding. The figures (weapons and the arms' drawing state) are not rebuilt:
     /// they read the latest record each frame, and their arms' state carries across, as the hub asks. A remake never adds or removes a horse.
     /// <para>First pass: the renderers build per fight, so a remake rebuilds the fight's set (a few milliseconds a remake, and remakes are rare). A per-man
     /// rebuild inside each renderer is the refinement.</para>
@@ -65,6 +53,7 @@ namespace Hacs.Viewer
         private readonly HandsFeetRenderer _handsFeet;
         private readonly HorseRenderer _horses;
         private readonly HelmetDresser _helmets;
+        private readonly MachineRenderer _machines;
         private readonly RebuildWatch _watch = new RebuildWatch();
         private readonly List<int> _changed = new List<int>();
 
@@ -76,8 +65,9 @@ namespace Hacs.Viewer
         public event Action<int> Rebuilt;
 
         /// <param name="bodies">Any renderer may be null (a view without it).</param>
-        public FighterRebuilder(BodyRenderer bodies, HeadRenderer heads, HandsFeetRenderer handsFeet, HorseRenderer horses, HelmetDresser helmets)
+        public FighterRebuilder(BodyRenderer bodies, HeadRenderer heads, HandsFeetRenderer handsFeet, HorseRenderer horses, HelmetDresser helmets, MachineRenderer machines = null)
         {
+            _machines = machines;
             _bodies = bodies;
             _heads = heads;
             _handsFeet = handsFeet;
@@ -112,6 +102,7 @@ namespace Hacs.Viewer
                 _bodies.Build(source);
                 _heads?.Build(source, _bodies);
                 _handsFeet?.Build(source, _bodies);
+                _machines?.Build(source, _bodies);
             }
             _horses?.Build(source);
             _helmets?.Forget();

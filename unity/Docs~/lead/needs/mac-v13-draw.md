@@ -49,11 +49,10 @@ out 2 (half-open eyes) where it used to shut the lids. `FaceStudio.GuanYu(faceCo
   - `FigureRenderer` (weapons and the arms' drawing state) is not rebuilt, so the arms' state carries across.
   - First pass: the renderers build per fight, so a remake rebuilds the fight's set. A per-man rebuild is the refinement.
 - `BattleViewer.cs`: three small lines. It makes the rebuilder in `Open` and calls `_rebuilder.Watch(_source)` at the top of `DrawFrame`.
-- **STUB:** `RebuildSeam.SerialOf` reads the Mac's own `IRebuildSerials`, which only the tests' fake implements. Every other source reads
-  as serial 0. The hub's v14 branch (53d290f9) was not fetchable from origin while this was written. Once it is merged, change the one line to
-  `return source.RebuiltSerial(fighter);`. `RebuiltFrame(i)` and `LiveJsFrames.FighterRebuilt` are not used: a serial check each drawn
-  frame is enough, because `Fighter(i)` already returns the latest record.
-- **Needs (hub):** push the v14 branch (53d290f9) so the seam can be wired.
+- **Wired** (after merging `origin/unity-port/w3h-candidate` @b51fd205, which contains 53d290f9): `RebuildSeam.SerialOf` is
+  `source.RebuiltSerial(fighter)`, and the tests' fake implements `IFrameSource.RebuiltSerial`. The rebuild also remakes the hub's new
+  `MachineRenderer` (shells, exoframes, robot dogs). `RebuiltFrame(i)` and `LiveJsFrames.FighterRebuilt` are not used: a serial check each drawn
+  frame is enough, because `Fighter(i)` already returns the latest record. A rebuild therefore lands on the first drawn frame after the packet.
 
 ## Proof (`unity/Docs~/lead/proof/mac-v13-draw/`)
 

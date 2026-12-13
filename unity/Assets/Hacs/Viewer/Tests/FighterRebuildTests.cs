@@ -14,7 +14,7 @@ namespace Hacs.Viewer.Tests
         private static string Viewer => Path.Combine(Application.dataPath, "Hacs", "Viewer");
 
         /// <summary>A recorded fight with a rebuild serial a test can bump.</summary>
-        private sealed class Bumping : IFrameSource, IRebuildSerials
+        private sealed class Bumping : IFrameSource
         {
             private readonly IFrameSource _inner;
             public readonly int[] Serials;
