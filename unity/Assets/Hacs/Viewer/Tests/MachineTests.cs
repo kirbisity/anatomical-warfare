@@ -242,6 +242,36 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ThePrimatesSkinsReachTheShaderLinear()
+        {
+            // (D61: the silverback's #1f1e22 reaches Hacs/Skinned's _Color as its linear value, not as sRGB read as linear, which drew it mid grey)
+            RecordedJsFrames r = Primates();
+            int gorilla = Find(r, f => f.Dress?.Kind == "silverback" && f.Dress.Raw("look").Get("bodyStyle").AsString() == "ape");
+            Assert.GreaterOrEqual(gorilla, 0);
+            Color32 coat = MachineLook.SkinOf(r.Fighter(gorilla));
+            Assert.AreEqual(new Color32(0x1f, 0x1e, 0x22, coat.a), coat, "the silverback's coat in the roster");
+            var bodies = new BodyRenderer(null);
+            try
+            {
+                bodies.Build(r);
+                Vector4 drawn = bodies.ColourOf(gorilla);
+                Assert.AreEqual(Mathf.GammaToLinearSpace(0x1f / 255f), drawn.x, 1e-5f);
+                Assert.AreEqual(Mathf.GammaToLinearSpace(0x1e / 255f), drawn.y, 1e-5f);
+                Assert.AreEqual(Mathf.GammaToLinearSpace(0x22 / 255f), drawn.z, 1e-5f);
+                Assert.AreEqual(1f, drawn.w);
+                for (int i = 0; i < r.FighterCount; i++)
+                    if (bodies.Lofted(i)) Assert.AreEqual(LookColor.ToLinear(MachineLook.SkinOf(r.Fighter(i))).r, bodies.ColourOf(i).x, 1e-5f, r.Fighter(i).Name);
+            }
+            finally { bodies.Dispose(); }
+            // (the ape's coat tint, a multiple of the coat, goes to the mesh so that coat x tint is drawn at its linear value: the saddle's silver too)
+            ApeBody.Built ape = BodyRenderer.ApeOf(r.Fighter(gorilla));
+            float red = 0x1f / 255f;
+            float[] tints = LookColor.Multiples(ape.Tint, new Color(red, 0x1e / 255f, 0x22 / 255f));
+            for (int v = 0; v < ape.Mesh.Vertices; v += 97)
+                Assert.AreEqual(Mathf.GammaToLinearSpace(red * ape.Tint[v * 3]), Mathf.GammaToLinearSpace(red) * tints[v * 3], 1e-5f);
+        }
+
+        [Test]
         public void ADogsLoadIsNeverDrawnAsAMan_AndItsDogIsDrawn()
         {
             RecordedJsFrames r = Machines();

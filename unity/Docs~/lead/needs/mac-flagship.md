@@ -1,0 +1,94 @@
+# Mac lane 4 (flagship places): the ranking, what each place got, and what it needs
+
+Branch `mac/flagship`. Captures: `~/Documents/unix_workspace/aw-logs/flag/before/` (`bare`: the game as it drew a staged place
+before this lane, the viewer's slab; `l0`: slice L0's stage, undressed) and `.../flag/after/`.
+
+## What changed in the game
+
+Before this lane the live game never stood `PlaceStage`: every place the parity look does not draw (24 of 29) showed the viewer's
+flat slab in the look's fog. `ShowcaseDirector.StandStage` now stands it for each of them, and for the field and Sarhu while the
+dressing is on; the slab and the viewer's own land hide under it, the arena's recorded features stay. A place with a kept tuning
+file is stood on its retune too.
+
+## The ranking (how often seen x how bad it looked)
+
+Seen = Battle Mode levels (33) + Duels. Bad = the `bare` capture.
+
+| # | Place | Seen | Before | First pass |
+|---|---|---|---|---|
+| 1 | mobei | 3 levels | slab in dust fog | Terrain, dust layers, grass; gers and carts |
+| 2 | jiangnan | 2 | slab | paved square, canal carved past the floor, white-walled, dark-tiled houses with horse-head gables, hump bridge, sampans |
+| 3 | hospitallerFort | 2 | slab | gravelly sand, sea, Rhodes limestone bastion with breach rubble |
+| 4 | carrhae | 2 | slab in dust | mud-brick village, trunks |
+| 5 | plain | 2 | slab | Terrain, grass, trunks |
+| 6 | pearlRiver | 2 | slab | its land, paddy water, Jiangnan village |
+| 7 | subway | 1 | green slab | hall: ceiling, columns, track pit, 4 lamps, no cover |
+| 8 | stadium | 1 | green slab | ring apron and ropes, four tiered stands, truss, 4 lamps, no cover |
+| 9 | port | 1 | green slab | container stacks, gantry cranes, quay, sea, lamp masts, no cover |
+| 10 | town | 1 | slab | Maidstone's square: timber-framed houses facing in, church tower, stalls, carts, well |
+| 11 | pyongyang | 1 | slab | snow, frozen river, city wall, gate pavilion, hanok |
+| 12 | edoMansion | 1 | slab | snow, Kira's mansion, compound wall and gate, lanterns |
+| 13 | coastFort | 1 | slab | sand, sea, Zeelandia's bastion (stone, brick top), brick houses, ships |
+| 14 | cajamarca | 1 | slab | packed earth square, kallanka halls with trapezoid doors, usnu |
+| 15 | catalaunian, agincourt, cerignola | 1 each | slab / L0 land | wagon laager; Village + baggage; masserie and vines |
+| 16 | field, sarhu | 4 / 2, viewer-drawn | the web's stylised land | kept as drawn (`ShowcaseDirector.RestageDrawn` off): the stage's grass read paler than the drawn field |
+| 17 | sengoku, colosseum | 3 + Duels | already finished (forest, arena) | unchanged |
+| 18 | meadow, coastVillage, ring | Custom only | slab / ring | village, fences, haystacks; fishing beach; ring unchanged (tournament) |
+| 19 | stage, dunnottar, lastgate, pyongyangtown, canaltown | Story, on hold | slab | yard, ruin, castle gate, hanok square, canal town |
+
+## Cost (pc tier, Tracking shot, UnityStats in the editor)
+
+The dressing is cheap: 5 to 140 renderers, 0.2k to 5.8k triangles a place, SRP Batcher and instancing on, at most 4 unshadowed lamps.
+The frame's triangles are the grass: e.g. Maidstone 282 draw calls / 22.6M triangles, Jiangnan 222 / 13.9M, Pyongyang 273 / 6.2M, port
+225 / 0.11M, stadium 125 / 0.08M; L0's land places were already 97M at Agincourt (pc). A place without its own land grows 0.4 of a land's
+grass, times the family's phone GrassShare on the phone. Phone-tier numbers were not captured (no Unity slot): run
+`PlaceStills.ContactSheet -placeTier phone -placePasses after` to get them.
+
+## Open (look)
+
+- The stood ground reads blue-violet under the open air's sky (Maidstone, Jiangnan, the port): the stage ambient or the layers' tint
+  wants warming. `StageExposure` (-1 EV) fixed the white ground; the indoor places (stadium, subway) now read too dark and want it off
+  or lamps brighter.
+- The meadow's own look ("heavy" weather, warmth -0.27, saturation 1.25) renders almost without red: broken before this lane too.
+- Dust looks (carrhae, mobei, plain) are a wall of dust at the battle camera: the dressing is not seen.
+- Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
+
+## For mac/p-bake (no sim-read data changed)
+
+- The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
+  `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
+- The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
+  the floor and its margin (tested), except a hall's ceiling above 3.5 m and floor details under 1.6 m.
+- When the baker turns places into authored scenes, `PlaceDress`'s table and `PlaceDressing`'s plans are the look data to carry
+  over (they are not in `places/<key>.json`).
+
+## Player-build notes
+
+- ambientCG maps (Grass004, Ground054, Rock030) are not in the player's Poly Haven tables: in a player build the roofs, thatch and
+  some ground layers fall back. Either table them or swap for Poly Haven maps (see the asset table).
+- Water is URP Lit (a flat sheet); dressing is on `Hacs/Showcase/Forest`.
+
+## Asset Store packs and packages that would clearly help (the owner's step: nothing was downloaded)
+
+The first pass uses only what the project holds: Poly Haven scans (plaster, planks, sandstone, linen, hessian, sand, gravel, mud; the pine, fir,
+shrub, fern, grass and rock models), ambientCG Grass004, Ground054, Rock030, and Unity's built-in Terrain. Buildings are PlaceKit's boxes and roofs in
+those scans: right in mass, colour and period at fight distance, plain up close. These would lift them, in order of what they buy:
+
+| What | Name, publisher | URL | Size | Price | For |
+|---|---|---|---|---|---|
+| Package | ProBuilder (Unity) | Package Manager: `com.unity.probuilder` | ~10 MB | free | hand-shaped walls, gates, platforms (D61 names it) |
+| Package | Splines (Unity) | `com.unity.splines` | ~2 MB | free | roads, canals, wall runs and fences laid along curves (D61) |
+| Package | Terrain Tools 5.3 (Unity) | `com.unity.terrain-tools` | ~30 MB | free | sculpt, erosion, layer-masked detail spraying |
+| Trees | European Forests - Realistic Trees (MysticForge) | https://assetstore.unity.com/ (search "European Forests Realistic Trees") | 198 MB | free | broadleaves for Agincourt, the meadow, Mohi, the Last Gate (today every tree is a pine or fir) |
+| Towns | Medieval Fantasy Town Village Environment (Infinity PBR) | https://assetstore.unity.com/ (search the name) | 4.3 GB | $65 | Maidstone's timber-framed square, villages behind the fields |
+| Castles | Medieval Castle - Modular (Advance Studios) | https://assetstore.unity.com/ (search the name) | 16 MB | free | the Last Gate, Dunnottar, curtain walls |
+| Korea | KHS Naganeupseong Walled Town; KCISA Hwaseong Fortress Gates | https://assetstore.unity.com/ (search the names) | 847 MB; small | free | Pyongyang's wall, gate pavilion and hanok |
+| Japan | Japanese Village Kit (Edo Factory) | https://assetstore.unity.com/ (search the name) | 470 MB | $10 | Kira's mansion, Edo |
+| China | Three Kingdoms City (IGDMaster) | https://assetstore.unity.com/ (search the name) | 778 MB | $48.88 | the Zhejiang water towns |
+| Water | Stylized Water 3 (Staggart Creations) | https://assetstore.unity.com/ (search the name) | 59 MB | $50 | the sea, canals, paddies, the frozen river (today: a flat smooth sheet) |
+| Port | Realistic Modular Container Port Environment (MoslemAlipour-Studio) | https://assetstore.unity.com/ (search the name) | 2.9 GB | $29 | Yokohama |
+| Subway | Modular Subway Station (Ata Khani) | https://assetstore.unity.com/ (search the name) | 817 MB | $14.99 | the New York platform |
+| Arena | Boxing Arena - Game Level (Marpa Studio) | https://assetstore.unity.com/ (search the name) | 491 MB | free | Saitama Super Arena |
+| CC0 | Poly Haven: thatch, roof tiles, cobblestone, brick, asphalt, snow, sea HDRIs; ambientCG roof tiles and snow | https://polyhaven.com, https://ambientcg.com | ~20 MB a set at 2K | free (CC0) | replaces today's stand-ins (thatch is Grass004 tinted, tiles Rock030 tinted, snow plaster tinted, brick sandstone tinted) |
+
+Sizes and prices as PLAN-PLACES.md section 4 read them on the Asset Store pages on 2026-12-11.
