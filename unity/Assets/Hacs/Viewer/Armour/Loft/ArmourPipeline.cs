@@ -209,6 +209,7 @@ namespace Hacs.Viewer
                     Id = id, Center = ring.Center, DepthAxis = ring.DepthAxis, WidthAxis = ring.WidthAxis, HasAlong = ring.Along.HasValue, Along = ring.Along ?? default,
                     Depth = ring.Depth, Width = ring.Width, T = ring.T, Piece = ring.Piece, Kind = ring.Kind,
                     Free = ring.Free, Collar = ring.Collar, Band = ring.Band, Over = ring.Over, Torn = ring.Torn,
+                    Hang = ring.Hang != 0 ? ring.Hang : double.NaN, Fall = ring.Fall,
                 });
                 return id;
             }
@@ -237,6 +238,7 @@ namespace Hacs.Viewer
             mesh.Rings = rings.ToArray();
             foreach (int[] weld in built.Welds) mesh.Welds.Add(new[] { weld[0], weld[1] });
             foreach (KeyValuePair<int, double> hung in built.Hung) mesh.Hung[hung.Key] = hung.Value;
+            foreach (var (vertex, ring, angle, points) in built.Falls) mesh.Falls.Add((vertex, IdOf(ring), angle, points));
             foreach (int held in built.Held) mesh.Held.Add(held);
             foreach (KeyValuePair<int, BodyFall> fall in built.BodyFall) mesh.BodyFall[fall.Key] = new[] { fall.Value.Give, fall.Value.Bend, fall.Value.Share };
             foreach (WornTile tile in built.WornTiles) mesh.WornTiles.Add((tile.Start, tile.Rows, tile.Stride, tile.Tile));

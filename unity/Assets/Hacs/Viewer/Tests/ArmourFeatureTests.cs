@@ -170,6 +170,7 @@ namespace Hacs.Viewer.Tests
         [TestCase("paintFor", "jaguar,inca.lord.champi,inca.commoner.champi,ironPagoda,gorilla")]
         [TestCase("hangingBelly", "sumo,scissor")]
         [TestCase("rags", "starved")]
+        [TestCase("sleeveFlare", "sohei")]
         [Timeout(600000)]
         public void TheFeatureBuildsForTheUnitsThatWearIt(string feature, string unitIds)
         {
