@@ -4,6 +4,7 @@
   "references": [
     "Hacs.Viewer",
     "Hacs.Viewer.Showcase",
+    "Hacs.Viewer.Showcase.Places.Editor",
     "Hacs.Sim",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
