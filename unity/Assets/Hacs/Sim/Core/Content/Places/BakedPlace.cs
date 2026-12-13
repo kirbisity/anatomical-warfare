@@ -150,6 +150,38 @@ namespace Hacs.Content
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (_made.TryGetValue(floor, out Arena made)) return made;
+            Arena arena = Make(floor, config, null, null);
+            _made[floor] = arena;
+            return arena;
+        }
+
+        /// <summary>Whether laying <paramref name="own"/>, a level's own works, on the floor <paramref name="floor"/> adds anything to the floor itself (<see cref="ArenaOf(string, Config, Works)"/>).</summary>
+        public bool LaysOn(string floor, Works own)
+        {
+            if (own == null) return false;
+            if (own.Walls != null || own.Stakes != null || own.Ditches != null || own.PlaceDraws != null || own.Breach != null || own.Ladders != null || own.Gatehouse != null) return true;
+            BakedFloor f = Floors[floor];
+            bool ground = f.Ground != null || Ground != null, soft = f.Soft != null || Soft != null;
+            return (own.Ground != null && !ground) || (own.Soft != null && !soft);
+        }
+
+        /// <summary>
+        /// The floor <paramref name="floor"/> with a level's own works laid on it (BAKED-PLACE.md section 9, the seam): the floor's land, soft
+        /// ground, solids, flags, drop and ride, and the level's <paramref name="own"/> works (walls, stakes, ditches, placeDraws, breach, ladders,
+        /// gatehouse) as the hand-built level holds them (the same objects). Where the floor holds ground or soft ground, that is the floor's; where
+        /// it holds none, the level's own stay. A new Arena (the floor's own object is shared and stays whole) sharing the floor's compiled terrain;
+        /// the floor's own object where the level lays nothing (<see cref="LaysOn"/>). Not remembered here: the caller keeps it a level.
+        /// </summary>
+        public Arena ArenaOf(string floor, Config config, Works own)
+        {
+            Arena whole = ArenaOf(floor, config);
+            if (!LaysOn(floor, own)) return whole;
+            return Make(floor, config, own, whole.Terrain);
+        }
+
+        private Arena Make(string floor, Config config, Works own, TerrainData terrain)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
             if (!Floors.TryGetValue(floor, out BakedFloor f)) throw new ArgumentException(Place + " has no floor " + floor);
             double ax = f.At[0], az = f.At[1];
             // Made as the levels' arenas are read (PackReaders.ArenaOf, LevelWorld.ArenaOf): a key log, each key logged as it is written,
@@ -163,22 +195,35 @@ namespace Hacs.Content
             if (f.Ring != null) { arena.Ring = f.Ring.Value; arena.JsSet("ring"); }
             List<Ground> ground = f.Ground != null ? GroundOf(f.Ground, 0, 0, false) : Ground != null ? GroundOf(Ground, ax, az, true) : null;
             List<Soft> soft = f.Soft != null ? SoftOf(f.Soft, 0, 0, false) : Soft != null ? SoftOf(Soft, ax, az, true) : null;
-            if (ground != null || soft != null) { arena.Works = new Works { Ground = ground, Soft = soft }; arena.JsSet("works"); }
+            if (own != null)
+            {
+                // The level's works on the floor: the floor's ground and soft where it holds any, else the level's own; the rest the level's.
+                arena.Works = new Works
+                {
+                    Ground = ground ?? own.Ground, Soft = soft ?? own.Soft, Walls = own.Walls, Stakes = own.Stakes, Ditches = own.Ditches, PlaceDraws = own.PlaceDraws,
+                    Breach = own.Breach, Ladders = own.Ladders, Gatehouse = own.Gatehouse,
+                };
+                arena.JsSet("works");
+            }
+            else if (ground != null || soft != null) { arena.Works = new Works { Ground = ground, Soft = soft }; arena.JsSet("works"); }
             if (f.Camps != null) { arena.Camps = f.Camps.Value; arena.JsSet("camps"); }
             if (f.Forts != null) { arena.Forts = f.Forts.Value; arena.JsSet("forts"); }
             if (f.Paddies != null) { arena.Paddies = f.Paddies.Value; arena.JsSet("paddies"); }
             if (f.Storm != null) { arena.Storm = f.Storm.Value; arena.JsSet("storm"); }
             if (Solids != null)
             {
-                var moved = new List<SolidSpec>(Solids.Count);
-                for (int i = 0; i < Solids.Count; i++) moved.Add(MovedSolid(Solids[i], ax, az));
-                arena.Terrain = Terrain.CreateTerrain(config, moved, Sea);
+                if (terrain == null)
+                {
+                    var moved = new List<SolidSpec>(Solids.Count);
+                    for (int i = 0; i < Solids.Count; i++) moved.Add(MovedSolid(Solids[i], ax, az));
+                    terrain = Terrain.CreateTerrain(config, moved, Sea);
+                }
+                arena.Terrain = terrain;
                 arena.JsSet("terrain");
             }
             if (f.Drop != null) { arena.Drop = new Drop { At = f.Drop.At, Floor = f.Drop.Floor, To = f.Drop.To, Reason = f.Drop.Reason }; arena.JsSet("drop"); }
             if (f.Open != null) { arena.Open = f.Open.Value; arena.JsSet("open"); }
             if (f.Ride != null) { arena.Ride = new ArenaRide { X = (double[])f.Ride.X.Clone(), Z = (double[])f.Ride.Z.Clone(), Edge = f.Ride.Edge }; arena.JsSet("ride"); }
-            _made[floor] = arena;
             return arena;
         }
 
