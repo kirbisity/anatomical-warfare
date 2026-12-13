@@ -186,6 +186,33 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void TheSculptedEarIsAboutAHundredAndFiftyTriangles_StandingOffTheHeadsSide_FacingOut()
+        {
+            FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
+            HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
+            Assert.AreEqual(g.SkullVertices + 2 * HeadGeometries.SculptedEarVertices, g.Vertices);
+            Assert.AreEqual(2 * 154 * 3, g.Ears.Length, "154 triangles an ear");
+            for (int e = 0; e < 2; e++)
+            {
+                int at = g.SkullVertices + e * HeadGeometries.SculptedEarVertices;
+                double side = Math.Sign(g.Positions[(at + HeadGeometries.EarSegments) * 3 + 2]);
+                double least = double.MaxValue, most = double.MinValue;
+                int outward = 0;
+                for (int k = 0; k < HeadGeometries.SculptedEarVertices; k++)
+                {
+                    double z = g.Positions[(at + k) * 3 + 2] * side;
+                    least = Math.Min(least, z);
+                    most = Math.Max(most, z);
+                    if (k < 5 * HeadGeometries.EarSegments && g.Normals[(at + k) * 3 + 2] * side > 0) outward++;
+                }
+                Assert.Greater(most - least, 0.01, "the ear stands off the head (more than a centimetre at a 10 cm head)");
+                Assert.Greater(outward, 4 * HeadGeometries.EarSegments, "its front faces out from the head");
+                Assert.AreNotEqual(Math.Sign(g.Positions[(g.SkullVertices + HeadGeometries.EarSegments) * 3 + 2]),
+                    Math.Sign(g.Positions[(g.SkullVertices + HeadGeometries.SculptedEarVertices + HeadGeometries.EarSegments) * 3 + 2]), "one ear each side");
+            }
+        }
+
+        [Test]
         public void TheJurchenSitterWearsTheRostersBlackHair()
         {
             FaceStudio.Subject jurchen = Array.Find(FaceStudio.NeutralSpread(), s => s.FaceId == "jurchen-m4");
