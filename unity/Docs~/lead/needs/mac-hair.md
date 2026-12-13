@@ -42,6 +42,12 @@ hair from the nape down, and the beard.
   to 6. At gain 1 the cry is 0, so the mouth is the web's.
 - `Face/HeadRendererHair.cs`: LOD by the head's on-screen size: near cards at 40 px and up, far shell at 12 px and up, painted scalp
   below that. Crowd men wear their template's hair, drawn instanced. Shadows come from the near level only.
+- `Face/HairColours.cs`: **Jurchen bannermen are drawn with #120d0a hair.** The sim's Bannerman maker (Cast.Makers.cs) gives them a
+  random colour (sarhu60: three blond #c9a25e, Nurhaci #6b4a2a), and the hub kept that (fixing it changed the world hashes). The
+  viewer decides from the frame source: an outfit of kind bannerArmour or bayara, a Jurchen / Later Jin / Manchu faction, or the name
+  Nurhaci. `HeadRenderer.Build` applies it to the record before any head is built, so full heads, crowd templates' painted heads and
+  the hair cards all read it. The roster's Jurchen already get black from the faces manifest and are left alone.
+  Tests: `HairColoursTests` (a fake blond bannerman draws #120d0a; Nurhaci, the faction and the bayara do too; a knight keeps his blond).
 - Tools: `Editor/HairCapture.cs` (Survey; Shots: near, back and 4 m views of a replay man, hair off and on, helmet as recorded or
   taken off). `FaceCapture`: `hair=off` and a cell name `-<style>`. `FaceStudio` sitters now carry period styles (40 sitters).
 
@@ -73,10 +79,12 @@ Full sheets and cells: `~/Documents/unix_workspace/aw-logs/hair/` (before/, afte
 
 ## Tests
 
-`Tests/HairCardsTests.cs`, 12 tests: every style builds outside the head within budget; unknown style falls back; long hangs below
+`Tests/HairCardsTests.cs`, 12 tests, and `Tests/HairColoursTests.cs`, 2 tests. Hair cards: every style builds outside the head within budget; unknown style falls back; long hangs below
 the jaw and a crop does not; the queue shaves the front and hangs down the back; headgear hides, keeps under the brim or leaves a
 knot; fits all seven builds; beards by kind; LOD levels; plait thickness; crowd cost; a queue under a hiding helmet; a beard
 never closes the mouth.
+
+Gate: the Viewer EditMode run (`-testFilter ^Hacs\.Viewer\.Tests\.`, batch, -nographics) passed 524 of 524, with 0 error CS.
 
 ## What is left
 
@@ -94,5 +102,6 @@ never closes the mouth.
 
 - Soft hats flagged `hidesHair` (mingHat, clothWrap) hide a queue or topknot that would show beside or under them. Consider dropping
   the flag on them, or a "hat" flag so the hair keeps under the brim.
-- Bannermen's hair colours are random (Nurhaci #6b4a2a brown). Jurchen and Manchu men should be near-black.
+- Bannermen's hair colours are random in the sim (Nurhaci #6b4a2a brown). The viewer now overrides them (above). If the sim is ever
+  fixed, `HairColours` becomes a no-op.
 - Hair swing (hairswing.js) would need a per-frame head velocity. The viewer can derive one; no recorder change is needed.

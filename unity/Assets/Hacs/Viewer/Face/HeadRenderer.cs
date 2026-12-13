@@ -86,6 +86,8 @@ namespace Hacs.Viewer
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
+                // (a Jurchen bannerman's recorded hair is random: drawn black)
+                HairColours.Apply(info);
                 BodyRecord body = info.Body;
                 FaceRecord face = body?.Face;
                 if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
@@ -97,6 +99,7 @@ namespace Hacs.Viewer
                 {
                     int template = info.Template >= 0 && info.Template < n ? info.Template : i;
                     FighterInfo of = source.Fighter(template);
+                    HairColours.Apply(of);
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     if (!_templates.TryGetValue(template, out HeadMesh shared))
