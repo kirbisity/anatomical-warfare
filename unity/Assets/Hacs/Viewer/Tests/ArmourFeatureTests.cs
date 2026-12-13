@@ -174,7 +174,7 @@ namespace Hacs.Viewer.Tests
         [TestCase("joust", "maximilian")]
         [TestCase("coatOver", "joan")]
         [TestCase("corsetAndGown", "ladyAshford")]
-        [TestCase("robeCollar", "judo,taekwondo")]
+        [TestCase("robeCollar", "ronin,koxinga.ronin.ronin,raiders.ronin.ronin,swordSaint,judo,taekwondo")]
         [Timeout(600000)]
         public void TheFeatureBuildsForTheUnitsThatWearIt(string feature, string unitIds)
         {
@@ -197,6 +197,49 @@ namespace Hacs.Viewer.Tests
             }
             Debug.Log(log);
         }
+
+        /// <summary>
+        /// The wrapped robe's collar (wrappedCollarOn, laid with decalOn) is laid again on the robe once the robe is fitted to the base body (relayDecals):
+        /// every point of it lies by the robe's face it was laid on (its host: within a few centimetres), the opening and the four bands there (and long
+        /// hakama's board).
+        /// </summary>
+        [Test, Timeout(600000)]
+        public void TheRobeCollarLiesOnTheFittedRobe()
+        {
+            var want = new List<string> { "ronin", "judo", "taekwondo" };
+            Dictionary<string, BodyInputs> units = Units(want.Contains);
+            var men = new List<BodyInputs>();
+            foreach (string id in want) men.Add(units[id]);
+            RecordedJsFrames record = Record(men);
+            BaseRig[] rigs = BaseRig.Shared();
+            for (int i = 0; i < want.Count; i++)
+            {
+                FighterInfo info = record.Fighter(i);
+                ArmourDress dress = ArmourPipeline.DressOf(info.Dress);
+                FitMesh mesh = ArmourPipeline.Fitted(info.Body, dress, rigs[info.Body.Has(BodyRecord.Female) ? 1 : 0], out _);
+                // (the opening and four bands; over long hakama, their board behind as well)
+                Assert.AreEqual(want[i] == "ronin" ? 6 : 5, mesh.DecalCount, want[i] + ": the opening and four bands (and a board)");
+                Assert.Greater(mesh.DecalHosts.Count, 0, want[i] + ": hosts");
+                var off = new List<double>();
+                foreach (KeyValuePair<int, (int vertex, double share)[]> entry in mesh.DecalHosts)
+                {
+                    Vector3 at = ToV(mesh.P(entry.Key));
+                    Vector3 host = Vector3.zero;
+                    foreach (var (other, share) in entry.Value) host += ToV(mesh.P(other)) * (float)share;
+                    off.Add((at - host).magnitude);
+                }
+                off.Sort();
+                double typical = off[off.Count / 2], most = off[(int)(off.Count * 0.95)], worst = off[off.Count - 1];
+                Debug.Log(want[i] + ": " + off.Count + " collar points off the robe: median " + typical.ToString("F4") + " m, 95% " + most.ToString("F4") + " m, farthest " + worst.ToString("F4") + " m");
+                // (a band lies 4.5-12.5 mm proud; a taut board drawn flat across the hollow of the back, and a point past the robe's edge standing by its
+                // row's last, a little further)
+                Assert.Less(typical, 0.015, want[i] + ": the collar on the fitted robe (median)");
+                Assert.Less(most, 0.03, want[i] + ": the collar on the fitted robe (95%)");
+                Assert.Less(worst, 0.08, want[i] + ": the collar on the fitted robe (farthest)");
+            }
+        }
+
+        private static Vector3 ToV(D3 p) => new Vector3((float)p.X, (float)p.Y, (float)p.Z);
 
         /// <summary>
         /// Every custom-battle unit: each builds or names the feature still not ported, and every one that built builds sane. With HACS_ARMOUR_TSV set, a

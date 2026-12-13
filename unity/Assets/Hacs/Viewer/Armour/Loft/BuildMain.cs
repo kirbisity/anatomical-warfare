@@ -617,7 +617,47 @@ namespace Hacs.Viewer
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
             if (skirted) throw Unported("a skirt");
             // (hakama worn long, LOFT.hakama: pleated, the legs cut straight and flattened, its board behind: not ported; worn short they are trousers, below)
-            if (bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"))) throw Unported("long hakama");
+            // :5429-5455 hakama worn long (LOFT.hakama): over the hips one piece from the waist to the crotch, pleated across the front, open at each side;
+            // its cords tied round the waist over it, knotted in front (the board behind is laid with the robe, below)
+            bool longHakama = bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"));
+            DressValue hakamaSpec = LOFT.Get("hakama");
+            int[] hakamaWaist = null;
+            if (longHakama && !skirted)
+            {
+                DressValue yoke = hakamaSpec.Get("yoke"), cords = hakamaSpec.Get("cords"), knot = hakamaSpec.Get("knot");
+                double cordOut = hakamaSpec.Get("cordOut").Number, shade = hakamaSpec.Get("shade").Number;
+                double yokeFoot = baseCrotch;
+                ArmourRings yokeRings = Pleated(TiltWaist(ShortsRings(yokeFoot, 0.2, Count(6))), hakamaSpec.Get("pleats")[0].Number + hakamaSpec.Get("pleats")[1].Number, hakamaSpec.Get("fold").Number * yoke.Get("fold").Number);
+                double vent = yoke.Get("vent").Number, ventWide = yoke.Get("ventWide").Number;
+                PaintFunc yokePattern = (ring, angle, index, step) =>
+                {
+                    // (the side openings: widest at the waist, closing down to `vent` of the way to the crotch)
+                    double down = (0.2 - ring.T) / (0.2 - yokeFoot);
+                    if (!lowDetail && down < vent && Math.Abs(PageMath.Sin(angle)) > ventWide + (1 - ventWide) * (down / vent)) return "top";
+                    double pleat = PleatAt(ring, angle);
+                    return (double.IsNaN(pleat) ? 1 : pleat) < shade ? "trim2" : "kit";
+                };
+                int yokeFrom = mesh.Indices.Count;
+                Loft(mesh, yokeRings, lowDetail ? trunkSides : trunkSides * 2, paint: yokePattern, inflate: yoke.Get("out").Number,
+                    shape: (ring, angle) => { double pleat = PleatAt(ring, angle); return 1 + ring.Fold * ((double.IsNaN(pleat) ? 0.5 : pleat) - 0.5); }, capStart: false, capEnd: false, bones: Abdomen);
+                ArmourRings cordRings = TiltWaist(ShortsRings(cords[0].Number, cords[1].Number, 3));
+                Loft(mesh, cordRings, trunkSides, paint: (ring, angle, index, step) => index == 1 || index == 2 ? "kit" : "trim2", inflate: cordOut, capStart: false, capEnd: false, bones: Abdomen);
+                // (noted from the yoke on, for what is laid over the hakama's waist: its board behind)
+                hakamaWaist = new[] { yokeFrom, mesh.Indices.Count };
+                if (!lowDetail)
+                {
+                    // (the knot: the bow lying across, and the end drawn up over it)
+                    double middle = (cords[0].Number + cords[1].Number) / 2;
+                    double span = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
+                    double ahead = BodyDepth(middle) * cordOut, aside = BodyWidth(middle) * cordOut;
+                    for (int layer = 0; layer < knot.Count; layer++)
+                    {
+                        double across = knot[layer][0].Number, tall = knot[layer][1].Number;
+                        double from = PlaceAt(cordRings, middle - tall / 2 / span), to = PlaceAt(cordRings, middle + tall / 2 / span);
+                        AddGrid(mesh, cordRings, CurvedPlate(from, to, 0, across / 2 / aside, 1 + (0.012 + 0.008 * layer) / ahead), layer != 0 ? "kit" : "trim2", Abdomen);
+                    }
+                }
+            }
             // :5459-5463 the plate harness's fauld
             if (plate)
             {
@@ -692,6 +732,30 @@ namespace Hacs.Viewer
                 if (robeCollar && !lowDetail && !armoured) WrappedCollarOn(mesh, mesh.TopPiece, topShape.Get("collar"), neckR, "trim", "shirt", Abdomen);
                 // (:5629 a martial-arts belt, about 4-5 cm wide round the jacket at the hips, lofted after it so it is held outside it)
                 if (Js2.Truthy(topShape.Get("beltOver"))) Loft(mesh, ShortsRings(0.05, 0.15, 2), sides, color: "trim2", inflate: topLoose + 0.15, capStart: false, capEnd: false, bones: Abdomen);
+                // (:5631-5639 over long hakama, their koshi-ita: a board in the cloth, one stiff body on the small of the back above the cords, laid over the
+                // cords and the hakama's own top behind as well as the robe)
+                if (longHakama && !skirted && !lowDetail && !armoured)
+                {
+                    NotedPiece topPiece = mesh.TopPiece;
+                    DressValue cords = hakamaSpec.Get("cords"), board = hakamaSpec.Get("board");
+                    double HeightOf(double t) => InPiece(topPiece, RingAt(topPiece.Rings, PlaceAt(topPiece.Rings, t)).Center)[0];
+                    double boardFoot = HeightOf(cords[0].Number + 0.02), boardHead = HeightOf(board.Get("top").Number);
+                    double footHalf = board.Get("foot").Number, headHalf = board.Get("head").Number;
+                    mesh.Body = mesh.StiffBody("plate");
+                    NotedPiece withWaist = topPiece.WithJoined(hakamaWaist);
+                    DecalOn(mesh, withWaist, _ =>
+                    {
+                        var grid = new DecalTarget[4][];
+                        for (int row = 0; row < 4; row++)
+                        {
+                            grid[row] = new DecalTarget[7];
+                            for (int column = 0; column < 7; column++)
+                                grid[row][column] = new[] { boardFoot + ((boardHead - boardFoot) * row) / 3, (column / 3.0 - 1) * (footHalf + ((headHalf - footHalf) * row) / 3) };
+                        }
+                        return grid;
+                    }, board.Get("lift").Number, "kit", Abdomen, facing: -1, taut: true);
+                    mesh.Body = 0;
+                }
                 // (:5644 a ribbed hem)
                 if (Js2.Truthy(topShape.Get("ribbed"))) Loft(mesh, TrunkRings(topHem, topHem + 0.06, 1), trunkSides, color: "trim", inflate: topLoose + 0.012, capStart: false, capEnd: false, bones: Abdomen);
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");
@@ -1162,7 +1226,7 @@ namespace Hacs.Viewer
                 double[] legReach;
                 switch (bottomKind)
                 {
-                    case "hakama": legReach = new[] { 1.04, 0.3 }; break;
+                    case "hakama": legReach = longHakama ? new[] { 1.04, 0.9 } : new[] { 1.04, 0.3 }; break;
                     case "bloomers": legReach = new[] { 0.42, 0.0 }; break;
                     case "trunks": legReach = new[] { 0.42, 0.0 }; break;
                     case "longShorts": legReach = new[] { 0.62, 0.0 }; break;
@@ -1207,7 +1271,9 @@ namespace Hacs.Viewer
                 bool stripe = Js2.Truthy(bottom.Get("stripe"));
                 PaintFunc legPattern = (ring, angle, index, step) =>
                 {
-                    // (pleatAt: no ring here is pleated)
+                    // (a pleat's fold lies in its neighbour's shade)
+                    double pleat = PleatAt(ring, angle);
+                    if ((double.IsNaN(pleat) ? 1 : pleat) < hakamaSpec.Get("shade").Number) return "trim2";
                     if (stripe && Math.Abs(PageMath.Sin(angle)) > 0.9) return "trim2";
                     if (bottomKind == "cargo" && ring.T > 0.35 && ring.T < 0.62 && PageMath.Sin(angle) * outer > 0.55) return "trim2";
                     return "kit";
@@ -1215,13 +1281,19 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(bottom.Get("crease")) || Js2.Truthy(bottom.Get("under")) || Js2.Truthy(bottom.Get("vents"))) throw Unported("trousers' crease, under-layer or vents");
                 // (:6071 rags: a plain coarse tube down the thigh, LOFT.rags)
                 DressValue ragLeg = bottomKind == "ragTrousers" ? LOFT.Get("rags") : null;
-                if (legReach[0] > 0 && !skirted)
+                // (:6073-6076 long hakama: a straight cut from the hip to the knee, LOFT.hakama, on twice the sides for its pleats, flat and clear of the leg)
+                ArmourRings HakamaLeg(ArmourRings rings, double from, double to) =>
+                    Flattened(Pleated(Widened(rings, from, to, thighR * 1.2), hakamaSpec.Get("pleats")[left ? 1 : 0].Number, hakamaSpec.Get("fold").Number, left ? -1 : 1), hakamaSpec.Get("flat").Number);
+                int hakamaSides = lowDetail ? sides : sides * 2;
+                if (longHakama && !skirted)
+                    Loft(mesh, HakamaLeg(ThighRings(-0.05, 1.04, Count(9)), hakamaSpec.Get("hip").Number / 1.2, hakamaSpec.Get("knee").Number / 1.2), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
+                else if (legReach[0] > 0 && !skirted)
                 {
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
                     Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
-                if (bottomKind == "hakama" && !skirted) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
+                if (bottomKind == "hakama" && !skirted && !longHakama) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
                 // (:6082 under a fine gown, drawers of the skirt's own colour over the top of the thigh, where it stands out of a skirt snug over the hips)
                 if (bottomKind == "gown" && Js2.Truthy(LOFT.Get("gowns").Get(bottom.Get("shape").AsString() ?? "crinoline").Get("sides")) && !lowDetail)
                     Loft(mesh, ThighRings(-0.05, 0.3, Count(3)), sides, color: "kit", inflate: 1.05, capStart: false, capEnd: false);
@@ -1271,7 +1343,7 @@ namespace Hacs.Viewer
                     bool gathered = bottomKind == "joggers" || bottomKind == "trackPants";
                     if (Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers flared or broken");
                     double reachTo = legReach[1];
-                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : Count(8), -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
+                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : Count(8), longHakama ? -0.1 : -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
                     double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : ragLeg != null ? ragLeg.Get("shinLoose").Number : bottomKind == "bunker" ? 1.32 : 1.22;
                     // (:6126 breeches cut off ragged below the knee, outfits.js RAGS: whole quads gone at the hem)
                     HolesFunc ragged = null;
@@ -1280,7 +1352,10 @@ namespace Hacs.Viewer
                         Hacs.Sim.Engine.Tables ragTables = dress.Tables;
                         ragged = (t, angle) => Outfits.RagHemTorn(ragTables, dress.Tear, side, t, angle);
                     }
-                    Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged);
+                    // (long hakama: on from the knee's breadth, a hair inside it, to the hem)
+                    if (longHakama)
+                        Loft(mesh, Tagged(side + "Shin", HakamaLeg(straight, (hakamaSpec.Get("knee").Number / 1.2) * 0.985, hakamaSpec.Get("hem").Number / 1.2)), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
+                    else Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged);
                     // (:6140 joggers and track pants gathered into a cuff)
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
