@@ -144,7 +144,7 @@ namespace Hacs.Viewer
                 S("long", HairFamily.Loose, "long", 0.09, 0.05).H(double.NaN, -2.5, -3.7, drape: 0.55),
                 S("longWaves", HairFamily.Loose, "long", 0.1, 0.06).H(double.NaN, -2.3, -3.2, drape: 0.5, flare: 0.05).T("wavy"),
                 S("hime", HairFamily.Loose, "long", 0.075, 0.05).H(0.2, -1.05, -3.8, blunt: true, drape: 0.4),
-                S("afro", HairFamily.Curls, "short", 0.6, 0.3).T("coily"),
+                S("afro", HairFamily.Curls, "short", 0.36, 0.18).T("coily"),
                 S("bun", HairFamily.TiedBack, "tied", 0.045, 0.025).P(Knot(0.62, Pi, 0.3, 0.28, 0.32, band: true)),
                 S("topknot", HairFamily.Topknot, "tied", 0.05, 0.03).P(Knot(0.18, Pi, 0.24, 0.3, 0.24, 0.05, band: true),
                     new HairPart { Kind = HairPart.Kinds.Ribbon, Polar = 0.42, Azimuth = Pi, Count = 2, Length = 1.9, Tie = "#2a3a5c" }),
@@ -183,7 +183,8 @@ namespace Hacs.Viewer
             shapes["topKnotFade"].Stubble = 0.4;
             shapes["mongolBraid"].Stubble = 0.35;
             shapes["vikingUndercut"].Stubble = 0.35;
-            shapes["afro"].Round = new[] { 1.5, 1.95, 1.85, 1.95, 0.42 };
+            // (lane hair 2: the lead's review, the web's afro read far too large in the Unity look; about 60% of its hair's reach beyond the skull)
+            shapes["afro"].Round = new[] { 1.25, 1.52, 1.45, 1.52, 0.22 };
             shapes["renaissanceCurls"].Round = new[] { 1.15, 1.25, 1.25, 1.25, 0.04 };
             shapes["mopTop"].Round = new[] { 1.18, 1.2, 1.22, 1.22, 0.06 };
             return shapes;

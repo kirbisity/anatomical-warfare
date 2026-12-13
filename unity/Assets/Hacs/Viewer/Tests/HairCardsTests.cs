@@ -198,6 +198,28 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void ASoftHat_FlaggedHidesHair_LetsTheBackHairOut()
+        {
+            // (the hub's ask: FACE flags the Ming hat hidesHair, but a queue hangs from under it at the nape)
+            (HeadGeometry g, FaceRecord r) = Head(face: "jurchen-m4", style: "queue", helm: "mingHat", flags: FaceRecord.HelmHidesHair);
+            HairMesh hair = Hair(g, r);
+            Assert.AreEqual(HairCards.Helm.Hat, hair.Helm);
+            var plait = Enumerable.Range(0, hair.Count).Where(v => hair.Uv2[v].y == HairMesh.Braid).Select(v => hair.Points[v]).ToList();
+            Assert.Greater(plait.Count, 0, "a mingHat with a queue draws the queue");
+            Assert.Less(plait.Min(p => p.y), -3.0f * (float)g.Radius, "it hangs down the back");
+            foreach (Vector3 p in hair.Points)
+                Assert.Greater(HeadSurface.PolarOf(p), HairCards.BrimPolar - 0.25, "nothing on the crown under the brim");
+            // the cloth wrap is open on top: the topknot shows through it
+            (HeadGeometry g2, FaceRecord r2) = Head(style: "topknot", helm: "clothWrap", flags: FaceRecord.HelmHidesHair);
+            HairMesh wrap = Hair(g2, r2);
+            Assert.AreEqual(HairCards.Helm.OpenHat, wrap.Helm);
+            Assert.Greater(wrap.Points.Max(p => p.y), 1.25f * (float)g2.Radius, "the topknot over the wrap");
+            // a helmet that is not in the table still hides it all
+            (HeadGeometry g3, FaceRecord r3) = Head(face: "jurchen-m4", style: "queue", helm: "kettleHat", flags: FaceRecord.HelmHidesHair);
+            Assert.AreEqual(HairCards.Helm.Hidden, Hair(g3, r3).Helm);
+        }
+
+        [Test]
         public void ABeard_NeverClosesTheMouth()
         {
             (HeadGeometry g, FaceRecord r) = Head(facialHair: "beard");
