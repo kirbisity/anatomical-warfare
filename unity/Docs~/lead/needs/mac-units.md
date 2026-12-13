@@ -8,9 +8,9 @@ drifts far from the hub.
 
 | Piece | State | Branch / commits |
 |---|---|---|
-| N2 tack for every horse | **landed on mac/units** | b3eeaee1, 3b71e980 |
-| F6 Templar heater shield | **landed on mac/units** | 598c7190 |
-| N1 headgear for every look | in progress | `mac/units-n1` (pushed as WIP) |
+| N2 tack for every horse | **landed on mac/units** | 38b9504d, 26a7e97a |
+| F6 Templar heater shield | **landed on mac/units** | 086183dc |
+| N1 headgear for every look | **landed on mac/units** (G1 ellipsoid 463 to 0 of 537 rows) | `GV-UNITS N1` commits |
 | F5 unported loft armour features | **landed on mac/units** (19 commits; bare men 187 to 26 of 537 rows) | `F5 armour:` commits |
 
 ## N2: tack (done)
@@ -27,13 +27,33 @@ drifts far from the hub.
   so the pilot fights' irons change too, in the classic and official looks (G-COMMON says those captures stay; D54 allows an
   intended change). Revert `HorseTackRenderer`'s iron material for the parity looks if you want them untouched.
 - Tests: `HorseTackRosterTests` (1752 roster horses resolve; pilots keep their own model; derived template equals a pilot's model;
-  saddle, cloth, trapper sane), Viewer EditMode 612/612 on the combined branch (pilot-next 443a23da + N2/F6 + F5).
+  saddle, cloth, trapper sane), Viewer EditMode 617/617 on the combined branch (pilot-next 443a23da + N2/F6 + F5 + N1).
 
 ## F6: heater shield (done)
 
 `Viewer/Render/HeaterShield.cs`: the weapon bake kept only a painting's first fill, so the heater was an uncut grey board. It is
 now cut to the heater outline from the baked mesh's size and curve, white with the Temple's red cross, dark rim and nails, oak
 back. Applies to every heater (the source paints all heaters with the Temple's cross). Test: `HeaterShieldTests`.
+
+## N1: headgear for every look (done)
+
+- `Viewer/Editor/Bake~/helmlooks.mjs` imports `Tools~/helmetbake.mjs` and the page's builders unchanged, walks every
+  `customUnitsOf` unit (40 men each, plain and in every ARMY_THEMES theme: 766k men, 209 looks) and bakes by look, not by man:
+  `look=<kind>.<design>` (his own kit's or outfit.helm's head) and `prop=<accessory>@<kind>.<design>` (a head prop). Themes only
+  change colours (checked), so colour is a parameter: each colour role (head.<path>, armor.color, armor.gold, top.color, corner)
+  is probed at two values and each vertex stores both ends. New files `Resources/hacs-helmlooks.bytes` (17.4 MB),
+  `hacs-helmlooks-sheets.bytes` (6.9 MB, the 13 helmet sheets the looks wear that `hacs-helmsheets.bytes` lacks: German
+  sallet, cabasset, gladiator helms, close helmet, hounskull, somen, Kipchak mask) and a paint file; `hacs-helmets.bytes` (the
+  replays') untouched. Deterministic.
+- Viewer: `Viewer/Head/HelmetLooks.cs` derives a man's look keys and colours from his recorded DressInputs; `HelmetDresser` uses
+  the look only when neither his replay key nor his crowd template's is baked, scaled to his head; full men get HelmetFit.
+  The helm ellipsoid and the closed-helm head ball draw only where no piece exists.
+- units.tsv helmet column: G1 ellipsoid 463 to 0, baked look 0 to 476, none 66 to 53 (bare heads), 8 blank (`optimal`, not
+  makeable in C#).
+- Left: riot visors (helmetbake can't carry translucent materials; a viewer visor later); `ironMan.2`'s finish doesn't follow a
+  theme; the nose pokes slightly through the German sallet's bevor; file size could shrink by deduplicating shared geometry.
+- Rerun the bake when kits change (`node .../Bake~/helmlooks.mjs`, ~2.5 min); `HelmetLooksTests` fails if a look is missing.
+- Tests: `HelmetLooksTests` (5,652 custom men resolve; pieces sane; sheets exist; colours paint; replays unchanged).
 
 ## F5: armour features (done, 26 rows left)
 
