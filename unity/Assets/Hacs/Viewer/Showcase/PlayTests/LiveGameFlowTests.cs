@@ -138,7 +138,7 @@ namespace Hacs.Viewer.Showcase.PlayTests
             yield return Until(() => Shader.GetGlobalVector("_HacsTan") != Vector4.zero, 10, "the Colosseum's tan on the men's skin");
             Assert.AreEqual(ShowcaseLooks.Dust, director.Look, "the dust look, as the showcase's replay of the duel");
             Assert.IsNotNull(director.Colosseum, "the amphitheatre stands");
-            Assert.AreEqual((Vector4)director.ColosseumLook.Kit.Tan, Shader.GetGlobalVector("_HacsTan"), "the tan global is the kept look's");
+            Assert.AreEqual(Hacs.Viewer.LookColor.Multiple((Vector4)director.ColosseumLook.Kit.Tan), Shader.GetGlobalVector("_HacsTan"), "the tan global is the kept look's (its linear multiple)");
             Assert.Greater(director.ColosseumLook.Kit.Tan.a, 0f);
             Assert.IsNotNull(RenderSettings.sun.cookie, "the velarium's cookie is on the sun (the shafts)");
             Assert.AreEqual(ShowcaseDirector.TuningFileFor("colosseum"), director.TunedFile, "the place's kept look file is the one read");
