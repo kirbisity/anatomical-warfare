@@ -1911,8 +1911,6 @@ namespace Hacs.Sim.Body
         [Js("hairDealt", Optional = true)] public readonly bool? HairDealt;
         [Js("hairNatural", Optional = true)] public readonly string HairNatural;
         [Js("faceId", Optional = true)] public readonly string FaceId;
-        /// <summary>A made face (facecustom/schema.js, as the port keeps it: a plain object of the cast's choices, see HrplFaceRecords.CustomPhotoCast).</summary>
-        [Js("faceCustom", Optional = true)] public readonly JsValue FaceCustom;
 
         /// <summary>For the snapshot codec (a record made from a row, its keys set by SetKeysFromRow).</summary>
         private BodyLook() { }
@@ -1940,7 +1938,6 @@ namespace Hacs.Sim.Body
                     case "hairDealt": HairDealt = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "hairNatural": HairNatural = v.IsNull ? null : v.Text(); break;
                     case "faceId": FaceId = v.IsNull ? null : v.Text(); break;
-                    case "faceCustom": FaceCustom = TableRead.Value(v, links, (o, l) => BodyLook.ReadMade(o), null); break;
                     default: throw new FormatException(v.Path + ": unknown key (rerun unity/Tools~/gen-body.mjs)");
                 }
                 keys[i++] = m.Key;
@@ -1966,7 +1963,6 @@ namespace Hacs.Sim.Body
             HairDealt = b.Has("hairDealt") ? b.HairDealt : a.HairDealt;
             HairNatural = b.Has("hairNatural") ? b.HairNatural : a.HairNatural;
             FaceId = b.Has("faceId") ? b.FaceId : a.FaceId;
-            FaceCustom = b.Has("faceCustom") ? b.FaceCustom : a.FaceCustom;
         }
 
         /// <summary>Reads the object at <paramref name="n"/> (null for null; the object already read where n is a later path of it).</summary>
@@ -2006,7 +2002,6 @@ namespace Hacs.Sim.Body
             HairDealt = a.HairDealt;
             HairNatural = a.HairNatural;
             FaceId = a.FaceId;
-            FaceCustom = a.FaceCustom;
             for (int i = 0; i < changes.Length; i++)
             {
                 object v = changes[i].Value;
@@ -2027,7 +2022,6 @@ namespace Hacs.Sim.Body
                     case "hairDealt": HairDealt = u ? default : (bool?)v; break;
                     case "hairNatural": HairNatural = u ? default : (string)v; break;
                     case "faceId": FaceId = u ? default : (string)v; break;
-                    case "faceCustom": FaceCustom = u ? JsValue.Undefined : (JsValue)v; break;
                 }
             }
         }
@@ -2050,7 +2044,6 @@ namespace Hacs.Sim.Body
                 case "hairDealt":
                 case "hairNatural":
                 case "faceId":
-                case "faceCustom":
                     return true;
                 default: return false;
             }
@@ -2074,7 +2067,6 @@ namespace Hacs.Sim.Body
                 case "hairDealt": return HairDealt;
                 case "hairNatural": return HairNatural;
                 case "faceId": return FaceId;
-                case "faceCustom": return TableRead.Unwrap(FaceCustom);
                 default: return null;
             }
         }

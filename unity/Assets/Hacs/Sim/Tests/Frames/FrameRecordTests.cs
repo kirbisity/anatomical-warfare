@@ -731,6 +731,7 @@ namespace Hacs.Sim.Tests.Frames
             public ShieldFace ShieldFaceOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
             public IWornView WornBy(IFighterView man) => throw new NotSupportedException("not read by HELD");
             public IMoodView MoodOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
+            public Hacs.Sim.Foundation.OrderedMap<string, JsValue> MadeFaceOf(IFighterView man) => null;
             public IOrdersView Orders => _bout.Orders;
         }
 

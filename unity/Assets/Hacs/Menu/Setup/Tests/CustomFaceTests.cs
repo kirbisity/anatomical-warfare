@@ -114,7 +114,7 @@ namespace Hacs.Menu.Setup.Tests
             return null;
         }
 
-        private static bool Wears(GameBout bout, string corner, int index) => Entry(bout, corner, index).Inputs.Look.Has("faceCustom");
+        private static bool Wears(GameBout bout, string corner, int index) => Entry(bout, corner, index).Face != null;
 
         [Test]
         public void TheRequestCarriesTheFace_ToTheEntry_AndBackThroughASave()
@@ -135,7 +135,7 @@ namespace Hacs.Menu.Setup.Tests
         {
             GameBout red = GameEntries.Create(GameEntry.Parse(Versus(Mine, 0).EntryJson()), 1, Content, null, 0);
             var me = Entry(red, "red", 0).Inputs;
-            Assert.That(me.Look.Has("faceCustom"), Is.True);
+            Assert.That(Entry(red, "red", 0).Face, Is.Not.Null);
             Assert.That(me.Look.HairColor, Is.EqualTo("#120d0a"));
             Assert.That(me.Look.EyeColor, Is.EqualTo("green"));
             Assert.That(me.Look.FacialHair, Is.EqualTo("beard"));
@@ -175,7 +175,7 @@ namespace Hacs.Menu.Setup.Tests
             battle.FaceJson = Mine;
             GameBout fight = GameEntries.Create(GameEntry.Parse(battle.EntryJson()), 3, Content, null, 0);
             int worn = 0;
-            foreach (BoutEntry entry in fight.Setup.Entries) if (entry.Inputs.Look != null && entry.Inputs.Look.Has("faceCustom")) worn++;
+            foreach (BoutEntry entry in fight.Setup.Entries) if (entry.Face != null) worn++;
             Assert.That(worn, Is.EqualTo(1), "one man: the general played");
             Assert.That(Wears(fight, fight.Setup.General.Corner, (int)fight.Setup.General.Index), Is.True);
         }

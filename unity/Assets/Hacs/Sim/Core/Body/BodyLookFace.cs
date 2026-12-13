@@ -3,7 +3,7 @@ using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Body
 {
-    /// <summary>BodyInputs.look.faceCustom (a made face: HrplFaceRecords.CustomPhotoCast reads it), as plain JS data like a look's faceShape.</summary>
+    /// <summary>A made face (HrplFaceRecords.CustomPhotoCast reads it), as plain JS data. It is not a key of the look: BoutEntry.Face holds it, World.MadeFaces carries it to the frame record.</summary>
     public sealed partial class BodyLook
     {
         /// <summary>A made face's object as the look holds it: a plain object of numbers, text and bools (anything else in it is thrown).</summary>
