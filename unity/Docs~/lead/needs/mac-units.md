@@ -83,6 +83,21 @@ back. Applies to every heater (the source paints all heaters with the Temple's c
   by a small Python script from the cells (outside the repo). Cells and units.tsv are unaffected.
 - `CONTENT-PACK.md` exists only on `unity-port/c-cut`, not on pilot-next or gv-units.
 
+## Lane 1 final proof (all four pieces together, mac/units a1298d8e)
+
+Full UnitSheets run of every custom-battle unit, front and 3/4, 537 rows, 63 sheets:
+`~/Documents/unix_workspace/aw-logs/sheets-lane1/sheets/` (units.tsv beside it).
+
+| units.tsv | before (gv-units d1fa62c7) | after |
+|---|---|---|
+| armour lofted / bare | 342 / 187 | 511 / 26 |
+| helmet: G1 ellipsoid / baked / none | 463 / 0 / 66 | 0 / 484 / 53 |
+| horse tack baked / not | 2 / 175 | 174 / 3 (robot dogs) |
+
+The 26 bare rows (13 units, foot and horse): ronin x3, sword saint, judo, taekwondo (wrapped robe collar: the decal port);
+Joan (coat over armour), Lady Ashford (corset cinch), Lord Ashford (tailored cut), Maximilian (jousting harness), sohei
+(sleeveFlare), sumo and scissor (hanging belly), starved (ragTrousers).
+
 ## Proof (sheets, on the Mac)
 
 - Before: `~/Documents/unix_workspace/aw-logs/sheets-before/sheets/` (538 men, front and 3/4).
