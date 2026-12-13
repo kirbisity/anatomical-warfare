@@ -4,8 +4,9 @@
 // The cast depends on the order the page builds the men in and on a generator seeded by each man's name and his place in that order: main.js
 // rebuildViews calls resetPhotoCasting, then builds the leads (each side's first man: muster.js leadOf) and then the rest in the fighters'
 // order, and every man reached is dealt from photoSeeded(photoHash(name) + photoCastCount * 7919), photoCastCount counting up from 0
-// (HrplFaceCasting: the count is the producer's, one a fight, never the world's). A man who wears his own face colour (look.faceColor) is never
-// asked, and one with no origin (an animal's coat, a machine's shell: faceregions.js hasOrigin) is answered null before he is counted. The
+// (HrplFaceCasting: the count is the producer's, one a fight, never the world's). A man who wears his own face colour (look.faceColor) is asked like
+// any other (the page drew him a stylised head and asked none; the Unity port casts him a photo face and carries the colour as
+// HrplFaceRecord.FaceColor, for the viewer to tint the skin with), and one with no origin (an animal's coat, a machine's shell: faceregions.js hasOrigin) is answered null before he is counted. The
 // draws, in the source's order: the set, the face, the skin's hue, saturation and lightness, the width, eye row and mouth row, the detail's
 // seed, a clean-shaven man's stubble, the freckles (one draw, a second on the first's 0.6), the moles, the redness.
 //
@@ -242,6 +243,8 @@ namespace Hacs.Game.Frames
         public string HairLength;
         public string HairScalp;
         public double HairStubble;
+        /// <summary>look.faceColor (a man's own face colour, the viewer's tint of the cast's skin) as an opaque ARGB, or 0: none (absent: no tint). Not in the page's FACE record (era block, HRPL v13).</summary>
+        public double FaceColor;
     }
 
     public static class HrplFaceRecords
@@ -572,7 +575,9 @@ namespace Hacs.Game.Frames
                 Helm(t, worn, inputs, out string helmKind, out int helmFlags);
                 var record = new HrplFaceRecord { HelmKind = helmKind, HelmFlags = helmFlags, Morph = MorphInputs(man.Rig) };
                 // (outfitOf(inputs).faceRegion: outfits.js outfitOf returns none, so photoFaceFor's default, null)
-                HrplCast cast = Truthy(Look("faceColor")) ? null : PhotoFaceFor(manifest, casting, inputs, null);
+                // (the page's `look.faceColor ? null : ...` is not kept: Guan Yu is cast a face like any Han man, his colour carried beside it)
+                HrplCast cast = PhotoFaceFor(manifest, casting, inputs, null);
+                if (Look("faceColor") is string faceColor && faceColor.Length > 0) record.FaceColor = Argb(HrplColor.Of(faceColor).GetHex());
                 if (cast != null)
                 {
                     string hairStyle = keys.HairStyleFor(bout, man, At(worn.Look, "hair") as string);

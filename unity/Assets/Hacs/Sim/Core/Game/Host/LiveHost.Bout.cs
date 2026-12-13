@@ -78,7 +78,7 @@ namespace Hacs.Game.Host
         {
             HrplWriter o = Begin();
             o.U16(LivePackets.ProtocolVersion);
-            o.U16(HrplHeaderRecords.Version);
+            o.U16(_wireVersion);
             o.F64(0);
             o.Str(Runtime);
             o.Str("");
@@ -186,7 +186,7 @@ namespace Hacs.Game.Host
             var bout = new Bout
             {
                 Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry,
-                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces),
+                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces, _wireVersion, _wireVersion >= HrplEra.Version ? _data.Era : null),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],
             };

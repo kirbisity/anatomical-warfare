@@ -19,6 +19,8 @@ namespace Hacs.Viewer
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
         public const int Version = 12, OldestVersion = 1;
+        /// <summary>The version that adds K-ERA's extras (HrplEra): per fighter after CROWD a u32 face colour and (a rider) a u8 stirrups; per EXPR record two bytes (head side, out). The newest this reader reads: 12 and 13 both are.</summary>
+        public const int EraVersion = 13, NewestVersion = 13;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>
@@ -106,8 +108,18 @@ namespace Hacs.Viewer
             if (slot < 0) return false;
             frame = Math.Clamp(frame, 0, FrameCount - 1);
             int block = frame > 0 ? HrplReader.ExprAt(_header, _frameAt[frame], false) : _exprAt0;
-            into.Read(_raw, block + slot * FaceExprFrame.Bytes);
+            into.Read(_raw, block + slot * _header.ExprStride);
             return true;
+        }
+
+        /// <summary>HRPL v13: the man's head side and out kind at <paramref name="frame"/> (default, both 0, for a man with no EXPR record and in a v12 file).</summary>
+        public EraExpr ReadEraExpr(int frame, int fighter)
+        {
+            int slot = _exprSlot[fighter];
+            if (slot < 0 || FileVersion < EraVersion) return default;
+            frame = Math.Clamp(frame, 0, FrameCount - 1);
+            int block = frame > 0 ? HrplReader.ExprAt(_header, _frameAt[frame], false) : _exprAt0;
+            return EraExpr.At(_raw, block + slot * _header.ExprStride);
         }
 
         public byte FlagsAt(int frame, int fighter) => _raw[MetaAt(frame, fighter)];
