@@ -120,6 +120,13 @@ namespace Hacs.Game.Tutorial
         /// </summary>
         public string RestartFor => _part == Battle && !_battle.Finished && _battle.Step != null ? BattleSteps.RestartStepFor(_battle.Step.Key) : null;
 
+        /// <summary>Called with a man's fighter id each time the yard makes him over (armour put on, the knight swapped in, the bow handed over: main.js rebuildFighterView). The battle has none.</summary>
+        public Action<int> Rebuilt
+        {
+            get => _stage?.Rebuilt;
+            set { if (_stage != null) _stage.Rebuilt = value; }
+        }
+
         /// <summary>The sim's hooks for the bout's steps (the yard's partner and his swings); null for the battle.</summary>
         public SimHooks Hooks() => _part == Yard ? _stage.Hooks() : null;
 

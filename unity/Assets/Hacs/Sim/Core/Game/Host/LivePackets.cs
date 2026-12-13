@@ -22,6 +22,8 @@ namespace Hacs.Game.Host
         public const byte Start = 0x01, Tick = 0x02, Stop = 0x03;
         public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, Events = 0x86, Wounds = 0x87, Status = 0x88,
             Recording = 0x89, Player = 0x8a, Banner = 0x8b, Feel = 0x8c, Sound = 0x8d, Look = 0x8e, Error = 0x8f;
+        /// <summary>HRPL v14 only (HrplRebuilt): a man's header record made again, to apply from a frame. Never sent below v14.</summary>
+        public const byte Rebuilt = 0x90;
         public const int TableWeapon = 0, TableShield = 1, TableKind = 2, TableText = 3;
         public const int TickKeyframe = 1, FrameKeyframe = 1, WoundsStart = 1, StatusCut = 1, StatusVerdict = 2;
         public const int ManPlayer = 1, ManPanicked = 2, ManDazed = 4, ManReeling = 8, ManBleedingFast = 16;
@@ -54,6 +56,7 @@ namespace Hacs.Game.Host
                 case Sound: return "sound";
                 case Look: return "look";
                 case Error: return "error";
+                case Rebuilt: return "rebuilt";
                 default: return "0x" + Hex[kind >> 4] + Hex[kind & 15];
             }
         }
