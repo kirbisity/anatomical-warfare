@@ -43,7 +43,12 @@ namespace Hacs.Game.Host
             public GameEntry Entry;
             /// <summary>(slice S10) The tutorial's guide, for a tutorial entry's bout; else null.</summary>
             public TutorialGuide Guide;
+            /// <summary>(slice u-tut2) The start that made this bout, to make it again when a tutorial's trainee dies.</summary>
+            public DataNode Request;
         }
+
+        /// <summary>(slice u-tut2) The step a tutorial begun again resumes at, taken by the next start's guide (null: the first step).</summary>
+        private string _resumeAt;
 
         private readonly HrplWriter _out = new HrplWriter(1 << 16);
         private readonly HrplWriter _frameBytes = new HrplWriter(1 << 16);
@@ -201,13 +206,22 @@ namespace Hacs.Game.Host
             };
             for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
             _bout = bout;
+            bout.Request = request;
             if (entry != null && entry.Mode == GameModes.Tutorial)
             {
-                // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders)
+                // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
+                string resume = _resumeAt;
+                _resumeAt = null;
                 bout.Guide = entry.Key == "battle"
-                    ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1)
-                    : new TutorialGuide(_data.T, world, host.Orders.Orders);
+                    ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)
+                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume);
                 _data.Tutorial.Publish(bout.Guide.View);
+                // (the yard's partner and his swings are the steps' hooks; what the controls ask goes to the guide: the look, the blows, the shove)
+                TutorialGuide guide = bout.Guide;
+                host.Hooks = guide.Hooks();
+                host.OnLook = guide.Looked;
+                host.OnAsk = guide.Asked;
+                host.OnHold = guide.Held;
             }
             host.OnStepped = EmitFrame;
             host.OnError = text => TextPacket(LivePackets.Error, text);
@@ -253,6 +267,13 @@ namespace Hacs.Game.Host
             TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
+            // (slice u-tut2) The trainee died (or the general's side was beaten): the part begun again at its restart step, the bout made anew.
+            string again = _bout.Guide?.RestartKey;
+            if (again != null)
+            {
+                _resumeAt = again;
+                Start(_bout.Request);
+            }
         }
 
         /// <summary>(slice S10) The tutorial's card moved on by the tick: the player's presses taken, the run read, the card published.</summary>

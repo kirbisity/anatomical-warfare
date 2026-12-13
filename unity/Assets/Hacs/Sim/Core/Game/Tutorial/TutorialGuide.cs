@@ -57,22 +57,98 @@ namespace Hacs.Game.Tutorial
         private int _serial;
         private TutorialView _view;
 
-        /// <summary>The yard's guide: the run over `world`'s trainee and partner, `orders` the player's (the lock is read from them).</summary>
-        public TutorialGuide(Tables t, World world, ControlOrders orders)
+        private readonly World _world;
+        private readonly int _generalId = -1;
+        private string _restartKey;
+        private Punch _lastPunch;
+        private string _lastAsk, _lastZone;
+        private double _lastAskAt = double.NegativeInfinity;
+
+        /// <summary>s between two asks for the same blow that make the second a combination (fightui/logic.js FIGHT_UI.againWithin).</summary>
+        public const double ComboWithin = 0.7;
+
+        /// <summary>
+        /// The yard's guide: the run over `world`'s trainee and partner, `orders` the player's (the lock is read from them). The yard is laid out as
+        /// placeYard lays it, the first step staged; `resumeAt` (a step's key; null: the first) a yard begun again after a death.
+        /// </summary>
+        public TutorialGuide(Tables t, World world, ControlOrders orders, string resumeAt = null)
         {
             _part = Yard;
+            _world = world;
             _yard = new TutorialRun();
             _stage = new YardStage(t, world, orders, _yard);
+            if (resumeAt != null) _yard.RestartAt(resumeAt);
+            _stage.Place();
+            // (The knight's steps are staged by the run's beginning them; any other is staged by the placing.)
+            if (_yard.Step != null && TutorialSteps.IndexOf(TutorialSteps.All, _yard.Step.Key) >= TutorialSteps.IndexOf(TutorialSteps.All, TutorialSpec.RestartFrom)) Begin();
             Refresh();
         }
 
-        /// <summary>The battle's guide: the run over `world`, `generalId` the player's general (-1 with none).</summary>
-        public TutorialGuide(AiData ai, World world, int generalId)
+        /// <summary>
+        /// The battle's guide: the run over `world`, `generalId` the player's general (-1 with none); `resumeAt` (a step's key; null: the first) a part
+        /// begun again after a defeat. (Its staging, the line drawn up and the spearmen's advance, is not ported: BattleSteps' `stage` names are not acted on.)
+        /// </summary>
+        public TutorialGuide(AiData ai, World world, int generalId, string resumeAt = null)
         {
             _part = Battle;
+            _world = world;
+            _generalId = generalId;
             _battle = new BattleRun();
             _watch = new BattleWatch(ai, world, generalId);
+            if (resumeAt != null) _battle.RestartAt(resumeAt);
             Refresh();
+        }
+
+        /// <summary>
+        /// The step to begin the part again at, when the player has died (the yard: a man out, so the yard starts again at the knight's first step,
+        /// else at the step he was on; the battle: his general or his guns gone, at the step's restartFrom); null while the part goes on. The host
+        /// makes the bout again and a new guide resumes there.
+        /// </summary>
+        public string RestartKey => _restartKey;
+
+        /// <summary>The sim's hooks for the bout's steps (the yard's partner and his swings); null for the battle.</summary>
+        public SimHooks Hooks() => _part == Yard ? _stage.Hooks() : null;
+
+        /// <summary>What the controls report: the camera turned by `rad` (the look step's).</summary>
+        public void Looked(double rad)
+        {
+            if (_part == Yard) _yard.Signal("look", rad);
+        }
+
+        /// <summary>A blow asked for (move, zone, at the world's `time`): asked again for the same place within ComboWithin s, a combination.</summary>
+        public void Asked(string move, string zone, double time)
+        {
+            if (_part != Yard) return;
+            if (move == _lastAsk && zone == _lastZone && time - _lastAskAt < ComboWithin) _yard.Signal("combo");
+            _lastAsk = move; _lastZone = zone; _lastAskAt = time;
+        }
+
+        /// <summary>A press held (the shove).</summary>
+        public void Held()
+        {
+            if (_part == Yard) _yard.Signal("hold");
+        }
+
+        /// <summary>The step as it begins (tutorial.js begin(step)): the yard staged for it, 'step:key' then the step's own.</summary>
+        private void Begin()
+        {
+            if (_part != Yard) return;
+            TutorialStep step = _yard.Step;
+            if (_yard.Finished) _stage.Stage("finished");
+            else if (step != null)
+            {
+                _stage.Stage("step:" + step.Key);
+                if (step.Stage != null) _stage.Stage(step.Stage);
+            }
+        }
+
+        /// <summary>kit.js update: a blow of the trainee's begun (a strike, by whatever asked for it) is the strike step's signal.</summary>
+        private void SeeStrike()
+        {
+            Fighter trainee = _stage.Trainee();
+            Punch punch = trainee?.Punch;
+            if (punch != null && !ReferenceEquals(punch, _lastPunch) && punch.Spec?.Kind == "strike") _yard.Signal("strike", punch.TypeValue);
+            _lastPunch = punch;
         }
 
         public string Part => _part;
@@ -86,16 +162,28 @@ namespace Hacs.Game.Tutorial
         public void Update(double dt)
         {
             bool done;
+            if (_restartKey != null) return;
             if (_part == Yard)
             {
                 if (_yard.Finished) return;
+                // (A man out in the yard, between steps: the yard begins again.)
+                if (_stage.Restart) { Died(); return; }
+                SeeStrike();
                 _yard.Observe(_stage.Observe(), dt);
+                if (_stage.Restart) { Died(); return; }
                 done = _yard.Done;
             }
             else
             {
                 if (_battle.Finished) return;
-                _battle.Observe(_watch.See(), dt);
+                BattleSeen seen = _watch.See();
+                // Beaten (his general down or fled, or his guns gone): the part begun again at the step it starts from (observeBattle).
+                if (_generalId >= 0 && (seen.GeneralOut || seen.ShotLeft == 0))
+                {
+                    _restartKey = BattleSteps.RestartStepFor(_battle.Step?.Key);
+                    return;
+                }
+                _battle.Observe(seen, dt);
                 done = _battle.Done;
             }
             if (done)
@@ -122,10 +210,21 @@ namespace Hacs.Game.Tutorial
             Refresh();
         }
 
+        private void Died()
+        {
+            string key = _yard.Step?.Key;
+            bool knights = key != null && TutorialSteps.IndexOf(TutorialSteps.All, key) >= TutorialSteps.IndexOf(TutorialSteps.All, TutorialSpec.RestartFrom);
+            _restartKey = knights ? TutorialSpec.RestartFrom : key;
+        }
+
         private void Advance()
         {
             _doneFor = 0;
-            if (_part == Yard) _yard.Next();
+            if (_part == Yard)
+            {
+                _yard.Next();
+                Begin();
+            }
             else
             {
                 _battle.Next();
