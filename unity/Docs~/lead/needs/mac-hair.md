@@ -95,7 +95,8 @@ Test: `ASoftHat_FlaggedHidesHair_LetsTheBackHairOut` (a mingHat with a queue dra
 the clothWrap's topknot shows; a kettleHat still hides).
 
 Survey: in the bundled replays, mingHat (17 men), clothWrap (11) and loovuuz (1) need it. In the roster outfits, wardrobe.js hides the
-hair under every headgear it does not clear by name, so eight hat kinds need the table. That is more than a handful: see Hub needs.
+hair under every headgear it does not clear by name, so eight hat kinds need the table. The hub's answer (2026-12-13): `BackHairHats` is
+the only list and the Mac owns it. The sim gets no copy, the FACE flags stay, and the list wins for the back hair only.
 
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
@@ -149,9 +150,6 @@ Pass 2, after merging unity-port/w3h-candidate @b51fd205: 549 of 549 passed (`aw
 
 ## Hub needs
 
-- Soft hats flagged `hidesHair`: the viewer now overrides eight kinds (`HairCards.BackHairHats`: mingHat, clothWrap, loovuuz, furHat,
-  feltHat, topHat, shako, policeCap). That is more than a handful, so a sim-side "back hair shows" list (or flag) in HEADGEAR/FACE
-  would be better. With it, `BackHairHats` becomes a no-op. Open on top: clothWrap.
 - Bannermen's hair colours are random in the sim (Nurhaci #6b4a2a brown). The viewer now overrides them (above). If the sim is ever
   fixed, `HairColours` becomes a no-op.
 - Hair swing (hairswing.js) would need a per-frame head velocity. The viewer can derive one; no recorder change is needed.

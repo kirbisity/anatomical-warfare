@@ -311,6 +311,7 @@ namespace Hacs.Viewer
                 Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
+                if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
             DrawCrowdHair();

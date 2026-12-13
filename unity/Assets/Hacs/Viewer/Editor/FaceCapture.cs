@@ -165,6 +165,7 @@ namespace Hacs.Viewer.Editor
             var at = new Vector3((float)f0.Origin.X, (float)f0.Origin.Y + 6f, -(float)f0.Origin.Z);
             var table = new System.Text.StringBuilder();
             int shot = 0;
+            (string, float)[] views = null;
 
             void Shoot(FaceStudio.Subject subject, FaceStudio.Pose pose, string group, string name, string label)
             {
@@ -182,15 +183,17 @@ namespace Hacs.Viewer.Editor
                     Matrix4x4 matrix = Matrix4x4.TRS(at, turn, Vector3.one);
                     Vector3 front = turn * Vector3.right;
                     // front, three-quarter (pulled back so the whole face and the ear are in), a true profile, and the game view; the neck's top in each
-                    foreach ((string view, float off) in new[] { ("front", 0f), ("34", 40f), ("profile", 90f), ("game", 20f) })
+                    // (lane hair 3: with the studio body, a bust from the front quarter and one from behind, so long hair is seen on the shoulders and back)
+                    foreach ((string view, float off) in views)
                     {
                         Vector3 look = Quaternion.AngleAxis(off, Vector3.up) * front;
+                        bool bust = view == "bust" || view == "back";
                         // (lane hair: aimed higher and further back, so a topknot, a bun and a hang are in the frame)
-                        Vector3 aim = at + new Vector3(0, (float)(-0.2 * r), 0);
+                        Vector3 aim = at + new Vector3(0, (float)((bust ? -1.4 : -0.2) * r), 0);
                         // (the game view: 4 m off in a lens that gives his head the pixels a 1080-row screen at the game's 40 degrees gives it; the sheet crops and enlarges it)
                         bool game = view == "game";
                         camera.fieldOfView = game ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * CellHeight / 1080f) * Mathf.Rad2Deg : 30f;
-                        float distance = game ? 4f : (float)(r * (view == "front" ? 6.4 : 6.8));
+                        float distance = game ? 4f : (float)(r * (bust ? 11.5 : view == "front" ? 6.4 : 6.8));
                         viewer.DrawFrame();
                         camera.transform.position = aim + look * distance + new Vector3(0, (float)(0.05 * r), 0);
                         camera.transform.rotation = Quaternion.LookRotation(aim - camera.transform.position, Vector3.up);
@@ -202,8 +205,54 @@ namespace Hacs.Viewer.Editor
                         RenderTexture.active = null;
                         string file = group + "-" + name + "-" + view + ".png";
                         File.WriteAllBytes(Path.Combine(cells, file), image.EncodeToPNG());
-                        File.WriteAllText(Path.Combine(cells, file.Substring(0, file.Length - 4) + ".txt"), label + " (" + (view == "front" ? "front" : game ? "at 4 m, 1080p pixels" : view == "profile" ? "profile" : "3/4") + ")");
+                        File.WriteAllText(Path.Combine(cells, file.Substring(0, file.Length - 4) + ".txt"), label + " (" + (view == "front" ? "front" : game ? "at 4 m, 1080p pixels" : view == "profile" ? "profile" : view == "bust" ? "bust, 3/4" : view == "back" ? "bust, from behind" : "3/4") + ")");
                         table.Append(file).Append('\t').Append(group).Append('\n');
+                        UnityEngine.Object.DestroyImmediate(image);
+                    }
+                }
+                shot++;
+            }
+
+            // (lane hair 3) A swing strip: the head turned sharply and carried sideways, then stopped; every 4th step of 60 a second, from behind his
+            // shoulder, the hair swinging after it (cells swing-<face>-<style>-<step>.png)
+            void Strip(FaceStudio.Subject subject)
+            {
+                if (manifest.TryGetValue(subject.FaceId, out var tones)) { subject.Skin = tones.Skin; subject.Hair = tones.Hair; }
+                FaceRecord record = FaceStudio.Record(data, subject);
+                if (record == null) return;
+                double r = subject.Female ? radius * 0.95 : radius;
+                using (HeadRenderer.StudioHead head = heads.Studio(record, subject.Female, r, 1 + shot))
+                {
+                    head.Settle(FaceStudio.Expressions()[0].Frame());
+                    float faceYaw = sunYaw + 35f;
+                    Vector3 front0 = Quaternion.AngleAxis(-faceYaw, Vector3.up) * Vector3.right;
+                    Vector3 side = Vector3.Cross(Vector3.up, front0).normalized;
+                    Vector3 look = Quaternion.AngleAxis(150f, Vector3.up) * front0;
+                    Vector3 aim = at + new Vector3(0, (float)(-1.4 * r), 0);
+                    camera.fieldOfView = 30f;
+                    const int steps = 96;
+                    for (int k = 0; k <= steps; k++)
+                    {
+                        float t = k / 60f;
+                        // a quick turn of 60 degrees and a step of 25 cm aside in the first third of a second, then still
+                        float u = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 0.33f));
+                        Quaternion turn = Quaternion.AngleAxis(-faceYaw - 60f * u, Vector3.up);
+                        Vector3 place = at + side * (0.25f * u);
+                        Matrix4x4 matrix = Matrix4x4.TRS(place, turn, Vector3.one);
+                        head.Swing(matrix, 1 / 60f);
+                        if (k % 8 != 0) continue;
+                        viewer.DrawFrame();
+                        camera.transform.position = aim + side * 0.12f + look * (float)(r * 11.5) + new Vector3(0, (float)(0.05 * r), 0);
+                        camera.transform.rotation = Quaternion.LookRotation(aim + side * 0.12f - camera.transform.position, Vector3.up);
+                        heads.DrawStudio(head, matrix, camera);
+                        camera.Render();
+                        var image = new Texture2D(CellWidth, CellHeight, TextureFormat.RGB24, false);
+                        RenderTexture.active = target;
+                        image.ReadPixels(new Rect(0, 0, CellWidth, CellHeight), 0, 0);
+                        RenderTexture.active = null;
+                        string file = "swing-" + subject.FaceId + "-" + subject.HairStyle + "-" + k.ToString("D3") + ".png";
+                        File.WriteAllBytes(Path.Combine(cells, file), image.EncodeToPNG());
+                        table.Append(file).Append('\t').Append("swing").Append('\n');
                         UnityEngine.Object.DestroyImmediate(image);
                     }
                 }
@@ -213,6 +262,10 @@ namespace Hacs.Viewer.Editor
             FaceStudio.Pose calm = FaceStudio.Expressions()[0];
             // (lane hair: "hair=off" draws the painted scalp alone, as before the hair cards, for before-and-after sheets)
             HeadRenderer.HairCardsOn = !wanted.Contains("hair=off");
+            // (lane hair 3: the studio body under every head unless "body=off"; "busts" adds the bust and back views)
+            HeadRenderer.StudioBodyOn = !wanted.Contains("body=off");
+            HeadRenderer.HairSwingOn = false;
+            views = wanted.Contains("busts") ? new[] { ("front", 0f), ("34", 40f), ("profile", 90f), ("game", 20f), ("bust", 30f), ("back", 150f) } : new[] { ("front", 0f), ("34", 40f), ("profile", 90f), ("game", 20f) };
             // (a quick look in the live loop: "only=<face ids and pose names, | between>" shoots just those sitters (neutral) and poses (expressions))
             int onlyAt = wanted.IndexOf("only=", StringComparison.Ordinal);
             string[] only = onlyAt >= 0 ? wanted.Substring(onlyAt + 5).Split(',')[0].Split('|') : null;
@@ -223,8 +276,17 @@ namespace Hacs.Viewer.Editor
                 foreach (FaceStudio.Subject s in FaceStudio.ExpressionSitters())
                     foreach (FaceStudio.Pose pose in FaceStudio.Expressions())
                         if (only == null || Array.IndexOf(only, pose.Name) >= 0) Shoot(s, pose, "expr-" + s.FaceId, pose.Name, s.FaceId + ": " + pose.Name + "\n" + pose.Why);
+            if (wanted.Contains("swing"))
+            {
+                HeadRenderer.HairSwingOn = true;
+                foreach (FaceStudio.Subject s in FaceStudio.NeutralSpread())
+                    if (s.HairStyle != null && (only == null || Array.IndexOf(only, s.FaceId) >= 0)) Strip(s);
+                HeadRenderer.HairSwingOn = false;
+            }
             File.WriteAllText(Path.Combine(outDir, "cells.tsv"), table.ToString());
             HeadRenderer.HairCardsOn = true;
+            HeadRenderer.StudioBodyOn = false;
+            HeadRenderer.HairSwingOn = true;
             camera.targetTexture = null;
             camera.fieldOfView = fov;
             target.Release();

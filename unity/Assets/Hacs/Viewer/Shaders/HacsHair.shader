@@ -182,7 +182,8 @@ Shader "Hacs/Hair"
 
         half4 LightingHacsHair(SurfaceOutputHair s, half3 viewDir, UnityGI gi)
         {
-            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1, _Spec2, s.SpecMask);
+            hhWet = saturate(uEnvWet.x);
+            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1 * HairWetShine(), _Spec2 * HairWetShine(), s.SpecMask);
             return half4(c, s.Alpha);
         }
 
@@ -195,12 +196,13 @@ Shader "Hacs/Hair"
 
         void surf(Input IN, inout SurfaceOutputHair o)
         {
+            hhWet = saturate(uEnvWet.x);
             float cover = HairScalpCover(IN.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
             float alpha, along, strand, shade, blur;
             HairStrands(IN.hair.xy, IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade, blur);
             float cut = HairCut(_Cutoff, blur);
             clip(alpha - cut);
-            o.Albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb, blur);
+            o.Albedo = HairWet(HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb, blur));
             o.Strand = IN.strand;
             // (lane hair 2: far off the layers' own shade is averaged, so a shell reads the tone the painted scalp under it has)
             o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, IN.hair.z), 0.85, blur) : 1.0;
