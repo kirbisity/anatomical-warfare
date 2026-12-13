@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Hacs.Game.Frames;
+using Hacs.Game.Tutorial;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Body;
@@ -226,6 +227,7 @@ namespace Hacs.Game.Host
         {
             Bout done = _bout;
             _bout = null;
+            if (done.Guide != null) _data.Tutorial.Publish(null);
             string setupJson = done.SetupJson;
             if (setupJson == null)
             {

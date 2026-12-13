@@ -5,6 +5,8 @@
     "Hacs.Sim",
     "Hacs.Menu",
     "Hacs.Menu.UI",
+    "Hacs.Sim",
+    "Hacs.Prefs",
     "Hacs.Viewer",
     "Hacs.Viewer.Showcase"
   ],
