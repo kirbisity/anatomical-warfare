@@ -851,7 +851,22 @@ namespace Hacs.Viewer
                     StripOn(mesh, rings, new[] { 8, angle }, new[] { 0, angle + 0.05 }, width, out_, tassel[4].Text, (ring, front) => hanging3);
                 }
             }
-            if (Js2.Truthy(armor.Get("over"))) throw Unported("a coat worn over the armour");
+            // :5757-5763 cloth worn over the armour (`armor.over`, a kind from the table: Joan's huque over her plate), over a ridged plate lying over the
+            // ridge; marked `over` (on the base mesh laid outside the armour beneath it wherever it covers it, keepLayersInside)
+            DressValue overKit = armor.Get("over").IsString ? ARMOR_KINDS.Get(armor.Get("over").Text) : DressValue.Null;
+            if (Js2.Truthy(armor.Get("over")) && !Js2.Truthy(overKit)) throw new InvalidOperationException("no kind " + armor.Get("over").AsString() + " to wear over the armour");
+            ArmourRings OverRings(ArmourRings rings)
+            {
+                rings.Over = true;
+                return rings;
+            }
+            foreach (DressValue piece in ArmorPieces(Js2.Truthy(overKit) ? overKit : null, "trunk", "l"))
+            {
+                double from = piece[0].Number, to = piece[1].Number;
+                TablePiece(OverRings(TrunkRings(from, to, Count(Math.Max(4, Js.Round(14 * (to - from)))))), piece[2].Number, piece[3], Abdomen, plate ? RidgedPlate : (ShapeFunc)null, null, PaintPieces.PieceMaterial(piece[3]));
+            }
+            foreach (DressValue piece in ArmorPieces(Js2.Truthy(overKit) ? overKit : null, "skirt", "l"))
+                TablePiece(OverRings(SkirtRings(SkirtTo(piece[0].Number), Count(6), piece[1].Number)), piece[2].Number, piece[3], (ring, front) => hanging3, null, null, PaintPieces.PieceMaterial(piece[3]));
             // :5764-5765 the neck as the fit asks it (baseParts.neck; sculpted: its girth by the trunk's fat)
             double neckGirth = 1 + 3.4 * Math.Max(0, traits.Trunk.Fat - 0.03);
             mesh.BaseParts.Add(new SkinPartShape { Name = "neck", A = At(P.Neck), B = At(P.Head), Forward = forward, Depth = _ => neckR * neckGirth, Width = _ => neckR * 1.05 * neckGirth, Offset = _ => 0 });
