@@ -17,8 +17,14 @@ namespace Hacs.Menu.UI
         private readonly VisualElement _rows;
         private MotionSetting _motion;
         private readonly bool _systemReduced;
+        private readonly Func<DisplaySetting, string> _read;
+
+        // The bench link: the page's button opens the sound bench (settings.bench), which Unity has no counterpart of; this port's opens the test bench, so its words are its own.
+        private static readonly Localized BenchLabel = new Localized("Open the test bench", "打开测试台");
 
         // The words of the motion row: the page has none (it only follows the system), so they are this port's, in both languages.
+        private static readonly Localized FaceLabel = new Localized("My face", "我的面孔");
+
         private static readonly Localized MotionTitle = new Localized("Reduced motion", "减弱动态效果");
         private static readonly Localized MotionNote = new Localized("Still pictures and no embers behind the menus. Auto follows the system's setting.", "菜单背景只显示静止画面，没有火星。“自动”跟随系统设置。");
         private static readonly Localized[] MotionOptions =
@@ -26,8 +32,9 @@ namespace Hacs.Menu.UI
             new Localized("Auto", "自动"), new Localized("Reduced", "减弱"), new Localized("Full", "完整"),
         };
 
-        public SettingsScreen(VisualTreeAsset layout, Strings strings, MotionSetting motion, bool systemReduced)
+        public SettingsScreen(VisualTreeAsset layout, Strings strings, MotionSetting motion, bool systemReduced, Func<DisplaySetting, string> read = null)
         {
+            _read = read ?? (setting => setting.Fallback);
             _strings = strings;
             _motion = motion;
             _systemReduced = systemReduced;
@@ -55,6 +62,15 @@ namespace Hacs.Menu.UI
         /// <summary>A motion setting was picked.</summary>
         public event Action<MotionSetting> MotionPicked;
 
+        /// <summary>A picture or controls choice was picked: the setting and its value (the router keeps it in the prefs).</summary>
+        public event Action<DisplaySetting, string> DisplayPicked;
+
+        /// <summary>The test-bench button was pressed.</summary>
+        public event Action BenchChosen;
+
+        /// <summary>The "My face" button was pressed (the face customiser: the player's assembly opens it).</summary>
+        public event Action FaceChosen;
+
         public void Dispose() => _strings.LangChanged -= Bind;
 
         private void Bind()
@@ -70,6 +86,37 @@ namespace Hacs.Menu.UI
                 MotionPicked?.Invoke(_motion);
                 Bind();
             }));
+            foreach (DisplaySetting setting in DisplaySettings.All) _rows.Add(DisplayRow(setting));
+            var bench = new Button { text = BenchLabel.Pick(_strings.Lang), name = "bench-open" };
+            bench.RemoveFromClassList(Button.ussClassName);
+            bench.AddToClassList("option");
+            bench.clicked += () => BenchChosen?.Invoke();
+            _rows.Add(bench);
+            var face = new Button { text = FaceLabel.Pick(_strings.Lang), name = "face-open" };
+            face.RemoveFromClassList(Button.ussClassName);
+            face.AddToClassList("option");
+            face.clicked += () => FaceChosen?.Invoke();
+            _rows.Add(face);
+        }
+
+        // One of the page's quality-row sections: the title, the values as a segmented choice, the note of the value held.
+        private VisualElement DisplayRow(DisplaySetting setting)
+        {
+            string held = _read(setting);
+            var options = new string[setting.Values.Count];
+            int on = 0;
+            for (int i = 0; i < options.Length; i++)
+            {
+                options[i] = _strings.T(DisplaySettings.NameKey(setting, setting.Values[i]));
+                if (setting.Values[i] == held) on = i;
+            }
+            VisualElement row = Row(_strings.T(setting.TitleKey), _strings.T(setting.NoteKeyOf(held)), options, on, i =>
+            {
+                DisplayPicked?.Invoke(setting, setting.Values[i]);
+                Bind();
+            });
+            row.name = "row-" + setting.Id;
+            return row;
         }
 
         private static VisualElement Row(string title, string note, IReadOnlyList<string> options, int on, Action<int> pick)

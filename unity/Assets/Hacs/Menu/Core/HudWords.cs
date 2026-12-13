@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+
+namespace Hacs.Menu
+{
+    /// <summary>
+    /// The words of the live game's battle HUD and tutorial card, English and Chinese. The live scene has no menu router (so no <see cref="Strings"/>): the
+    /// language is the stored one (<see cref="LangChoice"/>), and these are looked up by it. The menu's own screens keep theirs in the shared ui-strings and
+    /// SetupWords; this table is the same shape, kept pure (no Unity) so the dotnet suite checks that every word has both languages.
+    /// </summary>
+    public static class HudWords
+    {
+        private static readonly Dictionary<string, (string En, string Zh)> Table = new Dictionary<string, (string, string)>
+        {
+            // the battle HUD: strength bar, orders, summary
+            ["yourSide"] = ("Your side", "我方"),
+            ["enemy"] = ("Enemy", "敌方"),
+            ["group"] = ("Group", "编组"),
+            ["all"] = ("all", "全部"),
+            ["order.rally"] = ("To me", "向我集结"),
+            ["order.advance"] = ("Advance", "前进"),
+            ["order.fallback"] = ("Fall back", "后撤"),
+            ["order.charge"] = ("Charge", "冲锋"),
+            ["order.hold"] = ("Hold", "坚守"),
+            ["order.free"] = ("Free", "自由行动"),
+            ["order.line"] = ("Line", "横队"),
+            ["order.wedge"] = ("Wedge", "楔形阵"),
+            ["order.square"] = ("Square", "方阵"),
+            ["order.crescent"] = ("Crescent", "月牙阵"),
+            ["holdFire"] = ("Hold fire", "停火"),
+            ["fireAtWill"] = ("Fire at will", "自由开火"),
+            ["lastCharge"] = ("Last charge", "最后冲锋"),
+            ["draw"] = ("Draw", "平局"),
+            ["victory"] = ("Victory", "胜利"),
+            ["defeat"] = ("Defeat", "失败"),
+            ["neitherWon"] = ("Neither side won", "双方未分胜负"),
+            ["red"] = ("Red", "红方"),
+            ["blue"] = ("Blue", "蓝方"),
+            ["holdsField"] = ("holds the field", "占据战场"),
+            ["men"] = ("Men", "兵力"),
+            ["standing"] = ("Still standing", "仍在战斗"),
+            ["killed"] = ("Killed", "阵亡"),
+            ["fled"] = ("Fled the field", "逃离战场"),
+            ["wounded"] = ("Wounded or taken", "负伤或被俘"),
+            ["again"] = ("Again", "再来一局"),
+            ["menu"] = ("Menu", "菜单"),
+            // the tutorial card
+            ["skip"] = ("Skip", "跳过"),
+            ["next"] = ("Next", "下一步"),
+            ["step"] = ("Step", "步骤"),
+            ["doneTitle"] = ("Training complete", "训练完成"),
+            ["backToMenu"] = ("Back to menu", "回到菜单"),
+            ["gotIt"] = ("Got it", "知道了"),
+            ["yardDone"] = ("You have done the yard. The battle tutorial is next, from the menu's Levels.", "训练场学完了。接下来是战场教学，在菜单的“关卡”里。"),
+            ["battleDone"] = ("You have led your first battle. On to the real ones.", "你带兵打完了第一仗。接下来是真正的战场。"),
+        };
+
+        /// <summary>The word <paramref name="key"/> in <paramref name="lang"/> (the key itself where there is none).</summary>
+        public static string Of(Lang lang, string key) =>
+            Table.TryGetValue(key, out var word) ? (lang == Lang.Zh ? word.Zh : word.En) : key;
+
+        /// <summary>The order kind's button label ("rally" is "To me"); a kind with no word shows its own name with a capital.</summary>
+        public static string Order(Lang lang, string kind)
+        {
+            string key = "order." + kind;
+            if (Table.ContainsKey(key)) return Of(lang, key);
+            return kind.Length == 0 ? kind : char.ToUpperInvariant(kind[0]) + kind.Substring(1);
+        }
+
+        /// <summary>The keys of every word (for the tests).</summary>
+        public static IEnumerable<string> Keys => Table.Keys;
+
+        /// <summary>Both languages of a word (for the tests).</summary>
+        public static (string En, string Zh) Both(string key) => Table[key];
+    }
+}

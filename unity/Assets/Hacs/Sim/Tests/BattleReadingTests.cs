@@ -1,0 +1,93 @@
+using System;
+using System.IO;
+using System.Text;
+using Hacs.Game;
+using Hacs.Game.Frames;
+using Hacs.Game.Host;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>Slice S5: the battle HUD's read (Game/Host/BattleReading.cs) of a battle the host steps: counts, orders, and the board it is published to.</summary>
+    public class BattleReadingTests
+    {
+        private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));
+        private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
+            new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
+
+        private static LiveHost Start(string entry, int playAs, out string error)
+        {
+            string failed = null;
+            var host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
+            {
+                if (kind == LivePackets.Error) failed = Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0];
+            });
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":5,\"playAs\":" + playAs + "}");
+            host.Receive(LivePackets.Start, start, start.Length);
+            error = failed;
+            return host;
+        }
+
+        private static void Tick(LiveHost host, int ticks)
+        {
+            var o = new HrplWriter(128);
+            double dt = HostSpec.MostSteps * SimStep.Step;
+            byte[] view = Encoding.UTF8.GetBytes("{\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6}}");
+            for (int i = 0; i < ticks; i++)
+            {
+                o.Reset();
+                o.F64(dt); o.F64(1); o.F64(i * dt); o.U8(0); o.Bytes(view);
+                byte[] payload = o.Done();
+                host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+        }
+
+        [Test, Timeout(600000)]
+        public void ABattleIsReadAtItsStartAndPublishedAfterEachTick()
+        {
+            HostData.Value.Battle = null;
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            BattleReading first = HostData.Value.Battle;
+            Assert.That(first, Is.Not.Null, "the start publishes a reading");
+            Assert.That(first.Battle, Is.True);
+            World world = host.World;
+            int red = world.Fighters.FindAll(f => f.Corner == "red").Count, blue = world.Fighters.FindAll(f => f.Corner == "blue").Count;
+            Assert.That(first.Corner, Is.EqualTo("red"));
+            Assert.That(first.Mine.Start, Is.EqualTo(red));
+            Assert.That(first.Theirs.Start, Is.EqualTo(blue));
+            Assert.That(first.Mine.Fit, Is.LessThanOrEqualTo(red));
+            Assert.That(first.Over, Is.False);
+            Tick(host, 10);
+            BattleReading later = HostData.Value.Battle;
+            Assert.That(later, Is.Not.SameAs(first), "each tick publishes a fresh reading");
+            Assert.That(later.Time, Is.GreaterThan(first.Time));
+            Assert.That(later.Mine.Fit + later.Mine.Dead + later.Mine.Fled, Is.LessThanOrEqualTo(later.Mine.Start));
+            Assert.That(later.Mine.Lost, Is.EqualTo(later.Mine.Start - later.Mine.Fit));
+        }
+
+        [Test, Timeout(600000)]
+        public void ADuelIsNotABattle()
+        {
+            HostData.Value.Battle = null;
+            Start("{\"mode\":\"versus\",\"red\":[\"plate\"],\"blue\":[\"tosei\"]}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Assert.That(HostData.Value.Battle.Battle, Is.False);
+        }
+
+        [Test, Timeout(600000)]
+        public void TheGeneralCommandsAndWatchingNobodyDoes()
+        {
+            LiveHost host = Start("{\"mode\":\"battle\",\"key\":\"port\"}", 0, out string error);
+            Assert.That(error, Is.Null);
+            Tick(host, 2);
+            Assert.That(HostData.Value.Battle.CanCommand, Is.True, "the man played in Battle Mode is its general");
+            Assert.That(HostData.Value.Battle.Standing, Is.Not.Null);
+            LiveHost watched = Start("{\"mode\":\"battle\",\"key\":\"port\"}", -1, out error);
+            Tick(watched, 2);
+            Assert.That(HostData.Value.Battle.CanCommand, Is.False, "watching, nobody gives orders");
+        }
+    }
+}

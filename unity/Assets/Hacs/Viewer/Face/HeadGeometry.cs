@@ -319,6 +319,9 @@ namespace Hacs.Viewer
                 float[] colours = HeadPaint.FromFace(data, cast, skullUv, skullColours);
                 // (lane 2: a battle's crowd head paints a black the way the photo heads draw it, HeadRenderer.DrawnHair; the parity tests' heads, the look's own)
                 HeadPaint.PaintScalp(colours, skullUv, geometry.Scalp, drawn ? (UnityEngine.Color32)HeadRenderer.DrawnHair(cast.Paint) : cast.Paint);
+                // (lane hair: a battle's crowd head draws a shaved pate as stubble; the parity tests' heads keep the photo's own)
+                if (drawn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band"))
+                    HeadPaint.PaintShaved(colours, skullUv, geometry.Scalp, HeadRenderer.DrawnHair(cast.Paint));
                 Array.Copy(colours, geometry.Colours, colours.Length);
                 var earUv = new double[2 * SculptedEarVertices * 2];
                 for (int k = 0; k < earUv.Length; k++) earUv[k] = geometry.Uvs[sv * 2 + k];

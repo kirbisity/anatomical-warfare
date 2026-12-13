@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         public sealed class Subject
         {
             public string FaceId, Build = "N", FacialHair = "none", HairLength, Label;
+            /// <summary>(lane hair) His hair style (hairmass.js HAIR_SHAPES's keys, <see cref="HairStyles"/>), or null: a woman's long hair, a man's short cut.</summary>
+            public string HairStyle;
             public bool Female;
             public double Age = 30;
             /// <summary>The cast's skin and hair (the manifest's for the face: assets/faces/manifest.json).</summary>
@@ -66,9 +68,13 @@ namespace Hacs.Viewer
             var cast = new FaceCast
             {
                 Face = index, FaceId = s.FaceId, Skin = s.Skin, Age = s.Age, FacialHair = s.FacialHair,
-                HairLength = s.HairLength ?? (s.Female ? "long" : s.Age > 60 ? "short" : "short"), HairScalp = null, HairStubble = -1,
-                HairStyle = s.Female ? "long" : "cleanShort",
+                HairStyle = s.HairStyle ?? (s.Female ? "long" : "cleanShort"),
             };
+            // (lane hair: the style's painted scalp, as the recorder writes it from HAIR_SHAPES)
+            HairShape shape = HairStyles.Of(cast.HairStyle);
+            cast.HairLength = s.HairLength ?? shape.Length;
+            cast.HairScalp = shape.Scalp;
+            cast.HairStubble = shape.Stubble;
             // (the hair greys from 42, as photoFaceFor has it)
             double grey = Math.Min(1, Math.Max(0, (s.Age - 42) / 30)) * 0.75;
             Color hair = Color.Lerp(s.Hair, new Color(0x9a / 255f, 0x95 / 255f, 0x8e / 255f), (float)grey);
@@ -146,18 +152,22 @@ namespace Hacs.Viewer
         /// <summary>The neutral sheet's sitters: a spread of peoples (the owner's picks, master-sheets/picks.txt), ages and builds.</summary>
         public static Subject[] NeutralSpread()
         {
+            // (lane hair: each people in a style of its period (haircustoms.js HAIR_CUSTOMS), so the sheet shows the hair as the game deals it)
             return new[]
             {
-                S("british-m2", false, 30, "N"), S("british-w3", true, 30, "N"), S("irish-m2", false, 28, "N"), S("spanish-m3", false, 35, "N", "beard"),
-                S("russian-w4", true, 25, "N"), S("afghan-m3", false, 40, "N", "beard"), S("iranian-w4", true, 30, "N"), S("chinese-m2", false, 30, "N"),
-                S("japanese-w4", true, 28, "N"), S("korean-m4", false, 30, "N"), S("mongolian-m1", false, 35, "M"), S("thai-m4", false, 30, "N"),
-                S("westAfrican-m1", false, 30, "M"), S("ethiopian-w1", true, 28, "N"), S("africanAmerican-m4", false, 30, "N"), S("mexican-w4", true, 30, "N"),
-                S("graecoRoman-m2", false, 30, "N"), Jurchen(S("jurchen-m4", false, 35, "N", "mustache")), S("preColonialAndean-m3", false, 30, "N"), S("uzbek-w2", true, 30, "N"),
+                H(S("british-m2", false, 30, "N"), "pageboy"), H(S("british-w3", true, 30, "N"), "long"), H(S("irish-m2", false, 28, "N"), "longWaves"), H(S("spanish-m3", false, 35, "N", "beard"), "cleanShort"),
+                H(S("russian-w4", true, 25, "N"), "daenggi"), H(S("afghan-m3", false, 40, "N", "longBeard"), "cleanShort"), H(S("iranian-w4", true, 30, "N"), "braidedUpdo"), H(S("chinese-m2", false, 30, "N"), "topknot"),
+                H(S("japanese-w4", true, 28, "N"), "ponytail"), H(S("korean-m4", false, 30, "N"), "sangtuLoose"), H(S("mongolian-m1", false, 35, "M"), "kegul"), H(S("thai-m4", false, 30, "N"), "buzz"),
+                H(S("westAfrican-m1", false, 30, "M"), "afro"), H(S("ethiopian-w1", true, 28, "N"), "bun"), H(S("africanAmerican-m4", false, 30, "N"), "fade"), H(S("mexican-w4", true, 30, "N"), "nativeBraids"),
+                H(S("graecoRoman-m2", false, 30, "N"), "caesar"), H(Jurchen(S("jurchen-m4", false, 35, "N", "mustache")), "queue"), H(S("preColonialAndean-m3", false, 30, "N"), "pageboy"), H(S("uzbek-w2", true, 30, "N"), "longWaves"),
                 // ages on one face
-                S("german-m2", false, 20, "N"), S("german-m2", false, 45, "N"), S("german-m2", false, 60, "N"), S("german-m2", false, 75, "N"),
+                S("german-m2", false, 20, "N"), S("german-m2", false, 45, "N"), S("german-m2", false, 60, "N", "beard"), H(S("german-m2", false, 75, "N"), "sidePart"),
                 // the seven builds on one face
                 S("french-m3", false, 30, "E"), S("french-m3", false, 30, "N"), S("french-m3", false, 30, "M"), S("french-m3", false, 30, "F1"),
-                S("french-m3", false, 30, "F2"), S("french-m3", false, 30, "F3"), S("french-m3", false, 30, "F4"), S("french-w1", true, 30, "F3"),
+                S("french-m3", false, 30, "F2"), S("french-m3", false, 30, "F3"), S("french-m3", false, 30, "F4"), H(S("french-w1", true, 30, "F3"), "victorianUpdo"),
+                // (lane hair) more of the period styles: the samurai's sakayaki, a Jurchen bannerman, women and men side by side
+                H(S("japanese-m2", false, 30, "N"), "sakayaki"), H(Jurchen(S("jurchen-m2", false, 25, "N")), "queue"), H(S("german-w2", true, 45, "N"), "hime"), H(S("mongolian-w2", true, 25, "N"), "nativeBraids"),
+                H(S("british-m2", false, 30, "N"), "long"), H(S("british-w3", true, 30, "N"), "pageboy"), H(S("irish-m2", false, 60, "N", "handlebar"), "dreads"), H(S("korean-w1", true, 30, "N"), "bun"),
             };
         }
 
@@ -168,6 +178,13 @@ namespace Hacs.Viewer
             s.LookHair = new Color32(0x12, 0x0d, 0x0a, 255);
             s.FaceColor = faceColor;
             s.Label = "Guan Yu (chinese-m2 45 longBeard)" + (faceColor != 0 ? " face colour #" + (faceColor & 0xffffff).ToString("x6") : " untinted");
+            return s;
+        }
+
+        private static Subject H(Subject s, string style)
+        {
+            s.HairStyle = style;
+            s.Label += " " + style;
             return s;
         }
 

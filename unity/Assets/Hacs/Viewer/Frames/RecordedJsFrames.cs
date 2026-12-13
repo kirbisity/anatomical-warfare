@@ -19,8 +19,10 @@ namespace Hacs.Viewer
     {
         /// <summary>The version written now; <see cref="OldestVersion"/> is read too.</summary>
         public const int Version = 12, OldestVersion = 1;
-        /// <summary>The version that adds K-ERA's extras (HrplEra): per fighter after CROWD a u32 face colour and (a rider) a u8 stirrups; per EXPR record two bytes (head side, out). The newest this reader reads: 12 and 13 both are.</summary>
-        public const int EraVersion = 13, NewestVersion = 13;
+        /// <summary>The version that adds K-ERA's extras (HrplEra): per fighter after CROWD a u32 face colour and (a rider) a u8 stirrups; per EXPR record two bytes (head side, out). The newest this reader reads: 12, 13 and 14 all are.</summary>
+        public const int EraVersion = 13, NewestVersion = 14;
+        /// <summary>The version that adds the live REBUILT packet (a man's header record again, from a frame: <see cref="LiveJsFrames.RebuiltKind"/>). A file never holds one; the live stream of the C# host speaks it when asked to.</summary>
+        public const int RebuiltVersion = 14;
         /// <summary>The version that added each fighter's OUTFIT block and the 'accessory' and 'severed' events (slice G4-W0).</summary>
         public const int DressVersion = 7;
         /// <summary>The version that added the EXPR block (slice G5c): each frame ends with <see cref="FaceExprFrame.Bytes"/> for each man drawn in full. v8 has OUTFIT as v7 does.</summary>

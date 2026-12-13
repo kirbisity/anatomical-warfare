@@ -326,8 +326,26 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>skintones.js lookSkinHex: the look's shade's colour, else its named tone's, else medium's.</summary>
+        /// <summary>"#rrggbb" as 0xrrggbb; -1 for anything else (null, a name, a short form).</summary>
+        private static int HexRgb(string text)
+        {
+            if (text == null || text.Length != 7 || text[0] != '#') return -1;
+            int v = 0;
+            for (int k = 1; k < 7; k++)
+            {
+                char c = text[k];
+                int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+                if (d < 0) return -1;
+                v = (v << 4) | d;
+            }
+            return v;
+        }
+
         public static int LookSkinHex(TableRecord look)
         {
+            // A look's own skin colour first (the primates' look.skinColor, "#rrggbb"): the web drew it and sent the tone's.
+            int own = HexRgb(JsRecord.Text(look, "skinColor"));
+            if (own >= 0) return own;
             double? shade = JsRecord.Number(look, "skinShade");
             if (shade.HasValue && !double.IsNaN(shade.Value) && !double.IsInfinity(shade.Value)) return ShadeColor(shade.Value);
             int tone = SkinTone(JsRecord.Text(look, "skinTone") ?? "medium");

@@ -173,9 +173,9 @@ namespace Hacs.Viewer.Tests
                 Assert.IsNull(receiver.Failure, "HRPL " + version);
                 Assert.AreEqual(version, receiver.HrplVersion);
             }
-            LogAssert.Expect(LogType.Error, new Regex("the producer speaks protocol 1 and HRPL 14"));
+            LogAssert.Expect(LogType.Error, new Regex("the producer speaks protocol 1 and HRPL 15"));
             var refusing = new LiveReceiver();
-            byte[] later = Hello(14);
+            byte[] later = Hello(15);
             refusing.Apply(LiveJsFrames.Hello, later, later.Length);
             Assert.IsNotNull(refusing.Failure);
         }

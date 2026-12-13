@@ -21,6 +21,8 @@ namespace Hacs.Game.Host
         public readonly ControlPlay Play;
         public readonly Func<string, string> ReadData;
         public readonly HrplFaceManifest Faces;
+        /// <summary>(slice S5) The battle HUD's latest reading of the bout being stepped (BattleReading.cs), swapped in whole by the host's thread after each tick; null before any. The HUD reads it on the frame thread.</summary>
+        public volatile BattleReading Battle;
         /// <summary>The era of a rider's kit (the pack's tables/horses.json RIDER_ERA, K-ERA), read the first time a bout speaks HRPL 13.</summary>
         public RiderEra Era => _era.Value;
         private readonly Lazy<RiderEra> _era = new Lazy<RiderEra>(() => RiderEra.Load());
@@ -38,6 +40,9 @@ namespace Hacs.Game.Host
 
         /// <summary>The modes' own rules (Game/Modes: the tutorial's, the bench's), by mode, registered on making (Modes.ModeRules.Register).</summary>
         public readonly GameModeRules Modes = Hacs.Game.Modes.ModeRules.Register(new GameModeRules());
+
+        /// <summary>(slice S10) The tutorial's card, published by the bout's host each tick and read by the player's screen (a thread to another).</summary>
+        public readonly Hacs.Game.Tutorial.TutorialLink Tutorial = new Hacs.Game.Tutorial.TutorialLink();
 
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)

@@ -56,6 +56,7 @@ namespace Hacs.Viewer
         private HorseRenderer _horses;
         // (v14 REBUILT, Mac: a man remade mid-bout is built again through the path that first built him)
         private FighterRebuilder _rebuilder;
+        private MachineRenderer _machines;
         private ArenaView _arena;
         /// <summary>The planting of the place open (its trees and rocks, where they stand), null where the place has none.</summary>
         public Hacs.Viewer.Env.Plants.PlantScene Plants => _arena?.Plants;
@@ -83,6 +84,8 @@ namespace Hacs.Viewer
         public BodyRenderer Bodies => _bodies;
         public HorseRenderer Horses => _horses;
         public FighterRebuilder Rebuilder => _rebuilder;
+        /// <summary>The machines' shells, the exoframes and the robot dogs (<see cref="MachineRenderer"/>).</summary>
+        public MachineRenderer Machines => _machines;
         public int ReplayCount => replays.Length;
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
@@ -149,6 +152,7 @@ namespace Hacs.Viewer
             _heads?.Dispose();
             _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
+            _machines?.Dispose();
         }
 
         private void Prepare()
@@ -177,6 +181,8 @@ namespace Hacs.Viewer
             propMaterial.enableInstancing = true;
             // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
             _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
+            // (the machines' shells, exoframes and robot dogs, lit as the props are)
+            _machines = new MachineRenderer(propMaterial);
             // (slice G4-W1: the leads in their lofted armour; a scene put together before it finds the shader by name, in the editor)
             if (armourShader == null) armourShader = ShaderLookup.Find(ArmourShader);
             _bodies = new BodyRenderer(skinMaterial, armourShader);
@@ -250,8 +256,9 @@ namespace Hacs.Viewer
             _bodies.Build(source);
             _heads?.Build(source, _bodies);
             _figures.HandsFeet.Build(source, _bodies);
+            _machines.Build(source, _bodies);
             _horses.Build(source);
-            _rebuilder = new FighterRebuilder(_bodies, _heads, _figures.HandsFeet, _horses, _helmets);
+            _rebuilder = new FighterRebuilder(_bodies, _heads, _figures.HandsFeet, _horses, _helmets, _machines);
             _rebuilder.Opened(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)
@@ -334,6 +341,7 @@ namespace Hacs.Viewer
             _heads?.Drive(_source, _bodies, frame);
             _heads?.Draw(_source, _bodies, viewCamera);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
+            _machines.Draw(_source, _bodies.Posed, _bodies);
         }
 
         /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>
