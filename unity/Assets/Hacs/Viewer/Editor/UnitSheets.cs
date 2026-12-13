@@ -56,9 +56,12 @@ namespace Hacs.Viewer.Editor
             public string Group, File, Label;
         }
 
+        /// <summary>The arguments to read in place of the command line's (a live editor's script run sets them; null: the command line).</summary>
+        public static string[] ArgsOverride;
+
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = ArgsOverride ?? Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
@@ -208,6 +211,8 @@ namespace Hacs.Viewer.Editor
             EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
             BattleViewer viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer in the scene");
             ArenaView.NoPlants = true;
+            // (capture only: the paddock rail no longer crosses a figure; Fable review 1, B #12)
+            PlaceView.NoRail = true;
             viewer.Official = true;
             int drawW = width * ss, drawH = height * ss;
             var target = new RenderTexture(drawW, drawH, 24, RenderTextureFormat.ARGB32);
@@ -359,7 +364,10 @@ namespace Hacs.Viewer.Editor
                 for (int w = next; w < worlds.Count; w++) if (!undrawn.Contains(worlds[w][0].Group)) undrawn.Add(worlds[w][0].Group);
                 Debug.Log("[units] " + worldsDone + " worlds, " + cells.Count + " cells, " + sheets + " sheets, " + (next < worlds.Count ? (worlds.Count - next) + " worlds left undrawn (" + stoppedBy + "): -only " + string.Join(",", undrawn) : "every world drawn")
                     + "; " + (clock.ElapsedMilliseconds / 1000) + " s");
-                EditorApplication.Exit(0);
+                // (a live editor's run, args given by ArgsOverride, keeps the editor open)
+                if (ArgsOverride == null) EditorApplication.Exit(0);
+                ArgsOverride = null;
+                PlaceView.NoRail = false;
             }
 
             void Tick()

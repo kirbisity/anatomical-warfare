@@ -5,7 +5,7 @@ namespace Hacs.Viewer.Env
 {
     /// <summary>
     /// What steel mirrors in the official look (slice L1; index.js envSteelSky, probe-lite.js probeLiteBakeCube): the place's own sky and land, or the hall's lamps, drawn as light into a
-    /// small cube render texture that the scene's reflections then use (RenderSettings.customReflection). Drawn by a sphere round a camera (Hacs/SteelCube), so the cube's faces are Unity's
+    /// small cube render texture that the steel's reflections then use (uHacsSteelCube; the scene's own is AmbientReflection). Drawn by a sphere round a camera (Hacs/SteelCube), so the cube's faces are Unity's
     /// whatever its convention; the radiance is the same function of the JS-axes direction as the page's. (The cube's mips are the box filter's, not the page's PMREM prefilter.)
     /// </summary>
     public sealed class EnvSteel
@@ -134,15 +134,21 @@ namespace Hacs.Viewer.Env
                 _map = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = "HacsSteelMap", hideFlags = HideFlags.HideAndDontSave };
             }
             Graphics.CopyTexture(_cube, _map);
-            RenderSettings.customReflection = _map;
-            RenderSettings.reflectionIntensity = 1f;
+            // only steel takes the cube (HacsEnvLit.cginc); the scene, skin and eyes included, reflects the place's ambient
+            Shader.SetGlobalTexture(SteelCube, _map);
+            Shader.SetGlobalFloat(SteelCubeOn, 1f);
+            if (RenderSettings.customReflectionTexture == _map) RenderSettings.customReflectionTexture = null;
+            AmbientReflection.Publish();
         }
 
-        /// <summary>Hand the scene's reflections back to the skybox's.</summary>
+        public static readonly int SteelCube = Shader.PropertyToID("uHacsSteelCube"), SteelCubeOn = Shader.PropertyToID("uHacsSteelCubeOn");
+
+        /// <summary>Hand the scene's reflections back to the place's ambient (<see cref="AmbientReflection"/>; no longer Unity's default skybox, a sky no place draws).</summary>
         public void Release()
         {
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-            RenderSettings.customReflection = null;
+            Shader.SetGlobalFloat(SteelCubeOn, 0f);
+            RenderSettings.customReflectionTexture = null;
+            AmbientReflection.Publish();
         }
     }
 }

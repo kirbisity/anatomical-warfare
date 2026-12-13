@@ -153,6 +153,12 @@ namespace Hacs.Viewer.Tests
                         if (loose[v].x != 0) swaying++;
                     }
                     Assert.Greater(swaying, 0, "duel/" + i + ": some of him sways");
+                    // the fall's channels are always there (zeros where a part has no fall): an absent stream is not zeros on Metal
+                    var fall = new List<Vector4>();
+                    mesh.GetUVs(5, fall);
+                    Assert.AreEqual(final.Vertices, fall.Count, "uv5");
+                    mesh.GetUVs(6, fall);
+                    Assert.AreEqual(final.Vertices, fall.Count, "uv6");
                     // the hidden skin is not drawn: no triangle of the mesh lies wholly in what the armour covers (the finish left them out)
                     Assert.Greater(final.HiddenTriangles, 0, "duel/" + i + ": the covered skin is hidden");
                     parts += mesh.subMeshCount;
