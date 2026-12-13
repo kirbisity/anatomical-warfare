@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// and every file of src/ and tools/ they import, as listed in Tools~/build/sidecar-files.txt plus all of src's .js: the "~" of Tools~ cannot be a folder of
     /// Assets, so it is copied as Tools), and the third-party notes are written next to the exe.
     /// </summary>
-    public static class PlayerBuild
+    public static partial class PlayerBuild
     {
         public const string DefaultOut = @"C:\Users\zyn_z\workspace\hacs-builds\windows";
         public const string ExeName = "Anatomical Warfare.exe";
@@ -202,15 +202,19 @@ namespace Hacs.Viewer.Showcase.Editor
         // (slice V1) The blood's decals in the player. URP strips a decal shader's screen-space passes (and the feature's own shaders) from a build none of whose renderers has a
         // decal feature; the showcase adds its feature at run time (ShowcaseBlood.EnsureFeature), so LS7's player drew every stain, pool and mark magenta. The feature is put on
         // the showcase's renderer for the build (the player's renderer then has it, and ShowcaseBlood finds it there) and taken off after: the project's asset stays as it was.
-        private static UniversalRendererData ShowcaseRenderer()
+        private static UniversalRendererData ShowcaseRenderer() => RendererOf(ShowcaseBuilder.PipelinePath);
+
+        /// <summary>The first renderer of the URP asset at <paramref name="pipelinePath"/> (the showcase's, or the iPhone tier's for the iOS build).</summary>
+        private static UniversalRendererData RendererOf(string pipelinePath)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ShowcaseBuilder.PipelinePath);
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
             return asset != null && asset.rendererDataList.Length > 0 ? asset.rendererDataList[0] as UniversalRendererData : null;
         }
 
-        private static ScriptableRendererFeature AddDecals()
+        private static ScriptableRendererFeature AddDecals() => AddDecals(ShowcaseRenderer());
+
+        private static ScriptableRendererFeature AddDecals(UniversalRendererData data)
         {
-            UniversalRendererData data = ShowcaseRenderer();
             if (data == null) throw new InvalidOperationException("the showcase's renderer is not found: the blood's decals would be stripped");
             if (data.TryGetRendererFeature(out DecalRendererFeature _)) return null;
             DecalRendererFeature feature = global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood.NewDecalFeature();
@@ -224,10 +228,11 @@ namespace Hacs.Viewer.Showcase.Editor
             return feature;
         }
 
-        private static void RemoveDecals(ScriptableRendererFeature feature)
+        private static void RemoveDecals(ScriptableRendererFeature feature) => RemoveDecals(feature, ShowcaseRenderer());
+
+        private static void RemoveDecals(ScriptableRendererFeature feature, UniversalRendererData data)
         {
             if (feature == null) return;
-            UniversalRendererData data = ShowcaseRenderer();
             if (data != null)
             {
                 data.rendererFeatures.Remove(feature);
