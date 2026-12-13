@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Hacs.Game.Host;
 using Hacs.Menu;
+using Hacs.Menu.UI;
 using Hacs.Viewer;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -30,11 +31,16 @@ namespace Hacs.Player
         private readonly List<KeyValuePair<string, Button>> _kinds = new List<KeyValuePair<string, Button>>();
         private BattleReading _drawn;
         private bool _summaryShown;
+        private Lang _lang;
+
+        private string W(string key) => HudWords.Of(_lang, key);
 
         private void OnEnable()
         {
+            _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            CjkFonts.Install(_doc.panelSettings);   // Chinese words need the font
             _doc.sortingOrder = 12;
             Build();
         }
@@ -81,16 +87,6 @@ namespace Hacs.Player
             return b;
         }
 
-        private static string OrderLabel(string kind)
-        {
-            switch (kind)
-            {
-                case "rally": return "To me";
-                case "fallback": return "Fall back";
-                default: return char.ToUpperInvariant(kind[0]) + kind.Substring(1);
-            }
-        }
-
         private void Build()
         {
             VisualElement top = _doc.rootVisualElement;
@@ -129,17 +125,17 @@ namespace Hacs.Player
             _orders.style.flexDirection = FlexDirection.Row;
             _orders.style.justifyContent = Justify.Center;
             _orders.style.flexWrap = Wrap.Wrap;
-            _group = Pill(_orders, "Group: all  [ ]", () => SendKey("]"));
+            _group = Pill(_orders, W("group") + ": " + W("all") + "  [ ]", () => SendKey("]"));
             for (int i = 0; i < HostSpec.CommandOrderCount; i++)
             {
                 string kind = HostSpec.CommandOrderKind(i), key = HostSpec.CommandOrderKey(i);
                 // (Formation and Original are the placed squads' own: nothing to show without places)
                 if (kind == "form" || kind == "original") continue;
-                Button b = Pill(_orders, OrderLabel(kind) + "  " + key.ToUpperInvariant(), () => SendKey(key));
+                Button b = Pill(_orders, HudWords.Order(_lang, kind) + "  " + key.ToUpperInvariant(), () => SendKey(key));
                 _kinds.Add(new KeyValuePair<string, Button>(kind, b));
             }
-            _fire = Pill(_orders, "Hold fire  " + HostSpec.FireOrderKey.ToUpperInvariant(), () => SendKey(HostSpec.FireOrderKey));
-            _charge = Pill(_orders, "Last charge  " + HostSpec.FinalChargeKey, () => SendKey(HostSpec.FinalChargeKey));
+            _fire = Pill(_orders, W("holdFire") + "  " + HostSpec.FireOrderKey.ToUpperInvariant(), () => SendKey(HostSpec.FireOrderKey));
+            _charge = Pill(_orders, W("lastCharge") + "  " + HostSpec.FinalChargeKey, () => SendKey(HostSpec.FinalChargeKey));
 
             // (3) the end's summary, centre
             _summary = Box(_root, true);
@@ -160,8 +156,8 @@ namespace Hacs.Player
             _rows.style.alignSelf = Align.Stretch;
             VisualElement buttons = Box(_summary, true);
             buttons.style.flexDirection = FlexDirection.Row;
-            Pill(buttons, "Again", GoAgain).name = "battle-again";
-            Pill(buttons, "Menu", GoMenu).name = "battle-menu";
+            Pill(buttons, W("again"), GoAgain).name = "battle-again";
+            Pill(buttons, W("menu"), GoMenu).name = "battle-menu";
         }
 
         // ---- the buttons ----------------------------------------------------------------------------------------------------------
@@ -215,15 +211,15 @@ namespace Hacs.Player
             _fillMine.style.backgroundColor = mine;
             _fillTheirs.style.width = Length.Percent(100f - front);
             _fillTheirs.style.backgroundColor = theirs;
-            _mineText.text = "Your side  " + r.Mine.Fit + " / " + r.Mine.Start;
-            _theirsText.text = r.Theirs.Fit + " / " + r.Theirs.Start + "  Enemy";
+            _mineText.text = W("yourSide") + "  " + r.Mine.Fit + " / " + r.Mine.Start;
+            _theirsText.text = r.Theirs.Fit + " / " + r.Theirs.Start + "  " + W("enemy");
 
             // the orders: live only while he commands; the standing one lit
             _orders.style.display = watch.Played && !over ? DisplayStyle.Flex : DisplayStyle.None;
-            _group.text = "Group: " + r.Group + "  [ ]";
+            _group.text = W("group") + ": " + (r.Group == "all" ? W("all") : r.Group) + "  [ ]";
             for (int i = 0; i < _kinds.Count; i++) Light(_kinds[i].Value, r.CanCommand, _kinds[i].Key == r.Standing);
             Light(_fire, r.CanCommand && r.CanFire, r.HoldingFire);
-            _fire.text = (r.HoldingFire ? "Fire at will  " : "Hold fire  ") + HostSpec.FireOrderKey.ToUpperInvariant();
+            _fire.text = (r.HoldingFire ? W("fireAtWill") : W("holdFire")) + "  " + HostSpec.FireOrderKey.ToUpperInvariant();
             Light(_charge, r.CanCommand && r.CanFinalCharge, false);
             Light(_group, r.CanCommand, false);
 
@@ -241,18 +237,18 @@ namespace Hacs.Player
         {
             bool draw = r.Winner == "draw";
             bool won = r.Winner == r.Corner;
-            _title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
+            _title.text = draw ? W("draw") : won ? W("victory") : W("defeat");
             _title.style.color = draw ? Ink : won ? new Color(0.9f, 0.75f, 0.3f) : new Color(0.8f, 0.35f, 0.3f);
             int whole = (int)Math.Max(0, Math.Round(r.Time));
-            _sub.text = (draw ? "Neither side won" : (r.Winner == "red" ? "Red" : "Blue") + " holds the field") + (string.IsNullOrEmpty(r.How) ? "" : "  -  " + r.How)
+            _sub.text = (draw ? W("neitherWon") : W(r.Winner == "red" ? "red" : "blue") + (_lang == Lang.Zh ? "" : " ") + W("holdsField")) + (string.IsNullOrEmpty(r.How) ? "" : "  -  " + r.How)
                 + "  -  " + (whole / 60).ToString(CultureInfo.InvariantCulture) + ":" + (whole % 60).ToString("00", CultureInfo.InvariantCulture);
             _rows.Clear();
-            Row("", "Your side", "Enemy", true);
-            Row("Men", r.Mine.Start, r.Theirs.Start);
-            Row("Still standing", r.Mine.Fit, r.Theirs.Fit);
-            Row("Killed", r.Mine.Dead, r.Theirs.Dead);
-            Row("Fled the field", r.Mine.Fled, r.Theirs.Fled);
-            Row("Wounded or taken", r.Mine.Lost - r.Mine.Dead - r.Mine.Fled, r.Theirs.Lost - r.Theirs.Dead - r.Theirs.Fled);
+            Row("", W("yourSide"), W("enemy"), true);
+            Row(W("men"), r.Mine.Start, r.Theirs.Start);
+            Row(W("standing"), r.Mine.Fit, r.Theirs.Fit);
+            Row(W("killed"), r.Mine.Dead, r.Theirs.Dead);
+            Row(W("fled"), r.Mine.Fled, r.Theirs.Fled);
+            Row(W("wounded"), r.Mine.Lost - r.Mine.Dead - r.Mine.Fled, r.Theirs.Lost - r.Theirs.Dead - r.Theirs.Fled);
         }
 
         private void Row(string label, int mine, int theirs) =>

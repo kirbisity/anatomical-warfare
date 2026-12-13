@@ -20,6 +20,7 @@ namespace Hacs.Menu.UI
         private readonly Button[] _plays = new Button[2];
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
+        private Button _general;
         private readonly Dictionary<string, Button> _unitButtons = new Dictionary<string, Button>();
         private string _corner = "red";
 
@@ -68,6 +69,12 @@ namespace Hacs.Menu.UI
             VisualElement tools = SetupKit.Row();
             _erase = SetupKit.Pill(W("erase"), ToggleErase, 13f);
             tools.Add(_erase);
+            if (sheet.IsCustom)
+            {
+                // a custom battle: a click on one of the side's men makes him its general (the man played where it is the player's side)
+                _general = SetupKit.Pill(W("general"), ToggleGeneral, 13f);
+                tools.Add(_general);
+            }
             tools.Add(SetupKit.Pill(W("clear"), () => { Sheet.Clear(_corner); Refresh(); }, 13f));
             tools.Add(SetupKit.Pill(W("reset"), () => { Sheet.Reset(_corner); Refresh(); }, 13f));
             panel.Add(tools);
@@ -218,6 +225,20 @@ namespace Hacs.Menu.UI
         {
             _floor.Erase = !_floor.Erase;
             SetupKit.Mark(_erase, _floor.Erase);
+            if (_floor.Erase) EndGeneral();
+        }
+
+        private void EndGeneral()
+        {
+            _floor.Leader = false;
+            if (_general != null) SetupKit.Mark(_general, false);
+        }
+
+        private void ToggleGeneral()
+        {
+            _floor.Leader = !_floor.Leader;
+            if (_floor.Leader) { _floor.Erase = false; SetupKit.Mark(_erase, false); Say(W("generalHint")); }
+            SetupKit.Mark(_general, _floor.Leader);
         }
 
         private void PickPlay(int side)
@@ -233,6 +254,7 @@ namespace Hacs.Menu.UI
             _floor.Corner = corner;
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
+            EndGeneral();
             _floor.Unit = null;
             _unitButtons.Clear();
             _units.Clear();
@@ -255,6 +277,7 @@ namespace Hacs.Menu.UI
             _floor.Unit = key;
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
+            EndGeneral();
             foreach (KeyValuePair<string, Button> each in _unitButtons) SetupKit.Mark(each.Value, each.Key == key); // js-for-of
         }
 
