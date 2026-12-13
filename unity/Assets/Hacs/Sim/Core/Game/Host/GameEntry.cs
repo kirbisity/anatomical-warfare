@@ -247,7 +247,7 @@ namespace Hacs.Game.Host
             if (readData == null) throw new ArgumentNullException(nameof(readData));
             Tables t = HacsPack.LoadTables(readData);
             AiData ai = AiData.Load(readData);
-            var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
+            var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()), BakedFloors.Load());
             return new GameContent(t, ai, readData, scenarios);
         }
 
