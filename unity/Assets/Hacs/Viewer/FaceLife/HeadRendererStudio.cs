@@ -18,6 +18,8 @@ namespace Hacs.Viewer
             public HeadGeometry Geometry => Head.Geometry;
             public Mesh Mesh => Head.Mesh;
             public MaterialPropertyBlock Block => Head.Block;
+            /// <summary>(lane hair) His hair as built, or null.</summary>
+            public HairMesh Hair => Head.Hair?.Built;
 
             /// <summary>Settle the face on <paramref name="pose"/> over <paramref name="seconds"/> (60 steps a second, as the replay's frames), then write it to the mesh and block.</summary>
             public void Settle(FaceExprFrame pose, double seconds = 1.5)
@@ -33,6 +35,7 @@ namespace Hacs.Viewer
                 if (Application.isPlaying) UnityEngine.Object.Destroy(Head.Mesh);
                 else UnityEngine.Object.DestroyImmediate(Head.Mesh);
                 Head.Mesh = null;
+                ReleaseHair(Head);
             }
         }
 
@@ -43,6 +46,7 @@ namespace Hacs.Viewer
             if (_data == null || record?.Cast == null) return null;
             HeadGeometry geometry = HeadGeometries.Build(_data, record, female, radius, painted: false, drawn: true);
             HeadMesh head = Make(geometry, record, female, "studio " + record.Cast.FaceId);
+            head.Hair = MakeHair(geometry, record, head, "studio " + record.Cast.FaceId);
             var man = new Man { Draws = true, Radius = radius };
             AttachFace(man, head, geometry, seed);
             // (the studio's faces do not blink or wander: a sheet is a still)
@@ -54,6 +58,9 @@ namespace Hacs.Viewer
         public void DrawStudio(StudioHead head, Matrix4x4 matrix, Camera camera)
         {
             Graphics.DrawMesh(head.Mesh, matrix, _full, 0, camera, 0, head.Block, ShadowCastingMode.On, true);
+            // (lane hair: the hair at the level the game would draw it for this camera)
+            if (camera != null) DrawHair(head.Head.Hair, matrix, PixelsOf(head.Head.Radius, matrix, camera), camera);
+            else DrawHair(head.Head.Hair, matrix, HairNearPixels, null);
         }
     }
 }

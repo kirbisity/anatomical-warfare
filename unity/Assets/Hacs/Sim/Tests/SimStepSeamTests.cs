@@ -118,7 +118,9 @@ namespace Hacs.Sim.Tests
                 Assert.That(stepped.Count, Is.EqualTo(i + 1), "yardStep once a step");
                 Assert.That(stepped[i], Is.SameAs(partner));
                 Assert.That(world.KeepFull.Contains(partner.Id), Is.True, "the partner simulated in full");
-                Assert.That((partner.Move, partner.Strafe), Is.EqualTo((0.25, 0.5)), "step " + i + ": no think moved him (he is held still)");
+                // (Each on its own: Strafe is a double?, and Unity's NUnit 3.5 compares a (double, double?) tuple by its type.)
+                Assert.That(partner.Move, Is.EqualTo(0.25), "step " + i + ": no think moved him (he is held still)");
+                Assert.That(partner.Strafe, Is.EqualTo(0.5), "step " + i + ": no think moved him (he is held still)");
                 Engine.Stepping.Step(world, SimStep.Step, null);
             }
         }

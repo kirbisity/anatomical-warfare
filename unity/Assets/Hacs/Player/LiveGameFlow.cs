@@ -43,7 +43,9 @@ namespace Hacs.Player
                 return;
             }
             if (scene.name != LiveLaunch.LiveScene || session.Phase != GamePhase.Loading || Running != null) return;
-            new GameObject("Anatomical Warfare game flow").AddComponent<LiveGameFlow>();
+            GameObject flow = new GameObject("Anatomical Warfare game flow");
+            flow.AddComponent<LiveGameFlow>();
+            flow.AddComponent<BattleHud>();
         }
 
         private void Awake() => Running = this;

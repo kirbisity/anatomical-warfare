@@ -337,6 +337,65 @@
       "slows": 0.9,
       "least": 0.6,
       "tires": 4
+    },
+    "RIDER_ERA": {
+      "about": "K-ERA: what a rider's kit looks like on a horse by its era. Drawn only: the seat and the physics are the sim's own. stirrups false: the horse is drawn without irons and stirrup leathers (a rider before the 4th century AD). caparison 0: a warhorse or destrier under him is bare (no trapper), 1 would dress it, absent: the viewer decides. A kit's own entry (the outfit kind, outfits.json) is before its faction's (the kit's `faction`). Read by Game/Frames/RiderEra.cs.",
+      "factions": {
+        "romans": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "gladiators": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "goths": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "parthians": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "law": {
+          "caparison": 0
+        },
+        "napoleonic": {
+          "caparison": 0
+        },
+        "ring": {
+          "caparison": 0
+        },
+        "street": {
+          "caparison": 0
+        }
+      },
+      "kits": {
+        "hanSoldier": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "hanCavalry": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "guanYu": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "xiongnu": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "hun": {
+          "stirrups": false,
+          "caparison": 0
+        },
+        "hunNoble": {
+          "stirrups": false,
+          "caparison": 0
+        }
+      }
     }
   },
   "links": {

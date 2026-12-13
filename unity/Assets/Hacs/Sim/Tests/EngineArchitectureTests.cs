@@ -629,6 +629,9 @@ namespace Hacs.Sim.Tests
         private static readonly string[] PresentationNamespaceBaseline =
         {
             "Viewer|Hacs.Sim", "Viewer|Hacs.Sim.Foundation", "Viewer|Hacs.Sim.Engine", "Viewer|Hacs.Sim.Body", "Viewer|Hacs.Sim.Physics",
+            // Menu.Setup (lane U-S0: the setup screens' sim readers, assembly Hacs.Menu.Setup -> Hacs.Sim, Hacs.Menu): its code names the game layer
+            // only (Hacs.Game.Host, Hacs.Content); its tests (Menu/Setup/Tests) build the content and check the readers by their own doors.
+            "Menu|Hacs.Sim", "Menu|Hacs.Sim.Foundation", "Menu|Hacs.Sim.Engine", "Menu|Hacs.Sim.Body", "Menu|Hacs.Sim.AI",
         };
 
         /// <summary>The presentation's files that reach into the engine's inner modules today: "file | namespaces | what removes it".</summary>
@@ -642,6 +645,9 @@ namespace Hacs.Sim.Tests
             "Viewer/Tests/ArmourFeatureTests.cs | Hacs.Sim.Body | K1",
             "Viewer/Tests/HelmetLooksTests.cs | Hacs.Sim.Body | K1",
             "Viewer/Tests/HorseTackRosterTests.cs | Hacs.Sim.Body | K1",
+            "Menu/Setup/Tests/MusterRequestTests.cs | Hacs.Sim.Body | K1: a test writes the men of a muster as the menu's hand-back carries them",
+            "Menu/Setup/Tests/SetupFixture.cs | Hacs.Sim.AI | K1: a test makes the content as the live host does",
+            "Menu/Setup/Tests/SetupViewModelTests.cs | Hacs.Sim.Body | K1: a test prices a man as the army's price list does",
         };
 
         private static readonly Regex SimNamespaceUse = new Regex(@"\bHacs\s*\.\s*(Sim|Content|Game)(?:\s*\.\s*([A-Z]\w*))?");

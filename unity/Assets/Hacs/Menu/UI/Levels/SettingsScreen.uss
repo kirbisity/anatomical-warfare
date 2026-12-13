@@ -1,4 +1,4 @@
-/* The Unity menu's settings (language, reduced motion): the page's Settings rows (src/menu.js settings(), boxer.css .setting-row) in the menus' plate style. */
+/* The Unity menu's settings (language, reduced motion, picture and controls rows, bench): the page's Settings rows (src/menu.js settings(), boxer.css .setting-row) in the menus' plate style. */
 .rows {
     width: 100%;
     max-width: 640px;

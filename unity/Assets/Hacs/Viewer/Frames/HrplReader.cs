@@ -36,6 +36,8 @@ namespace Hacs.Viewer
         public int ExprCount;
         /// <summary>The bytes of a frame's fighter records, deltas and absolute; of its EXPR block.</summary>
         public int DeltaBytes, AbsoluteBytes, ExprBytes;
+        /// <summary>The bytes of one man's EXPR record: <see cref="FaceExprFrame.Bytes"/>, and in v13 the two more (head side, out: <see cref="EraExpr"/>).</summary>
+        public int ExprStride;
         /// <summary>The offset past the FIGHTERS block: where frame 0 starts in a file.</summary>
         public int End;
 
@@ -44,12 +46,22 @@ namespace Hacs.Viewer
         /// <summary>The header of <paramref name="raw"/> (inflated) from its start. Throws <see cref="InvalidDataException"/> for a file that is not HRPL or of a version not read.</summary>
         public static HrplHeader Read(byte[] raw)
         {
+            try { return ReadHeader(raw); }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentOutOfRangeException)
+            {
+                // (a header cut short is a bad file, not a bug: named by its version, as a version refused is)
+                throw new InvalidDataException("HRPL version " + (raw.Length >= 6 ? raw[4] | (raw[5] << 8) : 0) + ": the header is cut short", e);
+            }
+        }
+
+        private static HrplHeader ReadHeader(byte[] raw)
+        {
             var h = new HrplHeader();
             var r = new HrplCursor(raw);
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'R' || raw[2] != 'P' || raw[3] != 'L') throw new InvalidDataException("not an HRPL replay");
             r.At = 4;
             int version = r.U16();
-            if (version < RecordedJsFrames.OldestVersion || version > RecordedJsFrames.Version) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + RecordedJsFrames.OldestVersion + " to " + RecordedJsFrames.Version);
+            if (version < RecordedJsFrames.OldestVersion || version > RecordedJsFrames.NewestVersion) throw new InvalidDataException("HRPL version " + version + ", this reader reads " + RecordedJsFrames.OldestVersion + " to " + RecordedJsFrames.NewestVersion);
             h.Version = version;
             r.U16();
             h.StepHz = r.F32();
@@ -85,94 +97,7 @@ namespace Hacs.Viewer
             h.ChannelStart = new int[fighters.Length + 1];
             for (int i = 0; i < fighters.Length; i++)
             {
-                var info = new FighterInfo { Name = r.Str(), Style = r.Str(), Corner = r.U8(), Template = i };
-                info.CornerColour = r.Argb();
-                info.Skin = r.Argb();
-                info.Cloth = r.Argb();
-                info.Legs = r.Argb();
-                info.Armour = r.Argb();
-                info.Helm = r.Argb();
-                info.Radii = new float[9];
-                for (int k = 0; k < 9; k++) info.Radii[k] = r.F32();
-                if (r.U8() != 0)
-                {
-                    var horse = new HorseInfo { Coat = r.Argb(), Withers = r.F32(), Capsules = r.U8(), Legs = r.U8() };
-                    horse.CapsuleRadii = new float[horse.Capsules];
-                    for (int k = 0; k < horse.Capsules; k++) horse.CapsuleRadii[k] = r.F32();
-                    info.Horse = horse;
-                }
-                if (version >= 2)
-                {
-                    var body = new BodyRecord { Flags = r.U8() };
-                    info.Template = r.U16();
-                    body.BreastplateFrom = r.F64();
-                    body.BreastplateTo = r.F64();
-                    body.HeightM = r.F64();
-                    body.NeckIndex = r.F64();
-                    for (int k = 0; k < BodyRecord.LengthCount; k++) body.Lengths[k] = r.F64();
-                    for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
-                    if (version >= 3 && r.U8() != 0)
-                    {
-                        // BASE (v3): the base body's scalars, then his rings
-                        var scalars = new double[BaseRecord.ScalarCount];
-                        for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
-                        body.Base = new BaseRecord();
-                        body.Base.SetScalars(scalars);
-                        for (int k = 0; k < body.Base.Rings.Length; k++) body.Base.Rings[k] = r.F64();
-                    }
-                    info.Body = body;
-                }
-                if (version >= 4 && info.Horse != null)
-                {
-                    HorseInfo horse = info.Horse;
-                    horse.HasPose = true;
-                    horse.Id = r.U16();
-                    horse.Breed = r.Str();
-                    horse.Barding = r.Str();
-                    horse.CoatText = r.Str();
-                    horse.Caparison = r.U8();
-                    horse.Robot = r.U8() != 0;
-                    horse.Gallop = r.F32();
-                }
-                if (version >= RecordedJsFrames.DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
-                if (version >= RecordedJsFrames.FaceVersion && info.Body != null)
-                {
-                    // FACE (v9): his headgear's flags, the morph's inputs, and his cast
-                    var face = new FaceRecord { HelmKind = r.Str(), HelmFlags = r.U8() };
-                    for (int k = 0; k < 6; k++) face.Morph[k] = r.F64();
-                    if (r.U8() != 0)
-                    {
-                        var cast = new FaceCast { Face = r.U16(), Skin = r.Argb(), Hair = r.Argb(), Paint = r.Argb() };
-                        for (int k = 0; k < 3; k++) cast.Jitter[k] = r.F64();
-                        for (int k = 0; k < 6; k++) cast.Detail[k] = r.F64();
-                        cast.Age = r.F64();
-                        cast.HairStyle = r.Str();
-                        cast.FacialHair = r.Str();
-                        cast.HairLength = r.Str();
-                        cast.HairScalp = r.Str();
-                        cast.HairStubble = r.F64();
-                        face.Cast = cast;
-                        // the body, hands and neck are drawn in the cast's skin
-                        info.Skin = cast.Skin;
-                    }
-                    info.Body.Face = face;
-                }
-                if (version >= RecordedJsFrames.TackVersion && info.Horse != null) ReadTack(r, info.Horse);
-                info.Colouring = i;
-                if (version >= RecordedJsFrames.CrowdVersion)
-                {
-                    // CROWD (v11): his colouring, and the crowd BASE block of the first man of a crowdKey
-                    info.Colouring = r.U16();
-                    if (r.U8() != 0)
-                    {
-                        var scalars = new double[BaseRecord.ScalarCount];
-                        for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
-                        var crowdBase = new BaseRecord();
-                        crowdBase.SetScalars(scalars);
-                        for (int k = 0; k < crowdBase.Rings.Length; k++) crowdBase.Rings[k] = r.F64();
-                        if (info.Body != null) info.Body.CrowdBase = crowdBase;
-                    }
-                }
+                FighterInfo info = ReadFighter(r, raw, version, i);
                 fighters[i] = info;
                 h.ChannelStart[i + 1] = h.ChannelStart[i] + HrplReader.ParticleChannels + 6 + 6 + 3 + (info.Horse?.FloatCount ?? 0) + (version >= RecordedJsFrames.ArmsVersion ? RecordedJsFrames.ArmsChannels : 0);
             }
@@ -187,11 +112,115 @@ namespace Hacs.Viewer
             }
             h.ExprSlot = new int[fighters.Length];
             for (int f = 0; f < fighters.Length; f++) h.ExprSlot[f] = version >= RecordedJsFrames.ExprVersion && fighters[f].Body?.Base != null ? h.ExprCount++ : -1;
-            h.ExprBytes = h.ExprCount * FaceExprFrame.Bytes;
+            h.ExprStride = FaceExprFrame.Bytes + (version >= RecordedJsFrames.EraVersion ? EraExpr.Extra : 0);
+            h.ExprBytes = h.ExprCount * h.ExprStride;
             h.DeltaBytes = fighters.Length * HrplReader.MetaBytes + 2 * h.ChannelsPerFrame;
             h.AbsoluteBytes = fighters.Length * HrplReader.MetaBytes + 4 * h.ChannelsPerFrame;
             h.End = r.At;
             return h;
+        }
+
+        /// <summary>
+        /// One fighter's record as the header writes it (FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE, TACK, CROWD, and v13's ERA), read from <paramref name="r"/>
+        /// over <paramref name="raw"/>. The same bytes a header holds for fighter <paramref name="i"/> and the REBUILT packet of v14 carries (<see cref="LiveJsFrames"/>).
+        /// </summary>
+        internal static FighterInfo ReadFighter(HrplCursor r, byte[] raw, int version, int i)
+        {
+            var info = new FighterInfo { Name = r.Str(), Style = r.Str(), Corner = r.U8(), Template = i };
+            info.CornerColour = r.Argb();
+            info.Skin = r.Argb();
+            info.Cloth = r.Argb();
+            info.Legs = r.Argb();
+            info.Armour = r.Argb();
+            info.Helm = r.Argb();
+            info.Radii = new float[9];
+            for (int k = 0; k < 9; k++) info.Radii[k] = r.F32();
+            if (r.U8() != 0)
+            {
+                var horse = new HorseInfo { Coat = r.Argb(), Withers = r.F32(), Capsules = r.U8(), Legs = r.U8() };
+                horse.CapsuleRadii = new float[horse.Capsules];
+                for (int k = 0; k < horse.Capsules; k++) horse.CapsuleRadii[k] = r.F32();
+                info.Horse = horse;
+            }
+            if (version >= 2)
+            {
+                var body = new BodyRecord { Flags = r.U8() };
+                info.Template = r.U16();
+                body.BreastplateFrom = r.F64();
+                body.BreastplateTo = r.F64();
+                body.HeightM = r.F64();
+                body.NeckIndex = r.F64();
+                for (int k = 0; k < BodyRecord.LengthCount; k++) body.Lengths[k] = r.F64();
+                for (int k = 0; k < BodyRecord.SegmentCount * 4; k++) body.Segments[k] = r.F64();
+                if (version >= 3 && r.U8() != 0)
+                {
+                    // BASE (v3): the base body's scalars, then his rings
+                    var scalars = new double[BaseRecord.ScalarCount];
+                    for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
+                    body.Base = new BaseRecord();
+                    body.Base.SetScalars(scalars);
+                    for (int k = 0; k < body.Base.Rings.Length; k++) body.Base.Rings[k] = r.F64();
+                }
+                info.Body = body;
+            }
+            if (version >= 4 && info.Horse != null)
+            {
+                HorseInfo horse = info.Horse;
+                horse.HasPose = true;
+                horse.Id = r.U16();
+                horse.Breed = r.Str();
+                horse.Barding = r.Str();
+                horse.CoatText = r.Str();
+                horse.Caparison = r.U8();
+                horse.Robot = r.U8() != 0;
+                horse.Gallop = r.F32();
+            }
+            if (version >= RecordedJsFrames.DressVersion) info.Dress = DressInputs.Read(raw, ref r.At);
+            if (version >= RecordedJsFrames.FaceVersion && info.Body != null)
+            {
+                // FACE (v9): his headgear's flags, the morph's inputs, and his cast
+                var face = new FaceRecord { HelmKind = r.Str(), HelmFlags = r.U8() };
+                for (int k = 0; k < 6; k++) face.Morph[k] = r.F64();
+                if (r.U8() != 0)
+                {
+                    var cast = new FaceCast { Face = r.U16(), Skin = r.Argb(), Hair = r.Argb(), Paint = r.Argb() };
+                    for (int k = 0; k < 3; k++) cast.Jitter[k] = r.F64();
+                    for (int k = 0; k < 6; k++) cast.Detail[k] = r.F64();
+                    cast.Age = r.F64();
+                    cast.HairStyle = r.Str();
+                    cast.FacialHair = r.Str();
+                    cast.HairLength = r.Str();
+                    cast.HairScalp = r.Str();
+                    cast.HairStubble = r.F64();
+                    face.Cast = cast;
+                    // the body, hands and neck are drawn in the cast's skin
+                    info.Skin = cast.Skin;
+                }
+                info.Body.Face = face;
+            }
+            if (version >= RecordedJsFrames.TackVersion && info.Horse != null) ReadTack(r, info.Horse);
+            info.Colouring = i;
+            if (version >= RecordedJsFrames.CrowdVersion)
+            {
+                // CROWD (v11): his colouring, and the crowd BASE block of the first man of a crowdKey
+                info.Colouring = r.U16();
+                if (r.U8() != 0)
+                {
+                    var scalars = new double[BaseRecord.ScalarCount];
+                    for (int k = 0; k < scalars.Length; k++) scalars[k] = r.F64();
+                    var crowdBase = new BaseRecord();
+                    crowdBase.SetScalars(scalars);
+                    for (int k = 0; k < crowdBase.Rings.Length; k++) crowdBase.Rings[k] = r.F64();
+                    if (info.Body != null) info.Body.CrowdBase = crowdBase;
+                }
+            }
+            if (version >= RecordedJsFrames.EraVersion)
+            {
+                // ERA (v13, K-ERA): his own face colour (ARGB, 0 none), and for a rider whether the stirrups are drawn
+                info.FaceColor = r.U32();
+                if (info.Horse != null) info.Horse.Stirrups = r.U8() != 0;
+            }
+            return info;
         }
 
         /// <summary>HRPL v9's TACK block (unity/Tools~/horsetackrecord.mjs): the horse's corner, and its finish if it has one (a number is kept as its #rrggbb text).</summary>

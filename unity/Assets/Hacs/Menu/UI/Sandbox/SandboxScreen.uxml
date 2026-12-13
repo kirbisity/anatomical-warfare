@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:hacs="Hacs.Menu.UI" editor-extension-mode="False">
+    <ui:Style src="../Levels/LevelsScreen.uss" />
+    <ui:Style src="../Levels/WarScreen.uss" />
+    <ui:Style src="../Levels/SettingsScreen.uss" />
+    <ui:Style src="SandboxScreen.uss" />
+    <ui:Template name="ScreenHead" src="../ScreenHead.uxml" />
+    <!-- U-SB: the sandbox's setup: the head, then the rows SandboxScreen.cs builds (place, each side's men, Mounted, Stand still, who plays), then Fight. -->
+    <ui:ScrollView name="sandbox" class="screen" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+        <ui:Instance template="ScreenHead" name="head-instance" style="width: 100%; max-width: 980px;" />
+        <ui:VisualElement name="body" class="screen-body">
+            <ui:VisualElement name="rows" class="rows" />
+            <ui:VisualElement class="rows foot">
+                <ui:Label name="fight-note" class="row-note" />
+                <ui:Button name="fight" class="start"><ui:Label class="start-label" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

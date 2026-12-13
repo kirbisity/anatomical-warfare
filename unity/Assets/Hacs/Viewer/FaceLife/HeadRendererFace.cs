@@ -106,6 +106,8 @@ namespace Hacs.Viewer
             {
                 face.WriteVertices(head.Points);
                 head.Mesh.SetVertices(head.Points, 0, head.Points.Length);
+                // (lane hair: the hair moves with the scalp and the jaw it is rooted on)
+                FollowFace(head.Hair, head.Points);
                 FaceMouth mouth = face.Mouth;
                 head.Block.SetVector(MouthId, new Vector4((float)(mouth.Parted * 1000), (float)(mouth.Rest * 1000), 0, 0));
                 head.Block.SetVector(MouthBareId, new Vector4((float)(mouth.Upper * 1000), (float)(mouth.Lower * 1000), (float)(mouth.Jaw * 1000), (float)mouth.Cry));
