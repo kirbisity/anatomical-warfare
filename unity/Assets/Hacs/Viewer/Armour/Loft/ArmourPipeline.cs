@@ -52,6 +52,8 @@ namespace Hacs.Viewer
                 MuscleKg = model.MuscleKg ?? double.NaN,
                 StatureM = model.StatureM ?? double.NaN,
                 Exercise = model.Inputs.Exercise ?? double.NaN,
+                Tables = t,
+                Tear = Outfits.RagTear(t, raw.Outfit),
             };
         }
 

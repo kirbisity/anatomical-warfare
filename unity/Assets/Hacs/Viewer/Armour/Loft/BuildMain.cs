@@ -22,6 +22,9 @@ namespace Hacs.Viewer
         public DressValue MailGaps = DressValue.Null;
         /// <summary>body.js buildBody's muscleKg, statureM (inputs.heightCm / 100) and inputs.exercise (sculpt.js sculptTraits).</summary>
         public double MuscleKg, StatureM, Exercise;
+        /// <summary>The Sim's tables and the man's tear (outfits.js ragTear(inputs.outfit)): where his rags are torn away (RagTorn and its kin). Null tables: no rags drawn torn.</summary>
+        public Hacs.Sim.Engine.Tables Tables;
+        public RagsPlain Tear;
     }
 
     /// <summary>The lofted armour's build: <see cref="Pieces"/>.</summary>
@@ -543,7 +546,15 @@ namespace Hacs.Viewer
                         Loft(mesh, ShortsRings(-0.04, 0.2, Count(3)), sides, color: "mawashi", inflate: 1.14, capStart: false, capEnd: false, bones: Abdomen);
                         break;
                     case "ragTrousers":
-                        throw Unported("a bottom of kind " + kind);
+                    {
+                        // :5395-5398 a plain wrap over the hips (LOFT.rags), held up with a length of rope: one thin ring
+                        DressValue rags = LOFT.Get("rags");
+                        int hipSides = (int)rags.Get("hipSides").Number;
+                        double hipsLoose = rags.Get("hipsLoose").Number;
+                        Loft(mesh, ShortsRings(-0.12, 0.2, (int)rags.Get("hips").Number), hipSides, color: "kit", inflate: hipsLoose, capStart: false, capEnd: false, bones: Abdomen);
+                        Loft(mesh, ShortsRings(0.13, 0.15, 1), hipSides, color: "rope", inflate: hipsLoose + 0.025, capStart: false, capEnd: false, bones: Abdomen);
+                        break;
+                    }
                     case "loincloth":
                         // :5382-5385 the subligaculum: wrapped linen (its fold hanging in front is lofted below, :5553)
                         ShortsOn("kit", 1.05);
@@ -631,8 +642,16 @@ namespace Hacs.Viewer
                 if (!Js2.Truthy(topShape.Get("unbelted")) && !Js2.Truthy(topShape.Get("beltOver")))
                     Loft(mesh, ShortsRings(0.1, 0.16, 1), sides, color: "belt", inflate: 1.16, capStart: false, capEnd: false, bones: Abdomen);
             }
-            if (Js2.Truthy(topShape.Get("torn"))) throw Unported("rags");
-            if (Js2.Truthy(topShape))
+            // :5600-5605 rags: this man's tear (outfits.js RAGS), cut from a coarse wrap (TOPS.rags.torn)
+            DressValue tornSpec = topShape.Get("torn");
+            if (Js2.Truthy(tornSpec))
+            {
+                RagsPlain tear = dress.Tear;
+                Hacs.Sim.Engine.Tables ragTables = dress.Tables ?? throw new InvalidOperationException("a torn shirt needs the Sim's tables (ArmourDress.Tables)");
+                Loft(mesh, TrunkRings(topShape.Get("hem").Number, topShape.Get("neck").Number, (int)tornSpec.Get("rings").Number), (int)tornSpec.Get("sides").Number, color: "top",
+                    inflate: Fitted(topShape.Get("loose").Number), capStart: false, capEnd: false, bones: Abdomen, holes: (u, angle) => Outfits.RagTorn(ragTables, tear, u, angle));
+            }
+            else if (Js2.Truthy(topShape))
             {
                 // :5609-5617 (under a coat of the kit closed at the neck, the shirt ends behind at the coat's neck)
                 double coatTop = double.NegativeInfinity;
@@ -918,7 +937,16 @@ namespace Hacs.Viewer
                     if (own && Js2.Truthy(topLook.Get("stripe"))) sleevePattern = (ring, angle, index, step) => PageMath.Sin(angle) * outerSide > 0.85 ? "stripe" : "top";
                     if (own && topKind == "flannel") sleevePattern = (ring, angle, index, step) => ((index >> 1) + (step >> 1)) % 2 != 0 ? "pattern" : "top";
                     if (own && topKind == "aloha") sleevePattern = (ring, angle, index, step) => (index * 3 + step * 5) % 7 == 0 ? "pattern" : "top";
-                    foreach (string key in new[] { "torn", "sleeveFlare", "puff" })
+                    // (:5877-5881 a torn sleeve: a short coarse tube cut where this side's ends, one torn off at the shoulder)
+                    DressValue tornSleeve = worn.Get("torn");
+                    if (Js2.Truthy(tornSleeve))
+                    {
+                        Hacs.Sim.Engine.Tables ragTables = dress.Tables ?? throw new InvalidOperationException("a torn sleeve needs the Sim's tables (ArmourDress.Tables)");
+                        Loft(mesh, UpperArmRings(head, sleeve, (int)tornSleeve.Get("sleeveRings").Number), (int)tornSleeve.Get("sleeveSides").Number, paint: sleevePattern, inflate: sleeveLoose,
+                            capStart: false, capEnd: false, holes: (t, angle) => Outfits.RagSleeveTorn(ragTables, dress.Tear, side, t, angle));
+                        return;
+                    }
+                    foreach (string key in new[] { "sleeveFlare", "puff" })
                         if (Js2.Truthy(worn.Get(key))) throw Unported("a sleeve's " + key);
                     Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                     if (sleeve > 1)
@@ -1031,7 +1059,12 @@ namespace Hacs.Viewer
                     case "cargo": legReach = new[] { 1.04, 0.9 }; break;
                     case "joggers": legReach = new[] { 1.04, 0.9 }; break;
                     case "bunker": legReach = new[] { 1.04, 0.93 }; break;
-                    case "ragTrousers": throw Unported("rag trousers");
+                    case "ragTrousers":
+                    {
+                        RagsTrousers trousers = (dress.Tables ?? throw new InvalidOperationException("rag trousers need the Sim's tables (ArmourDress.Tables)")).Outfits.Rags.Trousers;
+                        legReach = new[] { 1.04, trousers.Hem + trousers.Jag * 1.7 };
+                        break;
+                    }
                     default: legReach = new[] { 0.0, 0.0 }; break;
                 }
                 if (Js2.Truthy(bottom.Get("reach")) && legReach[1] == 0) legReach[0] = bottom.Get("reach").Number;
@@ -1063,10 +1096,12 @@ namespace Hacs.Viewer
                     return "kit";
                 };
                 if (Js2.Truthy(bottom.Get("crease")) || Js2.Truthy(bottom.Get("under")) || Js2.Truthy(bottom.Get("vents"))) throw Unported("trousers' crease, under-layer or vents");
+                // (:6071 rags: a plain coarse tube down the thigh, LOFT.rags)
+                DressValue ragLeg = bottomKind == "ragTrousers" ? LOFT.Get("rags") : null;
                 if (legReach[0] > 0 && !skirted)
                 {
-                    ArmourRings thighCloth = ThighRings(-0.05, legReach[0], Count(Math.Max(3, Js.Round(9 * legReach[0]))));
-                    Loft(mesh, thighCloth, sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
+                    ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
+                    Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false);
                 }
                 // :6091 hakama bloused out at the knee, where they are tied over the shin guards
                 if (bottomKind == "hakama" && !skirted) Loft(mesh, ThighRings(0.72, 1.06, Count(3)), sides, color: "kit", inflate: 1.48, capStart: false, capEnd: false);
@@ -1111,9 +1146,16 @@ namespace Hacs.Viewer
                     bool gathered = bottomKind == "joggers" || bottomKind == "trackPants";
                     if (Js2.Truthy(bottom.Get("flare")) || Js2.Truthy(bottom.Get("break"))) throw Unported("trousers flared or broken");
                     double reachTo = legReach[1];
-                    ArmourRings straight = Along(knee, foot, shinForward, Count(8), -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
-                    double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : bottomKind == "bunker" ? 1.32 : 1.22;
-                    Loft(mesh, Tagged(side + "Shin", straight), sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false);
+                    ArmourRings straight = Along(knee, foot, shinForward, ragLeg != null ? (int)ragLeg.Get("shin").Number : Count(8), -0.14, reachTo, u => shankR * 1.12 * 1, u => shankR * 1.1 * 1);
+                    double trouserInflate = bottomKind == "tights" ? 1.0 : gathered ? 1.12 : ragLeg != null ? ragLeg.Get("shinLoose").Number : bottomKind == "bunker" ? 1.32 : 1.22;
+                    // (:6126 breeches cut off ragged below the knee, outfits.js RAGS: whole quads gone at the hem)
+                    HolesFunc ragged = null;
+                    if (ragLeg != null)
+                    {
+                        Hacs.Sim.Engine.Tables ragTables = dress.Tables;
+                        ragged = (t, angle) => Outfits.RagHemTorn(ragTables, dress.Tear, side, t, angle);
+                    }
+                    Loft(mesh, Tagged(side + "Shin", straight), ragLeg != null ? (int)ragLeg.Get("sides").Number : sides, paint: legPattern, inflate: trouserInflate, capStart: false, capEnd: false, holes: ragged);
                     // (:6140 joggers and track pants gathered into a cuff)
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
