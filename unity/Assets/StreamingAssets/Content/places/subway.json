@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "subway",
+  "surface": "stone",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 4.2,
+      "halfZ": 1.35,
+      "drop": {
+        "at": 2.1,
+        "floor": -1.2,
+        "to": 6,
+        "reason": "fell onto the tracks"
+      }
+    }
+  }
+}

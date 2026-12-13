@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "plain",
+  "surface": "earth",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 12,
+      "halfZ": 8
+    }
+  }
+}
