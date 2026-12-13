@@ -1,14 +1,18 @@
-// K-ERA: the era of a rider's kit, as data (the content pack's tables/horses.json (RIDER_ERA)): whether his horse is drawn with stirrups. Drawn only: the seat and the physics are the sim's own and do not read it. A kit's own entry
+// K-ERA: the era of a rider's kit, as data (the content pack's tables/horses.json (RIDER_ERA)): whether his horse is drawn with stirrups, and whether a
+// warhorse or destrier under him wears a trapper. Drawn only: the seat and the physics are the sim's own and do not read it. A kit's own entry
 // is before its faction's; a kit with neither is as the page draws it (stirrups drawn, the viewer's say on the trapper).
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Game.Frames
 {
-    /// <summary>tables/horses.json (RIDER_ERA): <c>{ "factions": { faction: { "stirrups": bool } }, "kits": { outfit kind: the same } }</c>.</summary>
+    /// <summary>tables/horses.json (RIDER_ERA): <c>{ "factions": { faction: { "stirrups": bool, "caparison": 0 or 1 } }, "kits": { outfit kind: the same } }</c>.</summary>
     public sealed class RiderEra
     {
         /// <summary>The content pack's file.</summary>
         public const string File = "tables/horses.json";
+
+        /// <summary>The caparison byte when the data does not say (the viewer decides: horseview.js horseCaparison).</summary>
+        public const int Unset = 255;
 
         private readonly DataNode _factions;
         private readonly DataNode _kits;
@@ -44,6 +48,14 @@ namespace Hacs.Game.Frames
         {
             DataNode node = Entry(kind, faction, "stirrups");
             return node != null && node.IsBool && !node.Bool() ? 0 : 1;
+        }
+
+        /// <summary>0 bare, 1 a trapper, <see cref="Unset"/> where the data does not say.</summary>
+        public int Caparison(string kind, string faction)
+        {
+            DataNode node = Entry(kind, faction, "caparison");
+            if (node == null || !node.IsNumber) return Unset;
+            return node.Number() > 0 ? 1 : 0;
         }
     }
 }

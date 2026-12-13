@@ -18,13 +18,16 @@ namespace Hacs.Game.Frames
         public static void WriteCount(HrplWriter out_, IBoutView bout) => out_.U16(bout.Men.Count);
 
         /// <summary>horserecord.mjs horseRecord, written as hrpl.mjs:538-547 writes it (a fighter given a horse when the fight was made).</summary>
-        public static void WriteHorse(HrplWriter out_, IMountView horse)
+        public static void WriteHorse(HrplWriter out_, IMountView horse) => WriteHorse(out_, horse, MountCensusGap.Caparison(horse));
+
+        /// <summary>WriteHorse with the caparison byte given (K-ERA, v13: the rider's kit says it, <see cref="HrplEra.Caparison"/>).</summary>
+        public static void WriteHorse(HrplWriter out_, IMountView horse, int caparison)
         {
             out_.U16(horse.MountId);
             out_.Str(horse.Breed ?? "");
             out_.Str(horse.Barding ?? "");
             out_.Str(horse.Coat ?? "");
-            out_.U8(MountCensusGap.Caparison(horse));
+            out_.U8(caparison);
             out_.U8(horse.Robot ? 1 : 0);
             out_.F32(horse.Gallop ?? 10);
         }

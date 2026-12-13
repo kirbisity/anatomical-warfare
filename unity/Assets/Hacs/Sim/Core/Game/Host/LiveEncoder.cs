@@ -83,7 +83,7 @@ namespace Hacs.Game.Host
                 HrplHeaderRecords.WriteFighter(out_, bout, man, horse);
                 HrplBody.Write(out_, HrplBody.Record(bout, man), _templates[who]);
                 HrplBody.WriteBase(out_, bout, who);
-                if (horse != null) HrplHeader.WriteHorse(out_, horse);
+                if (horse != null) { if (_version >= HrplEra.Version) HrplHeader.WriteHorse(out_, horse, HrplEra.Caparison(_t, _era, man)); else HrplHeader.WriteHorse(out_, horse); }
                 HrplDress.Write(out_, bout, man);
                 HrplFaceRecords.Write(out_, _faces[who]);
                 if (horse != null) HrplHeader.WriteTack(out_, horse);

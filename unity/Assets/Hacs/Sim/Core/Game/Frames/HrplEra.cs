@@ -3,6 +3,7 @@
 // same file with a few bytes more, written only when the host is asked for it (LiveHost's wire version), so a viewer that reads v12 goes on as it was.
 //
 //   per fighter, after his CROWD block (tables/horses.json RIDER_ERA, the era of his kit):   u32 faceColor (an opaque ARGB, 0: none)   [u8 stirrups, only for a man who rides: 1 drawn, 0 left out]
+//   a horse's HORSE record's caparison byte (255 unset, 0 bare, 1 trapper), given by the rider's kit, in v13 only.
 using Hacs.Sim;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -28,6 +29,13 @@ namespace Hacs.Game.Frames
         {
             KitOf(t, rider, out string kind, out string faction);
             return era.Stirrups(kind, faction);
+        }
+
+        /// <summary>The era's say on a trapper (tables/horses.json RIDER_ERA: 0 bare, 1 a trapper, absent: the viewer's own say): 0, 1 or 255.</summary>
+        public static int Caparison(Tables t, RiderEra era, IFighterView rider)
+        {
+            KitOf(t, rider, out string kind, out string faction);
+            return era.Caparison(kind, faction);
         }
 
         /// <summary>The v13 block after a fighter's CROWD block: his own face colour, and for a rider whether the stirrups are drawn.</summary>
