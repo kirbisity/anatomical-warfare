@@ -137,7 +137,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Set(po, "m_RequireDepthTexture", true);
             Set(po, "m_AdditionalLightsRenderingMode", 1);           // per pixel (the night look's torches)
             Set(po, "m_AdditionalLightsPerObjectLimit", 4);
-            Set(po, "m_AdditionalLightShadowsSupported", true);
+            // (lane 6: no additional-light shadows on the phone: the showcase's own shaders light by the sun and the sky alone, so the torches' shadow
+            // maps would be drawn for URP's Lit props only)
+            Set(po, "m_AdditionalLightShadowsSupported", false);
             Set(po, "m_AdditionalLightsShadowmapResolution", 1024);
             // (lane 6, iPhone: the mobile trims that change no look. No lens flare is drawn anywhere; the gobo's cookie is 1024 on the phone, a quarter of the
             // PC's atlas memory)

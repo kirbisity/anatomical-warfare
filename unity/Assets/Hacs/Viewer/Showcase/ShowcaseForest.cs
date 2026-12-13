@@ -583,6 +583,7 @@ namespace Hacs.Viewer.Showcase
             var asset = Load?.Invoke(path, typeof(TextAsset)) as TextAsset;
             if (asset == null) return null;
             byte[] bytes = asset.bytes;
+            ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go, a player reads it from disk again if asked)
             using var reader = new BinaryReader(new MemoryStream(bytes));
             if (reader.ReadByte() != 'H' || reader.ReadByte() != 'F' || reader.ReadByte() != 'M' || reader.ReadByte() != '1') return null;
             int parts = reader.ReadInt32();

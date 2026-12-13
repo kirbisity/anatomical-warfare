@@ -18,6 +18,24 @@ float HacsFinishNoise(float3 x)
     return lerp(lerp(lerp(HacsFinishHash(c), HacsFinishHash(c + float3(1, 0, 0)), f.x), lerp(HacsFinishHash(c + float3(0, 1, 0)), HacsFinishHash(c + float3(1, 1, 0)), f.x), f.y),
                 lerp(lerp(HacsFinishHash(c + float3(0, 0, 1)), HacsFinishHash(c + float3(1, 0, 1)), f.x), lerp(HacsFinishHash(c + float3(0, 1, 1)), HacsFinishHash(c + float3(1, 1, 1)), f.x), f.y), f.z);
 }
+// (lane 6) The phone tier's value noise: one bilinear fetch of a 256x256 RG noise texture (HacsPhoneShading: G the noise, R the same noise 37, 17
+// texels on, so one fetch gives two z slices) in place of eight hashes; the same look at the scale it is seen on a phone. _HacsPhone is a global
+// (1 at the iPhone tier): a uniform branch, no extra variants, and no change to the generated .shader files.
+TEXTURE2D(_HacsNoise); SAMPLER(sampler_HacsNoise);
+float _HacsPhone;
+float HacsFinishNoiseTex(float3 x)
+{
+    float3 p = floor(x), f = frac(x);
+    f = f * f * (3.0 - 2.0 * f);
+    float2 uv = (p.xy + float2(37.0, 17.0) * p.z) + f.xy;
+    float2 rg = SAMPLE_TEXTURE2D_LOD(_HacsNoise, sampler_HacsNoise, (uv + 0.5) / 256.0, 0).yx;
+    return lerp(rg.x, rg.y, f.z);
+}
+float HacsNoise(float3 x)
+{
+    UNITY_BRANCH if (_HacsPhone > 0.5) return HacsFinishNoiseTex(x);
+    return HacsFinishNoise(x);
+}
 // (lane 6, iPhone) Its locals are float, not half: on Metal half is real min precision, and FXC turned the step()s and comparisons of min16 values
 // into integer masks it then rejected ("Incompatible min precision type ... Expected int or uint": every Armour and Helm forward variant with the
 // additional lights' shadows failed to build for iOS). On the PC half was float already: nothing drawn changes.
@@ -36,11 +54,11 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     if (steel > 0)
     {
         // the polish: fine grooves along the plate, a few longer scratches across them; they tilt the shading normal, so the reflections streak
-        float groove = HacsFinishNoise(at * float3(900.0, 14.0, 900.0)) - 0.5;
-        float scratch = pow(saturate(HacsFinishNoise(at * float3(60.0, 700.0, 60.0) + 7.0) * HacsFinishNoise(at * 23.0 + 3.0) * 1.9 - 0.25), 3.0);
+        float groove = HacsNoise(at * float3(900.0, 14.0, 900.0)) - 0.5;
+        float scratch = pow(saturate(HacsNoise(at * float3(60.0, 700.0, 60.0) + 7.0) * HacsNoise(at * 23.0 + 3.0) * 1.9 - 0.25), 3.0);
         s.normalTS = normalize(half3(s.normalTS.x + groove * _HacsSteel.x * steel, s.normalTS.y + scratch * _HacsSteel.y * steel, s.normalTS.z));
         // slow clouds of duller and brighter polish, and the edges of a plate rubbed bright (where the surface turns fast)
-        float cloud = HacsFinishNoise(at * 9.0 + 11.0) * 0.6 + HacsFinishNoise(at * 31.0) * 0.4;
+        float cloud = HacsNoise(at * 9.0 + 11.0) * 0.6 + HacsNoise(at * 31.0) * 0.4;
         float turn = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
         float rubbed = smoothstep(25.0, 90.0, turn) * _HacsSteel.z;
         // (bright white harness, not chrome: the mirror a little blurred, _HacsSteel.w its smoothness; the steel's own neutral, slightly warm colour; a broad soft lobe of the sun)
@@ -53,7 +71,7 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     }
     if (gilt > 0)
     {
-        s.albedo = lerp(s.albedo, _HacsGilt.rgb * (0.9 + 0.2 * HacsFinishNoise(at * 40.0)), gilt * 0.9);
+        s.albedo = lerp(s.albedo, _HacsGilt.rgb * (0.9 + 0.2 * HacsNoise(at * 40.0)), gilt * 0.9);
         s.smoothness = lerp(s.smoothness, 0.8, gilt);
         s.coat = lerp(s.coat, 0.25, gilt);
         s.gilt = gilt * _HacsGilt.a;

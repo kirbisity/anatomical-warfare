@@ -46,11 +46,13 @@ namespace Hacs.Viewer
         /// <summary>The meshes and sheets baked into Resources (hacs-helmets, hacs-helmsheets), or null if the files or the shader are not there.</summary>
         public static HelmetMeshes FromResources()
         {
-            TextAsset meshes = Resources.Load<TextAsset>("hacs-helmets");
-            TextAsset sheets = Resources.Load<TextAsset>("hacs-helmsheets");
             Shader shader = ShaderLookup.Find(ShaderName);
-            if (meshes == null || shader == null) return null;
-            return new HelmetMeshes(HelmetMeshFile.FromBytes(meshes.bytes), sheets == null ? null : HelmetSheetFile.FromBytes(sheets.bytes), shader);
+            if (shader == null) return null;
+            // (lane 6: each file read once and its TextAsset let go: ResourceBytes)
+            byte[] meshes = ResourceBytes.Take("hacs-helmets");
+            if (meshes == null) return null;
+            byte[] sheets = ResourceBytes.Take("hacs-helmsheets");
+            return new HelmetMeshes(HelmetMeshFile.FromBytes(meshes), sheets == null ? null : HelmetSheetFile.FromBytes(sheets), shader);
         }
 
         public HelmetMeshFile File => _file;
