@@ -1,8 +1,9 @@
 using Hacs.Menu;
+using Hacs.Viewer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Hacs.Viewer
+namespace Hacs.Player
 {
     /// <summary>
     /// The run's way through the live scene (lane B4c), following <see cref="GameSession.Current"/>: the menu begins a run (Loading) and loads the
