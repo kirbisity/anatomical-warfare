@@ -36,7 +36,7 @@ number of the solver: the engine's tables (physics constants, the terrain grid's
 
 - Metres, radians, seconds. Numbers are JSON numbers, read exactly (`Js.ParseNumber`) and written as the shortest text that reads back
   to the same double (`DataWrite.NumberText`); NaN, the infinities and -0 as `{"$number": "..."}` (none is expected in a place).
-- Axes are the sim's: x and z the ground plane, y up. The sim's (x, y, z) is Unity's (x, y, z) as the viewer draws it (no flip). Red
+- Axes are the sim's: x and z the ground plane, y up. The viewer draws the sim's (x, y, z) at Unity's (x, y, -z) (LandMeshes, PlaceView and the bodies alike), so a baker maps sim z = -scene z, and a Terrain's row j to nv - j. Red
   faces +x at the start of a battle.
 - **The place's frame**: the frame the place was built in (the editor scene's origin). The place-level land, soft ground and solids
   (`ground`, `soft`, `solids` at the root) are in it.
@@ -45,7 +45,7 @@ number of the solver: the engine's tables (physics constants, the terrain grid's
   fight. A floor's own land and soft ground (`floors.<name>.ground`, `.soft`) are written in the floor's frame already and not moved.
 - Yaw (a solid's turn about y) is terrain.js's: a point's local coordinates are `u = dx cos(yaw) - dz sin(yaw)`,
   `v = dx sin(yaw) + dz cos(yaw)`, so the solid's length axis u lies along `(cos yaw, -sin yaw)` in (x, z). That is Unity's turn about
-  y: a transform with Euler y = θ degrees has yaw = θ π / 180.
+  y with z mirrored: a transform with Euler y = θ degrees has yaw = -θ π / 180.
 
 ## 4. The place file
 
@@ -176,7 +176,7 @@ What it must write:
   more than about 513 x 513 corners in chunks (256-cell chunks suggested). Heights are written as the doubles the baker computes: they are
   data, read exactly; the baker must compute them the same way every time (no random, no time).
 - Solids from colliders: a BoxCollider on an upright transform as a `slab` (a floor or roof one stands on: `top`) or a `wall` (`bottom`,
-  `top`), `at` the box's centre (x, z) in the scene's frame, `size` its world length and width, `yaw` its transform's Euler y in radians;
+  `top`), `at` the box's centre (x, z) in the scene's frame, `size` its world length and width, `yaw` minus its transform's Euler y in radians (z is mirrored, section 3);
   ramps, stairs and fields where the prefab says so (a marker component naming the kind and its numbers). The drawn material as `style`
   from the prefab's own tag, from the names in section 4 (`STYLE_SURFACE`).
 - Soft ground and the place's `surface` from marker components the designer placed, their values copied as written in the marker.
