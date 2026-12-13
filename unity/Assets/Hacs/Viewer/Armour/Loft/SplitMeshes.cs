@@ -53,7 +53,7 @@ namespace Hacs.Viewer
                 turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
                 bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
-                paint[v] = new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], occlusion != null ? occlusion[v] : 1f);
+                paint[v] = LookColor.ToLinear(new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], occlusion != null ? occlusion[v] : 1f));
                 if (uv0 != null) uv0[v] = new Vector2(uvs[v * 2], uvs[v * 2 + 1]);
             }
             var lists = new List<int[]>();

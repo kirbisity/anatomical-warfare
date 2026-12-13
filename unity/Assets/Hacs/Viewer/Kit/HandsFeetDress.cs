@@ -310,9 +310,8 @@ namespace Hacs.Viewer
                 Gold = colours.Get("gold").GetHex(),
                 Trim = HexOf(feet.Get("trim"), -1, cornerHex),
             };
-            // (the Unity look, Fable review 1 B #11: a modern boot's colour is a dye named in sRGB, so it is drawn as one: the page took it as linear, which
-            // turned a coyote or olive boot near white in the sun)
-            if (r.FeetKind == "tacticalBoot") r.Palette.Upper = SrgbToLinearHex(r.Palette.Upper);
+            // (Fable review 1 B #11 converted a tactical boot's dye here, sRGB to linear, as the page took it as linear and a coyote or olive boot went near
+            // white in the sun; since D61 every look colour reaches the shader linear through LookColor, so it is not converted here as well)
             r.Stuff = DetailMaps.ClothMaterialOf(DressJson.Object(("feet", DressJson.Object(("kind", new DressValue(DressKind.String) { Text = r.FeetKind })))), "boot", dress.Faction, worn.Kind) ?? "";
             return r;
         }

@@ -152,7 +152,7 @@ namespace Hacs.Viewer
             }
             var triangles = new int[visor.Triangles.Count];
             for (int t = 0; t < triangles.Length; t += 3) { triangles[t] = visor.Triangles[t]; triangles[t + 1] = visor.Triangles[t + 2]; triangles[t + 2] = visor.Triangles[t + 1]; }
-            var mesh = new Mesh { name = "visor " + name, vertices = points, normals = normals, colors32 = colours, triangles = triangles };
+            var mesh = new Mesh { name = "visor " + name, vertices = points, normals = normals, colors = LookColor.ToLinear(colours), triangles = triangles };
             mesh.RecalculateBounds();
             return mesh;
         }

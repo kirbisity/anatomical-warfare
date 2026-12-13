@@ -47,8 +47,10 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The riot kits' cloth and pads as matt black as the reference (albedo ~0.05): their paints, near black as the page gives them, are
-        /// drawn as the page draws them (a colour taken as linear), which reads mid grey; a riot kit's worn points are taken to 0.38 of it.</summary>
-        public const float RiotBlack = 0.38f;
+        /// drawn as the page draws them (a colour taken as linear), read mid grey, and a riot kit's worn points were taken to 0.38 of it. Since D61 the
+        /// paints reach the shader linear (<see cref="LookColor"/>): a near black is drawn near black (#2a2a2c about 0.02), and the darkening, which made
+        /// up for the old reading, is off (1).</summary>
+        public const float RiotBlack = 1f;
 
         public static void Darken(ArmourPaint paint)
         {
