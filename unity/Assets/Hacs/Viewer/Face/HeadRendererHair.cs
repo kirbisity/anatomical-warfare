@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// The heads' hair (lane hair): each head drawn wears its hair cards (<see cref="HairCards"/>), one mesh and one call a man (shadows near only), in
+    /// <c>Hacs/Hair</c>. By the head's size on screen: every shell layer and card near (<see cref="HairNearPixels"/>), three layers and the silhouette's
+    /// cards further, and the painted scalp alone (the face's shader) under <see cref="HairFarPixels"/>. A crowd man wears his template's hair, instanced.
+    /// The points follow the face: each moves with the lattice vertex it was rooted at, so a beard follows the jaw.
+    /// </summary>
+    public sealed partial class HeadRenderer
+    {
+        /// <summary>The head's height on screen (pixels) from which the hair is drawn in full, and under which none is drawn (the painted scalp).</summary>
+        public const double HairNearPixels = 40, HairFarPixels = 12;
+
+        /// <summary>False: no hair cards (the painted scalp alone, as before lane hair): for before-and-after sheets.</summary>
+        public static bool HairCardsOn = true;
+
+        internal sealed class HairDraw
+        {
+            public Mesh Mesh;
+            public MaterialPropertyBlock Block;
+            public Vector3[] Points;
+            public int[] Anchors;
+            public Vector3[] Offsets;
+            public int NearTriangles, FarTriangles;
+            public HairMesh Built;
+        }
+
+        private Material _hairMaterial;
+        private bool _hairLooked;
+        private readonly Dictionary<HeadMesh, List<Matrix4x4>> _crowdHairNear = new Dictionary<HeadMesh, List<Matrix4x4>>(), _crowdHairFar = new Dictionary<HeadMesh, List<Matrix4x4>>();
+
+        public int HairCalls { get; private set; }
+        public int HairTriangles { get; private set; }
+
+        private Material HairMaterial
+        {
+            get
+            {
+                if (_hairLooked) return _hairMaterial;
+                _hairLooked = true;
+                Material asset = Resources.Load<Material>("HacsHair");
+                Shader shader = ShaderLookup.Find("Hacs/Hair");
+                if (asset != null && (ShaderLookup.Override == null || shader == asset.shader)) _hairMaterial = new Material(asset);
+                else if (shader != null) _hairMaterial = new Material(shader);
+                if (_hairMaterial != null) _hairMaterial.enableInstancing = true;
+                return _hairMaterial;
+            }
+        }
+
+        private static readonly int HairColourId = Shader.PropertyToID("_HairColor"), GreyColourId = Shader.PropertyToID("_GreyColor"), HairGreyId = Shader.PropertyToID("_HairGrey"),
+            HairSeedId = Shader.PropertyToID("_HairSeed");
+
+        /// <summary>His hair for his head (<paramref name="head"/>, built from <paramref name="g"/>): null when he has none to draw.</summary>
+        private HairDraw MakeHair(HeadGeometry g, FaceRecord record, HeadMesh head, string name)
+        {
+            FaceCast cast = record.Cast;
+            HairMesh built = HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7);
+            if (built.Empty) return null;
+            int n = built.Count;
+            var points = new Vector3[n];
+            var normals = new Vector3[n];
+            var tangents = new Vector4[n];
+            for (int v = 0; v < n; v++)
+            {
+                Vector3 p = built.Points[v], q = built.Normals[v];
+                Vector4 t = built.Tangents[v];
+                points[v] = new Vector3(p.x, p.y, -p.z);
+                normals[v] = new Vector3(q.x, q.y, -q.z);
+                tangents[v] = new Vector4(t.x, t.y, -t.z, 1);
+            }
+            var mesh = new Mesh { name = "hair " + name, indexFormat = IndexFormat.UInt32 };
+            mesh.vertices = points;
+            mesh.normals = normals;
+            mesh.tangents = tangents;
+            mesh.SetUVs(0, built.Uv);
+            mesh.SetUVs(1, built.Uv2);
+            mesh.SetColors(built.Colours);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(built.Near, 0, false);
+            mesh.SetTriangles(built.Far, 1, false);
+            mesh.RecalculateBounds();
+            Bounds bounds = mesh.bounds;
+            bounds.Expand((float)(g.Radius * 0.3));
+            mesh.bounds = bounds;
+            var draw = new HairDraw { Mesh = mesh, Points = points, Anchors = built.Anchors.ToArray(), NearTriangles = built.NearTriangles, FarTriangles = built.FarTriangles, Built = built };
+            // each point's offset from the head vertex it moves with (the head's rest points, Unity's axes)
+            Vector3[] rest = head.Mesh.vertices;
+            draw.Offsets = new Vector3[n];
+            for (int v = 0; v < n; v++) draw.Offsets[v] = draw.Anchors[v] >= 0 && draw.Anchors[v] < rest.Length ? points[v] - rest[draw.Anchors[v]] : Vector3.zero;
+            draw.Block = HairBlock(cast, g.Scalp);
+            return draw;
+        }
+
+        private static MaterialPropertyBlock HairBlock(FaceCast cast, Scalp scalp)
+        {
+            var block = new MaterialPropertyBlock();
+            Color hair = DrawnHair(cast.Paint);
+            block.SetColor(HairColourId, hair);
+            block.SetColor(GreyColourId, AgeGrey);
+            block.SetFloat(HairGreyId, (float)HairGrey(cast.Age));
+            block.SetFloat(HairSeedId, (float)scalp.Seed);
+            block.SetFloat("_Hairline", (float)scalp.Hairline);
+            block.SetFloat("_Temple", (float)scalp.Temple);
+            block.SetFloat("_Sideburn", (float)scalp.Sideburn);
+            block.SetFloat("_HairNape", (float)scalp.Nape);
+            block.SetFloat("_HairDensity", (float)scalp.Density);
+            block.SetFloat("_Crown", (float)scalp.Crown);
+            block.SetFloat("_Age", (float)cast.Age);
+            return block;
+        }
+
+        /// <summary>The hair's points moved with the face's (<paramref name="headPoints"/>: the head's points as the face last wrote them).</summary>
+        private static void FollowFace(HairDraw hair, Vector3[] headPoints)
+        {
+            if (hair == null || headPoints == null) return;
+            for (int v = 0; v < hair.Points.Length; v++)
+            {
+                int a = hair.Anchors[v];
+                if (a >= 0 && a < headPoints.Length) hair.Points[v] = headPoints[a] + hair.Offsets[v];
+            }
+            hair.Mesh.SetVertices(hair.Points, 0, hair.Points.Length);
+        }
+
+        /// <summary>Which of the hair's lists a head of <paramref name="pixels"/> on screen draws: 0 near, 1 far, -1 none.</summary>
+        public static int HairLevel(double pixels) => !HairCardsOn ? -1 : pixels >= HairNearPixels ? 0 : pixels >= HairFarPixels ? 1 : -1;
+
+        private void DrawHair(HairDraw hair, Matrix4x4 matrix, double pixels, Camera camera)
+        {
+            if (hair == null || HairMaterial == null) return;
+            int level = HairLevel(pixels);
+            if (level < 0) return;
+            Graphics.DrawMesh(hair.Mesh, matrix, _hairMaterial, 0, camera, level, hair.Block, level == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            HairCalls++;
+            HairTriangles += level == 0 ? hair.NearTriangles : hair.FarTriangles;
+        }
+
+        private void QueueCrowdHair(HeadMesh head, Matrix4x4 matrix, double pixels)
+        {
+            if (head.Hair == null) return;
+            int level = HairLevel(pixels);
+            if (level < 0) return;
+            Dictionary<HeadMesh, List<Matrix4x4>> lists = level == 0 ? _crowdHairNear : _crowdHairFar;
+            if (!lists.TryGetValue(head, out List<Matrix4x4> list)) lists[head] = list = new List<Matrix4x4>();
+            list.Add(matrix);
+        }
+
+        private void DrawCrowdHair()
+        {
+            if (HairMaterial == null) return;
+            for (int level = 0; level < 2; level++)
+            {
+                foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in level == 0 ? _crowdHairNear : _crowdHairFar)
+                {
+                    List<Matrix4x4> list = pair.Value;
+                    for (int from = 0; from < list.Count; from += InstanceBatch.MaxPerCall)
+                    {
+                        int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
+                        list.CopyTo(from, _matrices, 0, count);
+                        Graphics.DrawMeshInstanced(pair.Key.Hair.Mesh, level, _hairMaterial, _matrices, count, pair.Key.Hair.Block, ShadowCastingMode.Off, true);
+                        HairCalls++;
+                        HairTriangles += count * (level == 0 ? pair.Key.Hair.NearTriangles : pair.Key.Hair.FarTriangles);
+                    }
+                    list.Clear();
+                }
+            }
+        }
+
+        /// <summary>A head's height on screen (pixels) at <paramref name="matrix"/>'s place, for <paramref name="camera"/>.</summary>
+        private static double PixelsOf(double radius, Matrix4x4 matrix, Camera camera)
+        {
+            float tan = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
+            float distance = Mathf.Max(1e-3f, ((Vector3)matrix.GetColumn(3) - camera.transform.position).magnitude);
+            return (2 * radius * 1.06) / (2 * distance * tan) * camera.pixelHeight;
+        }
+
+        private static void ReleaseHair(HeadMesh head)
+        {
+            if (head?.Hair?.Mesh == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(head.Hair.Mesh);
+            else UnityEngine.Object.DestroyImmediate(head.Hair.Mesh);
+            head.Hair = null;
+        }
+    }
+}

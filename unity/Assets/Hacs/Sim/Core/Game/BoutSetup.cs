@@ -8,6 +8,7 @@
 using System.Collections.Generic;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Game
 {
@@ -16,6 +17,8 @@ namespace Hacs.Game
     {
         public BodyInputs Inputs;
         public string Corner;
+        /// <summary>A made face the man wears (GameFaces.Wear; BodyLook.ReadMade), or null. Drawn only: kept beside his inputs, not in his look.</summary>
+        public OrderedMap<string, JsValue> Face;
     }
 
     /// <summary>`general`: the man played's corner and index in a battle (sim.js:71).</summary>

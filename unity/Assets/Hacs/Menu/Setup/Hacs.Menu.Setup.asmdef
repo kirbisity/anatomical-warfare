@@ -1,0 +1,17 @@
+{
+  "name": "Hacs.Menu.Setup",
+  "rootNamespace": "Hacs.Menu.Setup",
+  "references": [
+    "Hacs.Sim",
+    "Hacs.Menu"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

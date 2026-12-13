@@ -37,6 +37,8 @@ namespace Hacs.Sim.Engine
         IWornView WornBy(IFighterView man);
         /// <summary>What his face shows of what is happening to him: the facts it reads (his blood up, fear, a charge, blows and harm, his breath).</summary>
         IMoodView MoodOf(IFighterView man);
+        /// <summary>The made face the man wears (the face customiser's: a plain object of the cast's choices), or null. Drawn only, never read by the fight; optional.</summary>
+        Hacs.Sim.Foundation.OrderedMap<string, JsValue> MadeFaceOf(IFighterView man);
 
         /// <summary>The orders the sides are under (world.commands, world.groupCommands: OrderViews.cs).</summary>
         IOrdersView Orders { get; }
@@ -94,6 +96,10 @@ namespace Hacs.Sim.Engine
         double? BloodLost { get; }
         /// <summary>The bones broken (fighter.broken), or null.</summary>
         IEnumerable<string> BrokenBones { get; }
+        /// <summary>When he died (fighter.diedAt: killed, drowned or bled out; null: not dead, however he is `out`).</summary>
+        double? DiedAt { get; }
+        /// <summary>The way he faces, radians about the vertical (fighter.yaw: 0 faces +x, a positive turn brings his left, +z, forward).</summary>
+        double Yaw { get; }
     }
 
     /// <summary>A body as built (body.js buildBody; ENGINE-ARCHITECTURE.md 9.1's Rig): its proportions, and the inputs it was built from.</summary>

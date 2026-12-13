@@ -1,0 +1,41 @@
+/* U-SB: the sandbox's setup. The rows, options and Start are SettingsScreen.uss's and LevelsScreen.uss's; these are the unit lines. */
+.unit-line {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.unit-name {
+    flex-grow: 1;
+    margin: 0;
+    -unity-font-definition: var(--body);
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.unit-count {
+    min-width: 32px;
+    margin: 0 8px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: var(--mono);
+    font-size: 14px;
+    color: var(--gold);
+}
+
+.step {
+    min-width: 40px;
+    margin: 0;
+    padding: 7px 0;
+    justify-content: center;
+    -unity-text-align: middle-center;
+}
+
+.unit-add {
+    margin: 8px 0 0 0;
+    max-width: 320px;
+}
+
+.foot .row-note {
+    flex-grow: 1;
+    margin: 0 12px 0 0;
+}

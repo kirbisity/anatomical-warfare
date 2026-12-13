@@ -49,6 +49,8 @@ namespace Hacs.Viewer
             /// <summary>His lofted armour, drawn in place of his bare skin (slice G4-W1; null: the bare skin), or why not (<see cref="ArmourNote"/>).</summary>
             public ArmourSkin Armour;
             public string ArmourNote;
+            /// <summary>A machine (no skin: <see cref="MachineRenderer"/> draws his shells) or a robot dog's load (never drawn as a man), else none.</summary>
+            public MachineKind Machine;
             /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
             public readonly Vector4[] SwingRows = new Vector4[Rig.BoneCount], HemRows = new Vector4[Rig.BoneCount];
         }
@@ -117,8 +119,14 @@ namespace Hacs.Viewer
         /// <summary>The bone frames fighter <paramref name="i"/> was last posed with (null: not lofted). Read-only: the helmets and scabbards ride on them (slice G4-W2).</summary>
         public BoneFrame[] FramesOf(int i) => Lofted(i) && _men[i].HasPrevious ? _men[i].Frames : null;
 
-        /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen: nothing of him drawn).</summary>
+        /// <summary>Whether fighter <paramref name="i"/> was left out of the last frame (a crowd man off screen, or a robot dog's load: nothing of him drawn as a man).</summary>
         public bool Culled(int i) => i < _culled.Length && _culled[i];
+
+        /// <summary>Whether fighter <paramref name="i"/> was off screen in the last frame (a crowd man culled), whatever he is drawn as.</summary>
+        public bool OffScreen(int i) => Lofted(i) && _men[i].Draw.Culled;
+
+        /// <summary>What fighter <paramref name="i"/> is drawn as beyond a man (<see cref="MachineLook"/>): a machine has no skin, a robot dog's load nothing of a man.</summary>
+        public MachineKind Machine(int i) => Lofted(i) ? _men[i].Machine : MachineKind.None;
 
         /// <summary>Fighter <paramref name="i"/>'s head bone's frame as last posed (the JS's axes): where <see cref="HeadRenderer"/> sets his head.</summary>
         public bool HeadFrame(int i, out BoneFrame frame)
@@ -165,12 +173,15 @@ namespace Hacs.Viewer
                 FighterInfo info = source.Fighter(i);
                 BodyRecord body = info.Body;
                 if (body == null) continue;
+                // (his look's own skin colour where it has one: a primate's coat, render.js skinHex)
+                Color32 skinColour = MachineLook.SkinOf(info);
                 var man = new Man
                 {
                     Rig = new Rig(body),
                     HeightM = body.HeightM,
-                    Colour = new Vector4(info.Skin.r / 255f, info.Skin.g / 255f, info.Skin.b / 255f, 1f),
+                    Colour = new Vector4(skinColour.r / 255f, skinColour.g / 255f, skinColour.b / 255f, 1f),
                     Crowd = crowded && i != redLead && i != blueLead,
+                    Machine = MachineOf(info),
                 };
                 int skin;
                 if (!man.Crowd)
@@ -178,15 +189,18 @@ namespace Hacs.Viewer
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
                     BaseRig[] baseRigs = body.Base != null ? BaseRig.Shared() : null;
                     BaseRig baseRig = baseRigs?[body.Has(BodyRecord.Female) ? 1 : 0];
-                    LoftMesh full = baseRigs != null
-                        ? BaseBody.Build(body, baseRig)
+                    // (a great ape, the look's bodyStyle 'ape': its own furred body, apebody.js, its coat's saddle in its vertex colours)
+                    ApeBody.Built ape = ApeOf(info);
+                    LoftMesh full = ape != null ? ape.Mesh
+                        : baseRigs != null ? BaseBody.Build(body, baseRig)
                         : LoftBody.Build(body, lowDetail: false);
                     man.Inverses = Skinning.Inverses(full.BindFrames);
                     man.Full = full;
                     man.Sway = new ClothSwing(Rig.BoneCount);
                     skin = skins.Count;
                     // (slice G4-W1: the page's lofted armour over the base body, bound to the same bind frames; a man it does not draw yet keeps his bare skin)
-                    man.Armour = baseRig != null && _armourShader != null ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i]) : null;
+                    // (a machine and a robot dog's load wear no lofted armour: render.js :2708 leaves a machine's body mesh empty)
+                    man.Armour = baseRig != null && _armourShader != null && ape == null && man.Machine != MachineKind.Robot && man.Machine != MachineKind.Dog ? ArmourFor(info, baseRig, out man.ArmourNote, ahead?[i]) : null;
                     if (baseRig != null && _armourShader == null) man.ArmourNote = "no Hacs/Armour shader";
                     if (man.Armour != null)
                     {
@@ -195,7 +209,7 @@ namespace Hacs.Viewer
                     }
                     else
                     {
-                        skins.Add(new Skin { Near = BodyMeshes.Of(full, info.Name) });
+                        skins.Add(new Skin { Near = ape != null ? BodyMeshes.Of(full, info.Name + " (ape)", ape.Tint) : BodyMeshes.Of(full, info.Name) });
                         Vertices += full.Vertices;
                     }
                     men.Add(new List<int>());
@@ -207,7 +221,8 @@ namespace Hacs.Viewer
                     {
                         FighterInfo of = source.Fighter(template);
                         LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
-                        var colour = new[] { (float)(of.Skin.r / 255.0), (float)(of.Skin.g / 255.0), (float)(of.Skin.b / 255.0) };
+                        Color32 ofSkin = MachineLook.SkinOf(of);
+                        var colour = new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) };
                         FarMesh far = FarBody.Build(crowdSkin, colour);
                         skin = skins.Count;
                         templates.Add(template, skin);
@@ -252,7 +267,7 @@ namespace Hacs.Viewer
                     try { built = ahead.Result; }
                     catch (AggregateException e) when (e.InnerException is NotSupportedException) { throw e.InnerException; }
                 }
-                ArmourPaint paint = ArmourSkins.Paint(info.Body, info.Dress, rig, HexOf(info.Skin), HexOf(info.CornerColour), built);
+                ArmourPaint paint = ArmourSkins.Paint(info.Body, info.Dress, rig, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour), built);
                 if (paint == null)
                 {
                     note = "the Sim's tables are not loaded: " + DressTables.Error;
@@ -307,6 +322,29 @@ namespace Hacs.Viewer
 
         private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
 
+        /// <summary>
+        /// A great ape's body (<see cref="ApeBody"/>) for a man whose look's <c>bodyStyle</c> is 'ape' (body.js PRESETS.gorilla), coloured as apebody.js
+        /// coatTint does: the coat his look's <c>skinColor</c> (else his armour's cloth), the saddle his armour's colour; null for any other man.
+        /// </summary>
+        public static ApeBody.Built ApeOf(FighterInfo info)
+        {
+            DressValue look = info?.Dress?.Raw("look");
+            if (info?.Body == null || look == null || !look.IsObject || look.Get("bodyStyle").AsString() != "ape") return null;
+            DressValue armor;
+            try { armor = MachineLook.Of(info).Armor; }
+            catch (Exception) { armor = DressValue.Null; }
+            int coat = MachineLook.Hex(look.Get("skinColor"), MachineLook.Hex(armor.IsObject ? armor.Get("cloth") : DressValue.Null, 0x232226));
+            int saddle = MachineLook.Hex(armor.IsObject ? armor.Get("color") : DressValue.Null, coat);
+            return ApeBody.Build(info.Body, coat, saddle);
+        }
+
+        /// <summary>What a man is drawn as (a machine, a robot dog's load), or none where his look cannot be read.</summary>
+        private static MachineKind MachineOf(FighterInfo info)
+        {
+            try { return MachineLook.Of(info).Kind; }
+            catch (Exception) { return MachineKind.None; }
+        }
+
         /// <summary>Fighter <paramref name="i"/>'s skinning rows as last posed (17 bones × 3 rows × 4, Unity axes): for tests.</summary>
         public void BoneRows(int i, float[] into) => Array.Copy(_boneRows, i * RowsPerMan * 4, into, 0, RowsPerMan * 4);
 
@@ -356,6 +394,8 @@ namespace Hacs.Viewer
                 Sway(man, frame.Frame);
                 PosedMen++;
             }
+            // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
+            for (int i = 0; i < _men.Length; i++) if (_men[i] != null && _men[i].Machine == MachineKind.Dog) _culled[i] = true;
             if (_bones != null) _bones.SetData(_boneRows);
             for (int s = 0; s < _skins.Length; s++)
             {
@@ -455,7 +495,7 @@ namespace Hacs.Viewer
             {
                 int i = men[k];
                 Man man = _men[i];
-                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow) continue;
+                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot) continue;
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
                 // (the armour's paint is in its vertex colours, the skin's too)

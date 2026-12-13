@@ -2,6 +2,7 @@
 // and the same text, and two bakes of the same place are the same bytes. Keys in the format's order (absent ones left out), numbers as the
 // pack writes them (DataWrite.NumberText: the shortest text that reads back to the same double), the pack's layout (DataWrite.Pretty).
 // A field with `Chunks` is written as chunk files beside the place file; every other field inline.
+using System;
 using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
@@ -15,7 +16,8 @@ namespace Hacs.Content
         public string Text()
         {
             var o = new TextSink(1024);
-            o.Append("{\"version\":").Append(Js.NumberToString(Version)).Append(",\"kind\":").Append(JsJson.Quoted(Kind)).Append(",\"place\":").Append(JsJson.Quoted(Place));
+            CheckParallel();
+            o.Append("{\"version\":").Append(Js.NumberToString(UsesVersion2() ? Version2 : Version)).Append(",\"kind\":").Append(JsJson.Quoted(Kind)).Append(",\"place\":").Append(JsJson.Quoted(Place));
             if (Surface != null) o.Append(",\"surface\":").Append(JsJson.Quoted(Surface));
             o.Append(",\"floors\":{");
             bool first = true;
@@ -28,20 +30,47 @@ namespace Hacs.Content
             }
             o.Append('}');
             if (Ground != null) FieldsText(o.Append(",\"ground\":"), Ground);
-            if (Soft != null) SoftsText(o.Append(",\"soft\":"), Soft);
+            if (Soft != null) SoftsText(o.Append(",\"soft\":"), Soft, SoftNames);
             if (Solids != null)
             {
                 o.Append(",\"solids\":[");
                 for (int i = 0; i < Solids.Count; i++)
                 {
                     if (i > 0) o.Append(',');
-                    SolidText(o, Solids[i]);
+                    SolidText(o, Solids[i], SolidRadius?[i]);
                 }
                 o.Append(']');
             }
             if (!double.IsNegativeInfinity(Sea)) o.Append(",\"sea\":").Append(DataWrite.NumberText(Sea));
             o.Append('}');
-            return DataWrite.Pretty(Data.Parse(o.Text(), PathOf(KeyOf(Place))));
+            return DataWrite.Pretty(Data.ParseJson(o.Text(), PathOf(KeyOf(Place))));
+        }
+
+        /// <summary>Whether the place uses what only format version 2 holds: a soft-ground preset or a capsule.</summary>
+        private bool UsesVersion2()
+        {
+            if (Named(SoftNames)) return true;
+            foreach (KeyValuePair<string, BakedFloor> floor in Floors) if (Named(floor.Value.SoftNames)) return true; // js-for-of
+            if (SolidRadius != null)
+                for (int i = 0; i < SolidRadius.Count; i++) if (SolidRadius[i] != null) return true;
+            return false;
+        }
+
+        private static bool Named(List<string> names)
+        {
+            if (names == null) return false;
+            for (int i = 0; i < names.Count; i++) if (names[i] != null) return true;
+            return false;
+        }
+
+        /// <summary>The preset names and capsule radii run parallel to the soft areas and solids they name: a list of another length is refused.</summary>
+        private void CheckParallel()
+        {
+            if (SoftNames != null && (Soft == null || SoftNames.Count != Soft.Count)) throw new InvalidOperationException(Place + ": SoftNames runs parallel to Soft");
+            foreach (KeyValuePair<string, BakedFloor> floor in Floors) // js-for-of
+                if (floor.Value.SoftNames != null && (floor.Value.Soft == null || floor.Value.SoftNames.Count != floor.Value.Soft.Count))
+                    throw new InvalidOperationException(Place + " floor " + floor.Key + ": SoftNames runs parallel to Soft");
+            if (SolidRadius != null && (Solids == null || SolidRadius.Count != Solids.Count)) throw new InvalidOperationException(Place + ": SolidRadius runs parallel to Solids");
         }
 
         /// <summary>The chunk files of the fields written in chunks, by path, in the order the reader reads them.</summary>
@@ -117,7 +146,7 @@ namespace Hacs.Content
                 o.Append(",\"edge\":").Append(DataWrite.NumberText(f.Ride.Edge)).Append('}');
             }
             if (f.Ground != null) FieldsText(o.Append(",\"ground\":"), f.Ground);
-            if (f.Soft != null) SoftsText(o.Append(",\"soft\":"), f.Soft);
+            if (f.Soft != null) SoftsText(o.Append(",\"soft\":"), f.Soft, f.SoftNames);
             o.Append('}');
         }
 
@@ -146,17 +175,24 @@ namespace Hacs.Content
             o.Append(']');
         }
 
-        private static void SoftsText(TextSink o, List<Soft> areas)
+        private static void SoftsText(TextSink o, List<Soft> areas, List<string> names)
         {
             o.Append('[');
             for (int i = 0; i < areas.Count; i++)
             {
                 Soft s = areas[i];
                 if (i > 0) o.Append(',');
-                o.Append("{\"x\":");
+                string preset = names?[i];
+                if (preset != null) o.Append("{\"preset\":").Append(JsJson.Quoted(preset)).Append(",\"x\":");
+                else o.Append("{\"x\":");
                 NumbersText(o, s.X);
                 o.Append(",\"z\":");
                 NumbersText(o, s.Z);
+                if (preset != null)
+                {
+                    o.Append('}');
+                    continue;
+                }
                 o.Append(",\"depth\":").Append(DataWrite.NumberText(s.Depth)).Append(",\"firm\":").Append(DataWrite.NumberText(s.Firm))
                     .Append(",\"viscosity\":").Append(DataWrite.NumberText(s.Viscosity)).Append(",\"footing\":").Append(DataWrite.NumberText(s.Footing))
                     .Append(",\"surface\":").Append(JsJson.Quoted(s.Surface)).Append(",\"edge\":").Append(DataWrite.NumberText(s.Edge))
@@ -169,8 +205,21 @@ namespace Hacs.Content
             o.Append(']');
         }
 
-        private static void SolidText(TextSink o, SolidSpec s)
+        private static void SolidText(TextSink o, SolidSpec s, double? radius)
         {
+            if (radius != null)
+            {
+                // (v2) the capsule as the baker gave it: its axis, radius and ends (the box it is held as is the reader's).
+                o.Append("{\"kind\":\"capsule\"");
+                NumbersText(o.Append(",\"at\":"), s.At);
+                o.Append(",\"radius\":").Append(DataWrite.NumberText(radius.Value));
+                Number(o, "top", s.Top);
+                Number(o, "bottom", s.Bottom);
+                if (s.Id != null) o.Append(",\"id\":").Append(JsJson.Quoted(s.Id));
+                if (s.Style != null) o.Append(",\"style\":").Append(JsJson.Quoted(s.Style));
+                o.Append('}');
+                return;
+            }
             o.Append("{\"kind\":").Append(JsJson.Quoted(s.Kind));
             if (s.At != null) NumbersText(o.Append(",\"at\":"), s.At);
             if (s.Size != null) NumbersText(o.Append(",\"size\":"), s.Size);

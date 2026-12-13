@@ -3,6 +3,7 @@
   "rootNamespace": "Hacs.Menu.UI",
   "references": [
     "Hacs.Menu",
+    "Hacs.Menu.Setup",
     "Hacs.Prefs"
   ],
   "includePlatforms": [],

@@ -57,6 +57,8 @@ namespace Hacs.Content
         public List<BakedField> Ground;
         /// <summary>The floor's own soft ground, in the floor's frame; null: the place's (moved by -At).</summary>
         public List<Soft> Soft;
+        /// <summary>The preset name of each of the floor's soft areas (parallel to <see cref="Soft"/>; null at an area whose numbers are the file's); null: none uses a preset.</summary>
+        public List<string> SoftNames;
     }
 
     /// <summary>A baked place file read: its floors, land, soft ground, solids and ground kind; <see cref="ArenaOf"/> makes a floor's Arena.</summary>
@@ -64,6 +66,17 @@ namespace Hacs.Content
     {
         /// <summary>The format's version (BAKED-PLACE.md); a file of another is refused.</summary>
         public const int Version = 1;
+
+        /// <summary>
+        /// Format version 2 (BAKED-PLACE.md section 10): version 1 and, in a soft area, a `preset` name the sim fills the numbers of
+        /// (SoftPresets), and, as a solid, a `capsule` held as its bounding box. A place file is written as 2 only where it uses one of them.
+        /// </summary>
+        public const int Version2 = 2;
+
+        /// <summary>The preset name of each of the place's soft areas (parallel to <see cref="Soft"/>; null at an area whose numbers are the file's); null: none uses a preset.</summary>
+        public List<string> SoftNames;
+        /// <summary>The radius of each of the place's solids that is a capsule (parallel to <see cref="Solids"/>, its box the capsule's bounding shape); null at a box; the list null: no capsule.</summary>
+        public List<double?> SolidRadius;
 
         /// <summary>A place file's `kind`; a chunk file's is <see cref="ChunkKind"/>.</summary>
         public const string Kind = "place";
@@ -106,7 +119,7 @@ namespace Hacs.Content
         public static BakedPlace Read(DataFolder folder, string key)
         {
             string path = PathOf(key);
-            BakedPlace place = Parse(folder.Parse(path), folder);
+            BakedPlace place = Parse(Data.ParseJson(folder.Read(path), path), folder);
             if (KeyOf(place.Place) != key) throw new FormatException(path + ": place is \"" + place.Place + "\", whose file is " + PathOf(KeyOf(place.Place)));
             return place;
         }

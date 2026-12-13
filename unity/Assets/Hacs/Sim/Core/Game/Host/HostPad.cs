@@ -6,7 +6,8 @@
 // actions: Game/SimStep.cs), touch.js TOUCH.guardTap and command.js's order keys (HostSpec), moves.js MOVES (Tables.Moves), command.js
 // canCommand and hasShot (AI/CommandFns), deflect.js deflectsWith, weaponarts.js artPrimed, physics.js opponentFor, sidearmSwapReady, jumpNow
 // and point, body.js P. In a duel nobody commands, so the side's orders (H, Z, X, B, the digits, ', [ and ]) do nothing, as on the page; past
-// canCommand, command.js chosenGroup and finalChargeMade are not ported here (a side's orders: B5) and throw.
+// canCommand they are sent: command.js chosenGroup (CommandFns.ChosenGroup) and finalChargeMade (FinalChargeFns.FinalChargeMade) are ported (B5),
+// and OrderSide, ToggleFire, OrderFinalCharge and ChooseOrderGroup hand the step the actions order, fire, finalCharge and group (SimStep.ApplyAction).
 using System;
 using System.Collections.Generic;
 using Hacs.Game.Control;

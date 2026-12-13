@@ -1,0 +1,1289 @@
+{
+ "units": {
+  "plate@england": {
+   "en": "An English knight of the Hundred Years War: a younger son with a mortgaged manor, crossing the Channel to make his fortune out of French farms. The war paid by ransom, so he took prisoners he could sell and killed the ones he could not.",
+   "zh": "百年战争的英格兰骑士。多半是押了庄园的次子，渡海去法国的田里发家。这场仗靠赎金养活：值钱的俘虏留着卖，不值钱的就地杀掉。"
+  },
+  "footSpear": {
+   "en": "A spearman of a lord's retinue, signed on by indenture for a season at a few pence a day. He held the line so that the knights behind him could be ransomed instead of killed.",
+   "zh": "领主家兵里的长枪手，按契约受雇一季，日薪几个便士。他守住阵线，好让后面的骑士被俘时能拿钱赎身，而不是送命。"
+  },
+  "footBow": {
+   "en": "The English longbowman: a yeoman made to practise at the butts every Sunday by royal law, then shipped to France at sixpence a day. He won Crécy and Agincourt for men who would never let his son marry their daughter.",
+   "zh": "英格兰长弓手。王法规定，每个礼拜天都得去靶场练箭；练成了，日薪六便士，船运法国。克雷西与阿金库尔都是他打赢的，赢给那些绝不会把女儿嫁给他儿子的人。"
+  },
+  "peasant": {
+   "en": "An English villein of 1381 with the farm fork. The Black Death had made his labour scarce; Parliament answered with a law freezing his wages and a poll tax to fund a losing war in France. He went to London to discuss it.",
+   "zh": "一三八一年的英格兰农奴，扛着干草叉。黑死病之后人手金贵了，议会的回答是：立法冻结工钱，再开人头税，去填法国那场节节败退的仗。他进伦敦，想当面谈谈。"
+  },
+  "unskilled": {
+   "en": "Wat Tyler, who led the Peasants' Revolt into London in 1381 and asked the boy king to abolish serfdom. Richard II met him at Smithfield, where the Lord Mayor pulled him from his horse and stabbed him. The king then promised the rebels everything and hanged their leaders.",
+   "zh": "瓦特·泰勒。一三八一年率农民起义军进了伦敦，请少年国王废除农奴制。理查二世在史密斯菲尔德见他，伦敦市长把他拽下马，一刀捅死。国王随即对起义者有求必应，回头便绞死了领头的人。"
+  },
+  "starved": {
+   "en": "A rebel with nothing left to lose and no breakfast. Every medieval revolt began with men like him, and every one ended with the gallows lining the roads home, so the next generation would know the price of bread.",
+   "zh": "一无所有、连早饭都没吃的造反者。中世纪的起义，无不由他这样的人开头；也无不以回乡路边的一排绞架收场，好让下一代记住面包的价钱。"
+  },
+  "plate@france": {
+   "en": "A French knight, the flower of a nobility that paid no tax because it shed blood instead. At Crécy and Agincourt it shed rather a lot of it, charging through mud into archers it considered beneath its notice.",
+   "zh": "法兰西骑士，贵族之花。这个阶层不纳税，理由是他们流血报国。在克雷西和阿金库尔，他们确实流了很多：踩着烂泥，冲向一群他们根本不屑正眼看的弓手。"
+  },
+  "joan": {
+   "en": "Joan of Arc: a teenage farm girl who heard saints, broke the siege of Orléans and crowned a king who had given up. Captured, she was sold to the English, tried by French bishops and burned at nineteen. Charles VII did not pay the ransom; the Church made her a saint in 1920.",
+   "zh": "贞德。一个听见圣人说话的农家少女，解了奥尔良之围，把一个早已认命的王太子送上王位。她被俘后卖给英格兰人，由法国主教审判，十九岁被烧死。查理七世没出赎金；一九二〇年，教会封她为圣人。"
+  },
+  "footSpear@france": {
+   "en": "A French spearman of the town levies, raised by a crown that trusted its nobles to win the war and its commoners only to pay for it. When the knights lost, the towns paid the ransoms too.",
+   "zh": "法兰西城镇征召的长枪手。王室指望贵族打赢仗，只指望平民出钱。骑士们打输了，赎金还是城镇来出。"
+  },
+  "maximilian": {
+   "en": "Maximilian I, the Last Knight: emperor, jouster, and the most indebted monarch in Europe. He married into Burgundy, borrowed from the Fuggers against the silver mines of Tyrol, and wrote illustrated books about how chivalrous he was while his landsknechts did the fighting.",
+   "zh": "马克西米利安一世，“最后的骑士”。皇帝，比武好手，也是全欧洲欠债最多的君主。他娶来了勃艮第，拿蒂罗尔的银矿作抵押向富格尔家族借钱，又命人编绘了几部图册，讲自己如何骑士风度；仗则交给雇佣兵去打。"
+  },
+  "hammer": {
+   "en": "A knight with the war hammer, the tool that answered plate armour. Armourers sold the nobility steel that turned swords; smiths sold their enemies hammers that crushed it. Both trades did very well.",
+   "zh": "使战锤的骑士。板甲挡住了刀剑，战锤专门对付板甲。甲匠把刀枪不入的钢甲卖给贵族，铁匠把砸烂钢甲的锤子卖给贵族的对头。两门生意都兴隆得很。"
+  },
+  "plate@empire": {
+   "en": "A German knight of the Holy Roman Empire, a realm of three hundred princes, bishops and free cities that agreed on nothing but the emperor's weakness. Many knights made ends meet by robbing merchants on the roads and calling it a feud.",
+   "zh": "神圣罗马帝国的德意志骑士。这个帝国有三百来个诸侯、主教与自由城市，唯一的共识是皇帝越弱越好。不少骑士靠在路上劫商队过日子，美其名曰“私战”。"
+  },
+  "arquebus": {
+   "en": "A German arquebusier: the man whose matchlock made a lifetime of knightly training worth one lead ball. The nobility called guns cowardly, then bought as many as they could afford.",
+   "zh": "德意志火绳枪手。他手里那杆火绳枪，让骑士练了一辈子的本事，只值一颗铅弹。贵族们骂火器卑鄙，然后能买多少就买多少。"
+  },
+  "halberdier": {
+   "en": "A halberdier of the landsknecht companies, hired by the month and paid when the emperor's bankers felt like it. When the pay stopped, the company sold itself to the other side, or helped itself to the nearest town.",
+   "zh": "雇佣兵团里的戟兵，按月受雇，什么时候发饷，看皇帝的银行家心情。饷一断，整个团就投奔对面出价的人，或者顺手洗劫最近的城镇。"
+  },
+  "doppelsoeldner": {
+   "en": "A Doppelsöldner, paid double to swing a two-handed sword at the enemy's pike heads. In 1527 unpaid landsknechts sacked Rome, the capital of the faith their emperor defended, and the Pope watched from his castle.",
+   "zh": "双饷兵，拿两份饷，抡着双手大剑去砍对面的长枪头。一五二七年，欠饷的雇佣兵洗劫了罗马。他们的皇帝自称信仰的捍卫者，教皇则躲在城堡里看着。"
+  },
+  "halberdier@swiss": {
+   "en": "A Swiss halberdier. The mountain cantons had little to export but young men, so they rented them to every king in Europe; the Pope still keeps a Swiss guard. Pas d'argent, pas de Suisses: no money, no Swiss.",
+   "zh": "瑞士戟兵。山里的州没什么可出口的，只有年轻男人，于是租给全欧洲的国王；教皇至今还养着一支瑞士卫队。俗话说：没有钱，就没有瑞士人。"
+  },
+  "plate@genoa": {
+   "en": "A Genoese knight of a banking republic that lent to kings, insured their ships and sold their wars crossbowmen by the thousand. Genoa's nobles fought for whoever paid in coin, and kept the books in their own favour.",
+   "zh": "热那亚骑士。这个银行家共和国借钱给国王，给国王的船上保险，再把成千的弩手卖进国王的战争。热那亚的贵族替出现钱的人打仗，账本永远记在自己这边。"
+  },
+  "crossbowman": {
+   "en": "Ottone Doria, who led the Genoese crossbowmen at Crécy in 1346. Their shields were still in the baggage when the French ordered them forward into the English arrows; when they fell back, the French knights rode them down as traitors.",
+   "zh": "奥托内·多利亚，一三四六年在克雷西统领热那亚弩手。法军下令他们顶着英格兰的箭雨前进时，他们的大盾还在辎重车上。弩手退下来，法国骑士以叛徒之名，纵马把他们踏死了。"
+  },
+  "plate@orders": {
+   "en": "A Knight of St John, sworn to poverty, chastity and obedience, and lord of Rhodes, its harbour and its galleys. The order guarded pilgrims and lived well off raiding Muslim shipping and selling the crews as slaves.",
+   "zh": "圣约翰骑士，发誓守贫、守贞、服从，同时是罗得岛及其港口与战船的主人。骑士团护送朝圣者，日子则靠劫掠穆斯林商船、把船员卖作奴隶过得很滋润。"
+  },
+  "templar": {
+   "en": "Odo de Saint-Amand, Grand Master of the Templars, a monk of a banking order that held the money of kings. Captured by Saladin in 1179, he refused to be ransomed, saying a Templar could pay only with his belt and dagger, and died in a Damascus cell.",
+   "zh": "圣殿骑士团大团长奥多·德·圣阿芒。这个修会替国王们保管金银，做的是银行生意。一一七九年他为萨拉丁所俘，拒绝赎身，说圣殿骑士能付的只有腰带和匕首，最后死在大马士革的牢里。"
+  },
+  "england.archer": {
+   "en": "An archer of Henry V's army of 1415, five men in six of the force and a fraction of its pay. Sick with dysentery and short of food, he won Agincourt with the bow and the mallet, and was then ordered to kill the prisoners his betters had hoped to ransom.",
+   "zh": "一四一五年亨利五世麾下的弓手：每六人里占五个，领的饷只占零头。他闹着痢疾，饿着肚子，用长弓和木槌打赢了阿金库尔；随后奉命去杀俘虏，那些俘虏，本是老爷们指望换赎金的。"
+  },
+  "england.manAtArms": {
+   "en": "An English man-at-arms of 1415, paid twice an archer's wage for owning armour and a horse. Agincourt made him rich in ransoms, until the king ordered the prisoners killed and his fortune walked off with its throat cut.",
+   "zh": "一四一五年的英格兰重甲兵。有甲有马，饷是弓手的两倍。阿金库尔让他在赎金上发了财，直到国王下令杀俘，他的财富被割了喉咙。"
+  },
+  "lords.knight": {
+   "en": "A mounted knight of the lords' host, the man the whole feudal order existed to keep in horses. His peasants owed him labour, his king owed him favours, and he owed the moneylenders for the armour.",
+   "zh": "领主大军里的骑马骑士。整个封建秩序，说到底就是为了让他有马可骑。农奴欠他劳役，国王欠他人情，他欠放贷的人一副甲钱。"
+  },
+  "lords.knightFoot": {
+   "en": "A knight dismounted to fight on foot, as English knights learned to do: the horse was worth more than many of the men around him, and safer in the rear.",
+   "zh": "下马步战的骑士，英格兰骑士学会了这一手：马比身边不少人还值钱，留在后头更稳妥。"
+  },
+  "lords.foot": {
+   "en": "A foot soldier of a lord's retinue, wearing his master's badge and his master's cast-off armour. In peace he collected his lord's rents; in war he was the rent.",
+   "zh": "领主家兵里的步卒，挂着主子的徽记，穿着主子淘汰下来的旧甲。太平年月，他替主子收租；打起仗来，他自己就是那份租。"
+  },
+  "commons.rebel": {
+   "en": "A rebel of the commons of 1381, armed with whatever the farm had. They burned the tax rolls and the lawyers' records, because the records said who owed what to whom. They spared the king, who did not return the favour.",
+   "zh": "一三八一年起事的平民，农具就是兵器。他们烧了税册和律师的档案，因为那上面写着谁欠谁什么。他们放过了国王；国王没有放过他们。"
+  },
+  "france1415.knight": {
+   "en": "A French man-at-arms at Agincourt, one of so many nobles who insisted on the front rank that there was no room to swing a sword. They drowned in mud under their own weight while the archers they despised finished them with mallets.",
+   "zh": "阿金库尔的法兰西重甲兵。抢着站第一排的贵族太多，挤得连挥剑的地方都没有。他们被自己的分量压进烂泥里闷死，被他们瞧不起的弓手用木槌补了刀。"
+  },
+  "france1415.horse": {
+   "en": "A French mounted man-at-arms of 1415, assigned to ride down the English archers. The archers had planted stakes. The horses, sensibly, disagreed with the plan.",
+   "zh": "一四一五年的法兰西骑马重甲兵，任务是冲垮英格兰弓手。弓手们打下了木桩。马匹们很明智地表示，不同意这个计划。"
+  },
+  "france1415.retinue": {
+   "en": "A man of a French lord's retinue at Agincourt. His master had brought him to carry the lance and hold the horses; the crossbowmen were sent to the rear so the nobles could have the glory. They had it.",
+   "zh": "阿金库尔一位法兰西领主的随从，被带来扛枪牵马。弩手被打发到后头，好把荣耀留给贵族。荣耀，贵族们确实拿到了。"
+  },
+  "france1503.gendarme": {
+   "en": "A gendarme of the French king's companies of ordinance, the first standing heavy cavalry in Europe, paid from a permanent tax that the Estates had granted for one war and never got back.",
+   "zh": "法王常备敕令骑士连的重骑兵，欧洲第一支常备重骑。养他的是一项长期税，三级会议当初只批了一场仗的，此后再也没能收回来。"
+  },
+  "france1503.swiss": {
+   "en": "A Swiss pikeman in French pay at the turn of the 1500s, the most feared infantry in Europe and its most punctual invoice. At Cerignola in 1503 the Spanish behind their ditch shot the pike columns to pieces; the survivors still wanted paying.",
+   "zh": "一五〇〇年前后受雇于法王的瑞士长枪兵，全欧洲最可怕的步兵，也是最准时的账单。一五〇三年切里尼奥拉，西班牙人躲在壕沟后，把长枪方阵打成了碎片；活下来的，照样要饷。"
+  },
+  "france1503.crossbow": {
+   "en": "A Gascon crossbowman of the French army in Italy, a southerner from lands that had been English until fifty years before. Kings changed; the job of shooting Italians for them did not.",
+   "zh": "法军在意大利的加斯科涅弩手。他的家乡五十年前还属于英格兰。国王换了人，替国王射杀意大利人的活计没变。"
+  },
+  "gonzalo.pike": {
+   "en": "A German landsknecht pikeman in the Spanish service of Gonzalo de Córdoba at Cerignola, 1503: a man from one empire fighting a second empire's war against a third over a fourth country, Italy, which was not consulted.",
+   "zh": "一五〇三年切里尼奥拉，为西班牙名将贡萨洛·德·科尔多瓦效力的德意志长枪兵：一个帝国的人，替第二个帝国打第三个帝国，抢的是第四个国家意大利；意大利没人问过。"
+  },
+  "gonzalo.arquebusier": {
+   "en": "A Spanish arquebusier of the Great Captain at Cerignola, the first battle won by small arms behind a ditch. When King Ferdinand later demanded accounts, Gonzalo reputedly billed him a fortune for picks, spades and prayers for the dead.",
+   "zh": "“大将军”贡萨洛麾下的西班牙火绳枪手。切里尼奥拉是第一场靠壕沟后的火枪打赢的仗。据说后来斐迪南国王查账，贡萨洛开出一张天价清单：镐、铲子，外加为阵亡者做的弥撒。"
+  },
+  "gonzalo.rodelero": {
+   "en": "A rodelero of Gonzalo's Spain, sword and round shield, sent to duck under the Swiss pikes and stab upward. The Reconquista had just ended, and Spain had a great many trained young men with no Moors left to fight.",
+   "zh": "贡萨洛麾下的西班牙剑盾兵，任务是钻到瑞士长枪底下往上捅。收复失地运动刚结束，西班牙多出一大批训练有素的年轻人，却没有摩尔人可打了。"
+  },
+  "hospitallers.knight": {
+   "en": "A Hospitaller knight on Rhodes in 1522, one of some seven hundred brothers against Suleiman's army. After six months Suleiman let the survivors sail away with their relics; they settled on Malta and went back to raiding.",
+   "zh": "一五二二年罗得岛的医院骑士，七百来名修士骑士，对阵苏莱曼大军。半年后，苏莱曼放幸存者带着圣物坐船离开；他们在马耳他落了脚，又干起了劫掠的老本行。"
+  },
+  "hospitallers.sergeant": {
+   "en": "A sergeant of the Order of St John, a commoner who served the knights without being one. The knights had to prove noble descent on both sides; he only had to die on the walls.",
+   "zh": "圣约翰骑士团的军士，出身平民，侍奉骑士而当不上骑士。骑士得证明父母双方都是贵族；他只需要死在城墙上。"
+  },
+  "centurion": {
+   "en": "Marcus Caelius, centurion of the Eighteenth Legion, killed in the Teutoburg Forest in AD 9 at fifty-three, with three legions led by a governor who trusted a German chief Rome itself had trained. His brother put up the stone; the bones were never found.",
+   "zh": "马库斯·凯利乌斯，第十八军团百夫长，公元九年死于条顿堡森林，年五十三。三个军团的统帅瓦卢斯，信了一个罗马亲手栽培的日耳曼首领。墓碑是他兄弟立的；尸骨始终没找到。"
+  },
+  "legionary": {
+   "en": "Gaius Valerius Crispus of the Eighth Legion, whose tombstone stands at Wiesbaden: twenty-one years under arms, dead at forty. The law forbade him to marry while he served; his pay was docked for food, boots and the burial club, which, to be fair, delivered.",
+   "zh": "第八军团的盖乌斯·瓦列里乌斯·克里斯普斯，墓碑立在今天的威斯巴登：从军二十一年，四十岁死。服役期间法律不许他娶妻；军饷里扣伙食，扣靴子，扣丧葬会的份子钱。平心而论，丧葬会最后确实兑现了。"
+  },
+  "legion.legionary": {
+   "en": "A legionary of the early Empire, signed on for twenty-five years and paid less than a skilled labourer once the deductions were in. The land promised at discharge was often a swamp on the frontier, among the people he had spent his career fighting.",
+   "zh": "帝国初年的军团兵，一签二十五年，扣完各项开销，饷钱还不如一个熟练工匠。退伍时许诺的那块地，常常是边境上的一片沼泽，邻居正是他打了半辈子的那些人。"
+  },
+  "legion.centurion": {
+   "en": "A centurion, the legion's backbone and its toll collector: soldiers paid him bribes to be excused from duty. In AD 14 mutineers in Pannonia killed one nicknamed Give-Me-Another, for the vine sticks he broke on their backs.",
+   "zh": "百夫长，军团的脊梁，也是收过路费的：士兵得给他塞钱，才能免去杂役。公元十四年，潘诺尼亚兵变，士兵杀了一个绰号“再来一根”的百夫长；他在他们背上打断过太多根葡萄藤杖。"
+  },
+  "legion.ala": {
+   "en": "A trooper of the auxiliary horse, a provincial without Roman citizenship, fighting Rome's wars at the edge of the world for twenty-five years. If he lived, he got a bronze certificate making him a citizen of the empire that had conquered his grandfather.",
+   "zh": "辅助骑兵，没有罗马公民权的行省人，在天涯海角替罗马打了二十五年仗。若能活到退伍，便领一张铜牌，成为当年征服他祖父的那个帝国的公民。"
+  },
+  "crassus.legionary": {
+   "en": "A legionary of Marcus Crassus, the richest man in Rome, who made his fortune buying burning houses cheap while his private fire brigade watched. In 53 BC, wanting a war to match Pompey's, he marched his men into the desert at Carrhae.",
+   "zh": "克拉苏麾下的军团兵。克拉苏是罗马首富，发家之道是房子着火时低价收购，他的私家消防队就在一旁看着。公元前五十三年，他想要一场能比肩庞培的战功，把士兵带进了卡莱的沙漠。"
+  },
+  "crassus.gauls": {
+   "en": "One of the thousand Gallic horsemen Caesar lent Crassus's son Publius: Gauls riding for the ally of the man conquering Gaul. At Carrhae they grabbed the Parthian lances with bare hands and died almost to a man; Publius's head was carried on a spear.",
+   "zh": "凯撒借给克拉苏之子普布利乌斯的一千高卢骑兵之一：高卢人，替正在征服高卢之人的盟友卖命。在卡莱，他们空手去抓帕提亚人的长枪，几乎全部战死；普布利乌斯的头被挑在枪尖上示众。"
+  },
+  "lateRome.soldier": {
+   "en": "A Roman soldier of Aetius in 451, fighting Attila beside the Visigoths his grandfather fought. Aetius had grown up a hostage among the Huns and hired them for twenty years. Three years after saving the West, he was stabbed to death by his own emperor.",
+   "zh": "四五一年埃提乌斯麾下的罗马兵，与西哥特人并肩迎战阿提拉；他祖父那一辈，打的正是西哥特人。埃提乌斯少年时在匈人那里做人质，后来雇了匈人二十年。救下西罗马三年后，他被自己的皇帝亲手刺死。"
+  },
+  "visigoths.warrior": {
+   "en": "A Visigoth, grandson of the refugees Rome let across the Danube in 376 and then starved, its officers selling them dogs to eat at the price of their children. They answered at Adrianople. By 451 they were Rome's allies, which says more about Rome than about them.",
+   "zh": "西哥特战士。三七六年罗马放他祖父那一辈的难民渡过多瑙河，转手就让他们挨饿，罗马军官卖狗给他们充饥，价钱是一个孩子。他们在阿德里安堡作了回答。到四五一年，他们成了罗马的盟友；这说明的是罗马，不是他们。"
+  },
+  "visigoths.noble": {
+   "en": "A Visigoth noble, settled on the farms of Aquitaine by treaty with the empire his people had sacked. Roman landlords stayed on as his neighbours, under Roman law, minus a large share of their estates.",
+   "zh": "西哥特贵族。他的族人劫掠过罗马，又凭一纸条约在阿基坦安了家。罗马地主照旧做他的邻居，照旧用罗马法；只是庄园里很大一份，归了他。"
+  },
+  "visigoths.horse": {
+   "en": "A mounted Visigoth noble at the Catalaunian Plains, where his king Theodoric fell from his horse and was trampled by his own men. Aetius then advised the new king to hurry home, before his brothers took the throne, and before the Goths got any ideas about Rome.",
+   "zh": "卡塔隆尼平原上骑马的西哥特贵族。这一仗，国王狄奥多里克落马，被自己人踩死。埃提乌斯随即劝新王赶紧回家，免得弟弟们抢了王位，也免得哥特人对罗马起什么念头。"
+  },
+  "germans.warrior": {
+   "en": "An Ostrogoth or Gepid, of the peoples Attila had conquered and brought to fight their Visigoth cousins in 451. When Attila died two years later, the Gepid king led them in revolt and broke the Hun empire at Nedao.",
+   "zh": "东哥特人或格皮德人，被阿提拉征服的诸部之一，四五一年被驱赶着去打他们的西哥特亲戚。两年后阿提拉死了，格皮德国王率众起事，在内达奥河畔把匈人帝国打散了。"
+  },
+  "huns.rider": {
+   "en": "A Hun horse archer, the reason Constantinople paid Attila two thousand pounds of gold a year. The emperor called it a subsidy; the farmers of Thrace, who were raided anyway, called it something else.",
+   "zh": "匈人骑射手。君士坦丁堡每年送给阿提拉两千多磅黄金，就是因为他。皇帝管这叫“津贴”；照样被抢的色雷斯农夫，另有叫法。"
+  },
+  "huns.noble": {
+   "en": "One of Attila's nobles, served from gold and silver dishes. The envoy Priscus noted that Attila himself ate meat off a wooden plate: the king was humble, and his men were rich on the empire's tribute.",
+   "zh": "阿提拉的贵族，用金银盘子吃饭。使臣普里斯库斯记下：阿提拉自己用木盘吃肉。国王很谦朴，手下则靠帝国的贡金阔得很。"
+  },
+  "parthians.archer": {
+   "en": "A horse archer of Surena's army at Carrhae, likely one of his own retainers: Plutarch says the general travelled with a thousand baggage camels and two hundred wagons of concubines. He beat Crassus; his jealous king had him executed soon after.",
+   "zh": "卡莱之战苏雷纳麾下的骑射手，多半是他的家兵。普鲁塔克说，这位将军出行，带着一千头驮辎重的骆驼和两百车姬妾。他打败了克拉苏；没过多久，心生妒忌的国王就把他处死了。"
+  },
+  "parthians.cataphract": {
+   "en": "A Parthian cataphract, a noble in iron scale on a horse in iron scale, together costing a village. Rome sneered at the Parthians as decadent easterners, right up until they collected Crassus's eagles.",
+   "zh": "帕提亚重骑兵：一个贵族披着铁鳞，骑着一匹也披铁鳞的马，加起来抵得上一个村子。罗马人一直嘲笑帕提亚人是颓废的东方人，直到对方收走了克拉苏军团的鹰旗。"
+  },
+  "scissor": {
+   "en": "Astacius, a scissor of the arena, with a blade-tipped tube over one fist. Like most gladiators he was a slave, a prisoner of war or a debtor, and his death was paid for by a politician who wanted votes.",
+   "zh": "阿斯塔基乌斯，竞技场上的剪刃斗士，一只拳头套着带刃的铁筒。和大多数角斗士一样，他是奴隶、战俘或欠债的人；为他的死掏钱的，是一个想拉选票的政客。"
+  },
+  "secutor": {
+   "en": "Flamma, a Syrian secutor who fought thirty-four times and was offered the wooden sword of freedom four times. He refused it each time and died at thirty, which the crowd found admirable and his owner found profitable.",
+   "zh": "弗拉玛，叙利亚出身的追击斗士，出场三十四次，四度被授予象征自由的木剑。他每次都推辞了，三十岁死去。观众觉得这很了不起，主人觉得这很划算。"
+  },
+  "murmillo": {
+   "en": "Verus, who fought Priscus to a standstill at the opening of the Colosseum in AD 80. The emperor Titus freed them both, and the poet Martial wrote it up. The building itself had been paid for with the loot of Jerusalem.",
+   "zh": "维鲁斯。公元八〇年斗兽场落成，他与普里斯库斯打得难分胜负，提图斯皇帝把两人都释放了，诗人马提亚尔还为此写了诗。这座建筑，是用洗劫耶路撒冷的财宝修起来的。"
+  },
+  "hoplomachus": {
+   "en": "Priscus, the other half of the famous draw at the Colosseum's opening, dressed as a Greek hoplite for a Roman crowd that loved to see Greeks lose. That day nobody lost, and people still talk about it, because it happened so rarely.",
+   "zh": "普里斯库斯，斗兽场开幕那场著名平局的另一半。他扮成希腊重装步兵，罗马观众最爱看希腊人输。那天谁也没输，人们至今还在讲，因为这种事实在太少。"
+  },
+  "thraex": {
+   "en": "Spartacus, a Thracian sold to a gladiator school in Capua, who broke out with some seventy men in 73 BC and beat Roman armies for two years. Crassus finished it, and crucified six thousand of his followers along the road to Rome.",
+   "zh": "斯巴达克斯，被卖进卡普阿角斗士学校的色雷斯人。公元前七十三年，他带七十来人逃出，与罗马大军周旋了两年。最后平定此事的是克拉苏，他把六千名追随者钉死在通往罗马的大路两旁。"
+  },
+  "maximus": {
+   "en": "Maximus, a general sold into the arena by an emperor, and who never existed. Hollywood's Roman: honest, loyal and a farmer at heart. The real Roman army produced rather more men who bought up the farmers' land.",
+   "zh": "马克西姆斯，一位被皇帝卖进竞技场的将军；这位将军并不存在。好莱坞版的罗马人：正直、忠诚、骨子里是个农夫。真实的罗马军队，养出来的更多是兼并农夫田地的人。"
+  },
+  "commodus": {
+   "en": "Commodus, emperor, who fought in the arena as Hercules against men given wooden swords, and billed the city a million sesterces per appearance. In 192 his wrestling partner Narcissus strangled him in the bath.",
+   "zh": "康茂德皇帝，扮作赫拉克勒斯下场角斗，对手手里拿的是木剑；他每出场一次，向罗马城收一百万塞斯特斯。一九二年，他的摔跤陪练纳西索斯在浴室里把他掐死了。"
+  },
+  "retiarius": {
+   "en": "Kalendio, a net-fighter on a mosaic now in Madrid: in one panel fighting, in the next on the ground, his name marked with the sign for dead. The retiarius fought bare-headed so the crowd could see his face; he ranked lowest of all gladiators.",
+   "zh": "卡伦迪奥，一幅今藏马德里的镶嵌画上的网斗士：一格画他在打，下一格画他倒地，名字旁标着阵亡的记号。网斗士不戴头盔，好让观众看清他的脸；他是角斗士里地位最低的一种。"
+  },
+  "lorarius": {
+   "en": "The lorarius, the arena servant whose whip and hot irons drove reluctant fighters back toward each other. Every entertainment business needs someone in the wings to make sure the show goes on.",
+   "zh": "竞技场的执鞭人，用鞭子和烧红的烙铁，把不肯打的角斗士赶回对手面前。每一门娱乐生意，都需要有人在幕后保证演出照常。"
+  },
+  "hidalgo": {
+   "en": "Hernán Cortés, a law-school dropout who sailed for Mexico against his governor's orders and scuttled his ships so no one could go home and report him. He won an empire for Charles V and spent his last years suing the crown for his share.",
+   "zh": "埃尔南·科尔特斯，法学院肄业，违抗总督之命扬帆墨西哥，凿沉船只，好让谁也回不了家去告他的状。他替查理五世打下一个帝国，晚年都在跟王室打官司，争自己那一份。"
+  },
+  "rodelero": {
+   "en": "Bernal Díaz del Castillo, a foot soldier of the conquest, who in his seventies wrote the True History to remind everyone that Cortés had not done it alone, and that the veterans had been rewarded with very little.",
+   "zh": "贝尔纳尔·迪亚斯，征服墨西哥的一名步兵。他七十多岁时写下《征服新西班牙信史》，提醒世人：此事并非科尔特斯一人之功；老兵们分到的，少得可怜。"
+  },
+  "arquebusier": {
+   "en": "Diego de Ordaz, who climbed the smoking volcano Popocatépetl to show that Spaniards feared nothing, and was rewarded with a volcano on his coat of arms. He later died at sea on the way back from looking for gold up the Orinoco.",
+   "zh": "迭戈·德·奥尔达斯。他爬上冒烟的波波卡特佩特火山，表明西班牙人无所畏惧；赏赐是家族纹章上添了一座火山。后来他溯奥里诺科河寻金，死在了归途的海上。"
+  },
+  "spanish.hidalgo": {
+   "en": "A hidalgo, 'son of somebody': a gentleman by birth, too proud to work and too poor not to. The New World offered what Castile could not, a grant of Indians bound to labour for him in return for being taught the faith.",
+   "zh": "伊达尔戈，意为“某某人的儿子”：生来是绅士，骄傲到不肯干活，又穷到不得不找活干。新大陆给了他卡斯蒂利亚给不了的东西：一群分派给他的印第安人，替他干活，交换条件是受他教化。"
+  },
+  "spanish.rodelero": {
+   "en": "A rodelero of the conquest, sword and steel buckler, who signed on for a share of loot, not wages. The crown took its fifth, the captain took his, the captain's friends took theirs; the rest just about paid for the sword.",
+   "zh": "征服者里的剑盾兵，图的是分赃，不是军饷。王室抽五分之一，队长抽五分之一，队长的亲信再各拿一份；剩下那点，刚够还他的剑钱。"
+  },
+  "spanish.arquebusier": {
+   "en": "A Spanish arquebusier in Mexico, one of a few hundred against an empire: possible only because tens of thousands of Tlaxcalans and other subject peoples were glad to see the Mexica fall. They found out afterwards what they had swapped them for.",
+   "zh": "墨西哥的西班牙火绳枪手，几百人对一个帝国。之所以打得下来，是因为数以万计的特拉斯卡拉人和其他被统治的民族乐见墨西加人倒台。换来的是什么，他们事后才知道。"
+  },
+  "spanish.horse": {
+   "en": "A Spanish jinete, a light horseman of the conquest. In the Indies a horse cost more than a man's life savings, and the Mexica had never seen one; the Spaniards buried their dead horses in secret so the enemy would not learn they could die.",
+   "zh": "征服者的轻骑兵。在西印度，一匹马比一个人一辈子的积蓄还贵；墨西加人从没见过马，西班牙人便偷偷埋掉死马，免得敌人知道马也会死。"
+  },
+  "vocPikeman": {
+   "en": "A pikeman of the Dutch East India Company, the world's first great joint-stock company. Often a poor German signed up by a 'soul seller' who took his advance pay as a debt; something like half of those who sailed east never came back.",
+   "zh": "荷兰东印度公司的长枪兵。这家公司是世界上第一家大型股份公司。他多半是个穷德意志人，被“卖魂人”招来，预支的饷钱成了一笔欠债；乘船东去的人，约莫一半再也没回来。"
+  },
+  "vocMusketeer": {
+   "en": "A Company musketeer on Formosa. In 1661 Captain Thomas Pedel marched some 240 musketeers out of Fort Zeelandia, sure Koxinga's men would run at the first volley. They did not, and neither Pedel nor most of his men came back.",
+   "zh": "台湾的公司火枪手。一六六一年，拔鬼仔上尉率二百四十来名火枪手出热兰遮城，以为郑成功的兵听到第一排枪就会跑。结果没跑，拔鬼仔和大部分手下都没能回来。"
+  },
+  "dutch.musketeer": "vocMusketeer",
+  "dutch.pikeman": "vocPikeman",
+  "dutch.officer": {
+   "en": "A Company officer at Zeelandia, where Governor Coyett held out nine months against Koxinga before surrendering in 1662. The directors in Batavia, who had sent too little too late, tried him and exiled him to the Banda Islands. Shareholders must be protected.",
+   "zh": "热兰遮城的公司军官。揆一总督抵抗郑成功九个月，一六六二年投降。巴达维亚的董事们援兵派得又少又晚，却把他审判后流放到班达群岛。股东的利益必须保护。"
+  },
+  "jaguar": {
+   "en": "A jaguar warrior of the Mexica, a rank earned by taking captives alive for the altars. The empire's wars fed its temples and its tribute rolls; a commoner who took enough prisoners could rise into the nobility and wear its skins.",
+   "zh": "墨西加的美洲豹武士。这个军阶，要靠活捉俘虏献上祭坛来换。帝国的战争，同时喂饱了神庙和贡册；平民抓够了俘虏，也能跻身贵族，披上这身豹皮。"
+  },
+  "eagle": {
+   "en": "Cuauhtémoc, the last tlatoani of Tenochtitlan, who held the starving city for eighty days in 1521. The Spaniards burned his feet to make him reveal the gold, and in 1525 Cortés hanged him on a rumour of conspiracy.",
+   "zh": "夸乌特莫克，特诺奇蒂特兰最后的君主。一五二一年他守着饿殍满城的都城撑了八十天。西班牙人用火烤他的双脚，逼问黄金下落；一五二五年，科尔特斯凭一句谋反的传言，把他绞死了。"
+  },
+  "mexica": {
+   "en": "A Mexica warrior of the Triple Alliance, a farmer called up from his calpolli to collect tribute in cotton, cacao and captives. The subject cities kept count of every cloak they owed, and remembered it when the Spaniards came.",
+   "zh": "三城联盟的墨西加战士，从自己的街区被征召来的农夫，去收棉布、可可和俘虏的贡赋。附庸诸城记着欠下的每一件斗篷，等西班牙人来时，一笔不忘。"
+  },
+  "inca.lord": {
+   "en": "An Inca lord at Cajamarca in 1532, come almost unarmed with Atahualpa to meet some 170 Spaniards. Two hours later thousands were dead. Atahualpa filled a room with gold for his ransom; the Spaniards took it and garrotted him.",
+   "zh": "一五三二年卡哈马卡的印加贵族，随阿塔瓦尔帕几乎赤手空拳来见一百七十来个西班牙人。两个时辰后，死了几千人。阿塔瓦尔帕用黄金填满一间屋子作赎金；西班牙人收了金子，把他绞死了。"
+  },
+  "inca.commoner": {
+   "en": "An attendant of Atahualpa's litter, a commoner serving the empire's labour tax. At Cajamarca the bearers kept the litter up as they were cut down, so the Son of the Sun would not touch the ground. The empire had taught duty well.",
+   "zh": "为阿塔瓦尔帕抬轿的随从，平民，正在服帝国的劳役。在卡哈马卡，轿夫一个个被砍倒，仍死死撑着轿子，不让太阳之子落地。帝国把“尽忠”教得很好。"
+  },
+  "lineInfantry": {
+   "en": "Private Joseph Wood of a British line regiment in China, 1841: a labourer who took the shilling to escape hunger, now fighting so that Indian opium could be sold in Canton. Parliament called it a war for free trade.",
+   "zh": "一八四一年在中国的英国线列步兵约瑟夫·伍德二等兵：为了不挨饿才领了入伍那一先令的苦力，如今在打仗，好让印度鸦片能在广州卖出去。议会管这叫自由贸易之战。"
+  },
+  "cuirassier": {
+   "en": "A cuirassier of Napoleon's heavy cavalry, a big man on a big horse, sold to Europe as the heir of the Revolution. By 1812 the Emperor had made his marshals princes and his cuirassiers corpses in Russia.",
+   "zh": "拿破仑的胸甲骑兵，大个子骑大马，打着大革命继承者的旗号横扫欧洲。到一八一二年，皇帝把元帅们封成了亲王，把胸甲骑兵埋在了俄国。"
+  },
+  "lineInfantry@frenchEmpire": {
+   "en": "A French fusilier, called up by the conscription law of 1798. The sons of the rich bought substitutes; the sons of farmers marched to Moscow, and only a small fraction of the Grande Armée came back across the Niemen.",
+   "zh": "法国燧发枪兵，一七九八年征兵法召来的。富家子弟花钱雇人顶替；农家子弟一路走到莫斯科，大军团渡回涅曼河的，十不存一。"
+  },
+  "cuirassier@russia": {
+   "en": "A Russian cuirassier of the Guard, officered by nobles whose estates were worked by serfs, the same serfs who filled the infantry. Victory over Napoleon brought the officers home full of Paris and ideas; some tried a revolt in 1825 and were hanged or sent to Siberia.",
+   "zh": "俄国近卫胸甲骑兵。军官都是贵族，庄园靠农奴耕种，步兵也是同一批农奴。打败拿破仑后，军官们满脑子巴黎和新思想回了国；一八二五年有人试着起事，结果被绞死或流放西伯利亚。"
+  },
+  "lineInfantry@russia": {
+   "en": "A Russian musketeer, a serf conscripted for twenty-five years. His village mourned him as it would the dead, since he was unlikely to return; if he did, he was a free man, old, and a stranger.",
+   "zh": "俄国火枪兵，被征去服役二十五年的农奴。他离村时，乡亲们哭他像哭死人，因为多半回不来了。真回来了，他是个自由人，老了，也成了外人。"
+  },
+  "british1841.line": {
+   "en": "A British redcoat of Gough's force at Canton in 1841. The city paid six million dollars not to be stormed; the soldiers saw little of it, and many died of dysentery and malaria in a war fought to collect a drug debt.",
+   "zh": "一八四一年卧乌古麾下、在广州的英国红衫兵。广州交了六百万元赎城费，免遭攻打；士兵们分不到几文，不少人死于痢疾和疟疾，死在一场为讨毒品债而打的仗里。"
+  },
+  "british1841.sepoy": {
+   "en": "A Madras sepoy of the East India Company, an Indian soldier sent to China to force open a market for opium grown by Indian peasants under the Company's monopoly. Empire is efficient: it fleeces both ends of the trade.",
+   "zh": "东印度公司的马德拉斯土兵。印度兵被派往中国，用枪炮撬开市场，卖的是公司垄断下印度农民种的鸦片。帝国很有效率：一桩买卖，两头都剥。"
+  },
+  "nanban": {
+   "en": "Takayama Ukon, the Christian daimyō, baptised as Justo at twelve. When Hideyoshi turned on the missionaries in 1587, Ukon chose his faith over his domain. The Tokugawa deported him to Manila in 1614; he died there within weeks.",
+   "zh": "高山右近，切支丹大名，十二岁受洗，教名儒斯托。一五八七年秀吉翻脸驱逐传教士，右近宁舍领地，不弃信仰。一六一四年德川幕府将他放逐马尼拉，到那里不过几周，他就死了。"
+  },
+  "kanabo": {
+   "en": "Kojima Yatarō, 'Demon Kojima', a retainer of Uesugi Kenshin. Kenshin and Takeda Shingen fought five times at Kawanakajima over a dozen years and thousands of their men's lives, and settled nothing; both are now honoured as great generals.",
+   "zh": "小岛弥太郎，人称“鬼小岛”，上杉谦信的家臣。谦信与武田信玄在川中岛打了五回，耗去十几年和数千条人命，什么也没分出来；两人如今都被尊为名将。"
+  },
+  "odachi": {
+   "en": "Makara Naotaka of the Asakura, who swung an ōdachi almost as long as himself to cover his clan's retreat at Anegawa in 1570, and died doing it. Three years later Nobunaga wiped out the Asakura anyway, and made a drinking cup of their lord's skull, so the story goes.",
+   "zh": "朝仓家的真柄直隆。一五七〇年姉川之战，他抡着一把几乎和人一般长的大太刀为主家断后，战死。三年后信长还是灭了朝仓，据说还把朝仓家主的头骨漆成了酒杯。"
+  },
+  "tosei": {
+   "en": "Date Masamune, the One-Eyed Dragon, who lost an eye to smallpox and his father to a hostage rescue in which his own men opened fire. He turned up late to serve Hideyoshi dressed in white burial robes, was forgiven, and later sent his own embassy to the Pope.",
+   "zh": "伊达政宗，独眼龙。一只眼睛给了天花；父亲死于一场人质营救，开火的是他自己的人。他向秀吉臣服迟到，身穿白色死装束前去请罪，竟获宽恕；后来还自己派使节去见了教皇。"
+  },
+  "tametomo": {
+   "en": "Minamoto no Tametomo, the great archer of the Hōgen war of 1156, who fought for the losing side. The winners cut the tendons of his bow arm and exiled him to an island; legend has him sinking a warship with one arrow and founding the royal line of Ryūkyū.",
+   "zh": "源为朝，一一五六年保元之乱的大弓手，站错了队。胜者挑断了他拉弓那条胳膊的筋，流放海岛。传说他一箭射沉一艘战船，还渡海去琉球开创了王统。"
+  },
+  "naginata": {
+   "en": "Tomoe Gozen, the woman warrior of the Tale of the Heike, at the side of Kiso Yoshinaka when he took Kyoto in 1183. His cousin Yoritomo had him hunted down within the year; before the end, Yoshinaka sent her away, since dying beside a woman would not look well.",
+   "zh": "巴御前，《平家物语》里的女武者，随木曾义仲于一一八三年攻入京都。不到一年，义仲的堂兄源赖朝就派兵追杀了他。临死前，义仲把她打发走了：与女人死在一处，传出去不好看。"
+  },
+  "oyoroi": {
+   "en": "Takeda Shingen, the Tiger of Kai, who began his reign by exiling his own father, and ran a province rich in gold mines and taxes. He ordered his death kept secret for three years. His son lost the clan's horsemen to Nobunaga's guns at Nagashino.",
+   "zh": "武田信玄，甲斐之虎。上位第一件事，是把亲生父亲放逐出境；治下的甲斐金矿丰饶，赋税也不轻。他遗命秘不发丧三年。他的儿子在长篠，把武田家的骑兵送到了信长的铁炮底下。"
+  },
+  "archer": {
+   "en": "Nasu no Yoichi, who at Yashima in 1185 shot a fan off the mast of a rocking Heike boat while both armies watched. The Heike cheered him; an old warrior on the boat danced in admiration, and on his lord's order Yoichi shot him dead too.",
+   "zh": "那须与一。一一八五年屋岛之战，两军阵前，他一箭射落平家船桅上随浪摇晃的扇子。平家人齐声喝彩，船上一位老武士高兴得跳起舞来；奉主将之命，与一把他也一箭射死了。"
+  },
+  "sohei": {
+   "en": "Musashibō Benkei, a warrior monk of the great temples, whose armies marched on Kyoto with sacred shrines to frighten the court out of tax-free land. He served Yoshitsune to the end, and died on his feet full of arrows when Yoshitsune's own brother hunted them down.",
+   "zh": "武藏坊弁庆，大寺院的僧兵。这些寺院的僧兵常抬着神舆进京，吓唬朝廷，讨要免税的庄园。他追随义经到底，义经的亲哥哥派兵追杀二人，他浑身插满箭矢，站着死去。"
+  },
+  "teppo": {
+   "en": "Suzuki Magoichi of the Saika, a league of village gunners in Kii who rented out the most matchlocks in Japan. They fought Nobunaga for the Ikkō temple of Ishiyama for years; mercenaries in a holy war, they were the only ones who got paid on time.",
+   "zh": "杂贺众的铃木孙一。纪伊一带的村落结成联盟，手握全日本数一数二的铁炮，按价出租。他们帮一向宗的石山本愿寺跟信长打了好些年；在一场圣战里当雇佣兵，只有他们按时领到了钱。"
+  },
+  "ashigaruBow": {
+   "en": "An ashigaru archer, a peasant hired for the campaign season and sent home for the harvest. His lord collected the heads; he collected the arrows. In 1588 Hideyoshi, himself an ashigaru's son, ordered all farmers' weapons surrendered, to make sure no one else rose as he had.",
+   "zh": "足轻弓手，农闲时雇来打仗，农忙时打发回家种地。主公收首级，他捡箭。一五八八年，足轻出身的秀吉下令刀狩，收缴天下农民的兵器，好让谁也别再像他那样爬上来。"
+  },
+  "ashigaruSpear": {
+   "en": "Gonbei, an ashigaru spearman, a name as common as the man. He stood in a wall of long spears for a lord he would never meet, and was paid in rice when there was rice.",
+   "zh": "权兵卫，足轻长枪手，名字和人一样普通。他站在一堵长枪墙里，替一位一辈子也见不到的主公打仗，有米的时候，拿米当饷。"
+  },
+  "ronin": {
+   "en": "Miyamoto Musashi, the Sword Saint, who claimed sixty duels and no defeats and killed Sasaki Kojirō on Ganryūjima after arriving late on purpose. He spent his life seeking a lord's stipend; in 1638 he fought the starving Christian peasants of Shimabara and was knocked down by a rock.",
+   "zh": "宫本武藏，剑圣，自称决斗六十余场未尝一败，在岩流岛故意迟到，击杀佐佐木小次郎。他一辈子都在找主家领俸禄；一六三八年，他去镇压岛原饥寒交迫的切支丹农民，被一块石头砸倒了。"
+  },
+  "swordSaint": {
+   "en": "Tsukahara Bokuden, sword saint of the Kashima school, who by tradition fought nineteen duels with live blades and never took a wound. He travelled with some eighty attendants and hunting hawks: enlightenment, in the Warring States, came with a household budget.",
+   "zh": "塚原卜传，鹿岛新当流的剑圣。相传他以真剑决斗十九次，从未负伤。他出门游历，随行八十来人，还架着猎鹰。战国年间，开悟也是要家用开销的。"
+  },
+  "wokou": {
+   "en": "Wang Zhi, a salt merchant from Huizhou who became king of the smugglers when the Ming banned private sea trade. He ran fleets from Japan and asked only to trade legally. Governor Hu Zongxian lured him ashore with a promise of amnesty and had him beheaded in 1559.",
+   "zh": "汪直，徽州盐商。明朝海禁，私人出海经商成了罪，他便做了走私之王，坐镇日本调度船队，只求开海通商。浙直总督胡宗宪许以招安，诱他上岸，一五五九年将他斩首。"
+  },
+  "east.samurai": {
+   "en": "A samurai of Tokugawa Ieyasu's Eastern army at Sekigahara, 1600, a battle won as much by letters as by swords: Ieyasu had bought half the Western commanders in advance. His reward was 250 years of peace, as a salaried official with nothing to fight.",
+   "zh": "一六〇〇年关原合战中德川家康东军的武士。这一仗，书信的功劳不亚于刀剑：家康事先收买了西军一半的将领。他得到的奖赏是两百五十年太平，做一个领俸禄、无仗可打的小吏。"
+  },
+  "east.ashigaru": {
+   "en": "An ashigaru of the Eastern army at Sekigahara. When the Tokugawa won, his kind were frozen into the bottom rung of a class system that his grandsons would not be allowed to leave.",
+   "zh": "关原合战东军的足轻。德川赢了，他这一类人被钉死在身份制度的最底层，他的孙辈想出也出不去。"
+  },
+  "east.horse": {
+   "en": "A mounted samurai of the Tokugawa, on the winning side for once in Japanese history's favourite story. His clan's loyalty was rewarded with the confiscated lands of the losers, distributed by Ieyasu with an accountant's care.",
+   "zh": "德川家的骑马武士，难得在日本史最爱讲的这段故事里站在了赢的一边。家里的忠心换来了败军被没收的领地，由家康以账房先生般的细心分发下去。"
+  },
+  "west.samurai": {
+   "en": "A samurai of Ishida Mitsunari's Western army, fighting in the name of Hideyoshi's small son. At noon Kobayakawa Hideaki, bought by the other side, turned his men on their flank. Ishida was beheaded in Kyoto; tens of thousands of Western samurai lost their stipends and became rōnin.",
+   "zh": "石田三成西军的武士，打着秀吉幼子的名号作战。正午时分，早被对方收买的小早川秀秋调转矛头，杀向西军侧翼。石田在京都被斩首；数万西军武士丢了俸禄，成了浪人。"
+  },
+  "west.ashigaru": {
+   "en": "An ashigaru of the Western army. When his lords changed sides, nobody told him; the ones who survived went home and became farmers again, which the new regime made sure they stayed.",
+   "zh": "西军的足轻。他的主公们临阵倒戈，没人通知他。活下来的回家重新种地，新政权会确保他们一直种下去。"
+  },
+  "west.horse": {
+   "en": "A mounted samurai of the West at Sekigahara. Several of his allies spent the battle sitting on a hill, waiting to see who was winning. It was not him.",
+   "zh": "关原合战西军的骑马武士。他的好几家盟军，整场仗都坐在山上观望，看谁要赢。赢的不是他。"
+  },
+  "raiders.ronin": {
+   "en": "A rōnin among the wokou, a masterless samurai from the Warring States who found that his skill fetched a better price on a smuggler's junk than in any lord's service. The Chinese merchants who hired him called him a pirate; so did everyone else.",
+   "zh": "倭寇里的浪人，战国乱世里丢了主家的武士。他发现自己这身本事，在走私船上比在哪位大名手下都卖得起价钱。雇他的中国海商叫他海盗，别人也都这么叫。"
+  },
+  "raiders.samurai": {
+   "en": "A samurai sailing with the wokou from Kyushu, where some lords quietly sheltered the raiders and took their cut of the plunder. The Ming demanded Japan stop the piracy; Japan had no one in charge who could.",
+   "zh": "从九州随倭寇出海的武士。九州有些大名暗中收留这些人，从掳掠里抽成。明朝要日本禁绝海盗；日本那时根本没有一个管得了事的人。"
+  },
+  "raiders.japanese": {
+   "en": "A Japanese raider of the 1550s. The Ming histories themselves admit that perhaps three in ten wokou were truly Japanese, and the rest Chinese who had followed them; but 'Japanese pirate' looked better in a report to the throne.",
+   "zh": "一五五〇年代的日本海寇。明代史书自己也承认，大抵真倭十之三，从倭者十之七；只是给朝廷写奏报，“倭寇”二字更好看。"
+  },
+  "raiders.chinese": {
+   "en": "A Chinese raider among the wokou, a coastal fisherman or trader made an outlaw by the Ming ban on sea trade. Officials who profited from smuggling called him Japanese; so did the officials who were paid to catch him.",
+   "zh": "倭寇里的中国人，原是沿海的渔民或商贩，明朝一纸海禁，把他变成了亡命之徒。靠走私发财的官员说他是倭；拿钱来剿他的官员，也说他是倭。"
+  },
+  "ironManBlade": {
+   "en": "An Iron Man of Koxinga, picked by whether he could lift a stone lion, masked in painted iron and sent at the enemy with the horse-cutting blade. The Dutch at Zeelandia wrote of them with horror; the Qing simply emptied the coast so that Koxinga would have no one to recruit.",
+   "zh": "郑成功的铁人，选兵看能否举起门前的石狮，戴彩绘铁面，持斩马刀冲阵。热兰遮城的荷兰人写到他们时满纸惊惧；清廷则干脆下令迁界，把沿海搬空，叫郑家无人可募。"
+  },
+  "ironManShield": {
+   "en": "An Iron Man shieldbearer of Koxinga, son of a pirate who became a Ming admiral and then sold himself to the Qing. The son refused to follow, took Taiwan from the Dutch, and his father was executed in Beijing for it.",
+   "zh": "郑成功的铁人刀盾手。郑成功的父亲郑芝龙，海盗出身，受了明朝招安做都督，又投降了清朝。儿子不肯跟着降，转身从荷兰人手里夺了台湾；父亲因此在北京被处斩。"
+  },
+  "mingThreeEyed": {
+   "en": "Ma Lin of a Liaodong military family, with the three-eyed gun. His column was routed at Sarhu in 1619, one of four Ming armies sent to destroy Nurhaci on a timetable the enemy had already read; he died months later when Kaiyuan fell.",
+   "zh": "辽东将门出身的马林，手持三眼铳。一六一九年萨尔浒，明军四路进剿努尔哈赤，进军日期早被对方摸清；他那一路被击溃，数月后开原城破，他战死城中。"
+  },
+  "mingGuandao": {
+   "en": "Liu Ting, 'Big Blade Liu', veteran of Korea and the southwest, with a blade said to weigh a hundred and twenty catties. At Sarhu he kept to the plan while the others did not, and the Jurchens destroyed his column alone. The court blamed the dead.",
+   "zh": "刘綎，人称“刘大刀”，打过朝鲜的倭兵，也打过西南的土司，据说他那口刀重一百二十斤。萨尔浒一战，别的几路都没守约，只有他照计划深入，被八旗单独吃掉。朝廷把罪责算在了死人头上。"
+  },
+  "mingEliteGun": {
+   "en": "Wu Weizhong, one of Qi Jiguang's officers from Yiwu, who led the Zhejiang musketeers onto the walls of Pyongyang in 1593. The northern generals took the credit; the southerners took the casualties and, as usual, the arrears.",
+   "zh": "吴惟忠，戚继光麾下的义乌将领，一五九三年率浙兵火铳手攻上平壤城头。功劳归了北方将领；伤亡归了南兵，欠饷也照例归了南兵。"
+  },
+  "mingEliteInfantry": {
+   "en": "A southern infantryman of the late Ming, a Zhejiang man drilled in Qi Jiguang's formations and sent north to Liaodong, where nobody had money to pay him. In 1621 the Zhejiang troops died to the last man at the Hun River.",
+   "zh": "晚明的南兵，浙江人，练的是戚家军的阵法，被调往辽东，那里谁都没钱给他发饷。一六二一年浑河一战，浙兵全军战死。"
+  },
+  "mingDangpa": {
+   "en": "A soldier with the dangpa, the trident of Qi Jiguang's mandarin-duck squad, which packed eleven men and five kinds of weapon into a team that beat the wokou. The formation outlived its inventor's career; the court retired Qi the moment his patron died.",
+   "zh": "使镋钯的兵。戚继光的鸳鸯阵，十一人五种兵器配成一队，打垮了倭寇。阵法比发明人的仕途活得长：靠山张居正一死，朝廷就让戚继光回了家。"
+  },
+  "mingEliteSpear": {
+   "en": "A spearman of Qi Jiguang's army, recruited from the miners and farmers of Yiwu precisely because they had no connection to the rotten garrisons. Qi chose men who had fought over a silver mine; the state had not managed to pay its own.",
+   "zh": "戚家军的长枪手。戚继光专挑义乌的矿工和农夫，正因为他们跟烂透了的卫所毫无瓜葛。他挑的是为争银矿打过群架的人；朝廷自己养的兵，连饷都发不出。"
+  },
+  "mingGun": {
+   "en": "Zhao Liu, a Ming musketeer, a name as anonymous as 'Tom, Dick or Harry'. The arsenals turned out guns by quota, and the quota did not mention whether they fired; many soldiers feared their own barrels more than the enemy.",
+   "zh": "赵六，明军鸟铳手，和张三李四一样无名无姓。兵仗局按数额造铳，数额里不管炸不炸膛；许多兵怕手里的铳，甚于怕敌人。"
+  },
+  "mingBrigSpear": {
+   "en": "Sun Qi, a Ming spearman in a brigandine, recruited for pay because the hereditary soldiers had long since run off. His commander drew rations for twice as many men as stood in the ranks.",
+   "zh": "孙七，穿布面甲的明军长枪手。世袭的军户早跑光了，只好花钱募他来。他的长官按两倍于实有的人头领粮饷。"
+  },
+  "mingShield": {
+   "en": "Chen Bao, a Ming shield soldier. The rattan shield was cheap, the soldier cheaper; on the frontier, a horse was worth several of either.",
+   "zh": "陈保，明军刀牌手。藤牌便宜，兵更便宜；在边关，一匹马抵得上好几个。"
+  },
+  "mingSpear": {
+   "en": "Wang Er, a garrison spearman, born into a hereditary military household and owed the land that would feed him. His officers had taken the land and rented it back to him; his name stayed on the roll long after he fled.",
+   "zh": "王二，卫所的长枪兵，生在世袭军户之家，本该分到养活自己的屯田。屯田被长官占了，又租回给他种；他逃走多年，名字还一直留在册上。"
+  },
+  "mingDao": {
+   "en": "Zhang San, garrison swordsman, the Ming's John Doe. The Hongwu emperor boasted that he fed a million soldiers without costing the people a grain of rice; two centuries later the garrisons fed mainly their officers.",
+   "zh": "张三，卫所刀兵，大明的无名氏。洪武皇帝夸口说，养兵百万，不费百姓一粒米；两百年后，卫所主要养的是军官。"
+  },
+  "mingCrossbow": {
+   "en": "Li Si, a garrison crossbowman, armed with the weapon of the Han dynasty more than fifteen centuries after it was new. The crossbow was cheap to train, which suited an army whose training budget was mainly theoretical.",
+   "zh": "李四，卫所弩手，手里是一千五百年前汉朝就时兴的兵器。弩好教，正合这支练兵经费主要停留在纸面上的军队。"
+  },
+  "ming.elite": {
+   "en": "A general's household retainer of the late Ming, fed, armed and paid by his commander out of a budget meant for the whole army. These men fought well; the rest of the army, robbed to pay for them, did not.",
+   "zh": "晚明将领的家丁。吃穿兵器饷银都由主将供给，钱出自本该发给全军的经费。家丁打得很好；被挪了饷的其余兵马，就打不好了。"
+  },
+  "ming.brigandine": {
+   "en": "A recruited soldier of the late Ming in a brigandine, paid in silver when it arrived. By 1619 Liaodong's pay was years in arrears while the emperor sat on a private treasury and would not open it.",
+   "zh": "晚明募兵，穿布面甲，银子到了就发饷。到一六一九年，辽东欠饷已拖了好几年，而万历皇帝守着自己的内帑，就是不肯开。"
+  },
+  "ming.garrison": {
+   "en": "A hereditary garrison soldier of the Ming, born to the duty and unable to leave it. On paper the garrisons held millions; in the field they held old men, boys and the names of the dead, whose rations someone still collected.",
+   "zh": "明朝世袭的卫所兵，生来当兵，脱不了籍。纸面上卫所有几百万人；真到了阵前，只有老头、孩子，和死人的名字，死人的口粮照样有人在领。"
+  },
+  "ming.eliteInfantry": "mingEliteInfantry",
+  "ming.horse": {
+   "en": "A Liaodong horseman of the Li family's army. General Li Chengliang held the frontier for decades by playing Jurchen chiefs against each other; one young chief he favoured, Nurhaci, learned the game rather well.",
+   "zh": "辽东李家军的骑兵。李成梁镇守边关几十年，靠的是让女真诸部互相厮杀；他扶植过的一个年轻酋长努尔哈赤，把这套把戏学得相当到家。"
+  },
+  "qi.eliteInfantry": {
+   "en": "A soldier of Qi Jiguang's army, raised in 1559 from Yiwu men who had fought a mining feud, drilled until they feared their general more than the wokou. They won almost every fight. After Qi's patron died, he was dismissed and died poor.",
+   "zh": "戚家军的兵。一五五九年从打过矿山械斗的义乌人里募来，练到怕主将胜过怕倭寇。他们几乎战无不胜。靠山死后，戚继光被罢官，在贫病中去世。"
+  },
+  "qi.elite": {
+   "en": "One of Qi Jiguang's guard, in iron lamellar, around a general who wrote that soldiers should be peasants of honest mind, not city slickers. The court admired his results, and suspected any general whose men were that loyal.",
+   "zh": "戚继光的亲兵，披铁札甲。戚继光写过，兵要选老实的乡下人，不要城里的油滑之徒。朝廷佩服他的战绩，也提防任何一个手下如此忠心的将军。"
+  },
+  "coast.garrison": {
+   "en": "A coast garrison soldier of the 1550s, guarding a shore where the sea ban had made every fisherman a smuggler. In 1555 a band of a few dozen raiders marched through three provinces to the walls of Nanjing, past garrisons that existed largely on paper.",
+   "zh": "一五五〇年代的沿海卫所兵，守的是一片因海禁而人人走私的海岸。一五五五年，几十个倭寇横穿三省，一路打到南京城下，沿途的卫所大多只存在于纸上。"
+  },
+  "coast.brigandine": {
+   "en": "A soldier of the coast in a brigandine, one of the hired men brought in because the garrisons could not fight. The salt and silk merchants who backed the smugglers had friends at court; he did not.",
+   "zh": "沿海穿布面甲的兵，因卫所打不了仗才雇来的。替走私撑腰的盐商、丝商，朝中有人；他没有。"
+  },
+  "koxinga.ironMan": "ironManBlade",
+  "koxinga.brigandine": {
+   "en": "A soldier of Koxinga's army, the last large Ming force, fighting in the name of a dynasty that had already fled to Burma. In 1661 he crossed to Taiwan, besieged the Dutch, and was rewarded with a plot of island land taken from its indigenous peoples.",
+   "zh": "郑成功麾下的兵，最后一支大规模的明军，以一个早已逃到缅甸的朝廷之名作战。一六六一年他渡海到台湾，围攻荷兰人；赏赐是岛上一块地，从原住民手里拿来的。"
+  },
+  "koxinga.lamellar": {
+   "en": "A Zheng soldier in iron lamellar, in an army financed by the family's trade monopoly from Nagasaki to Manila. Loyalty to the Ming was the cause; silk, sugar and deerskins were the budget.",
+   "zh": "郑家披铁札甲的兵。这支军队的钱，来自郑家从长崎到马尼拉的海上贸易垄断。忠于大明是旗号；生丝、蔗糖和鹿皮才是账本。"
+  },
+  "koxinga.garrison": {
+   "en": "A Zheng garrison soldier on Taiwan, settled on military farms to feed the army. The Qing answered by forcing the whole south China coast to move inland, burning villages to starve him of trade; the coast suffered more than he did.",
+   "zh": "台湾郑氏的屯兵，在军屯里种地养兵。清廷的回应是逼整个东南沿海内迁，烧掉村庄，断他的贸易；吃苦更多的是沿海百姓，不是他。"
+  },
+  "koxinga.ronin": {
+   "en": "A Japanese rōnin in Zheng service. Koxinga was born in Hirado to a Japanese mother, and his family hired swords wherever they were cheapest. The Tokugawa had closed Japan; its unemployed samurai left anyway.",
+   "zh": "为郑家效力的日本浪人。郑成功生在平户，母亲是日本人；郑家雇刀手，哪里便宜去哪里雇。德川幕府已经锁国，没了饭碗的武士照样出了海。"
+  },
+  "ironPagoda": {
+   "en": "Wanyan Wuzhu, the Jin prince who chased the Song emperor out to sea in 1130 and met his match in Yue Fei. The Song court then made peace and had Yue Fei put to death, which the Jin had not managed in battle.",
+   "zh": "完颜兀术，金国四太子。一一三〇年他把南宋皇帝追得逃到海上，后来在岳飞手下吃了苦头。宋廷随即议和，把岳飞处死了；这件事，金兵在战场上没能办到。"
+  },
+  "bannerGuandao": {
+   "en": "A banner man with the glaive, honoured with the title baturu, hero. Nurhaci organised every Jurchen household into companies under eight banners; captured Chinese and Koreans were handed out to them as bondservants, as part of the pay.",
+   "zh": "使大刀的旗兵，得了“巴图鲁”的封号，意思是勇士。努尔哈赤把每户女真人都编进八旗下的牛录；掳来的汉人和朝鲜人，作为包衣奴仆分给他们，算是饷的一部分。"
+  },
+  "bannerSpear": {
+   "en": "Ilan, a banner spearman of the Later Jin, in an army where every man's company, land and captives came from the Khan. Two centuries on, his descendants would be forbidden to trade or farm, and live on a shrinking stipend in the cities they had conquered.",
+   "zh": "伊兰，后金的旗下长枪兵。在这支军队里，每个人的牛录、田地和俘虏，都出自大汗。两百年后，他的子孙被禁止经商务农，靠一份越来越薄的钱粮，住在祖宗打下的城里。"
+  },
+  "bannerArcher": {
+   "en": "Hūsun, a banner archer with the heavy Manchu bow. The Qing emperors would later hold archery tests to keep the banners Manchu, and complain in edict after edict that their soldiers had taken up opera, birds and debt instead.",
+   "zh": "胡逊，持满洲大弓的旗兵弓手。后来的清朝皇帝年年考骑射，想让八旗保住满洲本色，又一道接一道下旨抱怨：旗兵们改玩了戏曲、鸟笼，还欠了一屁股债。"
+  },
+  "bayara": {
+   "en": "Yangguri, Nurhaci's son-in-law and one of the founding generals of the banners, who rode in the guard from the first battles. He was shot and killed in Korea in 1637, in the campaign that forced the Joseon king to kneel to the Qing.",
+   "zh": "扬古利，努尔哈赤的女婿，八旗开国元勋之一，从最初几仗起就在护军里冲杀。一六三七年他在朝鲜中弹身亡；那一仗，逼得朝鲜国王向清朝下跪称臣。"
+  },
+  "greenStandard": {
+   "en": "Huang Fu of the Green Standard, the Qing's Chinese army, on a stipend fixed in the 1600s and never raised. By the Opium War many soldiers kept shops or side jobs to live, and officers padded the rolls; the British found them brave and their matchlocks a century out of date.",
+   "zh": "绿营兵黄福。绿营是清朝的汉兵，饷额定于一六〇〇年代，从此再没涨过。到鸦片战争时，许多兵得开铺子、打零工才活得下去，军官虚报名额吃空饷；英国人说他们勇敢，只是手里的鸟枪落后了一百年。"
+  },
+  "guangxiBrave": {
+   "en": "A Guangxi brave of Feng Zicai's army, a hill farmer raised privately because the regular forces could not fight. In 1885 they threw the French back from Zhennan Pass; the treaty signed months later handed Vietnam to France anyway.",
+   "zh": "冯子材萃军里的广西勇丁，山里的农夫，因为正规军打不了仗，才由私人募集。一八八五年他们在镇南关把法军打了回去；几个月后签的条约，照样把越南交给了法国。"
+  },
+  "guanYu": {
+   "en": "Guan Yu, a general of the Three Kingdoms, captured and beheaded by Sun Quan in 220. Later centuries made him the god of war, of loyalty and of wealth, worshipped by emperors, merchants, policemen and the triads alike; everyone wants loyalty from someone else.",
+   "zh": "关羽，三国名将，公元二二〇年被孙权擒杀。后世把他供成了武圣、忠义之神，又成了财神，皇帝拜他，商人拜他，警察拜他，帮会也拜他。忠义这东西，人人都希望别人对自己讲。"
+  },
+  "hanShield": {
+   "en": "Han Yannian, the officer who died beside Li Ling in 99 BC, breaking out of a Xiongnu encirclement with the last of five thousand infantry. His father had also died fighting the Xiongnu; the family's reward was the privilege of doing it twice.",
+   "zh": "韩延年，公元前九十九年随李陵出塞的校尉，率五千步卒最后的残兵突围，战死。他父亲也死在与匈奴的战事中；家门所得的殊荣，是再死一回。"
+  },
+  "hanLancer": {
+   "en": "Zhao Ponu, a Han general captured with his army by the Xiongnu in 103 BC, who escaped after about ten years and returned home. In 91 BC he and his whole clan were executed in the witchcraft purges at Emperor Wu's court. The steppe had been safer.",
+   "zh": "赵破奴，汉将，公元前一〇三年连同大军被匈奴俘虏，约十年后逃回汉地。公元前九十一年巫蛊之祸，他满门被诛。还是草原上安全些。"
+  },
+  "hanCrossbow": {
+   "en": "Li Ling, who in 99 BC led five thousand foot deep into the steppe and fought eight days before surrendering. The historian Sima Qian spoke up for him and was castrated; on a false report Emperor Wu then killed Li Ling's family, and he stayed among the Xiongnu for life.",
+   "zh": "李陵。公元前九十九年率五千步卒深入大漠，力战八日后投降。史官司马迁替他说了几句话，受了宫刑；汉武帝又听信误传，杀了李陵全家，他便在匈奴终老。"
+  },
+  "steppeShield": {
+   "en": "Ganbold, an archer of the kheshig, the Khan's guard. Its men were the sons of his commanders, kept at court as guards and, not coincidentally, as hostages for their fathers' loyalty.",
+   "zh": "甘宝勒德，怯薛的弓手，大汗的宿卫。怯薛由各级将领的儿子充任，留在大汗身边当护卫，顺带着也是父亲们效忠的人质。"
+  },
+  "mandukhai": {
+   "en": "Mandukhai Khatun, widow of a khan, who married his seven-year-old heir Dayan to keep the line of Genghis alive, then led armies in person to reunite the Mongols. The chroniclers praised her as a devoted wife.",
+   "zh": "满都海哈屯。可汗死后，她嫁给了年仅七岁的继承人达延汗，保住了成吉思汗的血脉，又亲自披甲领兵，重新统一了蒙古各部。史家称赞她是一位贤妻。"
+  },
+  "kheshig": {
+   "en": "Subutai, a blacksmith's son who became the general of Genghis Khan and his sons, and campaigned from China to Hungary. The Mongol empire promoted on merit and slaughtered cities that resisted; both policies were applied with great consistency.",
+   "zh": "速不台，铁匠的儿子，做了成吉思汗父子的大将，一路从中原打到匈牙利。蒙古帝国论功提拔，凡抵抗之城一律屠尽；这两条政策都执行得极有恒心。"
+  },
+  "esen": {
+   "en": "Esen Taishi of the Oirats, who captured the Ming emperor at Tumu in 1449 and found him worthless: Beijing simply crowned his brother. Esen made himself khan, though not of Genghis's blood, and was murdered by his own followers in 1455.",
+   "zh": "瓦剌的也先太师。一四四九年他在土木堡活捉了明朝皇帝，却发现这人质一文不值：北京干脆另立了皇帝的弟弟。也先不是黄金家族，却自立为汗，一四五五年被自己的部下杀死。"
+  },
+  "steppeArcher": {
+   "en": "Bayar, a Mongol horse archer, enrolled with every man from fifteen to sixty in units of ten, a hundred and a thousand. Deserting his ten meant death for all ten; the system was very good at keeping people together.",
+   "zh": "巴雅尔，蒙古骑射手。凡十五到六十岁的男子，一律编入十户、百户、千户。十人中有一人逃跑，十人皆斩；这套制度极擅长让大家团结一心。"
+  },
+  "cuman": {
+   "en": "Konchak, khan of the Cumans, whom the Rus' called Polovtsy. In 1185 he defeated and captured Prince Igor, as sung in the Lay of Igor's Campaign, then married his daughter to Igor's son. On the steppe, war and diplomacy were mostly a matter of in-laws.",
+   "zh": "孔恰克，库曼人的可汗，罗斯人称之为波洛伏齐。一一八五年他打败并俘虏了伊戈尔王公，《伊戈尔远征记》唱的就是此事；随后又把女儿嫁给了伊戈尔的儿子。在草原上，打仗和外交多半是亲家之间的事。"
+  },
+  "saladin": {
+   "en": "Saladin, a Kurdish officer who rose in the service of Egypt's Fatimid caliphs and replaced them. In 1187 he took Jerusalem without a massacre and let most of its people buy their freedom. He gave his wealth away so freely that his funeral had to be paid for with borrowed money.",
+   "zh": "萨拉丁，库尔德军官，在埃及法蒂玛王朝手下发迹，最后取而代之。一一八七年他攻下耶路撒冷，没有屠城，让多数居民赎身离开。他散财太过大方，死后的葬礼钱还是借来的。"
+  },
+  "sipahi": {
+   "en": "Davud the sipahi, a horseman paid not in coin but in a timar: the right to collect a village's taxes for as long as he turned up to the Sultan's wars. The peasants paid either way.",
+   "zh": "西帕希骑兵达乌德。他的饷不是钱，是一块蒂玛尔：只要每逢苏丹出征他都到场，就有权收一个村子的税。村民们横竖都得交。"
+  },
+  "gaziAlp": {
+   "en": "Turgut Alp, a companion of Osman in the dynasty's founding legend, one of the frontier gazis whose raids into Byzantine lands were holy war and a living in one. The chronicles that made them heroes were written a century and more later, by the court their raids had founded.",
+   "zh": "图尔古特·阿尔普，奥斯曼开国传说里奥斯曼的伙伴，边境上的加齐勇士。他们深入拜占庭地界劫掠，既是圣战，也是营生。把他们写成英雄的编年史，成书于百余年后，作者正是他们劫掠出来的那个朝廷。"
+  },
+  "janissaryGun": {
+   "en": "Mehmed Çavuş, a Janissary musketeer, taken as a Christian boy from a Balkan village by the devshirme levy, converted and raised as the Sultan's slave. The slaves became the most privileged soldiers in the empire, and then a hereditary corps that deposed sultans.",
+   "zh": "耶尼切里火枪手穆罕默德·查武什。他幼时是巴尔干村里的基督徒男孩，被“德夫希尔梅”征走，改宗，当作苏丹的奴隶养大。这些奴隶后来成了帝国最有特权的兵，再后来，成了一个能废立苏丹的世袭集团。"
+  },
+  "azapArcher": {
+   "en": "Ali the azap, an archer of the peasant levy, raised for the campaign and placed in front where enemy cavalry would hit first. The Janissaries got the glory and the pay rises; the azaps got the first charge.",
+   "zh": "阿扎普弓手阿里，为出征临时征来的农民步兵，被安排在最前面，敌人的骑兵先撞上的就是他。荣耀和加饷归耶尼切里；第一波冲锋归阿扎普。"
+  },
+  "azapSpear": {
+   "en": "Yusuf the azap, a levied spearman whose job was to stand in the Sultan's front line long enough for the expensive troops behind him to win. He was fed for the campaign and sent home after, if there was anything of him to send.",
+   "zh": "阿扎普长枪兵优素福，征来的枪兵，任务是在苏丹的阵前撑得够久，让后面那些花大价钱养的兵去赢。出征期间管饭，打完送回家去；如果还剩下什么可送的话。"
+  },
+  "janissary": {
+   "en": "Ulubatlı Hasan, the Janissary who by Ottoman tradition was first to plant the flag on the walls of Constantinople in 1453, and was cut down by arrows beneath it. The city was given to the army for three days; he had his statue.",
+   "zh": "乌卢巴特勒·哈桑。按奥斯曼的传统说法，一四五三年他第一个把旗帜插上君士坦丁堡城头，随即中箭倒在旗下。全城交给大军抢了三天；他得了一座雕像。"
+  },
+  "banners.banner": {
+   "en": "A banner man of the Later Jin, one of a people of a few hundred thousand who would conquer an empire of well over a hundred million. They managed it with the help of Ming generals who defected with their armies, and were rewarded with princedoms.",
+   "zh": "后金的旗兵。他们那一族不过几十万人，后来征服了一个一亿多人口的帝国。帮他们办成此事的，是带着整支军队投降的明朝将领，这些人后来都封了王。"
+  },
+  "banners.bayara": {
+   "en": "A Bayara of the banner guard, picked from every company. They went in first where the line broke and were paid first when a city fell. The Ming troops facing them were owed years of silver that sat in the palace vaults.",
+   "zh": "八旗护军巴牙喇，由各牛录挑选而出。阵中凡有缺口必是他们先入，城破之日财货先分护军。对面的明军，被欠的好几年饷银，正在皇宫的库房里躺着。"
+  },
+  "banners.bayaraFoot": "banners.bayara",
+  "qing1841.greenStandard": {
+   "en": "A Green Standard soldier of Guangdong in 1841. The Qing commanders reported victories to Beijing while paying the British six million dollars to leave Canton; the emperor read about the victories.",
+   "zh": "一八四一年广东的绿营兵。清军将领一面付给英国人六百万元换他们撤出广州，一面向北京奏报大捷；皇帝读到的是大捷。"
+  },
+  "qing1841.villager": {
+   "en": "A villager of Sanyuanli, one of the thousands who in May 1841 trapped a British patrol in the rain, their flintlocks too wet to fire. The prefect of Guangzhou, at the British demand, persuaded the villagers to go home. The officials feared the villagers more than the British.",
+   "zh": "三元里的乡民。一八四一年五月，几千乡民冒雨围住一队英军，对方的燧发枪淋湿了打不响。广州知府应英方要求，劝散了乡民。官府怕乡民，甚于怕英国人。"
+  },
+  "qing1841.brave": "guangxiBrave",
+  "han.crossbow": {
+   "en": "A Han crossbowman, a conscript doing his year on the northern frontier with a bronze trigger stamped by a state arsenal. Emperor Wu's wars on the Xiongnu emptied the treasury, so the state took over the salt and iron trades to pay for them.",
+   "zh": "汉朝弩兵，戍边一年的征卒，手中弩机由官营作坊铸造，刻着铭文。汉武帝打匈奴打空了国库，于是朝廷把盐和铁收归官营，来付这笔账。"
+  },
+  "han.shield": {
+   "en": "A Han shield bearer with the ring-pommel dao, a peasant conscript. Emperor Wu's generals were rewarded in fiefs by the heads taken; the infantry were counted after the battle, mostly by the empty places.",
+   "zh": "汉朝刀盾兵，环首刀，征来的农夫。武帝的将领按斩首多少封侯；步卒打完仗也要点数，点的多半是空出来的位置。"
+  },
+  "han.horse": {
+   "en": "A Han horseman. To get better horses Emperor Wu sent two armies across the deserts to Ferghana; tens of thousands died, and the second expedition came home with a few dozen prize horses and some three thousand ordinary ones.",
+   "zh": "汉朝骑兵。为了好马，汉武帝两次发兵穿越沙漠远征大宛；死了数万人，第二次远征带回几十匹良马，外加三千来匹普通的马。"
+  },
+  "han.lancer": {
+   "en": "An armoured Han lancer of the campaigns that drove the Xiongnu north of the Gobi. The generals Wei Qing and Huo Qubing were the empress's brother and nephew; in the Han, talent ran in the right families.",
+   "zh": "汉朝重甲骑兵，参与了把匈奴赶到漠北的那几场大战。卫青和霍去病，一个是皇后的弟弟，一个是皇后的外甥；在汉朝，人才总是出在对的人家。"
+  },
+  "xiongnu.rider": {
+   "en": "A Xiongnu horseman. For sixty years the Han bought peace with silk, grain and brides styled as princesses, few of them actually the emperor's daughters. The Chanyu kept raiding anyway; the brides kept being sent.",
+   "zh": "匈奴骑兵。汉朝用丝绸、粮食和名为公主的新娘买了六十年和平，真是皇帝亲生女儿的没几个。单于照样南下劫掠；新娘照样一个个送去。"
+  },
+  "ottomans.heavy": {
+   "en": "A heavy Ottoman horseman of the classical age, a timar-holding sipahi in mail and plate. His fief could be taken back whenever he skipped a campaign, so he skipped none, and kept his village's taxes in good order.",
+   "zh": "古典时期的奥斯曼重骑兵，持有蒂玛尔的西帕希，锁甲缀板。缺一次出征，封地就可能被收回，所以他一次不缺，村里的税也收得一丝不苟。"
+  },
+  "ottomans.janissary": {
+   "en": "A Janissary, a Christian boy collected by the devshirme and raised as the Sultan's slave soldier. The corps grew rich, hereditary and fond of overturning soup kettles to start mutinies; in 1826 Sultan Mahmud II had its barracks shelled.",
+   "zh": "耶尼切里，被“德夫希尔梅”征走的基督徒男孩，养成苏丹的奴隶兵。这个军团渐渐变得富有、世袭，还爱掀翻汤锅发动兵变；一八二六年，马哈茂德二世用大炮轰平了他们的兵营。"
+  },
+  "ottomans.azap": "azapSpear",
+  "wuxia": {
+   "en": "Pei Min, a Tang general whose sword dance was counted one of the Three Marvels of the age, beside Li Bai's poems and Zhang Xu's calligraphy. Wuxia fiction made his kind into knights-errant who right the wrongs the magistrates will not; readers in every dynasty found that very plausible.",
+   "zh": "裴旻，唐朝将军，他的剑舞与李白的诗、张旭的草书并称“三绝”。武侠小说把他这类人写成了替天行道的游侠，专管官府不管的冤屈；每个朝代的读者都觉得，这事非常可信。"
+  },
+  "ladyAshford": {
+   "en": "Lady Ashford, with an Adams revolver in her reticule: the same make officers praised for its rapid fire in India in 1857. A Victorian lady could not vote, own much in her own name after marriage, or sit in Parliament, but she could certainly be armed.",
+   "zh": "阿什福德夫人，手提包里揣着一把亚当斯左轮。一八五七年在印度，英国军官就夸过这款枪连发够快。维多利亚时代的淑女不能投票，婚后名下几乎不能有财产，更进不了议会；但带枪，倒是完全可以。"
+  },
+  "martialArtist": {
+   "en": "A kung fu student in the tunic of the Hong Kong films. Those films were made by stuntmen who jumped from roofs and through glass for a day's wage and no insurance; the studios sold the result to the world as ancient tradition.",
+   "zh": "穿着港片里那身练功服的功夫学徒。那些片子，是替身们拿一天的工钱、没有保险，从房顶往下跳、往玻璃里撞拍出来的；片厂再把成品当作千年传统卖给全世界。"
+  },
+  "lordAshford": {
+   "en": "Lord Ashford, with a rapier two centuries out of date and a fortune that is not. His seat in the House of Lords was inherited, like the estate, the tenants and the opinions; duelling was illegal, which mattered only to people who could be prosecuted.",
+   "zh": "阿什福德勋爵，手中的细剑过时了两百年，家产却一点没过时。他的上院席位是世袭的，和庄园、佃户、见解一样。决斗是违法的；这只对那些会被起诉的人才有意义。"
+  },
+  "shaolin": {
+   "en": "Tanzong, one of the thirteen Shaolin monks who in 621 helped the future Emperor Taizong of Tang capture a rival general. The monastery was rewarded with land and its monk made a general: the Buddhist rule against killing has always admitted exceptions for the winning side.",
+   "zh": "昙宗，六二一年助秦王李世民擒拿王仁则的十三棍僧之一。少林寺因此获赐田地，昙宗受封大将军。佛门戒杀，向来对胜利的一方网开一面。"
+  },
+  "bat": {
+   "en": "Tony Marchetti, a back-alley thug with a baseball bat, collecting for a loan shark from people the banks would not lend to. The bat was sold for sport; nobody at the sporting goods store asked about his batting average.",
+   "zh": "托尼·马尔凯蒂，后巷打手，拎着棒球棍，替放高利贷的人收账，收的是银行不肯借钱的那些人。球棍卖的是体育用品；体育用品店里，没人问过他的击球率。"
+  },
+  "taichi": {
+   "en": "Chen Fake, master of Chen-style taiji, who came to Beijing in 1928 and beat challengers who thought the art was for old men. A generation later the state turned it into morning exercise in the parks, which it then was.",
+   "zh": "陈发科，陈式太极拳宗师，一九二八年到北京，打败了一个个以为太极是老头玩意儿的挑战者。一代人之后，国家把它改编成公园里的晨练，它从此也就真成了老头玩意儿。"
+  },
+  "knife": {
+   "en": "Ryo Kanda, a yakuza knifeman. In 1960 the ruling party's fixers organised gangsters and right-wingers to guard Eisenhower's planned visit; the gangs were part of the postwar order, as long as the junior men went to prison for their bosses.",
+   "zh": "神田辽，极道的刀手。一九六〇年，执政党的幕后掮客组织黑帮和右翼团体，准备为艾森豪威尔访日保驾；只要小弟肯替大哥去坐牢，黑帮便是战后秩序的一部分。"
+  },
+  "street": {
+   "en": "Vinnie Russo, a street brawler in casual clothes, in a fight that started over nothing outside a bar. The fight will go viral; the hospital bill will not.",
+   "zh": "文尼·拉索，穿便装的街头斗殴者。这一架是在酒吧门口为了屁大点事打起来的。打架视频会火；医院账单不会。"
+  },
+  "judo": {
+   "en": "Saigō Shirō, the Kōdōkan's small, fierce champion, whose wins in the police tournaments of the 1880s made Kanō's judo the art the Tokyo police would teach. He later quit, drifted to Nagasaki, and was turned by a novelist into the hero Sugata Sanshirō.",
+   "zh": "西乡四郎，讲道馆个子小、性子烈的高手。一八八〇年代的警视厅比武，他接连取胜，让嘉纳的柔道成了东京警察要学的功夫。后来他离开讲道馆，漂到长崎，被小说家写成了英雄姿三四郎。"
+  },
+  "taekwondo": {
+   "en": "A taekwondo black belt of the art General Choi Hong-hi built inside the South Korean army. Choi fell out with Park Chung-hee's dictatorship and went into exile in 1972; the regime kept the kicks and dropped the general.",
+   "zh": "跆拳道黑带。这门功夫，是崔泓熙将军在韩国军中一手搭建的。崔泓熙与朴正熙的独裁政权闹翻，一九七二年流亡海外；政权留下了腿法，丢掉了将军。"
+  },
+  "sumo": {
+   "en": "Takanohana, grand champion, worshipped as a national treasure in a sport run by a closed association of elders. As a stablemaster he quit it in 2018, after clashing with it over its handling of the beating of one of his own wrestlers.",
+   "zh": "贵乃花，横纲，在一个由封闭的元老协会把持的运动里被奉为国宝。当了部屋师傅后，他手下一名力士遭人殴打，他与协会在处理此事上闹翻，二〇一八年退出了协会。"
+  },
+  "mix": {
+   "en": "Kai Moana, a mixed martial artist, classed by the promotion as an independent contractor: no union, no pension, his own medical bills. In 2016 the UFC sold for about four billion dollars; the fighters' share of it was a matter for their lawyers.",
+   "zh": "凯·莫阿纳，综合格斗选手，被赛事公司列为“独立承包人”：没有工会，没有养老金，医药费自理。二〇一六年UFC以约四十亿美元出售；选手们能分到几成，得去问他们的律师。"
+  },
+  "kickboxer": {
+   "en": "A kickboxer of the professional circuits, where promoters sell every bout as a war and pay for it like a shift. The belts are many, the governing bodies more; each charges a sanctioning fee.",
+   "zh": "职业踢拳手。推广商把每一场都卖成一场战争，付的钱却像付一个班的工钱。金腰带很多，组织更多；每个组织都要收一笔认证费。"
+  },
+  "boxer": {
+   "en": "A heavyweight boxer. Joe Louis, the greatest of them, gave purses to the war effort in 1942 and spent his old age owing the taxman, working as a greeter at a Las Vegas casino.",
+   "zh": "重量级拳手。最伟大的那一位，乔·路易斯，一九四二年把奖金捐给了战事，晚年却欠着税务局一大笔钱，在拉斯维加斯一家赌场门口当迎宾。"
+  },
+  "brawler": {
+   "en": "Hank Doyle, a cage wrestler, heir to the carnival grapplers who took on all comers in a tent for a dollar. The tent became a pay-per-view arena; the dollar went to someone else.",
+   "zh": "汉克·道尔，铁笼摔跤手。他的前辈是嘉年华帐篷里一块钱一场、来者不拒的摔跤汉。帐篷后来变成了按次付费的大场馆；那一块钱，归了别人。"
+  },
+  "muayThai": {
+   "en": "A Muay Thai fighter, likely in the ring since childhood, when his purses fed his family and the gamblers at ringside set the odds. The national sport's image is ancient and noble; its business is betting.",
+   "zh": "泰拳手，多半从小就上了擂台，那时他挣的奖金养活一家人，台下的赌客定赔率。国术的形象古老而高贵；它的生意是赌。"
+  },
+  "specialForces": {
+   "en": "A special forces rifleman, the most expensive soldier a state can field, deployed in countries where his government is not officially at war. His missions are classified; so, conveniently, are their results.",
+   "zh": "特种部队步枪手，一个国家所能派出的最贵的兵，派往本国政府并未正式开战的国家。他的任务是机密；任务的结果，也很方便地成了机密。"
+  },
+  "flamer": {
+   "en": "A flame trooper. The US Army retired the flamethrower in 1978 as no longer worth its cost and reputation, though no treaty bans its use against soldiers. Arms makers still sell flame weapons; the brochures call them obstacle clearance.",
+   "zh": "火焰喷射兵。一九七八年美国陆军认为火焰喷射器得不偿失、名声太坏，将其退役；不过并无哪条公约禁止对士兵使用它。军火商至今还在卖火焰武器；宣传册上写的是“清除障碍”。"
+  },
+  "infantry": {
+   "en": "An infantry rifleman, often recruited from towns where the army was the best job going. Some who enlisted as immigrants on a promise of citizenship were later deported as veterans, having been told the paperwork was automatic.",
+   "zh": "步兵步枪手，常常招自那些参军就算最好出路的小镇。有些移民入伍时得到入籍的承诺，被告知手续会自动办好，退伍后却被遣返出境。"
+  },
+  "firefighter": {
+   "en": "A firefighter in the proximity suit. After 11 September 2001 the rescue workers who breathed the dust of the towers had to lobby Congress for years to keep their health fund alive; some came to testify in the final stages of cancer.",
+   "zh": "穿隔热服的消防员。二〇〇一年九一一之后，吸入双塔粉尘的救援人员，为了保住自己的医疗基金，游说国会好些年；有的人来作证时，癌症已到晚期。"
+  },
+  "swatShotgun": {
+   "en": "A SWAT breacher with the shotgun for the door hinges. Through a federal programme, local police departments received surplus military armoured vehicles and rifles, and small towns found themselves with tanks and a reason to use them.",
+   "zh": "特警破门手，霰弹枪是用来打门铰链的。借着一项联邦计划，各地警局领到了军队淘汰的装甲车和步枪；许多小镇忽然有了坦克，也就有了用它的理由。"
+  },
+  "pistol": {
+   "en": "A SWAT officer with the pistol. The unit was created for hostage rescues and barricaded gunmen; most of its call-outs became serving drug warrants, before dawn, on houses that occasionally turned out to be the wrong ones.",
+   "zh": "持手枪的特警。这支队伍本为解救人质、对付据守的枪手而设；后来出动大多是去执行毒品搜查令，天不亮就破门，偶尔会发现破错了门。"
+  },
+  "baton": {
+   "en": "A SWAT officer with the baton, trained to subdue rather than kill. The training budget usually lost out to the equipment budget, since equipment comes with a sales representative.",
+   "zh": "持警棍的特警，练的是制伏而非击杀。训练经费通常争不过装备经费，因为装备身后跟着一个推销员。"
+  },
+  "riot": {
+   "en": "A riot officer behind the long shield, facing a crowd angry about something decided far above both of them. He is paid by the hour; the politicians who made the decision are not on the street.",
+   "zh": "躲在长盾后的防暴警察，面对一群为某件事愤怒的人，而那件事是在他们双方头顶上很远的地方决定的。他按小时领钱；做决定的政客不在街上。"
+  },
+  "police": {
+   "en": "A patrol officer, sent alone to the calls nobody else answers: the mental health crisis, the eviction, the domestic dispute. Society cut the social workers and gave the jobs to the man with the gun, then was surprised by how often he used it.",
+   "zh": "巡警，独自去应付那些没人接的报警：精神崩溃、强制驱逐、家庭纠纷。社会砍掉了社工，把这些活儿交给了带枪的人，然后又惊讶于他为什么那么常开枪。"
+  },
+  "policeBaton": {
+   "en": "Officer Ana Ruiz, patrolwoman with the baton. Women were admitted to American patrol work only in the late 1960s and 1970s, often over the objections of the men who now shared a car with them.",
+   "zh": "女巡警安娜·鲁伊斯，手持警棍。美国直到六十年代末、七十年代才让女警上街巡逻，常常是顶着那些如今和她同坐一辆警车的男同事的反对。"
+  },
+  "exoArmoured": {
+   "en": "Private Owen Kade in a powered exoskeleton, the kind of suit the US Army spent years and a fortune on as TALOS before quietly cancelling it in 2019. Somewhere a contractor is already pitching version two.",
+   "zh": "穿动力外骨骼的二等兵欧文·凯德。美国陆军曾以“塔罗斯”之名在这类战甲上砸下多年时间和巨款，二〇一九年悄然下马。此刻某处，一位承包商已经在推销第二版了。"
+  },
+  "combatBot": {
+   "en": "An armoured combat robot, a rifle and a shotgun for forearms. Its makers promise it will save soldiers' lives, and it may; it will certainly make it easier for governments to start wars that cost them no funerals.",
+   "zh": "装甲战斗机器人，两条前臂一为步枪、一为霰弹枪。厂家承诺它能挽救士兵的生命，也许真能；它一定能让政府更轻松地发动那些不用办葬礼的战争。"
+  },
+  "dogVision60": {
+   "en": "A Vision 60 robot dog with a rifle turret, shown at a US Army trade show in 2021. The company insisted a human always pulls the trigger; the human may be several time zones away, which is very convenient for him.",
+   "zh": "背着步枪炮塔的Vision 60机器狗，二〇二一年在美国陆军的展会上亮相。公司坚称扳机永远由人来扣；那个人可能远在好几个时区之外，对他来说非常方便。"
+  },
+  "humanoid": {
+   "en": "A full-size humanoid robot, built to do the warehouse and factory work that people are paid too little for already. Its investors are promised that it will never unionise, call in sick or need a lunch break.",
+   "zh": "全尺寸人形机器人，造来干仓库和工厂里那些本就工钱太低的活儿。投资人得到的承诺是：它永远不会组织工会，不会请病假，也不用午休。"
+  },
+  "miniHumanoid": {
+   "en": "A knee-high humanoid robot, star of trade fairs and robot football. Its job is to be adorable on camera so that the serious money keeps flowing to its larger, less adorable relatives.",
+   "zh": "高不过膝的人形机器人，展会和机器人足球赛的明星。它的工作是在镜头前卖萌，好让大笔的钱继续流向它那些块头更大、一点也不萌的亲戚。"
+  },
+  "dogSpot": {
+   "en": "Spot, with its arm, from a company that pledged never to weaponise its robots. In 2021 the New York police cancelled their lease of one after public anger at seeing it on patrol; nobody had asked the public first.",
+   "zh": "带机械臂的Spot，出自一家承诺永不把机器人武器化的公司。二〇二一年，纽约警方租用的一台出勤引发众怒，只好退租；事前没人问过公众的意见。"
+  },
+  "dogGo2": {
+   "en": "A Go2, a cheap mass-produced robot dog sold for research and play. Within a few years its kind had been shown off with rifles on their backs at military exercises, and with a flamethrower by a private American company. Cheap is a great leveller.",
+   "zh": "Go2，一款量产的廉价机器狗，卖来做科研、当玩具。没过几年，它的同类就背着步枪出现在军事演习上，还被一家美国私人公司装上了火焰喷射器。便宜，是最好的平等主义者。"
+  },
+  "gorilla": {
+   "en": "A silverback gorilla, guardian of his family and of a forest that sits on minerals the world wants for its phones. Rangers die protecting gorillas from poachers and militias; the phones keep selling.",
+   "zh": "银背大猩猩，守护着自己的家族，也守护着一片森林；森林底下，是全世界造手机要用的矿。护林员为了保护大猩猩，死在偷猎者和武装分子手里；手机照样热卖。"
+  },
+  "hunter": {
+   "en": "An Ice Age hunter with the spear-thrower, a technology so effective that wherever his kind arrived, mammoths, giant sloths and other big game tended to disappear soon after. Humanity's first great extinction event was a hunting party.",
+   "zh": "冰河时代的猎人，手持投矛器。这件发明太有效了：他的同类走到哪里，猛犸象、大地懒和别的大型猎物往往就在哪里很快消失。人类的第一场大灭绝，是一支狩猎队。"
+  },
+  "chimp": {
+   "en": "A chimpanzee. At Gombe in the 1970s Jane Goodall's chimps split into two communities, and over four years one side hunted down and killed the males of the other. Humans had hoped war was something only they had invented.",
+   "zh": "黑猩猩。一九七〇年代，珍·古道尔在贡贝观察的黑猩猩分裂成两个群体，四年里，一方把另一方的雄性逐一追杀殆尽。人类原本还以为，战争是自己的专利。"
+  },
+  "baboon": {
+   "en": "A chacma baboon, of a species run by its most aggressive males. In one Kenyan troop of their olive cousins the biggest bullies ate tainted rubbish from a tourist lodge and died of tuberculosis; the troop became, and stayed, remarkably peaceful. The lesson has not been applied elsewhere.",
+   "zh": "豚尾狒狒，这一类猴群由最凶的雄性说了算。它们的近亲东非狒狒在肯尼亚有一群，最霸道的几只吃了旅馆倾倒的病肉，死于结核；从此这一群变得出奇地和平，一直如此。这个教训，至今没在别处推广过。"
+  },
+  "macaque": {
+   "en": "A rhesus macaque of the temple grounds, fed by pilgrims and tourists. His species was taken into space in the first rockets, raised by wire mothers in psychology labs and used in vaccine trials; he has every reason to steal your sunglasses.",
+   "zh": "庙里的猕猴，靠香客和游客投喂。他的同类被送上最早的火箭，在心理学实验室里由铁丝“妈妈”养大，又拿去试验疫苗；他抢你的墨镜，完全理直气壮。"
+  },
+  "yakuza.soldier": {
+   "en": "A yakuza foot soldier, at the bottom of a hierarchy modelled on a family, with the boss as father and the dues flowing upward. Since the anti-gang laws of 1992 the bosses have lived in comfortable retirement; the foot soldiers cannot open a bank account.",
+   "zh": "极道的底层小弟，身处一个模仿家族的等级体系，老大是“父亲”，会费层层往上交。一九九二年暴力团对策法施行之后，老大们过上了舒适的退休生活；小弟们连银行账户都开不了。"
+  },
+  "swat.officer": {
+   "en": "A SWAT officer of a police tactical unit, equipped like a soldier and deployed among his own neighbours. The gear arrived faster than any rule about when to use it.",
+   "zh": "警察战术小队的特警，装备得像个兵，出动去对付的却是自己的街坊。装备到得比任何一条关于何时动用它的规矩都快。"
+  },
+  "infantry.rifleman": "infantry",
+  "orderAlpha": {
+   "en": "The dearest line item in Kirbisity: blued proof plate edged in gold, a barded destrier, lance, mace and sword. Seldom seen at the front and never on the long grind, he is brought in at the critical moment, makes the big thing happen, and is back in reserve before the minutes are written.",
+   "zh": "柯比西蒂账上最贵的一项：烤蓝防弹板甲镶金边，甲下衬锁子甲，披甲战马，一杆骑枪，一柄钉锤，一把长剑。前线难得见到他，苦熬的活儿从不找他；只在要命的关头请他出场，把卡死的局面一举打开，办成大事，会议纪要还没写完，他已经回到预备队了。"
+  },
+  "orderBeta": {
+   "en": "Capital equipment that holds ground: the same proof harness, darkened and gilt, over mail, and the pollaxe. Slow, heavily armoured and impossible to move, he holds the structure of the line; the rest keep formation by him. He has outlasted three enemy armies and two reorganisations.",
+   "zh": "能守住阵地的固定资产：同一副防弹板甲，涂暗鎏金，甲下衬锁子甲，手持长柄战斧。走得慢，甲又厚，谁也推不动；整条战线的架构靠他撑着，别人都照着他站的位置排队形。他熬过了三支敌军，外加两次架构调整。"
+  },
+  "orderGamma": {
+   "en": "The highest return per ounce of silver: mail, a studded brigandine and a small proof breast on the fastest horse money buys; lance for the charge, sword and round shield after. He strikes where the plan did not expect and takes the high ground before anyone has approved it.",
+   "zh": "快、便宜，每两白银回报最高：锁子甲、钉面布面甲、一块小防弹胸甲，骑钱能买到的最快的马；冲锋用骑枪，之后用剑和圆盾。他专打计划之外的地方，没等批复就先占了高地，回来时连找零都带着，眼睛还盯着骑士修士的那匹马。"
+  },
+  "orderPike": {
+   "en": "The load-bearing beam: a proof breast and tassets in dark steel, mail sleeves, the plumed morion, and a pike long enough that the horse does the arithmetic first. He does most of the work and holds the shape of the battle. The men on the Plan stand in front of him.",
+   "zh": "资产负债表上的承重梁：暗钢防弹胸甲和腿裙，下衬锁袖，插缨高冠盔，一杆长到让战马先算清账的长枪。活儿大半是他干的，战局的形状也是他撑住的；全军其余的一切都围着他站的位置排期，列入改进计划的人，就站在他前面。"
+  },
+  "orderShot": {
+   "en": "The other half of the beam: a burgundy brigandine in dark steel, the plumed morion and a matchlock fired from behind the pikes, volley after volley, never short of powder because the quartermasters are the best-paid men in Kirbisity. He ships on time; the Plan is reviewed quarterly.",
+   "zh": "承重梁的另一半：暗钢酒红布面甲，插缨高冠盔，在长枪后面一轮接一轮地放火绳枪；火药从不短缺，因为柯比西蒂薪水最高的是军需官。他按时交付；改进计划每季度评审一次。"
+  },
+  "orderEpsilon": {
+   "en": "A man on the Plan: a small proof breast over a wool doublet, a plumed morion, and a matchlock with a spear point at the muzzle, in the front rank. One shot, amortised in the first volley; then the point is set for horse. A few earn their way back. The rest of the army watches.",
+   "zh": "列入改进计划的人：呢子背心外一块小防弹胸甲，插缨高冠盔，一杆枪口装了矛头的火绳枪，站在最前排。一枪，在第一轮齐射里就摊销完了；之后把矛头对准骑兵。少数人能杀回编制。其余全军都看着，站得更直了。"
+  },
+  "orderLancer": {
+   "en": "Men on the Plan, given a cheap horse, a lance and one rule: bring down a knight and the Plan is lifted. They ride at plate as if it owed them money. The house promotes by results, not by birth.",
+   "zh": "被列入改进计划的人，配一匹便宜马、一杆枪，规则只有一条：放倒一名骑士，计划即刻撤销。他们冲向板甲，就像板甲欠了他们钱。本号论功提拔，不问出身。"
+  },
+  "kirbis": {
+   "en": "Severin Kirbis, the shadow king and founder: he owns the house, holds everyone's equity and answers to no board. Emperors borrow from him; kings pay him interest. Black and gold proof plate, a long sword he seldom draws: the men he would draw it on are usually in his debt.",
+   "zh": "塞弗林·柯比斯，影子君王，也是创始人：商号是他的，人人的股份都攥在他手里，上头没有董事会。皇帝向他借钱，国王付他利息；守着他磨坊的那支军队，是他从第一性原理一项项核价买来的。他穿柯比西蒂最贵的一副甲，黑金防弹，佩一把很少出鞘的长剑：要对付的人，通常都欠着他的钱。"
+  },
+  "optimal.alpha": "orderAlpha",
+  "optimal.beta": "orderBeta",
+  "optimal.gamma": "orderGamma",
+  "optimal.pike": "orderPike",
+  "optimal.shot": "orderShot",
+  "optimal.epsilon": "orderEpsilon",
+  "optimal.lancer": "orderLancer"
+ },
+ "styles": {
+  "boxing": {
+   "en": "Hands only: slips, rolls, combinations.",
+   "zh": "只用拳：闪、潜、组合拳。"
+  },
+  "kickboxing": {
+   "en": "Punches and kicks from range.",
+   "zh": "拳脚并用，远距离开打。"
+  },
+  "street": {
+   "en": "Wild and heavy, little defence.",
+   "zh": "又野又狠，基本不防守。"
+  },
+  "muayThai": {
+   "en": "Kicks, knees, elbows, the clinch.",
+   "zh": "腿、膝、肘，外加箍颈缠抱。"
+  },
+  "sumo": {
+   "en": "Pushes and drives men off their feet.",
+   "zh": "推、顶，把人撞得脚下离地。"
+  },
+  "mix": {
+   "en": "Switches between the unarmed styles.",
+   "zh": "几门徒手功夫换着用。"
+  },
+  "unskilled": {
+   "en": "An ordinary person in a fight.",
+   "zh": "普通人打架，就这样。"
+  },
+  "passive": {
+   "en": "Will not fight back: covers up and runs.",
+   "zh": "不还手：抱头，逃跑。"
+  },
+  "clinchBrawl": {
+   "en": "Grabs the neck, hammers with the free hand.",
+   "zh": "一手箍脖子，另一手往死里砸。"
+  },
+  "handgun": {
+   "en": "Keeps his distance, aims and fires; hand to hand up close.",
+   "zh": "拉开距离，瞄准，开火；贴身了就肉搏。"
+  },
+  "baton": {
+   "en": "A police baton: hard blunt blows.",
+   "zh": "警棍：钝器重击。"
+  },
+  "lance": {
+   "en": "The war lance on foot, 3.3 m: holds his man at the point and drives it in with his weight behind it; slow, and tired by it.",
+   "zh": "步战持骑枪，三米三：枪尖顶住对手，再把全身分量压上去捅；慢，还累人。"
+  },
+  "longsword": {
+   "en": "Hand-and-a-half sword: cuts and lunges.",
+   "zh": "手半剑：能劈能刺。"
+  },
+  "maximus": {
+   "en": "A legion swordsman in the arena: gladius, no shield, a veteran's parries.",
+   "zh": "军团老兵下了斗兽场：一把罗马短剑，不拿盾，格挡全凭老经验。"
+  },
+  "commodus": {
+   "en": "The emperor as Hercules: lion skin and club, heavy blows, little defence.",
+   "zh": "皇帝扮成赫拉克勒斯：披狮皮，抡棍棒，下手重，几乎不防。"
+  },
+  "whip": {
+   "en": "A long whip: the tip cracks in from far off; a hard lash can drop a man to his knees. Nothing against armour.",
+   "zh": "长鞭：鞭梢老远就抽过来；狠狠一鞭能把人抽得跪下。碰上盔甲就没辙。"
+  },
+  "crossbow": {
+   "en": "Shouldered and loosed: a heavy bolt, then a slow spanning; the sidearm when they close.",
+   "zh": "抵肩一发：一支重矢，上弦慢得很；近了换副武器。"
+  },
+  "nu": {
+   "en": "The Chinese crossbow: a bolt, spanned quicker; the sword when they close.",
+   "zh": "中国弩：一支箭，上弦快些；近了拔剑。"
+  },
+  "jian": {
+   "en": "The straight sword: thrust and flick.",
+   "zh": "直剑：刺，点，挑。"
+  },
+  "wuxia": {
+   "en": "Unarmoured and very quick: runs of thrusts and cuts, slipping away.",
+   "zh": "不着甲，快得很：一连串刺劈，一闪就没影。"
+  },
+  "odachi": {
+   "en": "A great field sword: wide two-handed cuts from far off.",
+   "zh": "野战大太刀：双手抡开，隔老远就是大劈大砍。"
+  },
+  "zweihander": {
+   "en": "The Landsknecht's two-hand sword: wide cuts and long thrusts, the hand on the ricasso up close, the cross and hooks to catch a blade.",
+   "zh": "德意志雇佣兵的双手大剑：大开大合地劈，远远地刺；贴身了手握剑根，护手和格挡钩专门卡住来刃。"
+  },
+  "bat": {
+   "en": "Wild two-handed swings.",
+   "zh": "双手乱抡。"
+  },
+  "riot": {
+   "en": "Baton behind a clear riot shield; shoves with it.",
+   "zh": "透明防暴盾后面挥警棍；也拿盾顶人。"
+  },
+  "legionary": {
+   "en": "Scutum and gladius: the boss punched in, the point past the edge.",
+   "zh": "大盾配短剑：盾心往前一撞，剑尖从盾边捅出去。"
+  },
+  "centurion": {
+   "en": "The legionary's way, harder forward.",
+   "zh": "军团兵的打法，只是压得更狠。"
+  },
+  "guanYu": {
+   "en": "The Green Dragon Crescent Blade: great sweeping cuts from far off, pressed forward.",
+   "zh": "青龙偃月刀：隔老远大开大合地扫，步步紧逼。"
+  },
+  "joan": {
+   "en": "Arming sword in white plate, bareheaded; bears the standard when she leads.",
+   "zh": "白甲，不戴盔，手持骑士剑；领兵冲锋时擎着军旗。"
+  },
+  "thraex": {
+   "en": "Sica and parmula: the curved blade hooks round a shield at the legs and flank.",
+   "zh": "弯刀配小方盾：弯刃绕过盾牌，专勾腿和侧肋。"
+  },
+  "murmillo": {
+   "en": "Gladius behind the great scutum: patient, stabbing out from cover.",
+   "zh": "大盾后面藏一把短剑：沉得住气，从掩护后面往外捅。"
+  },
+  "secutor": {
+   "en": "Scutum and gladius, the smooth helmet: always closing.",
+   "zh": "大盾短剑，一顶光溜溜的头盔：永远在往前逼。"
+  },
+  "retiarius": {
+   "en": "Net and trident, no helmet: throws the net to bind, then the trident in both hands.",
+   "zh": "渔网三叉戟，不戴盔：先撒网缠人，再双手攥戟往里扎。"
+  },
+  "scissor": {
+   "en": "Scale coat, gladius, and a steel-cased arm ending in a crescent blade.",
+   "zh": "鳞甲、短剑，一条钢套包住的手臂，末端是一片月牙刃。"
+  },
+  "katana": {
+   "en": "Two hands, held upright: deep cuts.",
+   "zh": "双手立刀：一刀就是深口子。"
+  },
+  "ronin": {
+   "en": "The katana fought to finish it: presses in, long runs of cuts, little rest.",
+   "zh": "打刀用到底：贴上去，一刀接一刀，几乎不喘气。"
+  },
+  "nito": {
+   "en": "Two swords, katana and wakizashi: one meets his blade while the other cuts into the gap.",
+   "zh": "二刀流，打刀加胁差：一把架住对方的刀，另一把往空当里砍。"
+  },
+  "knife": {
+   "en": "Close in, stab fast, bleed them.",
+   "zh": "贴身，快捅，放血。"
+  },
+  "hoplomachus": {
+   "en": "Spear and round shield; a gladius in reserve.",
+   "zh": "长矛圆盾；腰里还备着一把短剑。"
+  },
+  "warhammer": {
+   "en": "Long and heavy: crushes through armour.",
+   "zh": "又长又沉：隔着甲把人砸烂。"
+  },
+  "naginata": {
+   "en": "Long curved blade: great cuts from far off.",
+   "zh": "长柄弯刃：隔老远大劈大砍。"
+  },
+  "spear": {
+   "en": "Long reach: back off, thrust from the point.",
+   "zh": "够得远：往后撤，用枪尖扎。"
+  },
+  "yari": {
+   "en": "A spear with a cross blade: thrusts deep, cuts and hooks with the side blades.",
+   "zh": "十文字枪：往深里扎，两边的横刃还能割能钩。"
+  },
+  "pilum": {
+   "en": "The legionary’s javelin: thrown once from close in, then the gladius and scutum.",
+   "zh": "罗马军团的重标枪：近距离掷出一次，然后拔短剑持大盾。"
+  },
+  "flintlock": {
+   "en": "Musket with a fixed bayonet: a heavy ball, a quicker reload than the matchlock.",
+   "zh": "上了刺刀的燧发枪：弹丸重，装填比火绳枪快。"
+  },
+  "halberd": {
+   "en": "Axe, hook and spike on a long haft: chops, hooks a man down, thrusts.",
+   "zh": "长杆上斧刃、钩子、尖刺俱全：能劈、能钩人下马、能刺。"
+  },
+  "halberdEtched": {
+   "en": "A lord’s halberd, etched and gilt: fights as the plain one.",
+   "zh": "贵人的长戟，蚀刻鎏金：用法和普通长戟一样。"
+  },
+  "dangpa": {
+   "en": "An iron fork: catches the blow between its prongs, beats it down, then stabs.",
+   "zh": "铁叉：先用叉口架住来刀压下去，再往里捅。"
+  },
+  "pitchfork": {
+   "en": "A farm fork: long reach, blunt tines, easily knocked away.",
+   "zh": "农家草叉：够得远，叉齿是钝的，一拨就开。"
+  },
+  "bow": {
+   "en": "Keeps away and looses arrows; the sidearm up close.",
+   "zh": "躲远了放箭；近身换副武器。"
+  },
+  "bayaraLance": {
+   "en": "The banners' heavy spear, its long iron head: couched and driven home at the gallop, fought at the point on foot; the dao when it is lost.",
+   "zh": "八旗的重枪，铁头又长：纵马夹枪往里送，步战就用枪尖扎；枪丢了拔腰刀。"
+  },
+  "bayaraBow": {
+   "en": "Three heavy arrows from the Manchu bow at close range, then the bow dropped and straight in with the saber.",
+   "zh": "满洲弓抵近射三支重箭，然后扔弓，拔刀直冲。"
+  },
+  "manchuBow": {
+   "en": "The heavy Manchu bow: walks in close and looses a long, heavy, broad-headed arrow at the face and the gaps; the saber when they are on him.",
+   "zh": "满洲重弓：走到跟前，一支又长又沉的宽刃箭，专射脸和甲缝；人扑上来了就拔刀。"
+  },
+  "longbow": {
+   "en": "The English war bow: a heavy arrow about ten times a minute, from any rank, over the heads in front; the falchion when they are on him.",
+   "zh": "英格兰长弓：一分钟十来支重箭，站在第几排都行，越过前排头顶往下落；人冲到眼前就拔弯刀。"
+  },
+  "pike": {
+   "en": "A 5 m pike levelled at the chest: holds men off at its full length; helpless once inside it.",
+   "zh": "五米长矛，平端齐胸：凭一整根的长度把人挡在外头；让人钻进来，就没辙了。"
+  },
+  "matchlock": {
+   "en": "One heavy shot, a long reload; the sidearm up close.",
+   "zh": "一发重弹，装填老半天；近身换副武器。"
+  },
+  "rapier": {
+   "en": "A long slender sword: the point is everything.",
+   "zh": "细长的剑：全靠剑尖。"
+  },
+  "revolver": {
+   "en": "An Adams revolver, side-on, one arm straight: five shots double action, then the long reload.",
+   "zh": "亚当斯左轮，侧身单臂直伸：双动五发，然后是漫长的装填。"
+  },
+  "espada": {
+   "en": "A Spanish cut-and-thrust sword: thrust first.",
+   "zh": "西班牙劈刺剑：先刺。"
+  },
+  "espadaRodela": {
+   "en": "Sword and steel buckler.",
+   "zh": "剑配钢圆盾。"
+  },
+  "macuahuitl": {
+   "en": "An obsidian-edged club and a feathered shield: cuts flesh, chips on steel.",
+   "zh": "黑曜石刃木棍配羽毛盾：砍肉利落，碰上钢就崩口。"
+  },
+  "tepoztopilli": {
+   "en": "An obsidian-edged spear: thrusts and cuts.",
+   "zh": "黑曜石刃长矛：能刺能割。"
+  },
+  "jeetKuneDo": {
+   "en": "The straight lead and the stop hit, chain punches and lead-leg kicks; meets a man as he comes in.",
+   "zh": "前手直拳、截击，连环冲拳，前腿出腿；对手一进就截住他。"
+  },
+  "taichi": {
+   "en": "Rooted and soft: deflects nearly everything, answers with palms and pushes.",
+   "zh": "扎根柔化：几乎什么都能化开，回手就是掌和推。"
+  },
+  "taekwondo": {
+   "en": "Kicks from range, turning and spinning; little defence.",
+   "zh": "远距离出腿，转身旋踢；防守很少。"
+  },
+  "judo": {
+   "en": "Grips the collar and throws over the shoulder: as far as his legs can lift the man.",
+   "zh": "抓领子，过肩摔：腿能把人抬多高，就摔多远。"
+  },
+  "staff": {
+   "en": "A long staff, both ends striking: blunt and quick.",
+   "zh": "长棍，两头都能打：钝，但快。"
+  },
+  "kanabo": {
+   "en": "An iron-studded club: huge slow swings, no thrust.",
+   "zh": "铁钉狼牙棒：抡得又大又慢，不能刺。"
+  },
+  "threeEyed": {
+   "en": "Three barrels fired in turn, then a club.",
+   "zh": "三根铳管轮着放，打完当棍子使。"
+  },
+  "dao": {
+   "en": "A one-handed curved sabre: quick cuts.",
+   "zh": "单手弯刀：快砍。"
+  },
+  "saber": {
+   "en": "The steppe and Turkish sabre: long draw cuts.",
+   "zh": "草原和突厥的马刀：拖着刀刃长长一划。"
+  },
+  "saberShield": {
+   "en": "Sabre and kalkan, the wicker round shield.",
+   "zh": "马刀配藤编圆盾。"
+  },
+  "kilij": {
+   "en": "The kılıç: a longer, deeply curved sabre whose edge slides as it cuts, deadliest from the saddle.",
+   "zh": "基利吉弯刀：更长、弯得更深，砍下去刃口顺势一滑，马背上最要命。"
+  },
+  "kilijShield": {
+   "en": "Kilij and kalkan: long drawing cuts from behind the round shield.",
+   "zh": "基利吉配圆盾：躲在盾后，拉出一道道长口子。"
+  },
+  "saladin": {
+   "en": "The straight Ayyubid sword and a leather-faced round shield: long cuts from behind it, patient, quick to answer.",
+   "zh": "阿尤布王朝的直剑配皮面圆盾：躲在盾后长劈，沉得住气，回手也快。"
+  },
+  "yatagan": {
+   "en": "The Janissary's forward-curved short sword.",
+   "zh": "耶尼切里的前弯短刀。"
+  },
+  "gorilla": {
+   "en": "A silverback on its knuckles: struts and beats its chest, then charges; rears up to club and swipe, grabs, throws, pins and bites; little defence.",
+   "zh": "指关节着地的银背大猩猩：侧身示威、捶胸，然后冲撞；直立起来抡臂猛砸、横扫，抓住摔倒、压住撕咬；几乎不防。"
+  },
+  "chimp": {
+   "en": "Charges in on all fours, grabs, beats with both arms and bites; drags and throws.",
+   "zh": "四肢着地冲上来，抓住就双臂乱捶加撕咬；还会拖人、摔人。"
+  },
+  "baboon": {
+   "en": "Lunges and grabs low, slashes with canines longer than a leopard's, hangs on and bites again.",
+   "zh": "低身扑抓，獠牙比豹子还长，一口划开，咬住不放再咬。"
+  },
+  "macaque": {
+   "en": "Small, fast and nervy: darts in on all fours, grabs a leg, bites and bites; runs when hurt.",
+   "zh": "小、快、神经质：四肢着地窜进来，抱腿就咬，咬了又咬；疼了就跑。"
+  },
+  "combatBot": {
+   "en": "Forearm guns: the AR-15 arm from afar, the shotgun arm closer, never reloading; then a mace and a heavy blade.",
+   "zh": "前臂就是枪：远处用AR-15那条胳膊，近了换霰弹枪那条，从不换弹；再往后是钉锤和重刃。"
+  },
+  "rifle": {
+   "en": "The AR-15: fast, accurate, devastating; thirty rounds, then a magazine change.",
+   "zh": "AR-15：快、准、狠；三十发，然后换弹匣。"
+  },
+  "shotgun": {
+   "en": "A pump shotgun: slow, a hard kick, nine pellets that devastate up close.",
+   "zh": "泵动霰弹枪：慢，后坐力大，九颗弹丸近距离一轰就烂。"
+  },
+  "langyaShield": {
+   "en": "A wolf-tooth mace and an iron parry buckler: crushes armour.",
+   "zh": "狼牙棒配铁格挡盾：专砸盔甲。"
+  },
+  "jinLance": {
+   "en": "The Jin heavy spear: couched at the gallop, fought at the point on foot; the wolf-tooth mace when it is lost.",
+   "zh": "金国重枪：纵马夹枪冲，步战用枪尖扎；枪丢了抽狼牙棒。"
+  },
+  "mingLance": {
+   "en": "The Ming horseman's long cavalry spear: couched at the gallop, kept at the point after; the dao when it is lost.",
+   "zh": "明军骑兵长枪：纵马夹枪冲，冲过了接着用枪尖扎；枪丢了拔腰刀。"
+  },
+  "langya": {
+   "en": "The wolf-tooth mace alone: crushes armour.",
+   "zh": "单手狼牙棒：专砸盔甲。"
+  },
+  "maceShield": {
+   "en": "A flanged mace and kalkan: the answer to armour.",
+   "zh": "翼锤配圆盾：盔甲的克星。"
+  },
+  "champi": {
+   "en": "The Inca star mace: a bronze star on a wooden haft, swung overhead and from the side.",
+   "zh": "印加星锤：木柄上一颗青铜星，过顶抡，侧面扫。"
+  },
+  "steppeBow": {
+   "en": "A composite bow: a faster, harder arrow; the sabre up close.",
+   "zh": "复合弓：箭更快更狠；近身换马刀。"
+  },
+  "mingBow": {
+   "en": "The Ming composite bow: a heavier arrow than the steppe bow's, a little slower; the sidearm up close.",
+   "zh": "明弓：箭比草原弓的沉，稍慢一点；近身换副武器。"
+  },
+  "archerYumi": {
+   "en": "The long Japanese bow, shot from a distance; the sidearm up close.",
+   "zh": "和弓长弓，远远地射；近身换副武器。"
+  },
+  "kheshigBow": {
+   "en": "Up to five quick arrows, then straight in with the flanged mace.",
+   "zh": "最多五支快箭，然后提着翼锤直冲上去。"
+  },
+  "cumanBow": {
+   "en": "Up to five quick arrows from the composite bow, then the bow dropped and straight in with the sabre.",
+   "zh": "复合弓最多五支快箭，然后扔弓，拔马刀直冲。"
+  },
+  "swordShield": {
+   "en": "A curved sabre and a small round shield.",
+   "zh": "弯刀配小圆盾。"
+  },
+  "guandao": {
+   "en": "A heavy crescent blade on a long shaft: crushing cuts.",
+   "zh": "长杆上一片沉重的月牙刃：劈下去就是碾碎。"
+  },
+  "zhanmadao": {
+   "en": "The iron men's long-hafted sabre: great cuts at men and at horses' legs.",
+   "zh": "铁人的长柄斩马刀：大刀阔斧，砍人也砍马腿。"
+  },
+  "hanLance": {
+   "en": "The Han horseman's long spear, held in both hands: driven home at the gallop, kept at the point after; the sword at his side when it is lost.",
+   "zh": "汉骑长矛，双手持握：纵马冲刺一矛送到底，冲过了接着用矛尖扎；矛丢了拔佩剑。"
+  },
+  "hanDaoShield": {
+   "en": "The ring-pommel dao and a tall lacquered shield: the shield square before him, cuts over its rim.",
+   "zh": "环首刀配一面高大的漆盾：盾牌正挡在身前，刀从盾沿上砍下去。"
+  }
+ }
+}
