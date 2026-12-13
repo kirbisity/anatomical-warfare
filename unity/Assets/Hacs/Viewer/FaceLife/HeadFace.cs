@@ -34,6 +34,9 @@ namespace Hacs.Viewer
         /// </summary>
         public double LipGain = 1, FearBrowGain = 1;
 
+        /// <summary>(lane 2, owner 2026-12-13) How much of the war cry (<see cref="FaceTables.ShoutCry"/>) a shout takes: 0, the page's gasp.</summary>
+        public double ShoutCry;
+
         private readonly bool _fearParts;
         private readonly Vector3[] _rest;
         private readonly double[] _mix = new double[HeadExpressions.Slots];
@@ -63,11 +66,12 @@ namespace Hacs.Viewer
         {
             Rig.Update(dt, frame);
             Rig.Mix(frame, _mix);
-            double fury = _mix[0], fear = _mix[1], pain = _mix[3];
+            double fury = _mix[0], fear = _mix[1], shout = _mix[2], pain = _mix[3];
             if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);
             _mix[HeadExpressions.SlotFuryLips] = Part(fury, LipGain);
             _mix[HeadExpressions.SlotPainLips] = Part(pain, LipGain);
             _mix[HeadExpressions.SlotFearBrowIn] = Part(fear, FearBrowGain);
+            _mix[HeadExpressions.SlotShoutCry] = ShoutCry == 0 ? 0 : Math.Min(1, ShoutCry * Math.Min(1, shout * Gain));
             if (!Expressions.Set(_mix, _fearParts)) return false;
             Mouth = Expressions.Mouth();
             Changed = true;

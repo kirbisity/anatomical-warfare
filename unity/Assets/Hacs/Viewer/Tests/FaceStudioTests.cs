@@ -221,6 +221,93 @@ namespace Hacs.Viewer.Tests
         }
 
         [Test]
+        public void TheEarSitsOnTheHeadInFront_AndOpensBackAtFifteenToTwentyFiveDegrees()
+        {
+            // (owner 2026-12-13: from the front only a slim edge of helix, the concha facing forward and out)
+            FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
+            HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
+            int n = HeadGeometries.EarSegments;
+            for (int e = 0; e < 2; e++)
+            {
+                int at = g.SkullVertices + e * HeadGeometries.SculptedEarVertices;
+                double side = Math.Sign(g.Positions[(at + n) * 3 + 2]);
+                int back = at, front = at;
+                for (int k = 0; k < n; k++)
+                {
+                    if (g.Positions[(at + k) * 3] < g.Positions[back * 3]) back = at + k;
+                    if (g.Positions[(at + k) * 3] > g.Positions[front * 3]) front = at + k;
+                }
+                double root = double.MaxValue;
+                for (int k = 5 * n + 1; k < HeadGeometries.SculptedEarVertices; k++) root = Math.Min(root, g.Positions[(at + k) * 3 + 2] * side);
+                double zBack = g.Positions[back * 3 + 2] * side, zFront = g.Positions[front * 3 + 2] * side;
+                double angle = Math.Atan2(zBack - zFront, g.Positions[front * 3] - g.Positions[back * 3]) * 180 / Math.PI;
+                Assert.That(angle, Is.InRange(12.0, 30.0), "the shell opens back from its front at about 20 degrees");
+                Assert.Less(zFront - root, 0.007, "its front sits on the head (under 7 mm off the root at a 10 cm head)");
+                Assert.Less(zBack - root, 0.022, "and its free edge stands off no more than about 2 cm");
+            }
+            Assert.Greater(HeadGeometries.EarThin(0), HeadGeometries.EarThin(3 * n), "the helix's rim is thinner than the bowl: the light comes through it");
+            Assert.AreEqual(0f, HeadGeometries.EarThin(5 * n + 1), "the root is the head's");
+        }
+
+        [Test]
+        public void BlackHairIsDrawnANearNeutralBlack_BrownStaysBrown()
+        {
+            Color black = HeadRenderer.DrawnHair(new Color32(0x12, 0x0d, 0x0a, 255));
+            Assert.Less(black.r * 0.3f + black.g * 0.59f + black.b * 0.11f, 0.035f, "the roster's black drawn darker than its 5%: at a daylit face's light it read dark brown");
+            Assert.Less(black.r - black.b, 0.01f, "and nearly neutral");
+            var brown = new Color32(0x6b, 0x4a, 0x2a, 255);
+            Color drawnBrown = HeadRenderer.DrawnHair(brown);
+            Assert.AreEqual(((Color)brown).r, drawnBrown.r, 1e-6);
+            Assert.AreEqual(((Color)brown).b, drawnBrown.b, 1e-6);
+            // the Jurchen sitter's head paints that black (tint times the neutral times the skin over the neutral)
+            var material = new Material(Shader.Find("Hacs/Face"));
+            var heads = new HeadRenderer(material, material);
+            FaceRecord record = FaceStudio.Record(Data, Array.Find(FaceStudio.NeutralSpread(), s => s.FaceId == "jurchen-m4"));
+            using (HeadRenderer.StudioHead head = heads.Studio(record, false, 0.1))
+            {
+                Vector4 tint = head.Block.GetVector("_HairTint");
+                Color skin = head.Block.GetColor("_Color");
+                float neutral = head.Block.GetFloat("_Neutral");
+                Assert.AreEqual(black.r, tint.x * neutral * skin.r, 0.004, "red");
+                Assert.AreEqual(black.b, tint.z * neutral * skin.b, 0.004, "blue");
+            }
+            UnityEngine.Object.DestroyImmediate(material);
+            // a crowd head paints it so too; the parity tests' painted head keeps the look's own
+            FaceRecord crowd = FaceStudio.Record(Data, Array.Find(FaceStudio.NeutralSpread(), s => s.FaceId == "jurchen-m4"));
+            HeadGeometry drawn = HeadGeometries.Build(Data, crowd, false, 0.1, true, drawn: true), page = HeadGeometries.Build(Data, crowd, false, 0.1, true);
+            double darkest = 1, pageDarkest = 1;
+            for (int v = 0; v < drawn.SkullVertices; v++) { darkest = Math.Min(darkest, drawn.Colours[v * 3]); pageDarkest = Math.Min(pageDarkest, page.Colours[v * 3]); }
+            Assert.Less(darkest, pageDarkest - 0.02, "the crowd head's hair is the drawn black");
+        }
+
+        [Test]
+        public void TheShoutIsAWarCry_WiderWithTheTeethBared_AndOneIsStillThePages()
+        {
+            FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
+            HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
+            FaceStudio.Pose shout = Array.Find(FaceStudio.Expressions(), p => p.Name == "shout");
+            HeadFace page = Posed(g, shout, 1), gasp = Posed(g, shout, HeadRenderer.ExpressionGain), cry = Posed(g, shout, null);
+            Assert.AreEqual(0, page.Expressions.Mouth().Cry, 1e-9, "the page's shout has no cry");
+            Assert.Greater(cry.Expressions.Mouth().Cry, 0.9, "the battle's shout at its most (0.8) is the full cry");
+            FaceMouth a = gasp.Expressions.Mouth(), b = cry.Expressions.Mouth();
+            Assert.Greater(b.Upper, a.Upper + 1e-4, "the upper lip raised off the upper teeth");
+            Assert.Greater(b.Lower, a.Lower + 1e-4, "the lower lip drawn down off the lower teeth");
+            Assert.Less(b.Jaw, a.Jaw, "the jaw less dropped than the gained gasp's: wider, not taller");
+            Assert.Greater(b.Parted, 0.5 * b.Rest, "and still well open");
+            // the corners pulled out: the widest point of the mouth's row stands further out
+            double Widest(HeadFace f)
+            {
+                double most = 0;
+                for (int v = 0; v < f.Expressions.Offsets.Length / 3; v++) most = Math.Max(most, Math.Abs(f.Expressions.Offsets[v * 3 + 2]));
+                return most;
+            }
+            Assert.Greater(Widest(cry), Widest(gasp) + 1e-4, "the corners pulled out");
+            // the other poses are not touched by the cry
+            foreach (FaceStudio.Pose pose in FaceStudio.Expressions())
+                if (pose.Weights[2] == 0) Assert.AreEqual(0, Posed(g, pose, null).Expressions.Mouth().Cry, 1e-9, pose.Name);
+        }
+
+        [Test]
         public void ShoutAndPainOpenTheMouth_CalmLeavesItShut()
         {
             FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[1]);

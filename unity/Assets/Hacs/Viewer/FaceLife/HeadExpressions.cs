@@ -8,6 +8,8 @@ namespace Hacs.Viewer
     public struct FaceMouth
     {
         public double Parted, Jaw, Upper, Lower, Rest;
+        /// <summary>(lane 2) The war cry's weight (<see cref="HeadExpressions.SlotShoutCry"/>): the shader draws its opening wide and square.</summary>
+        public double Cry;
     }
 
     /// <summary>
@@ -26,7 +28,9 @@ namespace Hacs.Viewer
         /// (lane 2) The part slots (<see cref="FaceTables.PartChanges"/>): fury's lips, pain's lips, fear's inner brow. Each weighs what its part is drawn more or less
         /// than its shape's own weight draws it (between -1 and 1); zero, as the page has them, they add nothing.
         /// </summary>
-        public const int SlotFuryLips = 14, SlotPainLips = 15, SlotFearBrowIn = 16, Slots = 17;
+        public const int SlotFuryLips = 14, SlotPainLips = 15, SlotFearBrowIn = 16;
+        /// <summary>(lane 2, owner 2026-12-13) The war cry over the shout (<see cref="FaceTables.ShoutCry"/>), 0 to 1: zero, as the page has it, it adds nothing.</summary>
+        public const int SlotShoutCry = 17, Slots = 18;
 
         private static readonly int[] SlotShape;
 
@@ -132,7 +136,7 @@ namespace Hacs.Viewer
         {
             double swing = 0;
             for (int slot = 0; slot < Slots; slot++) if (SlotShape[slot] >= 0) swing += _last[slot] * _all[SlotShape[slot]].Swing;
-            var mouth = new FaceMouth { Parted = Parted(), Rest = LipRest };
+            var mouth = new FaceMouth { Parted = Parted(), Rest = LipRest, Cry = _moved ? _last[SlotShoutCry] : 0 };
             mouth.Jaw = _moved ? Math.Abs(swing) * _jawReach : 0;
             mouth.Upper = _moved ? Math.Max(0, Offsets[_upperLip * 3 + 1]) : 0;
             mouth.Lower = _moved ? Math.Max(0, -(double)Offsets[_lowerLip * 3 + 1] - mouth.Jaw) : 0;

@@ -101,7 +101,7 @@ namespace Hacs.Viewer
                     {
                         bool theirFemale = of.Body.Has(BodyRecord.Female);
                         double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
-                        shared = Make(HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true), theirs, theirFemale, "crowd " + of.Name);
+                        shared = Make(HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true), theirs, theirFemale, "crowd " + of.Name);
                         _templates.Add(template, shared);
                         _owned.Add(shared);
                     }
@@ -135,7 +135,9 @@ namespace Hacs.Viewer
                 // (A mirror turns the bitangent's handedness: the sign turns with it.)
                 tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], -g.Tangents[v * 4 + 2], -g.Tangents[v * 4 + 3]);
                 uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
-                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f);
+                // (lane 2: alpha is how thin the skin is there, one less it: the ears' rim lets the light through, HeadGeometries.EarThin)
+                float thin = v >= g.SkullVertices && !g.Painted ? HeadGeometries.EarThin((v - g.SkullVertices) % HeadGeometries.SculptedEarVertices) : 0f;
+                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f - thin);
             }
             var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
             mesh.vertices = points;
@@ -195,7 +197,8 @@ namespace Hacs.Viewer
             block.SetTexture("_Pores", Texture("pores"));
             float neutral = (float)_data.Neutral;
             float[] skin = { cast.Skin.r / 255f, cast.Skin.g / 255f, cast.Skin.b / 255f };
-            float[] hair = { cast.Paint.r / 255f, cast.Paint.g / 255f, cast.Paint.b / 255f };
+            Color drawnHair = DrawnHair(cast.Paint);
+            float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
             block.SetVector("_GreyTint", new Vector4(Tint(AgeGrey.r, skin[0]), Tint(AgeGrey.g, skin[1]), Tint(AgeGrey.b, skin[2]), 0f));
@@ -225,7 +228,23 @@ namespace Hacs.Viewer
 
         // (lane 2: no ceiling of 1, which held a hair lighter than the skin, channel by channel, to the skin's own colour: grey and white hair came out
         // skin-hued, a pale yellow-blond cap; Fable review 1 #3)
-        private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
+        // (lane 2, owner 2026-12-13: and no floor of 0.12, which held a black hair (the roster's #120d0a) to an eighth of the skin, channel by channel: a skin-hued
+        // dark brown on every pale or ruddy face; now black stays black)
+        private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.015f, hair / Mathf.Max(0.05f, skin)));
+
+        /// <summary>
+        /// (lane 2, owner 2026-12-13) The hair as painted: a black (luminance under 0.1: the roster's #120d0a) loses most of its warmth and well over half its
+        /// light (#120d0a is drawn about #070606), as sunlit black hair is a near-neutral dark with a cool sheen; at the light a daylit face takes (gamma space), the roster's warm 5% came
+        /// out a dark brown (about #3a2d25 on the sheet). Hair above 0.1 is the colour given.
+        /// </summary>
+        public static Color DrawnHair(Color hair)
+        {
+            float l = hair.r * 0.3f + hair.g * 0.59f + hair.b * 0.11f;
+            float k = Mathf.Clamp01((0.1f - l) / 0.06f);
+            Color c = Color.Lerp(hair, new Color(l, l, l), 0.8f * k) * (1f - 0.8f * k);
+            c.a = 1f;
+            return c;
+        }
 
         /// <summary>(lane 2, Fable review 1 #3) The grey white age brings (from 40, most of the way by 75).</summary>
         public static readonly Color AgeGrey = new Color(0.64f, 0.65f, 0.67f);

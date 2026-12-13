@@ -22,12 +22,16 @@ namespace Hacs.Viewer
         /// <summary>(lane 2, Fable review 1) Fury's and pain's lips, and fear's inner brow, drawn at their own strength (<see cref="HeadFace.LipGain"/>, <see cref="HeadFace.FearBrowGain"/>).</summary>
         public const double LipGain = 1.2, FearBrowGain = 1.3;
 
+        /// <summary>(lane 2, owner 2026-12-13) A shout drawn as a war cry (<see cref="HeadFace.ShoutCry"/>), not the page's gasp.</summary>
+        public const double ShoutCry = 1;
+
         /// <summary>A battle head's face with the drawn gains (<paramref name="gain"/>: one gain for every part, as a test or a page-equal view wants).</summary>
         public static HeadFace Gained(HeadFace face, double? gain = null)
         {
             face.Gain = gain ?? ExpressionGain;
             face.LipGain = gain ?? LipGain;
             face.FearBrowGain = gain ?? FearBrowGain;
+            face.ShoutCry = gain.HasValue ? 0 : ShoutCry;
             return face;
         }
 
@@ -104,7 +108,7 @@ namespace Hacs.Viewer
                 head.Mesh.SetVertices(head.Points, 0, head.Points.Length);
                 FaceMouth mouth = face.Mouth;
                 head.Block.SetVector(MouthId, new Vector4((float)(mouth.Parted * 1000), (float)(mouth.Rest * 1000), 0, 0));
-                head.Block.SetVector(MouthBareId, new Vector4((float)(mouth.Upper * 1000), (float)(mouth.Lower * 1000), (float)(mouth.Jaw * 1000), 0));
+                head.Block.SetVector(MouthBareId, new Vector4((float)(mouth.Upper * 1000), (float)(mouth.Lower * 1000), (float)(mouth.Jaw * 1000), (float)mouth.Cry));
             }
             head.Block.SetFloat(LidId, (float)face.Rig.ShaderLid);
             head.Block.SetVector(GazeId, new Vector4(HeadFace.Slide(face.Rig.GazeX), HeadFace.Slide(face.Rig.GazeY), 0, 0));
