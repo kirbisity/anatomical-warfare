@@ -350,6 +350,49 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(place.Soft, Is.Null);
         }
 
+        // A format v2 bake (a soft preset, a capsule), or Ignore where the reader is still v1 only (P-WIRE not merged).
+        private static BakedPlace BakeV2(GameObject root)
+        {
+            try { return PlaceBaker.Bake(root); }
+            catch (FormatException e) when (e.Message.Contains("version"))
+            {
+                Assert.Ignore("the v2 reader (P-WIRE) is not on this branch yet: " + e.Message);
+                return null;
+            }
+        }
+
+        [Test]
+        public void ASoftPresetIsWrittenByItsNameAsVersion2()
+        {
+            GameObject root = Root("bakepreset", 8, 5);
+            var soft = Go("Mud", root.transform.GetChild(0)).AddComponent<BakeSoft>();
+            soft.transform.localPosition = new Vector3(1, 0, -2);
+            soft.HalfX = 3;
+            soft.HalfZ = 1;
+            soft.Preset = "mud";
+            soft.Depth = 99; // (not written: the preset's numbers are the sim's)
+            string text = BakeV2(root).Text();
+            Assert.That(text, Does.Contain("\"version\": 2").And.Contain("\"preset\": \"mud\"").And.Not.Contain("99"));
+            Assert.That(text, Does.Contain("\"x\": [-2, 4]").And.Contain("\"z\": [1, 3]"));
+        }
+
+        [Test]
+        public void AnUprightCapsuleColliderIsACapsuleSolid()
+        {
+            GameObject root = Root("bakecapsule");
+            GameObject post = Go("Post", root.transform);
+            post.transform.localPosition = new Vector3(2, 1.5f, -3);
+            var c = post.AddComponent<CapsuleCollider>();
+            c.radius = 0.5f;
+            c.height = 3;
+            c.direction = 1;
+            string text = BakeV2(root).Text();
+            Assert.That(text, Does.Contain("\"version\": 2").And.Contain("\"kind\": \"capsule\"").And.Contain("\"radius\": 0.5"));
+            Assert.That(text, Does.Contain("\"at\": [2, 3]").And.Contain("\"top\": 3").And.Contain("\"bottom\": 0"));
+            post.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            Assert.Throws<InvalidOperationException>(() => PlaceBaker.Bake(root), "a capsule lying down is not a capsule solid");
+        }
+
         [Test]
         public void APlaceWithNoFloorIsRefused()
         {
