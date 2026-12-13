@@ -55,6 +55,15 @@ namespace Hacs.Viewer
         public readonly double[] Weights = new double[10];
         /// <summary>The rig's targets (face.js update :720-:725, a blink left out): lid 0 open to 1 shut, mouth open 0..1, brow -1 raised to 1 down, flush 0..1; the head's damage 0..1.</summary>
         public double Lid, Mouth, Brow, Flush, Damage;
+        /// <summary>(v13, K-ERA) The side of his head the last blow came from, his own (<see cref="EraExpr"/>: 0 none, 1 his left, 2 his right, 3 the front), and whether he is out (0, 1 knocked out, 2 dead). Both 0 in a v12 source.</summary>
+        public int HeadSide, Out;
+
+        /// <summary>The adapter from the hub's reader: a v13 record's two extra bytes onto this frame.</summary>
+        public void SetEra(EraExpr era)
+        {
+            HeadSide = era.HeadSide;
+            Out = era.Out;
+        }
 
         /// <summary>Read a record at <paramref name="at"/> of <paramref name="raw"/>.</summary>
         public void Read(byte[] raw, int at)

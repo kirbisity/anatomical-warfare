@@ -11,7 +11,7 @@ namespace Hacs.Viewer
     {
         private static readonly int LidId = Shader.PropertyToID("_Lid"), MouthId = Shader.PropertyToID("_Mouth"), MouthBareId = Shader.PropertyToID("_MouthBare"),
             MouthBandId = Shader.PropertyToID("_MouthBand"), GazeId = Shader.PropertyToID("_Gaze"),
-            BruiseId = Shader.PropertyToID("_Bruise"), FlushId = Shader.PropertyToID("_Flush");
+            BruiseId = Shader.PropertyToID("_Bruise"), BruiseSideId = Shader.PropertyToID("_BruiseSide"), FlushId = Shader.PropertyToID("_Flush");
 
         /// <summary>A seek of more than this many frames settles the faces over the frames before it, <see cref="LeadIn"/> of them, rather than step them.</summary>
         public const int Jump = 30, LeadIn = 60;
@@ -74,17 +74,25 @@ namespace Hacs.Viewer
             {
                 int start = System.Math.Max(0, frame - LeadIn);
                 for (int i = 0; i < _men.Length; i++)
-                    if (_men[i]?.Face != null && source.ReadExpr(start, i, _expr)) _men[i].Face.Rig.Snap(_expr);
+                    if (_men[i]?.Face != null && ReadExpr(source, start, i)) _men[i].Face.Rig.Snap(_expr);
                 from = start;
             }
             for (int at = from + (seek ? 0 : 1); at <= frame; at++)
             {
                 double dt = seek && at == from ? 0 : each;
                 for (int i = 0; i < _men.Length; i++)
-                    if (_men[i]?.Face != null && source.ReadExpr(at, i, _expr)) _men[i].Face.Step(dt, _expr);
+                    if (_men[i]?.Face != null && ReadExpr(source, at, i)) _men[i].Face.Step(dt, _expr);
             }
             _drivenTo = frame;
             Apply(bodies);
+        }
+
+        /// <summary>His EXPR record at a frame, with the v13 bytes (the side of the last blow, whether he is out: the hub's <see cref="IFrameSource.ReadEraExpr"/>; 0 in a v12 source).</summary>
+        private bool ReadExpr(IFrameSource source, int frame, int fighter)
+        {
+            if (!source.ReadExpr(frame, fighter, _expr)) return false;
+            _expr.SetEra(source.ReadEraExpr(frame, fighter));
+            return true;
         }
 
         /// <summary>The faces' state onto the drawn heads: the points where they moved (for the men drawn), the uniforms.</summary>
@@ -116,6 +124,7 @@ namespace Hacs.Viewer
             // the flush of effort, which the page draws only on its drawn heads, is drawn on the photo's skin too)
             head.Block.SetColor(ColourId, head.BaseSkin);
             head.Block.SetFloat(BruiseId, (float)face.Rig.Bruise);
+            head.Block.SetFloat(BruiseSideId, FaceRig.ShaderBruiseSide(face.Rig.BruiseSide));
             head.Block.SetFloat(FlushId, (float)face.Rig.Flush);
         }
     }

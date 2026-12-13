@@ -22,6 +22,33 @@ namespace Hacs.Viewer
         /// <summary>The photo's eyes' gaze, the iris slid within its opening (face.js `face.gaze`, before PHOTO_MOUTH.gaze's scale).</summary>
         public double GazeX, GazeY;
         public bool Blinking => _blinking > 0;
+        /// <summary>(v13) The side the bruise is drawn on: the last blow's (<see cref="FaceExprFrame.HeadSide"/>, kept once known), 0 until one is: his seeded side.</summary>
+        public int BruiseSide;
+        /// <summary>(v13) Whether he is out: 0, 1 knocked out (lids shut), 2 dead (lids half open, the jaw slack).</summary>
+        public int Out;
+
+        /// <summary>(v13) A knocked-out man's lids shut and his mouth a little open; a dead man's lids half open and his jaw slack.</summary>
+        public const double KnockedOutLid = 1, KnockedOutMouth = 0.15, DeadLid = 0.5, DeadMouth = 0.55;
+
+        /// <summary>
+        /// (v13) The shader's _BruiseSide for a head side: 0 none (the seeded side), 1 the atlas's u above the middle, -1 below it, 2 the front (centred). The
+        /// sides are anatomical, measured on the real lattice head: his left is the atlas's u below 0.5 (the head's atlas is laid mirrored to the photo's
+        /// image). The Unity mesh is the JS's with z negated, which turns the right-handed JS into left-handed Unity without a mirror, so his left stays the same
+        /// half after the flip (V13DrawTests.HisLeftIsTheAtlasHalfTheShaderIsGiven_BeforeAndAfterTheZFlip checks both frames).
+        /// </summary>
+        public static float ShaderBruiseSide(int headSide)
+        {
+            switch (headSide)
+            {
+                case 1: return HisLeftU;
+                case 2: return -HisLeftU;
+                case 3: return 2f;
+                default: return 0f;
+            }
+        }
+
+        /// <summary>The sign of (u - 0.5) on his left side of the head's atlas.</summary>
+        public const float HisLeftU = -1f;
 
         private readonly bool _blinks;
         private uint _state;
@@ -74,12 +101,14 @@ namespace Hacs.Viewer
                 }
                 _blinking = Math.Max(0, _blinking - dt);
             }
-            double lid = _blinking > 0 ? 1 : target.Lid;
+            Era(target);
+            if (Out != 0) _blinking = 0;
+            double lid = Out != 0 ? OutLid : _blinking > 0 ? 1 : target.Lid;
             Lid = Ease(Math.Max(FaceTables.LidWidest, Math.Min(1, lid)), Lid, _blinking > 0 ? 45 : 14, dt);
-            Mouth = Ease(target.Mouth, Mouth, 12, dt);
-            Brow = Ease(target.Brow, Brow, 10, dt);
+            Mouth = Ease(Out != 0 ? OutMouth : target.Mouth, Mouth, Out != 0 ? 4 : 12, dt);
+            Brow = Ease(Out != 0 ? 0 : target.Brow, Brow, 10, dt);
             Flush = Ease(target.Flush, Flush, 2, dt);
-            if (_blinks)
+            if (_blinks && Out == 0)
             {
                 _gazeIn -= dt;
                 if (_gazeIn <= 0)
@@ -100,14 +129,25 @@ namespace Hacs.Viewer
         public void Snap(FaceExprFrame target)
         {
             _blinking = 0;
-            Lid = Math.Max(FaceTables.LidWidest, Math.Min(1, target.Lid));
-            Mouth = target.Mouth;
-            Brow = target.Brow;
+            Era(target);
+            Lid = Math.Max(FaceTables.LidWidest, Math.Min(1, Out != 0 ? OutLid : target.Lid));
+            Mouth = Out != 0 ? OutMouth : target.Mouth;
+            Brow = Out != 0 ? 0 : target.Brow;
             Flush = target.Flush;
             JawOpen = FaceTables.RigOnSkinMouth * Mouth;
             BrowDown = FaceTables.RigOnSkinBrow * Math.Max(0, Brow);
             BrowUp = FaceTables.RigOnSkinBrow * Math.Max(0, -Brow);
             Bruise = target.Damage * FaceTables.BruiseShare;
+        }
+
+        private double OutLid => Out == 2 ? DeadLid : KnockedOutLid;
+        private double OutMouth => Out == 2 ? DeadMouth : KnockedOutMouth;
+
+        /// <summary>The frame's v13 bytes: he is out as it says; the bruise's side is the last blow's, kept while a frame says none.</summary>
+        private void Era(FaceExprFrame target)
+        {
+            Out = target.Out;
+            if (target.HeadSide != 0) BruiseSide = target.HeadSide;
         }
 
         /// <summary>
@@ -116,7 +156,8 @@ namespace Hacs.Viewer
         /// </summary>
         public void Mix(FaceExprFrame frame, double[] into)
         {
-            for (int i = 0; i < 10; i++) into[i] = frame.Weights[i];
+            // (v13: a man out, knocked out or dead, has no expression left: the face hangs on the rig's lid and jaw alone)
+            for (int i = 0; i < 10; i++) into[i] = frame.Out != 0 ? 0 : frame.Weights[i];
             into[HeadExpressions.SlotJawOpen] = Math.Min(1, JawOpen);
             into[HeadExpressions.SlotBrowDown] = Math.Min(1, BrowDown);
             into[HeadExpressions.SlotBrowUp] = Math.Min(1, BrowUp);

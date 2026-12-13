@@ -319,7 +319,9 @@ namespace Hacs.Viewer.Tests
                 double parted = face.Expressions.Parted() / face.Expressions.LipRest;
                 if (pose.Name == "shout" || pose.Name == "pain" || pose.Name == "dead") Assert.Greater(parted, 0.5, pose.Name + " parts the lips");
                 if (pose.Name == "neutral") Assert.Less(parted, 0.05, "calm keeps them shut");
-                if (pose.Name == "blink" || pose.Name == "dead") Assert.Greater(face.Rig.ShaderLid, 0.95, pose.Name + " shuts the lids");
+                if (pose.Name == "blink" || pose.Name == "knocked-out") Assert.Greater(face.Rig.ShaderLid, 0.95, pose.Name + " shuts the lids");
+                // (v13: a dead man's eyes are half open)
+                if (pose.Name == "dead") Assert.AreEqual(FaceRig.DeadLid, face.Rig.ShaderLid, 0.05, "dead: the eyes half open");
             }
         }
 
