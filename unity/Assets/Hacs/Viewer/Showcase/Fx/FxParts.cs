@@ -63,6 +63,6 @@ namespace Hacs.Viewer.Showcase.Fx
         });
 
         /// <summary>A thin ring (the ripple on water).</summary>
-        public static Texture2D Ring(int size) => ImpactFx.Bake(size, (u, v) => { float d = Mathf.Sqrt(u * u + v * v); float x = (d - 0.82f) / 0.12f; return Mathf.Exp(-x * x) * (d < 1f ? 1f : 0f); });
+        public static Texture2D Ring(int size) => ImpactFx.Bake(size, (u, v) => { float d = Mathf.Sqrt(u * u + v * v); float x = (d - 0.86f) / 0.07f; return Mathf.Exp(-x * x) * (d < 1f ? 1f : 0f); });
     }
 }

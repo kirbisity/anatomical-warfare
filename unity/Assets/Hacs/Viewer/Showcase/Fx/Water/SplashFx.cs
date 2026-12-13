@@ -88,13 +88,13 @@ namespace Hacs.Viewer.Showcase.Fx
                     velocity = new Vector3(Mathf.Cos(turn) * out_, up, Mathf.Sin(turn) * out_),
                     startLifetime = 2f * up / 9.81f + 0.02f,
                     startSize = s.DropSize * (0.6f + 0.8f * R()),
-                    startColor = new Color(Tint.r, Tint.g, Tint.b, 0.7f),
+                    startColor = new Color(Tint.r, Tint.g, Tint.b, 0.85f),
                 }, 1);
             }
             _rings.Emit(new ParticleSystem.EmitParams
             {
                 position = new Vector3(at.x, surface, at.z), startSize = s.Ring * 2f, startLifetime = s.RingLife,
-                startColor = new Color(Tint.r, Tint.g, Tint.b, 0.55f), rotation = R() * 6.28f,
+                startColor = new Color(Tint.r * 0.8f, Tint.g * 0.82f, Tint.b * 0.85f, 0.22f), rotation = R() * 6.28f,
             }, 1);
             int foam = Mathf.Max(1, s.Drops / 6);
             for (int k = 0; k < foam; k++)
@@ -102,7 +102,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 {
                     position = new Vector3(at.x + (R() - 0.5f) * s.Ring * 0.6f, surface + 0.005f, at.z + (R() - 0.5f) * s.Ring * 0.6f),
                     startSize = s.Ring * (0.3f + 0.4f * R()), startLifetime = s.RingLife * 1.4f, rotation = R() * 6.28f,
-                    startColor = new Color(0.92f, 0.94f, 0.95f, 0.35f),
+                    startColor = new Color(0.86f, 0.88f, 0.88f, 0.18f),
                 }, 1);
         }
 

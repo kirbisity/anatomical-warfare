@@ -58,7 +58,7 @@ namespace Hacs.Viewer.Showcase.Fx
                 Drops = Mathf.Max(2, Mathf.RoundToInt(n * Mathf.Clamp(particles, 0.25f, 1f))),
                 Speed = (horse ? 1.4f : 0.6f) + 1.6f * strength,
                 Up = (horse ? 2.4f : 1.2f) + 2.2f * strength * (0.6f + 0.4f * deep),
-                DropSize = 0.012f + 0.014f * strength,
+                DropSize = 0.018f + 0.02f * strength,
                 Ring = (horse ? 1.2f : 0.45f) + 0.6f * strength,
                 RingLife = 0.9f + 0.6f * strength,
             };
