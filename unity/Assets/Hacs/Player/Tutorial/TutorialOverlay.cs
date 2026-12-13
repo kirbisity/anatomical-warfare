@@ -20,11 +20,7 @@ namespace Hacs.Player.Tutorial
     /// </summary>
     public sealed class TutorialOverlay : MonoBehaviour
     {
-        // The card's few words (the step's own are the tutorial's); en, zh.
-        private static readonly string[] SkipWords = { "Skip", "跳过" }, NextWords = { "Next", "下一步" }, StepWords = { "Step", "步骤" },
-            DoneTitle = { "Training complete", "训练完成" }, BackWords = { "Back to menu", "回到菜单" }, GotIt = { "Got it", "知道了" },
-            YardDone = { "You have done the yard. The battle tutorial is next, from the menu's Levels.", "训练场学完了。接下来是战场教学，在菜单的“关卡”里。" },
-            BattleDone = { "You have led your first battle. On to the real ones.", "你带兵打完了第一仗。接下来是真正的战场。" };
+        // The card's few words are HudWords' (en, zh); the step's own are the tutorial's.
 
         private static readonly Regex Icon = new Regex(@"\{icon:[^}]*\}\s?", RegexOptions.Compiled);
 
@@ -80,7 +76,7 @@ namespace Hacs.Player.Tutorial
             if (_settings != null) Destroy(_settings);
         }
 
-        private string Say(string[] words) => words[_lang == Lang.Zh ? 1 : 0];
+        private string Say(string key) => HudWords.Of(_lang, key);
 
         private void Update()
         {
@@ -174,10 +170,10 @@ namespace Hacs.Player.Tutorial
 
         private void Retext()
         {
-            _skip.text = Say(SkipWords);
-            _dismiss.text = Say(GotIt);
-            _finish.Q<Label>("finish-title").text = Say(DoneTitle);
-            _finish.Q<Button>("finish-back").text = Say(BackWords);
+            _skip.text = Say("skip");
+            _dismiss.text = Say("gotIt");
+            _finish.Q<Label>("finish-title").text = Say("doneTitle");
+            _finish.Q<Button>("finish-back").text = Say("backToMenu");
         }
 
         private void Show(TutorialView view)
@@ -187,7 +183,7 @@ namespace Hacs.Player.Tutorial
             if (view.Finished)
             {
                 bool yard = view.Part == TutorialGuide.Yard;
-                _finish.Q<Label>("finish-line").text = Say(yard ? YardDone : BattleDone);
+                _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
                 // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
                 if (yard && !_kept)
                 {
@@ -197,11 +193,11 @@ namespace Hacs.Player.Tutorial
                 _kept = true;
                 return;
             }
-            _count.text = Say(StepWords) + " " + (view.Index + 1) + " / " + view.Count;
+            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
             _title.text = view.TitleIn(lang);
             _body.text = Words(view.BodyIn(lang, _touch));
             _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
-            _skip.text = Say(view.Done ? NextWords : SkipWords);
+            _skip.text = Say(view.Done ? "next" : "skip");
             bool mistake = view.Mistake != null;
             _mistake.style.display = mistake ? DisplayStyle.Flex : DisplayStyle.None;
             _mistake.pickingMode = mistake ? PickingMode.Position : PickingMode.Ignore;

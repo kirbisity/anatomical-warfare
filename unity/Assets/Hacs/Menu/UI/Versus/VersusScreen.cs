@@ -12,6 +12,7 @@ namespace Hacs.Menu.UI
     /// </summary>
     public sealed class VersusScreen : IDisposable
     {
+        private const float PortraitWidth = 96f;
         private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
         private static readonly Color Panel = new Color(0.07f, 0.06f, 0.05f, 0.82f);
@@ -25,11 +26,14 @@ namespace Hacs.Menu.UI
         private readonly System.Random _dice;
 
         private readonly MyFighters _mine;
+        private readonly PortraitSheets _portraits;
 
         /// <param name="mine">The saved fighters (My fighters), or null for a screen without them.</param>
-        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null)
+        /// <param name="portraits">The portrait sheets (each pick's picture, as the rosters show it), or null for a screen without pictures.</param>
+        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null)
         {
             _mine = mine;
+            _portraits = portraits;
             _strings = strings;
             _fighters = fighters;
             _dice = new System.Random(seed);
@@ -140,6 +144,7 @@ namespace Hacs.Menu.UI
             private readonly VersusScreen _owner;
             private readonly int _side;
             private readonly Label _title, _name, _line;
+            private readonly VisualElement _portrait;
             private readonly Button _random;
             private readonly Button[] _rows;
             private readonly ScrollView _list;
@@ -178,9 +183,25 @@ namespace Hacs.Menu.UI
                 _random.style.marginBottom = 8;
                 _random.clicked += () => owner.Randomise(side);
 
+                // the pick's portrait (the card sheet's cell, 300x380) beside his name and line, when the screen has the sheets
+                var head = new VisualElement { name = "pick" };
+                head.style.flexDirection = FlexDirection.Row;
+                head.style.alignItems = Align.FlexStart;
+                _portrait = new VisualElement { name = "portrait", pickingMode = PickingMode.Ignore };
+                _portrait.style.width = PortraitWidth;
+                _portrait.style.height = PortraitWidth * 380f / 300f;
+                _portrait.style.marginRight = 12;
+                _portrait.style.flexShrink = 0;
+                _portrait.style.display = owner._portraits == null ? DisplayStyle.None : DisplayStyle.Flex;
+                var words = new VisualElement();
+                words.style.flexGrow = 1;
+                words.style.flexShrink = 1;
+                words.Add(_name);
+                words.Add(_line);
+                head.Add(_portrait);
+                head.Add(words);
                 Root.Add(_title);
-                Root.Add(_name);
-                Root.Add(_line);
+                Root.Add(head);
                 Root.Add(_random);
 
                 if (owner._mine != null)
@@ -346,12 +367,22 @@ namespace Hacs.Menu.UI
                 {
                     _name.text = _owner._strings.Name(_owner._mine.TitleOf(_custom));
                     _line.text = W("myFighter");
+                    ShowPortrait(null);
                     return;
                 }
                 if (Index < 0) return;
                 FighterOption fighter = _owner._fighters.Fighters[Index];
                 _name.text = _owner._strings.Name(fighter.Name);
                 _line.text = fighter.Line;
+                ShowPortrait(fighter.PortraitKey);
+            }
+
+            // A roster fighter's picture; a saved or pasted man has none (he is drawn from his own inputs, which the sheets do not hold): the frame is emptied.
+            private void ShowPortrait(string key)
+            {
+                if (_owner._portraits == null) return;
+                _portrait.style.backgroundImage = StyleKeyword.None;
+                if (key != null) _owner._portraits.Show(_portrait, key, PortraitWidth);
             }
         }
     }

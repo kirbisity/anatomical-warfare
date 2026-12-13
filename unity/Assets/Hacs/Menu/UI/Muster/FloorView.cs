@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hacs.Menu.Setup;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -44,6 +45,9 @@ namespace Hacs.Menu.UI
 
         /// <summary>A click takes the man nearest away instead of placing one.</summary>
         public bool Erase { get; set; }
+
+        /// <summary>A click makes the man nearest, on the side picked, that side's general (a custom battle's).</summary>
+        public bool Leader { get; set; }
 
         /// <summary>Men were placed or taken away.</summary>
         public event Action Changed;
@@ -114,11 +118,21 @@ namespace Hacs.Menu.UI
             {
                 Color colour = corner == "red" ? Red : Blue;
                 p.fillColor = colour;
+                int general = _sheet.General(corner), at = 0;
                 foreach (PlacedMan man in _sheet.Men(corner))
                 {
                     p.BeginPath();
-                    p.Arc(ToScreen(man.X, man.Z), dot, Angle.Degrees(0), Angle.Degrees(360));
+                    p.Arc(ToScreen(man.X, man.Z), at == general ? dot * 1.8f : dot, Angle.Degrees(0), Angle.Degrees(360));
                     p.Fill();
+                    if (at++ == general)
+                    {
+                        // the general: a gold ring round his dot
+                        p.strokeColor = new Color(0.93f, 0.8f, 0.35f);
+                        p.lineWidth = 2f;
+                        p.BeginPath();
+                        p.Arc(ToScreen(man.X, man.Z), dot * 2.4f, Angle.Degrees(0), Angle.Degrees(360));
+                        p.Stroke();
+                    }
                 }
             }
             if (_dragging)
@@ -134,7 +148,7 @@ namespace Hacs.Menu.UI
         {
             if (e.button != 0 && e.button != 1) return;
             _from = _to = new Vector2(e.localPosition.x, e.localPosition.y);
-            _dragging = e.button == 0 && !Erase && Unit != null;
+            _dragging = e.button == 0 && !Erase && !Leader && Unit != null;
             if (e.button == 1) EraseAt(_from);
             this.CapturePointer(e.pointerId);
             e.StopPropagation();
@@ -157,6 +171,7 @@ namespace Hacs.Menu.UI
             if (e.button == 0)
             {
                 if (Erase) EraseAt(_to);
+                else if (Leader) LeaderAt(_to);
                 else if (was && Unit != null)
                 {
                     if ((_to - _from).magnitude < ClickSlop) PlaceAt(_to);
@@ -181,6 +196,21 @@ namespace Hacs.Menu.UI
             if (_sheet.Room(Corner) < 1) { Refused?.Invoke("noRoom"); return; }
             if (_sheet.Fill(Corner, Unit, x0, z0, x1, z1) == 0) { Refused?.Invoke("outside"); return; }
             Changed?.Invoke();
+        }
+
+        // The side picked's man nearest the click (within the erasing reach) becomes its general.
+        private void LeaderAt(Vector2 at)
+        {
+            ToWorld(at, out double x, out double z);
+            IReadOnlyList<PlacedMan> men = _sheet.Men(Corner);
+            int best = -1;
+            double nearest = EraseReach * EraseReach;
+            for (int i = 0; i < men.Count; i++)
+            {
+                double dx = men[i].X - x, dz = men[i].Z - z, d = dx * dx + dz * dz;
+                if (d <= nearest) { nearest = d; best = i; }
+            }
+            if (best >= 0 && _sheet.SetGeneral(Corner, best)) Changed?.Invoke();
         }
 
         private void EraseAt(Vector2 at)

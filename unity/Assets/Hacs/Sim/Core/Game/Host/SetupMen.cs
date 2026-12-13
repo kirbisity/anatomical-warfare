@@ -114,21 +114,29 @@ namespace Hacs.Game.Host
 
         /// <summary>
         /// A custom battle's file with each side's men as the screen has them (custombattle.js: `sides[corner] = { men: [{ unit, at }], formation: 'hand' }`), the
-        /// man played the first of <paramref name="leadCorner"/> (null: none named), the whole settled (kept inside the ground and the caps).
+        /// man played the <paramref name="leadIndex"/>th of <paramref name="leadCorner"/> (null: none named), the whole settled (kept inside the ground and the caps).
+        /// <paramref name="redGeneral"/> and <paramref name="blueGeneral"/> are the sides' chosen generals (the index of the man who `leads` his side, bearing its
+        /// standard and commanding it, custombattle.js; -1: none chosen, the side's own).
         /// </summary>
-        public static LevelPlain CustomFile(GameContent content, LevelPlain battle, List<MusterMan> red, List<MusterMan> blue, string leadCorner = null)
+        public static LevelPlain CustomFile(GameContent content, LevelPlain battle, List<MusterMan> red, List<MusterMan> blue, string leadCorner = null,
+            int leadIndex = 0, int redGeneral = -1, int blueGeneral = -1)
         {
             if (content == null) throw new ArgumentNullException(nameof(content));
-            LevelPlain lead = leadCorner == null ? LevelPlain.Null : LevelPlain.Object(("corner", LevelPlain.Of(leadCorner)), ("index", LevelPlain.Of(0)));
-            LevelPlain made = battle.With(("sides", LevelPlain.Object(("red", FileSide(red)), ("blue", FileSide(blue)))), ("lead", lead));
+            LevelPlain lead = leadCorner == null ? LevelPlain.Null : LevelPlain.Object(("corner", LevelPlain.Of(leadCorner)), ("index", LevelPlain.Of(leadIndex)));
+            LevelPlain made = battle.With(("sides", LevelPlain.Object(("red", FileSide(red, redGeneral)), ("blue", FileSide(blue, blueGeneral)))), ("lead", lead));
             return content.Custom.SettleBattle(made);
         }
 
-        private static LevelPlain FileSide(List<MusterMan> men)
+        private static LevelPlain FileSide(List<MusterMan> men, int general)
         {
             var list = new List<LevelPlain>();
             for (int i = 0; i < men.Count; i++)
-                list.Add(LevelPlain.Object(("unit", LevelPlain.Of(men[i].Unit)), ("at", LevelPlain.Array(new List<LevelPlain> { LevelPlain.Of(men[i].X), LevelPlain.Of(men[i].Z) }))));
+            {
+                var at = LevelPlain.Array(new List<LevelPlain> { LevelPlain.Of(men[i].X), LevelPlain.Of(men[i].Z) });
+                list.Add(i == general
+                    ? LevelPlain.Object(("unit", LevelPlain.Of(men[i].Unit)), ("at", at), ("leads", LevelPlain.Of(true)))
+                    : LevelPlain.Object(("unit", LevelPlain.Of(men[i].Unit)), ("at", at)));
+            }
             return LevelPlain.Object(("men", LevelPlain.Array(list)), ("formation", LevelPlain.Of("hand")));
         }
     }

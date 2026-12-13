@@ -46,6 +46,7 @@ namespace Hacs.Menu.Setup
         private readonly double[] _cost = new double[2];
         private bool _costed;
         private int _serial = 1000;
+        private readonly MusterMan[] _general = new MusterMan[2];   // each side's chosen general (a custom battle's), by the man himself so a take-away does not move him
 
         private MusterSheet(GameContent content, string battle, LevelPlain file, ScenarioLevel level, string title)
         {
@@ -266,6 +267,26 @@ namespace Hacs.Menu.Setup
             }
         }
 
+        // ---- The generals (a custom battle's) ----------------------------------------------------------------------------------------------------
+
+        /// <summary>The side's chosen general: the index of the man who leads it, or -1 where none is chosen (the side's own) or he has been taken away.</summary>
+        public int General(string corner)
+        {
+            int side = Side(corner);
+            return _general[side] == null ? -1 : _men[side].IndexOf(_general[side]);
+        }
+
+        /// <summary>Makes the side's <paramref name="index"/>th man its general (a custom battle only); -1 takes the choice back. False for a battle card or an index with no man.</summary>
+        public bool SetGeneral(string corner, int index)
+        {
+            int side = Side(corner);
+            if (!IsCustom) return false;
+            if (index < 0) { _general[side] = null; return true; }
+            if (index >= _men[side].Count) return false;
+            _general[side] = _men[side][index];
+            return true;
+        }
+
         // ---- Handing back -----------------------------------------------------------------------------------------------------------------------
 
         /// <summary>The setup as text: a battle card's muster (`{ cast, places, lead? }`) or a custom battle's file, as the host reads them. The saved setups' hook.</summary>
@@ -273,7 +294,13 @@ namespace Hacs.Menu.Setup
 
         private string MusterJson() => SetupMen.MusterJson(_units[0], _men[0], _units[1], _men[1], null);
 
-        private LevelPlain CustomFile() => SetupMen.CustomFile(_content, _file, _men[0], _men[1], PlayAs == 1 ? "blue" : null);
+        // The man played is his side's chosen general where it has one (the first man else); a red lead with none chosen is the file's default, as ever.
+        private LevelPlain CustomFile()
+        {
+            int red = General("red"), blue = General("blue"), played = PlayAs == 1 ? blue : red;
+            string lead = PlayAs == 1 ? "blue" : played >= 0 ? "red" : null;
+            return SetupMen.CustomFile(_content, _file, _men[0], _men[1], lead, played < 0 ? 0 : played, red, blue);
+        }
 
         // ---- Saved sides (the saved setups slice) -----------------------------------------------------------------------------------------------
 

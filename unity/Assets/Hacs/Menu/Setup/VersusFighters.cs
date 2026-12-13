@@ -11,6 +11,9 @@ namespace Hacs.Menu.Setup
         public readonly string Key, Name, Line, Faction;
         public readonly bool Flagship;
 
+        /// <summary>His key in the portrait sheets' index (a Deadliest Warrior man's own key).</summary>
+        public string PortraitKey => Key;
+
         public FighterOption(string key, string name, string line, string faction, bool flagship)
         {
             Key = key;

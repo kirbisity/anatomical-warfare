@@ -302,7 +302,7 @@ namespace Hacs.Menu.UI
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
-            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved));
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets());
             screen.Back += Back;
             screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
             Push(screen.Root, HomeScreen.PosterGroup, screen);
@@ -311,6 +311,9 @@ namespace Hacs.Menu.UI
         // The rosters' data, made once from the sim's data files the first time a roster page opens (the content takes a moment to make).
         private MenuRosters _rosters;
         private PortraitSheets _portraitSheets;
+
+        private PortraitSheets Sheets() =>
+            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text) : null, portraitSmall, portraitCard);
 
         /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player (as the live host's data, CSharpSim.DataDir).</summary>
         private static string SimDataDir => System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
@@ -327,8 +330,7 @@ namespace Hacs.Menu.UI
             {
                 string dir = SimDataDir;
                 _rosters ??= MenuRosters.Load(name => System.IO.File.ReadAllText(System.IO.Path.Combine(dir, name)), rosterNotes.text);
-                _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text) : null, portraitSmall, portraitCard);
-                var screen = new RostersScreen(rostersLayout, _strings, _rosters, kind, _portraitSheets);
+                var screen = new RostersScreen(rostersLayout, _strings, _rosters, kind, Sheets());
                 screen.Back += Back;
                 screen.TestChosen += id => StartGame(GameRequest.Bench(id));
                 Push(screen.Root, HomeScreen.PosterGroup, screen);
