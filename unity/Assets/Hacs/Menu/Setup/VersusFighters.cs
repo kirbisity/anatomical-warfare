@@ -123,14 +123,14 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>The request for two picks (roster or saved), fought in the Colosseum with the dice <paramref name="seed"/>; a saved fighter rides in the request as his own inputs.</summary>
-        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1)
+        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1, string place = Place, int playAs = 0)
         {
             if (red == null) throw new ArgumentNullException(nameof(red));
             if (blue == null) throw new ArgumentNullException(nameof(blue));
-            if (!red.IsSaved && !blue.IsSaved) return Request(red.Index, blue.Index, seed);
+            if (!red.IsSaved && !blue.IsSaved) return Request(red.Index, blue.Index, seed, place, playAs);
             string redName = red.IsSaved ? red.Saved.Title : Fighters[red.Index].Name;
             string blueName = blue.IsSaved ? blue.Saved.Title : Fighters[blue.Index].Name;
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = Place, Seed = seed, PlayAs = 0, Title = redName + " against " + blueName };
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place ?? Place, Seed = seed, PlayAs = playAs, Title = redName + " against " + blueName };
             var fighters = new System.Text.StringBuilder("{");
             if (red.IsSaved) fighters.Append("\"red\":[").Append(SavedFighters.JsonOf(red.Saved)).Append(']');
             else request.Red.Add(Fighters[red.Index].Key);
@@ -141,11 +141,11 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>The versus request for the two fighters picked (by index), fought in the Colosseum with the dice <paramref name="seed"/>.</summary>
-        public GameRequest Request(int red, int blue, int seed = 1)
+        public GameRequest Request(int red, int blue, int seed = 1, string place = Place, int playAs = 0)
         {
             if (red < 0 || red >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(red));
             if (blue < 0 || blue >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(blue));
-            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, Place, seed);
+            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, place ?? Place, seed, playAs);
             request.Title = Fighters[red].Name + " against " + Fighters[blue].Name;
             return request;
         }

@@ -24,14 +24,16 @@ namespace Hacs.Menu.UI
         private readonly Corner[] _corners = new Corner[2];
         private readonly Button _back, _fight;
         private readonly System.Random _dice;
+        private readonly VersusStagePanel _panel;
 
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
 
         /// <param name="mine">The saved fighters (My fighters), or null for a screen without them.</param>
         /// <param name="portraits">The portrait sheets (each pick's picture, as the rosters show it), or null for a screen without pictures.</param>
-        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null)
+        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null)
         {
+            Stage = stage ?? new VersusStage();
             _mine = mine;
             _portraits = portraits;
             _strings = strings;
@@ -62,6 +64,9 @@ namespace Hacs.Menu.UI
             }
             Root.Add(row);
 
+            _panel = new VersusStagePanel(strings, Stage);
+            Root.Add(_panel.Root);
+
             _fight = Flat("fight");
             _fight.style.alignSelf = Align.Center;
             _fight.style.marginTop = 14;
@@ -76,11 +81,19 @@ namespace Hacs.Menu.UI
             // the corners start with the home's old default (the plate knight against the Tosei samurai), else the list's first two
             _corners[0].Pick(AtLeastZero(_fighters.IndexOf("plate")));
             _corners[1].Pick(AtLeastZero(_fighters.IndexOf("tosei")));
+            Keep(0, Stage.Red);   // a return from a fight finds the last picks kept
+            Keep(1, Stage.Blue);
             _strings.LangChanged += Bind;
             Bind();
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>How the bout is played (side and place) and the last picks; the router hands it to <see cref="VersusStage.Request"/>.</summary>
+        public VersusStage Stage { get; }
+
+        /// <summary>The panel's own pressing (tests): the side played, the place.</summary>
+        public VersusStagePanel StagePanel => _panel;
 
         public event Action Back;
 
@@ -108,7 +121,15 @@ namespace Hacs.Menu.UI
         {
             _back.text = _strings.T("common.back");
             _fight.text = _strings.T("menu.versus.fight");
+            _panel.Bind();
             foreach (Corner corner in _corners) corner.Bind();
+        }
+
+        private void Keep(int corner, FighterPick pick)
+        {
+            if (pick == null) return;
+            if (pick.IsSaved) _corners[corner].PickKept(pick);
+            else _corners[corner].Pick(pick.Index);
         }
 
         private static int AtLeastZero(int index) => index < 0 ? 0 : index;
