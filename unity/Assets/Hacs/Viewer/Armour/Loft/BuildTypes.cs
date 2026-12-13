@@ -174,6 +174,11 @@ namespace Hacs.Viewer
         internal readonly Dictionary<int, double> Hung = new Dictionary<int, double>();
         /// <summary>`mesh.falls`: a hung bag's points (fallOf): vertex, its ring, the angle round, the points round.</summary>
         internal readonly List<(int vertex, ArmourRing ring, double angle, int points)> Falls = new List<(int, ArmourRing, double, int)>();
+        /// <summary>The decals laid (decalOn: `mesh.decals`, `mesh.decalPieces`), each point's host face (`mesh.decalHosts`: its points and shares) and the least it hangs (`mesh.decalLoose`).</summary>
+        internal readonly List<DecalLaid> Decals = new List<DecalLaid>();
+        internal readonly HashSet<NotedPiece> DecalPieces = new HashSet<NotedPiece>();
+        internal readonly Dictionary<int, (int vertex, double share)[]> DecalHosts = new Dictionary<int, (int, double)[]>();
+        internal readonly Dictionary<int, double> DecalLoose = new Dictionary<int, double>();
         /// <summary>`mesh.steelUv`, and the tiles its steel and shell wear.</summary>
         public bool SteelUv;
         public string SteelTile, ShellTile, PatchTile;
@@ -217,6 +222,16 @@ namespace Hacs.Viewer
     {
         /// <summary>`piece.joined`: index ranges of other lofts whose faces count as the piece's (pieceFace): a sleeve's head, a hakama's waist.</summary>
         public List<int[]> Joined = new List<int[]>();
+        /// <summary>`piece.seen` and `piece.boxes`: points' places in the frame and faces boxed, kept till the mesh is fitted (relayDecals clears them).</summary>
+        public readonly Dictionary<int, double[]> Seen = new Dictionary<int, double[]>();
+        public readonly Dictionary<(int, int), List<BoxedTri>> Boxes = new Dictionary<(int, int), List<BoxedTri>>();
+
+        /// <summary>`{ ...piece, joined: [range] }`: the same piece with other faces joined to it in place of its own (caches its own).</summary>
+        public NotedPiece WithJoined(int[] range) => new NotedPiece
+        {
+            Rings = Rings, From = From, To = To, CornerFrom = CornerFrom, CornerTo = CornerTo, Origin = Origin, Up = Up, Left = Left, Ahead = Ahead,
+            Joined = range != null ? new List<int[]> { range } : new List<int[]>(),
+        };
         public ArmourRings Rings;
         public int From, To, CornerFrom, CornerTo;
         public D3 Origin, Up, Left, Ahead;

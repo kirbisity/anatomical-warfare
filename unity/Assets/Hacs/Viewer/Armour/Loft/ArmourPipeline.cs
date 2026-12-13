@@ -80,6 +80,7 @@ namespace Hacs.Viewer
             FitBaseSkin.Add(mesh, body, rig, parts, partList, Spec);
             FitCloth.Run(mesh, partList, parts, Spec, Js2.Truthy(dress.Look.Get("armor")));
             FitBoards.RidePieces(mesh);
+            ArmourLoft.RelayDecals(mesh);
             FitBoards.CapsFollow(mesh, Spec);
             FitBoards.ClearBoards(mesh);
             return mesh;
@@ -239,6 +240,10 @@ namespace Hacs.Viewer
             foreach (int[] weld in built.Welds) mesh.Welds.Add(new[] { weld[0], weld[1] });
             foreach (KeyValuePair<int, double> hung in built.Hung) mesh.Hung[hung.Key] = hung.Value;
             foreach (var (vertex, ring, angle, points) in built.Falls) mesh.Falls.Add((vertex, IdOf(ring), angle, points));
+            mesh.Decals = built.Decals;
+            mesh.DecalPieces = built.DecalPieces;
+            mesh.DecalHosts = built.DecalHosts;
+            mesh.DecalLoose = built.DecalLoose;
             foreach (int held in built.Held) mesh.Held.Add(held);
             foreach (KeyValuePair<int, BodyFall> fall in built.BodyFall) mesh.BodyFall[fall.Key] = new[] { fall.Value.Give, fall.Value.Bend, fall.Value.Share };
             foreach (WornTile tile in built.WornTiles) mesh.WornTiles.Add((tile.Start, tile.Rows, tile.Stride, tile.Tile));
