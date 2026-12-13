@@ -60,6 +60,12 @@ namespace Hacs.Viewer
         /// <summary>The first frame drawn with the man's latest record (the frame of his last REBUILT packet); 0 while <see cref="RebuiltSerial"/> is 0.</summary>
         int RebuiltFrame(int index) => 0;
 
+        /// <summary>Append the shots fired in <paramref name="frame"/> (HRPL v14 of the C# host; none from a v12 or v13 source): shooter, weapon kind, muzzle. A miss is one too.</summary>
+        void ShotsAt(int frame, List<FightShot> into) => FightShots.At(Events, frame, false, into);
+
+        /// <summary>Append where shots came down in <paramref name="frame"/> (HRPL v14): the shooter, what was struck (or "missed"), the man struck or -1, the point.</summary>
+        void LandingsAt(int frame, List<FightShot> into) => FightShots.At(Events, frame, true, into);
+
         /// <summary>The weapon table: a frame's <see cref="FrameBuffer.MainKind"/> indexes it.</summary>
         IReadOnlyList<WeaponInfo> Weapons { get; }
 
