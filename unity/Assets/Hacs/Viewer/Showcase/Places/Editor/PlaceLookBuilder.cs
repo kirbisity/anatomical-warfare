@@ -139,6 +139,11 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Set(po, "m_AdditionalLightsPerObjectLimit", 4);
             Set(po, "m_AdditionalLightShadowsSupported", true);
             Set(po, "m_AdditionalLightsShadowmapResolution", 1024);
+            // (lane 6, iPhone: the mobile trims that change no look. No lens flare is drawn anywhere; the gobo's cookie is 1024 on the phone, a quarter of the
+            // PC's atlas memory)
+            Set(po, "m_SupportDataDrivenLensFlare", false);
+            Set(po, "m_SupportScreenSpaceLensFlare", false);
+            Set(po, "m_AdditionalLightsCookieResolution", 1024);
             po.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(renderer);
             EditorUtility.SetDirty(pipeline);

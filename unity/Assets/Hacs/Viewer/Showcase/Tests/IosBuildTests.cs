@@ -1,0 +1,116 @@
+using System.IO;
+using Hacs.Viewer.Showcase.Editor;
+using Hacs.Viewer.Showcase.Places;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Hacs.Viewer.Showcase.Tests
+{
+    /// <summary>Lane 6, the iPhone build: the tier a phone draws at, its quality level, the texture and shader rules, where the build goes.</summary>
+    public sealed class IosBuildTests
+    {
+        [Test]
+        public void APhonePlayerDrawsAtThePhoneTierUnlessTheCommandLineSaysOtherwise()
+        {
+            Assert.That(PlaceLookApplier.TierFor(new string[0], true), Is.EqualTo(PlaceTier.Phone));
+            Assert.That(PlaceLookApplier.TierFor(new string[0], false), Is.EqualTo(PlaceTier.Pc));
+            Assert.That(PlaceLookApplier.TierFor(null, true), Is.EqualTo(PlaceTier.Phone));
+            Assert.That(PlaceLookApplier.TierFor(new[] { "x", "-placeTier", "pc" }, true), Is.EqualTo(PlaceTier.Pc));
+            Assert.That(PlaceLookApplier.TierFor(new[] { "-placeTier", "phone" }, false), Is.EqualTo(PlaceTier.Phone));
+        }
+
+        [Test]
+        public void TheIphoneHasOneQualityLevelPhoneWithNoPipelineOfItsOwn()
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
+            SerializedProperty levels = settings.FindProperty("m_QualitySettings");
+            int phone = -1, forIphone = 0;
+            for (int i = 0; i < levels.arraySize; i++)
+            {
+                SerializedProperty level = levels.GetArrayElementAtIndex(i);
+                string name = level.FindPropertyRelative("name").stringValue;
+                SerializedProperty excluded = level.FindPropertyRelative("excludedTargetPlatforms");
+                bool off = false;
+                for (int j = 0; j < excluded.arraySize; j++) if (excluded.GetArrayElementAtIndex(j).stringValue == "iPhone") off = true;
+                if (!off) forIphone++;
+                if (name != "Phone") continue;
+                phone = i;
+                Assert.That(off, Is.False, "Phone is built for the iPhone");
+                Assert.That(level.FindPropertyRelative("customRenderPipeline").objectReferenceValue, Is.Null, "the build's default pipeline (the iPhone tier's URP) draws it");
+                Assert.That(level.FindPropertyRelative("skinWeights").intValue, Is.EqualTo(4));
+                Assert.That(level.FindPropertyRelative("vSyncCount").intValue, Is.EqualTo(0));
+            }
+            Assert.That(phone, Is.GreaterThanOrEqualTo(0), "a Phone quality level");
+            Assert.That(forIphone, Is.EqualTo(1), "only Phone is built for the iPhone");
+            Assert.That(QualitySettings.GetQualityLevel() >= 0);
+            string text = File.ReadAllText("ProjectSettings/QualitySettings.asset");
+            StringAssert.Contains("    iPhone: " + phone + "\n", text, "the iPhone's default level is Phone");
+        }
+
+        [Test]
+        public void ThePhoneTiersUrpDropsWhatThePhoneDoesNotDraw()
+        {
+            var phone = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PlayerBuild.PhonePipelinePath);
+            Assert.That(phone, Is.Not.Null);
+            var o = new SerializedObject(phone);
+            Assert.That(o.FindProperty("m_SupportDataDrivenLensFlare").boolValue, Is.False);
+            Assert.That(o.FindProperty("m_SupportScreenSpaceLensFlare").boolValue, Is.False);
+            Assert.That(o.FindProperty("m_AdditionalLightsCookieResolution").intValue, Is.EqualTo(1024));
+            Assert.That(phone.supportsHDR, Is.True);
+            Assert.That(phone.useSRPBatcher, Is.True);
+        }
+
+        [Test]
+        public void TheMacsPicturesGetAstcAtAPhonesSize()
+        {
+            Assert.That(IosTextureImport.Rule("Assets/Hacs/Menu/UI/x.png", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 2048, out _), Is.False, "the hub's folders are left alone");
+            Assert.That(IosTextureImport.Rule("Assets/Other/x.png", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 2048, out _), Is.False);
+
+            Assert.That(IosTextureImport.Rule("Assets/ThirdParty/PolyHaven/sand_01/sand_01_diff_2k.jpg", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 2048, out var colour), Is.True);
+            Assert.That(colour.MaxSize, Is.EqualTo(1024));
+            Assert.That(colour.Format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+
+            IosTextureImport.Rule("Assets/ThirdParty/AmbientCG/Ground/Ground_NormalGL.jpg", TextureImporterType.NormalMap, TextureImporterShape.Texture2D, false, false, 2048, out var normal);
+            Assert.That(normal.Format, Is.EqualTo(TextureImporterFormat.ASTC_5x5));
+            Assert.That(normal.MaxSize, Is.EqualTo(1024));
+
+            IosTextureImport.Rule("Assets/ThirdParty/PolyHaven/misty_pines/misty_pines_4k.hdr", TextureImporterType.Default, TextureImporterShape.Texture2D, false, true, 4096, out var sky);
+            Assert.That(sky.Format, Is.EqualTo(TextureImporterFormat.ASTC_HDR_6x6));
+            Assert.That(sky.MaxSize, Is.EqualTo(2048));
+
+            IosTextureImport.Rule("Assets/Hacs/GameAssets/portraits/card.png", TextureImporterType.Sprite, TextureImporterShape.Texture2D, false, false, 4096, out var ui);
+            Assert.That(ui.Format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
+            Assert.That(ui.MaxSize, Is.EqualTo(2048));
+
+            IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/relief.png", TextureImporterType.Default, TextureImporterShape.Texture2D, true, false, 4096, out var data);
+            Assert.That(data.Uncompressed, Is.True, "a map the shader reads as numbers stays uncompressed");
+            Assert.That(data.MaxSize, Is.EqualTo(1024));
+
+            IosTextureImport.Rule("Assets/Hacs/Viewer/Kit/small.png", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 256, out var small);
+            Assert.That(small.MaxSize, Is.EqualTo(256), "never larger than the PC's");
+        }
+
+        [Test]
+        public void TheIphoneBuildDropsOnlyFeaturesThePhoneTierNeverDraws()
+        {
+            Assert.That(IosShaderStrip.Strips(new[] { "_MAIN_LIGHT_SHADOWS_CASCADE", "_SCREEN_SPACE_OCCLUSION" }), Is.True);
+            Assert.That(IosShaderStrip.Strips(new[] { "_DBUFFER_MRT3" }), Is.True);
+            Assert.That(IosShaderStrip.Strips(new[] { "_MAIN_LIGHT_SHADOWS_CASCADE", "_SHADOWS_SOFT", "_SHADOWS_SOFT_MEDIUM", "_NORMALMAP", "INSTANCING_ON", "_DECAL" }), Is.False);
+            Assert.That(IosShaderStrip.Strips(new string[0]), Is.False);
+            Assert.That(IosShaderStrip.Strips(null), Is.False);
+        }
+
+        [Test]
+        public void TheXcodeProjectGoesOutsideTheRepo()
+        {
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            Assert.That(PlayerBuild.IsInside(PlayerBuild.IosDefaultOut, repo), Is.False);
+            Assert.That(PlayerBuild.IsInside(Path.Combine(repo, "unity", "Builds"), repo), Is.True);
+            Assert.That(PlayerBuild.IsInside(repo, repo), Is.True);
+            Assert.That(PlayerBuild.IsInside(repo + "-other", repo), Is.False);
+            StringAssert.EndsWith(Path.Combine("aw-logs", "ios", "xcode"), PlayerBuild.IosDefaultOut);
+        }
+    }
+}
