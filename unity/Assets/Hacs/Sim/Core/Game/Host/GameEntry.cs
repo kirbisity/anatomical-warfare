@@ -217,14 +217,21 @@ namespace Hacs.Game.Host
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
         }
 
-        /// <summary>The content made from the sim's data files (<paramref name="readData"/>: a file of Sim/Data by its name), as the live host makes it (LiveHostData): for a menu with no host.</summary>
-        public static GameContent Load(Func<string, string> readData)
+        /// <summary>
+        /// The content made from the sim's data files alone (<paramref name="readData"/>: a file of Sim/Data by its name), as the live host makes it
+        /// (LiveHostData): the menu's screens read the content before any bout has made it (lane U-S1).
+        /// </summary>
+        public static GameContent FromData(Func<string, string> readData)
         {
             if (readData == null) throw new ArgumentNullException(nameof(readData));
             Tables t = HacsPack.LoadTables(readData);
+            AiData ai = AiData.Load(readData);
             var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
-            return new GameContent(t, AiData.Load(readData), readData, scenarios);
+            return new GameContent(t, ai, readData, scenarios);
         }
+
+        /// <summary>The content made from the sim's data files alone (the S7 name of <see cref="FromData"/>).</summary>
+        public static GameContent Load(Func<string, string> readData) => FromData(readData);
 
         // (The setup screens' reckoning: what a unit or a side costs, asked of the content so that a screen names no body or engine type.)
         private readonly MemoTables _memo = new MemoTables();
@@ -250,6 +257,11 @@ namespace Hacs.Game.Host
             List<BodyInputs> men = cast[corner];
             return men == null ? 0 : Cost.ArmyCostOf(_memo, men);
         }
+
+        private Hacs.Game.Modes.Rosters _rosters;
+
+        /// <summary>The armour, weapon and unit rosters (Game/Modes), made from this content the first time they are asked for (the roster pages': lane U-S1).</summary>
+        public Hacs.Game.Modes.Rosters Rosters => _rosters ??= new Hacs.Game.Modes.Rosters(T, Cost, Roster, Custom, Factions);
 
         /// <summary>`structuredClone(WARRIOR.get(key).inputs)` (roster.js); an unknown key is thrown, naming it.</summary>
         public BodyInputs Warrior(string key)

@@ -37,6 +37,12 @@ namespace Hacs.Menu.UI
         [SerializeField] private TextAsset emblems;
         [SerializeField] private Texture2D emblemSheet;
         [SerializeField] private Texture2D[] posterImages;
+        // (lane U-S1: the roster pages: their layout, the notes' file, and the portrait sheets with their index)
+        [SerializeField] private VisualTreeAsset rostersLayout;
+        [SerializeField] private TextAsset rosterNotes;
+        [SerializeField] private TextAsset portraitIndex;
+        [SerializeField] private Texture2D portraitSmall;
+        [SerializeField] private Texture2D portraitCard;
 
         private readonly Stack<(VisualElement Root, string Group, IDisposable Owner)> _stack = new Stack<(VisualElement, string, IDisposable)>();
         private Strings _strings;
@@ -170,7 +176,7 @@ namespace Hacs.Menu.UI
         /// <summary>
         /// What a press on the home screen does: Battle Mode opens its screen; Versus, the sandbox and the tutorials start their mode (lane B4c: each
         /// with its default request until its own setup screen exists, U-SETUP); the story and Last Stand Squad are on hold (D53, D55); the
-        /// rosters are the next slices', logged until they exist.
+        /// rosters open their pages (OpenRoster, lane U-S1).
         /// </summary>
         public void OnHomeChosen(HomeAction action)
         {
@@ -178,6 +184,9 @@ namespace Hacs.Menu.UI
             if (action == HomeAction.Battle) OpenLevels();
             else if (action == HomeAction.Settings) OpenSettings();
             else if (action == HomeAction.Versus) OpenVersus();
+            else if (action == HomeAction.Armour) OpenRoster(RosterKind.Armour);
+            else if (action == HomeAction.Weapons) OpenRoster(RosterKind.Weapons);
+            else if (action == HomeAction.Units) OpenRoster(RosterKind.Units);
             else if (request != null) StartGame(request);
             else Debug.Log("[menu] " + action + ": no screen yet");
         }
@@ -280,6 +289,39 @@ namespace Hacs.Menu.UI
             screen.Back += Back;
             screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
             Push(screen.Root, HomeScreen.PosterGroup, screen);
+        }
+
+        // The rosters' data, made once from the sim's data files the first time a roster page opens (the content takes a moment to make).
+        private MenuRosters _rosters;
+        private PortraitSheets _portraitSheets;
+
+        /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player (as the live host's data, CSharpSim.DataDir).</summary>
+        private static string SimDataDir => System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
+
+        // menu.js: the rosters' home links (rosterview.js). Each page lists its roster's cards; the Test button of an entry's pop-up starts the bench (game.testBench).
+        private void OpenRoster(RosterKind kind)
+        {
+            if (rostersLayout == null || rosterNotes == null)
+            {
+                Debug.LogError("[menu] the roster pages are not wired in the menu scene: rebuild it (Hacs > Build the menu scene)");
+                return;
+            }
+            try
+            {
+                string dir = SimDataDir;
+                _rosters ??= MenuRosters.Load(name => System.IO.File.ReadAllText(System.IO.Path.Combine(dir, name)), rosterNotes.text);
+                _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text) : null, portraitSmall, portraitCard);
+                var screen = new RostersScreen(rostersLayout, _strings, _rosters, kind, _portraitSheets);
+                screen.Back += Back;
+                screen.TestChosen += id => StartGame(GameRequest.Bench(id));
+                Push(screen.Root, HomeScreen.PosterGroup, screen);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(_strings.T(kind == RosterKind.Armour ? "roster.armour.title" : kind == RosterKind.Weapons ? "roster.weapons.title" : "roster.units.title"),
+                    "The roster could not be made: " + e.Message);
+            }
         }
 
         // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
