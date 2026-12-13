@@ -39,6 +39,9 @@ namespace Hacs.Game.Host
         /// <summary>The modes' own rules (Game/Modes: the tutorial's, the bench's), by mode, registered on making (Modes.ModeRules.Register).</summary>
         public readonly GameModeRules Modes = Hacs.Game.Modes.ModeRules.Register(new GameModeRules());
 
+        /// <summary>(slice S10) The tutorial's card, published by the bout's host each tick and read by the player's screen (a thread to another).</summary>
+        public readonly Hacs.Game.Tutorial.TutorialLink Tutorial = new Hacs.Game.Tutorial.TutorialLink();
+
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
         {

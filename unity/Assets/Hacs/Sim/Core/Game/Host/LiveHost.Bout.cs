@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using Hacs.Game.Control;
 using Hacs.Game.Frames;
+using Hacs.Game.Tutorial;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Body;
@@ -38,6 +39,8 @@ namespace Hacs.Game.Host
             public double[] Lost;
             /// <summary>(lane B4c) The game's entry the bout was made from, or null (a named duel, a start's own setup).</summary>
             public GameEntry Entry;
+            /// <summary>(slice S10) The tutorial's guide, for a tutorial entry's bout; else null.</summary>
+            public TutorialGuide Guide;
         }
 
         private readonly HrplWriter _out = new HrplWriter(1 << 16);
@@ -192,6 +195,14 @@ namespace Hacs.Game.Host
             };
             for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
             _bout = bout;
+            if (entry != null && entry.Mode == GameModes.Tutorial)
+            {
+                // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders)
+                bout.Guide = entry.Key == "battle"
+                    ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1)
+                    : new TutorialGuide(_data.T, world, host.Orders.Orders);
+                _data.Tutorial.Publish(bout.Guide.View);
+            }
             host.OnStepped = EmitFrame;
             host.OnError = text => TextPacket(LivePackets.Error, text);
             // ready: the bout's number, the world's hash as made, its men, the step
@@ -230,11 +241,22 @@ namespace Hacs.Game.Host
             _sound.Ear(new CueFeed(world), EarOf(json));
             if ((flags & LivePackets.TickKeyframe) != 0) _bout.Key = true;
             HostTickResult result = _bout.Host.Tick(HostTick.FromJson(dt, speed, realNow, json));
+            if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
             FeelPacket(world);
             LookPacket(world);
             TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
+        }
+
+        /// <summary>(slice S10) The tutorial's card moved on by the tick: the player's presses taken, the run read, the card published.</summary>
+        private static void TutorialTick(TutorialLink link, TutorialGuide guide, double seconds)
+        {
+            link.Take(out int skips, out int dismisses);
+            for (int i = 0; i < dismisses; i++) guide.Dismiss();
+            for (int i = 0; i < skips; i++) guide.Skip();
+            guide.Update(seconds < 0.25 ? seconds : 0.25);
+            link.Publish(guide.View);
         }
 
         /// <summary>The tick's `ear` (livesound.mjs ear: its numbers, each left out null).</summary>
