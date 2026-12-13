@@ -264,6 +264,7 @@ namespace Hacs.Viewer
             RenderSettings.ambientSkyColor = Of(sky, hemi);
             RenderSettings.ambientGroundColor = Of(ground, hemi);
             RenderSettings.ambientEquatorColor = (RenderSettings.ambientSkyColor + RenderSettings.ambientGroundColor) * 0.5f;
+            Env.AmbientReflection.Publish();
             // the key: SpotLight(colour, intensity, 20, 0.62, 0.45, 1.2) at (0.8, 7.5, 1.2) looking at the origin
             _key.enabled = true;
             _key.color = Of(l.Key);

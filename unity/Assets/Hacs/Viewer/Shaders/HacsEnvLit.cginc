@@ -39,12 +39,24 @@ inline half4 LightingHacsStandard(SurfaceOutputStandard s, float3 viewDir, Unity
     return LightingStandard(s, viewDir, gi);
 }
 
+// The steel's own cube (EnvSteel: the open air's sky and land, a hall's mirror), linear, mip-mapped; on while uHacsSteelCubeOn. Only these surfaces
+// take it: the scene's reflection (skin, eyes) is the place's ambient (Env/AmbientReflection.cs), so a hall's bright mirror is no veil on a face.
+UNITY_DECLARE_TEXCUBE(uHacsSteelCube);
+float uHacsSteelCubeOn;
+
 inline void LightingHacsStandard_GI(SurfaceOutputStandard s, UnityGIInput data, inout UnityGI gi)
 {
     LightingStandard_GI(s, data, gi);
     if (uHacsLook > 0.5)
     {
         gi.indirect.diffuse = HacsProbeIrradiance(s.Normal) / UNITY_PI * s.Occlusion;
+        if (uHacsSteelCubeOn > 0.5)
+        {
+            half perceptual = SmoothnessToPerceptualRoughness(s.Smoothness);
+            perceptual = perceptual * (1.7 - 0.7 * perceptual);
+            float3 r = reflect(-data.worldViewDir, s.Normal);
+            gi.indirect.specular = UNITY_SAMPLE_TEXCUBE_LOD(uHacsSteelCube, r, perceptual * UNITY_SPECCUBE_LOD_STEPS).rgb * s.Occlusion;
+        }
         gi.indirect.specular *= HACS_STEEL_ENV;
     }
 }
