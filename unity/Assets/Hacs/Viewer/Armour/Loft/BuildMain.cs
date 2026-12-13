@@ -851,22 +851,7 @@ namespace Hacs.Viewer
                     StripOn(mesh, rings, new[] { 8, angle }, new[] { 0, angle + 0.05 }, width, out_, tassel[4].Text, (ring, front) => hanging3);
                 }
             }
-            // :5757-5763 cloth worn over the armour (`armor.over`, a kind from the table: Joan's huque over her plate), over a ridged plate lying over the
-            // ridge; marked `over` (on the base mesh laid outside the armour beneath it wherever it covers it, keepLayersInside)
-            DressValue overKit = armor.Get("over").IsString ? ARMOR_KINDS.Get(armor.Get("over").Text) : DressValue.Null;
-            if (Js2.Truthy(armor.Get("over")) && !Js2.Truthy(overKit)) throw new InvalidOperationException("no kind " + armor.Get("over").AsString() + " to wear over the armour");
-            ArmourRings OverRings(ArmourRings rings)
-            {
-                rings.Over = true;
-                return rings;
-            }
-            foreach (DressValue piece in ArmorPieces(Js2.Truthy(overKit) ? overKit : null, "trunk", "l"))
-            {
-                double from = piece[0].Number, to = piece[1].Number;
-                TablePiece(OverRings(TrunkRings(from, to, Count(Math.Max(4, Js.Round(14 * (to - from)))))), piece[2].Number, piece[3], Abdomen, plate ? RidgedPlate : (ShapeFunc)null, null, PaintPieces.PieceMaterial(piece[3]));
-            }
-            foreach (DressValue piece in ArmorPieces(Js2.Truthy(overKit) ? overKit : null, "skirt", "l"))
-                TablePiece(OverRings(SkirtRings(SkirtTo(piece[0].Number), Count(6), piece[1].Number)), piece[2].Number, piece[3], (ring, front) => hanging3, null, null, PaintPieces.PieceMaterial(piece[3]));
+            if (Js2.Truthy(armor.Get("over"))) throw Unported("a coat worn over the armour");
             // :5764-5765 the neck as the fit asks it (baseParts.neck; sculpted: its girth by the trunk's fat)
             double neckGirth = 1 + 3.4 * Math.Max(0, traits.Trunk.Fat - 0.03);
             mesh.BaseParts.Add(new SkinPartShape { Name = "neck", A = At(P.Neck), B = At(P.Head), Forward = forward, Depth = _ => neckR * neckGirth, Width = _ => neckR * 1.05 * neckGirth, Offset = _ => 0 });
@@ -961,8 +946,41 @@ namespace Hacs.Viewer
                             capStart: false, capEnd: false, holes: (t, angle) => Outfits.RagSleeveTorn(ragTables, dress.Tear, side, t, angle));
                         return;
                     }
-                    foreach (string key in new[] { "sleeveFlare", "puff" })
-                        if (Js2.Truthy(worn.Get(key))) throw Unported("a sleeve's " + key);
+                    // (:5883-5908 a wide sleeve, `sleeveFlare`: close at the shoulder, widening down the arm to an open mouth that stands off the
+                    // forearm and hangs; hung, `sleeveHang`, a flat bag below the arm, two layers of cloth close round it)
+                    if (Js2.Truthy(worn.Get("sleeveFlare")))
+                    {
+                        double flareTo = worn.Get("sleeveFlare").Number;
+                        ArmourRings upper = UpperArmRings(head, 1.05, Count(6));
+                        double elbowSize = Math.Max(upper[upper.Count - 1].Depth, upper[upper.Count - 1].Width);
+                        double hang = Js2.Num(worn.Get("sleeveHang"), 0);
+                        double mid = hang != 0 ? sleeveLoose : sleeveLoose * (1 + (flareTo - 1) * (1.35 / (sleeve + 0.3)));
+                        double mouth = hang != 0 ? sleeveLoose : sleeveLoose * flareTo;
+                        // (the bag drawn on twice the sides round, so its lobe below the arm is a rounded fold)
+                        int round = hang != 0 && !lowDetail ? sides * 2 : sides;
+                        ArmourRings bag = Bagged(Widened(upper, hang != 0 ? Math.Min(1.1, mid) : 1.1, mid), 0, hang);
+                        DressValue hangFrom = worn.Get("sleeveHangFrom");
+                        if (hang != 0 && Js2.Truthy(hangFrom))
+                            foreach (ArmourRing ring in bag)
+                            {
+                                double share = Math.Max(0, Math.Min(1, (ring.T - hangFrom[0].Number) / (hangFrom[1].Number - hangFrom[0].Number)));
+                                ring.Hang = hang * share * share * (3 - 2 * share);
+                            }
+                        ArmourRings fore = Bagged(Widened(ForearmRings(0.05, sleeve - 1, Count(4)), mid, mouth, hang != 0 ? 0 : elbowSize), hang, hang);
+                        // (the bag falls to the low side of the arm, each part by its own bone's turn: fallOf)
+                        if (hang != 0)
+                        {
+                            foreach (ArmourRing ring in bag) ring.Fall = left ? Rig.LUpperArm : Rig.RUpperArm;
+                            foreach (ArmourRing ring in fore) ring.Fall = left ? Rig.LForearm : Rig.RForearm;
+                        }
+                        int corner = mesh.Indices.Count;
+                        Loft(mesh, bag, round, paint: sleevePattern, shape: Flared, capStart: false, capEnd: false);
+                        // (what is laid on the robe's trunk lies over the sleeve's head too: pieceFace)
+                        if (own && mesh.TopPiece != null) mesh.TopPiece.Joined.Add(new[] { corner, mesh.Indices.Count });
+                        Loft(mesh, fore, round, paint: sleevePattern, shape: Flared, capStart: false, capEnd: hang > 0);
+                        return;
+                    }
+                    if (Js2.Truthy(worn.Get("puff"))) throw Unported("a sleeve's puff");
                     Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
                     if (sleeve > 1)
                     {
@@ -1014,8 +1032,27 @@ namespace Hacs.Viewer
                 else if (kit != null) TableArms(kit);
                 else if (Js2.Truthy(armor) && armorKind != "carrier")
                 {
-                    if (Js2.Truthy(armor.Get("joust"))) throw Unported("a jousting harness");
-                    if (!plate)
+                    // (:6007-6009 a jousting harness: mail at the armpit under the pauldron, the pauldron in lames (LOFT.joust); its tassets longer, below)
+                    bool joust = Js2.Truthy(armor.Get("joust"));
+                    DressValue joustSpec = LOFT.Get("joust");
+                    if (joust)
+                    {
+                        DressValue mailSpan = joustSpec.Get("mail");
+                        Loft(mesh, UpperArmRings(mailSpan[0].Number, mailSpan[1].Number, Count(3)), sides, paint: PaintFor(tables.Get("MAIL"), armor), inflate: mailSpan[2].Number, capStart: false, capEnd: false);
+                        double big = joustSpec.Get("pauldron").Number;
+                        ArmourRings pauldron = UpperArmRings(-0.2, 0.38, Count(4));
+                        if (plate) HarnessPiece(pauldron, big);
+                        else ArmorPiece(pauldron, big);
+                        if (!lowDetail) LamesOn(mesh, pauldron, big, joustSpec.Get("pauldronLames").Number, NoBones);
+                        if (plate)
+                        {
+                            HarnessPiece(UpperArmRings(0.36, 1.0, Count(4)), harness.Get("limb").Number);
+                            HarnessPiece(ForearmRings(-0.12, 0.12, Count(2)), harness.Get("cop").Number, harnessEdge.Get("copLames").Number);
+                            HarnessPiece(ForearmRings(0.12, wrist - 0.06, Count(4)), harness.Get("limb").Number);
+                        }
+                        else ArmorPiece(ForearmRings(0.12, wrist - 0.06, Count(4)), 1.42);
+                    }
+                    else if (!plate)
                     {
                         // (:6008-6026 a modern kit's shoulder pad and forearm guard: {riot 1.6, heavyRiot 1.85}, another kind's at the loft's own 1)
                         double big = armorKind == "riot" ? 1.6 : armorKind == "heavyRiot" ? 1.85 : 1;
@@ -1139,7 +1176,12 @@ namespace Hacs.Viewer
                     {
                         HarnessPiece(ThighRings(-0.05, 0.84, Count(5)), harness.Get("thigh").Number);
                         DressValue tasset = LOFT.Get("tasset");
-                        if (!Js2.Truthy(armor.Get("over"))) TassetOn(mesh, ThighRings(tasset.Get("from").Number, tasset.Get("to").Number, Count(4)), left ? 1 : -1, tasset.Get("lames").Number);
+                        // (a jousting harness's tassets longer, in more lames: LOFT.joust)
+                        bool joust = Js2.Truthy(armor.Get("joust"));
+                        DressValue joustSpec = LOFT.Get("joust");
+                        if (!Js2.Truthy(armor.Get("over")))
+                            TassetOn(mesh, ThighRings(tasset.Get("from").Number, joust ? joustSpec.Get("tassetTo").Number : tasset.Get("to").Number, Count(joust ? 6 : 4)), left ? 1 : -1,
+                                joust ? joustSpec.Get("tassetLames").Number : tasset.Get("lames").Number);
                     }
                     // (a heavy riot suit's thigh guard; a modern kit's knee pad)
                     if (armorKind == "heavyRiot") ArmorPiece(ThighRings(0.05, 0.7, Count(3)), 1.35);
