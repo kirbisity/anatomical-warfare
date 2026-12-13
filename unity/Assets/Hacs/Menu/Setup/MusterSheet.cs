@@ -41,8 +41,8 @@ namespace Hacs.Menu.Setup
         private readonly LevelPlain _file;         // a custom battle's file as the picker made it (the men are the sheet's)
         private readonly ScenarioLevel _level;
         private readonly List<SetupUnit>[] _units = new List<SetupUnit>[2];
-        private readonly List<SetupMan>[] _men = new List<SetupMan>[2];
-        private readonly List<SetupMan>[] _start = new List<SetupMan>[2];
+        private readonly List<MusterMan>[] _men = new List<MusterMan>[2];
+        private readonly List<MusterMan>[] _start = new List<MusterMan>[2];
         private readonly double[] _cost = new double[2];
         private bool _costed;
         private int _serial = 1000;
@@ -130,10 +130,10 @@ namespace Hacs.Menu.Setup
         }
 
         // (the men are moved in place by a drawing up, so the start is kept as copies)
-        private static List<SetupMan> Copy(List<SetupMan> men)
+        private static List<MusterMan> Copy(List<MusterMan> men)
         {
-            var list = new List<SetupMan>(men.Count);
-            foreach (SetupMan man in men) list.Add(new SetupMan { Unit = man.Unit, X = man.X, Z = man.Z, Serial = man.Serial, Inputs = man.Inputs }); // js-for-of
+            var list = new List<MusterMan>(men.Count);
+            foreach (MusterMan man in men) list.Add(new MusterMan { Unit = man.Unit, X = man.X, Z = man.Z, Serial = man.Serial, Inputs = man.Inputs }); // js-for-of
             return list;
         }
 
@@ -156,7 +156,7 @@ namespace Hacs.Menu.Setup
         /// <summary>The side's men as they stand now.</summary>
         public IReadOnlyList<PlacedMan> Men(string corner)
         {
-            List<SetupMan> men = _men[Side(corner)];
+            List<MusterMan> men = _men[Side(corner)];
             var list = new List<PlacedMan>(men.Count);
             for (int i = 0; i < men.Count; i++) list.Add(new PlacedMan { Unit = men[i].Unit, X = men[i].X, Z = men[i].Z });
             return list;
@@ -203,7 +203,7 @@ namespace Hacs.Menu.Setup
             int side = Side(corner);
             SetupUnit made = Unit(side, unit);
             if (!_content.Muster.InZone(_level, corner, new[] { x, z }) || Room(corner) < 1) return false;
-            _men[side].Add(new SetupMan { Unit = made.Id, X = x, Z = z, Serial = _serial++ });
+            _men[side].Add(new MusterMan { Unit = made.Id, X = x, Z = z, Serial = _serial++ });
             _costed = false;
             return true;
         }
@@ -214,7 +214,7 @@ namespace Hacs.Menu.Setup
             int side = Side(corner);
             SetupUnit made = Unit(side, unit);
             List<double[]> spots = _content.Muster.BoxFill(_level, corner, new[] { x0, z0 }, new[] { x1, z1 }, made, _men[0].Count, _men[1].Count);
-            for (int i = 0; i < spots.Count; i++) _men[side].Add(new SetupMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
+            for (int i = 0; i < spots.Count; i++) _men[side].Add(new MusterMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
             if (spots.Count > 0) _costed = false;
             return spots.Count;
         }
@@ -255,7 +255,7 @@ namespace Hacs.Menu.Setup
         public void DrawUp(string corner, string formation)
         {
             int side = Side(corner);
-            List<SetupMan> men = _men[side];
+            List<MusterMan> men = _men[side];
             if (men.Count == 0) return;
             List<double[]> places = _content.Muster.DrawUp(_level, corner, SetupMen.InputsOf(_units[side], men), formation);
             for (int i = 0; i < men.Count; i++)
