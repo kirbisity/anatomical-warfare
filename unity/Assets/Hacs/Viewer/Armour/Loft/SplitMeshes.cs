@@ -82,16 +82,25 @@ namespace Hacs.Viewer
             }
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
+            // (every sway channel is set, zeros where the part has none: a channel the mesh lacks is fed whatever the GPU's empty stream holds, on
+            // Metal not zeros, and Hacs/Armour's fall would push the vertices off along their normals; see HorseTackRenderer.NoSway)
+            var none = new Vector4[vertices];
             if (sway != null)
             {
                 var loose = new Vector2[vertices];
                 for (int v = 0; v < vertices; v++) loose[v] = new Vector2(sway.Sway != null ? sway.Sway[v] : 0f, sway.Air != null ? sway.Air[v] : 0f);
                 mesh.SetUVs(4, loose);
-                if (sway.FallOff != null && sway.FallWay != null)
-                {
-                    mesh.SetUVs(5, Mirrored(sway.FallOff, vertices));
-                    mesh.SetUVs(6, Mirrored(sway.FallWay, vertices));
-                }
+            }
+            else mesh.SetUVs(4, none);
+            if (sway != null && sway.FallOff != null && sway.FallWay != null)
+            {
+                mesh.SetUVs(5, Mirrored(sway.FallOff, vertices));
+                mesh.SetUVs(6, Mirrored(sway.FallWay, vertices));
+            }
+            else
+            {
+                mesh.SetUVs(5, none);
+                mesh.SetUVs(6, none);
             }
             mesh.subMeshCount = lists.Count;
             for (int s = 0; s < lists.Count; s++)

@@ -264,6 +264,8 @@ namespace Hacs.Viewer
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
                 RenderSettings.ambientLight = source.Arena.Ring ? new Color(0.30f, 0.32f, 0.38f) : new Color(0.46f, 0.47f, 0.50f);
             }
+            // (what is mirrored where the place's steel has no cube of its own: its ambient, not Unity's default skybox)
+            Env.AmbientReflection.Publish();
             _rig.Reset();
             _snap = true;
             _lastFrame = -1;
