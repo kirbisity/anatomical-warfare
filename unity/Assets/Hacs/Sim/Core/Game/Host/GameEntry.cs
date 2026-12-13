@@ -87,6 +87,11 @@ namespace Hacs.Game.Host
         /// A side with men here fights with them (the entry's `red`/`blue` keys for that side are then not read), else with its keys. Or null.
         /// </summary>
         public DataNode Fighters;
+        /// <summary>
+        /// What each versus side's fighter brings (a choice per side, <see cref="KitChoice"/>): `{ red?: { mounted?: bool, armour?: { kind, key } }, blue?: { ... } }`,
+        /// applied to his first man when the bout is made (versus only). Or null (each as he is).
+        /// </summary>
+        public DataNode Kits;
         /// The player's own made face (its object `{ faceId, skin?, hair?, eyeColor?, facialHair?, hairStyle?, width?, eyeRow?, mouthRow?, stubble?,
         /// freckles?, moles?, redness?, wrinkles? }`: GameFaces), worn by the man the player plays (his entry's `Face`, and the look keys beside it), or
         /// null (everyone's face as the casting deals it). Looks only: the fight is fought the same.
@@ -105,6 +110,7 @@ namespace Hacs.Game.Host
             entry.Muster = node.Has("muster") && node["muster"].IsObject ? node["muster"] : null;
             entry.Sandbox = node.Has("sandbox") && node["sandbox"].IsObject ? node["sandbox"] : null;
             entry.Fighters = node.Has("fighters") && node["fighters"].IsObject ? node["fighters"] : null;
+            entry.Kits = node.Has("kits") && node["kits"].IsObject ? node["kits"] : null;
             entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             return entry;
         }
@@ -133,6 +139,7 @@ namespace Hacs.Game.Host
             if (Muster != null) { o.Key("muster"); Write(o, Muster); }
             if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
             if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
+            if (Kits != null) { o.Key("kits"); Write(o, Kits); }
             if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
@@ -220,6 +227,12 @@ namespace Hacs.Game.Host
         public readonly RandomArmy Armies;
         public readonly CustomBattles Custom;
         public readonly PlaceArenas Places;
+        /// <summary>The setup editor (a man's food, armour and sex): what a fighter's armour choices are read and applied through.</summary>
+        public readonly UnitEditor Editor;
+        private FighterKits _kits;
+
+        /// <summary>What a fighter brings (mount, armour, weapons): the readers over this content.</summary>
+        public FighterKits Kits => _kits ??= new FighterKits(this);
 
         public GameContent(Tables t, AiData ai, Func<string, string> readData, Scenarios scenarios)
         {
@@ -233,8 +246,8 @@ namespace Hacs.Game.Host
             Cost = new ArmyCost(t, ArmyCostTables.Load());
             Muster = new Muster(t, Factions, scenarios, Themes, MusterTables.Load());
             Armies = new RandomArmy(t, Factions, Roster, scenarios, Cost, Themes, Muster, RandomArmyTables.Load());
-            var editor = new UnitEditor(t, Cost, new CastMakers(t, CastTables.Load()), UnitEditTables.Load());
-            Custom = new CustomBattles(t, Factions, Roster, scenarios, Cost, Themes, Muster, Armies, editor, CustomBattleTables.Load());
+            Editor = new UnitEditor(t, Cost, new CastMakers(t, CastTables.Load()), UnitEditTables.Load());
+            Custom = new CustomBattles(t, Factions, Roster, scenarios, Cost, Themes, Muster, Armies, Editor, CustomBattleTables.Load());
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
         }
 
@@ -371,6 +384,7 @@ namespace Hacs.Game.Host
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (GameModes.OnHold(entry.Mode)) throw new GameModeOnHoldException(entry.Mode);
             if (entry.Muster != null && entry.Mode != GameModes.Battle) throw new ArgumentException("a muster sets up a battle card (the battle mode), not a " + entry.Mode + " entry");
+            if (entry.Kits != null && entry.Mode != GameModes.Versus) throw new ArgumentException("kits belong to the versus mode, not a " + entry.Mode + " entry");
             if (entry.Fighters != null && entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox) throw new ArgumentException("fighters given as inputs belong to the versus and sandbox modes, not a " + entry.Mode + " entry");
             if (entry.Sandbox != null && entry.Mode != GameModes.Sandbox) throw new ArgumentException("sandbox choices belong to the sandbox mode, not a " + entry.Mode + " entry");
             switch (entry.Mode)
@@ -426,7 +440,21 @@ namespace Hacs.Game.Host
                 else if (keys.Count > 0) { foreach (string key in keys) into.Add(content.Warrior(key)); } // js-for-of
                 else throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys, or `fighters`: their inputs)");
             }
+            if (entry.Kits != null) ApplyKits(entry, content, match);
             return match;
+        }
+
+        /// <summary>A versus side's chosen kit (`kits.red`, `kits.blue`) put on the side's first man: his armour, and on a horse or on foot.</summary>
+        private static void ApplyKits(GameEntry entry, GameContent content, GameMatch match)
+        {
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < 2; c++)
+            {
+                if (!entry.Kits.Has(corners[c])) continue;
+                KitChoice choice = KitChoice.Read(entry.Kits[corners[c]]);
+                List<BodyInputs> men = c == 0 ? match.Red : match.Blue;
+                if (choice != null && men.Count > 0) men[0] = content.Kits.Apply(men[0], choice);
+            }
         }
 
         /// <summary>main.js matchSteps then newBoutSteps: the sides as given, the names told apart (:605-611), no level, the place given.</summary>

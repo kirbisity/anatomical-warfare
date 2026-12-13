@@ -29,12 +29,15 @@ namespace Hacs.Menu.UI
 
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
+        private readonly VersusKits _kits;
 
+        /// <param name="kits">What each fighter brings (riding, armour, adjusting his weapons: a <see cref="VersusKitPanel"/> in each corner), or null for a screen without.</param>
         /// <param name="mine">The saved fighters (My fighters), or null for a screen without them.</param>
         /// <param name="portraits">The portrait sheets (each pick's picture, as the rosters show it), or null for a screen without pictures.</param>
-        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null)
+        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null, VersusKits kits = null)
         {
             Stage = stage ?? new VersusStage();
+            _kits = kits;
             _mine = mine;
             _portraits = portraits;
             _strings = strings;
@@ -195,6 +198,7 @@ namespace Hacs.Menu.UI
             private readonly VersusMatchPanel.RatingLine _rating;
             private readonly VisualElement _kept;
             private readonly TextField _code;
+            private readonly VersusKitPanel _kitPanel;
 
             public Corner(VersusScreen owner, int side)
             {
@@ -248,6 +252,13 @@ namespace Hacs.Menu.UI
                 Root.Add(_rating);
                 Root.Add(_random);
 
+                if (owner._kits != null)
+                {
+                    _kitPanel = new VersusKitPanel(owner._strings, owner._kits);
+                    _kitPanel.Adjusted += fighter => { PickKept(fighter); if (owner._mine != null) SaveThis(); };
+                    Root.Add(_kitPanel.Root);
+                }
+
                 if (owner._mine != null)
                 {
                     _note = new Label { name = "saved-note" };
@@ -300,7 +311,7 @@ namespace Hacs.Menu.UI
             public int Index { get; private set; } = -1;
 
             /// <summary>What the corner fights with: a saved or pasted fighter, else the roster's one picked.</summary>
-            public FighterPick Choice => _custom ?? FighterPick.Roster(Index);
+            public FighterPick Choice => _kitPanel?.Pick ?? _custom ?? FighterPick.Roster(Index);
 
             private static Button Small(string name, Action pressed)
             {
@@ -321,6 +332,7 @@ namespace Hacs.Menu.UI
             public void PickKept(FighterPick fighter)
             {
                 _custom = fighter;
+                _kitPanel?.Set(fighter);
                 Show();
             }
 
@@ -392,6 +404,7 @@ namespace Hacs.Menu.UI
                     ShowKept();
                 }
                 for (int i = 0; i < _rows.Length; i++) _rows[i].text = _owner._strings.Name(_owner._fighters.Fighters[i].Name);
+                _kitPanel?.Bind();
                 Show();
             }
 
@@ -400,6 +413,7 @@ namespace Hacs.Menu.UI
                 if (index < 0 || index >= _rows.Length) return;
                 Index = index;
                 _custom = null;
+                _kitPanel?.Set(FighterPick.Roster(index));
                 Show();
                 if (_list.panel != null) _list.ScrollTo(_rows[index]);
             }
