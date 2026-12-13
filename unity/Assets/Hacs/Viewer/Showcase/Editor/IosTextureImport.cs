@@ -15,6 +15,8 @@ namespace Hacs.Viewer.Showcase.Editor
         public static readonly string[] Folders = { "Assets/Hacs/Viewer/", "Assets/Hacs/GameAssets/", "Assets/ThirdParty/" };
         /// <summary>The longest side on the phone: a tiled surface, a model's map, a face map; skies and UI pictures keep more.</summary>
         public const int SurfaceMax = 1024, SkyMax = 2048, UiMax = 2048;
+        /// <summary>A picture the PC keeps uncompressed stays so on the phone only at or below this size (a lookup, a small mask); a larger one is ASTC 4x4.</summary>
+        public const int UncompressedMax = 256;
 
         public struct IosTexture
         {
@@ -23,7 +25,7 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool Uncompressed;
         }
 
-        private const int Version = 1;
+        private const int Version = 4;
         public override uint GetVersion() => Version;
         public override int GetPostprocessOrder() => 1000;
 
@@ -32,6 +34,11 @@ namespace Hacs.Viewer.Showcase.Editor
             var importer = (TextureImporter)assetImporter;
             bool hdr = assetPath.EndsWith(".hdr", StringComparison.OrdinalIgnoreCase) || assetPath.EndsWith(".exr", StringComparison.OrdinalIgnoreCase);
             if (!Rule(assetPath, importer.textureType, importer.textureShape, importer.textureCompression == TextureImporterCompression.Uncompressed, hdr, importer.maxTextureSize, out IosTexture rule)) return;
+            if (importer.npotScale == TextureImporterNPOTScale.None)
+            {
+                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                rule.MaxSize = PowerOfTwoCap(width, height, rule.MaxSize);
+            }
             TextureImporterPlatformSettings phone = importer.GetPlatformTextureSettings(Platform);
             phone.overridden = true;
             phone.maxTextureSize = rule.MaxSize;
@@ -42,9 +49,25 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>
+        /// The size cap that makes a picture kept at its own size (no power-of-two scaling) a power of two on the phone, where the build stored a non-power-of-two
+        /// picture uncompressed whatever its ASTC setting (the faces' 768x384 normal maps came out RGBA32, 1.5 MB each): the largest power of two not above its
+        /// longer side and <paramref name="cap"/>. A power-of-two picture keeps <paramref name="cap"/>, and so does a small one (at most
+        /// <see cref="UncompressedMax"/> a side: an icon is worth more sharp and uncompressed than shrunk).
+        /// </summary>
+        public static int PowerOfTwoCap(int width, int height, int cap)
+        {
+            int longest = Math.Max(width, height);
+            if (longest <= UncompressedMax || ((width & (width - 1)) == 0 && (height & (height - 1)) == 0)) return cap;
+            int pot = 1;
+            while (pot * 2 <= longest) pot *= 2;
+            return Math.Min(cap, Math.Max(32, pot));
+        }
+
+        /// <summary>
         /// The iPhone's setting for a picture at <paramref name="path"/>, or false when it is not one of the Mac's (left to Unity's iOS default). ASTC by kind: 6x6 for
-        /// colour, 5x5 for normal maps, 4x4 for UI and sprites (flat colours band at 6x6), HDR 6x6 for the skies; a picture the PC keeps uncompressed (a face's data maps)
-        /// stays uncompressed and is only made smaller. Never larger than the PC's own size.
+        /// colour, 5x5 for normal maps, 4x4 for UI and sprites (flat colours band at 6x6), HDR 6x6 for the skies. A picture the PC keeps uncompressed (the faces' fine
+        /// normal maps, the armour's tiles: read by the shader as numbers) is ASTC 4x4 on the phone, the format's finest (8 bits a pixel, a quarter of RGBA32: the first
+        /// build's 232 face normal maps alone were 350 MB uncompressed); only a small one stays uncompressed. Never larger than the PC's own size.
         /// </summary>
         public static bool Rule(string path, TextureImporterType type, TextureImporterShape shape, bool uncompressed, bool hdr, int pcMax, out IosTexture rule)
         {
@@ -58,8 +81,9 @@ namespace Hacs.Viewer.Showcase.Editor
             bool ui = type == TextureImporterType.Sprite || type == TextureImporterType.GUI;
             int cap = sky ? SkyMax : ui ? UiMax : SurfaceMax;
             rule.MaxSize = Math.Min(pcMax > 0 ? pcMax : cap, cap);
-            rule.Uncompressed = uncompressed;
-            rule.Format = uncompressed ? TextureImporterFormat.Automatic
+            rule.Uncompressed = uncompressed && rule.MaxSize <= UncompressedMax;
+            rule.Format = rule.Uncompressed ? TextureImporterFormat.Automatic
+                : uncompressed ? TextureImporterFormat.ASTC_4x4
                 : hdr ? TextureImporterFormat.ASTC_HDR_6x6
                 : type == TextureImporterType.NormalMap ? TextureImporterFormat.ASTC_5x5
                 : ui ? TextureImporterFormat.ASTC_4x4

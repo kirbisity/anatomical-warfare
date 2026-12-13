@@ -84,12 +84,28 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(ui.Format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
             Assert.That(ui.MaxSize, Is.EqualTo(2048));
 
-            IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/relief.png", TextureImporterType.Default, TextureImporterShape.Texture2D, true, false, 4096, out var data);
-            Assert.That(data.Uncompressed, Is.True, "a map the shader reads as numbers stays uncompressed");
+            IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/afghan-m1-normal.jpg", TextureImporterType.Default, TextureImporterShape.Texture2D, true, false, 4096, out var data);
+            Assert.That(data.Uncompressed, Is.False, "a large map the PC keeps uncompressed is the finest ASTC on the phone");
+            Assert.That(data.Format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
             Assert.That(data.MaxSize, Is.EqualTo(1024));
+
+            IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/pores.png", TextureImporterType.Default, TextureImporterShape.Texture2D, true, false, 128, out var lookup);
+            Assert.That(lookup.Uncompressed, Is.True, "a small one stays uncompressed");
+            Assert.That(lookup.Format, Is.EqualTo(TextureImporterFormat.Automatic));
 
             IosTextureImport.Rule("Assets/Hacs/Viewer/Kit/small.png", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 256, out var small);
             Assert.That(small.MaxSize, Is.EqualTo(256), "never larger than the PC's");
+        }
+
+        [Test]
+        public void ANonPowerOfTwoPictureIsCappedToAPowerOfTwoOnThePhone()
+        {
+            Assert.That(IosTextureImport.PowerOfTwoCap(768, 384, 1024), Is.EqualTo(512), "the faces' normal maps: 512x256");
+            Assert.That(IosTextureImport.PowerOfTwoCap(1024, 512, 1024), Is.EqualTo(1024), "a power of two keeps its cap");
+            Assert.That(IosTextureImport.PowerOfTwoCap(3600, 2400, 2048), Is.EqualTo(2048));
+            Assert.That(IosTextureImport.PowerOfTwoCap(300, 200, 1024), Is.EqualTo(256));
+            Assert.That(IosTextureImport.PowerOfTwoCap(190, 120, 1024), Is.EqualTo(1024), "a small icon keeps its size");
+            Assert.That(IosTextureImport.PowerOfTwoCap(0, 0, 1024), Is.EqualTo(1024), "no size known: the cap");
         }
 
         [Test]
