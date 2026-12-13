@@ -8,6 +8,11 @@
       "at": [0, 0],
       "halfX": 9,
       "halfZ": 7
+    },
+    "rebellion": {
+      "at": [0, 0],
+      "halfX": 11.5,
+      "halfZ": 8.5
     }
   }
 }

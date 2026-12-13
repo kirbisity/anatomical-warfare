@@ -1,5 +1,6 @@
 // P-BAKE-R (PARITY D57; unity/Docs~/lead/BAKED-PLACE.md): the baked place format and its reader, proven C# against C#.
-// - TheBakedFloorFightsAsTheHandBuilt: three hand-built places, each baked by BakedPlaceExport from a Battle Mode level's world 0 (the field
+// - TheBakedFloorFightsAsTheHandBuilt: three hand-built places, each baked by BakedPlaceExport from the Battle Mode levels' worlds 0 that
+//   tables/bakedfloors.json names a floor of there (every named floor, so a place may carry more than `main`; the field
 //   under `thirty`, its land the lie; Pyongyang's town under `pyongyang`, its 931 solids; Sarhu under `byeokjegwan`, its land levelled
 //   under the mud), are the committed files `Content/places/<key>.json` (the exporter's text, so the files are the sim's data, not typed);
 //   the level's world made again with the floor read from that file has the hand-built floor by value and the same worldHash at world 0
@@ -35,8 +36,8 @@ namespace Hacs.Sim.Tests.Places
             new object[] { "byeokjegwan", "sarhu" },
         };
 
-        /// <summary>The place baked from the level's world 0 (seed 1): its fought floor as the floor `main`, the place's solids where it has any.</summary>
-        private static BakedPlace Export(string place, LevelWorld0Tests.LevelRun run)
+        /// <summary>The place's floor <paramref name="floor"/> baked from the level's world 0 (seed 1): its fought floor, the place's solids where it has any.</summary>
+        private static BakedPlace Export(string place, string floor, LevelWorld0Tests.LevelRun run)
         {
             Tables t = run.World.Tables;
             Assert.That(run.World.Place, Is.EqualTo(place), "the level is fought at " + place);
@@ -44,9 +45,32 @@ namespace Hacs.Sim.Tests.Places
             if (place == "pyongyangtown")
             {
                 var town = new PyongyangTown(PyongyangTables.Load());
-                return BakedPlaceExport.Of(t.Config, place, Floor, run.World.Arena, town.TownFightAt, town.Solids(), surface);
+                return BakedPlaceExport.Of(t.Config, place, floor, run.World.Arena, town.TownFightAt, town.Solids(), surface);
             }
-            return BakedPlaceExport.Of(t.Config, place, Floor, run.World.Arena, null, null, surface);
+            return BakedPlaceExport.Of(t.Config, place, floor, run.World.Arena, null, null, surface);
+        }
+
+        /// <summary>
+        /// The place baked from the worlds of every level the pack names a floor of at the place (tables/bakedfloors.json): each named floor once, in
+        /// the order the levels are named (a floor two levels share is the first level's). A place file holds exactly the floors some level names.
+        /// </summary>
+        private static BakedPlace Export(string place, out List<string> named)
+        {
+            BakedFloors floors = BakedFloors.Load();
+            BakedPlace all = null;
+            named = new List<string>();
+            foreach (string level in floors.Levels()) // js-for-of
+            {
+                if (floors.PlaceOf(level).Place != place) continue;
+                string floor = floors.FloorOf(level);
+                if (named.Contains(floor)) continue;
+                named.Add(floor);
+                BakedPlace one = Export(place, floor, LevelWorld0Tests.Run(level, 1));
+                if (all == null) all = one;
+                else all.Floors[floor] = one.Floors[floor];
+            }
+            Assert.That(all, Is.Not.Null, "some level is fought at " + place);
+            return all;
         }
 
         private static WorldCall WithArena(WorldCall call, Arena arena) => new WorldCall
@@ -71,18 +95,23 @@ namespace Hacs.Sim.Tests.Places
         [TestCaseSource(nameof(Places))]
         public void TheBakedFloorFightsAsTheHandBuilt(string level, string place)
         {
+            // The place file is held to an export of every floor the pack names at the place (so a place may carry more floors than `main`).
             LevelWorld0Tests.LevelRun hand = LevelWorld0Tests.Run(level, 1);
-            BakedPlace exported = Export(place, hand);
+            BakedPlace exported = Export(place, out List<string> named);
+            BakedFloors floors = BakedFloors.Load();
+            Assert.That(floors.Has(level), Is.True, level + " is named in " + BakedFloors.File);
+            string floorName = floors.FloorOf(level);
             DataFolder pack = DataFolder.Content();
             string path = BakedPlace.PathOf(BakedPlace.KeyOf(place));
             Assert.That(pack.Has(path), Is.True, path + " is committed (run Export by name to write it)");
-            Assert.That(pack.Read(path).Replace("\r\n", "\n"), Is.EqualTo(exported.Text()), path + " is the exporter's text from the sim's own data");
+            Assert.That(pack.Read(path).Replace("\r\n", "\n"), Is.EqualTo(exported.Text()), path + " is the exporter's text from the sim's own data (every floor the pack names at the place: " + string.Join(", ", named) + ")");
 
             BakedPlace read = BakedPlace.Of(pack, place);
-            Assert.That(read.DefaultFloor, Is.EqualTo(Floor));
+            Assert.That(read.Floors.Count, Is.EqualTo(named.Count), "the file holds the floors the levels name and no other");
+            Assert.That(read.DefaultFloor, Is.EqualTo(named[0]));
             LevelWorld0Tests.LevelRun again = LevelWorld0Tests.Run(level, 1);
-            Arena floor = read.ArenaOf(Floor, again.World.Tables.Config);
-            Assert.That(read.ArenaOf(Floor, again.World.Tables.Config), Is.SameAs(floor), "a floor's Arena is made once");
+            Arena floor = read.ArenaOf(floorName, again.World.Tables.Config);
+            Assert.That(read.ArenaOf(floorName, again.World.Tables.Config), Is.SameAs(floor), "a floor's Arena is made once");
             World baked = SimWorld.CreateWorld(again.World.Tables, WithArena(again.Call, floor), again.Content);
             Assert.That(BakedPlaceExport.SameFloor(hand.World.Arena, baked.Arena), Is.Null, "the world's floor from the baked file is the hand-built one by value");
 
@@ -111,7 +140,7 @@ namespace Hacs.Sim.Tests.Places
             BakedPlace first = BakedPlace.Read(pack, key);
             string written = first.Text();
             Assert.That(written, Is.EqualTo(text), "written again: the file's text");
-            BakedPlace second = BakedPlace.Parse(Data.Parse(written, key), pack);
+            BakedPlace second = BakedPlace.Parse(Data.ParseJson(written, key), pack);
             Assert.That(second.Text(), Is.EqualTo(text), "read again and written: the same text");
             Config config = Tables.Load(name => SimFiles.Read("Data", name)).Config;
             foreach (KeyValuePair<string, BakedFloor> floor in first.Floors) // js-for-of
@@ -193,7 +222,7 @@ namespace Hacs.Sim.Tests.Places
             for (int i = 0; i < Places.Length; i++)
             {
                 var c = (object[])Places[i];
-                Export((string)c[1], LevelWorld0Tests.Run((string)c[0], 1)).Write(pack);
+                Export((string)c[1], out List<string> named).Write(pack);
             }
         }
     }
