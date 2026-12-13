@@ -168,17 +168,18 @@ namespace Hacs.Viewer.Tests
             using (HeadRenderer.StudioHead head = heads.Studio(record, false, 0.1))
             {
                 // the painted hair is the tint times the atlas's neutral times the skin over the neutral: the hair at his age, channel by channel
+                // (D61: in linear, the hair's linear value, against the _Color the shader gets: GetVector, not the sRGB GetColor gives back)
                 Vector4 tint = head.Block.GetVector("_HairTint");
-                Color skin = head.Block.GetColor("_Color");
+                Vector4 skin = head.Block.GetVector("_Color");
                 float neutral = head.Block.GetFloat("_Neutral");
-                Color want = record.Cast.Paint;
-                Assert.AreEqual(want.r, tint.x * neutral * skin.r, 0.01, "red");
-                Assert.AreEqual(want.g, tint.y * neutral * skin.g, 0.01, "green");
-                Assert.AreEqual(want.b, tint.z * neutral * skin.b, 0.01, "blue");
+                Color want = LookColor.ToLinear(record.Cast.Paint);
+                Assert.AreEqual(want.r, tint.x * neutral * skin.x, 0.004, "red");
+                Assert.AreEqual(want.g, tint.y * neutral * skin.y, 0.004, "green");
+                Assert.AreEqual(want.b, tint.z * neutral * skin.z, 0.004, "blue");
                 // the grey hairs are the neutral grey white, lighter than his skin and all
                 Vector4 grey = head.Block.GetVector("_GreyTint");
-                Assert.AreEqual(HeadRenderer.AgeGrey.r, grey.x * neutral * skin.r, 0.01, "grey red");
-                Assert.AreEqual(HeadRenderer.AgeGrey.b, grey.z * neutral * skin.b, 0.01, "grey blue");
+                Assert.AreEqual(LookColor.ToLinear(HeadRenderer.AgeGrey.r), grey.x * neutral * skin.x, 0.004, "grey red");
+                Assert.AreEqual(LookColor.ToLinear(HeadRenderer.AgeGrey.b), grey.z * neutral * skin.z, 0.004, "grey blue");
                 Assert.AreEqual(HeadRenderer.HairGrey(75), head.Block.GetFloat("_HairGrey"), 1e-6, "nearly all grey at 75");
                 Assert.AreEqual(75f, head.Block.GetFloat("_Age"), 1e-6);
             }
@@ -265,11 +266,12 @@ namespace Hacs.Viewer.Tests
             FaceRecord record = FaceStudio.Record(Data, Array.Find(FaceStudio.NeutralSpread(), s => s.FaceId == "jurchen-m4"));
             using (HeadRenderer.StudioHead head = heads.Studio(record, false, 0.1))
             {
+                // (D61: in linear, the _Color the shader gets, GetVector, not the sRGB GetColor gives back)
                 Vector4 tint = head.Block.GetVector("_HairTint");
-                Color skin = head.Block.GetColor("_Color");
+                Vector4 skin = head.Block.GetVector("_Color");
                 float neutral = head.Block.GetFloat("_Neutral");
-                Assert.AreEqual(black.r, tint.x * neutral * skin.r, 0.004, "red");
-                Assert.AreEqual(black.b, tint.z * neutral * skin.b, 0.004, "blue");
+                Assert.AreEqual(LookColor.ToLinear(black.r), tint.x * neutral * skin.x, 1e-4, "red");
+                Assert.AreEqual(LookColor.ToLinear(black.b), tint.z * neutral * skin.z, 1e-4, "blue");
             }
             UnityEngine.Object.DestroyImmediate(material);
             // a crowd head paints it so too; the parity tests' painted head keeps the look's own

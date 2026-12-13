@@ -79,7 +79,10 @@ namespace Hacs.Viewer
             mesh.tangents = tangents;
             mesh.SetUVs(0, built.Uv);
             mesh.SetUVs(1, built.Uv2);
-            mesh.SetColors(built.Colours);
+            // (D61: a solid part's vertex colour is its albedo, sRGB (a tie, a ribbon, a band), and goes linear; the cards' colours are data, kept)
+            var colours = new List<Color>(built.Colours);
+            for (int v = 0; v < colours.Count; v++) if (built.Uv2[v].y == HairMesh.Solid) colours[v] = LookColor.ToLinear(colours[v]);
+            mesh.SetColors(colours);
             mesh.subMeshCount = 2;
             mesh.SetTriangles(built.Near, 0, false);
             mesh.SetTriangles(built.Far, 1, false);

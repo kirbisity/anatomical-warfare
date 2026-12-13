@@ -259,7 +259,7 @@ namespace Hacs.Viewer
             var mesh = new Mesh { name = name, indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
-            mesh.SetColors(Colours);
+            mesh.SetColors(LookColor.ToLinear(Colours));
             mesh.SetUVs(0, Finishes);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();

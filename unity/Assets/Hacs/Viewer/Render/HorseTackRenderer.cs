@@ -253,7 +253,7 @@ namespace Hacs.Viewer
                     {
                         points.Add(new Vector3(p.Positions[v * 3], p.Positions[v * 3 + 1], -p.Positions[v * 3 + 2]));
                         normals.Add(new Vector3(p.Normals[v * 3], p.Normals[v * 3 + 1], -p.Normals[v * 3 + 2]));
-                        colours.Add(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f));
+                        colours.Add(LookColor.ToLinear(new Color(p.Colours[v * 3], p.Colours[v * 3 + 1], p.Colours[v * 3 + 2], 1f)));
                         uvs.Add(p.Uvs != null ? new Vector2(p.Uvs[v * 2], p.Uvs[v * 2 + 1]) : Vector2.zero);
                         bones.Add(new Vector4(bone, 0, 0, 0));
                         weights.Add(new Vector4(1, 0, 0, 0));
@@ -327,7 +327,7 @@ namespace Hacs.Viewer
             {
                 // (hair strips face sideways: one normal, the material two-sided; horseview.js horseSideNormals, z mirrored)
                 normals[v] = new Vector3(0, 0, -1);
-                colour[v] = new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f);
+                colour[v] = LookColor.ToLinear(new Color(colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2], 1f));
                 bones.Add(new Vector4(bone, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
             }
@@ -355,7 +355,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < points.Length; v++)
             {
                 normals[v] = Vector3.up;
-                colour[v] = Rein;
+                colour[v] = LookColor.ToLinear(Rein);
                 bones.Add(new Vector4(WorldBone, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
                 indices[v] = v;
@@ -471,7 +471,7 @@ namespace Hacs.Viewer
                         if (!active[i]) continue;
                         if (count == InstanceBatch.MaxPerCall) { Flush(look, s, material, count); count = 0; }
                         _bases[count] = i * BonesPerHorse;
-                        _colours[count] = TintOf(_horses[i], look.Kinds[s], look.Tiles[s]);
+                        _colours[count] = LookColor.ToLinear(TintOf(_horses[i], look.Kinds[s], look.Tiles[s]));
                         count++;
                     }
                     Flush(look, s, material, count);

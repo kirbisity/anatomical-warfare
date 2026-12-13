@@ -113,6 +113,9 @@ namespace Hacs.Viewer
         public ArmourSkin ArmourOf(int i) => Lofted(i) ? _men[i].Armour : null;
         public string ArmourNote(int i) => Lofted(i) ? _men[i].ArmourNote : null;
 
+        /// <summary>The colour fighter <paramref name="i"/>'s bare skin reaches the shader with (_Color: linear, <see cref="LookColor"/>).</summary>
+        public Vector4 ColourOf(int i) => Lofted(i) ? _men[i].Colour : Vector4.zero;
+
         /// <summary>Whether fighter <paramref name="i"/> is drawn lofted (else as G1's figure: a source without bodies).</summary>
         public bool Lofted(int i) => i < _men.Length && _men[i] != null;
 
@@ -179,7 +182,7 @@ namespace Hacs.Viewer
                 {
                     Rig = new Rig(body),
                     HeightM = body.HeightM,
-                    Colour = new Vector4(skinColour.r / 255f, skinColour.g / 255f, skinColour.b / 255f, 1f),
+                    Colour = LookColor.ToLinear(new Vector4(skinColour.r / 255f, skinColour.g / 255f, skinColour.b / 255f, 1f)),
                     Crowd = crowded && i != redLead && i != blueLead,
                     Machine = MachineOf(info),
                 };
@@ -209,11 +212,12 @@ namespace Hacs.Viewer
                     }
                     else
                     {
-                        // (v13: his face colour carried down his bare neck, faded out over two thirds of it: NeckTint)
+                        // (v13: his face colour carried down his bare neck, faded out over two thirds of it: NeckTint; D61: a tint over the skin, made linear multiples)
+                        var skinBase = new Color(Math.Max(8, (int)skinColour.r) / 255f, Math.Max(8, (int)skinColour.g) / 255f, Math.Max(8, (int)skinColour.b) / 255f);
                         float[] neckTint = ape == null && info.FaceColor != 0
                             ? NeckTint.Tint(NeckTint.Fade(full.Positions, NeckPoints(body, baseRig, out D3 bareHead), bareHead, body.Lengths[BodyRecord.HeadRadius], null), skinColour, info.FaceColor)
                             : null;
-                        skins.Add(new Skin { Near = ape != null ? BodyMeshes.Of(full, info.Name + " (ape)", ape.Tint) : neckTint != null ? BodyMeshes.Of(full, info.Name, neckTint) : BodyMeshes.Of(full, info.Name) });
+                        skins.Add(new Skin { Near = ape != null ? BodyMeshes.Of(full, info.Name + " (ape)", LookColor.Multiples(ape.Tint, skinBase)) : neckTint != null ? BodyMeshes.Of(full, info.Name, LookColor.Multiples(neckTint, skinBase)) : BodyMeshes.Of(full, info.Name) });
                         Vertices += full.Vertices;
                     }
                     men.Add(new List<int>());
