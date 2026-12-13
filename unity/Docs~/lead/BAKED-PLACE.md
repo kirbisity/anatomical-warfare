@@ -76,7 +76,11 @@ number of the solver: the engine's tables (physics constants, the terrain grid's
 ```
 
 - `at`: the floor's middle in the place's frame (required; `[0, 0]` where the place was built about its floor).
-- `halfX`, `halfZ`: the fought rectangle's half sizes (the engine's `arena.halfX`, `arena.halfZ`), positive.
+- `halfX`, `halfZ`: the fought rectangle's half sizes (the engine's `arena.halfX`, `arena.halfZ`), positive. They are the FOUGHT size, the
+  one the armies are laid for, not the level's raw arena: scenarios.js:1021 drawnApart widens a level's arena for its armies (and caps it by
+  `SPREAD.room[scene]`), so `thirty`'s 16 x 9 is fought at 22.25 x 9. An author cannot know that number, so the sim owns the rule:
+  `Scenarios.FoughtSize(level)` gives a level's fought size and the baker writes it (section 11). A floor of any other size is not used by
+  the level that names it (the level keeps its tables), and a test holds every named level to its size.
 - The flags and `drop`, `ride` are the engine's `Arena` fields of the same names, copied as they are; absent is the engine's absent.
 - `ground`, `soft`: the floor's own land and soft ground, which replace the place's for this floor (today's lie is made for one floor's
   size, so a baked lie is a floor's own; an editor-built land is the place's and every floor shares it).
@@ -100,6 +104,8 @@ number of the solver: the engine's tables (physics constants, the terrain grid's
 { "x": [x0, x1], "z": [z0, z1], "depth": m, "firm": n, "viscosity": n, "footing": n, "surface": "<kind>", "edge": m, "water": m,
   "shape"?: "<text>", "murk"?: "<text>", "bare"?: bool }
 ```
+
+A soft area may instead name a sim-owned preset (format version 2, section 10: `mud`, `ploughed-mud`, `ford`), and the sim fills the numbers.
 
 These numbers are the level's data today (scenarios.js levels' `works.soft`), so a baked place holds them as data. They are not the
 baker's to choose (section 8).
@@ -207,10 +213,9 @@ What it must never decide:
   holds them. Whether a fortress's walls are the place's or the battle's is the lead's call; v2 adds them if they are the place's.
 - **Spawn and start areas**: today a level's formation and a custom battle's placement put the men; no place data is read for it. A v2
   key when a mode asks the place for its start areas.
-- **The production seam**: nothing in the game reads a baked place yet. A level's arena comes from scenarios.js (`Scenarios.ArenaOf`), a
-  duel's from `PlaceArenas.Of` (`SimSetup.WorldCallOf`'s `places`). The wiring (a level or place naming its baked floor; `PLACE_ARENAS`
-  and the lie giving way to `BakedPlace.Of(...).ArenaOf(...)`) is the family lanes' and the lead's, place by place (D57: existing places
-  keep their tables until each is rebuilt in its family lane).
+- **The production seam** (wired by P-WIRE, section 11): a level named in `tables/bakedfloors.json` reads its floor from the baked place.
+  `PLACE_ARENAS` (a duel's floor, `PlaceArenas.Of`) and a custom battle's ground still come from their tables until each is rebuilt in its
+  family lane (D57).
 - **`surface` and per-cell ground kinds**: the ear reads `PLACE_SURFACE` by the place's name; `surface` is held, not yet read. A
   per-cell ground-kind map (grass here, a road there) beyond soft areas and solids' styles is v2.
 - **A floor with no land still lets the lie in**: createWorld lays the place's lie under an Arena with no `works.ground`, so a baked floor
@@ -221,3 +226,36 @@ What it must never decide:
   viewer's question, not the sim's; not held.
 - **The `.hland` land file** (agincourt): its field is a place-level `ground` (LandField.ToGround) and can be baked the same way; not
   converted here.
+
+## 10. Format version 2 (P-WIRE)
+
+A file of `"version": 2` reads everything version 1 does and two things more; the reader reads both versions, and `BakedPlace.Text()` writes
+version 2 only for a place that uses one of them (every v1 file keeps its bytes). A v1 file holding a v2 key is refused by its path. Read a
+place file with `Data.ParseJson` (the pack's `Data.Parse` is version 1 only); chunk files stay version 1.
+
+- **Soft-ground presets.** A soft area may be `{ "preset": "<name>", "x": [x0, x1], "z": [z0, z1] }`: nothing else (a `depth` beside a
+  `preset` is refused). The sim fills the numbers from `SoftPresets` (content pack `tables/softground.json`, read when a preset is first
+  met, from the folder the place is read from): `mud` (Sarhu's), `ploughed-mud` (Agincourt's), `ford` (Nagashino's), each a copy of that
+  level's own soft area, held to it by a test. An unknown name is refused naming it. No other preset exists because no other level has soft
+  ground; paddies are an arena flag (`paddies`), not soft ground. In memory the area is a `Soft` with the preset's numbers and the name is
+  kept beside it (`BakedPlace.SoftNames` / `BakedFloor.SoftNames`, parallel to `Soft`, null at an area with numbers) so a write gives the
+  name back. A baker adds one with `floor.Soft.Add(SoftPresets.Load().Of(name, x, z))` and the name in `SoftNames` (lists of one length).
+- **Capsules.** A solid `{ "kind": "capsule", "at": [x, z], "radius": r, "top": m, "bottom"?: m, "id"?, "style"? }` is held as its
+  bounding shape: an upright `wall` of the square `2r x 2r` about the axis, between its ends (a body cannot pass it; no yaw: a circle has
+  none). `BakedPlace.SolidRadius` (parallel to `Solids`, null at a box) keeps the radius so a write gives the capsule back. A mesh collider
+  is still refused by the baker by name.
+
+## 11. The wiring (P-WIRE)
+
+- **Which level fights on which baked floor**: `tables/bakedfloors.json` (`{ "version": 1, "kind": "baked-floors", "levels": { "<level>":
+  { "place": "<place>", "floor": "<floor>" } } }`), read by `BakedFloors`. Today `thirty` (field), `pyongyang` (pyongyangtown) and
+  `byeokjegwan` (sarhu). A new baked place is wired by one line there.
+- **The seam**: `Scenarios` (its optional `BakedFloors` argument; the game's three constructions pass `BakedFloors.Load()`) answers
+  `ArenaOf(level)` with the baked floor's own Arena (made once, the same object every call) for a named level whose fought size is the
+  floor's, and from its generated tables otherwise (a level not named; a mustered or custom army's wider floor). A floor with land is not
+  given the lie; a floor without land (Sarhu's) still lets the place's lie in, as before (the lie lays nothing there).
+- **The proof**: `BakedWiringTests`: each of the three levels made with its baked floor has the hand-built floor by value and the same
+  worldHash at world 0 and after each of 60 steps. Nothing moved.
+- **The size rule**: `Scenarios.FoughtSize(level)`, the size `battleOf` draws the armies apart to. The baker writes it as the floor's
+  `halfX`/`halfZ` for a level the place is built for (`thirty`: 22.25 x 9).
+- **Order of work for a baker**: choose the level; ask `FoughtSize`; write the floor; list it in `bakedfloors.json`; run `BakedWiringTests`.
