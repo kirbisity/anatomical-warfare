@@ -185,11 +185,12 @@ namespace Hacs.Viewer.Editor
                     foreach ((string view, float off) in new[] { ("front", 0f), ("34", 40f), ("profile", 90f), ("game", 20f) })
                     {
                         Vector3 look = Quaternion.AngleAxis(off, Vector3.up) * front;
-                        Vector3 aim = at + new Vector3(0, (float)(-0.3 * r), 0);
+                        // (lane hair: aimed higher and further back, so a topknot, a bun and a hang are in the frame)
+                        Vector3 aim = at + new Vector3(0, (float)(-0.2 * r), 0);
                         // (the game view: 4 m off in a lens that gives his head the pixels a 1080-row screen at the game's 40 degrees gives it; the sheet crops and enlarges it)
                         bool game = view == "game";
                         camera.fieldOfView = game ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * CellHeight / 1080f) * Mathf.Rad2Deg : 30f;
-                        float distance = game ? 4f : (float)(r * (view == "front" ? 5.2 : 5.6));
+                        float distance = game ? 4f : (float)(r * (view == "front" ? 6.4 : 6.8));
                         viewer.DrawFrame();
                         camera.transform.position = aim + look * distance + new Vector3(0, (float)(0.05 * r), 0);
                         camera.transform.rotation = Quaternion.LookRotation(aim - camera.transform.position, Vector3.up);

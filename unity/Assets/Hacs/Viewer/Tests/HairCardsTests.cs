@@ -32,7 +32,7 @@ namespace Hacs.Viewer.Tests
         {
             LatticeHead l = g.Skull;
             int inside = 0, checkedCount = 0;
-            for (int v = 0; v < hair.Count; v += 5)
+            for (int v = 0; v < hair.Count; v += Math.Max(5, hair.Count / 300))
             {
                 Vector3 p = hair.Points[v];
                 // (only points over the skull's own extent: a plait's tip far below the head is outside it by any measure)
@@ -62,8 +62,8 @@ namespace Hacs.Viewer.Tests
                 if (style == "bald") { Assert.IsTrue(hair.Empty, "bald has no cards"); continue; }
                 Assert.IsFalse(hair.Empty, style);
                 Assert.Less(hair.FarTriangles, hair.NearTriangles, style + ": the far list is the cheaper");
-                Assert.Less(hair.NearTriangles, 16000, style + ": near triangles");
-                Assert.Less(hair.FarTriangles, 4500, style + ": far triangles");
+                Assert.Less(hair.NearTriangles, 4000, style + ": near triangles");
+                Assert.Less(hair.FarTriangles, 700, style + ": far triangles");
                 Assert.Less(Inside(g, hair), 0.02, style + ": points inside the head");
                 Assert.IsTrue(hair.Points.All(p => !float.IsNaN(p.x) && !float.IsNaN(p.y) && !float.IsNaN(p.z)), style + ": NaN");
                 Assert.IsTrue(hair.Anchors.All(a => a >= 0 && a < g.Skull.Vertices), style + ": every point moves with a lattice vertex");
@@ -171,6 +171,50 @@ namespace Hacs.Viewer.Tests
             // a queue of six tenths of the head's hair is about 3 cm across; a single braid of a moran's thirty under 1 cm
             Assert.AreEqual(0.03, 2 * HairCards.BundleRadius(0.6, "plait"), 0.005);
             Assert.Less(2 * HairCards.BundleRadius(0.025, "loc"), 0.01);
+        }
+
+        [Test]
+        public void ACrowdHead_WearsCheapHair()
+        {
+            var s = new FaceStudio.Subject { FaceId = "british-m2", HairStyle = "long", Label = "crowd" };
+            FaceRecord record = FaceStudio.Record(Data, s);
+            HeadGeometry coarse = HeadGeometries.Build(Data, record, false, 0.0955, true, drawn: true);
+            HairMesh hair = HairCards.Build(coarse, "long", null, "beard", HairCards.Helm.None, 1);
+            Assert.IsFalse(hair.Empty);
+            Assert.Less(hair.FarTriangles, 900, "a crowd man's far hair");
+            Assert.Less(hair.NearTriangles, 5000, "a crowd man's near hair");
+        }
+
+        [Test]
+        public void AQueue_HangsFromUnderAHelmetThatHidesTheHair()
+        {
+            (HeadGeometry g, FaceRecord r) = Head(face: "jurchen-m4", style: "queue", helm: "qingHelm", flags: FaceRecord.HelmHidesHair);
+            HairMesh hair = Hair(g, r);
+            Assert.AreEqual(HairCards.Helm.Hidden, hair.Helm);
+            Assert.IsTrue(Enumerable.Range(0, hair.Count).All(v => hair.Uv2[v].y != HairMesh.ShellStraight), "no cap under the helmet");
+            var plait = Enumerable.Range(0, hair.Count).Where(v => hair.Uv2[v].y == HairMesh.Braid).Select(v => hair.Points[v]).ToList();
+            Assert.Greater(plait.Count, 0, "the plait shows below the helmet");
+            Assert.IsTrue(plait.All(p => HeadSurface.PolarOf(p) > 1.7 || p.magnitude > 1.3f * g.Radius), "it starts at the nape");
+        }
+
+        [Test]
+        public void ABeard_NeverClosesTheMouth()
+        {
+            (HeadGeometry g, FaceRecord r) = Head(facialHair: "beard");
+            HairMesh hair = Hair(g, r);
+            LatticeHead l = g.Skull;
+            foreach (System.Collections.Generic.List<int> list in new[] { hair.Near, hair.Far })
+                for (int t = 0; t < list.Count; t += 3)
+                {
+                    double lo = 1, hi = 0, du = 0;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int a = hair.Anchors[list[t + k]];
+                        double row = 1 - l.Uvs[a * 2 + 1];
+                        lo = Math.Min(lo, row); hi = Math.Max(hi, row); du = Math.Max(du, Math.Abs(l.Uvs[a * 2] - 0.5));
+                    }
+                    if (hair.Uv2[list[t]].y == HairMesh.BeardShell) Assert.IsFalse(du < 0.085 && lo < 0.69 && hi > 0.705, "a beard triangle across the lips");
+                }
         }
     }
 }

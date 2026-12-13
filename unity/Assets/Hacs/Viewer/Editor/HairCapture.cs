@@ -78,6 +78,18 @@ namespace Hacs.Viewer.Editor
                 if (index < 0) { log.Append("no replay ").Append(p[0]).Append('\n'); continue; }
                 if (open != p[0]) { viewer.Open(index); viewer.Playback.Playing = false; open = p[0]; }
                 int man = int.Parse(p[1]);
+                // ("fight:man:frame:bare": his helmet taken off, his head and hair built as a bare head's)
+                bool bare = p.Length > 3 && p[3] == "bare";
+                FaceRecord record = viewer.Source.Fighter(man).Body?.Face;
+                string kind = record?.HelmKind;
+                int flags = record?.HelmFlags ?? 0;
+                if (bare && record != null)
+                {
+                    record.HelmKind = "";
+                    record.HelmFlags = 0;
+                    viewer.Heads.Build(viewer.Source, viewer.Bodies);
+                    if (viewer.Helmets != null) viewer.Helmets.Hidden = true;
+                }
                 viewer.Playback.SeekFrame(int.Parse(p[2]));
                 viewer.DrawFrame();
                 if (!viewer.Bodies.HeadFrame(man, out BoneFrame f)) { log.Append("no head ").Append(spec).Append('\n'); continue; }
@@ -93,19 +105,30 @@ namespace Hacs.Viewer.Editor
                         HeadRenderer.HairCardsOn = on;
                         camera.fieldOfView = view == "game" ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * H / 1080f) * Mathf.Rad2Deg : 30f;
                         Vector3 look = Quaternion.AngleAxis(yaw, Vector3.up) * front;
-                        camera.transform.position = head + look * distance + Vector3.up * 0.08f;
-                        camera.transform.rotation = Quaternion.LookRotation(head - camera.transform.position + Vector3.down * 0.05f, Vector3.up);
+                        void Place(BattleViewer v)
+                        {
+                            camera.transform.position = head + look * distance + Vector3.up * 0.08f;
+                            camera.transform.rotation = Quaternion.LookRotation(head - camera.transform.position + Vector3.down * 0.05f, Vector3.up);
+                        }
+                        // (the shot's camera set where the rig would put it, so the heads' and the hair's levels are chosen for it)
+                        viewer.AfterCameraPlaced += Place;
                         viewer.DrawFrame();
-                        camera.transform.position = head + look * distance + Vector3.up * 0.08f;
-                        camera.transform.rotation = Quaternion.LookRotation(head - camera.transform.position + Vector3.down * 0.05f, Vector3.up);
+                        viewer.AfterCameraPlaced -= Place;
                         camera.Render();
                         var image = new Texture2D(W, H, TextureFormat.RGB24, false);
                         RenderTexture.active = target;
                         image.ReadPixels(new Rect(0, 0, W, H), 0, 0);
                         RenderTexture.active = null;
-                        File.WriteAllBytes(Path.Combine(outDir, p[0] + "-" + man + "-" + view + "-" + (on ? "on" : "off") + ".png"), image.EncodeToPNG());
+                        File.WriteAllBytes(Path.Combine(outDir, p[0] + "-" + man + (bare ? "-bare" : "") + "-" + view + "-" + (on ? "on" : "off") + ".png"), image.EncodeToPNG());
                         UnityEngine.Object.DestroyImmediate(image);
                     }
+                }
+                if (bare && record != null)
+                {
+                    record.HelmKind = kind;
+                    record.HelmFlags = flags;
+                    viewer.Heads.Build(viewer.Source, viewer.Bodies);
+                    if (viewer.Helmets != null) viewer.Helmets.Hidden = false;
                 }
                 log.Append("  hair calls ").Append(viewer.Heads?.HairCalls).Append(", triangles ").Append(viewer.Heads?.HairTriangles).Append('\n');
             }

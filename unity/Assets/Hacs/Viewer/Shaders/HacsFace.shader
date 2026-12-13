@@ -325,8 +325,8 @@ Shader "Hacs/Face"
             float2 stubbleCell = uv * float2(1800.0, 900.0);
             float stubblePerPixel = max(fwidth(stubbleCell.x), fwidth(stubbleCell.y));
             stubbleDot = lerp(stubbleDot, 0.58, sstep(0.35, 1.0, stubblePerPixel));
-            float3 bareScalp = cheekTone * float3(0.9, 0.92, 0.97) * 0.97;
-            float3 stubbleTone = lerp(bareScalp, lerp(bareScalp, _HairTint.rgb * _Neutral, 0.75), 0.55 * stubbleDot);
+            float3 bareScalp = cheekTone * float3(0.86, 0.89, 0.95) * 0.92;
+            float3 stubbleTone = lerp(bareScalp, _HairTint.rgb * _Neutral, 0.22 + 0.45 * stubbleDot);
             texel.rgb = lerp(texel.rgb, stubbleTone, shavedAt);
             texel.rgb = lerp(texel.rgb, hairTone, scalp);
             float beardCover = area.r * saturate(_Beard + _Mustache * step(1.0 - uv.y, MouthRow - 0.006));

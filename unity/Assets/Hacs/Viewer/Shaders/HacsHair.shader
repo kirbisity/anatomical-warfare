@@ -1,5 +1,5 @@
 // The hair cards (lane hair): shell layers, cards, plaits and knots (Face/HairCards.cs), alpha to coverage with a clip under it, strand highlights along the
-// hair (HacsHairCommon.hlsl). Two SubShaders: the Universal Render Pipeline's (the showcase look) and the built-in pipeline's (the battle viewer's looks,
+// hair (HacsHairStrands.hlsl). Two SubShaders: the Universal Render Pipeline's (the showcase look) and the built-in pipeline's (the battle viewer's looks,
 // lit as the faces are: the place's probe in the official look, its haze). The per-man numbers come in a property block (HeadRenderer.HairBlock).
 Shader "Hacs/Hair"
 {
@@ -40,7 +40,7 @@ Shader "Hacs/Hair"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "HacsHairCommon.hlsl"
+            #include "HacsHairStrands.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
@@ -76,7 +76,7 @@ Shader "Hacs/Hair"
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 ambient = SampleSH(N);
                 float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(0.55, 1.0, i.hair.z) : 1.0;
-                float3 c = HairLight(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2);
+                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade));
                 c = MixFog(c, i.fog);
                 return half4(c, saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3));
             }
@@ -94,7 +94,7 @@ Shader "Hacs/Hair"
             #pragma target 3.5
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "HacsHairCommon.hlsl"
+            #include "HacsHairStrands.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
@@ -145,7 +145,7 @@ Shader "Hacs/Hair"
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "HacsEnvLit.cginc"
-        #include "HacsHairCommon.hlsl"
+        #include "HacsHairStrands.hlsl"
 
         float4 _HairColor, _GreyColor;
         float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
@@ -159,6 +159,7 @@ Shader "Hacs/Hair"
             half3 Strand;
             half Occlusion;
             half Shift;
+            half SpecMask;
         };
 
         struct Input
@@ -180,7 +181,7 @@ Shader "Hacs/Hair"
 
         half4 LightingHacsHair(SurfaceOutputHair s, half3 viewDir, UnityGI gi)
         {
-            float3 c = HairLight(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1, _Spec2);
+            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1, _Spec2, s.SpecMask);
             return half4(c, s.Alpha);
         }
 
@@ -201,6 +202,7 @@ Shader "Hacs/Hair"
             o.Strand = IN.strand;
             o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(0.55, 1.0, IN.hair.z) : 1.0;
             o.Shift = (strand - 0.5) * 0.2;
+            o.SpecMask = HairSpecMask(IN.hair.w, shade);
             o.Emission = 0;
             o.Alpha = saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3);
         }

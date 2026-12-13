@@ -2,8 +2,8 @@
 // no pipeline's library is named here, so a Shader Graph custom function node can call these too.
 // Kinds (uv1.y): 0 a shell layer (straight), 1 a shell layer (curls), 2 a card, 3 a wavy card, 4 a plait's tube, 5 solid colour (a tie, a ribbon),
 // 6 a knot or a tail (dense wound hair), 7 a beard's shell layer.
-#ifndef HACS_HAIR_COMMON_INCLUDED
-#define HACS_HAIR_COMMON_INCLUDED
+#ifndef HACS_HAIR_STRANDS_INCLUDED
+#define HACS_HAIR_STRANDS_INCLUDED
 
 float hhHash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
@@ -132,6 +132,12 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
     }
 }
 
+// Where the strand highlights fall: a plait's and a knot's strands cross the mass's axis, so only the lobes' crests catch them; elsewhere everywhere.
+float HairSpecMask(float kind, float shade)
+{
+    return kind > 3.5 && kind < 6.5 && (kind < 4.5 || kind > 5.5) ? pow(saturate(shade), 4.0) * 0.6 : (kind > 4.5 && kind < 5.5 ? 0.3 : 1.0);
+}
+
 // The hair's colour: the man's, a strand's own tone, grey hair by hair (salt and pepper) with age, darker at the root.
 float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float along, float shade, float kind, float3 vertexColour)
 {
@@ -144,7 +150,7 @@ float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float
 
 // Light on hair: a wrapped diffuse (light passes into a mass of hair) and two strand highlights along the hair's direction (Kajiya-Kay, as Scheuermann
 // split it): a white one shifted toward the tip and a broader one in the hair's own colour toward the root. N the mass's outward normal, T the strand.
-float3 HairLight(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 lightColour, float3 ambient, float occlusion, float shift, float spec1, float spec2)
+float3 HairShade(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 lightColour, float3 ambient, float occlusion, float shift, float spec1, float spec2, float specMask)
 {
     float nl = dot(N, L);
     float wrap = saturate((nl + 0.45) / 1.45);
@@ -153,8 +159,8 @@ float3 HairLight(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 l
     float3 t2 = normalize(T + N * (-0.12 + shift));
     float th1 = dot(t1, H), th2 = dot(t2, H);
     float s1 = pow(sqrt(saturate(1.0 - th1 * th1)), 110.0) * hhStep(-1.0, 0.0, th1);
-    float s2 = pow(sqrt(saturate(1.0 - th2 * th2)), 22.0) * hhStep(-1.0, 0.0, th2);
-    float3 spec = (s1 * spec1 + s2 * spec2 * saturate(albedo * 3.0 + 0.1)) * lightColour * saturate(nl * 0.6 + 0.5);
+    float s2 = pow(sqrt(saturate(1.0 - th2 * th2)), 36.0) * hhStep(-1.0, 0.0, th2);
+    float3 spec = (s1 * spec1 + s2 * spec2 * saturate(albedo * 3.0 + 0.1)) * lightColour * saturate(nl * 0.6 + 0.5) * specMask;
     return (albedo * (lightColour * wrap + ambient) + spec) * occlusion;
 }
 
