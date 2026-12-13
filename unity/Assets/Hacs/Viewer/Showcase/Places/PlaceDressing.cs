@@ -121,7 +121,7 @@ namespace Hacs.Viewer.Showcase.Places
         // ---- buildings
 
         /// <summary>
-        /// A house in a style, its front (local -z) facing <paramref name="yaw"/>'s way out of the street: <paramref name="width"/> along the street, <paramref name="depth"/> back
+        /// A house in a style, its front (local +z) facing <paramref name="yaw"/>'s way out of the street: <paramref name="width"/> along the street, <paramref name="depth"/> back
         /// from it, <paramref name="storeys"/> high. Its foot sits on the lowest ground under it, its walls going a metre below.
         /// </summary>
         public void House(string style, float x, float z, float width, float depth, int storeys, float yaw)
@@ -132,7 +132,7 @@ namespace Hacs.Viewer.Showcase.Places
             float storey = style == "hut" || style == "fisher" ? 2.4f : style == "hanok" || style == "edo" ? 2.9f : 3.0f;
             float wall = storey * storeys;
             Vector3 down = Vector3.down * 1f;
-            Vector3 front = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+            Vector3 front = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
             Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
             switch (style)
             {
@@ -278,8 +278,8 @@ namespace Hacs.Viewer.Showcase.Places
                     if (s + w > half) w = half - s;
                     if (w < 4f) break;
                     float mid = s + w / 2;
-                    float yaw = alongX ? (side == 0 ? 0f : 180f) : (side == 2 ? 270f : 90f);
-                    Vector3 back = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+                    float yaw = alongX ? (side == 0 ? 0f : 180f) : (side == 2 ? 90f : 270f);  // (the front, local +z turned by yaw, toward the middle)
+                    Vector3 back = Quaternion.Euler(0, yaw, 0) * Vector3.back;
                     float x = alongX ? mid : at, z = alongX ? at : mid;
                     x += back.x * d / 2; z += back.z * d / 2;
                     if (Free(x, z, Mathf.Max(w, d) / 2)) House(style, x, z, w, d, storeys + (Pick(4) == 0 ? 1 : 0), yaw);

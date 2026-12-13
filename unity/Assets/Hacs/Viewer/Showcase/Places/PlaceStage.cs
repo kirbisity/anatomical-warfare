@@ -91,7 +91,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (lane 4: a place without a land of its own still has its ground cover, through the fight: the dressed land's blades, thinned where the ground is bare)
                 Func<double, double, double> bare = dress.Bare;
-                stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share,
+                // (thinner than a land's meadow: a town's or a shore's grass is its verges and waste ground, and the phone pays for every tuft)
+                stage.Plants = new PlacePlants(key, null, null, null, halfX, halfZ, at => drawn.SampleHeight(at) + drawn.GetPosition().y, share * 0.4f,
                     PlaceGround.DressedLand(key, stage.Family), bare == null ? (Func<double, double, double>)null : (x, z) => 1 - 0.85 * bare(x, -z));
             }
             if (live && drawn != null && PlaceDress.Enabled)

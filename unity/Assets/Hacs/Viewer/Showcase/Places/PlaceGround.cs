@@ -108,7 +108,8 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < roles.Length; k++)
             {
                 if (!(ShowcaseForest.Load(roles[k].Colour, typeof(Texture2D)) is Texture2D colour)) continue;
-                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile), smoothness = 0.05f, metallic = 0f };
+                var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile), smoothness = 0.05f, metallic = 0f,
+                    smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };  // (not the map's alpha: an opaque map read as smoothness 1 mirrored the sky across the ground)
                 layer.diffuseRemapMin = Vector4.zero;
                 layer.diffuseRemapMax = Tint(colours[k], MeanOf(roles[k].Colour, colour));
                 if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = 1f; }

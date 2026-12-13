@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
             ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
             ["thatch"] = new Surface("Grass004", new Color(0.92f, 0.74f, 0.42f), 1.6f, 1f, 1.4f),
-            ["tiles"] = new Surface("Rock030", new Color(0.42f, 0.42f, 0.44f), 2f, 0.9f, 1.2f),
+            ["tiles"] = new Surface("Rock030", new Color(0.58f, 0.58f, 0.6f), 2f, 0.9f, 1.2f),
             ["redtiles"] = new Surface("Rock030", new Color(0.95f, 0.5f, 0.36f), 2f, 0.9f, 1.2f),
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
             ["greystone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.62f, 0.62f), 4f, 1f, 1f),
@@ -301,9 +301,9 @@ namespace Hacs.Viewer.Showcase.Places
 
         /// <summary>
         /// Keep the fight in view: a tall piece whose bounds cross the line from <paramref name="eye"/> to <paramref name="aim"/> (fattened by <paramref name="radius"/>) draws its
-        /// shadow only, every other piece is drawn. Returns how many are hidden.
+        /// shadow only, and so does one within <paramref name="near"/> of the lens (a wall filling the frame's edge); every other piece is drawn. Returns how many are hidden.
         /// </summary>
-        public int ClearView(Vector3 eye, Vector3 aim, float radius = 1.2f)
+        public int ClearView(Vector3 eye, Vector3 aim, float radius = 1.2f, float near = 4f)
         {
             int hidden = 0;
             Vector3 way = aim - eye;
@@ -317,7 +317,7 @@ namespace Hacs.Viewer.Showcase.Places
                 {
                     Bounds fat = piece.Bounds;
                     fat.Expand(radius * 2f);
-                    block = fat.Contains(eye) || (fat.IntersectRay(ray, out float at) && at < length);
+                    block = fat.Contains(eye) || (fat.IntersectRay(ray, out float at) && at < length) || piece.Bounds.SqrDistance(eye) < near * near;
                 }
                 foreach (Renderer r in piece.Renderers)
                 {

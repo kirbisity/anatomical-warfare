@@ -417,7 +417,7 @@ namespace Hacs.Viewer.Showcase
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
             if (!_begun) return;
-            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); }
+            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); StandStage(viewer); }
             ApplyLook();
         }
 
