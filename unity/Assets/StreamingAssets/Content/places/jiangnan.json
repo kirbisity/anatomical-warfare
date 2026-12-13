@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "jiangnan",
+  "surface": "stone",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 14,
+      "halfZ": 9
+    }
+  }
+}

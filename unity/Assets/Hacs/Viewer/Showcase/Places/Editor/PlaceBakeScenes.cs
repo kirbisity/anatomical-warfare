@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Hacs.Content;
+using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Viewer.Land;
 using UnityEditor;
@@ -22,8 +23,57 @@ namespace Hacs.Viewer.Showcase.Places.Editor
     {
         public const string Root = "Assets/Hacs/Viewer/Showcase/Places/BakeScenes/";
 
-        /// <summary>The proof places, in the order they are proven.</summary>
-        public static readonly string[] Keys = { "field", "sarhu", "pyongyangtown" };
+        /// <summary>The proof places (a level's world 0 floor, BAKED-PLACE.md section 7), in the order they are proven.</summary>
+        public static readonly string[] ProofKeys = { "field", "sarhu", "pyongyangtown" };
+
+        /// <summary>
+        /// The places baked as their duel floor (<see cref="HandBuilt"/>: sim.js createSim's PLACE_ARENAS[place] laid on its ground by createWorld), in the order the
+        /// batch took them: agincourt's land file (T0); the open grounds; the water places; the forts and walled towns. Not here: field, sarhu and pyongyangtown (their
+        /// pack files are the levels' proof floors), canaltown and pyongyang (PLACE_ARENAS `own`: PlaceArenas has no duel floor of them).
+        /// </summary>
+        public static readonly string[] DuelKeys =
+        {
+            "agincourt",
+            "meadow", "plain", "mobei", "catalaunian", "carrhae", "cajamarca", "cerignola", "lastgate", "edoMansion", "coastVillage", "town", "colosseum", "stage",
+            "dunnottar", "ring", "stadium", "subway",
+            "jiangnan", "pearlRiver", "port",
+            "coastFort", "hospitallerFort", "sengoku",
+        };
+
+        /// <summary>Every place with a bake scene.</summary>
+        public static string[] Keys
+        {
+            get
+            {
+                var all = new List<string>(ProofKeys);
+                all.AddRange(DuelKeys);
+                return all.ToArray();
+            }
+        }
+
+        /// <summary>The places whose land is a T0 land file (PlaceLandTables), laid as the place's own ground in place of the lie.</summary>
+        public static bool HasLandFile(string place) => PlaceLandTables.RowOf(place) != null;
+
+        private static PlaceLandTables _lands;
+
+        /// <summary>
+        /// The hand-built duel floor of <paramref name="place"/>: createWorld's `world.arena` for sim.js createSim's call at the place (the PLACE_ARENAS object,
+        /// PlaceArenas), with HACS's content (its lie), and for a place with a land file the T0 seam (WorldOptions.PlaceLand) in place of the lie. No men: the floor
+        /// is made before any man is placed (physics.js:2321, arenaOnItsGround).
+        /// </summary>
+        public static Arena HandBuilt(string place)
+        {
+            var data = CSharpSim.Data;
+            Tables t = data.T;
+            var arenas = new PlaceArenas(ArenaSizeTables.Load(data.ReadData));
+            var options = WorldContent.Load(t).Given(new WorldOptions { Seed = 1, Arena = arenas.Of(place), Place = place });
+            if (HasLandFile(place))
+            {
+                _lands ??= new PlaceLandTables(file => File.ReadAllBytes(Path.Combine(Application.dataPath, "Hacs", "Sim", "Core", "Content", "Land", file)));
+                options.PlaceLand = _lands.Of;
+            }
+            return global::Hacs.Sim.Engine.Sim.CreateWorld(t, new List<WorldEntry>(), options).Arena;
+        }
 
         public static string ScenePath(string key) => Root + key + ".unity";
 
@@ -50,6 +100,24 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             foreach (string key in keys) Debug.Log("[place bake] " + key + ": " + (Build(key, force) ?? "exists, left as it is"));
         }
 
+        /// <summary>-placeKeys a,b [-placeForce]: stand those scenes (new ones only, unless forced), then bake each into the content pack (PlaceBaker.Write).</summary>
+        public static void BuildAndBakeFromArgs()
+        {
+            BuildFromArgs();
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-placeKeys");
+            string[] keys = at >= 0 && at + 1 < args.Length ? args[at + 1].Split(',') : Keys;
+            DataFolder pack = DataFolder.Content();
+            foreach (string key in keys)
+            {
+                var scene = EditorSceneManager.OpenScene(ScenePath(key), OpenSceneMode.Single);
+                var report = new PlaceBaker.Report();
+                BakedPlace place = PlaceBaker.Bake(PlaceBaker.FindRoot(scene), new PlaceBaker.Options(), report);
+                List<string> written = PlaceBaker.Write(place, pack);
+                Debug.Log("[place bake] " + key + ": " + report + "\n  wrote " + string.Join(", ", written));
+            }
+        }
+
         /// <summary>Stands <paramref name="key"/>'s scene and saves it: its path, or null where it exists and <paramref name="force"/> is false.</summary>
         public static string Build(string key, bool force = false)
         {
@@ -70,7 +138,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 case "field": return Field();
                 case "sarhu": return Sarhu();
                 case "pyongyangtown": return Town();
-                default: throw new ArgumentException("not a proof place: " + key);
+                default:
+                    if (Array.IndexOf(DuelKeys, key) < 0) throw new ArgumentException("not a place with a bake scene: " + key);
+                    return Duel(key);
             }
         }
 
@@ -203,6 +273,67 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 m.SourceTop = s.Top ?? 0;
                 m.SourceHasBottom = s.Bottom != null;
                 m.SourceBottom = s.Bottom ?? 0;
+            }
+            return root;
+        }
+
+        private static BakeFlag Flag(bool? value) => value == null ? BakeFlag.Unset : value.Value ? BakeFlag.True : BakeFlag.False;
+
+        /// <summary>
+        /// A place's duel floor as a scene: the floor as typed from PLACE_ARENAS (half sizes, flags, drop, ride), and the ground createWorld laid under it as an exact
+        /// field, the floor's own (the lie is made for this floor's size), or for a land file the place's own (it is the place's land, every floor's).
+        /// </summary>
+        private static GameObject Duel(string key)
+        {
+            Arena a = HandBuilt(key);
+            if (a.Terrain != null) throw new NotSupportedException(key + ": a duel floor with solids (not a place of this batch)");
+            Works w = a.Works;
+            if (w != null && (w.Soft != null || w.Walls != null || w.Stakes != null || w.Ditches != null || w.PlaceDraws != null || w.Breach != null || w.Ladders != null || w.Gatehouse != null))
+                throw new NotSupportedException(key + ": a duel floor with works other than ground");
+            GameObject root = PlaceRoot(key);
+            BakeFloor floor = Floor(root, "main", a.HalfX, a.HalfZ);
+            floor.Ring = Flag(a.Ring);
+            floor.Camps = Flag(a.Camps);
+            floor.Forts = Flag(a.Forts);
+            floor.Paddies = Flag(a.Paddies);
+            floor.Storm = Flag(a.Storm);
+            floor.Open = Flag(a.Open);
+            if (a.Drop != null)
+            {
+                floor.HasDrop = true;
+                floor.DropAt = a.Drop.At;
+                floor.DropFloor = a.Drop.Floor;
+                floor.DropTo = a.Drop.To;
+                floor.DropReason = a.Drop.Reason;
+            }
+            if (a.Ride != null)
+            {
+                floor.HasRide = true;
+                floor.RideX = (double[])a.Ride.X.Clone();
+                floor.RideZ = (double[])a.Ride.Z.Clone();
+                floor.RideEdge = a.Ride.Edge;
+            }
+            if (w?.Ground != null)
+            {
+                Transform parent = HasLandFile(key) ? root.transform : floor.transform;
+                for (int i = 0; i < w.Ground.Count; i++)
+                {
+                    Ground g = w.Ground[i];
+                    var go = new GameObject(HasLandFile(key) ? "Land (" + PlaceLandTables.RowOf(key).File + ")" : "Land (the lie)");
+                    go.transform.SetParent(parent, false);
+                    go.transform.localPosition = new Vector3((float)g.At[0], 0, -(float)g.At[1]);
+                    var f = go.AddComponent<BakeHeightField>();
+                    f.SizeX = g.Size[0];
+                    f.SizeZ = g.Size[1];
+                    f.CellsX = (int)g.Cells[0];
+                    f.CellsZ = (int)g.Cells[1];
+                    f.Heights = (double[])g.Heights.Clone();
+                    f.HasBase = g.Base != null;
+                    f.Base = g.Base ?? 0;
+                    f.HasSourceAt = true;
+                    f.SourceAtX = g.At[0];
+                    f.SourceAtZ = g.At[1];
+                }
             }
             return root;
         }

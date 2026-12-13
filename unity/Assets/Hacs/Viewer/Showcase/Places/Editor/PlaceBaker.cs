@@ -341,6 +341,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     throw new InvalidOperationException(Name(f.transform) + ": " + (f.Heights?.Length ?? 0) + " heights for " + f.CellsX + " x " + f.CellsZ + " cells (" + count + " corners expected)");
                 double x = X(f.transform.position), z = Z(f.transform.position);
                 if (floor != null) { x = Clean(x - floor.X); z = Clean(z - floor.Z); }
+                if (f.HasSourceAt && WithinRounding(x, f.SourceAtX) && WithinRounding(z, f.SourceAtZ)) { x = f.SourceAtX; z = f.SourceAtZ; }
                 return "{\"at\":[" + N(x) + "," + N(z) + "],\"size\":[" + N(f.SizeX) + "," + N(f.SizeZ) + "],\"cells\":[" + f.CellsX + "," + f.CellsZ + "]"
                     + (f.HasBase ? ",\"base\":" + N(f.Base) : "") + ",\"heights\":" + Ns(f.Heights) + "}";
             }

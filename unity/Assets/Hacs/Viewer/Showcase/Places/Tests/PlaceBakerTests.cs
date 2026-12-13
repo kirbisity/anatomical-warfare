@@ -81,6 +81,45 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             TestContext.Progress.WriteLine("[place bake] " + report);
         }
 
+        private static IEnumerable<string> Duels() => PlaceBakeScenes.DuelKeys;
+
+        /// <summary>
+        /// A place's duel floor (PLACE_ARENAS laid on its lie, agincourt on its land file): its scene, stood from the hand-built floor and committed, bakes to the
+        /// committed pack file byte for byte, and the floor read back from that file is the hand-built one by value (every number by its bits).
+        /// </summary>
+        [TestCaseSource(nameof(Duels))]
+        public void ADuelPlaceBakesToItsHandBuiltFloor(string place)
+        {
+            var scene = EditorSceneManager.OpenScene(PlaceBakeScenes.ScenePath(place), OpenSceneMode.Single);
+            var report = new PlaceBaker.Report();
+            BakedPlace baked = PlaceBaker.Bake(PlaceBaker.FindRoot(scene), new PlaceBaker.Options(), report);
+            DataFolder pack = DataFolder.Content();
+            string key = BakedPlace.KeyOf(place);
+            Assert.That(pack.Has(BakedPlace.PathOf(key)), Is.True, BakedPlace.PathOf(key) + " is committed (PlaceBaker.BakeFromArgs writes it)");
+            Assert.That(baked.Text(), Is.EqualTo(pack.Read(BakedPlace.PathOf(key)).Replace("\r\n", "\n")), "the scene's bake is the committed file byte for byte");
+            BakedPlace read = BakedPlace.Read(pack, key);
+            Arena hand = PlaceBakeScenes.HandBuilt(place);
+            Assert.That(BakedPlaceExport.SameFloor(hand, Floor(read, read.DefaultFloor)), Is.Null, place + ": the committed file's floor is the hand-built duel floor by value");
+            Assert.That(BakedPlaceExport.SameFloor(hand, Floor(baked, baked.DefaultFloor)), Is.Null, place + ": the scene's bake, by value");
+            TestContext.Progress.WriteLine("[place bake] " + report);
+        }
+
+        /// <summary>Where the viewer has the place's land (Land/LandPlaces), its own lie (golden to the source) is the sim's hand-built ground to the bit.</summary>
+        [TestCaseSource(nameof(Duels))]
+        public void TheViewersLieIsTheSimsGround(string place)
+        {
+            Hacs.Viewer.Land.LandPlace land = Hacs.Viewer.Land.LandPlaces.Find(place);
+            Arena hand = PlaceBakeScenes.HandBuilt(place);
+            if (land == null || PlaceBakeScenes.HasLandFile(place) || hand.Works?.Ground == null) Assert.Ignore(place + ": no viewer lie to check against");
+            Hacs.Viewer.Land.LieField lie = Hacs.Viewer.Land.EnvLie.Of(land, Hacs.Viewer.Land.LieArena.Of(hand.HalfX, hand.HalfZ, hand.Ring == true));
+            Ground g = hand.Works.Ground[0];
+            Assert.That(new[] { lie.AtX, lie.AtZ }, Is.EqualTo(g.At));
+            Assert.That(lie.Size, Is.EqualTo(g.Size));
+            Assert.That(lie.Cells, Is.EqualTo(g.Cells));
+            Assert.That(lie.Heights, Is.EqualTo(g.Heights));
+            Assert.That(lie.Base, Is.EqualTo(g.Base));
+        }
+
         [Test]
         public void TheTownFromItsBoxesAloneIsWithinFloatRounding()
         {
