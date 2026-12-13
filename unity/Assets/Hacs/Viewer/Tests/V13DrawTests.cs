@@ -73,6 +73,76 @@ namespace Hacs.Viewer.Tests
                 Assert.AreEqual(plain[v * 3] * (0xb0 / (double)skin.r), tinted[v * 3], 0.02, "the red channel scaled from the skin's to the face colour's");
         }
 
+        // ---- the face colour down the neck
+
+        private static float[] Column(params double[] along)
+        {
+            var p = new float[along.Length * 3];
+            for (int v = 0; v < along.Length; v++) { p[v * 3] = 0.03f; p[v * 3 + 1] = (float)(1.5 + along[v]); p[v * 3 + 2] = 0; }
+            return p;
+        }
+
+        [Test]
+        public void TheNecksColourFadesFromTheJaw_OverTwoThirdsOfABareNeck()
+        {
+            // the neck 0.25 m to the head's centre, the jaw 0.8 head radii below it: 0.17 up the neck
+            D3 neck = new D3(0, 1.5, 0), head = new D3(0, 1.75, 0);
+            float[] fade = NeckTint.Fade(Column(-0.05, 0, 0.05, 0.1, 0.15, 0.17, 0.22), neck, head, 0.1, null);
+            Assert.AreEqual(0, fade[0], 1e-6, "below the neck: none");
+            Assert.AreEqual(0, fade[1], 1e-6, "the neck's foot: none");
+            Assert.AreEqual(1, fade[5], 1e-6, "the jaw: all of it");
+            Assert.AreEqual(1, fade[6], 1e-6, "under the head: all of it");
+            double jaw = 0.25 - NeckTint.JawBelowCentre * 0.1, end = jaw * (1 - NeckTint.BareShare);
+            Assert.AreEqual(0, NeckTint.Fade(Column(end - 0.001), neck, head, 0.1, null)[0], 1e-3, "faded out two thirds of the way down");
+            Assert.Greater(fade[3], 0.2f, "half way up: part of it");
+            Assert.Less(fade[3], 0.8f, "no hard line");
+            for (int v = 1; v < fade.Length; v++) Assert.GreaterOrEqual(fade[v], fade[v - 1], "rising up the neck");
+        }
+
+        [Test]
+        public void ACollarEndsTheFade_AndOnlySkinIsTinted()
+        {
+            D3 neck = new D3(0, 1.5, 0), head = new D3(0, 1.75, 0);
+            // skin at 0.05, 0.1, 0.12, 0.17; a collar's edge at 0.11 beside the neck; a pauldron far out at 0.15 is not a collar
+            float[] p = Column(0.05, 0.1, 0.12, 0.17, 0.11, 0.15);
+            p[5 * 3] = 0.3f;
+            var skin = new[] { true, true, true, true, false, false };
+            float[] fade = NeckTint.Fade(p, neck, head, 0.1, skin);
+            Assert.AreEqual(0, fade[0], 1e-6, "under the collar: none");
+            Assert.AreEqual(0, fade[1], 1e-6, "under the collar: none");
+            Assert.Greater(fade[2], 0f, "above the collar: some");
+            Assert.Less(fade[2], 0.5f, "just above it: little");
+            Assert.AreEqual(1, fade[3], 1e-6, "the jaw");
+            Assert.AreEqual(0, fade[4], 1e-6, "the collar itself is cloth, never tinted");
+            // the armour's paint: skin taken to the face colour by the fade, the cloth left
+            var skinTone = new Color32(0xc0, 0x90, 0x70, 255);
+            var colours = new float[6 * 3];
+            for (int k = 0; k < colours.Length; k++) colours[k] = 0.5f;
+            NeckTint.Paint(colours, fade, skin, skinTone, GuanYu);
+            Assert.AreEqual(0.5f * 0xb0 / (float)0xc0, colours[3 * 3], 1e-4, "the jaw's red, all the way to the face colour's");
+            Assert.AreEqual(0.5f, colours[0], 1e-6, "under the collar unchanged");
+            Assert.AreEqual(0.5f, colours[4 * 3 + 1], 1e-6, "the collar unchanged");
+            // the bare body's tint: 1 where no fade, the face over the skin at the jaw; none without a face colour
+            float[] tint = NeckTint.Tint(fade, skinTone, GuanYu);
+            Assert.AreEqual(1f, tint[0], 1e-6);
+            Assert.AreEqual(0x6c / (float)0x90, tint[3 * 3 + 1], 1e-4);
+            Assert.IsNull(NeckTint.Tint(fade, skinTone, 0));
+        }
+
+        [Test]
+        public void TheNeckRunsFromTheNeckPointUpToTheHead_OnARealBody()
+        {
+            string viewer = Path.Combine(Application.dataPath, "Hacs", "Viewer");
+            var source = RecordedJsFrames.FromFile(Path.Combine(viewer, "Replays", "duel.bytes"));
+            BodyRecord body = source.Fighter(0).Body;
+            BaseRig rig = body.Base != null ? BaseRig.Shared()?[body.Has(BodyRecord.Female) ? 1 : 0] : null;
+            D3 neck = BodyRenderer.NeckPoints(body, rig, out D3 head);
+            double length = D3.Length(D3.Sub(head, neck));
+            Assert.Greater(head.Y, neck.Y, "the head above the neck");
+            Assert.Greater(length, 0.12, "a neck's length to the head's centre");
+            Assert.Less(length, 0.4);
+        }
+
         // ---- the horse's tack
 
         [Test]
@@ -144,11 +214,11 @@ namespace Hacs.Viewer.Tests
         }
 
         /// <summary>
-        /// His left on the real head: the atlas's half <see cref="FaceRig.HisLeftU"/> names lies on his left both in the JS's right-handed frame and in Unity's
-        /// left-handed one after the mesh's z flip (the head drawn as the JS draws it, not mirrored).
+        /// His left on the real head, in the sim's own frame: facing +x his left is +z (HrplEra.HeadSide, Yaw.Rotate: ahead (cos, 0, -sin), left (sin, 0, cos)),
+        /// which is ahead x up, the right-handed frame's right. The atlas's half <see cref="FaceRig.HisLeftU"/> names lies there.
         /// </summary>
         [Test]
-        public void HisLeftIsTheAtlasHalfTheShaderIsGiven_BeforeAndAfterTheZFlip()
+        public void HisLeftIsTheAtlasHalfTheShaderIsGiven_InTheSimsFrame()
         {
             FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
             HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
@@ -171,14 +241,44 @@ namespace Hacs.Viewer.Tests
             Vector3 forward = new Vector3(nose.x, 0, nose.z).normalized;
             Vector3 side = Js(Nearest(0.5 + 0.12 * FaceRig.HisLeftU, PhotoHead.EyeRowAt)) - centre;
             Vector3 other = Js(Nearest(0.5 - 0.12 * FaceRig.HisLeftU, PhotoHead.EyeRowAt)) - centre;
-            // the JS: right-handed, his left is up x forward
-            Vector3 leftJs = Vector3.Cross(Vector3.up, forward);
-            Assert.Greater(Vector3.Dot(side, leftJs), 0.3 * g.Radius, "the JS: the named half is his left");
-            Assert.Less(Vector3.Dot(other, leftJs), -0.3 * g.Radius, "the JS: the other half his right");
-            // Unity: z negated, left-handed, his left is forward x up
-            Vector3 Flip(Vector3 p) => new Vector3(p.x, p.y, -p.z);
-            Vector3 leftUnity = Vector3.Cross(Flip(forward), Vector3.up);
-            Assert.Greater(Vector3.Dot(Flip(side), leftUnity), 0.3 * g.Radius, "Unity: still his left after the z flip");
+            Vector3 left = Vector3.Cross(forward, Vector3.up);
+            Assert.Greater(Vector3.Dot(side, left), 0.3 * g.Radius, "the named half is on the sim's left");
+            Assert.Less(Vector3.Dot(other, left), -0.3 * g.Radius, "the other half on its right");
+        }
+
+        /// <summary>
+        /// (hub 2026-12-13) HeadSide is his own side in the sim's frame, the side his l-segments are on. The struck half of the atlas, put on his head's bone as
+        /// the renderer puts it (the JS head's x, y, z along the bone frame's X, Y, Z), lies toward his left shoulder (P.LShoulder), not his right.
+        /// </summary>
+        [Test]
+        public void TheStruckHalfLiesBesideHisLeftArm()
+        {
+            FaceRecord record = FaceStudio.Record(Data, FaceStudio.ExpressionSitters()[0]);
+            HeadGeometry g = HeadGeometries.Build(Data, record, false, 0.1, false, drawn: true);
+            double SideZ(double u)
+            {
+                double z = 0;
+                int count = 0;
+                for (int v = 0; v < g.SkullVertices; v++)
+                {
+                    double du = g.Uvs[v * 2] - u, dv = (1 - g.Uvs[v * 2 + 1]) - PhotoHead.EyeRowAt;
+                    if (du * du + dv * dv > 0.03 * 0.03) continue;
+                    z += g.Positions[v * 3 + 2];
+                    count++;
+                }
+                Assert.Greater(count, 0);
+                return z / count;
+            }
+            double struckZ = SideZ(0.5 + 0.1 * FaceRig.HisLeftU), otherZ = SideZ(0.5 - 0.1 * FaceRig.HisLeftU);
+            Assert.AreEqual(-Math.Sign(otherZ), Math.Sign(struckZ), "the two halves on either side of the head");
+            var source = RecordedJsFrames.FromFile(Path.Combine(Application.dataPath, "Hacs", "Viewer", "Replays", "duel.bytes"));
+            BodyRecord body = source.Fighter(0).Body;
+            D3[] points = Rig.BindPoints(body);
+            var frames = new BoneFrame[Rig.BoneCount];
+            new Rig(body).BoneFrames(points, frames);
+            D3 headZ = frames[Rig.Head].Z;
+            D3 towardLeft = D3.Sub(points[Hacs.Sim.P.LShoulder], points[Hacs.Sim.P.RShoulder]);
+            Assert.Greater(Math.Sign(struckZ) * D3.Dot(headZ, towardLeft), 0, "the struck half lies toward his left shoulder");
         }
 
         [Test]

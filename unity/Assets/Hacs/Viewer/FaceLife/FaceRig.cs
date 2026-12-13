@@ -32,9 +32,9 @@ namespace Hacs.Viewer
 
         /// <summary>
         /// (v13) The shader's _BruiseSide for a head side: 0 none (the seeded side), 1 the atlas's u above the middle, -1 below it, 2 the front (centred). The
-        /// sides are anatomical, measured on the real lattice head: his left is the atlas's u below 0.5 (the head's atlas is laid mirrored to the photo's
-        /// image). The Unity mesh is the JS's with z negated, which turns the right-handed JS into left-handed Unity without a mirror, so his left stays the same
-        /// half after the flip (V13DrawTests.HisLeftIsTheAtlasHalfTheShaderIsGiven_BeforeAndAfterTheZFlip checks both frames).
+        /// sides are his own, in the sim's frame (hub 2026-12-13: the side his l-segments are on; facing +x his left is +z, Yaw.Rotate). On the real lattice
+        /// head that is the atlas's u above 0.5 (V13DrawTests.TheStruckHalfLiesBesideHisLeftArm puts the head on his bone and finds it toward his left shoulder).
+        /// The z flip mirrors only the world, so nothing more is turned.
         /// </summary>
         public static float ShaderBruiseSide(int headSide)
         {
@@ -48,7 +48,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The sign of (u - 0.5) on his left side of the head's atlas.</summary>
-        public const float HisLeftU = -1f;
+        public const float HisLeftU = 1f;
 
         private readonly bool _blinks;
         private uint _state;
