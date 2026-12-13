@@ -32,7 +32,7 @@ namespace Hacs.Viewer
             public HeadFace Face;
         }
 
-        private sealed class HeadMesh
+        internal sealed class HeadMesh
         {
             public Mesh Mesh;
             public bool Painted, HasFar;
@@ -41,6 +41,8 @@ namespace Hacs.Viewer
             public Vector3[] Points;
             public Color BaseSkin;
             public HeadGeometry Geometry;
+            /// <summary>(lane hair) His hair cards, or null.</summary>
+            internal HairDraw Hair;
         }
 
         private readonly Material _full, _painted;
@@ -84,6 +86,8 @@ namespace Hacs.Viewer
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
+                // (a Jurchen bannerman's recorded hair is random: drawn black)
+                HairColours.Apply(info);
                 BodyRecord body = info.Body;
                 FaceRecord face = body?.Face;
                 if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
@@ -95,13 +99,16 @@ namespace Hacs.Viewer
                 {
                     int template = info.Template >= 0 && info.Template < n ? info.Template : i;
                     FighterInfo of = source.Fighter(template);
+                    HairColours.Apply(of);
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     if (!_templates.TryGetValue(template, out HeadMesh shared))
                     {
                         bool theirFemale = of.Body.Has(BodyRecord.Female);
                         double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
-                        shared = Make(HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true), theirs, theirFemale, "crowd " + of.Name);
+                        HeadGeometry theirGeometry = HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true);
+                        shared = Make(theirGeometry, theirs, theirFemale, "crowd " + of.Name);
+                        shared.Hair = MakeHair(theirGeometry, theirs, shared, "crowd " + of.Name);
                         _templates.Add(template, shared);
                         _owned.Add(shared);
                     }
@@ -111,8 +118,9 @@ namespace Hacs.Viewer
                 }
                 else
                 {
-                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false);
+                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
+                    mine.Hair = MakeHair(geometry, face, mine, info.Name);
                     _owned.Add(mine);
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
@@ -135,7 +143,9 @@ namespace Hacs.Viewer
                 // (A mirror turns the bitangent's handedness: the sign turns with it.)
                 tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], -g.Tangents[v * 4 + 2], -g.Tangents[v * 4 + 3]);
                 uvs[v] = new Vector2(g.Uvs[v * 2], g.Uvs[v * 2 + 1]);
-                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f);
+                // (lane 2: alpha is how thin the skin is there, one less it: the ears' rim lets the light through, HeadGeometries.EarThin)
+                float thin = v >= g.SkullVertices && !g.Painted ? HeadGeometries.EarThin((v - g.SkullVertices) % HeadGeometries.SculptedEarVertices) : 0f;
+                colours[v] = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f - thin);
             }
             var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
             mesh.vertices = points;
@@ -195,9 +205,12 @@ namespace Hacs.Viewer
             block.SetTexture("_Pores", Texture("pores"));
             float neutral = (float)_data.Neutral;
             float[] skin = { cast.Skin.r / 255f, cast.Skin.g / 255f, cast.Skin.b / 255f };
-            float[] hair = { cast.Paint.r / 255f, cast.Paint.g / 255f, cast.Paint.b / 255f };
+            Color drawnHair = DrawnHair(cast.Paint);
+            float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
+            block.SetVector("_GreyTint", new Vector4(Tint(AgeGrey.r, skin[0]), Tint(AgeGrey.g, skin[1]), Tint(AgeGrey.b, skin[2]), 0f));
+            block.SetFloat("_HairGrey", (float)HairGrey(cast.Age));
             block.SetFloat("_Neutral", neutral);
             block.SetFloat("_Seed", (float)cast.Detail[0]);
             block.SetFloat("_Stubble", (float)cast.Detail[1]);
@@ -214,18 +227,59 @@ namespace Hacs.Viewer
             block.SetFloat("_HairSeed", (float)scalp.Seed);
             bool beard = cast.FacialHair == "beard" || cast.FacialHair == "longBeard";
             bool mustache = beard || cast.FacialHair == "mustache" || cast.FacialHair == "handlebar";
+            block.SetFloat("_Age", (float)cast.Age);
+            block.SetFloat("_Female", female ? 1f : 0f);
             block.SetFloat("_Beard", beard ? 0.85f : 0f);
             block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
+            // (lane hair) a shaved pate drawn as stubble, not the photo's pale one
+            block.SetFloat("_Shaved", HairCardsOn && (cast.HairScalp == "pate" || cast.HairScalp == "front" || cast.HairScalp == "band") ? 1f : 0f);
             return block;
         }
 
-        private static float Tint(float hair, float skin) => Mathf.Min(1f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
+        // (lane 2: no ceiling of 1, which held a hair lighter than the skin, channel by channel, to the skin's own colour: grey and white hair came out
+        // skin-hued, a pale yellow-blond cap; Fable review 1 #3)
+        // (lane 2, owner 2026-12-13: and no floor of 0.12, which held a black hair (the roster's #120d0a) to an eighth of the skin, channel by channel: a skin-hued
+        // dark brown on every pale or ruddy face; now black stays black)
+        private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.015f, hair / Mathf.Max(0.05f, skin)));
+
+        /// <summary>
+        /// (lane 2, owner 2026-12-13) The hair as painted: a black (luminance under 0.1: the roster's #120d0a) loses most of its warmth and well over half its
+        /// light (#120d0a is drawn about #070606), as sunlit black hair is a near-neutral dark with a cool sheen; at the light a daylit face takes (gamma space), the roster's warm 5% came
+        /// out a dark brown (about #3a2d25 on the sheet). Hair above 0.1 is the colour given.
+        /// </summary>
+        public static Color DrawnHair(Color hair)
+        {
+            float l = hair.r * 0.3f + hair.g * 0.59f + hair.b * 0.11f;
+            float k = Mathf.Clamp01((0.1f - l) / 0.06f);
+            Color c = Color.Lerp(hair, new Color(l, l, l), 0.8f * k) * (1f - 0.8f * k);
+            c.a = 1f;
+            return c;
+        }
+
+        /// <summary>(lane 2, Fable review 1 #3) The grey white age brings (from 40, most of the way by 75).</summary>
+        public static readonly Color AgeGrey = new Color(0.64f, 0.65f, 0.67f);
+
+        /// <summary>
+        /// (lane 2) The share of his hairs gone grey (<see cref="AgeGrey"/>) at his age: none at 38, about half at 55, nearly all (0.95) by 72. The look's colour
+        /// (HRPL FACE paint) is not greyed by the recorder; the page greyed only the cast's own toward a brownish 0x9a958e, which read as blond. The shader
+        /// greys hair by hair (salt and pepper), the brows with it.
+        /// </summary>
+        public static double HairGrey(double age)
+        {
+            double t = Math.Min(1, Math.Max(0, (age - 38) / 34));
+            return t * t * (3 - 2 * t) * 0.95;
+        }
+
+        /// <summary>His painted hair's mean colour at his age (the look's and the grey, by <see cref="HairGrey"/>).</summary>
+        public static Color HairAt(Color32 look, double age) => Color.Lerp(look, AgeGrey, (float)HairGrey(age));
 
         /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
         public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)
         {
             Instances = 0;
             Calls = 0;
+            HairCalls = 0;
+            HairTriangles = 0;
             foreach (List<Matrix4x4> list in _crowd.Values) list.Clear();
             if (_data == null) return;
             double scale = HeadSize * (1 - HeadSmaller);
@@ -246,6 +300,7 @@ namespace Hacs.Viewer
                 {
                     if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
                     list.Add(matrix);
+                    QueueCrowdHair(man.Head, matrix, PixelsOf(man.Head.Radius * man.Ratio, matrix, camera));
                     continue;
                 }
                 // the coarse triangles when the head stands under HEAD_LOD pixels, with a band so it does not flicker at the edge
@@ -256,7 +311,9 @@ namespace Hacs.Viewer
                 Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
+                DrawHair(man.Head.Hair, matrix, px, null);
             }
+            DrawCrowdHair();
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
@@ -273,7 +330,7 @@ namespace Hacs.Viewer
 
         private void Release()
         {
-            foreach (HeadMesh head in _owned) Destroy(head.Mesh);
+            foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();

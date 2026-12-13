@@ -21,6 +21,11 @@ namespace Hacs.Game.Host
         public readonly ControlPlay Play;
         public readonly Func<string, string> ReadData;
         public readonly HrplFaceManifest Faces;
+        /// <summary>(slice S5) The battle HUD's latest reading of the bout being stepped (BattleReading.cs), swapped in whole by the host's thread after each tick; null before any. The HUD reads it on the frame thread.</summary>
+        public volatile BattleReading Battle;
+        /// <summary>The era of a rider's kit (the pack's tables/horses.json RIDER_ERA, K-ERA), read the first time a bout speaks HRPL 13.</summary>
+        public RiderEra Era => _era.Value;
+        private readonly Lazy<RiderEra> _era = new Lazy<RiderEra>(() => RiderEra.Load());
         // (slice B5s: the content's levels, made the first time a start's setup names one, scenarios.js battleOf)
         private readonly Lazy<Scenarios> _levels;
 
@@ -35,6 +40,9 @@ namespace Hacs.Game.Host
 
         /// <summary>The modes' own rules (Game/Modes: the tutorial's, the bench's), by mode, registered on making (Modes.ModeRules.Register).</summary>
         public readonly GameModeRules Modes = Hacs.Game.Modes.ModeRules.Register(new GameModeRules());
+
+        /// <summary>(slice S10) The tutorial's card, published by the bout's host each tick and read by the player's screen (a thread to another).</summary>
+        public readonly Hacs.Game.Tutorial.TutorialLink Tutorial = new Hacs.Game.Tutorial.TutorialLink();
 
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
@@ -61,12 +69,18 @@ namespace Hacs.Game.Host
         private readonly LiveHostData _data;
         private readonly Func<double> _clock;
         private readonly Action<byte, byte[], int> _send;
+        private readonly int _wireVersion;
 
         /// <summary>The runtime the hello names (livesim's: Node's version, V8's).</summary>
         public const string Runtime = "hacs-csharp";
 
-        public LiveHost(LiveHostData data, Func<double> clock, Action<byte, byte[], int> send)
+        /// <summary>
+        /// <paramref name="wireVersion"/>: the HRPL version the host speaks: the page's (12, the default: every record byte-equal to the sidecar's) or
+        /// K-ERA's (13, <see cref="HrplEra"/>: the same records with the era and face extras a viewer that reads 13 draws from).
+        /// </summary>
+        public LiveHost(LiveHostData data, Func<double> clock, Action<byte, byte[], int> send, int wireVersion = HrplHeaderRecords.Version)
         {
+            _wireVersion = wireVersion;
             _data = data ?? throw new ArgumentNullException(nameof(data));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _send = send ?? throw new ArgumentNullException(nameof(send));

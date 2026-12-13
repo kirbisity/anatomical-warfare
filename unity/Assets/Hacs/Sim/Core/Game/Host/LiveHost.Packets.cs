@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Hacs.Game.Frames;
+using Hacs.Game.Tutorial;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Body;
@@ -214,6 +215,8 @@ namespace Hacs.Game.Host
                 o.F32(F32(fighter.Stats?.LastHandSpeed ?? 0));
             }
             End(LivePackets.Status);
+            // (slice S5: the battle HUD's read, published whole for the player's frame thread; no packet)
+            _data.Battle = _bout.Tally.Read(_data.Ai, world, _bout.Host.Command.Player);
         }
 
         /// <summary>
@@ -224,6 +227,7 @@ namespace Hacs.Game.Host
         {
             Bout done = _bout;
             _bout = null;
+            if (done.Guide != null) _data.Tutorial.Publish(null);
             string setupJson = done.SetupJson;
             if (setupJson == null)
             {

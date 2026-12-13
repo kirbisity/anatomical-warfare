@@ -110,7 +110,8 @@ namespace Hacs.Player
             switch (mode)
             {
                 case GameModeKeys.Versus: router.OnHomeChosen(HomeAction.Versus); break;
-                case GameModeKeys.Sandbox: router.OnHomeChosen(HomeAction.Sandbox); break;
+                // (the sandbox's plate opens its setup screen now: the proof starts the default request that screen's Fight would hand over)
+                case GameModeKeys.Sandbox: MenuRouter.StartGame(MenuRouter.RequestOf(HomeAction.Sandbox)); break;
                 case GameModeKeys.Tutorial: router.OnHomeChosen(HomeAction.Tutorial); break;
                 case GameModeKeys.Battle: MenuRouter.StartGame(GameRequest.Battle(_battle, playAs: -1)); break;
                 case GameModeKeys.Custom: MenuRouter.StartGame(GameRequest.Custom(playAs: -1)); break;

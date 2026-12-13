@@ -1,0 +1,307 @@
+/* The roster pages (src/rosterview.js; boxer.css L1701-1742 the set cards, L2900-2936 the roster page). The tokens are Theme.uss's; the screen, head and pop-up are
+   LevelsScreen.uss's, ScreenHead's and WarScreen.uss's. Not in USS: the cards' grid (the list wraps its cards at a fixed width here), line-clamp (a compact card's
+   description is cut to its first line in RostersScreen.cs), the radar (RadarElement) and the portrait's cell (PortraitSheets). */
+
+.roster-body {
+    align-items: stretch;
+}
+
+/* .roster-filters: the selects in a row, then the count at the right */
+.roster-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 10px;
+}
+
+.roster-filter {
+    margin: 0 12px 8px 0;
+    min-width: 150px;
+}
+
+.roster-filter-name {
+    margin: 0 0 3px 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.roster-select {
+    margin: 0;
+    min-height: 40px;
+    min-width: 150px;
+}
+
+.roster-select .unity-base-popup-field__text {
+    color: var(--fg);
+    -unity-font-definition: var(--body);
+    font-size: 13px;
+}
+
+.roster-count {
+    margin: 0 0 8px auto;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    align-self: center;
+}
+
+/* .roster-list: cards in rows, as many as the width holds */
+.roster-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+.roster-empty {
+    margin: 12px 0;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+/* .roster-entry: the button round a card */
+.roster-entry {
+    width: 310px;
+    margin: 0 8px 8px 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--fg);
+    align-items: stretch;
+}
+
+.roster-entry:hover .set-card, .roster-entry:focus .set-card {
+    border-color: var(--gold);
+}
+
+/* .set-card: the picture and its text (L1701) */
+.set-card {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-grow: 1;
+    padding: 8px;
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: var(--r-plate);
+    background-color: rgba(236, 229, 211, 0.03);        /* rgba(var(--ink), 0.03) */
+    color: var(--fg);
+}
+
+/* .info-pop .set-card (L1754): no frame in the pop-up */
+.info-pop .set-card {
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    padding: 0 30px 0 0;
+}
+
+.set-portrait {
+    flex-shrink: 0;
+    margin-right: 10px;
+    border-radius: var(--r);
+    background-color: #26221c;
+}
+
+.weapon-glyph {
+    width: 52px;
+    height: 52px;
+    color: var(--gold);
+}
+
+.set-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.set-name {
+    margin: 0 0 2px 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    -unity-font-style: bold;
+    font-size: 14px;
+    color: var(--fg);
+    white-space: normal;
+}
+
+.set-blurb {
+    margin: 2px 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    -unity-font-style: italic;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+.set-epigram {
+    color: var(--fg);
+}
+
+.set-sum {
+    margin: 2px 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+.set-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 2px 0;
+}
+
+.set-line > Label {
+    margin: 0 10px 4px 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.set-charts {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 6px 0;
+    padding: 12px 18px;
+}
+
+.set-mini {
+    flex-direction: row;
+    align-items: center;
+    margin: 4px 0;
+}
+
+.set-mini .set-sum {
+    margin-left: 8px;
+    flex-shrink: 1;
+}
+
+.radar-label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+}
+
+/* the line under a card: its tier or kind (in gold), people, period and price */
+.roster-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 4px 0 0 0;
+}
+
+.roster-meta-bit {
+    margin: 0 8px 2px 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.roster-meta > .roster-meta-bit:first-child {
+    color: var(--gold);
+}
+
+.roster-price {
+    margin: 0 8px 2px 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    -unity-font-style: bold;
+    font-size: 11px;
+    color: var(--fg);
+}
+
+.roster-note {
+    margin: 4px 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: normal;
+}
+
+/* a weapon's harm table */
+.weapon-harm {
+    margin: 4px 0;
+}
+
+.harm-row {
+    flex-direction: row;
+}
+
+.harm-name, .harm-cell {
+    width: 56px;
+    margin: 0;
+    padding: 2px 8px 2px 0;
+    -unity-font-definition: var(--mono);
+    font-size: 11px;
+    color: var(--fg);
+}
+
+.harm-head .harm-cell, .harm-name {
+    color: var(--muted);
+}
+
+/* a unit's kit */
+.unit-kit {
+    margin: 2px 0;
+}
+
+.kit-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.kit-head {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--mono);
+    -unity-font-style: bold;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.kit-value {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--body);
+    font-size: 12px;
+    color: var(--fg);
+    white-space: normal;
+}
+
+/* the pop-up's Test button (L2920) */
+.roster-test {
+    align-self: flex-start;
+    min-height: 44px;
+    margin: 10px 0 0 0;
+    padding: 8px 18px;
+    border-width: 1px;
+    border-color: var(--gold);
+    border-radius: var(--r-pill);
+    background-color: rgba(216, 178, 94, 0.12);
+    color: var(--gold);
+    -unity-font-definition: var(--display-semibold);
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.roster-test:hover, .roster-test:focus {
+    background-color: rgba(216, 178, 94, 0.28);
+}
+
+.narrow .roster-entry {
+    width: 100%;
+    margin-right: 0;
+}
+
+.narrow .roster-count {
+    margin-left: 0;
+}
