@@ -80,6 +80,12 @@ namespace Hacs.Menu.UI
             // (lane B4c: the menu up is the run's end, however it was reached)
             GameSession.Current.BackToMenu();
             Open(Environment.TickCount);
+            // (lane DW-A) back from a Deadliest Warrior bout: its screen again, the picks, place and side kept
+            if (VersusStage.ReturnPending)
+            {
+                VersusStage.ReturnPending = false;
+                OpenVersus();
+            }
         }
 
         private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
@@ -302,9 +308,12 @@ namespace Hacs.Menu.UI
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
-            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets());
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets(), VersusStage.Kept);
             screen.Back += Back;
-            screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
+            screen.Fought += (red, blue) =>
+            {
+                if (StartGame(screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff))) VersusStage.ReturnPending = true;
+            };
             Push(screen.Root, HomeScreen.PosterGroup, screen);
         }
 

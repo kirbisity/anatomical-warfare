@@ -170,6 +170,17 @@ namespace Hacs.Menu
 
         public static GameRequest FromJson(string json) => Read(Json.Object(Json.Parse(json), "a game request"));
 
+        /// <summary>
+        /// The same fight again with a new seed (a rematch): every pick, place, side and choice as this request has them, only the dice differ. A
+        /// copy; this request is not changed.
+        /// </summary>
+        public GameRequest Rematch(int seed)
+        {
+            GameRequest again = FromJson(ToJson());
+            again.Seed = seed;
+            return again;
+        }
+
         private static string Text(Dictionary<string, object> o, string key) => o.TryGetValue(key, out object v) ? v as string : null;
 
         private static string List(List<string> keys)
