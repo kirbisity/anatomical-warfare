@@ -65,6 +65,9 @@ namespace Hacs.Viewer
         /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
         public bool Draws(int i) => i < _men.Length && _men[i] != null && _men[i].Draws;
 
+        /// <summary>Whether fighter <paramref name="i"/> wears a closed helm (render.js CLOSED_HELMS): his head is left to the helmet, so nothing is drawn here.</summary>
+        public bool Closed(int i) => i < _men.Length && _men[i] != null && _men[i].Closed;
+
         /// <summary>The lattice head of fighter <paramref name="i"/> as built for him (HelmetFit measures it), or null: a crowd man's shared coarse head, a closed helm's, none.</summary>
         public HeadGeometry GeometryOf(int i) => i < _men.Length && _men[i] != null && !_men[i].Crowd ? _men[i].Head?.Geometry : null;
 

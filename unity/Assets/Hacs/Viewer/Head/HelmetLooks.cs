@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using Hacs.Sim;
+using Hacs.Sim.Body;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// The headgear of every look a custom battle dresses its men in (GV-UNITS N1), baked by look, not by man, by Viewer/Editor/Bake~/helmlooks.mjs from the
+    /// page's own builders: Resources/hacs-helmlooks.bytes (helmetbake.mjs's format: <see cref="HelmetMeshFile"/>) and Resources/hacs-helmlooks-paint.bytes, which
+    /// says how each vertex's albedo follows a colour of the man's dress (a role: his helm's colour, its lace, its plume; his armour's steel; his corner), so one
+    /// bake serves every theme and side. A man's keys come from his recorded inputs (<see cref="KeysOf"/>): "look=kind.design" for the helm his outfit draws
+    /// (outfits.js outfitOf: his kit's design's head, or `outfit.helm`'s), "prop=accessory@kind.design" for each head prop. Pieces are baked on one man's head
+    /// (<see cref="RadiusOf"/>): the viewer scales them to another's. No UnityEngine here.
+    /// </summary>
+    public sealed class HelmetLooks
+    {
+        public const string LookPrefix = "look=", PropPrefix = "prop=";
+        public const int Version = 1;
+        public const byte NoRole = 255;
+
+        public readonly HelmetMeshFile File;
+        /// <summary>The colour roles ("head.color", "head.plume", "armor.color", "top.color", "corner" ...).</summary>
+        public readonly string[] Roles;
+        private readonly Dictionary<string, double> _radius = new Dictionary<string, double>();
+        private readonly HashSet<string> _empty = new HashSet<string>();
+        /// <summary>Per piece of <see cref="File"/>: the role of a war mask's lacquer (or <see cref="NoRole"/>), each vertex's role, and its albedo at the role's black (A) and white (W).</summary>
+        public readonly byte[] TintRole;
+        public readonly byte[][] Role;
+        public readonly short[][] A, W;
+
+        private HelmetLooks(HelmetMeshFile file, byte[] paint)
+        {
+            File = file;
+            byte[] raw = Inflate(paint);
+            if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'L' || raw[2] != 'K' || raw[3] != 'P') throw new InvalidDataException("not a helmet looks paint file");
+            if (BitConverter.ToUInt16(raw, 4) != Version) throw new InvalidDataException("helmet looks paint file version " + BitConverter.ToUInt16(raw, 4));
+            int at = 6;
+            Roles = new string[BitConverter.ToUInt16(raw, at)]; at += 2;
+            for (int i = 0; i < Roles.Length; i++) Roles[i] = Str(raw, ref at);
+            int looks = BitConverter.ToUInt16(raw, at); at += 2;
+            for (int i = 0; i < looks; i++) { string key = Str(raw, ref at); _radius[key] = BitConverter.ToDouble(raw, at); at += 8; }
+            int empties = BitConverter.ToUInt16(raw, at); at += 2;
+            for (int i = 0; i < empties; i++) _empty.Add(Str(raw, ref at));
+            int pieces = file.Pieces.Length;
+            TintRole = new byte[pieces];
+            Role = new byte[pieces][];
+            A = new short[pieces][];
+            W = new short[pieces][];
+            for (int p = 0; p < pieces; p++)
+            {
+                int n = (int)BitConverter.ToUInt32(raw, at); at += 4;
+                if (n != file.Pieces[p].Vertices) throw new InvalidDataException("helmet looks paint: piece " + p + " has " + n + " vertices, the meshes " + file.Pieces[p].Vertices);
+                TintRole[p] = raw[at++];
+                Role[p] = new byte[n];
+                Buffer.BlockCopy(raw, at, Role[p], 0, n); at += n;
+                A[p] = new short[n * 3];
+                Buffer.BlockCopy(raw, at, A[p], 0, n * 6); at += n * 6;
+                W[p] = new short[n * 3];
+                Buffer.BlockCopy(raw, at, W[p], 0, n * 6); at += n * 6;
+            }
+        }
+
+        public static HelmetLooks FromBytes(byte[] meshes, byte[] paint) => new HelmetLooks(HelmetMeshFile.FromBytes(meshes), paint);
+
+        /// <summary>The looks baked (each has pieces), in the file's order.</summary>
+        public IEnumerable<string> Keys => _radius.Keys;
+        public bool Has(string key) => _radius.ContainsKey(key);
+        /// <summary>A look the builders draw nothing for (a crest on a helmet that takes none): known, with no pieces.</summary>
+        public bool Empty(string key) => _empty.Contains(key);
+        /// <summary>The head radius of the man the look was baked on (0: not baked).</summary>
+        public double RadiusOf(string key) => _radius.TryGetValue(key, out double r) ? r : 0;
+
+        // ---- a man's looks ------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The look keys of a man (his helm's first, then each head prop's, in his accessories' order), from his recorded inputs as the bake makes them
+        /// (helmlooks.mjs headSource): none for a bare head (`outfit.bareHead`, or a kit's `optionalHead` he has not put on). Empty where the Sim's tables are not there.
+        /// </summary>
+        public static List<string> KeysOf(DressInputs dress, Tables t, MemoTables memo)
+        {
+            var keys = new List<string>();
+            if (dress == null || t == null) return keys;
+            OutfitWorn worn = Outfits.OutfitOf(t, memo, new DressOutfitInputs(dress));
+            string source = HeadSource(dress, t, worn);
+            if (source != null) keys.Add(LookPrefix + source);
+            string optional = t.Outfits.Outfits[worn.Kind]?.OptionalHead;
+            DressValue accessories = dress.Accessories;
+            for (int i = 0; i < accessories.Count; i++)
+            {
+                if (!accessories[i].IsString || accessories[i].Text == optional) continue;
+                keys.Add(PropPrefix + accessories[i].Text + "@" + (source ?? "none"));
+            }
+            return keys;
+        }
+
+        /// <summary>"kind.design" of the outfit whose design's head the man wears, or null (helmlooks.mjs headSource; outfits.js outfitOf, wornHelm; wardrobe.js dressFor's optionalHead).</summary>
+        public static string HeadSource(DressInputs dress, Tables t, OutfitWorn worn)
+        {
+            if (dress.BareHead) return null;
+            string kind = worn.Kind;
+            OutfitSpec spec = t.Outfits.Outfits[kind];
+            if (spec == null) return null;
+            if (spec.OptionalHead != null && !dress.HasAccessory(spec.OptionalHead)) return null;
+            string srcKind = kind;
+            double srcDesign = dress.Design;
+            DressValue helm = dress.Helm;
+            string helmKind = helm.Get("kind").AsString(null);
+            if (helmKind != null && t.Outfits.Outfits.ContainsKey(helmKind))
+            {
+                OutfitDesign[] hd = t.Outfits.Outfits[helmKind].Designs;
+                double at = Math.Max(0, Math.Min(hd.Length - 1, helm.Get("design").AsNumber(0)));
+                if (JsObj.At(hd, at)?.Head != null) { srcKind = helmKind; srcDesign = helm.Get("design").AsNumber(0); }
+            }
+            OutfitDesign[] designs = t.Outfits.Outfits[srcKind].Designs;
+            double design = Math.Max(0, Math.Min(designs.Length - 1, srcDesign));
+            OutfitDesign d = JsObj.At(designs, design);
+            if (d?.Head == null) return null;
+            return srcKind + "." + design.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// The man's colour for each role (0xRRGGBB; -1: his dress has none there, and the baked albedo stands): his helm as dressFor makes it (the look's head,
+        /// with his side's tint on its colour and lace), his armour's colour (the steel the helm is made of: roleColors steel) and gilt, his top's colour, his corner.
+        /// </summary>
+        public int[] ColoursOf(DressInputs dress, Tables t, MemoTables memo, int cornerHex)
+        {
+            var colours = new int[Roles.Length];
+            for (int i = 0; i < colours.Length; i++) colours[i] = -1;
+            if (dress == null || t == null) return colours;
+            OutfitWorn worn = Outfits.OutfitOf(t, memo, new DressOutfitInputs(dress));
+            DressValue look = worn.Look == null ? DressValue.Null : DressJson.Of(worn.Look);
+            DressValue dressV = HandsFeetDress.DressFor(dress, look);
+            DressValue head = look.Get("head");
+            DressValue tint = dress.Tint;
+            // dressFor :81: `look.head && tint?.armor ? { ...look.head, color: tint.armor, lace: tint.lace ?? look.head.lace } : look.head`
+            if (head.IsObject && tint.IsObject && !tint.Get("armor").IsNull)
+            {
+                head = DressJson.With(head, "color", tint.Get("armor"));
+                head = DressJson.With(head, "lace", tint.Get("lace").IsNull ? head.Get("lace") : tint.Get("lace"));
+            }
+            DressValue armor = dressV.Get("armor"), top = dressV.Get("top");
+            for (int i = 0; i < Roles.Length; i++)
+            {
+                string role = Roles[i];
+                DressValue v = DressValue.Null;
+                if (role.StartsWith("head.", StringComparison.Ordinal)) v = head.Find(role.Substring(5));
+                else if (role == "armor.color") v = armor.Get("color");
+                else if (role == "armor.gold") v = armor.Get("gold");
+                else if (role == "top.color") v = top.Get("color");
+                else if (role == "corner") { colours[i] = cornerHex; continue; }
+                colours[i] = HexOf(v, cornerHex);
+            }
+            return colours;
+        }
+
+        /// <summary>A colour value of the dress as 0xRRGGBB ('corner': the corner's; a number as it is; CSS text as three.js reads it), -1 for none.</summary>
+        public static int HexOf(DressValue v, int cornerHex)
+        {
+            if (v.IsNumber) return (int)v.Number & 0xffffff;
+            if (!v.IsString || v.Text.Length == 0) return -1;
+            if (v.Text == "corner") return cornerHex;
+            try { return new R128Color().SetStyle(v.Text).GetHex(); }
+            catch (Exception) { return -1; }
+        }
+
+        /// <summary>A text naming a set of role colours (for a cache of meshes painted in them).</summary>
+        public static string PaintKey(int[] colours)
+        {
+            var s = new StringBuilder(colours.Length * 7);
+            for (int i = 0; i < colours.Length; i++) s.Append(colours[i] < 0 ? "-" : colours[i].ToString("x6", CultureInfo.InvariantCulture)).Append(',');
+            return s.ToString();
+        }
+
+        /// <summary>Whether piece <paramref name="index"/> takes any colour from a role (else every man wears it as baked).</summary>
+        public bool Painted(int index)
+        {
+            if (TintRole[index] != NoRole) return true;
+            byte[] roles = Role[index];
+            for (int v = 0; v < roles.Length; v++) if (roles[v] != NoRole) return true;
+            return false;
+        }
+
+        /// <summary>Piece <paramref name="index"/> in these role colours: a copy whose albedo (and a war mask's lacquer) follow them; the geometry is shared.</summary>
+        public HelmetPiece Paint(int index, int[] colours)
+        {
+            HelmetPiece p = File.Pieces[index];
+            var rgba = (byte[])p.Rgba.Clone();
+            byte[] roles = Role[index];
+            short[] a = A[index], w = W[index];
+            for (int v = 0; v < roles.Length; v++)
+            {
+                int role = roles[v];
+                if (role == NoRole || colours[role] < 0) continue;
+                int c = colours[role];
+                for (int k = 0; k < 3; k++)
+                {
+                    int channel = (c >> (16 - 8 * k)) & 255;
+                    double value = a[v * 3 + k] + (w[v * 3 + k] - a[v * 3 + k]) * channel / 255.0;
+                    rgba[v * 4 + k] = (byte)Math.Max(0, Math.Min(255, Math.Round(value)));
+                }
+            }
+            uint tint = p.MaskTint;
+            if (TintRole[index] != NoRole && colours[TintRole[index]] >= 0) tint = (uint)colours[TintRole[index]];
+            return new HelmetPiece
+            {
+                Key = p.Key, Group = p.Group, Sheet = p.Sheet, Anchor = p.Anchor, Mode = p.Mode, Relief = p.Relief, Flags = p.Flags, MaskTint = tint,
+                FitKind = p.FitKind, Origin = p.Origin, Span = p.Span, MaskPoint = p.MaskPoint, MaskAxis = p.MaskAxis, Breadth = p.Breadth, Exact = p.Exact,
+                Vertices = p.Vertices, Positions = p.Positions, Normals = p.Normals, Uv = p.Uv, Rgba = rgba, Rough = p.Rough, Metal = p.Metal, Indices = p.Indices,
+                BodyAt = p.BodyAt, BodyLength = p.BodyLength,
+            };
+        }
+
+        private static byte[] Inflate(byte[] file)
+        {
+            if (file.Length < 2 || file[0] != 0x1f || file[1] != 0x8b) return file;
+            using var input = new MemoryStream(file);
+            using var gzip = new GZipStream(input, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            gzip.CopyTo(output);
+            return output.ToArray();
+        }
+
+        private static string Str(byte[] raw, ref int at)
+        {
+            int n = raw[at++];
+            string text = Encoding.UTF8.GetString(raw, at, n);
+            at += n;
+            return text;
+        }
+    }
+}

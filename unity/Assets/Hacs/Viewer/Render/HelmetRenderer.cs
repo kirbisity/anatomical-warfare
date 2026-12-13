@@ -17,6 +17,7 @@ namespace Hacs.Viewer
         private readonly Dictionary<string, int[]> _pieces = new Dictionary<string, int[]>();
         private readonly Dictionary<string, InstanceBatch> _laid = new Dictionary<string, InstanceBatch>();
         private readonly Dictionary<string, Mesh> _laidMeshes = new Dictionary<string, Mesh>();
+        private readonly Dictionary<string, InstanceBatch> _painted = new Dictionary<string, InstanceBatch>();
         private static readonly int[] None = new int[0];
         private static readonly Color32 White = new Color32(255, 255, 255, 255);
 
@@ -75,8 +76,16 @@ namespace Hacs.Viewer
         /// template's pieces has no hips here.
         /// </summary>
         public void Add(string man, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false)
+            => AddPieces(PiecesOf(man), man, head, hips, hidden, fit, headJs, headOnly);
+
+        /// <summary>
+        /// Add a man by the pieces he wears (<paramref name="pieces"/>: indices into the file; the fit's slots follow their order), as <see cref="Add(string, in Matrix4x4, in Matrix4x4, ulong, ManFit, double[], bool)"/>.
+        /// <paramref name="laidId"/> names his laid meshes (one man's: a look is worn by many). <paramref name="looks"/>, <paramref name="colours"/>: a look's pieces painted in his
+        /// role colours (GV-UNITS N1: <see cref="HelmetLooks.Paint"/>), the meshes kept by <paramref name="paintKey"/> so men of the same colours share them.
+        /// </summary>
+        public void AddPieces(int[] pieces, string laidId, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false,
+            HelmetLooks looks = null, int[] colours = null, string paintKey = null)
         {
-            int[] pieces = PiecesOf(man);
             for (int k = 0; k < pieces.Length; k++)
             {
                 int piece = pieces[k];
@@ -86,9 +95,23 @@ namespace Hacs.Viewer
                 if (((hidden >> _meshes.GroupOf(piece)) & 1UL) != 0) continue;
                 Matrix4x4 at = onHead ? head : hips;
                 if (onHead && fit?.Adjust != null && k < fit.Adjust.Length && fit.Adjust[k] != null) at = HelmetMeshes.ToUnity(HelmetFit.Multiply(headJs, fit.Adjust[k]));
-                InstanceBatch batch = fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null ? Laid(man, k, piece, fit) : Batch(piece);
+                bool painted = looks != null && colours != null && looks.Painted(piece);
+                InstanceBatch batch = fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null
+                    ? Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null)
+                    : painted ? Painted(piece, looks, colours, paintKey) : Batch(piece);
                 batch.Add(at, White);
             }
+        }
+
+        private InstanceBatch Painted(int piece, HelmetLooks looks, int[] colours, string paintKey)
+        {
+            string key = piece + "#" + paintKey;
+            if (_painted.TryGetValue(key, out InstanceBatch batch)) return batch;
+            HelmetPiece p = looks.Paint(piece, colours);
+            batch = new InstanceBatch(HelmetMeshes.Make(p), _meshes.MaterialFor(p), _shadows);
+            _painted[key] = batch;
+            _used.Add(batch);
+            return batch;
         }
 
         /// <summary>Forget the meshes made for laid pieces (the men or the head changed).</summary>
@@ -99,12 +122,12 @@ namespace Hacs.Viewer
             _laidMeshes.Clear();
         }
 
-        private InstanceBatch Laid(string man, int k, int piece, ManFit fit)
+        private InstanceBatch Laid(string man, int k, int piece, ManFit fit, HelmetPiece painted = null)
         {
             string key = man + "#" + k;
             if (_laid.TryGetValue(key, out InstanceBatch batch)) return batch;
-            Mesh mesh = HelmetMeshes.Make(_meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
-            batch = new InstanceBatch(mesh, _meshes.MaterialOf(piece), _shadows);
+            Mesh mesh = HelmetMeshes.Make(painted ?? _meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
+            batch = new InstanceBatch(mesh, painted != null ? _meshes.MaterialFor(painted) : _meshes.MaterialOf(piece), _shadows);
             _laid[key] = batch;
             _laidMeshes[key] = mesh;
             _used.Add(batch);

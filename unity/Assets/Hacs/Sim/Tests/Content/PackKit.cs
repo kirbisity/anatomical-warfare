@@ -27,9 +27,13 @@ namespace Hacs.Sim.Tests
 
         private static string ReadData(string name) => SimFiles.Read("Data", name);
 
-        internal static PackKit Of(DataFolder content)
+        /// <summary>A kit over the content tables of <paramref name="content"/>, its items (the engine's item tables) from the game's pack.</summary>
+        internal static PackKit Of(DataFolder content) => Of(content, DataFolder.Content());
+
+        /// <summary>A kit over the content tables of <paramref name="content"/> and the item tables of <paramref name="items"/> (K-PACK's proof: the old ones or the pack's).</summary>
+        internal static PackKit Of(DataFolder content, DataFolder items)
         {
-            var k = new PackKit { T = HacsPack.LoadTables(ReadData, content) };
+            var k = new PackKit { T = Tables.Load(ReadData, items, new HacsPack(content)) };
             k.Factions = new FactionBook(k.T, FactionsTables.Load(content));
             k.Roster = new RosterCards(k.T, k.Factions, RosterCardsTables.Load(content), ReadData);
             k.Themes = new ArmyThemes(k.T, ArmyThemesTables.Load(content));

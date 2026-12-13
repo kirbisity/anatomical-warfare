@@ -60,6 +60,14 @@ namespace Hacs.Viewer
         public double Out, V;
         /// <summary>`ring.along` (tiltWaist): the part's own axis.</summary>
         public D3? Along;
+        /// <summary>FLARED's fields: `hang` (bagged: the bag's depth below the limb, m; 0 none), `fall` (a hung bag's limb bone: fallOf; NaN: undefined),
+        /// `pleats`/`fold`/`pleatTurn` (pleated: knife pleats across the front; fold 0 none), `flat` (flattened: an ellipse `flat` as deep as wide; 0 none).</summary>
+        public double Hang, Fall = double.NaN, Pleats, Fold, PleatTurn = 1, Flat;
+        /// <summary>`ring.swell` (a puffed sleeve's), `ring.fall` as a gown's share of its length is kept in <see cref="Down"/> (NaN: undefined).</summary>
+        public double Swell, Down = double.NaN;
+
+        /// <summary>`{ ...ring }`: every field (the part tag is the list's).</summary>
+        public ArmourRing Copy() => (ArmourRing)MemberwiseClone();
 
         /// <summary>`{ ...ring }` as ringAt makes one: the geometry and the body only.</summary>
         public ArmourRing Blank() => new ArmourRing { T = T, Depth = Depth, Width = Width, Center = Center, DepthAxis = DepthAxis, WidthAxis = WidthAxis };
@@ -164,6 +172,13 @@ namespace Hacs.Viewer
         internal readonly Dictionary<int, BodyFall> BodyFall = new Dictionary<int, BodyFall>();
         internal readonly HashSet<int> Held = new HashSet<int>();
         internal readonly Dictionary<int, double> Hung = new Dictionary<int, double>();
+        /// <summary>`mesh.falls`: a hung bag's points (fallOf): vertex, its ring, the angle round, the points round.</summary>
+        internal readonly List<(int vertex, ArmourRing ring, double angle, int points)> Falls = new List<(int, ArmourRing, double, int)>();
+        /// <summary>The decals laid (decalOn: `mesh.decals`, `mesh.decalPieces`), each point's host face (`mesh.decalHosts`: its points and shares) and the least it hangs (`mesh.decalLoose`).</summary>
+        internal readonly List<DecalLaid> Decals = new List<DecalLaid>();
+        internal readonly HashSet<NotedPiece> DecalPieces = new HashSet<NotedPiece>();
+        internal readonly Dictionary<int, (int vertex, double share)[]> DecalHosts = new Dictionary<int, (int, double)[]>();
+        internal readonly Dictionary<int, double> DecalLoose = new Dictionary<int, double>();
         /// <summary>`mesh.steelUv`, and the tiles its steel and shell wear.</summary>
         public bool SteelUv;
         public string SteelTile, ShellTile, PatchTile;
@@ -205,6 +220,18 @@ namespace Hacs.Viewer
     /// <summary>notedPiece's result: a lofted piece noted for laying faces on afterwards.</summary>
     internal sealed class NotedPiece
     {
+        /// <summary>`piece.joined`: index ranges of other lofts whose faces count as the piece's (pieceFace): a sleeve's head, a hakama's waist.</summary>
+        public List<int[]> Joined = new List<int[]>();
+        /// <summary>`piece.seen` and `piece.boxes`: points' places in the frame and faces boxed, kept till the mesh is fitted (relayDecals clears them).</summary>
+        public readonly Dictionary<int, double[]> Seen = new Dictionary<int, double[]>();
+        public readonly Dictionary<(int, int), List<BoxedTri>> Boxes = new Dictionary<(int, int), List<BoxedTri>>();
+
+        /// <summary>`{ ...piece, joined: [range] }`: the same piece with other faces joined to it in place of its own (caches its own).</summary>
+        public NotedPiece WithJoined(int[] range) => new NotedPiece
+        {
+            Rings = Rings, From = From, To = To, CornerFrom = CornerFrom, CornerTo = CornerTo, Origin = Origin, Up = Up, Left = Left, Ahead = Ahead,
+            Joined = range != null ? new List<int[]> { range } : new List<int[]>(),
+        };
         public ArmourRings Rings;
         public int From, To, CornerFrom, CornerTo;
         public D3 Origin, Up, Left, Ahead;

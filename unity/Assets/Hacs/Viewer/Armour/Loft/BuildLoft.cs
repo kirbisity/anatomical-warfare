@@ -221,6 +221,7 @@ namespace Hacs.Viewer
                     int vertex = mesh.Count - 1;
                     mesh.RingT[vertex] = ring.T;
                     mesh.RingA[vertex] = angle;
+                    if (!double.IsNaN(ring.Fall) && mesh.Stiffens) mesh.Falls.Add((vertex, ring, angle, sides));
                     if (!double.IsNaN(ring.Hung)) mesh.Hung[vertex] = ring.Hung;
                     if (mesh.HasRingOf)
                     {
@@ -320,6 +321,64 @@ namespace Hacs.Viewer
             for (int i = 0; i < rings.Count; i++) along[rings[i]] = measure.Along[i];
             return new UvMaker((ring, share, index, step) =>
                 ArmourDetail.ClothUvAt(measure, MaterialOf(paint(ring, share * Math.PI * 2, index, step)), share, along.TryGetValue(ring, out double a) ? a : 0));
+        }
+
+        /// <summary>widened (:1146): the rings each given how far the cloth lofted on it stands off (`flare`), steadily from `from` to `to`, as if none were narrower than `least` (m). Copies, the part tag kept.</summary>
+        internal static ArmourRings Widened(ArmourRings rings, double from, double to, double least = 0)
+        {
+            int last = rings.Count - 1;
+            if (last == 0) last = 1;
+            var made = new ArmourRings { Part = rings.Part, Over = rings.Over };
+            for (int index = 0; index < rings.Count; index++)
+            {
+                ArmourRing ring = rings[index].Copy();
+                ring.Flare = (from + ((to - from) * index) / last) * Math.Max(1, least / Math.Max(ring.Depth, ring.Width));
+                made.Add(ring);
+            }
+            return made;
+        }
+
+        /// <summary>bagged (:1154): the rings' cloth hangs in a flat bag behind the limb, `from` to `to` (m) deep from the first ring to the last.</summary>
+        internal static ArmourRings Bagged(ArmourRings rings, double from, double to)
+        {
+            int last = rings.Count - 1;
+            if (last == 0) last = 1;
+            for (int index = 0; index < rings.Count; index++) rings[index].Hang = from + ((to - from) * index) / last;
+            return rings;
+        }
+
+        /// <summary>pleated (:1160): knife pleats across the front, each `fold` (of the flare) out at its edge; `turn` -1 the other way.</summary>
+        internal static ArmourRings Pleated(ArmourRings rings, double pleats, double fold, double turn = 1)
+        {
+            foreach (ArmourRing ring in rings) { ring.Pleats = pleats; ring.Fold = fold; ring.PleatTurn = turn; }
+            return rings;
+        }
+
+        /// <summary>flattened (:1165): the cloth hangs flat and clear of the limb (`free`), `flat` times as deep as wide.</summary>
+        internal static ArmourRings Flattened(ArmourRings rings, double flat)
+        {
+            foreach (ArmourRing ring in rings) { ring.Flat = flat; ring.Free = true; }
+            return rings;
+        }
+
+        /// <summary>pleatAt (:1173): how far across its pleat (0 in the fold, 1 at the edge) a pleated ring is at `angle`; NaN where it is plain.</summary>
+        internal static double PleatAt(ArmourRing ring, double angle)
+        {
+            if (ring.Fold == 0 || PageMath.Cos(angle) <= 0) return double.NaN;
+            double across = (PageMath.Atan2(PageMath.Sin(angle), PageMath.Cos(angle)) / Math.PI + 0.5) * ring.Pleats;
+            double share = across - Math.Floor(across);
+            return ring.PleatTurn == -1 ? 1 - share : share;
+        }
+
+        /// <summary>FLARED.shape (:1181): the ring's flare, its pleat, its bag behind and its flattening.</summary>
+        internal static double Flared(ArmourRing ring, double angle)
+        {
+            double outward = ring.Flare;
+            double pleat = PleatAt(ring, angle);
+            if (!double.IsNaN(pleat)) outward *= 1 + ring.Fold * (pleat - 0.5);
+            if (ring.Hang != 0) outward += (ring.Hang / ring.Depth) * JsMath.Pow(Math.Max(0, -PageMath.Cos(angle)), L("sleeveBag"));
+            if (ring.Flat != 0) outward /= JsMath.Hypot(PageMath.Cos(angle) / ring.Flat, PageMath.Sin(angle));
+            return outward;
         }
 
         internal static Exception Unported(string what) => new NotSupportedException("the lofted armour does not draw " + what + " yet (loftbody.js; not in the duel's two men)");

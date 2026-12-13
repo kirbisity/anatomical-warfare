@@ -12,7 +12,9 @@ namespace Hacs.Viewer
     /// stirrup leathers, the neck's and the head's own world matrices (the tack's pieces are in those frames), and the world (the reins). The mane, the tail and the
     /// reins are meshes of a horse's own, their points moved each frame by <see cref="HorseHang"/>; the rest is one instanced draw a model and a material.
     /// Where L1 (the official look) hooks in: <see cref="Materials"/> makes the materials; the pieces are a look's own and need no change.
-    /// Left out (see PARITY): a cloth trapper, the bard's swing, the outline, a far horse's settled hair; the tack of a horse whose model was not baked.
+    /// A horse no pilot fight had (every custom battle's) wears its look's roster template (Resources/hacs-horsetack-roster.bytes, Bake~/horsetack-roster.mjs) made
+    /// its own; a caparisoned one's trapper is in its template as cloth hanging at rest.
+    /// Left out (see PARITY): the trapper's swing (and a pilot's trapper), the bard's swing, the outline, a far horse's settled hair.
     /// </summary>
     public sealed class HorseTackRenderer : IDisposable
     {
@@ -41,11 +43,12 @@ namespace Hacs.Viewer
             public Mesh Mane, Tail, Reins;
             public Vector3[] ManeV, TailV, ReinV;
             public int LastFrame = int.MinValue;
-            public Color Steel = Color.white, Cloth = Color.white;
+            public Color Steel = Color.white, Cloth = Color.white, Trapper = Color.white;
             public bool HasSteel, HasCloth;
         }
 
-        private readonly TackFile _file;
+        private readonly TackFile _file, _roster;
+        private readonly Dictionary<string, TackModel> _derived = new Dictionary<string, TackModel>();
         private readonly Shader _shader;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Matrix4x4[] _identity = new Matrix4x4[InstanceBatch.MaxPerCall];
@@ -63,21 +66,42 @@ namespace Hacs.Viewer
         public int Vertices { get; private set; }
         public int LookCount => _looks.Length;
 
-        public HorseTackRenderer(TackFile file, Shader shader)
+        /// <summary>The baked models of <paramref name="file"/> (the pilot fights' horses), and the roster's templates (Resources/hacs-horsetack-roster.bytes) for any other.</summary>
+        public HorseTackRenderer(TackFile file, Shader shader) : this(file, shader, LoadRoster()) { }
+
+        public HorseTackRenderer(TackFile file, Shader shader, TackFile roster)
         {
             _file = file;
+            _roster = roster;
             _shader = shader;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
         }
 
-        /// <summary>horseview.js horseModelFor's key for a horse (with HORSE_LOOK.base), and the baked model it names, or null.</summary>
+        /// <summary>The roster's templates (Bake~/horsetack-roster.mjs), or null where the file is not there.</summary>
+        public static TackFile LoadRoster()
+        {
+            TextAsset bytes = Resources.Load<TextAsset>("hacs-horsetack-roster");
+            return bytes != null ? TackFile.FromBytes(bytes.bytes) : null;
+        }
+
+        /// <summary>
+        /// horseview.js horseModelFor's key for a horse (with HORSE_LOOK.base), and the baked model it names; else (a custom battle's horse, whose seed no pilot
+        /// had) the roster's template of its look made its model (<see cref="TackFile.Derive"/>), one a key; else null.
+        /// </summary>
         public TackModel ModelOf(HorseInfo horse)
         {
             string coat = horse.CoatText ?? "";
             int seed = HorseCoats.Seed(horse.Id, horse.Breed, coat);
             bool caparison = HorseCoats.Caparison(horse.Caparison, horse.Breed, horse.Barding, seed);
             string style = horse.Barding == "plate" ? (string.IsNullOrEmpty(horse.FinishStyle) ? "plain" : horse.FinishStyle) : null;
-            return _file.Find(TackFile.KeyOf(horse.Breed, horse.Barding, style, coat, seed, caparison, horse.Corner));
+            string key = TackFile.KeyOf(horse.Breed, horse.Barding, style, coat, seed, caparison, horse.Corner);
+            TackModel model = _file.Find(key);
+            if (model != null || _roster == null) return model;
+            if (_derived.TryGetValue(key, out model)) return model;
+            TackModel template = _roster.Find(TackFile.SeedlessKeyOf(horse.Breed, horse.Barding, style, caparison));
+            model = template == null ? null : TackFile.Derive(template, key, HorseRenderer.CoatRgb(horse), seed, horse.Corner);
+            _derived[key] = model;
+            return model;
         }
 
         /// <summary>Whether fighter i's horse wears baked tack.</summary>
@@ -144,15 +168,26 @@ namespace Hacs.Viewer
             catch (FormatException) { return false; }
         }
 
+        // horsemesh.js `dyed`: the corner's cloth (blue for a blue corner, else red)
+        private static readonly Color DyedRed = new Color(0.6f, 0.12f, 0.13f), DyedBlue = new Color(0.14f, 0.25f, 0.48f);
+
         private static void Tint(HorseInfo info, Horse horse)
         {
+            // The trapper (a template's, at rest): the rider's own cloth where his kit names one (mountOf's finish.cloth, when it is not just his steel's
+            // colour standing in: a Templar's white), else the corner's dye, as the page dyes it. One solid cloth (the page's gold hem left out).
+            horse.Trapper = info.Corner == "blue" ? DyedBlue : DyedRed;
             if (info.Finish == null) return;
+            if (info.Finish[2] != info.Finish[0] && Parse(info.Finish[2], out Color own)) horse.Trapper = own;
             // finish.steel (the steel's tint, lerped a third of the way to white) and finish.cloth (a brigandine's facing)
             if (Parse(info.Finish[0], out Color steel)) { horse.Steel = Color.Lerp(steel, Color.white, 0.35f); horse.HasSteel = true; }
             if (Parse(info.Finish[2], out Color cloth)) { horse.Cloth = cloth; horse.HasCloth = true; }
         }
 
-        /// <summary>The material of a look's submesh (null tile: the soft toon, kind 1 steel, kind 2 the tile's maps); <paramref name="cord"/> a laced bard's lacing.</summary>
+        /// <summary>
+        /// The material of a look's submesh (null tile: the soft toon, kind 1 steel, kind 2 the tile's maps); <paramref name="cord"/> a laced bard's lacing.
+        /// The tack's small steel (the bit's rings, the stirrup irons, buckles) is worked iron, not the armour's polished steel: rough and dull (and darker:
+        /// <see cref="TintOf"/>), so an iron reads as a thin dark loop and not as a light. (Reference: armoured-cavalry photos, the irons and bits dark and matt.)
+        /// </summary>
         public Material Materials(string tile, int kind, string lace)
         {
             var palette = new RolePalette();
@@ -160,9 +195,19 @@ namespace Hacs.Viewer
             if (Parse(lace ?? "#6a1a14", out Color c)) cord = ((int)Math.Round(c.r * 255) << 16) | ((int)Math.Round(c.g * 255) << 8) | (int)Math.Round(c.b * 255);
             SplitRole role = kind == TackFile.Detail ? SplitRole.Tile : kind == TackFile.Metal ? SplitRole.Steel : SplitRole.Body;
             Material material = SplitMaterials.Make(_shader, role, tile, palette, false, false, cord);
+            if (kind == TackFile.Metal)
+            {
+                material.SetFloat("_Metallic", IronMetalness);
+                material.SetFloat("_Roughness", IronRoughness);
+                material.SetFloat("_OfficialRoughness", IronRoughness);
+            }
             material.enableInstancing = true;
             return material;
         }
+
+        public const float IronMetalness = 0.35f, IronRoughness = 0.82f;
+        /// <summary>The tack iron's colour against the page's steel grey (0.45, 0.46, 0.5): aged, blackened iron.</summary>
+        public static readonly Vector4 Iron = new Vector4(0.5f, 0.48f, 0.45f, 1f);
 
         private static readonly Color Rein = new Color(0x2a / 255f, 0x1a / 255f, 0x10 / 255f, 1f);
 
@@ -393,7 +438,7 @@ namespace Hacs.Viewer
                 for (int s = 0; s < look.Kinds.Length; s++)
                 {
                     int count = 0;
-                    Material material = look.Materials[s] ??= Materials(look.Tiles[s].Length == 0 ? null : look.Tiles[s], look.Kinds[s], look.Lace);
+                    Material material = look.Materials[s] ??= Materials(look.Tiles[s].Length == 0 || look.Kinds[s] != TackFile.Detail ? null : look.Tiles[s], look.Kinds[s], look.Lace);
                     foreach (int i in look.Riders)
                     {
                         if (!active[i]) continue;
@@ -418,6 +463,8 @@ namespace Hacs.Viewer
 
         private static Vector4 TintOf(Horse horse, int kind, string tile)
         {
+            if (kind == TackFile.Metal) return Iron;
+            if (kind == TackFile.Soft && tile == "trapper") return horse.Trapper;
             if (kind != TackFile.Detail) return Vector4.one;
             // horseview.js makeBardMaterial: a brigandine's facing is the rider's cloth; any other tile's steel is the rider's, a third of the way to white
             if (tile == "brigandine" && horse.HasCloth) return horse.Cloth;

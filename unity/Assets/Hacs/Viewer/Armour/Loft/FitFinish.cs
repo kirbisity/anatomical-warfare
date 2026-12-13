@@ -134,6 +134,7 @@ namespace Hacs.Viewer
             FallOf(mesh, positions, spec, out float[] fallOff, out float[] fallWay);
             // Under armour: the skin the pieces cover is left out (every triangle of it), and the points no triangle uses.
             int hidden = 0;
+            int[] usedOf = null;
             if (inputs.HideCovered && covered != null)
             {
                 byte[] inside = Inside(mesh, covered, spec);
@@ -168,6 +169,7 @@ namespace Hacs.Viewer
                     indices = new int[kept.Count];
                     for (int i = 0; i < indices.Length; i++) indices[i] = used[kept[i]];
                     count = next;
+                    usedOf = used;
                 }
             }
             // `rigid`: vertices carried by the chest bone alone (a breastplate and what is under it).
@@ -186,6 +188,8 @@ namespace Hacs.Viewer
                 heldRigid[vertex] = boneChest[vertex] || kind == "plate" || kind == "hung";
             }
             BaseHeatWeights(skinIndex, skinWeight, heat, weightPositions, inputs.Frames, heldRigid, inputs.HeatBoneNames, spec);
+            // (what is laid on cloth, decalOn, skinned and hung as the cloth under it: decalsFollow)
+            ArmourLoft.DecalsFollow(mesh, usedOf, skinIndex, skinWeight, sway, stiff);
             // How each point's cloth moves by what it is (drapeOf): its swing scaled, and its share of the wind; armour keeps its own give.
             float[] air = sway != null ? ClothDrape(sway, colors, inputs) : null;
             if (air != null)

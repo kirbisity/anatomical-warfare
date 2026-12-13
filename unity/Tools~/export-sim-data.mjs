@@ -5,7 +5,9 @@
 // array is a { "$number": ... } (it would be null or 0). A table key starting with "$" would collide with the encoding: refused.
 // Proof on every run, or it throws: with the additions off, this encoder's text for every file equals tools/exportdata.js run as it is (patched only to run on Windows)
 // byte for byte; with them on, the only differences are those spots, which are printed.
-// manifest.json is the reference run's (its hashes are of the plain text). If data/ is behind the source, that is reported (the Sim data follows the source). A rerun is byte-identical; Sim/Data files not made are removed.
+// manifest.json is the reference run's (its hashes are of the plain text). If data/ is behind the source, that is reported (the Sim data follows the source). A rerun is byte-identical; a Sim/Data file not written is removed.
+// K-PACK (PARITY D57, CONTENT-PACK.md section 6): weapons.json, outfits.json and horses.json are the content pack's now (tables/*.json, hand-owned
+// data): their encoding is still checked against exportdata.js, but they are not written and their rows leave manifest.json, so a rerun cannot bring them back.
 // SRC-MOVE-4: each file is written as every generator writes (genfile.mjs): in the line endings the working file has (the index keeps LF; a
 // core.autocrlf checkout has CRLF), so a rerun that changes nothing leaves git clean (SRC-MOVE-2's finding: 23 files modified by LF alone).
 
@@ -20,6 +22,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const source = join(root, 'data');
 const out = join(root, 'unity', 'Assets', 'Hacs', 'Sim', 'Data');
 const lf = (text) => text.replace(/\r\n/g, '\n');
+/** The files the content pack owns since K-PACK: never written to Sim/Data. */
+const PACK_OWNED = new Set(['weapons.json', 'outfits.json', 'horses.json']);
 
 const exporter = lf(readFileSync(join(root, 'tools', 'exportdata.js'), 'utf8'));
 const tablesStart = exporter.indexOf('export const TABLES = {');
@@ -99,10 +103,13 @@ for (const [module, names] of Object.entries(TABLES)) {
   const found = [];
   differences(tables(false), tables(true), file, found);
   spots.push(...found);
+  if (PACK_OWNED.has(file)) continue;
   writeGeneratedFile(join(out, file), text(true), { generator: 'export-sim-data.mjs' });
   written.push(file);
 }
-writeGeneratedFile(join(out, 'manifest.json'), readFileSync(join(scratch, 'manifest.json'), 'utf8'), { generator: 'export-sim-data.mjs' });
+const manifest = JSON.parse(readFileSync(join(scratch, 'manifest.json'), 'utf8'));
+for (const file of PACK_OWNED) delete manifest.files[file];
+writeGeneratedFile(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`, { generator: 'export-sim-data.mjs' });
 written.push('manifest.json');
 for (const name of readdirSync(out).filter((n) => n.endsWith('.json'))) if (!written.includes(name)) rmSync(join(out, name));
 const stale = written.filter((name) => lf(readFileSync(join(scratch, name), 'utf8')) !== lf(readFileSync(join(source, name), 'utf8')));

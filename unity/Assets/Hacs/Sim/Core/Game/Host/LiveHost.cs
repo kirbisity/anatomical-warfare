@@ -27,6 +27,15 @@ namespace Hacs.Game.Host
         /// <summary>The content's levels (scenarios.js), made once when a start's setup first names one.</summary>
         public Scenarios Levels => _levels.Value;
 
+        // (lane B4c: the modes' content, made the first time a start's entry needs it)
+        private readonly Lazy<GameContent> _game;
+
+        /// <summary>The content the game's entries are made from (GameEntries), made once when a start first gives an `entry`.</summary>
+        public GameContent Game => _game.Value;
+
+        /// <summary>The modes' own rules (Game/Modes: the tutorial's, the bench's), by mode, registered on making (Modes.ModeRules.Register).</summary>
+        public readonly GameModeRules Modes = Hacs.Game.Modes.ModeRules.Register(new GameModeRules());
+
         /// <summary><paramref name="readData"/>: a file of the sim's Data by its name (Tables.Load's reader); <paramref name="readPack"/>: a file of the game's pack by its path (faces/manifest.json).</summary>
         public LiveHostData(Func<string, string> readData, Func<string, string> readPack)
         {
@@ -37,6 +46,8 @@ namespace Hacs.Game.Host
             Faces = HrplFaceManifest.Read(readPack ?? throw new ArgumentNullException(nameof(readPack)));
             Tables t = T;
             _levels = new Lazy<Scenarios>(() => new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load())));
+            AiData ai = Ai;
+            _game = new Lazy<GameContent>(() => new GameContent(t, ai, readData, _levels.Value));
         }
     }
 

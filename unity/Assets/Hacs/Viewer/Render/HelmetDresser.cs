@@ -7,7 +7,8 @@ namespace Hacs.Viewer
     /// Puts each man's baked helmet, props and scabbards (<see cref="HelmetRenderer"/>) where the page does, for the frame shown (slice G4-W2): the head and hips matrices from the
     /// bones <see cref="BodyRenderer"/> last posed him with (<see cref="HelmetPlacement"/>), and the dress events of the replay (HRPL v7: <see cref="DressEvents"/>) taking the plume,
     /// the crest or the helmet off him from the frame they happened. A scabbard's hilt is left out while that weapon is in his main hand (render.js:4767). The baked pieces are keyed
-    /// by the replay's key and the man's index ("duel/0": helmetbake.mjs); a man with none is left to G1's ellipsoid. (Slice G4-W2b: a crowd man wears his template's pieces, on his own head bone, scaled by his head over his template's, and a man drawn in full has them fitted to his head (HelmetFit: its seat, its size, its cloth laid; the war mask drawn out clear of the face), as render.js does.)
+    /// by the replay's key and the man's index ("duel/0": helmetbake.mjs); a man with none wears his look's (GV-UNITS N1: <see cref="HelmetLooks"/>, baked by look for the custom battle's
+    /// men, scaled to his head and painted in his colours), and a man with neither is left to G1's ellipsoid. (Slice G4-W2b: a crowd man wears his template's pieces, on his own head bone, scaled by his head over his template's, and a man drawn in full has them fitted to his head (HelmetFit: its seat, its size, its cloth laid; the war mask drawn out clear of the face), as render.js does.)
     /// </summary>
     public sealed class HelmetDresser
     {
@@ -19,12 +20,44 @@ namespace Hacs.Viewer
         private ManFit[] _fits = System.Array.Empty<ManFit>();
         private bool[] _fitted = System.Array.Empty<bool>();
         private bool[] _crowd = System.Array.Empty<bool>();
+        // ---- GV-UNITS N1: the looks' pieces, for a man the replays have none for
+        private readonly HelmetRenderer _lookRenderer;
+        private readonly HelmetLooks _looks;
+        private int[][] _lookPieces = System.Array.Empty<int[]>();
+        private int[][] _colours = System.Array.Empty<int[]>();
+        private string[] _paintKeys = System.Array.Empty<string>();
+        private double[] _lookRadius = System.Array.Empty<double>();
+        private ManFit[] _lookFits = System.Array.Empty<ManFit>();
+        private bool[] _lookFitted = System.Array.Empty<bool>();
 
-        public HelmetDresser(HelmetMeshes meshes) { _renderer = new HelmetRenderer(meshes); }
+        /// <param name="looks">The looks' meshes and paint (null: loaded from Resources, hacs-helmlooks and hacs-helmlooks-paint, where they are there).</param>
+        public HelmetDresser(HelmetMeshes meshes, HelmetLooks looks = null)
+        {
+            _renderer = new HelmetRenderer(meshes);
+            _looks = looks ?? LooksFromResources();
+            if (_looks != null)
+            {
+                // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
+                TextAsset own = Resources.Load<TextAsset>("hacs-helmlooks-sheets");
+                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own.bytes);
+                _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
+            }
+        }
+
+        /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>
+        public static HelmetLooks LooksFromResources()
+        {
+            TextAsset meshes = Resources.Load<TextAsset>("hacs-helmlooks");
+            TextAsset paint = Resources.Load<TextAsset>("hacs-helmlooks-paint");
+            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes.bytes, paint.bytes);
+        }
+
+        public HelmetLooks Looks => _looks;
+        public HelmetRenderer LookRenderer => _lookRenderer;
 
         public HelmetRenderer Renderer => _renderer;
-        public int Instances => _renderer.Instances;
-        public int Calls => _renderer.Calls;
+        public int Instances => _renderer.Instances + (_lookRenderer?.Instances ?? 0);
+        public int Calls => _renderer.Calls + (_lookRenderer?.Calls ?? 0);
 
         private void Bind(IFrameSource source)
         {
@@ -37,13 +70,65 @@ namespace Hacs.Viewer
             _renderer.ForgetLaid();
             for (int i = 0; i < _keys.Length; i++) _keys[i] = source.Key + "/" + i;
             _events = DressEvents.Of(source.Events);
+            BindLooks(source);
+        }
+
+        /// <summary>Each man's look pieces (his helm's, his head props'), colours and baked head, where the replays have no pieces for him (nor for his crowd template).</summary>
+        private void BindLooks(IFrameSource source)
+        {
+            int n = _keys.Length;
+            _lookPieces = new int[n][];
+            _colours = new int[n][];
+            _paintKeys = new string[n];
+            _lookRadius = new double[n];
+            _lookFits = new ManFit[n];
+            _lookFitted = new bool[n];
+            _lookRenderer?.ForgetLaid();
+            if (_looks == null || !DressTables.Get(out Hacs.Sim.Engine.Tables t, out Hacs.Sim.Engine.MemoTables memo)) return;
+            for (int i = 0; i < n; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                if (info.Dress == null || _renderer.Has(_keys[i])) continue;
+                int template = info.Template;
+                if (template >= 0 && template < n && template != i && _renderer.Has(_keys[template])) continue;
+                List<string> keys;
+                try { keys = HelmetLooks.KeysOf(info.Dress, t, memo); }
+                catch (System.Exception e) { Debug.LogWarning("[helmets] the look of fighter " + i + " could not be made: " + e.Message); continue; }
+                var pieces = new List<int>();
+                double radius = 0;
+                foreach (string key in keys)
+                {
+                    if (!_lookRenderer.Has(key)) continue;
+                    pieces.AddRange(_lookRenderer.PiecesOf(key));
+                    radius = _looks.RadiusOf(key);
+                }
+                if (pieces.Count == 0) continue;
+                _lookPieces[i] = pieces.ToArray();
+                _lookRadius[i] = radius;
+                _colours[i] = _looks.ColoursOf(info.Dress, t, memo, ((info.CornerColour.r << 16) | (info.CornerColour.g << 8) | info.CornerColour.b));
+                _paintKeys[i] = HelmetLooks.PaintKey(_colours[i]);
+            }
+        }
+
+        /// <summary>The pieces of the looks file man <paramref name="i"/> wears (null: none; he wears the replay's, or nothing).</summary>
+        public int[] LookPiecesOf(IFrameSource source, int i)
+        {
+            Bind(source);
+            return i < _lookPieces.Length ? _lookPieces[i] : null;
+        }
+
+        /// <summary>His role colours (<see cref="HelmetLooks.ColoursOf"/>), null where he wears no look.</summary>
+        public int[] ColoursOf(IFrameSource source, int i)
+        {
+            Bind(source);
+            return i < _colours.Length ? _colours[i] : null;
         }
 
         /// <summary>Whether a helmet is baked for fighter <paramref name="i"/> of the source (so G1's ellipsoid is left out).</summary>
         public bool Draws(IFrameSource source, int i, BodyRenderer bodies = null)
         {
             Bind(source);
-            return i < _keys.Length && _renderer.Has(KeyOf(source, i, bodies));
+            return i < _keys.Length && (_renderer.Has(KeyOf(source, i, bodies)) || _lookPieces[i] != null);
         }
 
         /// <summary>The key of the pieces man <paramref name="i"/> wears: his own, or his template's when he is a crowd man drawn on his template's body.</summary>
@@ -64,9 +149,11 @@ namespace Hacs.Viewer
             if (source.Live) _events = DressEvents.Of(source.Events);
             FrameBuffer posed = bodies.Posed;
             _renderer.Begin();
+            _lookRenderer?.Begin();
             for (int i = 0; i < _keys.Length && posed != null; i++)
             {
                 string key = KeyOf(source, i, bodies);
+                if (!_renderer.Has(key) && _lookPieces[i] != null && !bodies.Culled(i)) { DrawLook(source, bodies, posed, frame, heads, i); continue; }
                 if (!_renderer.Has(key) || bodies.Culled(i)) continue;
                 BoneFrame[] frames = bodies.FramesOf(i);
                 if (frames == null) continue;
@@ -84,6 +171,43 @@ namespace Hacs.Viewer
                 _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd);
             }
             _renderer.End();
+            _lookRenderer?.End();
+        }
+
+        /// <summary>
+        /// Man <paramref name="i"/> in his look's pieces: on his own head bone, scaled by his head over the head they were baked on, painted in his colours; a man drawn
+        /// in full has them fitted to his head (HelmetFit, on his head scaled to the bake's, so the fit's matrices ride the scaled head group).
+        /// </summary>
+        private void DrawLook(IFrameSource source, BodyRenderer bodies, FrameBuffer posed, int frame, HeadRenderer heads, int i)
+        {
+            BoneFrame[] frames = bodies.FramesOf(i);
+            if (frames == null) return;
+            BodyRecord body = source.Fighter(i).Body;
+            double radius = body.Lengths[BodyRecord.HeadRadius];
+            double ratio = _lookRadius[i] > 0 ? radius / _lookRadius[i] : 1;
+            HelmetPlacement.Head(frames[Rig.Head], radius, _m, 0, ratio);
+            Matrix4x4 head = HelmetMeshes.ToUnity(_m);
+            System.Array.Copy(_m, _headJs, 16);
+            Vector3 pelvis = posed.Particle(i, Hacs.Sim.P.Pelvis);
+            HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
+            Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
+            ManFit fit = bodies.CrowdMan(i) ? null : LookFitOf(source, i, heads, ratio);
+            ulong hidden = HiddenOf(source, posed, i, frame, _lookRenderer.Meshes, _lookPieces[i]);
+            _lookRenderer.AddPieces(_lookPieces[i], "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i]);
+        }
+
+        /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>
+        private ManFit LookFitOf(IFrameSource source, int i, HeadRenderer heads, double ratio)
+        {
+            if (_lookFitted[i]) return _lookFits[i];
+            HeadGeometry g = heads?.GeometryOf(i);
+            if (g == null) return null;
+            _lookFitted[i] = true;
+            double radius = source.Fighter(i).Body.Lengths[BodyRecord.HeadRadius];
+            var points = new float[g.Positions.Length];
+            for (int k = 0; k < points.Length; k++) points[k] = (float)(g.Positions[k] / ratio);
+            _lookFits[i] = HelmetFit.Of(_looks.File, _lookPieces[i], new FitHead(points, g.Normals, g.Uvs, g.SkullVertices, true, radius / ratio));
+            return _lookFits[i];
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s pieces to his head, made once (null: his head is not drawn here, or his helmet is closed: the page leaves it as it is).</summary>
@@ -100,10 +224,11 @@ namespace Hacs.Viewer
 
         /// <summary>The groups of man <paramref name="i"/> not drawn at <paramref name="frame"/>: what has come off him, and the hilt of a weapon he holds.</summary>
         public ulong HiddenOf(IFrameSource source, FrameBuffer posed, int i, int frame, string key = null)
+            => HiddenOf(source, posed, i, frame, _renderer.Meshes, _renderer.PiecesOf(key ?? _keys[i]));
+
+        private ulong HiddenOf(IFrameSource source, FrameBuffer posed, int i, int frame, HelmetMeshes meshes, int[] pieces)
         {
             ulong mask = 0;
-            int[] pieces = _renderer.PiecesOf(key ?? _keys[i]);
-            HelmetMeshes meshes = _renderer.Meshes;
             for (int k = 0; k < pieces.Length; k++)
             {
                 string group = meshes.File.Pieces[pieces[k]].Group;

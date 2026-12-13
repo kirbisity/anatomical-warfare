@@ -257,7 +257,9 @@ namespace Hacs.Sim.Tests
             Assert.That(() => SimSetup.SimLevel(new BoutSetup { Scenario = "sekigahara" }), Throws.TypeOf<NotPortedException>(), "a battle (scenarios.js battleOf)");
             Assert.That(SimSetup.SimLevel(new BoutSetup { Scenario = "" }), Is.Null, "`!setup.scenario`");
             Assert.That(() => SimSetup.CreateSim(new BoutSetup { Place = "ring", BattleMode = true }, places, c => new World(T)), Throws.TypeOf<NotPortedException>(), "armGenerals");
-            Assert.That(() => SimSetup.WorldCallOf(new BoutSetup { Place = "ring", Posts = new object() }, null, places), Throws.TypeOf<NotPortedException>(), "the posts' rules");
+            // (The posts are ported, E-MODES: sim.js:80 `{ noStandards: true }` where the level gives no rules; a plain object is not typed posts.)
+            Assert.That(SimSetup.WorldCallOf(new BoutSetup { Place = "ring", Posts = new Hacs.Game.Modes.StandPosts() }, null, places).Rules.NoStandards, Is.True, "the posts' rules");
+            Assert.That(() => SimSetup.CreateSim(new BoutSetup { Place = "ring", Posts = new object() }, places, c => new World(T)), Throws.TypeOf<NotPortedException>(), "untyped posts");
             World given = SimSetup.CreateSim(new BoutSetup { Place = "ring", LargeBattle = true }, places, c => new World(T));
             Assert.That(given.LargeBattle, Is.True, "`setup.largeBattle ?? ...`");
             Assert.That(SimSetup.SimQualityOf(new BoutSetup { SimQuality = "low" }), Is.EqualTo("low"));

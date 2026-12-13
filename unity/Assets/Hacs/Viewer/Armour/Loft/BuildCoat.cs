@@ -157,8 +157,32 @@ namespace Hacs.Viewer
         }
 
         /// <summary>bandsOn (:2427): steel bands riveted across a skirt (`paint.bands`: how many, over its lower two thirds), broken at its splits and under the apron.</summary>
-        internal static void BandsOn(ArmourMesh mesh, ArmourRings rings, double inflate, DressValue paint, BonesFunc bones) =>
-            throw Unported("a skirt's steel bands (bandsOn; no man of the pilots' replays wears them)");
+        internal static void BandsOn(ArmourMesh mesh, ArmourRings rings, double inflate, DressValue paint, BonesFunc bones)
+        {
+            int span = rings.Count - 1;
+            double tall = 0.05 * span;
+            double outward = inflate + L("studs.lift") * 0.5;
+            const int steps = 40;
+            DressValue apron = paint.Get("apron"), legs = paint.Get("legs");
+            bool hasApron = Js2.Truthy(apron), hasLegs = Js2.Truthy(legs);
+            double front = hasApron ? apron[2].Number : 0;
+            int bands = (int)paint.Get("bands").Number;
+            for (int band = 0; band < bands; band++)
+            {
+                double place = span * (0.12 + (0.5 * band) / Math.Max(1, bands - 1));
+                // (on leg panels the bands run across each panel to its split, the front panel over them, not under the apron)
+                bool underApron = hasLegs ? hasApron && place + tall > PlaceAt(rings, apron[0].Number) - 0.05 : true;
+                for (int step = 0; step < steps; step++)
+                {
+                    double a = (step / (double)steps) * Math.PI * 2;
+                    double b = ((step + 1) / (double)steps) * Math.PI * 2;
+                    double middle = (a + b) / 2;
+                    if (hasLegs && FromSplit(middle) < legs.Get("split").Number + L("legs.wide")) continue;
+                    if (InLamellaGap(paint, middle) || (underApron && PageMath.Cos(middle) > 0 && Math.Abs(PageMath.Sin(middle)) < front)) continue;
+                    AddPatch(mesh, rings, new[] { new[] { place - tall, a, outward }, new[] { place - tall, b, outward }, new[] { place + tall, b, outward }, new[] { place + tall, a, outward } }, "steel", bones);
+                }
+            }
+        }
 
         /// <summary>
         /// studsOn (:2202): a brigandine's rivet heads as faces of their own, in rows. Only where its cloth wears no tile (with the maps the heads are
