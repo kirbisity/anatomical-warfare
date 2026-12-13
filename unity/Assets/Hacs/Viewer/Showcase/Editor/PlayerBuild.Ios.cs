@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     locationPathName = output,
                     target = BuildTarget.iOS,
                     targetGroup = BuildTargetGroup.iOS,
-                    options = BuildOptions.DetailedBuildReport,
+                    options = BuildOptions.DetailedBuildReport | BuildOptions.CompressWithLz4HC,   // (the data LZ4HC-compressed: the meshes kept as .bytes shrink most; read back fast)
                 };
                 report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("the iOS build " + report.summary.result + ": " + report.summary.totalErrors + " errors");
