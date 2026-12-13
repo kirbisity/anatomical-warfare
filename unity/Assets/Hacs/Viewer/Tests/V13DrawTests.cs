@@ -42,7 +42,8 @@ namespace Hacs.Viewer.Tests
             using (HeadRenderer.StudioHead a = heads.Studio(plain, false, 0.1))
             using (HeadRenderer.StudioHead b = heads.Studio(tinted, false, 0.1))
             {
-                float neutral = b.Block.GetFloat("_Neutral");
+                // (the sRGB colour set, GetColor; _Neutral is now the linear neutral, D61: the atlas's own neutral is the data's)
+                float neutral = (float)Data.Neutral;
                 Color tone = b.Block.GetColor("_Color");
                 Assert.AreEqual(0xb0 / 255f, tone.r * neutral, 0.005, "red");
                 Assert.AreEqual(0x6c / 255f, tone.g * neutral, 0.005, "green");
@@ -51,11 +52,11 @@ namespace Hacs.Viewer.Tests
                 // the same photo's maps (its shading): only the tone changes
                 Assert.AreEqual(a.Block.GetTexture("_MainTex"), b.Block.GetTexture("_MainTex"));
                 Assert.AreEqual(a.Block.GetTexture("_Fine"), b.Block.GetTexture("_Fine"));
-                // the hair's tint is worked against the tinted tone: the painted hair is the same black on both
+                // the hair's tint is worked against the tinted tone: the painted hair is the same black on both (D61: in linear, against the _Color the shader gets)
                 Vector4 ta = a.Block.GetVector("_HairTint"), tb = b.Block.GetVector("_HairTint");
-                Color sa = a.Block.GetColor("_Color");
-                Assert.AreEqual(ta.x * sa.r, tb.x * tone.r, 0.003, "the hair's red the same");
-                Assert.AreEqual(ta.z * sa.b, tb.z * tone.b, 0.003, "the hair's blue the same");
+                Vector4 sa = a.Block.GetVector("_Color"), sb = b.Block.GetVector("_Color");
+                Assert.AreEqual(ta.x * sa.x, tb.x * sb.x, 1e-4, "the hair's red the same");
+                Assert.AreEqual(ta.z * sa.z, tb.z * sb.z, 1e-4, "the hair's blue the same");
             }
             UnityEngine.Object.DestroyImmediate(material);
         }
