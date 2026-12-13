@@ -36,7 +36,7 @@ namespace Hacs.Viewer
         public LiveTwin(string logPath)
         {
             _node = new LiveSim(logPath, clockFree: true);
-            _cs = new CSharpSim(clockFree: true);
+            _cs = new CSharpSim(clockFree: true, wireVersion: RecordedJsFrames.Version);
             _pairs.OnDifference = what => { if (_pairs.Differences == 1 && !Quiet) Debug.LogError("[twin] the producers part: " + what); };
             _node.Tap = _pairs.Left;
             _cs.Tap = _pairs.Right;

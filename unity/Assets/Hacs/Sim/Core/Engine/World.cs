@@ -29,6 +29,12 @@ namespace Hacs.Sim.Engine
         /// </summary>
         [NotInSnapshot] public System.Func<Hacs.Sim.Body.BodyInputs, double> KitLevel;
 
+        /// <summary>
+        /// The made faces (the face customiser's), by the man's name (his inputs' `name`): drawn only, never read by the fight, so kept here and
+        /// not in his look (a look is copied on the substep path). Null where no man wears one. Not a key of the source's world.
+        /// </summary>
+        [NotInSnapshot] public Hacs.Sim.Foundation.OrderedMap<string, Hacs.Sim.Foundation.OrderedMap<string, JsValue>> MadeFaces;
+
         public World() { }
 
         public World(Tables tables) { Tables = tables; }

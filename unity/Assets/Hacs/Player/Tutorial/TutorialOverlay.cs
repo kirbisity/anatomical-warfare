@@ -1,0 +1,264 @@
+using System.Text.RegularExpressions;
+using Hacs.Game.Tutorial;
+using Hacs.Menu;
+using Hacs.Menu.UI;
+using Hacs.Viewer;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Hacs.Player.Tutorial
+{
+    /// <summary>
+    /// The tutorial's guidance on screen (slice S10, D61): a UI Toolkit card over the live game, for the run of a tutorial mode. It reads the card the bout's
+    /// host publishes (<see cref="TutorialLink"/> on the sim's data: the step's words in both languages and hands, its place among the steps, the finish,
+    /// the battle's mistake) and shows the step's title and instruction, a progress bar with its count, a Skip button (Next once the step is done), and at
+    /// the end a done card whose button goes back to the menu (the yard's finish is kept as the menu's tutorial-done preference, which moves the Levels
+    /// screen on to the battle part). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
+    /// <see cref="LiveGameFlow"/>'s: no scene is edited); only its buttons take the pointer, so the game's own controls are untouched. The ground's guides
+    /// (rings, arrows) are the viewer's.
+    /// </summary>
+    public sealed class TutorialOverlay : MonoBehaviour
+    {
+        // The card's few words are HudWords' (en, zh); the step's own are the tutorial's.
+
+        private static readonly Regex Icon = new Regex(@"\{icon:[^}]*\}\s?", RegexOptions.Compiled);
+
+        private UIDocument _document;
+        private PanelSettings _settings;
+        private VisualElement _card, _finish, _bar;
+        private Label _title, _body, _count, _mistakeTitle, _mistakeBody;
+        private VisualElement _mistake;
+        private Button _skip, _dismiss;
+        private int _shownSerial = -1;
+        private bool _kept;
+        private Lang _lang;
+        private bool _touch;
+
+        /// <summary>The overlay of the run under way, null with none.</summary>
+        public static TutorialOverlay Running { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Hook()
+        {
+            SceneManager.sceneLoaded -= Loaded;
+            SceneManager.sceneLoaded += Loaded;
+        }
+
+        private static void Loaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != LiveLaunch.LiveScene || Running != null) return;
+            GameRequest request = GameSession.Current.Request;
+            if (request == null || request.Mode != GameModeKeys.Tutorial) return;
+            new GameObject("Anatomical Warfare tutorial card").AddComponent<TutorialOverlay>();
+        }
+
+        private void Awake()
+        {
+            Running = this;
+            _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
+            _touch = Application.isMobilePlatform;
+            _settings = ScriptableObject.CreateInstance<PanelSettings>();
+            _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            _settings.referenceResolution = new Vector2Int(1280, 720);
+            _settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            _settings.match = 0.5f;
+            _settings.sortingOrder = 50;
+            CjkFonts.Install(_settings);
+            _document = gameObject.AddComponent<UIDocument>();
+            _document.panelSettings = _settings;
+            Build(_document.rootVisualElement);
+        }
+
+        private void OnDestroy()
+        {
+            if (Running == this) Running = null;
+            if (_settings != null) Destroy(_settings);
+        }
+
+        private string Say(string key) => HudWords.Of(_lang, key);
+
+        private void Update()
+        {
+            GameSession session = GameSession.Current;
+            TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
+            _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
+            _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
+            if (view == null || view.Serial == _shownSerial) return;
+            _shownSerial = view.Serial;
+            Show(view);
+        }
+
+        /// <summary>The sim's data's card link (the data is made by the run's start; read here only once the run is playing).</summary>
+        private static TutorialLink Link() => CSharpSim.Data.Tutorial;
+
+        private void Build(VisualElement root)
+        {
+            root.pickingMode = PickingMode.Ignore;
+            root.style.flexGrow = 1;
+            var gold = new Color(0.847f, 0.698f, 0.369f);
+            var ink = new Color(0.925f, 0.898f, 0.827f);
+
+            // The step's card: along the bottom, over the fight.
+            _card = new VisualElement { pickingMode = PickingMode.Ignore };
+            Place(_card, bottom: 24, width: 640);
+            Plate(_card, gold);
+            _count = Text(new Label(), 13, new Color(0.72f, 0.69f, 0.61f), false);
+            _title = Text(new Label(), 22, gold, true);
+            _body = Text(new Label(), 16, ink, false);
+            _body.enableRichText = true;
+            _body.style.whiteSpace = WhiteSpace.Normal;
+            _card.Add(_count);
+            _card.Add(_title);
+            _card.Add(_body);
+            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            track.style.height = 4;
+            track.style.marginTop = 10;
+            track.style.backgroundColor = new Color(0.925f, 0.898f, 0.827f, 0.14f);
+            _bar = new VisualElement { pickingMode = PickingMode.Ignore };
+            _bar.style.height = 4;
+            _bar.style.backgroundColor = gold;
+            track.Add(_bar);
+            _card.Add(track);
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.FlexEnd;
+            row.style.marginTop = 10;
+            _skip = Pill(new Button(() => Link()?.RequestSkip()), gold);
+            row.Add(_skip);
+            _card.Add(row);
+            _mistake = new VisualElement { pickingMode = PickingMode.Ignore };
+            _mistake.style.display = DisplayStyle.None;
+            _mistake.style.marginTop = 10;
+            _mistakeTitle = Text(new Label(), 18, new Color(0.84f, 0.27f, 0.18f), true);
+            _mistakeBody = Text(new Label(), 15, ink, false);
+            _mistakeBody.enableRichText = true;
+            _mistakeBody.style.whiteSpace = WhiteSpace.Normal;
+            _dismiss = Pill(new Button(() => Link()?.RequestDismiss()), gold);
+            _dismiss.style.alignSelf = Align.FlexEnd;
+            _mistake.Add(_mistakeTitle);
+            _mistake.Add(_mistakeBody);
+            _mistake.Add(_dismiss);
+            _card.Add(_mistake);
+            root.Add(_card);
+
+            // The done card: over the middle, the one way on.
+            _finish = new VisualElement { pickingMode = PickingMode.Position };
+            _finish.style.position = Position.Absolute;
+            _finish.style.left = _finish.style.right = _finish.style.top = _finish.style.bottom = 0;
+            _finish.style.alignItems = Align.Center;
+            _finish.style.justifyContent = Justify.Center;
+            _finish.style.backgroundColor = new Color(0.047f, 0.043f, 0.035f, 0.82f);
+            _finish.style.display = DisplayStyle.None;
+            var plate = new VisualElement { name = "finish-plate" };
+            Plate(plate, gold);
+            plate.style.width = 520;
+            plate.style.alignItems = Align.Center;
+            plate.Add(Text(new Label { name = "finish-title" }, 28, gold, true));
+            var line = Text(new Label { name = "finish-line" }, 16, ink, false);
+            line.style.whiteSpace = WhiteSpace.Normal;
+            line.style.unityTextAlign = TextAnchor.MiddleCenter;
+            line.style.marginTop = 10;
+            plate.Add(line);
+            var back = Pill(new Button(BackToMenu) { name = "finish-back" }, gold);
+            back.style.marginTop = 18;
+            plate.Add(back);
+            _finish.Add(plate);
+            root.Add(_finish);
+            Retext();
+        }
+
+        private void Retext()
+        {
+            _skip.text = Say("skip");
+            _dismiss.text = Say("gotIt");
+            _finish.Q<Label>("finish-title").text = Say("doneTitle");
+            _finish.Q<Button>("finish-back").text = Say("backToMenu");
+        }
+
+        private void Show(TutorialView view)
+        {
+            Retext();
+            string lang = _lang == Lang.Zh ? "zh" : "en";
+            if (view.Finished)
+            {
+                bool yard = view.Part == TutorialGuide.Yard;
+                _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
+                // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
+                if (yard && !_kept)
+                {
+                    PlayerPrefs.SetInt(Hacs.Prefs.PrefKeys.TutorialDone, 1);
+                    PlayerPrefs.Save();
+                }
+                _kept = true;
+                return;
+            }
+            _count.text = Say("step") + " " + (view.Index + 1) + " / " + view.Count;
+            _title.text = view.TitleIn(lang);
+            _body.text = Words(view.BodyIn(lang, _touch));
+            _bar.style.width = Length.Percent(100f * (view.Done ? view.Index + 1 : view.Index) / view.Count);
+            _skip.text = Say(view.Done ? "next" : "skip");
+            bool mistake = view.Mistake != null;
+            _mistake.style.display = mistake ? DisplayStyle.Flex : DisplayStyle.None;
+            _mistake.pickingMode = mistake ? PickingMode.Position : PickingMode.Ignore;
+            _skip.SetEnabled(!mistake);
+            if (mistake)
+            {
+                _mistakeTitle.text = view.MistakeTitleIn(lang);
+                _mistakeBody.text = Words(view.MistakeTextIn(lang));
+            }
+        }
+
+        /// <summary>A step's words as the label shows them: its icon marks ({icon:blade}) taken out (the menu's icon set is not the card's).</summary>
+        public static string Words(string text) => string.IsNullOrEmpty(text) ? "" : Icon.Replace(text, "");
+
+        private void BackToMenu()
+        {
+            if (LiveGameFlow.Running != null) LiveGameFlow.Running.BackToMenu();
+            else SceneManager.LoadScene(LiveLaunch.MenuScene);
+        }
+
+        // ---- small builders ---------------------------------------------------------------------------------------------------------------
+
+        private static void Place(VisualElement element, float bottom, float width)
+        {
+            element.style.position = Position.Absolute;
+            element.style.bottom = bottom;
+            element.style.left = new StyleLength(Length.Percent(50));
+            element.style.width = width;
+            element.style.marginLeft = -width / 2;
+        }
+
+        private static void Plate(VisualElement element, Color edge)
+        {
+            element.style.backgroundColor = new Color(0.094f, 0.082f, 0.063f, 0.9f);
+            element.style.paddingTop = element.style.paddingBottom = 14;
+            element.style.paddingLeft = element.style.paddingRight = 20;
+            element.style.borderTopWidth = element.style.borderBottomWidth = element.style.borderLeftWidth = element.style.borderRightWidth = 1;
+            element.style.borderTopColor = element.style.borderBottomColor = element.style.borderLeftColor = element.style.borderRightColor = new Color(edge.r, edge.g, edge.b, 0.45f);
+            element.style.borderTopLeftRadius = element.style.borderTopRightRadius = element.style.borderBottomLeftRadius = element.style.borderBottomRightRadius = 4;
+        }
+
+        private static Label Text(Label label, int size, Color color, bool bold)
+        {
+            label.pickingMode = PickingMode.Ignore;
+            label.style.fontSize = size;
+            label.style.color = color;
+            if (bold) label.style.unityFontStyleAndWeight = FontStyle.Bold;
+            label.style.marginBottom = 2;
+            return label;
+        }
+
+        private static Button Pill(Button button, Color gold)
+        {
+            button.style.paddingLeft = button.style.paddingRight = 18;
+            button.style.paddingTop = button.style.paddingBottom = 6;
+            button.style.fontSize = 15;
+            button.style.color = new Color(0.047f, 0.043f, 0.035f);
+            button.style.backgroundColor = gold;
+            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 0;
+            button.style.borderTopLeftRadius = button.style.borderTopRightRadius = button.style.borderBottomLeftRadius = button.style.borderBottomRightRadius = 3;
+            return button;
+        }
+    }
+}

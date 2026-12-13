@@ -713,6 +713,8 @@ namespace Hacs.Sim.Tests.Frames
             public string CommandArm => _man.CommandArm;
             public double? BloodLost => _man.BloodLost;
             public IEnumerable<string> BrokenBones => _man.BrokenBones;
+            public double? DiedAt => _man.DiedAt;
+            public double Yaw => _man.Yaw;
         }
 
         /// <summary>A bout as it is, its men those given.</summary>
@@ -729,6 +731,7 @@ namespace Hacs.Sim.Tests.Frames
             public ShieldFace ShieldFaceOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
             public IWornView WornBy(IFighterView man) => throw new NotSupportedException("not read by HELD");
             public IMoodView MoodOf(IFighterView man) => throw new NotSupportedException("not read by HELD");
+            public Hacs.Sim.Foundation.OrderedMap<string, JsValue> MadeFaceOf(IFighterView man) => null;
             public IOrdersView Orders => _bout.Orders;
         }
 

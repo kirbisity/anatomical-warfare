@@ -45,6 +45,13 @@ namespace Hacs.Prefs
         public const string Motion = Prefix + "motion";
         public const string Audio = Prefix + "audio";
         public const string AudioPageMix = Prefix + "audioPageMix";
+        // The picture and controls settings (Settings screen). Each a string; the values and defaults are Menu's DisplaySettings.
+        public const string Quality = Prefix + "quality";
+        public const string DynamicResolution = Prefix + "dynamicResolution";
+        public const string MotionBlur = Prefix + "motionBlur";
+        public const string CameraBreath = Prefix + "cameraBreath";
+        public const string CameraView = Prefix + "cameraView";
+        public const string FightControls = Prefix + "fightControls";
 
         /// <summary>Every pref that was kept under the old prefix.</summary>
         public static readonly IReadOnlyList<PrefKey> All = new[]
@@ -60,6 +67,17 @@ namespace Hacs.Prefs
             new PrefKey("audioPageMix", "hacs-audio-page-mix", PrefKind.Int),
         };
 
+        /// <summary>The picture and controls settings, with the keys the web kept them under (copied once like <see cref="All"/>; listed apart so <see cref="All"/> stays as it was).</summary>
+        public static readonly IReadOnlyList<PrefKey> Display = new[]
+        {
+            new PrefKey("quality", LegacyPrefix + "quality", PrefKind.String),
+            new PrefKey("dynamicResolution", LegacyPrefix + "dynamicResolution", PrefKind.String),
+            new PrefKey("motionBlur", "hacs.motionBlur", PrefKind.String),
+            new PrefKey("cameraBreath", "hacs.cameraBreath", PrefKind.String),
+            new PrefKey("cameraView", "hacs.cameraView", PrefKind.String),
+            new PrefKey("fightControls", LegacyPrefix + "fightControls", PrefKind.String),
+        };
+
         /// <summary>
         /// For each key: if the new key is absent and the old one present, copy the old value over; otherwise nothing. Never overwrites, never removes,
         /// so running it again changes nothing. Run once at startup, before any read. Returns how many keys it copied.
@@ -68,14 +86,17 @@ namespace Hacs.Prefs
         {
             if (store == null) throw new ArgumentNullException(nameof(store));
             int copied = 0;
-            foreach (PrefKey key in All)
-            {
-                if (store.HasKey(key.Current) || !store.HasKey(key.Legacy)) continue;
-                if (key.Kind == PrefKind.Int) store.SetInt(key.Current, store.GetInt(key.Legacy));
-                else store.SetString(key.Current, store.GetString(key.Legacy));
-                copied++;
-            }
+            foreach (PrefKey key in All) copied += CopyOne(store, key);
+            foreach (PrefKey key in Display) copied += CopyOne(store, key);
             return copied;
+        }
+
+        private static int CopyOne(IPrefsStore store, PrefKey key)
+        {
+            if (store.HasKey(key.Current) || !store.HasKey(key.Legacy)) return 0;
+            if (key.Kind == PrefKind.Int) store.SetInt(key.Current, store.GetInt(key.Legacy));
+            else store.SetString(key.Current, store.GetString(key.Legacy));
+            return 1;
         }
     }
 }
