@@ -44,6 +44,8 @@ namespace Hacs.Viewer
         private readonly Dictionary<string, PlantScene> _planted = new Dictionary<string, PlantScene>();
         /// <summary>Leave the plants out (the bench's "before": the official look as the land alone has it).</summary>
         public static bool NoPlants;
+        /// <summary>Leave the paddock rail out (the unit sheets' captures: the rail crossed the figure; Fable review 1, B #12). Capture only: a fight keeps it.</summary>
+        public static bool NoRail;
         private readonly Dictionary<string, LandView> _lands = new Dictionary<string, LandView>();
 
         /// <summary>The scene's sun light, once a place has been lit (null before).</summary>
@@ -201,7 +203,7 @@ namespace Hacs.Viewer
 
         private void BuildRail(PlaceSpec s)
         {
-            if (s.HasRail)
+            if (s.HasRail && !NoRail)
             {
                 // weathered silver-grey oak (props/rural.js: its texture and the per-post tint are not ported: one grey)
                 PlaceGeometry.Rail(s.HalfX, s.HalfZ, out RailPost[] posts, out RailStick[] sticks);
