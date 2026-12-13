@@ -131,6 +131,8 @@ knot; fits all seven builds; beards by kind; LOD levels; plait thickness; crowd 
 never closes the mouth.
 
 Gate: the Viewer EditMode run (`-testFilter ^Hacs\.Viewer\.Tests\.`, batch, -nographics) passed 524 of 524, with 0 error CS.
+Pass 2, after merging unity-port/w3h-candidate @b51fd205: 549 of 549 passed (`aw-logs/hair/gate3.xml`), 0 error CS. That includes the new
+`ASoftHat_FlaggedHidesHair_LetsTheBackHairOut`.
 
 ## What is left
 
