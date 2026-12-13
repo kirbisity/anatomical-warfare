@@ -219,9 +219,15 @@ namespace Hacs.Viewer
             double BodyWidth(double u) => (leanWidth(u) + fatLayer * fatWidth(u)) * Cinch(u);
             double BodyDepth(double u) => (leanDepth(u) + fatLayer * fatDepth(u) + belly * bellyScale * bulge(u)) * Cinch(u);
             double BodyLean(double u) => leanOffset(u) + fatLayer * fatOffset(u) + belly * bellyScale * 0.8 * bulge(u);
-            double Width(double u) => u >= -0.12 ? BodyWidth(u) : throw Unported("the apron of a hanging belly");
-            double Depth(double u) => u >= -0.12 ? BodyDepth(u) : throw Unported("the apron of a hanging belly");
-            double Lean(double u) => u >= -0.12 ? BodyLean(u) : throw Unported("the apron of a hanging belly");
+            // :5112-5121 below the waistband the trunk carries on as an apron in front of the thighs (a hanging belly's), narrowing and thinning to
+            // its hem; sculpted, its hem rounded off (closing in on itself, hemWidth 0.3, hemDepth 0.08). A kit's piece cut below the waist (a
+            // scale shirt to the hips) is lofted on these rings too.
+            double hem = -0.12 - (belly * LOFT.Get("bellyDrop").Number) / D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
+            double Apron(double u) => Math.Sqrt(Math.Max(0, (u - hem) / (-0.12 - hem)));
+            const double hemWidth = 0.3, hemDepth = 0.08;
+            double Width(double u) => u >= -0.12 ? BodyWidth(u) : BodyWidth(-0.12) * (hemWidth + (1 - hemWidth) * Apron(u));
+            double Depth(double u) => u >= -0.12 ? BodyDepth(u) : BodyDepth(-0.12) * (hemDepth + (1 - hemDepth) * Apron(u));
+            double Lean(double u) => u >= -0.12 ? BodyLean(u) : BodyLean(-0.12) + BodyDepth(-0.12) * 0.7 * (1 - Apron(u));
             ArmourRings TrunkRings(double from, double to, int rings) => Tagged("trunk", Along(At(P.Pelvis), At(P.Neck), forward, rings, from, to, Depth, Width, Lean));
             // :5049-5053 a coat cut straight (a kit's `straight`): from the chest to the hips never in from the line between them
             const double chestAt = 0.7;
@@ -266,13 +272,22 @@ namespace Hacs.Viewer
                 DressValue shapeOf = TOPS.Get(dressedTop.Get("kind").Text);
                 if (!Js2.Truthy(shapeOf.Get("torn"))) coveredTrunk.Add(new[] { shapeOf.Get("hem").Number, shapeOf.Get("neck").Number, 0.03 });
             }
-            // :5130 the base mesh's belly (a hanging one moves the waist down under it: not ported)
-            if (belly > 0) throw Unported("a belly that hangs (baseBelly)");
+            // :5130 the base mesh's belly (baseBelly :3504: its dome is placed by the base body itself, BaseBody; here only where its fold lies, for the
+            // waist worn under it, :5340)
+            double baseBellyCentre = 0, baseBellyTall = 0;
+            if (belly > 0)
+            {
+                DressValue ball = LOFT.Get("bellyBall");
+                double drop = belly * LOFT.Get("bellyDrop").Number;
+                baseBellyCentre = ball.Get("centre").Number - (drop / D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)))) * ball.Get("dropShare").Number;
+                baseBellyTall = ball.Get("tall").Number;
+            }
             mesh.Covers["trunk"] = coveredTrunk;
             // :5137-5142
             Func<double, double> Unbulged(Func<double, double> shape, double bellyPart) => u => shape(u) - belly * bellyScale * bellyPart * bulge(u);
             Func<double, double> unbulgedDepth = Unbulged(BodyDepth, 1), unbulgedLean = Unbulged(BodyLean, 0.8);
-            // :5131 the trunk as the fit asks it (baseParts.trunk; its `swell` is the hanging belly's: not ported, above)
+            // :5131 the trunk as the fit asks it (baseParts.trunk; its `swell`, the hanging belly's, reaches the fit only on a body not mixed of the
+            // family builds, :3431: none here)
             mesh.ChestOnly = chestOnly;
             mesh.BaseParts.Add(new SkinPartShape
             {
@@ -472,11 +487,31 @@ namespace Hacs.Viewer
             };
             // :5336-5357 (on the base mesh the cloth is not bent; a waist tilted under a hanging belly: none here, belly 0)
             double trunkSpan = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
+            // :5337-5357 under a belly that hangs the waist is worn under its fold in front (LOFT.bellyBall.foldShare): `waistDrop` (t) how far the fold
+            // lies below the waistband. The waist is tilted, not lowered all round: each ring turned about its width axis so its front lies
+            // `waistDrop` lower at the waistband, fading to nothing down the shorts (its part's own axis kept, for the fit: ring.along).
+            double waistband = LOFT.Get("waistband").Number, baseCrotch = LOFT.Get("baseCrotch").Number;
+            double waistDrop = belly > 0 ? Math.Max(0, waistband - (baseBellyCentre - baseBellyTall * LOFT.Get("bellyBall").Get("foldShare").Number)) : 0;
+            ArmourRings TiltWaist(ArmourRings rings)
+            {
+                if (waistDrop == 0) return rings;
+                D3 axis = D3.Normalize(D3.Sub(At(P.Neck), At(P.Pelvis)));
+                foreach (ArmourRing ring in rings)
+                {
+                    double reach = Math.Min(1, Math.Max(0, (ring.T - baseCrotch) / (waistband - baseCrotch)));
+                    double front = waistDrop * trunkSpan * reach * reach * (3 - 2 * reach);
+                    double tilt = PageMath.Atan2(front, 2 * ring.Depth);
+                    ring.Along = axis;
+                    ring.Center = D3.Sub(ring.Center, D3.Scale(axis, front / 2));
+                    ring.DepthAxis = D3.Normalize(D3.Sub(D3.Scale(ring.DepthAxis, PageMath.Cos(tilt)), D3.Scale(axis, PageMath.Sin(tilt))));
+                }
+                return rings;
+            }
             // :5361-5368 (mail breeches where the set's groin gap is closed with mail)
             bool breeches = Js2.Truthy(armor) && detailMaps && !lowDetail && dress.MailGaps.IsArray && Includes(dress.MailGaps, "groin");
             ArmourRings ShortsOn(string role, double inflate)
             {
-                ArmourRings rings = ShortsRings(LOFT.Get("baseCrotch").Number, 0.2, Count(6));
+                ArmourRings rings = TiltWaist(ShortsRings(baseCrotch, 0.2, Count(6)));
                 if (breeches && role == "kit")
                 {
                     UvMaker uv = ArmourDetail.MailUv(rings, inflate);
@@ -498,7 +533,7 @@ namespace Hacs.Viewer
                         double rise = Js2.Num(bottom.Get("rise"), 0.25);
                         bool banded = Js2.Truthy(bottom.Get("band"));
                         double band = Js2.Num(bottom.Get("band"), 0.08);
-                        Loft(mesh, ShortsRings(rise - band, rise, banded ? 2 : 1), trunkSides, color: Js2.Truthy(bottom.Get("trim")) ? "trim2" : "band", inflate: 1.08, capStart: false, capEnd: false, bones: Abdomen);
+                        Loft(mesh, TiltWaist(ShortsRings(rise - band, rise, banded ? 2 : 1)), trunkSides, color: Js2.Truthy(bottom.Get("trim")) ? "trim2" : "band", inflate: 1.08, capStart: false, capEnd: false, bones: Abdomen);
                         break;
                     }
                     case "mawashi":
@@ -532,7 +567,7 @@ namespace Hacs.Viewer
                                 AddPatch(mesh, hips, disc, "button", Abdomen);
                             }
                         }
-                        Loft(mesh, ShortsRings(0.12, 0.17, 1), trunkSides, color: "belt", inflate: 1.075, capStart: false, capEnd: false, bones: Abdomen);
+                        Loft(mesh, TiltWaist(ShortsRings(0.12, 0.17, 1)), trunkSides, color: "belt", inflate: 1.075, capStart: false, capEnd: false, bones: Abdomen);
                         break;
                     default:
                         ShortsOn("kit", kind == "tights" ? 1.03 : 1.06);
