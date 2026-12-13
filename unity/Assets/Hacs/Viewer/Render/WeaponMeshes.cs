@@ -11,8 +11,8 @@ namespace Hacs.Viewer
     {
         private readonly WeaponMeshFile _file;
         private readonly Mesh[] _meshes;
-        private readonly Mesh[] _glass;
-        private readonly bool[] _glassMade;
+        private readonly Mesh[] _glass, _coil;
+        private readonly bool[] _glassMade, _coilMade;
 
         public WeaponMeshes(WeaponMeshFile file)
         {
@@ -20,6 +20,18 @@ namespace Hacs.Viewer
             _meshes = new Mesh[file.Entries.Length];
             _glass = new Mesh[file.Entries.Length];
             _glassMade = new bool[file.Entries.Length];
+            _coil = new Mesh[file.Entries.Length];
+            _coilMade = new bool[file.Entries.Length];
+        }
+
+        /// <summary>The rattan face of the kind at <paramref name="index"/> drawn apart in Hacs/PropsCoil (the Ming rattan shield: <see cref="ShieldFaces"/>), or null.</summary>
+        public Mesh Coil(int index)
+        {
+            if (_coilMade[index]) return _coil[index];
+            _coilMade[index] = true;
+            WeaponMeshFile.Entry e = _file.Entries[index];
+            WeaponMeshFile.Entry face = e.Kind == 1 && e.Key == ShieldFaces.Tengpai && e.Vertices > 0 ? ShieldFaces.RattanFaceOf(e) : null;
+            return _coil[index] = face == null ? null : Make(face);
         }
 
         /// <summary>The clear part of the kind at <paramref name="index"/> drawn apart (the riot shield's board: <see cref="RiotShield"/>), or null.</summary>
@@ -50,6 +62,9 @@ namespace Hacs.Viewer
             if (e.Key == OvalShield.Key && OvalShield.FaceVertices(e) > 0) return OvalShield.Make(e);
             // (the riot shield: its clear board drawn apart, see-through: Glass)
             if (e.Key == RiotShield.Key) return RiotShield.Opaque(e);
+            // (the scutum: the legion's wings and thunderbolt on its field; the rattan shield: its face drawn apart, Coil)
+            if (e.Key == ShieldFaces.Scutum) return ShieldFaces.ScutumWithMotif(e);
+            if (e.Key == ShieldFaces.Tengpai && ShieldFaces.RattanFaceOf(e) != null) return ShieldFaces.RattanRest(e);
             return e;
         }
 
