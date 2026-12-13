@@ -82,6 +82,11 @@ namespace Hacs.Game.Host
         /// ride rides; that side stands still or crawls, the step's standStill), or null. Sandbox only.
         /// </summary>
         public DataNode Sandbox;
+        /// <summary>
+        /// Fighters given as their own inputs, not roster keys (a saved or pasted fighter; versus and sandbox): `{ red?: [inputs], blue?: [inputs] }`.
+        /// A side with men here fights with them (the entry's `red`/`blue` keys for that side are then not read), else with its keys. Or null.
+        /// </summary>
+        public DataNode Fighters;
 
         /// <summary>An entry from its JSON object. An unknown mode is thrown; an on-hold one reads (and is refused where it would be built).</summary>
         public static GameEntry Read(DataNode node)
@@ -94,6 +99,7 @@ namespace Hacs.Game.Host
             entry.Battle = node.Has("battle") && node["battle"].IsObject ? node["battle"] : null;
             entry.Muster = node.Has("muster") && node["muster"].IsObject ? node["muster"] : null;
             entry.Sandbox = node.Has("sandbox") && node["sandbox"].IsObject ? node["sandbox"] : null;
+            entry.Fighters = node.Has("fighters") && node["fighters"].IsObject ? node["fighters"] : null;
             return entry;
         }
 
@@ -120,6 +126,7 @@ namespace Hacs.Game.Host
             if (Battle != null) { o.Key("battle"); Write(o, Battle); }
             if (Muster != null) { o.Key("muster"); Write(o, Muster); }
             if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
+            if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
             return o.Close().Text;
         }
 
@@ -279,6 +286,9 @@ namespace Hacs.Game.Host
         /// <summary>horses.js mountAll(roster, on): the men who can ride are set to ride (or to fight on foot); the rest are left. Returns how many can ride.</summary>
         public double MountAll(IReadOnlyList<BodyInputs> men, bool on) => HorsesFns.MountAll(T, _memo, men, on);
 
+        /// <summary>horses.js isMounted(inputs): whether the man rides (a saved fighter keeps it).</summary>
+        public bool IsMounted(BodyInputs inputs) => HorsesFns.IsMounted(T, _memo, inputs);
+
         /// <summary>`structuredClone(WARRIOR.get(key).inputs)` (roster.js); an unknown key is thrown, naming it.</summary>
         public BodyInputs Warrior(string key)
         {
@@ -333,6 +343,7 @@ namespace Hacs.Game.Host
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (GameModes.OnHold(entry.Mode)) throw new GameModeOnHoldException(entry.Mode);
             if (entry.Muster != null && entry.Mode != GameModes.Battle) throw new ArgumentException("a muster sets up a battle card (the battle mode), not a " + entry.Mode + " entry");
+            if (entry.Fighters != null && entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox) throw new ArgumentException("fighters given as inputs belong to the versus and sandbox modes, not a " + entry.Mode + " entry");
             if (entry.Sandbox != null && entry.Mode != GameModes.Sandbox) throw new ArgumentException("sandbox choices belong to the sandbox mode, not a " + entry.Mode + " entry");
             switch (entry.Mode)
             {
@@ -376,10 +387,17 @@ namespace Hacs.Game.Host
         {
             if (entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox)
                 throw new ArgumentException("the " + entry.Mode + " mode has no rules on this host (Game/Modes ModeRules.Register)");
-            if (entry.Red.Count == 0 || entry.Blue.Count == 0) throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys)");
             var match = new GameMatch { Place = entry.Place ?? DefaultPlace };
-            foreach (string key in entry.Red) match.Red.Add(content.Warrior(key)); // js-for-of
-            foreach (string key in entry.Blue) match.Blue.Add(content.Warrior(key)); // js-for-of
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < 2; c++)
+            {
+                List<string> keys = c == 0 ? entry.Red : entry.Blue;
+                List<BodyInputs> into = c == 0 ? match.Red : match.Blue;
+                DataNode given = entry.Fighters != null && entry.Fighters.Has(corners[c]) && entry.Fighters[corners[c]].IsArray ? entry.Fighters[corners[c]] : null;
+                if (given != null && given.Count > 0) { foreach (DataNode man in given.Items) into.Add(BodyInputs.Read(man, new TableLinks())); } // js-for-of (a read)
+                else if (keys.Count > 0) { foreach (string key in keys) into.Add(content.Warrior(key)); } // js-for-of
+                else throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys, or `fighters`: their inputs)");
+            }
             return match;
         }
 

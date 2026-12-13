@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Game.Host;
+using Hacs.Sim.Body;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Menu.Setup
@@ -274,6 +275,80 @@ namespace Hacs.Menu.Setup
         private string MusterJson() => SetupMen.MusterJson(_units[0], _men[0], _units[1], _men[1], null);
 
         private LevelPlain CustomFile() => SetupMen.CustomFile(_content, _file, _men[0], _men[1], PlayAs == 1 ? "blue" : null);
+
+        // ---- Saved sides (the saved setups slice) -----------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The side as a saved setup holds it: each man with his own inputs (JSON), his place as his side sees it (AtBack: metres behind the zone's front
+        /// edge, the edge nearest the enemy; AtAcross: z), the faction (a custom battle's; else the battle's key) and allies (a custom battle's).
+        /// </summary>
+        public SetupSide SideSetup(string corner)
+        {
+            int side = Side(corner);
+            var saved = new SetupSide { Faction = Faction(corner) };
+            if (IsCustom && _file["allies"][corner].Kind == LevelPlain.Kinds.Array)
+                foreach (LevelPlain ally in _file["allies"][corner].Items) if (ally.Kind == LevelPlain.Kinds.String) saved.Allies.Add(ally.Text()); // js-for-of
+            List<BodyInputs> inputs = SetupMen.InputsOf(_units[side], _men[side]);
+            double front = Front(corner);
+            double sign = Muster.Sign(corner);
+            for (int i = 0; i < _men[side].Count; i++)
+            {
+                SetupMan man = _men[side][i];
+                saved.Men.Add(new Hacs.Content.SetupMan
+                {
+                    Unit = man.Unit, Inputs = SavedFighters.ValueOf(inputs[i]), AtBack = (man.X - front) * sign, AtAcross = man.Z, Leads = i == 0 && PlayAs == side,
+                });
+            }
+            return saved;
+        }
+
+        /// <summary>
+        /// Puts a saved side's men in place of the side's (the side's zone and caps held: a man out of the zone is brought in, men past the caps are left
+        /// out; in a custom battle a man of a unit this side lacks is left out too, as the file knows men by unit). How many were put.
+        /// </summary>
+        public int LoadSide(string corner, SetupSide saved)
+        {
+            if (saved == null) throw new ArgumentNullException(nameof(saved));
+            int side = Side(corner);
+            var men = new List<SetupMan>();
+            _men[side] = men;
+            _costed = false;
+            double front = Front(corner);
+            double sign = Muster.Sign(corner);
+            for (int i = 0; i < saved.Men.Count; i++)
+            {
+                Hacs.Content.SetupMan given = saved.Men[i];
+                if (Room(corner) < 1) break;
+                if (IsCustom && !HasUnit(side, given.Unit)) continue;
+                BodyInputs inputs;
+                try { inputs = SavedFighters.InputsOf(given.Inputs); }
+                catch (Exception) { continue; } // a man this game cannot read (an old code) is left out
+                double[] at = _content.Muster.IntoZone(_level, corner, new[] { front + sign * given.AtBack, given.AtAcross });
+                men.Add(new SetupMan { Unit = given.Unit, X = at[0], Z = at[1], Serial = _serial++, Inputs = inputs });
+            }
+            return men.Count;
+        }
+
+        /// <summary>The setup a code holds (SavedSetupStore.SetupFromCode), or null for text that is not a code.</summary>
+        public SetupSide ReadCode(string code) => SavedSetupStore.SetupFromCode(_content, code);
+
+        private bool HasUnit(int side, string key)
+        {
+            foreach (SetupUnit unit in _units[side]) if (unit.Id == key) return true; // js-for-of
+            return false;
+        }
+
+        private double Front(string corner)
+        {
+            SetupZone zone = _content.Muster.ZoneOf(_level, corner);
+            return Muster.Sign(corner) < 0 ? zone.X[1] : zone.X[0];
+        }
+
+        private string Faction(string corner)
+        {
+            if (IsCustom && _file["factions"][corner].Kind == LevelPlain.Kinds.String) return _file["factions"][corner].Text();
+            return _battle ?? "";
+        }
 
         /// <summary>The request Fight sends: the battle with its muster, or the custom battle's file.</summary>
         public GameRequest Request(int seed = 1)
