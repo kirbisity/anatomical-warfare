@@ -84,7 +84,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         private static IEnumerable<string> Duels() => PlaceBakeScenes.DuelKeys;
 
         /// <summary>
-        /// A place's duel floor (PLACE_ARENAS laid on its lie, agincourt on its land file): its scene, stood from the hand-built floor and committed, bakes to the
+        /// A place's duel floor (PLACE_ARENAS laid on its lie): its scene, stood from the hand-built floor and committed, bakes to the
         /// committed pack file byte for byte, and the floor read back from that file is the hand-built one by value (every number by its bits).
         /// </summary>
         [TestCaseSource(nameof(Duels))]
@@ -110,7 +110,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             Hacs.Viewer.Land.LandPlace land = Hacs.Viewer.Land.LandPlaces.Find(place);
             Arena hand = PlaceBakeScenes.HandBuilt(place);
-            if (land == null || PlaceBakeScenes.HasLandFile(place) || hand.Works?.Ground == null) Assert.Ignore(place + ": no viewer lie to check against");
+            if (land == null || hand.Works?.Ground == null) Assert.Ignore(place + ": no viewer lie to check against");
             Hacs.Viewer.Land.LieField lie = Hacs.Viewer.Land.EnvLie.Of(land, Hacs.Viewer.Land.LieArena.Of(hand.HalfX, hand.HalfZ, hand.Ring == true));
             Ground g = hand.Works.Ground[0];
             Assert.That(new[] { lie.AtX, lie.AtZ }, Is.EqualTo(g.At));

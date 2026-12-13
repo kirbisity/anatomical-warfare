@@ -130,18 +130,18 @@ sentence and the yaw line in section 8 are wrong.
 ## Batch 2 (2026-12-13): 24 places as their duel floors
 
 **What a duel floor is.** The floor a custom duel at the place fights on: sim.js createSim hands `PLACE_ARENAS[place]` (PlaceArenas.Of) to
-createWorld, which lays the place's ground under it (arenaOnItsGround: the lie, or for agincourt the T0 land file through
-WorldOptions.PlaceLand). `PlaceBakeScenes.HandBuilt(place)` makes exactly that (`Sim.CreateWorld` with no men: the floor is made before a man
+createWorld, which lays the place's lie under it (arenaOnItsGround). The T0 land file seam (WorldOptions.PlaceLand) is not asked: the game
+does not ask it, and the hub keeps `.hland` land outside the format (agincourt's land is waiting). A first cut baked agincourt on its land
+file (5.3 MB); it was re-baked on the game's own path (its lie lays nothing under 50 x 11.5: a floor only). `PlaceBakeScenes.HandBuilt(place)` makes exactly that (`Sim.CreateWorld` with no men: the floor is made before a man
 is placed) and is the reference of every parity check.
 
 **How each was made.** `PlaceBakeScenes.BuildAndBakeFromArgs -placeKeys ...` stands each scene from the hand-built floor (a BakeFloor typed
 with its half sizes, flags and drop; its ground as an exact BakeHeightField: the lie as the floor's own, made for that floor's size;
-agincourt.hland as the place's own ground) and bakes it into `Content/places/`. Scenes: `Viewer/Showcase/Places/BakeScenes/<place>.unity`.
+) and bakes it into `Content/places/`. Scenes: `Viewer/Showcase/Places/BakeScenes/<place>.unity`.
 
 **New pack files (24, each with a fresh .meta):** agincourt, meadow, plain, mobei, catalaunian, carrhae, cajamarca, cerignola, lastgate,
 edo-mansion, coast-village, town, colosseum, stage, dunnottar, ring, stadium, subway, jiangnan, pearl-river, port, coast-fort,
-hospitaller-fort, sengoku (`places/<key>.json`). Seven hold land: agincourt (the land file, 512 x 512 cells, inline: 513 x 513 corners is
-not past the chunk line; 5.3 MB), meadow, mobei, catalaunian, carrhae, pearl-river, sengoku (their lie). The other seventeen are a floor
+hospitaller-fort, sengoku (`places/<key>.json`). Six hold land: meadow, mobei, catalaunian, carrhae, pearl-river, sengoku (their lie). The other eighteen are a floor
 only: their lie lays nothing (no near rolls), or the floor is the ring (stadium too) or has no lie (subway's drop, stage, dunnottar, port).
 
 **Parity (PlaceBakerTests, batch, -nographics): 62 tests, 44 passed, 0 failed, 18 skipped.**
@@ -149,7 +149,7 @@ only: their lie lays nothing (no near rolls), or the floor is the ring (stadium 
   the bake's are the hand-built duel floor by value (SameFloor: every number by its bits). All 24 pass.
 - `TheViewersLieIsTheSimsGround` x 24: where the viewer has the place's land (Land/LandPlaces), its own lie is the sim's ground to the bit
   (at, size, cells, heights, base). Passes for meadow, mobei, catalaunian, carrhae, pearlRiver, sengoku; the 18 others are skipped
-  (agincourt's ground is its land file; the rest have no ground or no viewer land).
+  (no ground, or no viewer land).
 - The first batch's 14 tests still pass.
 
 **Skipped, with the reason:**
@@ -174,3 +174,9 @@ Until then the walls stay level data and the baked fort is its open duel floor.
 | A v2 key for `works.walls` (and placeDraws, breach, stakes, ditches), or walls as solids in the engine | the hub (walls-as-place-data, D57) | The fort walls are levels' works today; v1 cannot hold them, and as solids they are not the hand-built floor. |
 | A place file with more than its proof floor (field's and sarhu's duel floors) | the hub's BakedPlaceTests | The test holds each proof file equal to its exporter's one-floor text. |
 | `own` places (canaltown) | the hub | No duel floor to reproduce. |
+
+**Test totals (batch 2).** Full Viewer EditMode run plus the hub's BakedPlaceTests (`-testFilter '^Hacs\.Viewer|BakedPlaceTests'`): 733 tests,
+714 passed, 18 skipped (the lie cross-checks with nothing to check), 1 failed: PlaceLandTests.TwoPlacesWithOtherNumbersHaveOtherHeights
+ColoursAndLayers by its 180 s timeout (191 s; it took 167 s and 160 s in the two earlier full runs, so it sits on the line under load; not
+touched here). The hub's BakedPlaceTests: 36 of 36, including read-write-read on all 27 pack files. After agincourt's re-bake:
+PlaceBakerTests + PlaceLandTests + BakedPlaceTests, 100 tests, 81 passed, 18 skipped, the same timeout failure (188 s).

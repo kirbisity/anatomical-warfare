@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
 
         /// <summary>
         /// The places baked as their duel floor (<see cref="HandBuilt"/>: sim.js createSim's PLACE_ARENAS[place] laid on its ground by createWorld), in the order the
-        /// batch took them: agincourt's land file (T0); the open grounds; the water places; the forts and walled towns. Not here: field, sarhu and pyongyangtown (their
+        /// batch took them: agincourt (its lie; its land file waits); the open grounds; the water places; the forts and walled towns. Not here: field, sarhu and pyongyangtown (their
         /// pack files are the levels' proof floors), canaltown and pyongyang (PLACE_ARENAS `own`: PlaceArenas has no duel floor of them).
         /// </summary>
         public static readonly string[] DuelKeys =
@@ -51,15 +51,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             }
         }
 
-        /// <summary>The places whose land is a T0 land file (PlaceLandTables), laid as the place's own ground in place of the lie.</summary>
-        public static bool HasLandFile(string place) => PlaceLandTables.RowOf(place) != null;
-
-        private static PlaceLandTables _lands;
-
         /// <summary>
         /// The hand-built duel floor of <paramref name="place"/>: createWorld's `world.arena` for sim.js createSim's call at the place (the PLACE_ARENAS object,
-        /// PlaceArenas), with HACS's content (its lie), and for a place with a land file the T0 seam (WorldOptions.PlaceLand) in place of the lie. No men: the floor
-        /// is made before any man is placed (physics.js:2321, arenaOnItsGround).
+        /// PlaceArenas), with HACS's content (its lie). No men: the floor
+        /// is made before any man is placed (physics.js:2321, arenaOnItsGround). The land file seam (T0) is not asked, as the game does not ask it.
         /// </summary>
         public static Arena HandBuilt(string place)
         {
@@ -67,11 +62,6 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Tables t = data.T;
             var arenas = new PlaceArenas(ArenaSizeTables.Load(data.ReadData));
             var options = WorldContent.Load(t).Given(new WorldOptions { Seed = 1, Arena = arenas.Of(place), Place = place });
-            if (HasLandFile(place))
-            {
-                _lands ??= new PlaceLandTables(file => File.ReadAllBytes(Path.Combine(Application.dataPath, "Hacs", "Sim", "Core", "Content", "Land", file)));
-                options.PlaceLand = _lands.Of;
-            }
             return global::Hacs.Sim.Engine.Sim.CreateWorld(t, new List<WorldEntry>(), options).Arena;
         }
 
@@ -281,7 +271,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
 
         /// <summary>
         /// A place's duel floor as a scene: the floor as typed from PLACE_ARENAS (half sizes, flags, drop, ride), and the ground createWorld laid under it as an exact
-        /// field, the floor's own (the lie is made for this floor's size), or for a land file the place's own (it is the place's land, every floor's).
+        /// field, the floor's own (the lie is made for this floor's size). The T0 land file (agincourt.hland) is not asked, as the game does not ask it.
         /// </summary>
         private static GameObject Duel(string key)
         {
@@ -315,11 +305,11 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             }
             if (w?.Ground != null)
             {
-                Transform parent = HasLandFile(key) ? root.transform : floor.transform;
+                Transform parent = floor.transform;
                 for (int i = 0; i < w.Ground.Count; i++)
                 {
                     Ground g = w.Ground[i];
-                    var go = new GameObject(HasLandFile(key) ? "Land (" + PlaceLandTables.RowOf(key).File + ")" : "Land (the lie)");
+                    var go = new GameObject("Land (the lie)");
                     go.transform.SetParent(parent, false);
                     go.transform.localPosition = new Vector3((float)g.At[0], 0, -(float)g.At[1]);
                     var f = go.AddComponent<BakeHeightField>();
