@@ -77,16 +77,54 @@ expressions in fights (`Viewer/FaceLife`). Nothing in `Sim/**`, `Menu/**` or the
   tests outside the faces (CrowdLod, HandsFeetDraw, HorseTack) fail on a null material and 4 are inconclusive: they are written for
   -nographics.
 - The proof JPGs are `1-peoples-front`, `2-ages-builds-34`, `3-expressions-close` and `4-expressions-game` (Sarhu daylight), and
-  `5-hall-veil` (the duel's hall at night, where the veil was worst).
+  `5-hall-veil` (the duel's hall at night, where the veil was worst). Since review 1 these files compare review 1's state with its fixes; `5-hall-veil` became `5-hall-night`.
 
 ## Left
 
-- Hair volume (gap 2): the biggest gap left. It needs its own lane, a port or an asset.
-- Ears (gap 10): the lead's call on parity.
+- Hair volume (gap 2): the biggest gap left. Decided: own hair cards, in its own lane after this one.
+- Ears (gap 10): done, sculpted (D60).
 - The skin is still one Standard lobe plus a wrap; a second, sharper specular lobe (oily T-zone) and cavity occlusion would help
   close up.
 - `FaceCapture.Capture` (replay close-ups) puts the camera inside props in several pilot shots; the studio sheets replace it for
   judging faces.
+
+## After the Fable review 1, part A (2026-12-13)
+
+Each item of `aw-logs/review/fable-review-1.md` part A, in its order. Judged against `reference-images/portraits` (master-sheets,
+ai-nationality-composites) in the live editor loop.
+
+| # | Review call | Done |
+|---|---|---|
+| gain | Per part: brows, lids, jaw 1.5; fury's and pain's lips ~1.2; fear's inner brow ~1.3 | `HeadFace.LipGain` / `FearBrowGain` (`HeadRenderer.LipGain` 1.2, `FearBrowGain` 1.3). The parts are compiled as their own shapes (`FaceTables.PartChanges`, `FaceSolver.CompileShapes`) and blended in three extra slots that weigh the part's own gain less the whole gain (`HeadExpressions.SlotFuryLips`..`SlotFearBrowIn`). At gain 1 every slot is 0 and the offsets are the page's to the bit (FaceDriveTests, and a new test over all 14 poses). |
+| 2 | Jowl shelf at mouth height | `FaceMorph.HeadPointDrawn` (battle heads only, `HeadGeometries.Build(drawn: true)`): cheek fill cut to a third, side push below the mouth 40% less, the widest point at the jaw's angle, more under-chin fullness running into the neck. The page's `HeadPoint` stays for the parity tests. |
+| 3 | Age | Hair greys hair by hair (salt and pepper; `HeadRenderer.HairGrey`: none at 38, about half at 55, 0.95 by 72) to a neutral grey white (0.64, 0.65, 0.67), not the page's 0x9a958e. Also fixed a viewer bug: `Tint` capped the hair at the skin's own colour channel by channel, so grey or fair hair came out skin-hued blond. Brows grey with the hair. The hairline thins from 55. From 45: hooded upper lids and eye bags (geometry), jowls and cheeks sag, a nasolabial fold (shade and relief), lower-lid bags, mottling and age spots, lips paler. |
+| 4 | Mouth and teeth | Teeth (0.78, 0.72, 0.62) under the place's light, the upper lip's shadow over the top third, darker toward the corners, soft gaps, a lower row once the jaw is well down (shout), the inside occluded. Men's lips 30% less saturated (old lips too). The lower lip's bulge is the gain's (1.2). |
+| 5 | Night: flat, catchlight with no light | Catchlight scaled by the key light and sky. Under a weak key (a moon) the wrap is 0.3, the flat ambient is shaped by the key's side, and a faint warm fill comes from the other side. A second, sharper specular lobe (about smoothness 0.6, weight 0.25) on the forehead, nose and cheekbones (`Oily` in a custom surface output). |
+| 6 | Eyes | Catchlight smaller and different in the two eyes, whites a sixth brighter and less skin-tinted, the inner corner a grey pink. |
+| 7 | Under-nose black smear | The albedo under the nose, under the brows and on the forehead is held to no darker than a share of the cheeks' tone (spanish-m3's forehead patch included). |
+| 8 | Symmetric bruise | One side full, the other at 0.3 (by seed), a dark blue-purple core and a yellow-green rim, the struck side's lid at least 0.3 down, one off-centre brow patch, and a swollen sheen. It shows on dark skin as darkening and sheen. |
+| 9 | Ears | The owner's call (PARITY D60): `HeadGeometries.SculptedEar`, 154 triangles (helix rolled over the scapha, antihelix, concha down to the canal, a soft lobe, the back closed onto the head, cavities shaded by vertex colour), on every head. The page's sphere (`Ear`) is kept for reference only. |
+| 10 | Flush, lasting redness | A faint lasting redness on cheeks, nose and ears on every skin, and the effort flush 1.2x (ears too). |
+| 11 | Capture | One head size for every place (`FaceCapture.StudioRadius` 0.0955, so the night game cell is the day's size). The 3/4 view is pulled back, a true profile cell is added, and the neck is framed in. |
+| hairline | Stopgap before hair volume | The hairline broken by a 2D noise about 5 mm deep, with finer noise over it. |
+| jurchen-m4 | Hair wrong | **Viewer, not people data.** Every Jurchen unit's look in roster-cards has hairColor #120d0a (black), and the game paints the look's colour over the face's own. The studio sheets used the web manifest's own hair for the face (jurchen-m4 #584e46, a grey brown measured off the composite's shaved pate), and the `Tint` cap turned that pale. The studio sitter now wears the roster's colour. The manifest's hair for jurchen-m1, m2 and m4 (#56-#58 grey brown) is still wrong as a fallback: see the needs table. |
+
+Sheets (not committed): `aw-logs/faces/after2-day/sheets/` (Sarhu daylight) and `aw-logs/faces/after2/sheets/` (the duel's hall at
+night). Each sitter gets front, 3/4, profile and game-view cells. Compare with `after-day/` and `after/` (the state the review judged). Proof
+JPGs in `unity/Docs~/lead/proof/mac-faces/` compare review-state with now: `1`-`4` and `5-hall-night`, plus `6-profile-ears`.
+
+Tests: FaceStudioTests has 6 new tests: the per-part gains and gain 1 equal to the page's over all 14 poses; the jowl moved to the jaw's
+angle; grey hair and the uncapped tint; the Jurchen sitter's black; the sculpted ear, 85 vertices and 154 triangles a side, facing out.
+FaceStudioTests is 11 in all, and the Face* fixtures are 52/52. Gate (batch, -nographics, after the live editor quit, on `f2a48250`
+plus this lane's commits): the full Viewer EditMode set is **636/636 passed, 0 error CS**, and the face fixtures 52/52 with the ear test
+added. The whole project run (5098 tests) has one failure outside this lane, in the hub's Sim:
+`Hacs.Sim.Tests.SimStepSeamTests.TheYardsPartnerThinksNothing_IsSimulatedInFull_AndIsSteppedByTheYardOnceAStep` ("Expected (0.25, 0.5)
+But was (0.25, 0.5)", from the w3f merge).
+
+### Tests the hub removes (D60)
+
+None. No test pins the ear's shape: FaceTests, FaceDriveTests, FaceLifeTests and HelmetFitTests all pass with the sculpted ear (the
+painted-head golden checks the skull and the scalp, not the ears' points).
 
 ## What the hub must add (optional; drawn from what exists meanwhile)
 
@@ -96,3 +134,6 @@ expressions in fights (`Viewer/FaceLife`). Nothing in `Sim/**`, `Menu/**` or the
 | Dead or knocked out (EXPR: `out` kind) | The dead's eyes often stay half open, a knocked-out man's shut | Both drawn with the lids shut (face.js `out`) |
 | Head wounds as cuts (position and size) | Blood on the face | None drawn |
 | The face customizer's preview uses `HeadRenderer.ExpressionGain` | So its expression preview matches the fight | Hub-side; the shader change reaches the customizer by itself |
+| The face customizer's preview uses `HeadRenderer.Gained` (whole, lip and fear-brow gains) | Same as above, per part | Hub-side |
+| The web manifest's hair for jurchen-m1, m2, m4 (`assets/faces/manifest.json`: #564e49, #574d46, #584e46) to black (#120d0a or near) | It was measured off the composite's shaved pate. It is the fallback for a man whose look gives no hairColor (every Jurchen roster unit has one, so today it only shows in tools) | Studio sitters use the roster's colour |
+| A replacement for the photo albedo's pale pate on shaved-front peoples (Jurchen, Manchu queue) | The painted hair covers it today; once hair has volume (own hair cards, its own lane), the shaved front needs a stubble-grey scalp, not the photo's pale one | Painted scalp |
