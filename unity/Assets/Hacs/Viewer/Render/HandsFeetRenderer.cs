@@ -174,7 +174,7 @@ namespace Hacs.Viewer
                 // render.js :2774: the hand and the foot meet the body AS BUILT (`built`: the armour's fitted mesh, its regions, its bones and weights), not the bare skin
                 FitFinal armour = bodies.ArmourOf(i)?.Paint.Final;
                 if (info.Dress == null || info.Body == null || info.Body.Base == null || skin == null || rigs == null) continue;
-                HandsFeetDress dress = HandsFeetDress.Resolve(info.Dress, info.Body, HexOf(info.Skin), HexOf(info.CornerColour));
+                HandsFeetDress dress = HandsFeetDress.Resolve(info.Dress, info.Body, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
                 if (dress == null) continue;
                 var man = new Man { Dress = dress, Hands = dress.DrawsHands, Feet = true, HandScale = (float)dress.HandScale, FootScale = (float)dress.FootScale };
                 BodyRecord body = info.Body;

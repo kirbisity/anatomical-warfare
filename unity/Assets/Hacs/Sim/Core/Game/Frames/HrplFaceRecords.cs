@@ -4,15 +4,16 @@
 // The cast depends on the order the page builds the men in and on a generator seeded by each man's name and his place in that order: main.js
 // rebuildViews calls resetPhotoCasting, then builds the leads (each side's first man: muster.js leadOf) and then the rest in the fighters'
 // order, and every man reached is dealt from photoSeeded(photoHash(name) + photoCastCount * 7919), photoCastCount counting up from 0
-// (HrplFaceCasting: the count is the producer's, one a fight, never the world's). A man who wears his own face colour (look.faceColor) is never
-// asked, and one with no origin (an animal's coat, a machine's shell: faceregions.js hasOrigin) is answered null before he is counted. The
+// (HrplFaceCasting: the count is the producer's, one a fight, never the world's). A man who wears his own face colour (look.faceColor) is asked like
+// any other (the page drew him a stylised head and asked none; the Unity port casts him a photo face and carries the colour as
+// HrplFaceRecord.FaceColor, for the viewer to tint the skin with), and one with no origin (an animal's coat, a machine's shell: faceregions.js hasOrigin) is answered null before he is counted. The
 // draws, in the source's order: the set, the face, the skin's hue, saturation and lightness, the width, eye row and mouth row, the detail's
 // seed, a clean-shaven man's stubble, the freckles (one draw, a second on the first's 0.6), the moles, the redness.
 //
 // Read from the pack: the faces' manifest (assets/faces/manifest.json, as the page fetches it: PHOTO_FACES.base + manifest.json) through the
 // caller's reader, as Tables are read. The source's tables (facecatalog.js, faceregions.js, PHOTO_FACES, the headgear's kinds) are
 // HrplFaceTables.g.cs (unity/Tools~/gen-facecast.mjs). The colours are threelite's Color (three.js r128's, the recorder's page), its doubles
-// as the source holds them (HrplColor). A made face (look.faceCustom: customPhotoCast) is not ported: it stops at its NotPortedException.
+// as the source holds them (HrplColor). A made face (BoutEntry.Face, World.MadeFaces: customPhotoCast) is read as the port's plain object (CustomPhotoCast).
 using System;
 using System.Collections.Generic;
 using Hacs.Sim;
@@ -242,6 +243,8 @@ namespace Hacs.Game.Frames
         public string HairLength;
         public string HairScalp;
         public double HairStubble;
+        /// <summary>look.faceColor (a man's own face colour, the viewer's tint of the cast's skin) as an opaque ARGB, or 0: none (absent: no tint). Not in the page's FACE record (era block, HRPL v13).</summary>
+        public double FaceColor;
     }
 
     public static class HrplFaceRecords
@@ -429,12 +432,19 @@ namespace Hacs.Game.Frames
         /// photoface.js photoFaceFor(inputs, outfitRegion) on a copy of his inputs (facerecord.mjs: never one the casting has kept): null for a man
         /// with no origin (not counted); else his place in the casting is taken and his face dealt.
         /// </summary>
-        public static HrplCast PhotoFaceFor(HrplFaceManifest manifest, HrplFaceCasting casting, TableRecord inputs, object outfitRegion)
+        public static HrplCast PhotoFaceFor(HrplFaceManifest manifest, HrplFaceCasting casting, TableRecord inputs, object outfitRegion, OrderedMap<string, JsValue> made = null)
         {
             if (!HasOrigin(inputs)) return null;
             TableRecord look = JsRecord.Record(inputs, "look");
-            if (Truthy(At(look, "faceCustom"))) throw new NotPortedException("src/photoface.js photoFaceFor's made face (customPhotoCast, facecustom/schema.js)");
             string sex = At(inputs, "sex") as string == "female" ? "female" : "male";
+            if (made != null)
+            {
+                // (a made face takes its turn in the fight's count, drawing nothing from the casting's stream: the men after it are dealt as they always were)
+                casting.Count += 1;
+                HrplCast mine = CustomPhotoCast(manifest, inputs, look, made, sex);
+                if (mine != null) return mine;
+                casting.Count -= 1; // (a made face the manifest cannot wear is no made face: the man is dealt as any other)
+            }
             List<string> available = PhotoSetsOf(manifest, sex);
             Rng random = Rng.Seeded(PhotoHash(NameText(At(inputs, "name"))) + casting.Count * 7919);
             casting.Count += 1;
@@ -492,6 +502,79 @@ namespace Hacs.Game.Frames
                 Jitter = new[] { width, eyeRow, mouthRow }, Detail = new[] { seed, stubble, freckles, moles, redness, wrinkles }, Age = age,
             };
         }
+
+        /// <summary>
+        /// A made face's cast (photoface.js customPhotoCast, in the port's own terms: the face is a plain object of the cast's choices, not the web's
+        /// 40 sculpt sliders, which the head the port draws has no use for): `faceId` (a face of the manifest, the twin of his sex if it is the other's),
+        /// `skin`, `hair` ('#rrggbb', else the face's own, the hair greyed with age), `width`, `eyeRow`, `mouthRow` (-1..1: a share of the jitter the casting
+        /// itself ranges over, VaryWidth, VaryEyeRow, VaryMouthRow), and `stubble`, `freckles`, `moles`, `redness`, `wrinkles` (0..1: the shader's detail; a
+        /// key left out is what a man of that people and age has). Null where `faceId` is none the manifest has. No draw is made but the detail's seed
+        /// (from his name and face, as the web's), so the same face is the same every time.
+        /// </summary>
+        public static HrplCast CustomPhotoCast(HrplFaceManifest manifest, TableRecord inputs, TableRecord look, OrderedMap<string, JsValue> made, string sex)
+        {
+            string wanted = CustomText(made, "faceId");
+            if (wanted == null || manifest.Of(wanted) == null) return null;
+            string faceId = wanted;
+            if (FaceIdSex(faceId) != sex)
+            {
+                if (faceId.Length < 3) return null;
+                string twin = faceId.Substring(0, faceId.Length - 3) + (sex == "female" ? "-w" : "-m") + faceId.Substring(faceId.Length - 1);
+                if (manifest.Of(twin) == null) return null;
+                faceId = twin;
+            }
+            HrplFaceEntry face = manifest.Of(faceId);
+            string set = face.Set;
+            HrplColor skin = HrplColor.Of(CustomColor(made, "skin", face.Skin));
+            double age = Number(inputs, "age") ?? 30;
+            double grey = Js.Min(1, Js.Max(0, (age - 42) / 30)) * 0.75;
+            HrplColor hair = made.ContainsKey("hair") && CustomText(made, "hair") != null ? HrplColor.Of(CustomColor(made, "hair", face.Hair)) : HrplColor.Of(face.Hair).Lerp(HrplColor.Of(0x9a958e), grey);
+            skin.GetHsl(out double _, out double _, out double skinLightness);
+            double light = Js.Min(1, Js.Max(0, (skinLightness - 0.45) / 0.25));
+            string facialHair = At(look, "facialHair") as string ?? "none";
+            double beardy = (HrplFaceTables.Beard(HrplFaceTables.RegionGroup(ToOrigin(set))) ?? 0.5) * (0.6 + 0.4 * Js.Min(1, age / 35));
+            double stubble = sex == "male" ? Js.Min(1, (facialHair == "none" ? 0.4 : 0.85) * beardy * (facialHair == "none" ? 1 : 1.4)) * (face.Beard ? HrplFaceTables.BeardStubble : 1) : 0;
+            double bodyFat = Number(inputs, "bodyFat") ?? 0.15;
+            double seed = Rng.Seeded(PhotoHash(NameText(At(inputs, "name")) + "|" + faceId)).Next() * 100;
+            double[] jitter =
+            {
+                Unit(made, "width", 0) * HrplFaceTables.VaryWidth, Unit(made, "eyeRow", 0) * HrplFaceTables.VaryEyeRow, Unit(made, "mouthRow", 0) * HrplFaceTables.VaryMouthRow,
+            };
+            double[] detail =
+            {
+                seed, sex == "male" ? Share(made, "stubble", stubble) : 0, Share(made, "freckles", (HrplFaceTables.Freckles(set) ?? 0) * light * 0.3),
+                Share(made, "moles", 0.005), Share(made, "redness", light * 0.3), Share(made, "wrinkles", Js.Min(1, Js.Max(Js.Max(0, (age - 35) / 35), (bodyFat - 0.25) * 1.2))),
+            };
+            return new HrplCast { FaceId = faceId, Set = set, Sex = sex, Face = face, Skin = skin.HexStyle(), Hair = hair.HexStyle(), Jitter = jitter, Detail = detail, Age = age };
+        }
+
+        private static string CustomText(OrderedMap<string, JsValue> made, string key) =>
+            made.TryGetValue(key, out JsValue v) && v.Kind == JsKind.String && v.Text.Length > 0 ? v.Text : null;
+
+        /// <summary>A colour of the made face ('#rrggbb' or 'rrggbb') as '#rrggbb', else the face's own.</summary>
+        private static string CustomColor(OrderedMap<string, JsValue> made, string key, string fallback)
+        {
+            string text = CustomText(made, key);
+            if (text == null) return fallback;
+            string digits = text[0] == '#' ? text.Substring(1) : text;
+            if (digits.Length != 6) return fallback;
+            for (int i = 0; i < 6; i++)
+            {
+                char c = digits[i];
+                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+                if (!hex) return fallback;
+            }
+            return "#" + digits;
+        }
+
+        private static double CustomNumber(OrderedMap<string, JsValue> made, string key, double fallback) =>
+            made.TryGetValue(key, out JsValue v) && v.Kind == JsKind.Number && !double.IsNaN(v.Number) && !double.IsInfinity(v.Number) ? v.Number : fallback;
+
+        /// <summary>A -1..1 slider, held there.</summary>
+        private static double Unit(OrderedMap<string, JsValue> made, string key, double fallback) => Js.Min(1, Js.Max(-1, CustomNumber(made, key, fallback)));
+
+        /// <summary>A 0..1 detail, held there.</summary>
+        private static double Share(OrderedMap<string, JsValue> made, string key, double fallback) => Js.Min(1, Js.Max(0, CustomNumber(made, key, fallback)));
 
         /// <summary>`String(text ?? '')` of a name (a string, or a number's text).</summary>
         private static string NameText(object name)
@@ -572,7 +655,9 @@ namespace Hacs.Game.Frames
                 Helm(t, worn, inputs, out string helmKind, out int helmFlags);
                 var record = new HrplFaceRecord { HelmKind = helmKind, HelmFlags = helmFlags, Morph = MorphInputs(man.Rig) };
                 // (outfitOf(inputs).faceRegion: outfits.js outfitOf returns none, so photoFaceFor's default, null)
-                HrplCast cast = Truthy(Look("faceColor")) ? null : PhotoFaceFor(manifest, casting, inputs, null);
+                // (the page's `look.faceColor ? null : ...` is not kept: Guan Yu is cast a face like any Han man, his colour carried beside it)
+                HrplCast cast = PhotoFaceFor(manifest, casting, inputs, null, bout.MadeFaceOf(man));
+                if (Look("faceColor") is string faceColor && faceColor.Length > 0) record.FaceColor = Argb(HrplColor.Of(faceColor).GetHex());
                 if (cast != null)
                 {
                     string hairStyle = keys.HairStyleFor(bout, man, At(worn.Look, "hair") as string);

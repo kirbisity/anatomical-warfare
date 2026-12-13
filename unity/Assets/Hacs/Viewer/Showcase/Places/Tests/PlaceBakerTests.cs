@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Viewer.Showcase.Places.Editor;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places.Tests
+{
+    /// <summary>
+    /// P-BAKE (PARITY D57, BAKED-PLACE.md): the editor's place baker against the sim's reader.
+    /// <list type="bullet">
+    /// <item>The proof scenes (PlaceBakeScenes: the field's lie, Sarhu's mud, Pyongyang's 931 boxes), opened from their committed files and baked, are the committed
+    /// pack files byte for byte, which the hub's BakedPlaceTests prove are the hand-built floors of the levels' world 0 (same Arena by value, same worldHash for 60
+    /// steps); every floor read back is that file's floor by value (SameFloor), and the town's is also the hand-built town terrain (PyongyangTown.TownTerrain).</item>
+    /// <item>Unity's three slips (BAKED-PLACE.md section 8) and the viewer's turned-over z: GetHeights [z, x], a Terrain's corner, a box's world centre and lossyScale,
+    /// a yaw from an Euler y; a large Terrain in chunk files; a non-box collider refused; a moved box baked from its box.</item>
+    /// </list>
+    /// </summary>
+    public sealed class PlaceBakerTests
+    {
+        private static readonly object[] Proof = { "field", "sarhu", "pyongyangtown" };
+
+        private static readonly List<GameObject> Made = new List<GameObject>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (GameObject go in Made) if (go != null) UnityEngine.Object.DestroyImmediate(go);
+            Made.Clear();
+        }
+
+        private static GameObject Go(string name, Transform parent = null)
+        {
+            var go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            else Made.Add(go);
+            return go;
+        }
+
+        private static GameObject Root(string place, double halfX = 10, double halfZ = 6)
+        {
+            GameObject root = Go("Place " + place);
+            root.AddComponent<BakePlace>().Place = place;
+            var f = Go("Floor", root.transform).AddComponent<BakeFloor>();
+            f.HalfX = halfX;
+            f.HalfZ = halfZ;
+            return root;
+        }
+
+        private static Arena Floor(BakedPlace place, string floor) => place.ArenaOf(floor, CSharpSim.Data.T.Config);
+
+        [TestCaseSource(nameof(Proof))]
+        public void TheProofSceneBakesToTheCommittedFile(string key)
+        {
+            var scene = EditorSceneManager.OpenScene(PlaceBakeScenes.ScenePath(key), OpenSceneMode.Single);
+            var report = new PlaceBaker.Report();
+            BakedPlace baked = PlaceBaker.Bake(PlaceBaker.FindRoot(scene), new PlaceBaker.Options(), report);
+            DataFolder pack = DataFolder.Content();
+            string path = BakedPlace.PathOf(key);
+            Assert.That(baked.Text(), Is.EqualTo(pack.Read(path).Replace("\r\n", "\n")), path + ": the scene's bake is the committed file byte for byte");
+            Assert.That(baked.ChunkTexts().Count, Is.EqualTo(0));
+
+            var folder = DataFolder.OfTexts(new OrderedMap<string, string>());
+            PlaceBaker.Write(baked, folder);
+            BakedPlace read = BakedPlace.Read(folder, key);
+            BakedPlace committed = BakedPlace.Read(pack, key);
+            foreach (KeyValuePair<string, BakedFloor> floor in committed.Floors)
+                Assert.That(BakedPlaceExport.SameFloor(Floor(committed, floor.Key), Floor(read, floor.Key)), Is.Null, key + " floor " + floor.Key + " by value");
+            if (key == "pyongyangtown")
+            {
+                Assert.That(report.Solids, Is.EqualTo(931));
+                Assert.That(report.Sourced, Is.EqualTo(931), "every box stands within float rounding of its source numbers");
+                var town = new PyongyangTown(PyongyangTables.Load());
+                var hand = new Arena { HalfX = 26, HalfZ = 15, Terrain = town.TownTerrain(CSharpSim.Data.T.Config) };
+                Assert.That(BakedPlaceExport.SameFloor(hand, Floor(read, "main")), Is.Null, "the hand-built town floor by value");
+            }
+            TestContext.Progress.WriteLine("[place bake] " + report);
+        }
+
+        [Test]
+        public void TheTownFromItsBoxesAloneIsWithinFloatRounding()
+        {
+            var scene = EditorSceneManager.OpenScene(PlaceBakeScenes.ScenePath("pyongyangtown"), OpenSceneMode.Single);
+            BakedPlace boxes = PlaceBaker.Bake(PlaceBaker.FindRoot(scene), new PlaceBaker.Options { KeepSource = false });
+            BakedPlace committed = BakedPlace.Read(DataFolder.Content(), "pyongyangtown");
+            Assert.That(boxes.Solids.Count, Is.EqualTo(committed.Solids.Count));
+            double worst = 0, worstYaw = 0;
+            for (int i = 0; i < boxes.Solids.Count; i++)
+            {
+                var a = boxes.Solids[i];
+                var b = committed.Solids[i];
+                Assert.That(a.Kind, Is.EqualTo(b.Kind), "solid " + i);
+                var pairs = new List<(double, double)> { (a.At[0], b.At[0]), (a.At[1], b.At[1]), (a.Size[0], b.Size[0]), (a.Size[1], b.Size[1]) };
+                if (b.Bottom != null) pairs.Add((a.Bottom.Value, b.Bottom.Value));
+                if (b.Top != null) pairs.Add((a.Top.Value, b.Top.Value));
+                foreach ((double got, double want) in pairs)
+                {
+                    worst = Math.Max(worst, Math.Abs(got - want));
+                    Assert.That(PlaceBaker.WithinRounding(got, want), Is.True, "solid " + i + ": " + got + " from its box, " + want + " its source");
+                }
+                worstYaw = Math.Max(worstYaw, Math.Abs(Math.IEEERemainder(a.Yaw.Value - (b.Yaw ?? 0), 2 * Math.PI)));
+            }
+            TestContext.Progress.WriteLine("[place bake] the town from its boxes alone: worst " + worst + " m, " + worstYaw + " rad from the source");
+            Assert.That(worst, Is.LessThan(1e-3));
+            Assert.That(worstYaw, Is.LessThan(PlaceBaker.YawTolerance));
+        }
+
+        [Test]
+        public void TheSameSceneBakesToTheSameBytes()
+        {
+            var scene = EditorSceneManager.OpenScene(PlaceBakeScenes.ScenePath("field"), OpenSceneMode.Single);
+            GameObject root = PlaceBaker.FindRoot(scene);
+            Assert.That(PlaceBaker.Bake(root).Text(), Is.EqualTo(PlaceBaker.Bake(root).Text()));
+        }
+
+        [Test]
+        public void ATerrainIsReadZThenXFromItsCornerWithZTurnedOver()
+        {
+            GameObject root = Root("baketerrain");
+            root.transform.position = new Vector3(100, 2, 50); // (the place's frame is the root's)
+            var data = new TerrainData { heightmapResolution = 33 };
+            data.size = new Vector3(32, 10, 64);
+            var h = new float[33, 33];
+            for (int z = 0; z < 33; z++)
+                for (int x = 0; x < 33; x++) h[z, x] = (x + 40 * z) / 2000f;
+            data.SetHeights(0, 0, h);
+            GameObject tgo = UnityEngine.Terrain.CreateTerrainGameObject(data);
+            tgo.transform.SetParent(root.transform, false);
+            tgo.transform.position = new Vector3(105, 3, 30); // the corner: min x, min z
+            float[,] back = data.GetHeights(0, 0, 33, 33);
+
+            BakedPlace place = PlaceBaker.Bake(root);
+            BakedField f = place.Ground[0];
+            Assert.That(f.Cells, Is.EqualTo(new double[] { 32, 32 }));
+            Assert.That(f.Size, Is.EqualTo(new double[] { 32, 64 }));
+            // the middle: x 105 - 100 + 16 = 21; the scene's z 30 - 50 + 32 = 12, the sim's -12
+            Assert.That(f.At, Is.EqualTo(new double[] { 21, -12 }));
+            for (int j = 0; j <= 32; j += 8)
+                for (int i = 0; i <= 32; i += 4)
+                {
+                    // corner (i, j) lies at the sim's z = -12 - 32 + 2 j, the scene's z = 12 + 32 - 2 j above the root: heightmap row 32 - j
+                    double want = back[32 - j, i] * 10.0 + (3.0 - 2.0);
+                    Assert.That(f.Heights[i + j * 33], Is.EqualTo(want), "corner (" + i + ", " + j + ")");
+                }
+            Assert.That(f.Heights[1], Is.Not.EqualTo(f.Heights[33]), "[z, x] is not [x, z]");
+            UnityEngine.Object.DestroyImmediate(data);
+        }
+
+        [Test]
+        public void ALargeTerrainIsWrittenInChunksTheReaderReadsBack()
+        {
+            GameObject root = Root("bakechunks");
+            var data = new TerrainData { heightmapResolution = 65 };
+            data.size = new Vector3(64, 5, 64);
+            var h = new float[65, 65];
+            for (int z = 0; z < 65; z++)
+                for (int x = 0; x < 65; x++) h[z, x] = (float)(0.5 + 0.4 * Math.Sin(x * 0.3) * Math.Cos(z * 0.2));
+            data.SetHeights(0, 0, h);
+            UnityEngine.Terrain.CreateTerrainGameObject(data).transform.SetParent(root.transform, false);
+            var options = new PlaceBaker.Options { ChunkPast = 1000, ChunkCells = 16 };
+            BakedPlace place = PlaceBaker.Bake(root, options);
+            var folder = DataFolder.OfTexts(new OrderedMap<string, string>());
+            PlaceBaker.Write(place, folder);
+            Assert.That(place.ChunkTexts().Count, Is.EqualTo(16));
+            Assert.That(folder.Read("places/bakechunks.json"), Does.Contain("\"chunks\": [16, 16]").And.Not.Contain("\"heights\""));
+            BakedPlace back = BakedPlace.Read(folder, "bakechunks");
+            Assert.That(back.Ground[0].Heights, Is.EqualTo(place.Ground[0].Heights));
+            Assert.That(BakedPlaceExport.SameFloor(Floor(place, "main"), Floor(back, "main")), Is.Null);
+            UnityEngine.Object.DestroyImmediate(data);
+        }
+
+        [Test]
+        public void WritingToADiskFolderRemovesChunksAnEarlierBakeNoLongerHas()
+        {
+            GameObject root = Root("bakedisk");
+            var data = new TerrainData { heightmapResolution = 65 };
+            data.size = new Vector3(64, 5, 64);
+            UnityEngine.Terrain.CreateTerrainGameObject(data).transform.SetParent(root.transform, false);
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hacs-place-bake-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                DataFolder folder = DataFolder.At(dir);
+                List<string> small = PlaceBaker.Write(PlaceBaker.Bake(root, new PlaceBaker.Options { ChunkPast = 1000, ChunkCells = 16 }), folder);
+                Assert.That(small.Count, Is.EqualTo(17));
+                List<string> large = PlaceBaker.Write(PlaceBaker.Bake(root, new PlaceBaker.Options { ChunkPast = 1000, ChunkCells = 32 }), folder);
+                Assert.That(large.Count, Is.EqualTo(5));
+                Assert.That(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "places", "bakedisk"), "*.json").Length, Is.EqualTo(4), "the 16-cell chunks are gone");
+                Assert.That(BakedPlace.Read(folder, "bakedisk").Ground[0].Chunks, Is.EqualTo(new[] { 32, 32 }));
+            }
+            finally
+            {
+                System.IO.Directory.Delete(dir, true);
+                UnityEngine.Object.DestroyImmediate(data);
+            }
+        }
+
+        [Test]
+        public void ABoxIsItsWorldCentreAndLossyScaleAndItsTurnIsMinusItsEulerY()
+        {
+            GameObject root = Root("bakebox");
+            GameObject parent = Go("Scaled", root.transform);
+            parent.transform.localPosition = new Vector3(1, 0, 2);
+            parent.transform.localScale = new Vector3(2, 1, 3);
+            GameObject wall = Go("Wall", parent.transform);
+            wall.transform.localRotation = Quaternion.Euler(0, 30, 0);
+            var box = wall.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 1, 0);
+            box.size = new Vector3(2, 2, 1);
+            // a slab beside it, its kind and style from its marker
+            GameObject slab = Go("Slab", root.transform);
+            slab.transform.localPosition = new Vector3(-3, 0.25f, -4);
+            slab.AddComponent<BoxCollider>().size = new Vector3(4, 0.5f, 2);
+            var m = slab.AddComponent<BakeSolid>();
+            m.Kind = BakeSolidKind.Slab;
+            m.Style = "boards";
+
+            BakedPlace place = PlaceBaker.Bake(root);
+            Assert.That(place.Solids.Count, Is.EqualTo(2));
+            var w = place.Solids[0];
+            Assert.That(w.Kind, Is.EqualTo("wall"));
+            // (the parent's non-uniform scale under a turned child shears the box; the baker takes size x lossyScale, Unity's own approximation)
+            Vector3 lossy = wall.transform.lossyScale, centre = wall.transform.TransformPoint(box.center);
+            Assert.That(w.At[0], Is.EqualTo((double)centre.x).Within(1e-9));
+            Assert.That(w.At[1], Is.EqualTo(-(double)centre.z).Within(1e-9));
+            Assert.That(w.Size[0], Is.EqualTo(2.0 * lossy.x).Within(1e-6));
+            Assert.That(w.Size[1], Is.EqualTo(1.0 * lossy.z).Within(1e-6));
+            Assert.That(w.Bottom.Value, Is.EqualTo(centre.y - lossy.y).Within(1e-6));
+            Assert.That(w.Top.Value, Is.EqualTo(centre.y + lossy.y).Within(1e-6));
+            Assert.That(w.Yaw.Value, Is.EqualTo(-Math.PI / 6).Within(1e-6), "an Euler y of 30 degrees in the viewer's turned-over frame is a yaw of -30 degrees");
+            var s = place.Solids[1];
+            Assert.That(s.Kind, Is.EqualTo("slab"));
+            Assert.That(s.At, Is.EqualTo(new double[] { -3, 4 }));
+            Assert.That(s.Size, Is.EqualTo(new double[] { 4, 2 }));
+            Assert.That(s.Top, Is.EqualTo(0.5));
+            Assert.That(s.Bottom, Is.EqualTo(0));
+            Assert.That(s.Style, Is.EqualTo("boards"));
+        }
+
+        [Test]
+        public void AYawMeetsTheSimWhereTheViewerDrawsIt()
+        {
+            // A wall whose length lies along the scene's +x turned by an Euler y of 90 degrees runs along the scene's -z; the viewer draws the sim's z turned over, so in
+            // the sim it runs along +z: the sim's u axis (cos yaw, -sin yaw) must be (0, 1).
+            GameObject root = Root("bakeyaw");
+            GameObject wall = Go("Wall", root.transform);
+            wall.transform.localRotation = Quaternion.Euler(0, 90, 0);
+            wall.AddComponent<BoxCollider>().size = new Vector3(6, 2, 0.5f);
+            var w = PlaceBaker.Bake(root).Solids[0];
+            Assert.That(Math.Cos(w.Yaw.Value), Is.EqualTo(0).Within(1e-6));
+            Assert.That(-Math.Sin(w.Yaw.Value), Is.EqualTo(1).Within(1e-6));
+        }
+
+        [Test]
+        public void ANonBoxColliderIsRefusedUnlessLookOnly()
+        {
+            GameObject root = Root("bakesphere");
+            GameObject ball = Go("Ball", root.transform);
+            ball.AddComponent<SphereCollider>();
+            var e = Assert.Throws<InvalidOperationException>(() => PlaceBaker.Bake(root));
+            Assert.That(e.Message, Does.Contain("SphereCollider").And.Contain("Ball"));
+            ball.AddComponent<BakeLookOnly>();
+            Assert.That(PlaceBaker.Bake(root).Solids, Is.Null);
+        }
+
+        [Test]
+        public void AMovedBoxIsBakedFromTheBoxNotItsSource()
+        {
+            GameObject root = Root("bakemoved");
+            GameObject wall = Go("Wall", root.transform);
+            wall.transform.localPosition = new Vector3(2, 1, -3);
+            wall.AddComponent<BoxCollider>().size = new Vector3(4, 2, 0.5f);
+            var m = wall.AddComponent<BakeSolid>();
+            m.HasSource = true;
+            m.SourceAt = new[] { 2.00000001, 3.00000001 };
+            m.SourceSize = new[] { 4.0, 0.5 };
+            m.SourceHasYaw = true;
+            m.SourceYaw = 0;
+            m.SourceHasTop = m.SourceHasBottom = true;
+            m.SourceTop = 2;
+            m.SourceBottom = 0;
+            var report = new PlaceBaker.Report();
+            Assert.That(PlaceBaker.Bake(root, null, report).Solids[0].At[0], Is.EqualTo(2.00000001), "where it stands: the source's numbers");
+            Assert.That(report.Sourced, Is.EqualTo(1));
+            wall.transform.localPosition = new Vector3(3, 1, -3);
+            report = new PlaceBaker.Report();
+            Assert.That(PlaceBaker.Bake(root, null, report).Solids[0].At[0], Is.EqualTo(3), "moved: the box's");
+            Assert.That(report.Moved, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AFloorAndItsOwnGroundAreRelativeToTheFloor()
+        {
+            GameObject root = Root("bakefloor", 8, 5);
+            Transform floor = root.transform.GetChild(0);
+            floor.localPosition = new Vector3(40, 0, -10);
+            var soft = Go("Mud", floor).AddComponent<BakeSoft>();
+            soft.transform.localPosition = new Vector3(1, 0, -2);
+            soft.HalfX = 3;
+            soft.HalfZ = 1;
+            soft.Depth = 0.1;
+            soft.Surface = "mud";
+            BakedPlace place = PlaceBaker.Bake(root);
+            Assert.That(place.Floors["main"].At, Is.EqualTo(new double[] { 40, 10 }));
+            Assert.That(place.Floors["main"].Soft[0].X, Is.EqualTo(new double[] { -2, 4 }));
+            Assert.That(place.Floors["main"].Soft[0].Z, Is.EqualTo(new double[] { 1, 3 }));
+            Assert.That(place.Soft, Is.Null);
+        }
+
+        [Test]
+        public void APlaceWithNoFloorIsRefused()
+        {
+            GameObject root = Go("Place nofloor");
+            root.AddComponent<BakePlace>().Place = "nofloor";
+            var e = Assert.Throws<InvalidOperationException>(() => PlaceBaker.Bake(root));
+            Assert.That(e.Message, Does.Contain("no floor"));
+        }
+    }
+}

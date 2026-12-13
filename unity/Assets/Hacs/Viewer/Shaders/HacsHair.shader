@@ -1,0 +1,212 @@
+// The hair cards (lane hair): shell layers, cards, plaits and knots (Face/HairCards.cs), alpha to coverage with a clip under it, strand highlights along the
+// hair (HacsHairStrands.hlsl). Two SubShaders: the Universal Render Pipeline's (the showcase look) and the built-in pipeline's (the battle viewer's looks,
+// lit as the faces are: the place's probe in the official look, its haze). The per-man numbers come in a property block (HeadRenderer.HairBlock).
+Shader "Hacs/Hair"
+{
+    Properties
+    {
+        _HairColor ("Hair", Color) = (0.2, 0.13, 0.08, 1)
+        _GreyColor ("Grey hair", Color) = (0.64, 0.65, 0.67, 1)
+        _HairGrey ("The share of the hairs gone grey", Float) = 0
+        _HairSeed ("Seed", Float) = 0
+        _Hairline ("Hairline", Float) = 0.2
+        _Temple ("Temple", Float) = 0
+        _Sideburn ("Sideburn", Float) = 0.5
+        _HairNape ("Nape", Float) = 0.64
+        _HairDensity ("Density", Float) = 1
+        _Crown ("Crown bare", Float) = 0
+        _Age ("Age", Float) = 30
+        _Cutoff ("Clip under", Range(0, 1)) = 0.35
+        _Spec1 ("The white highlight", Float) = 0.22
+        _Spec2 ("The coloured highlight", Float) = 0.45
+    }
+
+    // ---- the Universal Render Pipeline
+    SubShader
+    {
+        Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "AlphaTest" "RenderType" = "TransparentCutout" }
+        Cull Off
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            AlphaToMask On
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "HacsHairStrands.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _HairColor, _GreyColor;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
+            CBUFFER_END
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; float3 positionWS : TEXCOORD2; float3 normalWS : TEXCOORD3; float3 strandWS : TEXCOORD4; float fog : TEXCOORD5; };
+
+            Varyings vert(Attributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Varyings o;
+                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.strandWS = TransformObjectToWorldDir(v.tangentOS.xyz);
+                o.hair = float4(v.uv, v.uv2);
+                o.color = v.color;
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
+                float alpha, along, strand, shade;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade);
+                clip(alpha - _Cutoff);
+                float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb);
+                Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                float3 N = normalize(i.normalWS);
+                float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
+                float3 ambient = SampleSH(N);
+                float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(0.55, 1.0, i.hair.z) : 1.0;
+                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade));
+                c = MixFog(c, i.fog);
+                return half4(c, saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "HacsHairStrands.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _HairColor, _GreyColor;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
+            CBUFFER_END
+            float3 _LightDirection;
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 hair : TEXCOORD0; float4 color : TEXCOORD1; };
+
+            Varyings vert(Attributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Varyings o;
+                float3 ws = TransformObjectToWorld(v.positionOS.xyz);
+                float3 nws = TransformObjectToWorldNormal(v.normalOS);
+                o.positionCS = TransformWorldToHClip(ApplyShadowBias(ws, nws, _LightDirection));
+                #if UNITY_REVERSED_Z
+                o.positionCS.z = min(o.positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                o.positionCS.z = max(o.positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                o.hair = float4(v.uv, v.uv2);
+                o.color = v.color;
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
+                float alpha, along, strand, shade;
+                HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade);
+                clip(alpha - 0.5);
+                return 0;
+            }
+            ENDHLSL
+        }
+    }
+
+    // ---- the built-in pipeline (the battle viewer), gamma space like the faces
+    SubShader
+    {
+        Tags { "Queue" = "AlphaTest" "RenderType" = "TransparentCutout" }
+        Cull Off
+        AlphaToMask On
+        CGPROGRAM
+        #pragma surface surf HacsHair vertex:vert addshadow fullforwardshadows keepalpha finalcolor:hacsFinal exclude_path:deferred exclude_path:prepass
+        #pragma multi_compile_instancing
+        #pragma target 3.5
+        #include "HacsEnvLit.cginc"
+        #include "HacsHairStrands.hlsl"
+
+        float4 _HairColor, _GreyColor;
+        float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
+
+        struct SurfaceOutputHair
+        {
+            fixed3 Albedo;
+            float3 Normal;
+            half3 Emission;
+            fixed Alpha;
+            half3 Strand;
+            half Occlusion;
+            half Shift;
+            half SpecMask;
+        };
+
+        struct Input
+        {
+            float4 hair;
+            float4 color : COLOR;
+            float3 strand;
+            float3 worldPos;
+        };
+
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.hair = float4(v.texcoord.xy, v.texcoord1.xy);
+            o.strand = UnityObjectToWorldDir(v.tangent.xyz);
+        }
+
+        void hacsFinal(Input IN, SurfaceOutputHair o, inout fixed4 color) { HACS_FINAL(color, IN.worldPos); }
+
+        half4 LightingHacsHair(SurfaceOutputHair s, half3 viewDir, UnityGI gi)
+        {
+            float3 c = HairShade(s.Albedo, s.Normal, normalize(s.Strand), gi.light.dir, viewDir, gi.light.color, gi.indirect.diffuse, s.Occlusion, s.Shift, _Spec1, _Spec2, s.SpecMask);
+            return half4(c, s.Alpha);
+        }
+
+        void LightingHacsHair_GI(SurfaceOutputHair s, UnityGIInput data, inout UnityGI gi)
+        {
+            gi = UnityGI_Base(data, 1.0, s.Normal);
+            // the official look: the place's light probe, as the faces and the skins take it
+            if (uHacsLook > 0.5) gi.indirect.diffuse = HacsProbeIrradiance(s.Normal) / UNITY_PI;
+        }
+
+        void surf(Input IN, inout SurfaceOutputHair o)
+        {
+            float cover = HairScalpCover(IN.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
+            float alpha, along, strand, shade;
+            HairStrands(IN.hair.xy, IN.hair.zw, IN.color, cover, _HairSeed, alpha, along, strand, shade);
+            clip(alpha - _Cutoff);
+            o.Albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, IN.hair.w, IN.color.rgb);
+            o.Strand = IN.strand;
+            o.Occlusion = IN.hair.w < 1.5 || IN.hair.w > 6.5 ? lerp(0.55, 1.0, IN.hair.z) : 1.0;
+            o.Shift = (strand - 0.5) * 0.2;
+            o.SpecMask = HairSpecMask(IN.hair.w, shade);
+            o.Emission = 0;
+            o.Alpha = saturate((alpha - _Cutoff) / (1.0 - _Cutoff) + 0.3);
+        }
+        ENDCG
+    }
+    Fallback Off
+}

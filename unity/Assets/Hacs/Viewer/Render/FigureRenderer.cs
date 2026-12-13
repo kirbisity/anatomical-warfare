@@ -32,7 +32,7 @@ namespace Hacs.Viewer
 
         /// <summary>The page's helmets (slice G4-W2): a lofted man it draws a helmet for gets no G1 helm ellipsoid.</summary>
         public HelmetDresser Helmets;
-        private bool _helmDrawn;
+        private bool _helmDrawn, _machine;
 
         public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
@@ -61,6 +61,7 @@ namespace Hacs.Viewer
                 FighterInfo info = source.Fighter(i);
                 if (info.Horse != null && !(horses != null && horses.Draws(i))) DrawHorse(info, frame, i);
                 _helmDrawn = Helmets != null && bodies != null && bodies.Lofted(i) && Helmets.Draws(source, i, bodies);
+                _machine = bodies != null && bodies.Machine(i) == MachineKind.Robot;
                 DrawMan(info, frame, i, crowd, bodies != null && bodies.Lofted(i), bodies != null && bodies.CrowdMan(i));
                 if (bodies != null && bodies.Lofted(i)) HandsFeet?.Add(source, frame, bodies, i);
                 DrawWeapons(source, frame, i, arms);
@@ -82,7 +83,7 @@ namespace Hacs.Viewer
             Color32 torso = armoured ? info.Armour : shirt;
             Color32 sleeve = info.Cloth.a > 0 ? info.Cloth : armoured ? info.Armour : info.CornerColour;
             Color32 pants = info.Legs.a > 0 ? info.Legs : armoured ? Scale(info.Armour, 0.8f) : Scale(info.CornerColour, 0.7f);
-            Color32 skin = info.Skin, corner = info.CornerColour, boot = Boot;
+            Color32 skin = MachineLook.SkinOf(info), corner = info.CornerColour, boot = Boot;
             // (G1's mark of a man out: his figure darkened. The lofted skin is his own colour, as the JS draws it, and his head and hands with it.)
             if (FrameFlags.State(f.Flags[i]) == FrameFlags.Out && !lofted)
             {
@@ -97,7 +98,9 @@ namespace Hacs.Viewer
             if (lofted)
             {
                 // the skin is the lofted body's: the head (and helmet), the hands and the feet are still G1's; the head is the photo head's (G5a) where it has one
-                if (!(_heads != null && _heads.Draws(i))) Ball(headP, head, skin);
+                // (a machine's head is its helmet, robotHead: no skin ball under it)
+                if (_machine && _helmDrawn) { }
+                else if (!(_heads != null && _heads.Draws(i))) Ball(headP, head, skin);
                 // (a closed helm hides the face because its helmet covers the head, render.js CLOSED_HELMS: where no helmet is baked for him, a custom
                 // battle's man, G1's ball in the helm's colour stands for it, else he stands headless under G1's crown floating over his collar)
                 else if (_heads.Closed(i) && !_helmDrawn) Ball(headP, head, info.Helm.a > 0 ? info.Helm : armoured ? info.Armour : skin);

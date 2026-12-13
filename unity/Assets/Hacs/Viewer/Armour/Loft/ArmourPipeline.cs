@@ -36,6 +36,19 @@ namespace Hacs.Viewer
         public static ArmourDress DressOf(DressInputs dress)
         {
             if (dress == null || !dress.Inputs.IsObject || !DressTables.Get(out Tables t, out MemoTables memo)) return null;
+            return DressOf(dress, t, memo);
+        }
+
+        /// <summary>outfitOf(inputs).look alone (no body built: the machines' and the coats' check, once a man), Null without the Sim's tables.</summary>
+        public static DressValue LookOf(DressInputs dress)
+        {
+            if (dress == null || !dress.Inputs.IsObject || !DressTables.Get(out Tables t, out MemoTables memo)) return DressValue.Null;
+            OutfitWorn worn = Outfits.OutfitOf(t, memo, new DressOutfitInputs(dress));
+            return worn.Look == null ? DressValue.Null : DressJson.Of(worn.Look);
+        }
+
+        private static ArmourDress DressOf(DressInputs dress, Tables t, MemoTables memo)
+        {
             var outfitInputs = new DressOutfitInputs(dress);
             OutfitWorn worn = Outfits.OutfitOf(t, memo, outfitInputs);
             string json = "{\"version\":1,\"value\":" + DressJson.Write(dress.Inputs) + "}";

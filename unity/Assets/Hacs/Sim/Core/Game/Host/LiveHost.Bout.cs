@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using Hacs.Game.Control;
 using Hacs.Game.Frames;
+using Hacs.Game.Tutorial;
 using Hacs.Sim;
 using Hacs.Sim.AI;
 using Hacs.Sim.Body;
@@ -34,11 +35,20 @@ namespace Hacs.Game.Host
             public int FeelSeen, LookSeen;
             public string LookMe;
             public bool Key, Bannered;
+            /// <summary>(slice S5) The battle HUD's reader of this bout's world (BattleReading.cs).</summary>
+            public readonly BattleTally Tally = new BattleTally();
             public int SentWeapons, SentShields, SentKinds, SentTexts = 1;
             public double[] Lost;
             /// <summary>(lane B4c) The game's entry the bout was made from, or null (a named duel, a start's own setup).</summary>
             public GameEntry Entry;
+            /// <summary>(slice S10) The tutorial's guide, for a tutorial entry's bout; else null.</summary>
+            public TutorialGuide Guide;
+            /// <summary>(slice u-tut2) The start that made this bout, to make it again when a tutorial's trainee dies.</summary>
+            public DataNode Request;
         }
+
+        /// <summary>(slice u-tut2) The step a tutorial begun again resumes at, taken by the next start's guide (null: the first step).</summary>
+        private string _resumeAt;
 
         private readonly HrplWriter _out = new HrplWriter(1 << 16);
         private readonly HrplWriter _frameBytes = new HrplWriter(1 << 16);
@@ -78,7 +88,7 @@ namespace Hacs.Game.Host
         {
             HrplWriter o = Begin();
             o.U16(LivePackets.ProtocolVersion);
-            o.U16(HrplHeaderRecords.Version);
+            o.U16(_wireVersion);
             o.F64(0);
             o.Str(Runtime);
             o.Str("");
@@ -131,6 +141,10 @@ namespace Hacs.Game.Host
         /// </summary>
         private void Start(DataNode request)
         {
+            // (a restart the player asks for in a tutorial bout: the same part begun again at the step it is on, its steps kept)
+            TutorialGuide before = _bout?.Guide;
+            string keep = before?.RestartFor;
+            string keepPart = before?.Part;
             if (_bout != null) Finish();
             string fight = TextOr(request, "fight", null);
             double? seed = request.Has("seed") && !request["seed"].IsNull ? request["seed"].Number() : (double?)null;
@@ -151,7 +165,11 @@ namespace Hacs.Game.Host
                 place = made.Place;
                 mode = made.Setup.Mode;
                 int player = made.PlayerOf(playAs);
-                if (command == null && player >= 0) command = Data.ParseJson("{\"player\":" + player + "}", "command");
+                // (the sandbox's still side is the step's standStill, as the page's selector sets it; a start's own command wins)
+                string still = made.StandStill;
+                if (command == null && (player >= 0 || still.Length > 0))
+                    command = Data.ParseJson("{" + (player >= 0 ? "\"player\":" + player : "") + (player >= 0 && still.Length > 0 ? "," : "")
+                        + (still.Length > 0 ? "\"standStill\":\"" + still + "\"" : "") + "}", "command");
                 setupJson = "{\"entry\":" + entry.Json() + ",\"seed\":" + new JsJson().Number(seed ?? 1).Text + "}";
             }
             else if (!string.IsNullOrEmpty(fight))
@@ -186,12 +204,31 @@ namespace Hacs.Game.Host
             var bout = new Bout
             {
                 Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry,
-                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces),
+                Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces, _wireVersion, _wireVersion >= HrplEra.Version ? _data.Era : null),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],
             };
             for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
             _bout = bout;
+            bout.Request = request;
+            if (entry != null && entry.Mode == GameModes.Tutorial)
+            {
+                // (the tutorial's card: the battle's part reads the played general, the yard's the trainee and his orders; a part begun again resumes at its step)
+                string resume = _resumeAt ?? (keepPart == entry.Key ? keep : null);
+                _resumeAt = null;
+                bout.Guide = entry.Key == "battle"
+                    ? new TutorialGuide(_data.Ai, world, command != null && command.Has("player") && command["player"].IsNumber ? command["player"].Int() : -1, resume)
+                    : new TutorialGuide(_data.T, world, host.Orders.Orders, resume);
+                _data.Tutorial.Publish(bout.Guide.View);
+                // (the yard's partner and his swings are the steps' hooks; what the controls ask goes to the guide: the look, the blows, the shove)
+                TutorialGuide guide = bout.Guide;
+                host.Hooks = guide.Hooks();
+                host.OnLook = guide.Looked;
+                host.OnAsk = guide.Asked;
+                host.OnHold = guide.Held;
+                // (a man made over where he stands: the stream says so from the next frame, in HRPL 14)
+                guide.Rebuilt = bout.Encoder.MarkRebuilt;
+            }
             host.OnStepped = EmitFrame;
             host.OnError = text => TextPacket(LivePackets.Error, text);
             // ready: the bout's number, the world's hash as made, its men, the step
@@ -230,11 +267,29 @@ namespace Hacs.Game.Host
             _sound.Ear(new CueFeed(world), EarOf(json));
             if ((flags & LivePackets.TickKeyframe) != 0) _bout.Key = true;
             HostTickResult result = _bout.Host.Tick(HostTick.FromJson(dt, speed, realNow, json));
+            if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
             FeelPacket(world);
             LookPacket(world);
             TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
+            // (slice u-tut2) The trainee died (or the general's side was beaten): the part begun again at its restart step, the bout made anew.
+            string again = _bout.Guide?.RestartKey;
+            if (again != null)
+            {
+                _resumeAt = again;
+                Start(_bout.Request);
+            }
+        }
+
+        /// <summary>(slice S10) The tutorial's card moved on by the tick: the player's presses taken, the run read, the card published.</summary>
+        private static void TutorialTick(TutorialLink link, TutorialGuide guide, double seconds)
+        {
+            link.Take(out int skips, out int dismisses);
+            for (int i = 0; i < dismisses; i++) guide.Dismiss();
+            for (int i = 0; i < skips; i++) guide.Skip();
+            guide.Update(seconds < 0.25 ? seconds : 0.25);
+            link.Publish(guide.View);
         }
 
         /// <summary>The tick's `ear` (livesound.mjs ear: its numbers, each left out null).</summary>
@@ -254,6 +309,17 @@ namespace Hacs.Game.Host
             int frame = bout.Frames;
             var kept = new List<SimEvent>();
             List<HrplEvent> events = encoder.Collect(frame, kept);
+            // v14: the men rebuilt since the last frame, each his record again, before the frame that is drawn with it
+            if (encoder.HasRebuilt)
+            {
+                foreach (int who in encoder.TakeRebuilt()) // js-for-of
+                {
+                    _frameBytes.Reset();
+                    encoder.WriteRebuilt(_frameBytes, who, frame);
+                    byte[] rebuilt = _frameBytes.Done();
+                    _send(LivePackets.Rebuilt, rebuilt, rebuilt.Length);
+                }
+            }
             _frameBytes.Reset();
             bool keyframe = encoder.WriteFrame(frame, _frameBytes, bout.Key);
             bout.Key = false;

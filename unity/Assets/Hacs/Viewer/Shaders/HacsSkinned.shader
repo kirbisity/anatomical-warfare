@@ -21,6 +21,7 @@ Shader "Hacs/Skinned"
         struct Input
         {
             float3 worldPos;
+            float4 vcolor;
         };
 
         // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
@@ -36,9 +37,12 @@ Shader "Hacs/Skinned"
         StructuredBuffer<float4> _Bones;
         #endif
 
-        void vert(inout appdata_full v)
+        void vert(inout appdata_full v, out Input o)
         {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
             UNITY_SETUP_INSTANCE_ID(v);
+            // (a colour a vertex over the man's: white on a man's skin, an ape's coat and saddle, ApeBody)
+            o.vcolor = v.color;
             #ifndef SHADER_TARGET_SURFACE_ANALYSIS
             int base = (int)UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
             int4 bone = (int4)(v.texcoord2 + 0.5);
@@ -56,7 +60,7 @@ Shader "Hacs/Skinned"
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            o.Albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
+            o.Albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb * IN.vcolor.rgb;
             o.Alpha = 1;
         }
         ENDCG

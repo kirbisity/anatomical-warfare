@@ -156,8 +156,21 @@ namespace Hacs.Game.Host
         /// <summary>Slice B4 (the live sidecar in C#, LiveHost.cs): after each step, before the budget is read (livesim.mjs:231 emitFrame: the frame's writing is in the tick's time); and an action that threw, as it throws (livesim.mjs:183, its error packet then).</summary>
         public Action OnStepped;
         public Action<string> OnError;
+        /// <summary>
+        /// (slice u-tut2) The page's own modes' hooks for the steps (SimStep.ThinkStep's `hooks`: the training yard's partner and his step); null for every bout but a tutorial's.
+        /// </summary>
+        public SimHooks Hooks;
+        /// <summary>
+        /// (slice u-tut2) What the player's controls ask, reported for the tutorial and read by nothing in the sim: the camera turned (rad of yaw), a blow asked for
+        /// (move, zone, world time: by a swing action, a key, or a request laid on the orders), a press held (orders.holds). Null: nobody listens.
+        /// </summary>
+        public Action<double> OnLook;
+        public Action<string, string, double> OnAsk;
+        public Action OnHold;
 
         private readonly ControlPlay _k;
+        private double[] _lookAhead;
+        private readonly List<ControlRequest> _asked = new List<ControlRequest>();
         private readonly Func<double> _clock;
 
         /// <summary>
@@ -184,6 +197,7 @@ namespace Hacs.Game.Host
         {
             Recorder.Action(json);
             OnAction?.Invoke(json);
+            if (OnAsk != null && action.Kind == "swing") OnAsk(action.Move, action.Zone, World.Time);
             try
             {
                 SimStep.ApplyAction(_k, World, action, Orders.Orders);
@@ -266,7 +280,11 @@ namespace Hacs.Game.Host
             for (int i = 0; i < tick.Actions.Count; i++) Act(tick.Actions[i]);
             // The keys form (LS4): Watch or Play switched, the camera's view, the keys in the order they came, the window's focus lost.
             if (tick.Play) Pad.Mode(id => Command.Player = id, tick.Player, Orders.Renew);
-            if (tick.View != null) Pad.SetView(tick.View);
+            if (tick.View != null)
+            {
+                if (OnLook != null) Turned(tick.View);
+                Pad.SetView(tick.View);
+            }
             for (int i = 0; i < tick.Keys.Count; i++) Pad.Key(tick.Keys[i]);
             if (tick.Blur) Pad.Blur();
             // (the command as main.js boutCommand makes it for this tick's steps: the view, the stick and the walk from the keys, with a man played)
@@ -285,7 +303,8 @@ namespace Hacs.Game.Host
             {
                 Recorder.Step(Command);
                 OnStep?.Invoke();
-                SimStep.StepSim(_k, World, Command, Orders.Orders);
+                if (OnAsk != null || OnHold != null) Heard();
+                SimStep.StepSim(_k, World, Command, Orders.Orders, null, Hooks);
                 Steps += 1;
                 Recorder.StepDone(World);
                 Accumulator -= SimStep.Step;
@@ -302,6 +321,39 @@ namespace Hacs.Game.Host
             // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
             if (World.Stage == null) BattleEnd.JudgeBattle(_k.Ai, World);
             return new HostTickResult { Steps = steps, Cut = cut, Since = Accumulator / SimStep.Step };
+        }
+
+        /// <summary>(slice u-tut2) The camera's yaw turned since the view before, reported (a view's first is no turn).</summary>
+        private void Turned(PadView view)
+        {
+            double x = view.At[0] - view.Eye[0], z = view.At[1] - view.Eye[1];
+            if (x == 0 && z == 0) return;
+            double length = JsMath.Hypot(x, z);
+            double[] ahead = { x / length, z / length };
+            if (_lookAhead != null)
+            {
+                double turn = JsMath.Atan2(_lookAhead[0] * ahead[1] - _lookAhead[1] * ahead[0], _lookAhead[0] * ahead[0] + _lookAhead[1] * ahead[1]);
+                if (turn != 0) OnLook(turn < 0 ? -turn : turn);
+            }
+            _lookAhead = ahead;
+        }
+
+        /// <summary>(slice u-tut2) What is on the orders as a step begins: a request laid since the last step (told once), the presses held.</summary>
+        private void Heard()
+        {
+            ControlOrders orders = Orders.Orders;
+            if (OnAsk != null)
+            {
+                for (int i = 0; i < orders.Requests.Count; i++)
+                {
+                    ControlRequest request = orders.Requests[i];
+                    if (_asked.IndexOf(request) < 0) OnAsk(request.Move, request.Zone, World.Time);
+                }
+                _asked.Clear();
+                for (int i = 0; i < orders.Requests.Count; i++) _asked.Add(orders.Requests[i]);
+            }
+            if (OnHold != null && orders.Holds != null)
+                for (int i = 0; i < orders.Holds.Count; i++) OnHold();
         }
 
         /// <summary>The recording from its steps on (sim.js finish's steps, hash and stream).</summary>
