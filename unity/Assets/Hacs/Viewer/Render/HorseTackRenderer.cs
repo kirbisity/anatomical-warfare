@@ -205,7 +205,8 @@ namespace Hacs.Viewer
             return material;
         }
 
-        public const float IronMetalness = 0.35f, IronRoughness = 0.82f;
+        // (Fable review 1, B #2: dark iron, more metal and smoother than it was (0.35, 0.82), so a stirrup reads as a dark loop with a glint, not a pale bucket)
+        public const float IronMetalness = 0.8f, IronRoughness = 0.6f;
         /// <summary>The tack iron's colour against the page's steel grey (0.45, 0.46, 0.5): aged, blackened iron.</summary>
         public static readonly Vector4 Iron = new Vector4(0.5f, 0.48f, 0.45f, 1f);
 
@@ -230,8 +231,10 @@ namespace Hacs.Viewer
             var weights = new List<Vector4>();
             var lists = new List<List<int>>();
             for (int s = 0; s < keys.Count; s++) lists.Add(new List<int>());
-            foreach (TackPiece p in model.Pieces)
+            foreach (TackPiece piece in model.Pieces)
             {
+                // (the eye's catchlight, the bit's rings and the stirrups resized and darkened: TackLooks)
+                TackPiece p = TackLooks.Refine(model, piece);
                 int submesh = keys.IndexOf(p.Kind + ":" + p.Tile);
                 // the stirrups' irons and leathers are one geometry a side
                 int copies = p.Part >= TackFile.StirrupRing ? 2 : 1;
@@ -258,6 +261,7 @@ namespace Hacs.Viewer
             mesh.SetUVs(0, uvs);
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
+            NoSway(mesh, points.Count);
             var asArrays = new List<int[]>();
             foreach (List<int> list in lists) asArrays.Add(list.ToArray());
             mesh.SetTangents(SplitMeshes.Tangents(points.ToArray(), normals.ToArray(), uvs.ToArray(), asArrays));
@@ -274,6 +278,20 @@ namespace Hacs.Viewer
             var look = new Look { Model = model, Mesh = mesh, Kinds = kinds.ToArray(), Tiles = tiles.ToArray() };
             look.Materials = new Material[keys.Count];
             return look;
+        }
+
+        /// <summary>
+        /// The armour shader's sway channels (uv4 sway and air, uv5 fall offset, uv6 fall way) set to nothing: the tack does not sway. A mesh without them
+        /// is fed whatever the GPU's empty streams hold (on Metal not zeros), and the cloth's fall pushed each vertex off along its normal: the tack's small
+        /// pieces swelled into goggles round the eyes, a box on the muzzle and buckets for stirrups (Fable review 1, B #2).
+        /// </summary>
+        public static void NoSway(Mesh mesh, int count)
+        {
+            var none = new List<Vector4>(count);
+            for (int v = 0; v < count; v++) none.Add(Vector4.zero);
+            mesh.SetUVs(4, none);
+            mesh.SetUVs(5, none);
+            mesh.SetUVs(6, none);
         }
 
         /// <summary>The bone a part rides: the frame (body, ear), the neck's and the head's own, an iron or a leather of side <paramref name="copy"/>.</summary>
@@ -310,6 +328,7 @@ namespace Hacs.Viewer
             mesh.colors = colour;
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
+            NoSway(mesh, points.Length);
             var triangles = new int[indices.Length];
             for (int t = 0; t < indices.Length; t += 3) { triangles[t] = indices[t]; triangles[t + 1] = indices[t + 2]; triangles[t + 2] = indices[t + 1]; }
             mesh.triangles = triangles;
@@ -338,6 +357,7 @@ namespace Hacs.Viewer
             mesh.colors = colour;
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
+            NoSway(mesh, points.Length);
             mesh.SetIndices(indices, MeshTopology.Lines, 0, false);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return mesh;

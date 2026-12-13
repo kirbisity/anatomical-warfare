@@ -52,6 +52,8 @@ namespace Hacs.Viewer.Editor
             sun.intensity = 1.15f;
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
+            // (no default skybox in the reflections: the place's ambient or its steel's cube is put in when a place is lit, Env.AmbientReflection)
+            RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
 
             var viewerObject = new GameObject("Battle Viewer");
             var viewer = viewerObject.AddComponent<BattleViewer>();

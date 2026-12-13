@@ -54,6 +54,7 @@ namespace Hacs.Viewer
         private HelmetDresser _helmets;
         private BodyRenderer _bodies;
         private HorseRenderer _horses;
+        private MachineRenderer _machines;
         private ArenaView _arena;
         /// <summary>The planting of the place open (its trees and rocks, where they stand), null where the place has none.</summary>
         public Hacs.Viewer.Env.Plants.PlantScene Plants => _arena?.Plants;
@@ -80,6 +81,8 @@ namespace Hacs.Viewer
         public HelmetDresser Helmets => _helmets;
         public BodyRenderer Bodies => _bodies;
         public HorseRenderer Horses => _horses;
+        /// <summary>The machines' shells, the exoframes and the robot dogs (<see cref="MachineRenderer"/>).</summary>
+        public MachineRenderer Machines => _machines;
         public int ReplayCount => replays.Length;
         public string ReplayName(int index) => replays[index].name;
         public Camera ViewCamera => viewCamera;
@@ -146,6 +149,7 @@ namespace Hacs.Viewer
             _heads?.Dispose();
             _figures?.HandsFeet?.Dispose();
             _horses?.Dispose();
+            _machines?.Dispose();
         }
 
         private void Prepare()
@@ -174,6 +178,8 @@ namespace Hacs.Viewer
             propMaterial.enableInstancing = true;
             // (a new posture is made on a worker while the hand keeps its mesh a few frames; the captures and tests make it at once)
             _figures.HandsFeet = new HandsFeetRenderer(propMaterial, material) { Background = true };
+            // (the machines' shells, exoframes and robot dogs, lit as the props are)
+            _machines = new MachineRenderer(propMaterial);
             // (slice G4-W1: the leads in their lofted armour; a scene put together before it finds the shader by name, in the editor)
             if (armourShader == null) armourShader = ShaderLookup.Find(ArmourShader);
             _bodies = new BodyRenderer(skinMaterial, armourShader);
@@ -247,6 +253,7 @@ namespace Hacs.Viewer
             _bodies.Build(source);
             _heads?.Build(source, _bodies);
             _figures.HandsFeet.Build(source, _bodies);
+            _machines.Build(source, _bodies);
             _horses.Build(source);
             _names = new string[source.FighterCount];
             for (int i = 0; i < _names.Length; i++)
@@ -264,6 +271,8 @@ namespace Hacs.Viewer
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
                 RenderSettings.ambientLight = source.Arena.Ring ? new Color(0.30f, 0.32f, 0.38f) : new Color(0.46f, 0.47f, 0.50f);
             }
+            // (what is mirrored where the place's steel has no cube of its own: its ambient, not Unity's default skybox)
+            Env.AmbientReflection.Publish();
             _rig.Reset();
             _snap = true;
             _lastFrame = -1;
@@ -326,6 +335,7 @@ namespace Hacs.Viewer
             _heads?.Drive(_source, _bodies, frame);
             _heads?.Draw(_source, _bodies, viewCamera);
             _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
+            _machines.Draw(_source, _bodies.Posed, _bodies);
         }
 
         /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>

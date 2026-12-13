@@ -157,6 +157,15 @@ namespace Hacs.Game
             world.SimQuality = setup.SimQuality ?? "high";
             // :93 where the men stand, and whether the blue side holds its ground (testbench.js's benches: Modes/BenchPosts.cs).
             if (setup.Posts != null) Modes.BenchPosts.Stand(world, PostsOf(setup));
+            // The made faces the men wear (drawn only: HrplFaceRecords reads them by the man's name).
+            if (setup.Entries != null)
+                for (int i = 0; i < setup.Entries.Count; i++)
+                {
+                    BoutEntry entry = setup.Entries[i];
+                    if (entry.Face == null || entry.Inputs?.Name == null) continue;
+                    if (world.MadeFaces == null) world.MadeFaces = new Hacs.Sim.Foundation.OrderedMap<string, Hacs.Sim.Foundation.OrderedMap<string, JsValue>>();
+                    world.MadeFaces[entry.Inputs.Name] = entry.Face;
+                }
             return world;
         }
 

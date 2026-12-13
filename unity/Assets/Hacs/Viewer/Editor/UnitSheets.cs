@@ -56,9 +56,12 @@ namespace Hacs.Viewer.Editor
             public string Group, File, Label;
         }
 
+        /// <summary>The arguments to read in place of the command line's (a live editor's script run sets them; null: the command line).</summary>
+        public static string[] ArgsOverride;
+
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = ArgsOverride ?? Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
@@ -208,6 +211,8 @@ namespace Hacs.Viewer.Editor
             EditorSceneManager.OpenScene(ViewerSceneBuilder.ScenePath);
             BattleViewer viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>() ?? throw new InvalidOperationException("no BattleViewer in the scene");
             ArenaView.NoPlants = true;
+            // (capture only: the paddock rail no longer crosses a figure; Fable review 1, B #12)
+            PlaceView.NoRail = true;
             viewer.Official = true;
             int drawW = width * ss, drawH = height * ss;
             var target = new RenderTexture(drawW, drawH, 24, RenderTextureFormat.ARGB32);
@@ -359,7 +364,10 @@ namespace Hacs.Viewer.Editor
                 for (int w = next; w < worlds.Count; w++) if (!undrawn.Contains(worlds[w][0].Group)) undrawn.Add(worlds[w][0].Group);
                 Debug.Log("[units] " + worldsDone + " worlds, " + cells.Count + " cells, " + sheets + " sheets, " + (next < worlds.Count ? (worlds.Count - next) + " worlds left undrawn (" + stoppedBy + "): -only " + string.Join(",", undrawn) : "every world drawn")
                     + "; " + (clock.ElapsedMilliseconds / 1000) + " s");
-                EditorApplication.Exit(0);
+                // (a live editor's run, args given by ArgsOverride, keeps the editor open)
+                if (ArgsOverride == null) EditorApplication.Exit(0);
+                ArgsOverride = null;
+                PlaceView.NoRail = false;
             }
 
             void Tick()
@@ -491,13 +499,15 @@ namespace Hacs.Viewer.Editor
                 shield = (k > 0 && k <= source.Shields.Count ? source.Shields[k - 1].Kind : "?") + (meshes != null && meshes.DrawsShield(k) ? "" : " (disc)");
             }
             BodyRenderer bodies = viewer.Bodies;
-            string armour = !bodies.Lofted(man) ? "not lofted" : bodies.ArmourOf(man) != null ? "lofted armour" : "bare: " + bodies.ArmourNote(man);
+            MachineKind machine = bodies.Machine(man);
+            string armour = !bodies.Lofted(man) ? "not lofted" : machine == MachineKind.Robot ? "machine shells" : machine == MachineKind.Dog ? "robot dog's load (not drawn)"
+                : BodyRenderer.ApeOf(info) != null ? "ape body" : bodies.ArmourOf(man) != null ? (machine == MachineKind.Exo ? "lofted armour + exoframe" : "lofted armour") : "bare: " + bodies.ArmourNote(man);
             bool baked = viewer.Helmets != null && viewer.Helmets.Draws(source, man, bodies);
             string helmet = baked ? (viewer.Helmets.LookPiecesOf(source, man) != null ? "baked look" : "baked") : info.Helm.a > 0 ? "G1 ellipsoid" : "none";
             string horse = "", tack = "";
             if (info.Horse != null)
             {
-                horse = (viewer.Horses.Draws(man) ? "drawn " : "G1 capsules ") + info.Horse.Breed + "/" + info.Horse.Barding + (info.Horse.Robot ? " robot" : "");
+                horse = (viewer.Horses.Draws(man) ? "drawn " : viewer.Machines != null && viewer.Machines.KindOf(man) == MachineKind.Dog ? "robot dog " : "G1 capsules ") + info.Horse.Breed + "/" + info.Horse.Barding + (info.Horse.Robot ? " robot" : "");
                 tack = viewer.Horses.Tack == null ? "no tack file" : viewer.Horses.Tack.ModelOf(info.Horse) != null ? "baked" : "not baked";
             }
             string dress = info.Dress == null ? "" : info.Dress.Kind + "/" + info.Dress.Design.ToString(CultureInfo.InvariantCulture) + (info.Dress.BareHead ? " bareHead" : "") + (info.Dress.Second.Length > 0 ? " belt:" + info.Dress.Second : "");

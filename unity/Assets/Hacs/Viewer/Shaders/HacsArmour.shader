@@ -39,6 +39,20 @@ Shader "Hacs/Armour"
         #pragma target 4.5
         #include "HacsEnvLit.cginc"
 
+        // ---- steel's albedo in the official look (Fable review 1, B #5) ---------------------------------------------------------------------------------
+        // The kits' steel paints run near white (0.8-0.9), and a metal's albedo is its reflectance: under the open sky plate and helmets went chalk white and blew
+        // out against the light. Polished iron and steel reflect about 0.55-0.6 (sRGB; linear ~0.3): a metal's albedo is held to that at its brightest channel, its
+        // hue kept (a gilt or bronze piece keeps its colour, only less of it); a darker paint (Asian blackened iron) is left as it is. Metal from 0.35 (a lacquered
+        // lamellar tile is 0.45 x its ORM). The classic look: unchanged.
+        #define HACS_STEEL_ALBEDO 0.30
+        inline float3 HacsSteelAlbedo(float3 albedo, float metal)
+        {
+            if (uHacsLook < 0.5 || metal < 0.35) return albedo;
+            float top = max(albedo.r, max(albedo.g, albedo.b));
+            return top > HACS_STEEL_ALBEDO ? albedo * (HACS_STEEL_ALBEDO / top) : albedo;
+        }
+
+
         sampler2D _MainTex, _BumpMap, _OrmTex, _Atlas;
         float _Mode, _Metallic, _Roughness, _OfficialRoughness;
         fixed4 _CordA, _CordB;
@@ -285,7 +299,7 @@ Shader "Hacs/Armour"
                 albedo = paint * shade;
                 rough = _Roughness * r;
             }
-            o.Albedo = albedo;
+            o.Albedo = HacsSteelAlbedo(albedo, metal);
             o.Normal = float3(normal.xy, normal.z * (IN.facing > 0 ? 1.0 : -1.0));
             o.Metallic = metal;
             o.Smoothness = 1.0 - saturate(rough);

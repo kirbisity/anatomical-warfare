@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Runs the menu core's tests outside Unity: `dotnet test unity/dotnet`.
-       The Core and Tests sources are linked (not copied) from Assets/Hacs/Menu, so Unity and dotnet run the same files. -->
+       The Core, Setup and Tests sources are linked (not copied) from Assets/Hacs/Menu, so Unity and dotnet run the same files. Setup (the
+       assembly Hacs.Menu.Setup, its own Tests beside it) reads the sim, so the sim's project is referenced as Unity's asmdef does. -->
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,7 +19,12 @@
   <ItemGroup>
     <Compile Include="..\Assets\Hacs\Prefs\**\*.cs" Link="Prefs\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Menu\Core\**\*.cs" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Assets\Hacs\Menu\Setup\**\*.cs" Link="Setup\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\Assets\Hacs\Menu\Tests\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\dotnet-sim\core\Hacs.Sim.csproj" />
   </ItemGroup>
 
   <ItemGroup>
