@@ -15,12 +15,19 @@ namespace Hacs.Menu.UI
         private string _map, _red, _blue;
         private readonly Dictionary<string, Button> _maps = new Dictionary<string, Button>(), _reds = new Dictionary<string, Button>(), _blues = new Dictionary<string, Button>();
 
-        public CustomPickerScreen(SetupDesk desk, Strings strings)
+        public CustomPickerScreen(SetupDesk desk, Strings strings, bool hasLast = false)
         {
             if (desk == null) throw new ArgumentNullException(nameof(desk));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
             Root = SetupKit.Screen(W("custom"), W("back"), () => Back?.Invoke(), out VisualElement body);
             body.Add(SetupKit.Text(W("customNote"), 14f, false, SetupKit.Muted));
+            if (hasLast)
+            {
+                Button last = SetupKit.Pill(W("lastCustom"), () => LastChosen?.Invoke(), 16f);
+                last.style.alignSelf = Align.FlexStart;
+                last.style.marginTop = 8;
+                body.Add(last);
+            }
 
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexGrow = 1;
@@ -61,6 +68,9 @@ namespace Hacs.Menu.UI
         public VisualElement Root { get; }
 
         public event Action Back;
+
+        /// <summary>"Continue the last custom battle" was pressed (shown only where one was kept).</summary>
+        public event Action LastChosen;
 
         /// <summary>"Set up the armies" was pressed: the ground's key, the red side's faction and the blue side's.</summary>
         public event Action<string, string, string> Chosen;

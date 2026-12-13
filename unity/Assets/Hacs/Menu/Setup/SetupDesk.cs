@@ -69,6 +69,26 @@ namespace Hacs.Menu.Setup
         /// <summary>The setup of the battle card <paramref name="key"/> (each side as the card has it).</summary>
         public MusterSheet Battle(string key) => MusterSheet.ForBattle(_content, key);
 
+        /// <summary>The store of saved sides and fighters over this content (the router hands PlayerPrefs in as <paramref name="read"/> and <paramref name="write"/>).</summary>
+        public SavedSetupStore Saves(Func<string> read, Action<string> write) => new SavedSetupStore(_content, read, write);
+
+        /// <summary>The saved sides of a setup sheet over this content's store (what the battle setup screen is handed).</summary>
+        public SideSaves SideSavesFor(MusterSheet sheet, Func<string> read, Action<string> write) => new SideSaves(sheet, Saves(read, write));
+
+        /// <summary>The setup of a custom battle from its file as <see cref="MusterSheet.Save"/> wrote it (the one kept last); null where the file will not read.</summary>
+        public MusterSheet CustomFromFile(string battleJson)
+        {
+            try
+            {
+                LevelPlain file = _content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(battleJson, "battle")));
+                return MusterSheet.OfCustom(_content, file);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>The setup of a custom battle on <paramref name="map"/> between the two factions.</summary>
         public MusterSheet Custom(string map, string red, string blue) => MusterSheet.ForCustom(_content, map, red, blue);
     }

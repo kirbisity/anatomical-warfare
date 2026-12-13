@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Game.Host;
-using Hacs.Sim.Body;
 using Hacs.Sim.Foundation;
 
 namespace Hacs.Menu.Setup
@@ -288,15 +287,15 @@ namespace Hacs.Menu.Setup
             var saved = new SetupSide { Faction = Faction(corner) };
             if (IsCustom && _file["allies"][corner].Kind == LevelPlain.Kinds.Array)
                 foreach (LevelPlain ally in _file["allies"][corner].Items) if (ally.Kind == LevelPlain.Kinds.String) saved.Allies.Add(ally.Text()); // js-for-of
-            List<BodyInputs> inputs = SetupMen.InputsOf(_units[side], _men[side]);
+            List<SetupValue> inputs = SavedFighters.ValuesOf(_units[side], _men[side]);
             double front = Front(corner);
             double sign = Muster.Sign(corner);
             for (int i = 0; i < _men[side].Count; i++)
             {
-                SetupMan man = _men[side][i];
-                saved.Men.Add(new Hacs.Content.SetupMan
+                MusterMan man = _men[side][i];
+                saved.Men.Add(new SetupMan
                 {
-                    Unit = man.Unit, Inputs = SavedFighters.ValueOf(inputs[i]), AtBack = (man.X - front) * sign, AtAcross = man.Z, Leads = i == 0 && PlayAs == side,
+                    Unit = man.Unit, Inputs = inputs[i], AtBack = (man.X - front) * sign, AtAcross = man.Z, Leads = i == 0 && PlayAs == side,
                 });
             }
             return saved;
@@ -310,21 +309,21 @@ namespace Hacs.Menu.Setup
         {
             if (saved == null) throw new ArgumentNullException(nameof(saved));
             int side = Side(corner);
-            var men = new List<SetupMan>();
+            var men = new List<MusterMan>();
             _men[side] = men;
             _costed = false;
             double front = Front(corner);
             double sign = Muster.Sign(corner);
             for (int i = 0; i < saved.Men.Count; i++)
             {
-                Hacs.Content.SetupMan given = saved.Men[i];
+                SetupMan given = saved.Men[i];
                 if (Room(corner) < 1) break;
                 if (IsCustom && !HasUnit(side, given.Unit)) continue;
-                BodyInputs inputs;
-                try { inputs = SavedFighters.InputsOf(given.Inputs); }
-                catch (Exception) { continue; } // a man this game cannot read (an old code) is left out
                 double[] at = _content.Muster.IntoZone(_level, corner, new[] { front + sign * given.AtBack, given.AtAcross });
-                men.Add(new SetupMan { Unit = given.Unit, X = at[0], Z = at[1], Serial = _serial++, Inputs = inputs });
+                MusterMan man = SavedFighters.Man(given, at[0], at[1], _serial);
+                if (man == null) continue; // a man this game cannot read (an old code) is left out
+                _serial++;
+                men.Add(man);
             }
             return men.Count;
         }
