@@ -180,3 +180,17 @@ Until then the walls stay level data and the baked fort is its open duel floor.
 ColoursAndLayers by its 180 s timeout (191 s; it took 167 s and 160 s in the two earlier full runs, so it sits on the line under load; not
 touched here). The hub's BakedPlaceTests: 36 of 36, including read-write-read on all 27 pack files. After agincourt's re-bake:
 PlaceBakerTests + PlaceLandTests + BakedPlaceTests, 100 tests, 81 passed, 18 skipped, the same timeout failure (188 s).
+
+## Batch 3: P-WIRE's four baker changes (waiting on 641f6529)
+
+641f6529 (w3h, P-WIRE) was not fetchable from origin through 15:22 on 2026-12-13, so it is not merged here. What is done without it, and
+what waits:
+
+- Done: soft presets (`BakeSoft.Preset` writes `{"preset", "x", "z"}`) and capsules (an upright CapsuleCollider writes
+  `{"kind": "capsule", "at", "radius", "top", "bottom"}`); the file is version 2 only where one is used, so the 27 v1 files keep their
+  bytes. Their two tests are ignored here (Data.Parse: "data format version 2, expected 1") and run once the reader is merged.
+  A capsule writes no `id` or `style` (not in the key list sent); add them if the v2 reader takes them.
+- Waiting on the merge: `Data.ParseJson` in PlaceBaker.Bake; floors sized by `Scenarios.FoughtSize(level)`; agincourt's level floor
+  (fought size and `ploughed-mud`) with its land file and stakes listed as waiting; the forts' level walls as solids (rhodes and malta at
+  hospitallerFort, nagashino at sengoku with `ford`), each by section 10/11 of the merged note; a `tables/bakedfloors.json` line for every
+  baked place and a BakedWiringTests run.
