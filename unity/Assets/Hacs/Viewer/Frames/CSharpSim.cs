@@ -199,7 +199,7 @@ namespace Hacs.Viewer
             LiveHost host;
             try
             {
-                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }));
+                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }), RecordedJsFrames.EraVersion);
                 // (the status' memory: the managed heap, the C# producer having no process of its own)
                 host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
             }

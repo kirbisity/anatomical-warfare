@@ -68,6 +68,9 @@ namespace Hacs.Viewer
         /// <summary>His face at <paramref name="frame"/> into <paramref name="into"/>: false, and nothing written, for a man with none.</summary>
         bool ReadExpr(int frame, int fighter, FaceExprFrame into) => false;
 
+        /// <summary>HRPL v13 (K-ERA): his head side and out kind at <paramref name="frame"/>; default (0, 0) for a man with no EXPR record, a v12 source, or a source with none.</summary>
+        EraExpr ReadEraExpr(int frame, int fighter) => default;
+
         /// <summary>The shields held in the fight (a frame's <see cref="FrameBuffer.ShieldKind"/> is an index here + 1).</summary>
         IReadOnlyList<ShieldInfo> Shields => System.Array.Empty<ShieldInfo>();
 
@@ -134,6 +137,8 @@ namespace Hacs.Viewer
         public int Template;
         /// <summary>In a crowd, the fighter whose crowd BASE block his colouring is cut from: the first with his crowdKey (HRPL v11; his own index before v11, or where he is no crowd man).</summary>
         public int Colouring;
+        /// <summary>HRPL v13 (K-ERA): his own face colour as an opaque ARGB, for the viewer to tint the cast skin with; 0: none (and in v12 and before).</summary>
+        public uint FaceColor;
     }
 
     public sealed class HorseInfo
@@ -154,6 +159,8 @@ namespace Hacs.Viewer
         /// <summary>0 no, 1 yes, 255: unset (horseview.js horseCaparison decides).</summary>
         public int Caparison = 255;
         public bool Robot;
+        /// <summary>HRPL v13 (K-ERA): whether the stirrup irons are drawn (false for a rider of an age before the stirrup). True in v12 and before.</summary>
+        public bool Stirrups = true;
         public float Gallop = 10f;
 
         // ---- slice G7b (HRPL v9, unity/Tools~/horsetackrecord.mjs): what the tack and the bard are made from
