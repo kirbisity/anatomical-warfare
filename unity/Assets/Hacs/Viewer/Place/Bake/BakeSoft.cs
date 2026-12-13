@@ -9,6 +9,8 @@ namespace Hacs.Viewer
     public sealed class BakeSoft : MonoBehaviour
     {
         public double HalfX = 5, HalfZ = 5;
+        /// <summary>A sim-owned preset (SoftPresets: mud, ploughed-mud, ford): its numbers are the sim's, and the ones below are not written. Empty: the numbers below.</summary>
+        public string Preset = "";
         public double Depth, Firm, Viscosity, Footing, Edge, Water;
         /// <summary>The ground's kind: mud, water, ...</summary>
         public string Surface = "mud";

@@ -46,11 +46,16 @@ float hhStrand(float x, float w)
     return saturate((w - d) / fw + 0.5);
 }
 
-// What of a hair fragment shows (alpha), how far along its strand it is (0 root, 1 tip), its strand's own number (0..1), and its shade (cavities).
-void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed, out float alpha, out float along, out float strand, out float shade)
+// The clip under which a hair fragment is dropped: where a pixel holds several strands (blur) the coverage is the strands' mean and goes to alpha to
+// coverage as it is, so a thinning mass at a distance is an even blend, not islands cut at the clip.
+float HairCut(float cutoff, float blur) { return lerp(cutoff, 0.08, blur); }
+
+// What of a hair fragment shows (alpha), how far along its strand it is (0 root, 1 tip), its strand's own number (0..1), its shade (cavities), and how
+// many strands a pixel holds (blur: 0 one strand or less, 1 several; at a distance the strands are averaged, not sampled, so nothing speckles).
+void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed, out float alpha, out float along, out float strand, out float shade, out float blur)
 {
     float kind = uv2.y;
-    alpha = 1.0; along = 0.5; strand = 0.5; shade = 1.0;
+    alpha = 1.0; along = 0.5; strand = 0.5; shade = 1.0; blur = 0.0;
     if (kind < 1.5 || kind > 6.5)
     {
         // a shell layer: strands in cells laid along the comb, each standing out its own height
@@ -65,46 +70,76 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         along = layer;
         if (kind > 0.5 && kind < 1.5)
         {
-            // curls and coils: clumps that stand out by a noise, not strands in rows
-            float n = hhNoise(p * 0.11 + seed) * 0.65 + hhNoise(p * 0.37 + seed * 2.0) * 0.35;
-            float reach = (0.25 + 1.0 * n) * cover;
-            alpha = saturate((reach - layer) * 6.0);
-            strand = hhHash(floor(p * 0.11));
-            shade = lerp(0.65, 1.0, n);
+            // curls and coils: a dense rounded mass whose clumps stand out a little by a noise; the noise averaged away where it is under two pixels
+            float2 q = p * 0.11 + seed;
+            blur = hhStep(0.35, 1.2, max(fwidth(q.x), fwidth(q.y)));
+            float n = hhNoise(q) * 0.65 + hhNoise(p * 0.37 + seed * 2.0) * 0.35;
+            n = lerp(n, 0.5, blur);
+            float reach = (0.62 + 0.45 * n) * cover;
+            alpha = saturate((reach - layer) * lerp(7.0, 4.0, blur));
+            strand = lerp(hhHash(floor(q)), 0.5, blur);
+            shade = lerp(0.72, 1.0, n);
         }
         else
         {
             float column = floor(across * 0.9);
             float x = frac(across * 0.9);
+            blur = hhStep(0.6, 2.5, fwidth(across * 0.9));
             float h0 = hhHash(float2(column, seed));
             float segment = floor(run / 9.0 + h0 * 7.0);
             float h = hhHash(float2(column * 1.37 + segment, segment * 0.71 + seed));
-            float reach = lerp(0.3, 1.05, h) * saturate(cover * 1.2);
-            float width = lerp(0.95, 0.35, layer);
-            alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width);
-            strand = h;
-            shade = lerp(0.8, 1.0, h);
+            // (lane hair 2: near the hairline the strands thin out and shorten, wisps over the painted scalp, not a hard edge)
+            float edgeK = saturate(cover * 1.25);
+            float reach = lerp(0.3, 1.05, h) * edgeK;
+            float width = lerp(0.95, 0.35, layer) * lerp(0.55, 1.0, hhStep(0.0, 0.45, cover));
+            float sparse = step(hhHash(float2(column * 0.37, seed + 4.1)), hhStep(0.0, 0.4, cover) * 1.1);
+            alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width) * sparse;
+            // far: the strands' mean coverage, a little fuller (the eye sums the strands into a mass)
+            float mean = saturate((0.95 * edgeK - layer) * 3.5) * hhStep(0.0, 0.5, cover);
+            alpha = lerp(alpha, mean, blur);
+            strand = lerp(h, 0.5, blur);
+            shade = lerp(lerp(0.8, 1.0, h), 0.9, blur);
         }
-        // the innermost layer closes over the scalp where hair stands thick
-        if (layer < 0.2) alpha = max(alpha, hhStep(0.25, 0.6, cover));
+        // the innermost layer closes over the scalp only where the hair stands thick (lane hair 2: well inside the hairline, so the line is feathered)
+        if (layer < 0.2) alpha = max(alpha, hhStep(0.3, 0.65, cover));
     }
     else if (kind < 3.5)
     {
-        // a card: strands across it, each ending at its own length (a blunt cut's within a few hundredths)
+        // a card: clumps of strands that come together toward the tips (lane hair 2), each strand ending at its own length (a blunt cut's within a
+        // few hundredths), the root faded into the cap (col.b: the root's share of the card), a solid core where the card is a mass (col.g over 0.5)
         float ragged = uv2.x;
-        float strands = 16.0;
         float u = uv.x;
+        along = uv.y;
         if (kind > 2.5) u += sin(uv.y * 17.0 + hhHash(float2(floor(uv.x * 4.0), seed)) * 6.28) * 0.035;
-        float column = floor(u * strands);
-        float x = frac(u * strands);
+        float clumps = 3.0;
+        float cu = u * clumps;
+        float ci = floor(cu);
+        float ch = hhHash(float2(ci, seed + 5.3));
+        float gather = lerp(1.0, lerp(0.4, 0.62, ch), pow(saturate(along), 1.4));
+        float f = 0.5 + (frac(cu) - 0.5) / gather;
+        float inClump = step(abs(f - 0.5), 0.5);
+        float strandsIn = 7.0;
+        float sx = saturate(f) * strandsIn;
+        float column = floor(sx) + ci * 11.0;
+        float x = frac(sx);
+        blur = hhStep(0.6, 2.5, fwidth(sx));
         float h = hhHash(float2(column, seed + 3.1));
-        float tip = 1.0 - ragged * h - 0.02;
+        float tip = 1.0 - ragged * lerp(h, sqrt(h), 0.5) * lerp(0.7, 1.0, ch) - 0.02;
         float edge = abs(uv.x - 0.5) * 2.0;
         float keep = step(hhHash(float2(column, seed + 9.7)) * 0.9, 1.0 - edge * edge);
-        alpha = keep * hhStrand(x, lerp(0.98, 0.55, uv.y)) * saturate((tip - uv.y) * 40.0);
-        along = uv.y;
-        strand = h;
-        shade = col.r * lerp(0.82, 1.0, hhHash(float2(column, seed + 1.3)));
+        float soft = saturate((tip - uv.y) * 14.0);
+        float one = keep * hhStrand(x, lerp(0.95, 0.4, uv.y)) * soft;
+        float mean = saturate(lerp(1.3, 0.8, uv.y) * (1.0 - edge * edge * 0.7)) * soft;
+        float a = lerp(one, mean, blur) * inClump;
+        // the core: a mass, solid inside, strands only at its edges
+        float core = saturate(col.g * 2.0 - 1.0);
+        a = max(a, step(edge, core) * soft * hhStep(0.0, 0.15, core));
+        // the root: faded in over its first part, strand by strand, so no line shows where the card leaves the cap
+        float root = max(col.b, 1e-3);
+        a *= hhStep(0.0, root * lerp(0.6, 1.4, h) * (1.0 - 0.6 * blur), uv.y);
+        alpha = a;
+        strand = lerp(h, 0.5, blur);
+        shade = col.r * lerp(lerp(0.82, 1.0, hhHash(float2(column, seed + 1.3))), 0.92, blur) * lerp(0.85, 1.0, inClump * (1.0 - abs(f - 0.5)));
     }
     else if (kind < 4.5)
     {
@@ -112,7 +147,8 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         float lobe = frac(uv.y * 8.0);
         float twist = frac(uv.x * 3.0 + (frac(uv.y * 4.0) < 0.5 ? lobe : -lobe) * 0.5);
         float groove = abs(twist - 0.5) * 2.0;
-        shade = lerp(1.0, 0.45, pow(groove, 3.0)) * lerp(0.88, 1.0, hhNoise(uv * float2(60.0, 300.0)));
+        blur = hhStep(0.3, 1.0, fwidth(uv.y * 8.0));
+        shade = lerp(lerp(1.0, 0.45, pow(groove, 3.0)), 0.8, blur) * lerp(0.88, 1.0, hhNoise(uv * float2(60.0, 300.0)));
         along = uv2.x;
         strand = hhHash(floor(uv * float2(30.0, 1.0)));
     }
@@ -126,7 +162,8 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
     {
         // wound hair: fine strands along the turns
         float x = uv.x * 70.0;
-        strand = hhHash(float2(floor(x), seed));
+        blur = hhStep(0.6, 2.5, fwidth(x));
+        strand = lerp(hhHash(float2(floor(x), seed)), 0.5, blur);
         shade = col.r * lerp(0.75, 1.05, strand) * lerp(0.9, 1.0, hhNoise(float2(x, uv.y * 8.0)));
         along = 0.5;
     }
@@ -135,16 +172,23 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
 // Where the strand highlights fall: a plait's and a knot's strands cross the mass's axis, so only the lobes' crests catch them; elsewhere everywhere.
 float HairSpecMask(float kind, float shade)
 {
+    // (lane hair 2: coils scatter the light every way, so a curly shell has a broad sheen, not glints)
+    if (kind > 0.5 && kind < 1.5) return 0.3;
     return kind > 3.5 && kind < 6.5 && (kind < 4.5 || kind > 5.5) ? pow(saturate(shade), 4.0) * 0.6 : (kind > 4.5 && kind < 5.5 ? 0.3 : 1.0);
 }
 
-// The hair's colour: the man's, a strand's own tone, grey hair by hair (salt and pepper) with age, darker at the root.
-float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float along, float shade, float kind, float3 vertexColour)
+// The hair's colour: the man's, a strand's own tone, grey hair by hair (salt and pepper) with age, darker at the root and lighter toward the tips (sun
+// and wear). Where a pixel holds several strands (blur) the greys and tones are their mean: an even salt and pepper at a distance, not speckle.
+float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float along, float shade, float kind, float3 vertexColour, float blur)
 {
     if (kind > 4.5 && kind < 5.5) return vertexColour;
-    float isGrey = step(hhHash(float2(strand * 91.7, 3.3)), greyShare - 1e-4);
-    float3 c = lerp(hair, grey, isGrey) * lerp(0.85, 1.15, frac(strand * 7.31));
-    c *= lerp(0.8, 1.06, saturate(along));
+    float isGrey = lerp(step(hhHash(float2(strand * 91.7, 3.3)), greyShare - 1e-4), greyShare, blur);
+    float3 c = lerp(hair, grey, isGrey) * lerp(lerp(0.85, 1.15, frac(strand * 7.31)), 1.0, blur);
+    float card = step(1.5, kind) * step(kind, 3.5);
+    float t = saturate(along);
+    c *= lerp(lerp(0.8, 1.06, t), lerp(0.72, 1.22, t), card);
+    // (a near-black's tips go a little warm brown, which a product alone cannot give)
+    c += card * t * t * float3(0.035, 0.022, 0.012) * (1.0 - isGrey);
     return c * shade;
 }
 

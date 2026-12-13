@@ -126,3 +126,71 @@ sentence and the yaw line in section 8 are wrong.
 3. **plain, meadow, mobei, catalaunian, carrhae, cajamarca**: open fields; a floor plus the authored near Terrain (PlaceAuthoring) is a
    whole bake. Their floor sizes need the row above.
 4. **canaltown, jiangnan, pearlRiver**: water as soft ground (preset row above) and boardwalk slabs.
+
+## Batch 2 (2026-12-13): 24 places as their duel floors
+
+**What a duel floor is.** The floor a custom duel at the place fights on: sim.js createSim hands `PLACE_ARENAS[place]` (PlaceArenas.Of) to
+createWorld, which lays the place's lie under it (arenaOnItsGround). The T0 land file seam (WorldOptions.PlaceLand) is not asked: the game
+does not ask it, and the hub keeps `.hland` land outside the format (agincourt's land is waiting). A first cut baked agincourt on its land
+file (5.3 MB); it was re-baked on the game's own path (its lie lays nothing under 50 x 11.5: a floor only). `PlaceBakeScenes.HandBuilt(place)` makes exactly that (`Sim.CreateWorld` with no men: the floor is made before a man
+is placed) and is the reference of every parity check.
+
+**How each was made.** `PlaceBakeScenes.BuildAndBakeFromArgs -placeKeys ...` stands each scene from the hand-built floor (a BakeFloor typed
+with its half sizes, flags and drop; its ground as an exact BakeHeightField: the lie as the floor's own, made for that floor's size;
+) and bakes it into `Content/places/`. Scenes: `Viewer/Showcase/Places/BakeScenes/<place>.unity`.
+
+**New pack files (24, each with a fresh .meta):** agincourt, meadow, plain, mobei, catalaunian, carrhae, cajamarca, cerignola, lastgate,
+edo-mansion, coast-village, town, colosseum, stage, dunnottar, ring, stadium, subway, jiangnan, pearl-river, port, coast-fort,
+hospitaller-fort, sengoku (`places/<key>.json`). Six hold land: meadow, mobei, catalaunian, carrhae, pearl-river, sengoku (their lie). The other eighteen are a floor
+only: their lie lays nothing (no near rolls), or the floor is the ring (stadium too) or has no lie (subway's drop, stage, dunnottar, port).
+
+**Parity (PlaceBakerTests, batch, -nographics): 62 tests, 44 passed, 0 failed, 18 skipped.**
+- `ADuelPlaceBakesToItsHandBuiltFloor` x 24: the scene bakes to the committed file byte for byte, and both the committed file's floor and
+  the bake's are the hand-built duel floor by value (SameFloor: every number by its bits). All 24 pass.
+- `TheViewersLieIsTheSimsGround` x 24: where the viewer has the place's land (Land/LandPlaces), its own lie is the sim's ground to the bit
+  (at, size, cells, heights, base). Passes for meadow, mobei, catalaunian, carrhae, pearlRiver, sengoku; the 18 others are skipped
+  (no ground, or no viewer land).
+- The first batch's 14 tests still pass.
+
+**Skipped, with the reason:**
+- canaltown, pyongyang: PLACE_ARENAS gives them `own`, and PlaceArenas.Of refuses it (NotPorted), so there is no hand-built duel floor to
+  reproduce. pyongyang's level floor is the town's (pyongyangtown, baked); canaltown needs the `own` question settled first.
+- field, sarhu, pyongyangtown: kept as the hub's level-floor files (thirty, byeokjegwan, pyongyang). Their duel floor (field's 45 x 30,
+  sarhu's 30 x 20) would be a second floor in the same file, which changes the bytes the hub's BakedPlaceTests check against its exporter;
+  add it when the hub's test allows a place with more than its proof floor.
+
+**The forts (coastFort, hospitallerFort, sengoku): walls.** Baked here as their duel floors, which hold no walls: the sim's duel path at
+these places has no solids and no works. Their walls in the sim are the levels' fieldworks (`works.walls`: rhodes and malta at
+hospitallerFort with placeDraws and breach, nagashino at sengoku with soft ground; also pavia at the field and agincourt's walls and
+stakes); coastFort has none at all. The v1 format holds no `works.walls` (BakedPlaceExport refuses it), and baking those walls as
+solids would give a different floor from the hand-built one (walls are not createTerrain solids), so no parity proof is possible that
+way. To bake the fort walls with the same proof, the hub needs one of:
+1. a v2 key for fieldworks walls (and placeDraws, breach, stakes, ditches) on a floor, copied as the level holds them; or
+2. the engine reading fort walls as solids, so that the hand-built floor is solids too (the walls' owner's change).
+Until then the walls stay level data and the baked fort is its open duel floor.
+
+| Need | From | Why |
+|---|---|---|
+| A v2 key for `works.walls` (and placeDraws, breach, stakes, ditches), or walls as solids in the engine | the hub (walls-as-place-data, D57) | The fort walls are levels' works today; v1 cannot hold them, and as solids they are not the hand-built floor. |
+| A place file with more than its proof floor (field's and sarhu's duel floors) | the hub's BakedPlaceTests | The test holds each proof file equal to its exporter's one-floor text. |
+| `own` places (canaltown) | the hub | No duel floor to reproduce. |
+
+**Test totals (batch 2).** Full Viewer EditMode run plus the hub's BakedPlaceTests (`-testFilter '^Hacs\.Viewer|BakedPlaceTests'`): 733 tests,
+714 passed, 18 skipped (the lie cross-checks with nothing to check), 1 failed: PlaceLandTests.TwoPlacesWithOtherNumbersHaveOtherHeights
+ColoursAndLayers by its 180 s timeout (191 s; it took 167 s and 160 s in the two earlier full runs, so it sits on the line under load; not
+touched here). The hub's BakedPlaceTests: 36 of 36, including read-write-read on all 27 pack files. After agincourt's re-bake:
+PlaceBakerTests + PlaceLandTests + BakedPlaceTests, 100 tests, 81 passed, 18 skipped, the same timeout failure (188 s).
+
+## Batch 3: P-WIRE's four baker changes (waiting on 641f6529)
+
+641f6529 (w3h, P-WIRE) was not fetchable from origin through 15:22 on 2026-12-13, so it is not merged here. What is done without it, and
+what waits:
+
+- Done: soft presets (`BakeSoft.Preset` writes `{"preset", "x", "z"}`) and capsules (an upright CapsuleCollider writes
+  `{"kind": "capsule", "at", "radius", "top", "bottom"}`); the file is version 2 only where one is used, so the 27 v1 files keep their
+  bytes. Their two tests are ignored here (Data.Parse: "data format version 2, expected 1") and run once the reader is merged.
+  A capsule writes no `id` or `style` (not in the key list sent); add them if the v2 reader takes them.
+- Waiting on the merge: `Data.ParseJson` in PlaceBaker.Bake; floors sized by `Scenarios.FoughtSize(level)`; agincourt's level floor
+  (fought size and `ploughed-mud`) with its land file and stakes listed as waiting; the forts' level walls as solids (rhodes and malta at
+  hospitallerFort, nagashino at sengoku with `ford`), each by section 10/11 of the merged note; a `tables/bakedfloors.json` line for every
+  baked place and a BakedWiringTests run.

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "hospitallerFort",
+  "surface": "earth",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 15,
+      "halfZ": 10
+    }
+  }
+}
