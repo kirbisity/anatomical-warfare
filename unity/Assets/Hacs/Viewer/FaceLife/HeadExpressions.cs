@@ -21,7 +21,12 @@ namespace Hacs.Viewer
     public sealed class HeadExpressions
     {
         /// <summary>The slots of Set's weights after the ten channels.</summary>
-        public const int SlotJawOpen = 10, SlotBrowDown = 11, SlotBrowUp = 12, SlotFearMouth = 13, Slots = 14;
+        public const int SlotJawOpen = 10, SlotBrowDown = 11, SlotBrowUp = 12, SlotFearMouth = 13;
+        /// <summary>
+        /// (lane 2) The part slots (<see cref="FaceTables.PartChanges"/>): fury's lips, pain's lips, fear's inner brow. Each weighs what its part is drawn more or less
+        /// than its shape's own weight draws it (between -1 and 1); zero, as the page has them, they add nothing.
+        /// </summary>
+        public const int SlotFuryLips = 14, SlotPainLips = 15, SlotFearBrowIn = 16, Slots = 17;
 
         private static readonly int[] SlotShape;
 
@@ -33,9 +38,12 @@ namespace Hacs.Viewer
             SlotShape[SlotBrowDown] = FaceTables.BrowDown;
             SlotShape[SlotBrowUp] = FaceTables.BrowUp;
             SlotShape[SlotFearMouth] = FaceTables.FearOpen;
+            for (int p = 0; p < FaceTables.PartChanges.Length; p++) SlotShape[SlotFuryLips + p] = FaceTables.Shapes.Length + p;
         }
 
         public readonly CompiledShape[] Compiled;
+        /// <summary>The page's shapes, then the parts (the blend's list: <see cref="SlotShape"/> indexes it).</summary>
+        private readonly CompiledShape[] _all;
         public readonly float[] Offsets;
         /// <summary>The lip line's strip's height at rest (the mesh's units), and the atlas's rows of its two rows.</summary>
         public readonly double LipRest;
@@ -59,13 +67,18 @@ namespace Hacs.Viewer
             _scale = new[] { scale[0], scale[1], scale[2] };
             marks ??= FaceSolver.HeadMarks(head);
             float[] jaw = FaceSolver.JawShares(head.Unit, head.Uvs, marks, head.Rows, head.Stride);
-            Compiled = FaceSolver.CompileExpressions(head.Unit, marks, jaw, FaceSolver.LipSharesOf(head.Uvs, head.Rows, head.Stride));
+            LipShares lipShares = FaceSolver.LipSharesOf(head.Uvs, head.Rows, head.Stride);
+            Compiled = FaceSolver.CompileExpressions(head.Unit, marks, jaw, lipShares);
+            CompiledShape[] parts = FaceSolver.CompileShapes(FaceTables.PartChanges, head.Unit, marks, jaw, lipShares);
+            _all = new CompiledShape[Compiled.Length + parts.Length];
+            Compiled.CopyTo(_all, 0);
+            parts.CopyTo(_all, Compiled.Length);
             int rowCount = head.RowCount, stride = head.Stride, lidRow = head.LidRow;
             double[] rows = head.Rows;
             if (lidRow < rowCount - 1)
             {
                 // (The skin under the jaw follows its rim, less by the row down to its landing on the neck, which stays.)
-                foreach (CompiledShape shape in Compiled)
+                foreach (CompiledShape shape in _all)
                 {
                     var rim = new List<KeyValuePair<int, int>>();
                     for (int k = 0; k < shape.Index.Length; k++) if ((int)shape.Index[k] / stride == lidRow) rim.Add(new KeyValuePair<int, int>((int)shape.Index[k] % stride, k));
@@ -118,7 +131,7 @@ namespace Hacs.Viewer
         public FaceMouth Mouth()
         {
             double swing = 0;
-            for (int slot = 0; slot < Slots; slot++) if (SlotShape[slot] >= 0) swing += _last[slot] * Compiled[SlotShape[slot]].Swing;
+            for (int slot = 0; slot < Slots; slot++) if (SlotShape[slot] >= 0) swing += _last[slot] * _all[SlotShape[slot]].Swing;
             var mouth = new FaceMouth { Parted = Parted(), Rest = LipRest };
             mouth.Jaw = _moved ? Math.Abs(swing) * _jawReach : 0;
             mouth.Upper = _moved ? Math.Max(0, Offsets[_upperLip * 3 + 1]) : 0;
@@ -140,6 +153,11 @@ namespace Hacs.Viewer
                 wanted[slot] = double.IsNaN(w) || double.IsInfinity(w) ? 0 : Math.Min(1, Math.Max(0, w));
             }
             wanted[SlotFearMouth] = 0;
+            for (int slot = SlotFuryLips; slot < Slots; slot++)
+            {
+                double w = weights.Length > slot ? weights[slot] : 0;
+                wanted[slot] = double.IsNaN(w) || double.IsInfinity(w) ? 0 : Math.Min(1, Math.Max(-1, w));
+            }
             if (wanted[1] != 0)
             {
                 // (Fear's mouth: parted, or pressed.)
@@ -150,7 +168,7 @@ namespace Hacs.Viewer
             for (int slot = 0; slot < Slots; slot++) if (Math.Abs(wanted[slot] - _last[slot]) > FaceTables.BlendStill) changed = true;
             if (!changed) return false;
             Array.Copy(wanted, _last, Slots);
-            bool any = FaceSolver.Blend(Compiled, SlotShape, _last, Slots, Offsets, _scale[0], _scale[1], _scale[2]);
+            bool any = FaceSolver.Blend(_all, SlotShape, _last, Slots, Offsets, _scale[0], _scale[1], _scale[2]);
             bool wrote = any || _moved;
             _moved = any;
             return wrote;

@@ -32,7 +32,7 @@ namespace Hacs.Viewer
             public HeadFace Face;
         }
 
-        private sealed class HeadMesh
+        internal sealed class HeadMesh
         {
             public Mesh Mesh;
             public bool Painted, HasFar;
@@ -111,7 +111,7 @@ namespace Hacs.Viewer
                 }
                 else
                 {
-                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false);
+                    HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     _owned.Add(mine);
                     man.Head = mine;
@@ -198,6 +198,8 @@ namespace Hacs.Viewer
             float[] hair = { cast.Paint.r / 255f, cast.Paint.g / 255f, cast.Paint.b / 255f };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
             block.SetVector("_HairTint", new Vector4(Tint(hair[0], skin[0]), Tint(hair[1], skin[1]), Tint(hair[2], skin[2]), 0f));
+            block.SetVector("_GreyTint", new Vector4(Tint(AgeGrey.r, skin[0]), Tint(AgeGrey.g, skin[1]), Tint(AgeGrey.b, skin[2]), 0f));
+            block.SetFloat("_HairGrey", (float)HairGrey(cast.Age));
             block.SetFloat("_Neutral", neutral);
             block.SetFloat("_Seed", (float)cast.Detail[0]);
             block.SetFloat("_Stubble", (float)cast.Detail[1]);
@@ -214,12 +216,33 @@ namespace Hacs.Viewer
             block.SetFloat("_HairSeed", (float)scalp.Seed);
             bool beard = cast.FacialHair == "beard" || cast.FacialHair == "longBeard";
             bool mustache = beard || cast.FacialHair == "mustache" || cast.FacialHair == "handlebar";
+            block.SetFloat("_Age", (float)cast.Age);
+            block.SetFloat("_Female", female ? 1f : 0f);
             block.SetFloat("_Beard", beard ? 0.85f : 0f);
             block.SetFloat("_Mustache", mustache ? 0.85f : 0f);
             return block;
         }
 
-        private static float Tint(float hair, float skin) => Mathf.Min(1f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
+        // (lane 2: no ceiling of 1, which held a hair lighter than the skin, channel by channel, to the skin's own colour: grey and white hair came out
+        // skin-hued, a pale yellow-blond cap; Fable review 1 #3)
+        private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.12f, hair / Mathf.Max(0.05f, skin)));
+
+        /// <summary>(lane 2, Fable review 1 #3) The grey white age brings (from 40, most of the way by 75).</summary>
+        public static readonly Color AgeGrey = new Color(0.64f, 0.65f, 0.67f);
+
+        /// <summary>
+        /// (lane 2) The share of his hairs gone grey (<see cref="AgeGrey"/>) at his age: none at 38, about half at 55, nearly all (0.95) by 72. The look's colour
+        /// (HRPL FACE paint) is not greyed by the recorder; the page greyed only the cast's own toward a brownish 0x9a958e, which read as blond. The shader
+        /// greys hair by hair (salt and pepper), the brows with it.
+        /// </summary>
+        public static double HairGrey(double age)
+        {
+            double t = Math.Min(1, Math.Max(0, (age - 38) / 34));
+            return t * t * (3 - 2 * t) * 0.95;
+        }
+
+        /// <summary>His painted hair's mean colour at his age (the look's and the grey, by <see cref="HairGrey"/>).</summary>
+        public static Color HairAt(Color32 look, double age) => Color.Lerp(look, AgeGrey, (float)HairGrey(age));
 
         /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
         public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)

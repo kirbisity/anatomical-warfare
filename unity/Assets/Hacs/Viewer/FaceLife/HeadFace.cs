@@ -21,6 +21,19 @@ namespace Hacs.Viewer
         /// <summary>The mouth band's four numbers (face.js :839): the lip line's two atlas rows, the corner's reach, the lens.</summary>
         public readonly double[] Band;
 
+        /// <summary>
+        /// (lane 2) How much more the situation's channels (fury, fear, shout, pain) are drawn than the page draws them, each still at most 1. The page caps
+        /// them well short of the shapes' full (faceexpr.js FACE_EXPRESSION.most: "no cartoon"), which at a fighting distance left a snarl or a grimace
+        /// under a pixel; 1 is the page's. The battle's heads take <see cref="HeadRenderer.ExpressionGain"/>.
+        /// </summary>
+        public double Gain = 1;
+
+        /// <summary>
+        /// (lane 2) Parts drawn at their own strength in place of <see cref="Gain"/>: fury's and pain's lip raise and lower-lip push (at 1.5 the lower lip
+        /// bulged into a blob), and fear's inner-brow raise (at 1.5 the painted brow stretched into an S). 1, with <see cref="Gain"/> 1, is the page's.
+        /// </summary>
+        public double LipGain = 1, FearBrowGain = 1;
+
         private readonly bool _fearParts;
         private readonly Vector3[] _rest;
         private readonly double[] _mix = new double[HeadExpressions.Slots];
@@ -50,11 +63,19 @@ namespace Hacs.Viewer
         {
             Rig.Update(dt, frame);
             Rig.Mix(frame, _mix);
+            double fury = _mix[0], fear = _mix[1], pain = _mix[3];
+            if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);
+            _mix[HeadExpressions.SlotFuryLips] = Part(fury, LipGain);
+            _mix[HeadExpressions.SlotPainLips] = Part(pain, LipGain);
+            _mix[HeadExpressions.SlotFearBrowIn] = Part(fear, FearBrowGain);
             if (!Expressions.Set(_mix, _fearParts)) return false;
             Mouth = Expressions.Mouth();
             Changed = true;
             return true;
         }
+
+        /// <summary>What a part's own gain adds to (or takes off) its shape's gained weight: zero where the two gains are the same.</summary>
+        private double Part(double weight, double gain) => gain == Gain ? 0 : Math.Min(1, weight * gain) - Math.Min(1, weight * Gain);
 
         /// <summary>The skull's points drawn now (<see cref="HeadGeometry.SkullVertices"/> of them, the rest points moved by the offsets), in Unity's axes.</summary>
         public void WriteVertices(Vector3[] into)
