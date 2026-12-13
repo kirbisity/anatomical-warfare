@@ -80,24 +80,91 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>hrpl.mjs collect: the world's new kept events, given to `frame`, the kind and text tables grown as they are first met.</summary>
-        public static List<HrplEvent> Collect(IBoutView bout, HrplEventState state, int frame)
+        public static List<HrplEvent> Collect(IBoutView bout, HrplEventState state, int frame) => Collect(bout, state, frame, null, false);
+
+        /// <summary>The kind of a fired shot in the frames (HRPL v14, U-SHOTS): A the shooter, Text the weapon's kind, Point the muzzle.</summary>
+        public const string ShotKind = "shot";
+
+        /// <summary>The kind of where a shot came down (HRPL v14): A the shooter, B the man it struck or -1, Text what it struck (a body part, "horse", "works") or "missed", Point where.</summary>
+        public const string ShotLandKind = "shotLand";
+
+        /// <summary>
+        /// Collect, and with `shots` (HRPL v14) also the shots fired, each made from an event the sim already logs (nothing is added to the fight): a hand gun's `shot`
+        /// event (from = the muzzle, to = where it stopped; every round logs one, a miss too), a cannon's `cannon` event (its muzzle), a bow's or crossbow's `loosed` event
+        /// (the shooter's drawing hand), and a cannon ball's or an arrow's hit as a landing. `kept` (if given) gets the event each record was made from, in the records' order,
+        /// for the IMPACT records that follow.
+        /// </summary>
+        public static List<HrplEvent> Collect(IBoutView bout, HrplEventState state, int frame, List<SimEvent> kept, bool shots)
         {
             var fresh = new List<HrplEvent>();
             IReadOnlyList<SimEvent> events = bout.Events;
             for (; state.Seen < events.Count; state.Seen++)
             {
                 SimEvent e = events[state.Seen];
+                if (shots && AddShots(bout, state, frame, e, fresh, kept)) continue;
                 if (!IsKept(e.Kind)) continue;
                 bool dress = IsDress(e.Kind);
                 double a = dress ? e.Fighter ?? -1 : e.Attacker ?? e.Fighter ?? -1;
                 double b = dress ? -1 : e.Defender ?? e.Other ?? -1;
                 string effect = dress ? DressText(e) : e.Effects != null && e.Effects.Count > 0 && e.Effects[0] != null ? e.Effects[0] : !e.Target.IsNullish ? Text(e.Target) : "";
                 double[] point = e.Point ?? new double[] { 0, 0, 0 };
-                var quantised = new double[point.Length];
-                for (int i = 0; i < point.Length; i++) quantised[i] = HrplFrames.Quantise(point[i]);
-                fresh.Add(new HrplEvent { Frame = frame, Kind = IndexOf(state.Kinds, e.Kind), A = a, B = b, Text = IndexOf(state.Texts, effect), Point = quantised });
+                fresh.Add(new HrplEvent { Frame = frame, Kind = IndexOf(state.Kinds, e.Kind), A = a, B = b, Text = IndexOf(state.Texts, effect), Point = Quantised(point) });
+                if (kept != null) kept.Add(e);
             }
             return fresh;
+        }
+
+        private static double[] Quantised(double[] point)
+        {
+            var quantised = new double[point.Length];
+            for (int i = 0; i < point.Length; i++) quantised[i] = HrplFrames.Quantise(point[i]);
+            return quantised;
+        }
+
+        private static void AddRecord(HrplEventState state, int frame, string kind, double a, double b, string text, double[] point, SimEvent e, List<HrplEvent> fresh, List<SimEvent> kept)
+        {
+            fresh.Add(new HrplEvent { Frame = frame, Kind = IndexOf(state.Kinds, kind), A = a, B = b, Text = IndexOf(state.Texts, text), Point = Quantised(point) });
+            if (kept != null) kept.Add(e);
+        }
+
+        /// <summary>The shot records of one event; true if the event is a shot's own (a cannon's or a bow's) and wholly taken, false if it goes on to the kept test.</summary>
+        private static bool AddShots(IBoutView bout, HrplEventState state, int frame, SimEvent e, List<HrplEvent> fresh, List<SimEvent> kept)
+        {
+            double shooter = e.Attacker ?? -1;
+            switch (e.Kind)
+            {
+                case "shot":
+                {
+                    bool cannonBall = !e.Gun.IsNullish;
+                    // a hand gun's round: its muzzle, and where it came down
+                    if (!cannonBall && e.From.Kind == JsKind.Object && e.From.Object is double[] muzzle && muzzle.Length >= 3)
+                        AddRecord(state, frame, ShotKind, shooter, -1, e.Weapon ?? "", muzzle, e, fresh, kept);
+                    double[] down = e.To ?? e.Point;
+                    if (down != null && down.Length >= 3)
+                        AddRecord(state, frame, ShotLandKind, shooter, e.Defender ?? -1, e.Target.Kind == JsKind.String ? e.Target.Text : "missed", down, e, fresh, kept);
+                    return false;
+                }
+                case "cannon":
+                    if (e.Point != null && e.Point.Length >= 3) AddRecord(state, frame, ShotKind, shooter, -1, e.Gun.Kind == JsKind.String ? e.Gun.Text : "cannon", e.Point, e, fresh, kept);
+                    return true;
+                case "loosed":
+                {
+                    int id = (int)shooter;
+                    if (id < 0 || id >= bout.Men.Count) return true;
+                    IFighterView man = bout.Men[id];
+                    IHeldView held = man.MainHeld;
+                    if (held == null || man.Joints == null || man.Joints.Count < 3 * (Hacs.Sim.P.RHand + 1)) return true;
+                    int joint = 3 * (held.Hand == "l" ? Hacs.Sim.P.LHand : Hacs.Sim.P.RHand);
+                    var grip = new double[] { man.Joints[joint], man.Joints[joint + 1], man.Joints[joint + 2] };
+                    AddRecord(state, frame, ShotKind, shooter, -1, held.Kind ?? "", grip, e, fresh, kept);
+                    return true;
+                }
+                case "arrow":
+                    if (e.Point != null && e.Point.Length >= 3) AddRecord(state, frame, ShotLandKind, shooter, e.Defender ?? -1, e.Target.Kind == JsKind.String ? e.Target.Text : "missed", e.Point, e, fresh, kept);
+                    return false;
+                default:
+                    return false;
+            }
         }
 
         private static int IndexOf(List<string> table, string value)

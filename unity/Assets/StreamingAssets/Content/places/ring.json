@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "place",
+  "place": "ring",
+  "surface": "wood",
+  "floors": {
+    "main": {
+      "at": [0, 0],
+      "halfX": 2.85,
+      "halfZ": 2.85,
+      "ring": true
+    }
+  }
+}

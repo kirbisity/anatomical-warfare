@@ -205,6 +205,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             private readonly Dictionary<BakeFloor, FloorBake> _floorOf = new Dictionary<BakeFloor, FloorBake>();
             private readonly List<string> _ground = new List<string>(), _soft = new List<string>(), _solids = new List<string>();
             public string PlaceName;
+            // the place uses format v2 (a soft preset, a capsule)
+            private bool _v2;
 
             public Baking(GameObject root, Options options, Report report)
             {
@@ -262,9 +264,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 foreach (Collider c in t.GetComponents<Collider>())
                 {
                     if (!c.enabled || c.isTrigger || c is TerrainCollider) continue;
-                    if (!(c is BoxCollider box))
-                        throw new InvalidOperationException(Name(t) + ": a " + c.GetType().Name + " the sim cannot hold (v1 solids are boxes); give it BoxColliders, or mark the object BakeLookOnly if bodies pass through it");
-                    _solids.Add(Solid(box));
+                    if (c is CapsuleCollider capsule) _solids.Add(Capsule(capsule));
+                    else if (c is BoxCollider box) _solids.Add(Solid(box));
+                    else
+                        throw new InvalidOperationException(Name(t) + ": a " + c.GetType().Name + " the sim cannot hold (solids are boxes and upright capsules); give it BoxColliders or a CapsuleCollider, or mark the object BakeLookOnly if bodies pass through it");
                     _report.Solids++;
                 }
                 for (int i = 0; i < t.childCount; i++) Walk(t.GetChild(i), floor);
@@ -273,7 +276,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             public string Json()
             {
                 var o = new StringBuilder(1 << 16);
-                o.Append("{\"version\":1,\"kind\":\"place\",\"place\":").Append(Q(PlaceName));
+                // (version 2 only where the place uses what v1 cannot hold, a soft preset or a capsule: a v1 place keeps its bytes)
+                o.Append("{\"version\":").Append(_v2 ? "2" : "1").Append(",\"kind\":\"place\",\"place\":").Append(Q(PlaceName));
                 if (_place != null && !string.IsNullOrEmpty(_place.Surface)) o.Append(",\"surface\":").Append(Q(_place.Surface));
                 o.Append(",\"floors\":{");
                 if (_floors.Count == 0)
@@ -341,6 +345,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     throw new InvalidOperationException(Name(f.transform) + ": " + (f.Heights?.Length ?? 0) + " heights for " + f.CellsX + " x " + f.CellsZ + " cells (" + count + " corners expected)");
                 double x = X(f.transform.position), z = Z(f.transform.position);
                 if (floor != null) { x = Clean(x - floor.X); z = Clean(z - floor.Z); }
+                if (f.HasSourceAt && WithinRounding(x, f.SourceAtX) && WithinRounding(z, f.SourceAtZ)) { x = f.SourceAtX; z = f.SourceAtZ; }
                 return "{\"at\":[" + N(x) + "," + N(z) + "],\"size\":[" + N(f.SizeX) + "," + N(f.SizeZ) + "],\"cells\":[" + f.CellsX + "," + f.CellsZ + "]"
                     + (f.HasBase ? ",\"base\":" + N(f.Base) : "") + ",\"heights\":" + Ns(f.Heights) + "}";
             }
@@ -350,12 +355,39 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 double x = X(s.transform.position), z = Z(s.transform.position);
                 if (floor != null) { x = Clean(x - floor.X); z = Clean(z - floor.Z); }
                 var o = new StringBuilder();
+                if (!string.IsNullOrEmpty(s.Preset))
+                {
+                    // (a preset's numbers are the sim's (SoftPresets); the area only is the scene's)
+                    _v2 = true;
+                    return o.Append("{\"preset\":").Append(Q(s.Preset)).Append(",\"x\":[").Append(N(Clean(x - s.HalfX))).Append(',').Append(N(Clean(x + s.HalfX))).Append("],\"z\":[")
+                        .Append(N(Clean(z - s.HalfZ))).Append(',').Append(N(Clean(z + s.HalfZ))).Append("]}").ToString();
+                }
                 o.Append("{\"x\":[").Append(N(Clean(x - s.HalfX))).Append(',').Append(N(Clean(x + s.HalfX))).Append("],\"z\":[").Append(N(Clean(z - s.HalfZ))).Append(',').Append(N(Clean(z + s.HalfZ)))
                     .Append("],\"depth\":").Append(N(s.Depth)).Append(",\"firm\":").Append(N(s.Firm)).Append(",\"viscosity\":").Append(N(s.Viscosity)).Append(",\"footing\":").Append(N(s.Footing))
                     .Append(",\"surface\":").Append(Q(s.Surface ?? "")).Append(",\"edge\":").Append(N(s.Edge)).Append(",\"water\":").Append(N(s.Water));
                 if (!string.IsNullOrEmpty(s.Shape)) o.Append(",\"shape\":").Append(Q(s.Shape));
                 if (!string.IsNullOrEmpty(s.Murk)) o.Append(",\"murk\":").Append(Q(s.Murk));
                 if (s.Bare != BakeFlag.Unset) o.Append(",\"bare\":").Append(s.Bare == BakeFlag.True ? "true" : "false");
+                return o.Append('}').ToString();
+            }
+
+            /// <summary>
+            /// An upright CapsuleCollider as a capsule solid (format v2): its world centre (x, z), its radius times the larger of lossyScale x and z, its top and bottom the
+            /// capsule's world ends. Only a capsule standing along y on an upright transform with an even x and z scale.
+            /// </summary>
+            private string Capsule(CapsuleCollider c)
+            {
+                Transform t = c.transform;
+                if (Vector3.Angle(t.up, Vector3.up) > 0.01f || c.direction != 1) throw new InvalidOperationException(Name(t) + ": a capsule solid stands upright (its direction y, its transform turned about y only)");
+                Vector3 scale = t.lossyScale, centre = t.TransformPoint(c.center);
+                if (Math.Abs(Math.Abs(scale.x) - Math.Abs(scale.z)) > 1e-4f * Math.Max(Math.Abs(scale.x), Math.Abs(scale.z)))
+                    throw new InvalidOperationException(Name(t) + ": a capsule solid is round: its x and z scale must be the same");
+                double r = Math.Abs((double)c.radius * scale.x), h = Math.Max(Math.Abs((double)c.height * scale.y), 2 * r);
+                double cy = Y(centre.y);
+                _v2 = true;
+                var o = new StringBuilder(120);
+                o.Append("{\"kind\":\"capsule\",\"at\":[").Append(N(X(centre))).Append(',').Append(N(Z(centre))).Append("],\"radius\":").Append(N(r))
+                    .Append(",\"top\":").Append(N(Clean(cy + h / 2))).Append(",\"bottom\":").Append(N(Clean(cy - h / 2)));
                 return o.Append('}').ToString();
             }
 

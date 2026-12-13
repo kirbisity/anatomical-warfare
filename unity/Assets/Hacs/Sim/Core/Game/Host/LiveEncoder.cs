@@ -155,10 +155,8 @@ namespace Hacs.Game.Host
         /// <summary>hrpl.mjs collect(frame): the world's new kept events given to `frame` (the tables grown); with each its event.</summary>
         public List<HrplEvent> Collect(int frame, List<SimEvent> kept)
         {
-            int from = Events.Seen;
-            List<HrplEvent> fresh = HrplEvents.Collect(_world, Events, frame);
-            for (int e = from; e < Events.Seen; e++) if (HrplEvents.IsKept(_world.Events[e].Kind)) kept.Add(_world.Events[e]);
-            return fresh;
+            // (v14: the shots fired and where they came down are carried too; below it the records are the page's, byte for byte)
+            return HrplEvents.Collect(_world, Events, frame, kept, _version >= HrplRebuilt.Version);
         }
 
         /// <summary>v13: the world's new events read for each man's last blow to the head (a landed or crash event on his head: its normal points from him toward the blow).</summary>
