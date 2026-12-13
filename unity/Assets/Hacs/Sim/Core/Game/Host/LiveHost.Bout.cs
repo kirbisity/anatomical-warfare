@@ -34,6 +34,8 @@ namespace Hacs.Game.Host
             public int FeelSeen, LookSeen;
             public string LookMe;
             public bool Key, Bannered;
+            /// <summary>(slice S5) The battle HUD's reader of this bout's world (BattleReading.cs).</summary>
+            public readonly BattleTally Tally = new BattleTally();
             public int SentWeapons, SentShields, SentKinds, SentTexts = 1;
             public double[] Lost;
             /// <summary>(lane B4c) The game's entry the bout was made from, or null (a named duel, a start's own setup).</summary>

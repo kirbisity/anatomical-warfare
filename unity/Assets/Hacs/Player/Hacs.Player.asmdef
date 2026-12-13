@@ -2,6 +2,7 @@
   "name": "Hacs.Player",
   "rootNamespace": "Hacs.Player",
   "references": [
+    "Hacs.Sim",
     "Hacs.Menu",
     "Hacs.Menu.UI",
     "Hacs.Viewer",

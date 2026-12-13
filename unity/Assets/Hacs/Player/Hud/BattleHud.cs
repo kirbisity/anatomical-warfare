@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Hacs.Game.Host;
+using Hacs.Menu;
+using Hacs.Viewer;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// The Battle Mode HUD (slice S5, D61), in UI Toolkit beside the duel's <c>LiveHud</c> (which it leaves as it is): shown only for a battle (a side of
+    /// more than one man). (1) The strength bar: each side's men still fit over its start, the front where the two fits meet (battlebar.js). (2) The
+    /// orders bar: the side orders the C# host takes (HostPad: OrderSide, ToggleFire, OrderFinalCharge, ChooseOrderGroup), each a button that sends its
+    /// key as the keyboard would, the standing order lit; it answers only while the man played commands his side. The keys work as ever (LiveKeyboard
+    /// reads them into the same pad); the buttons show them. (3) At the end the summary: who won, each side's men, still fit, killed, fled and the rest
+    /// lost, with Again and Menu. What it shows is <see cref="LiveHostData.Battle"/> (CSharpSim.Data, the process's one): a reading the sim's worker publishes after each tick (no live packet,
+    /// no touch of the world from this thread). Made beside <see cref="LiveGameFlow"/>, which it reads the watch from.
+    /// </summary>
+    public sealed class BattleHud : MonoBehaviour
+    {
+        private static readonly Color Red = new Color(0.78f, 0.24f, 0.2f), Blue = new Color(0.24f, 0.44f, 0.82f), Ink = new Color(0.93f, 0.88f, 0.76f);
+        private static readonly Color Idle = new Color(0.12f, 0.1f, 0.08f, 0.85f), Lit = new Color(0.55f, 0.4f, 0.12f, 0.95f);
+
+        private UIDocument _doc;
+        private VisualElement _root, _bar, _fillMine, _fillTheirs, _orders, _summary, _rows;
+        private Label _mineText, _theirsText, _title, _sub;
+        private Button _group, _fire, _charge;
+        private readonly List<KeyValuePair<string, Button>> _kinds = new List<KeyValuePair<string, Button>>();
+        private BattleReading _drawn;
+        private bool _summaryShown;
+
+        private void OnEnable()
+        {
+            _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
+            _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            _doc.sortingOrder = 12;
+            Build();
+        }
+
+        private void OnDisable()
+        {
+            if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            _doc = null;
+        }
+
+        // ---- building -------------------------------------------------------------------------------------------------------------
+
+        private static VisualElement Box(VisualElement parent, bool pick = false)
+        {
+            var e = new VisualElement();
+            e.pickingMode = pick ? PickingMode.Position : PickingMode.Ignore;
+            parent.Add(e);
+            return e;
+        }
+
+        private static Label Words(VisualElement parent, string text, int size = 13)
+        {
+            var l = new Label(text);
+            l.pickingMode = PickingMode.Ignore;
+            l.style.color = Ink;
+            l.style.fontSize = size;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            parent.Add(l);
+            return l;
+        }
+
+        private static Button Pill(VisualElement parent, string text, Action click)
+        {
+            var b = new Button(click) { text = text };
+            b.style.marginLeft = b.style.marginRight = 2;
+            b.style.paddingLeft = b.style.paddingRight = 8;
+            b.style.paddingTop = b.style.paddingBottom = 3;
+            b.style.fontSize = 12;
+            b.style.color = Ink;
+            b.style.backgroundColor = Idle;
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 1;
+            b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new Color(0.5f, 0.42f, 0.28f);
+            parent.Add(b);
+            return b;
+        }
+
+        private static string OrderLabel(string kind)
+        {
+            switch (kind)
+            {
+                case "rally": return "To me";
+                case "fallback": return "Fall back";
+                default: return char.ToUpperInvariant(kind[0]) + kind.Substring(1);
+            }
+        }
+
+        private void Build()
+        {
+            VisualElement top = _doc.rootVisualElement;
+            top.Clear();
+            top.pickingMode = PickingMode.Ignore;
+            _root = Box(top);
+            _root.style.position = Position.Absolute;
+            _root.style.left = _root.style.top = _root.style.right = _root.style.bottom = 0;
+            _root.style.display = DisplayStyle.None;
+
+            // (1) the strength bar, top centre under the duel HUD's cards
+            _bar = Box(_root);
+            _bar.style.position = Position.Absolute;
+            _bar.style.top = 78;
+            _bar.style.left = Length.Percent(30);
+            _bar.style.right = Length.Percent(30);
+            VisualElement labels = Box(_bar);
+            labels.style.flexDirection = FlexDirection.Row;
+            labels.style.justifyContent = Justify.SpaceBetween;
+            _mineText = Words(labels, "");
+            _theirsText = Words(labels, "");
+            VisualElement strip = Box(_bar);
+            strip.style.flexDirection = FlexDirection.Row;
+            strip.style.height = 12;
+            strip.style.backgroundColor = new Color(0.1f, 0.09f, 0.08f, 0.85f);
+            _fillMine = Box(strip);
+            _fillTheirs = Box(strip);
+            _fillMine.style.height = _fillTheirs.style.height = Length.Percent(100);
+
+            // (2) the orders bar, bottom centre above the duel HUD's controls
+            _orders = Box(_root);
+            _orders.style.position = Position.Absolute;
+            _orders.style.bottom = 64;
+            _orders.style.left = 0;
+            _orders.style.right = 0;
+            _orders.style.flexDirection = FlexDirection.Row;
+            _orders.style.justifyContent = Justify.Center;
+            _orders.style.flexWrap = Wrap.Wrap;
+            _group = Pill(_orders, "Group: all  [ ]", () => SendKey("]"));
+            for (int i = 0; i < HostSpec.CommandOrderCount; i++)
+            {
+                string kind = HostSpec.CommandOrderKind(i), key = HostSpec.CommandOrderKey(i);
+                // (Formation and Original are the placed squads' own: nothing to show without places)
+                if (kind == "form" || kind == "original") continue;
+                Button b = Pill(_orders, OrderLabel(kind) + "  " + key.ToUpperInvariant(), () => SendKey(key));
+                _kinds.Add(new KeyValuePair<string, Button>(kind, b));
+            }
+            _fire = Pill(_orders, "Hold fire  " + HostSpec.FireOrderKey.ToUpperInvariant(), () => SendKey(HostSpec.FireOrderKey));
+            _charge = Pill(_orders, "Last charge  " + HostSpec.FinalChargeKey, () => SendKey(HostSpec.FinalChargeKey));
+
+            // (3) the end's summary, centre
+            _summary = Box(_root, true);
+            _summary.style.position = Position.Absolute;
+            _summary.style.left = Length.Percent(32);
+            _summary.style.right = Length.Percent(32);
+            _summary.style.top = Length.Percent(22);
+            _summary.style.paddingTop = _summary.style.paddingBottom = 16;
+            _summary.style.paddingLeft = _summary.style.paddingRight = 20;
+            _summary.style.backgroundColor = new Color(0.07f, 0.06f, 0.05f, 0.94f);
+            _summary.style.alignItems = Align.Center;
+            _summary.style.display = DisplayStyle.None;
+            _title = Words(_summary, "", 26);
+            _sub = Words(_summary, "", 13);
+            _rows = Box(_summary);
+            _rows.style.marginTop = 10;
+            _rows.style.marginBottom = 12;
+            _rows.style.alignSelf = Align.Stretch;
+            VisualElement buttons = Box(_summary, true);
+            buttons.style.flexDirection = FlexDirection.Row;
+            Pill(buttons, "Again", GoAgain).name = "battle-again";
+            Pill(buttons, "Menu", GoMenu).name = "battle-menu";
+        }
+
+        // ---- the buttons ----------------------------------------------------------------------------------------------------------
+
+        private static LiveWatch Watch => LiveGameFlow.Running != null ? LiveGameFlow.Running.Watch : null;
+
+        /// <summary>A key as the keyboard sends it: pressed and let go on the player's clock, read into the pad's next tick (the pad ignores it unless the man commands).</summary>
+        private static void SendKey(string key)
+        {
+            LiveWatch watch = Watch;
+            if (watch == null || !watch.Played) return;
+            double now = watch.Now;
+            watch.Pad.Keys.Press(key, now);
+            watch.Pad.Keys.Release(key, now);
+        }
+
+        private static void GoAgain()
+        {
+            LiveWatch watch = Watch;
+            if (watch != null) watch.NewBout(watch.Seed + 1);
+        }
+
+        private static void GoMenu()
+        {
+            if (LiveGameFlow.Running != null) LiveGameFlow.Running.BackToMenu();
+        }
+
+        // ---- drawing --------------------------------------------------------------------------------------------------------------
+
+        private static bool Ended(LiveWatch watch) =>
+            watch.Shown != null && watch.Shown.Banner != null && !string.IsNullOrEmpty(watch.Shown.Banner.text) && !watch.MomentPlaying;
+
+        private void Update()
+        {
+            LiveWatch watch = Watch;
+            BattleReading r = watch != null && watch.Sim is CSharpSim ? CSharpSim.Data.Battle : null;
+            GamePhase phase = GameSession.Current.Phase;
+            bool live = r != null && r.Battle && watch != null && (phase == GamePhase.Playing || phase == GamePhase.Ended);
+            _root.style.display = live ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!live) return;
+            bool over = r.Over && Ended(watch);
+            if (ReferenceEquals(r, _drawn) && over == _summaryShown) return;
+            _drawn = r;
+            _summaryShown = over;
+            Color mine = r.Corner == "red" ? Red : Blue, theirs = r.Corner == "red" ? Blue : Red;
+
+            // the front: where the two sides' fit meet (battlebar.js barLayout)
+            int fitBoth = r.Mine.Fit + r.Theirs.Fit, total = r.Mine.Start + r.Theirs.Start;
+            float front = fitBoth > 0 ? 100f * r.Mine.Fit / fitBoth : total > 0 ? 100f * r.Mine.Start / total : 50f;
+            _fillMine.style.width = Length.Percent(front);
+            _fillMine.style.backgroundColor = mine;
+            _fillTheirs.style.width = Length.Percent(100f - front);
+            _fillTheirs.style.backgroundColor = theirs;
+            _mineText.text = "Your side  " + r.Mine.Fit + " / " + r.Mine.Start;
+            _theirsText.text = r.Theirs.Fit + " / " + r.Theirs.Start + "  Enemy";
+
+            // the orders: live only while he commands; the standing one lit
+            _orders.style.display = watch.Played && !over ? DisplayStyle.Flex : DisplayStyle.None;
+            _group.text = "Group: " + r.Group + "  [ ]";
+            for (int i = 0; i < _kinds.Count; i++) Light(_kinds[i].Value, r.CanCommand, _kinds[i].Key == r.Standing);
+            Light(_fire, r.CanCommand && r.CanFire, r.HoldingFire);
+            _fire.text = (r.HoldingFire ? "Fire at will  " : "Hold fire  ") + HostSpec.FireOrderKey.ToUpperInvariant();
+            Light(_charge, r.CanCommand && r.CanFinalCharge, false);
+            Light(_group, r.CanCommand, false);
+
+            _summary.style.display = over ? DisplayStyle.Flex : DisplayStyle.None;
+            if (over) Summarize(r);
+        }
+
+        private static void Light(Button b, bool enabled, bool lit)
+        {
+            b.SetEnabled(enabled);
+            b.style.backgroundColor = lit ? Lit : Idle;
+        }
+
+        private void Summarize(BattleReading r)
+        {
+            bool draw = r.Winner == "draw";
+            bool won = r.Winner == r.Corner;
+            _title.text = draw ? "Draw" : won ? "Victory" : "Defeat";
+            _title.style.color = draw ? Ink : won ? new Color(0.9f, 0.75f, 0.3f) : new Color(0.8f, 0.35f, 0.3f);
+            int whole = (int)Math.Max(0, Math.Round(r.Time));
+            _sub.text = (draw ? "Neither side won" : (r.Winner == "red" ? "Red" : "Blue") + " holds the field") + (string.IsNullOrEmpty(r.How) ? "" : "  -  " + r.How)
+                + "  -  " + (whole / 60).ToString(CultureInfo.InvariantCulture) + ":" + (whole % 60).ToString("00", CultureInfo.InvariantCulture);
+            _rows.Clear();
+            Row("", "Your side", "Enemy", true);
+            Row("Men", r.Mine.Start, r.Theirs.Start);
+            Row("Still standing", r.Mine.Fit, r.Theirs.Fit);
+            Row("Killed", r.Mine.Dead, r.Theirs.Dead);
+            Row("Fled the field", r.Mine.Fled, r.Theirs.Fled);
+            Row("Wounded or taken", r.Mine.Lost - r.Mine.Dead - r.Mine.Fled, r.Theirs.Lost - r.Theirs.Dead - r.Theirs.Fled);
+        }
+
+        private void Row(string label, int mine, int theirs) =>
+            Row(label, mine.ToString(CultureInfo.InvariantCulture), theirs.ToString(CultureInfo.InvariantCulture), false);
+
+        private void Row(string label, string mine, string theirs, bool head)
+        {
+            VisualElement row = Box(_rows);
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.SpaceBetween;
+            Label l = Words(row, mine, head ? 14 : 15);
+            l.style.minWidth = 70;
+            Label c = Words(row, label, 13);
+            c.style.color = new Color(0.7f, 0.65f, 0.55f);
+            c.style.flexGrow = 1;
+            c.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Label t = Words(row, theirs, head ? 14 : 15);
+            t.style.minWidth = 70;
+            t.style.unityTextAlign = TextAnchor.MiddleRight;
+        }
+    }
+}

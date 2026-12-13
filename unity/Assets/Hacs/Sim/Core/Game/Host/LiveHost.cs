@@ -21,6 +21,8 @@ namespace Hacs.Game.Host
         public readonly ControlPlay Play;
         public readonly Func<string, string> ReadData;
         public readonly HrplFaceManifest Faces;
+        /// <summary>(slice S5) The battle HUD's latest reading of the bout being stepped (BattleReading.cs), swapped in whole by the host's thread after each tick; null before any. The HUD reads it on the frame thread.</summary>
+        public volatile BattleReading Battle;
         /// <summary>The era of a rider's kit (the pack's tables/horses.json RIDER_ERA, K-ERA), read the first time a bout speaks HRPL 13.</summary>
         public RiderEra Era => _era.Value;
         private readonly Lazy<RiderEra> _era = new Lazy<RiderEra>(() => RiderEra.Load());
