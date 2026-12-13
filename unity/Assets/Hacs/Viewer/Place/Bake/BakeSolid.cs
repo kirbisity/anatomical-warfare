@@ -9,7 +9,7 @@ namespace Hacs.Viewer
     /// What a BoxCollider is to the sim (BAKED-PLACE.md section 8). A BoxCollider without one is a wall (bottom and top from the box). The box gives a solid's middle,
     /// length (local x), width (local z), turn, bottom and top; the numbers a box cannot hold (a ramp's ends, a stair's steps, a field's heights) are typed here.
     /// <para>The Source numbers: a solid imported from data the game already had (the proof places) keeps that data's doubles while its box still stands where they
-    /// put it. A Unity transform holds floats; the baker takes the box's numbers, and where each lies within float rounding of the source's (1e-4 m, 1e-5 rad), the
+    /// put it. A Unity transform holds floats; the baker takes the box's numbers, and where each lies within float rounding of the source's (1e-4 m and a millionth of the number, 1e-5 rad), the
     /// source's exact ones. A box a person moved, turned or resized bakes from the box alone.</para>
     /// </summary>
     [DisallowMultipleComponent]

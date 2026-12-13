@@ -31,8 +31,14 @@ namespace Hacs.Viewer.Showcase.Places.Editor
     /// </summary>
     public static class PlaceBaker
     {
-        /// <summary>Where a box's number may lie from its BakeSolid's source number and still be that number (float rounding of a Unity transform).</summary>
-        public const double MetreTolerance = 1e-4, YawTolerance = 1e-5;
+        /// <summary>
+        /// Where a box's number may lie from its BakeSolid's source number and still be that number (float rounding of a Unity transform, a turned box's lossyScale
+        /// a few float steps off): <see cref="MetreTolerance"/> plus <see cref="ShareTolerance"/> of the number (a 500 m wall's length is good to about 1e-4 m).
+        /// </summary>
+        public const double MetreTolerance = 1e-4, ShareTolerance = 1e-6, YawTolerance = 1e-5;
+
+        /// <summary>Whether <paramref name="baked"/> (from a box) is the source number <paramref name="source"/> within float rounding.</summary>
+        public static bool WithinRounding(double baked, double source) => Math.Abs(baked - source) <= MetreTolerance + ShareTolerance * Math.Abs(source);
 
         public sealed class Options
         {
@@ -177,7 +183,6 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         // +0 for a zero (a scene's -0f or a mirrored 0 is no -0 of the place's)
         private static double Clean(double v) => v == 0 ? 0 : v;
 
-        private static bool Near(double a, double b, double tolerance) => Math.Abs(a - b) <= tolerance;
 
         private static bool NearYaw(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI)) <= YawTolerance;
 
@@ -372,10 +377,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 {
                     double[] sa = marker.SourceAt, ss = marker.SourceSize;
                     bool same = sa != null && sa.Length == 2 && ss != null && ss.Length == 2
-                        && Near(x, sa[0], MetreTolerance) && Near(z, sa[1], MetreTolerance) && Near(length, ss[0], MetreTolerance) && Near(width, ss[1], MetreTolerance)
+                        && WithinRounding(x, sa[0]) && WithinRounding(z, sa[1]) && WithinRounding(length, ss[0]) && WithinRounding(width, ss[1])
                         && NearYaw(yaw, marker.SourceHasYaw ? marker.SourceYaw : 0)
-                        && (!hasTop || (marker.SourceHasTop && Near(top, marker.SourceTop, MetreTolerance)))
-                        && (!hasBottom || (marker.SourceHasBottom && Near(bottom, marker.SourceBottom, MetreTolerance)));
+                        && (!hasTop || (marker.SourceHasTop && WithinRounding(top, marker.SourceTop)))
+                        && (!hasBottom || (marker.SourceHasBottom && WithinRounding(bottom, marker.SourceBottom)));
                     if (same)
                     {
                         x = sa[0];

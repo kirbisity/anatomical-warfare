@@ -94,14 +94,18 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 var a = boxes.Solids[i];
                 var b = committed.Solids[i];
                 Assert.That(a.Kind, Is.EqualTo(b.Kind), "solid " + i);
-                worst = Math.Max(worst, Math.Max(Math.Abs(a.At[0] - b.At[0]), Math.Abs(a.At[1] - b.At[1])));
-                worst = Math.Max(worst, Math.Max(Math.Abs(a.Size[0] - b.Size[0]), Math.Abs(a.Size[1] - b.Size[1])));
-                if (b.Bottom != null) worst = Math.Max(worst, Math.Abs(a.Bottom.Value - b.Bottom.Value));
-                if (b.Top != null) worst = Math.Max(worst, Math.Abs(a.Top.Value - b.Top.Value));
+                var pairs = new List<(double, double)> { (a.At[0], b.At[0]), (a.At[1], b.At[1]), (a.Size[0], b.Size[0]), (a.Size[1], b.Size[1]) };
+                if (b.Bottom != null) pairs.Add((a.Bottom.Value, b.Bottom.Value));
+                if (b.Top != null) pairs.Add((a.Top.Value, b.Top.Value));
+                foreach ((double got, double want) in pairs)
+                {
+                    worst = Math.Max(worst, Math.Abs(got - want));
+                    Assert.That(PlaceBaker.WithinRounding(got, want), Is.True, "solid " + i + ": " + got + " from its box, " + want + " its source");
+                }
                 worstYaw = Math.Max(worstYaw, Math.Abs(Math.IEEERemainder(a.Yaw.Value - (b.Yaw ?? 0), 2 * Math.PI)));
             }
             TestContext.Progress.WriteLine("[place bake] the town from its boxes alone: worst " + worst + " m, " + worstYaw + " rad from the source");
-            Assert.That(worst, Is.LessThan(PlaceBaker.MetreTolerance));
+            Assert.That(worst, Is.LessThan(1e-3));
             Assert.That(worstYaw, Is.LessThan(PlaceBaker.YawTolerance));
         }
 
@@ -167,6 +171,32 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(back.Ground[0].Heights, Is.EqualTo(place.Ground[0].Heights));
             Assert.That(BakedPlaceExport.SameFloor(Floor(place, "main"), Floor(back, "main")), Is.Null);
             UnityEngine.Object.DestroyImmediate(data);
+        }
+
+        [Test]
+        public void WritingToADiskFolderRemovesChunksAnEarlierBakeNoLongerHas()
+        {
+            GameObject root = Root("bakedisk");
+            var data = new TerrainData { heightmapResolution = 65 };
+            data.size = new Vector3(64, 5, 64);
+            UnityEngine.Terrain.CreateTerrainGameObject(data).transform.SetParent(root.transform, false);
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hacs-place-bake-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                DataFolder folder = DataFolder.At(dir);
+                List<string> small = PlaceBaker.Write(PlaceBaker.Bake(root, new PlaceBaker.Options { ChunkPast = 1000, ChunkCells = 16 }), folder);
+                Assert.That(small.Count, Is.EqualTo(17));
+                List<string> large = PlaceBaker.Write(PlaceBaker.Bake(root, new PlaceBaker.Options { ChunkPast = 1000, ChunkCells = 32 }), folder);
+                Assert.That(large.Count, Is.EqualTo(5));
+                Assert.That(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "places", "bakedisk"), "*.json").Length, Is.EqualTo(4), "the 16-cell chunks are gone");
+                Assert.That(BakedPlace.Read(folder, "bakedisk").Ground[0].Chunks, Is.EqualTo(new[] { 32, 32 }));
+            }
+            finally
+            {
+                System.IO.Directory.Delete(dir, true);
+                UnityEngine.Object.DestroyImmediate(data);
+            }
         }
 
         [Test]
