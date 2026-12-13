@@ -23,8 +23,15 @@ namespace Hacs.Menu.UI
         private readonly Dictionary<string, Button> _unitButtons = new Dictionary<string, Button>();
         private string _corner = "red";
 
-        public BattleSetupScreen(MusterSheet sheet, Strings strings, string title)
+        private readonly SideSaves _saves;
+        private TextField _name, _code;
+        private VisualElement _kept;
+        private string _picked;
+
+        /// <param name="saves">The saved sides of this setup (SideSaves), or null for a screen without them.</param>
+        public BattleSetupScreen(MusterSheet sheet, Strings strings, string title, SideSaves saves = null)
         {
+            _saves = saves;
             Sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
             Root = SetupKit.Screen(title, W("back"), () => Back?.Invoke(), out VisualElement body);
@@ -84,6 +91,8 @@ namespace Hacs.Menu.UI
             play.Add(_plays[1]);
             panel.Add(play);
 
+            if (_saves != null) BuildSaves(panel);
+
             _fight = SetupKit.Pill(W("fight"), PressFight, 20f);
             _fight.style.marginTop = 4;
             _fight.style.paddingTop = 12;
@@ -112,6 +121,96 @@ namespace Hacs.Menu.UI
         }
 
         private string W(string key) => SetupWords.Of(_strings, key);
+
+        // ---- Saved sides: keep the side being edited under a name, load or forget one, copy it as a code, paste a code ----
+
+        private void BuildSaves(VisualElement panel)
+        {
+            panel.Add(SetupKit.Text(W("saved"), 12f, true, SetupKit.Gold));
+            _name = new TextField { value = "" };
+            _name.style.marginBottom = 4;
+            panel.Add(_name);
+            VisualElement keep = SetupKit.Row();
+            keep.Add(SetupKit.Pill(W("saveSide"), SaveSide, 13f));
+            keep.Add(SetupKit.Pill(W("load"), LoadSide, 13f));
+            keep.Add(SetupKit.Pill(W("delete"), DeleteSide, 13f));
+            panel.Add(keep);
+            var list = new ScrollView(ScrollViewMode.Vertical);
+            list.style.maxHeight = 84;
+            list.style.minHeight = 28;
+            list.style.marginBottom = 6;
+            _kept = list.contentContainer;
+            panel.Add(list);
+            _code = new TextField { value = "" };
+            _code.style.marginBottom = 4;
+            panel.Add(_code);
+            VisualElement codes = SetupKit.Row();
+            codes.Add(SetupKit.Pill(W("copyCode"), CopyCode, 13f));
+            codes.Add(SetupKit.Pill(W("pasteCode"), PasteCode, 13f));
+            panel.Add(codes);
+            ShowKept();
+        }
+
+        private void ShowKept()
+        {
+            _kept.Clear();
+            bool found = false;
+            foreach (SavedSide side in _saves.List()) // js-for-of
+            {
+                string name = side.Name;
+                found |= name == _picked;
+                Button row = SetupKit.Pill(name + "  " + side.Men + " " + W("men"), () => { _picked = name; _name.value = name; ShowKept(); }, 12f);
+                row.style.unityTextAlign = TextAnchor.MiddleLeft;
+                row.style.marginRight = 0;
+                row.style.marginBottom = 2;
+                SetupKit.Mark(row, name == _picked);
+                _kept.Add(row);
+            }
+            if (!found) _picked = null;
+        }
+
+        private void SaveSide()
+        {
+            string name = _name.value;
+            if (_saves.Save(_corner, name)) { _picked = name.Trim(); Say(W("savedOk")); }
+            else Say(W("saveFailed"));
+            ShowKept();
+        }
+
+        private void LoadSide()
+        {
+            int men = _picked == null ? -1 : _saves.Load(_corner, _picked);
+            if (men < 0) { Say(W("pickSaved")); return; }
+            Say(W("loaded") + " " + men + " " + W("men"));
+            Refresh();
+        }
+
+        private void DeleteSide()
+        {
+            if (_picked == null) { Say(W("pickSaved")); return; }
+            _saves.Delete(_picked);
+            _picked = null;
+            ShowKept();
+        }
+
+        private void CopyCode()
+        {
+            string code = _saves.Code(_corner);
+            _code.value = code;
+            GUIUtility.systemCopyBuffer = code;
+            Say(W("copied"));
+        }
+
+        // Paste: the text field's code if it holds one, else the clipboard's.
+        private void PasteCode()
+        {
+            string code = string.IsNullOrWhiteSpace(_code.value) ? GUIUtility.systemCopyBuffer : _code.value;
+            int men = _saves.LoadCode(_corner, code);
+            if (men < 0) { Say(W("notCode")); return; }
+            _code.value = "";
+            Say(W("loaded") + " " + men + " " + W("men"));
+            Refresh();
+        }
 
         private void Say(string text) => _note.text = text;
 

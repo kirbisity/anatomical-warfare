@@ -287,7 +287,7 @@ namespace Hacs.Menu.UI
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
-            var screen = new VersusScreen(_strings, fighters, Environment.TickCount);
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved));
             screen.Back += Back;
             screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
             Push(screen.Root, HomeScreen.PosterGroup, screen);
@@ -390,13 +390,27 @@ namespace Hacs.Menu.UI
         // The setup content, made at the first need from the sim's data files (the editor's project folder; a player's copy under its data folder).
         private SetupDesk Desk => _desk ??= SetupDesk.Open(name => File.ReadAllText(Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
 
+        // The saved sides and fighters (SavedSetupStore) and the custom battle kept last (LastCustomBattle) live in PlayerPrefs, handed in as text.
+        private static string ReadSaved() => PlayerPrefs.GetString(SavedSetupStore.StorageKey, "");
+
+        private static void WriteSaved(string text)
+        {
+            PlayerPrefs.SetString(SavedSetupStore.StorageKey, text);
+            PlayerPrefs.Save();
+        }
+
+        private static readonly LastCustomBattle LastCustom = new LastCustomBattle(
+            () => PlayerPrefs.GetString(LastCustomBattle.StorageKey, ""),
+            text => { PlayerPrefs.SetString(LastCustomBattle.StorageKey, text); PlayerPrefs.Save(); });
+
         // A battle card's setup: the floor from above, the armies as the card has them, to be changed; Fight starts the battle with the men as put.
         private void OpenBattleSetup(string key)
         {
             try
             {
                 string title = _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key;
-                ShowSetup(new BattleSetupScreen(Desk.Battle(key), _strings, title), title);
+                MusterSheet sheet = Desk.Battle(key);
+                ShowSetup(new BattleSetupScreen(sheet, _strings, title, Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), title);
             }
             catch (Exception e)
             {
@@ -410,13 +424,20 @@ namespace Hacs.Menu.UI
         {
             try
             {
-                var picker = new CustomPickerScreen(Desk, _strings);
+                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists);
                 picker.Back += Back;
+                picker.LastChosen += () =>
+                {
+                    MusterSheet last = Desk.CustomFromFile(LastCustom.Read());
+                    if (last == null) { ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed")); return; }
+                    ShowSetup(new BattleSetupScreen(last, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(last, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
+                };
                 picker.Chosen += (map, red, blue) =>
                 {
                     try
                     {
-                        ShowSetup(new BattleSetupScreen(Desk.Custom(map, red, blue), _strings, SetupWords.Of(_strings, "custom")), SetupWords.Of(_strings, "custom"));
+                        MusterSheet sheet = Desk.Custom(map, red, blue);
+                        ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
                     }
                     catch (Exception e)
                     {
@@ -439,6 +460,7 @@ namespace Hacs.Menu.UI
             screen.Fight += sheet =>
             {
                 GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
+                if (sheet.IsCustom) LastCustom.Keep(sheet.Save()); // the custom battle is remembered for the next visit (custombattle.js writeCustomBattle)
                 request.Title = title;
                 StartGame(request);
             };

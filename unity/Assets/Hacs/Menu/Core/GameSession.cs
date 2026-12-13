@@ -48,6 +48,11 @@ namespace Hacs.Menu
         /// hand-back), or null (everyone as the roster has him, nobody still). Sandbox mode only; the host reads it (GameEntry.Sandbox).
         /// </summary>
         public string SandboxJson;
+        /// <summary>
+        /// Fighters given as their own inputs, not roster keys (a saved or pasted fighter): `{ red?: [inputs], blue?: [inputs] }` as JSON. A side listed here
+        /// fights with those men and its roster keys are not read. Versus and sandbox only; the host reads it (GameEntry.Fighters).
+        /// </summary>
+        public string FightersJson;
         /// <summary>A named duel's fight (livesim NAMED), for <see cref="GameModeKeys.Duel"/>.</summary>
         public string Fight;
         public int Seed = 1;
@@ -105,6 +110,11 @@ namespace Hacs.Menu
                 Json.Object(Json.Parse(SandboxJson), "the sandbox's choices");
                 o.Append(",\"sandbox\":").Append(SandboxJson);
             }
+            if (FightersJson != null)
+            {
+                Json.Object(Json.Parse(FightersJson), "the fighters");
+                o.Append(",\"fighters\":").Append(FightersJson);
+            }
             return o.Append('}').ToString();
         }
 
@@ -123,6 +133,7 @@ namespace Hacs.Menu
             if (BattleJson != null) o.Append(",\"battle\":").Append(BattleJson);
             if (MusterJson != null) o.Append(",\"muster\":").Append(MusterJson);
             if (SandboxJson != null) o.Append(",\"sandbox\":").Append(SandboxJson);
+            if (FightersJson != null) o.Append(",\"fighters\":").Append(FightersJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
             if (Title != null) o.Append(",\"title\":").Append(Quote(Title));
@@ -142,6 +153,7 @@ namespace Hacs.Menu
             if (o.TryGetValue("battle", out object battle) && battle != null) r.BattleJson = Write(battle);
             if (o.TryGetValue("muster", out object muster) && muster != null) r.MusterJson = Write(muster);
             if (o.TryGetValue("sandbox", out object sandbox) && sandbox != null) r.SandboxJson = Write(sandbox);
+            if (o.TryGetValue("fighters", out object fighters) && fighters != null) r.FightersJson = Write(fighters);
             return r;
         }
 
