@@ -38,6 +38,11 @@ namespace Hacs.Menu
         public string Place;
         /// <summary>A custom battle's file (its JSON object), or null (the first visit's battle).</summary>
         public string BattleJson;
+        /// <summary>
+        /// A battle card as the player set it up (its JSON object: `{ cast: { red, blue }, places?: { red, blue }, lead?: { corner, index } }`, the
+        /// setup screen's hand-back, muster.js), or null (the card's own armies). Battle mode only; the host reads it (Hacs.Game.Host.GameMusters).
+        /// </summary>
+        public string MusterJson;
         /// <summary>A named duel's fight (livesim NAMED), for <see cref="GameModeKeys.Duel"/>.</summary>
         public string Fight;
         public int Seed = 1;
@@ -45,7 +50,8 @@ namespace Hacs.Menu
         /// <summary>What the loading screen and the run's line call it.</summary>
         public string Title;
 
-        public static GameRequest Battle(string key, int seed = 1, int playAs = 0) => new GameRequest { Mode = GameModeKeys.Battle, Key = key, Seed = seed, PlayAs = playAs, Title = key };
+        public static GameRequest Battle(string key, int seed = 1, int playAs = 0, string musterJson = null) =>
+            new GameRequest { Mode = GameModeKeys.Battle, Key = key, Seed = seed, PlayAs = playAs, Title = key, MusterJson = musterJson };
 
         public static GameRequest Custom(string battleJson = null, int seed = 1, int playAs = 0) => new GameRequest { Mode = GameModeKeys.Custom, BattleJson = battleJson, Seed = seed, PlayAs = playAs, Title = "Custom battle" };
 
@@ -61,7 +67,7 @@ namespace Hacs.Menu
 
         public static GameRequest OfDuel(Duel duel, int playAs) => new GameRequest { Mode = GameModeKeys.Duel, Key = duel.Key, Fight = duel.Fight, Seed = duel.Seed, PlayAs = playAs, Title = duel.Title };
 
-        /// <summary>The host's entry (`{ mode, key?, red?, blue?, place?, battle? }`); null for a named duel.</summary>
+        /// <summary>The host's entry (`{ mode, key?, red?, blue?, place?, battle?, muster? }`); null for a named duel.</summary>
         public string EntryJson()
         {
             if (Mode == GameModeKeys.Duel) return null;
@@ -74,6 +80,11 @@ namespace Hacs.Menu
             {
                 Json.Object(Json.Parse(BattleJson), "a battle file");
                 o.Append(",\"battle\":").Append(BattleJson);
+            }
+            if (MusterJson != null)
+            {
+                Json.Object(Json.Parse(MusterJson), "a muster");
+                o.Append(",\"muster\":").Append(MusterJson);
             }
             return o.Append('}').ToString();
         }
@@ -91,6 +102,7 @@ namespace Hacs.Menu
             o.Append(",\"red\":").Append(List(Red)).Append(",\"blue\":").Append(List(Blue));
             if (Place != null) o.Append(",\"place\":").Append(Quote(Place));
             if (BattleJson != null) o.Append(",\"battle\":").Append(BattleJson);
+            if (MusterJson != null) o.Append(",\"muster\":").Append(MusterJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
             if (Title != null) o.Append(",\"title\":").Append(Quote(Title));
@@ -108,6 +120,7 @@ namespace Hacs.Menu
             if (o.TryGetValue("red", out object red)) foreach (object k in Json.Array(red, "red")) r.Red.Add(Json.String(k, "a red key"));
             if (o.TryGetValue("blue", out object blue)) foreach (object k in Json.Array(blue, "blue")) r.Blue.Add(Json.String(k, "a blue key"));
             if (o.TryGetValue("battle", out object battle) && battle != null) r.BattleJson = Write(battle);
+            if (o.TryGetValue("muster", out object muster) && muster != null) r.MusterJson = Write(muster);
             return r;
         }
 
