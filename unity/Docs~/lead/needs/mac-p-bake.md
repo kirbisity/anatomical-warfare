@@ -181,16 +181,45 @@ ColoursAndLayers by its 180 s timeout (191 s; it took 167 s and 160 s in the two
 touched here). The hub's BakedPlaceTests: 36 of 36, including read-write-read on all 27 pack files. After agincourt's re-bake:
 PlaceBakerTests + PlaceLandTests + BakedPlaceTests, 100 tests, 81 passed, 18 skipped, the same timeout failure (188 s).
 
-## Batch 3: P-WIRE's four baker changes (waiting on 641f6529)
+## Batch 3 (2026-12-13): P-WIRE merged (w3h-candidate @b51fd205), levels wired
 
-641f6529 (w3h, P-WIRE) was not fetchable from origin through 15:22 on 2026-12-13, so it is not merged here. What is done without it, and
-what waits:
+Merged `origin/unity-port/w3h-candidate` (merge, no rebase). Done:
 
-- Done: soft presets (`BakeSoft.Preset` writes `{"preset", "x", "z"}`) and capsules (an upright CapsuleCollider writes
-  `{"kind": "capsule", "at", "radius", "top", "bottom"}`); the file is version 2 only where one is used, so the 27 v1 files keep their
-  bytes. Their two tests are ignored here (Data.Parse: "data format version 2, expected 1") and run once the reader is merged.
-  A capsule writes no `id` or `style` (not in the key list sent); add them if the v2 reader takes them.
-- Waiting on the merge: `Data.ParseJson` in PlaceBaker.Bake; floors sized by `Scenarios.FoughtSize(level)`; agincourt's level floor
-  (fought size and `ploughed-mud`) with its land file and stakes listed as waiting; the forts' level walls as solids (rhodes and malta at
-  hospitallerFort, nagashino at sengoku with `ford`), each by section 10/11 of the merged note; a `tables/bakedfloors.json` line for every
-  baked place and a BakedWiringTests run.
+- PlaceBaker reads its text with `Data.ParseJson` and the pack folder (a preset reads tables/softground.json there).
+- Floors sized by `Scenarios.FoughtSize(level)`: the field (`thirty`, 22.25 x 9) and Sarhu (`byeokjegwan`) scenes take their size from it; both
+  bake to the same bytes as before.
+- The two v2 tests run (no Ignore): a preset writes `{"preset", "x", "z"}` as version 2 and reads back as the sim's own numbers; an upright
+  CapsuleCollider writes a capsule.
+- PlaceLandTests: one case per place pair, each place's land made once (18-37 s a case under load, was 160-191 s for the five).
+- **Levels wired** (tables/bakedfloors.json, 20 lines added after the hub's three): each place's scene holds `main` (the duel floor) and one
+  floor per level fought there at its fought size, named by the first level of that floor; a level whose floor equals one already there by
+  value shares it. legion, otumba (plain); mobei, ainJalut, tumu (mobei, one floor); catalaunian; carrhae, hattin (carrhae, one floor);
+  cajamarca (main); ronin47 (edoMansion); rebellion (town); pride (stadium); subway (main); wokou (jiangnan); canton, sanyuanli
+  (pearlRiver); port; zeelandia (coastFort); sekigahara, shiroyama (sengoku). Twelve place files gained floors; the rest kept their bytes.
+- Proof (PlaceBakerTests, Viewer side; the hub's BakedWiringTests hard-codes its three levels): for each of the 20, the floor is the fought
+  size, the game's Scenarios with `BakedFloors.Load()` answers the baked floor's own object, it is the hand-built floor by value
+  (SameFloor), and the level's men on it have the hand-built world's worldHash at world 0 and after each of 10 think-then-step steps.
+  `EveryLevelFoughtAtABakedDuelPlaceIsWired` holds the table to the scenes. BakedWiringTests 14/14 with the new lines (its fought-size
+  test walks every named level).
+
+Not done, and why (each needs a hub call; nothing worked round):
+
+- **Walled levels: rhodes, malta (hospitallerFort), nagashino (sengoku), pavia (field), agincourt.** Their works are fieldworks walls
+  (polylines with height, kind, gaps, cover, screen), and rhodes/malta also `placeDraws` and `breach`, agincourt `stakes`. FieldWorks makes
+  those into its own wall pieces (Physics/FieldWorks.cs), which bodies meet in their own way; a box solid in the terrain is another object, so
+  a wall baked as solids cannot give the hand-built world's hashes, and `Scenarios.ArenaOf` hands a baked floor over whole, dropping the
+  level's works. And BakedWiringTests.ALevelNotNamedKeepsItsTables asserts agincourt is not named. Two ways on, the hub's call: (a) a v3
+  key `walls` (and `stakes`, `breach`, `placeDraws`) holding the fieldworks lines as they are, read into `Arena.Works`; or (b) the seam
+  keeps the level's own works and lays them on the baked floor (ground and soft from the place, walls from the level). The Mac bakes
+  either the day it lands.
+- **cerignola, qiJiguang**: ditches (not in any format version).
+- **pavia, nanjing, mohi (field) and the sarhu level (sarhu)**: adding a floor changes field.json and sarhu.json, which BakedPlaceTests
+  holds to the exporter's text of `main` alone. A hub change to that test (compare floor `main`, or export every floor) frees them.
+- **canaltown**: its ground (CUSTOM_BATTLE.maps.canaltown, places/canaltown.js CANAL_TOWN.court) is not ported in the sim (CustomBattle
+  throws NotPorted); no level is fought there. **pyongyang** (the custom battle's Walls of Pyongyang): walls, ditches and ladders; the
+  `pyongyang` level itself fights at pyongyangtown, already wired.
+- A hub test note: BakedPlaceTests.ReadWriteReadIsTheSameTextAndData parses the written text with `Data.Parse` (v1 only); a v2 place
+  file in the pack would fail there. None is committed yet.
+
+How to redo: `-executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceBakeScenes.BuildAndBakeFromArgs -placeKeys <keys> -placeForce
+-placeWire` stands the scenes, bakes them, rewrites bakedfloors.json (the lines already there kept first) and logs the levels waiting.

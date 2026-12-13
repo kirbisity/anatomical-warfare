@@ -8,6 +8,11 @@
       "at": [0, 0],
       "halfX": 14,
       "halfZ": 9
+    },
+    "wokou": {
+      "at": [0, 0],
+      "halfX": 18,
+      "halfZ": 9
     }
   }
 }

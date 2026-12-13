@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &745823274
+--- !u!1 &705150965
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,70 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 745823275}
-  - component: {fileID: 745823276}
+  - component: {fileID: 705150966}
+  - component: {fileID: 705150967}
+  m_Layer: 0
+  m_Name: Floor pride
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &705150966
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705150965}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2091826509}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &705150967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705150965}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
+  Name: pride
+  HalfX: 3
+  HalfZ: 3
+  Ring: 0
+  Camps: 0
+  Forts: 0
+  Paddies: 0
+  Storm: 0
+  Open: 0
+  HasDrop: 0
+  DropAt: 0
+  DropFloor: 0
+  DropTo: 0
+  DropReason: 
+  HasRide: 0
+  RideX: []
+  RideZ: []
+  RideEdge: 0
+--- !u!1 &730462900
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 730462901}
+  - component: {fileID: 730462902}
   m_Layer: 0
   m_Name: Floor main
   m_TagString: Untagged
@@ -136,28 +198,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &745823275
+--- !u!4 &730462901
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 745823274}
+  m_GameObject: {fileID: 730462900}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1030567122}
+  m_Father: {fileID: 2091826509}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &745823276
+--- !u!114 &730462902
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 745823274}
+  m_GameObject: {fileID: 730462900}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
@@ -181,7 +243,7 @@ MonoBehaviour:
   RideX: []
   RideZ: []
   RideEdge: 0
---- !u!1 &1030567120
+--- !u!1 &2091826507
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -189,8 +251,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1030567122}
-  - component: {fileID: 1030567121}
+  - component: {fileID: 2091826509}
+  - component: {fileID: 2091826508}
   m_Layer: 0
   m_Name: Place stadium
   m_TagString: Untagged
@@ -198,13 +260,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1030567121
+--- !u!114 &2091826508
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1030567120}
+  m_GameObject: {fileID: 2091826507}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62f86c6293a414b3f96692e0edad3281, type: 3}
@@ -214,24 +276,25 @@ MonoBehaviour:
   Surface: wood
   HasSea: 0
   Sea: 0
---- !u!4 &1030567122
+--- !u!4 &2091826509
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1030567120}
+  m_GameObject: {fileID: 2091826507}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 745823275}
+  - {fileID: 730462901}
+  - {fileID: 705150966}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1030567122}
+  - {fileID: 2091826509}

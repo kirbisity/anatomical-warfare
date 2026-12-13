@@ -56,23 +56,139 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         /// PlaceArenas), with HACS's content (its lie). No men: the floor
         /// is made before any man is placed (physics.js:2321, arenaOnItsGround). The land file seam (T0) is not asked, as the game does not ask it.
         /// </summary>
-        public static Arena HandBuilt(string place)
+        public static Arena HandBuilt(string place, Arena given = null)
         {
             var data = CSharpSim.Data;
             Tables t = data.T;
-            var arenas = new PlaceArenas(ArenaSizeTables.Load(data.ReadData));
-            var options = WorldContent.Load(t).Given(new WorldOptions { Seed = 1, Arena = arenas.Of(place), Place = place });
+            Arena arena = given ?? new PlaceArenas(ArenaSizeTables.Load(data.ReadData)).Of(place);
+            var options = WorldContent.Load(t).Given(new WorldOptions { Seed = 1, Arena = arena, Place = place });
             return global::Hacs.Sim.Engine.Sim.CreateWorld(t, new List<WorldEntry>(), options).Arena;
         }
 
         public static string ScenePath(string key) => Root + key + ".unity";
 
         /// <summary>
-        /// The fought floors of the proof levels' world 0 (needs/p-bake-r.md: `thirty` at the field, `byeokjegwan` at Sarhu, `pyongyang` at its town): the floor a
-        /// person types into the BakeFloor. The field's is the level's 16 x 9 widened for its armies by createSim (22.25 x 9); Sarhu's is the level's arena; the town's
-        /// is the place's own (PlaceLevels' pyongyangtown, the wings' floor) at PY_TOWN_FIGHT.at.
+        /// The levels as the game reads them, without baked floors (the hand-built reference: each level's floor from its generated tables). The fought floors of the
+        /// proof levels' world 0 (`thirty` at the field, `byeokjegwan` at Sarhu) are typed into the BakeFloor at the level's fought size
+        /// (Scenarios.FoughtSize, BAKED-PLACE.md section 11: the field's 16 x 9 widened for its armies to 22.25 x 9).
         /// </summary>
-        private const double FieldHalfX = 22.25, FieldHalfZ = 9;
+        public static Scenarios Levels
+        {
+            get
+            {
+                if (_levels != null) return _levels;
+                Tables t = CSharpSim.Data.T;
+                return _levels = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
+            }
+        }
+
+        private static Scenarios _levels;
+
+        /// <summary>
+        /// The levels fought at <paramref name="place"/> whose floor the format holds (no works, or ground only), in SCENARIOS' order; the others, each with the
+        /// works that keep it out, into <paramref name="waiting"/>.
+        /// </summary>
+        public static List<string> LevelsAt(string place, List<string> waiting = null)
+        {
+            var levels = new List<string>();
+            foreach (string key in Levels.Keys())
+            {
+                ScenarioLevel level = Levels.BattleOf(key);
+                if (level.Scene != place) continue;
+                Arena a = Levels.ArenaOf(level);
+                if (a == null) continue;
+                string unheld = Unheld(a.Works);
+                if (unheld != null || a.Terrain != null)
+                {
+                    waiting?.Add(key + " (" + (unheld ?? "solids") + ")");
+                    continue;
+                }
+                levels.Add(key);
+            }
+            return levels;
+        }
+
+        /// <summary>The works of a floor the format does not hold (soft ground aside, which it does): their names, or null for none.</summary>
+        public static string Unheld(Works w)
+        {
+            if (w == null) return null;
+            var names = new List<string>();
+            if (w.Walls != null) names.Add("walls");
+            if (w.Stakes != null) names.Add("stakes");
+            if (w.Ditches != null) names.Add("ditches");
+            if (w.PlaceDraws != null) names.Add("placeDraws");
+            if (w.Breach != null) names.Add("breach");
+            if (w.Ladders != null) names.Add("ladders");
+            if (w.Gatehouse != null) names.Add("gatehouse");
+            if (w.Soft != null) names.Add("soft");
+            return names.Count == 0 ? null : string.Join(", ", names);
+        }
+
+        /// <summary>The hand-built floor of <paramref name="level"/>: createWorld's `world.arena` for the level's own floor (Scenarios.ArenaOf, its fought size) at its scene.</summary>
+        public static Arena LevelFloor(string level)
+        {
+            ScenarioLevel l = Levels.BattleOf(level);
+            return HandBuilt(l.Scene, Levels.ArenaOf(l));
+        }
+
+        /// <summary>
+        /// The floors of <paramref name="place"/>'s scene and the level each serves: `main` the duel floor first (no level), then one floor for each level fought there
+        /// (<see cref="LevelsAt"/>), named by the first level whose floor it is; a level whose floor is by value one already listed shares it.
+        /// </summary>
+        public static List<(string Floor, string Level, Arena Arena)> FloorsOf(string place)
+        {
+            var floors = new List<(string Floor, string Level, Arena Arena)> { ("main", null, HandBuilt(place)) };
+            foreach (string level in LevelsAt(place))
+            {
+                Arena a = LevelFloor(level);
+                string same = null;
+                foreach (var f in floors)
+                    if (BakedPlaceExport.SameFloor(f.Arena, a) == null) { same = f.Floor; break; }
+                floors.Add((same ?? level, level, a));
+            }
+            return floors;
+        }
+
+        /// <summary>Each level wired to a floor of the bake scenes' places (<see cref="FloorsOf"/>): level, place, floor.</summary>
+        public static List<(string Level, string Place, string Floor)> Wiring()
+        {
+            var wired = new List<(string Level, string Place, string Floor)>();
+            foreach (string place in DuelKeys)
+                foreach (var f in FloorsOf(place))
+                    if (f.Level != null) wired.Add((f.Level, place, f.Floor));
+            return wired;
+        }
+
+        /// <summary>
+        /// tables/bakedfloors.json with every level of <see cref="Wiring"/>: the levels it names already (the proof levels') first, as they are, then the bake scenes'
+        /// in DuelKeys' order. Returns the levels added.
+        /// </summary>
+        public static List<string> WriteWiring()
+        {
+            DataFolder pack = DataFolder.Content();
+            DataNode had = Data.ParseJson(pack.Read(BakedFloors.File), BakedFloors.File)["levels"];
+            var lines = new List<string>();
+            var named = new HashSet<string>();
+            foreach (KeyValuePair<string, DataNode> m in had.Members)
+            {
+                named.Add(m.Key);
+                lines.Add(Line(m.Key, m.Value["place"].Text(), m.Value["floor"].Text()));
+            }
+            var added = new List<string>();
+            foreach (var w in Wiring())
+            {
+                if (named.Contains(w.Level)) continue;
+                named.Add(w.Level);
+                lines.Add(Line(w.Level, w.Place, w.Floor));
+                added.Add(w.Level);
+            }
+            // (the pack writer's own layout, DataWrite.Pretty, as ContentPackTests holds every pack file to)
+            string text = DataWrite.Pretty(Data.Parse("{\"version\":1,\"kind\":\"baked-floors\",\"levels\":{" + string.Join(",", lines) + "}}", BakedFloors.File));
+            File.WriteAllText(Path.Combine(Application.streamingAssetsPath, "Content", BakedFloors.File), text);
+            return added;
+        }
+
+        private static string Line(string level, string place, string floor) => "\"" + level + "\":{\"place\":\"" + place + "\",\"floor\":\"" + floor + "\"}";
 
         [MenuItem("Hacs/Places/Stand the proof bake scenes (new ones only)")]
         public static void BuildAll()
@@ -106,6 +222,11 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 List<string> written = PlaceBaker.Write(place, pack);
                 Debug.Log("[place bake] " + key + ": " + report + "\n  wrote " + string.Join(", ", written));
             }
+            if (Array.IndexOf(args, "-placeWire") < 0) return;
+            Debug.Log("[place bake] wired in " + BakedFloors.File + ": " + string.Join(", ", WriteWiring()));
+            var waiting = new List<string>();
+            foreach (string key in DuelKeys) LevelsAt(key, waiting);
+            Debug.Log("[place bake] levels waiting (works the format does not hold): " + string.Join("; ", waiting));
         }
 
         /// <summary>Stands <paramref name="key"/>'s scene and saves it: its path, or null where it exists and <paramref name="force"/> is false.</summary>
@@ -158,9 +279,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         private static GameObject Field()
         {
             GameObject root = PlaceRoot("field");
-            BakeFloor floor = Floor(root, "main", FieldHalfX, FieldHalfZ);
+            (double halfX, double halfZ) = Levels.FoughtSize("thirty");
+            BakeFloor floor = Floor(root, "main", halfX, halfZ);
             floor.Camps = BakeFlag.False;
-            LieField lie = EnvLie.Of(LandPlaces.Find("field"), LieArena.Of(FieldHalfX, FieldHalfZ)) ?? throw new InvalidOperationException("the field has no lie");
+            LieField lie = EnvLie.Of(LandPlaces.Find("field"), LieArena.Of(halfX, halfZ)) ?? throw new InvalidOperationException("the field has no lie");
             var go = new GameObject("Land (the lie)");
             go.transform.SetParent(floor.transform, false);
             go.transform.localPosition = new Vector3((float)lie.AtX, 0, -(float)lie.AtZ);
@@ -179,7 +301,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         {
             GameObject root = PlaceRoot("sarhu");
             DataNode arena = ScenariosTables.Load().Tables["SCENARIOS"]["byeokjegwan"]["arena"];
-            BakeFloor floor = Floor(root, "main", arena["halfX"].Number(), arena["halfZ"].Number());
+            (double halfX, double halfZ) = Levels.FoughtSize("byeokjegwan");
+            BakeFloor floor = Floor(root, "main", halfX, halfZ);
             DataNode list = arena["works"]["soft"];
             for (int i = 0; i < list.Count; i++)
             {
@@ -275,13 +398,20 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         /// </summary>
         private static GameObject Duel(string key)
         {
-            Arena a = HandBuilt(key);
-            if (a.Terrain != null) throw new NotSupportedException(key + ": a duel floor with solids (not a place of this batch)");
-            Works w = a.Works;
-            if (w != null && (w.Soft != null || w.Walls != null || w.Stakes != null || w.Ditches != null || w.PlaceDraws != null || w.Breach != null || w.Ladders != null || w.Gatehouse != null))
-                throw new NotSupportedException(key + ": a duel floor with works other than ground");
             GameObject root = PlaceRoot(key);
-            BakeFloor floor = Floor(root, "main", a.HalfX, a.HalfZ);
+            var made = new HashSet<string>();
+            foreach (var f in FloorsOf(key))
+                if (made.Add(f.Floor)) FloorOf(root, key, f.Floor, f.Arena);
+            return root;
+        }
+
+        /// <summary>One floor of a place's scene typed from a hand-built floor: half sizes, flags, drop, ride, and the ground createWorld laid under it as the floor's own field.</summary>
+        private static void FloorOf(GameObject root, string key, string name, Arena a)
+        {
+            if (a.Terrain != null) throw new NotSupportedException(key + " floor " + name + ": a floor with solids (not a place of this batch)");
+            Works w = a.Works;
+            if (w != null && Unheld(w) != null) throw new NotSupportedException(key + " floor " + name + ": a floor with works other than ground (" + Unheld(w) + ")");
+            BakeFloor floor = Floor(root, name, a.HalfX, a.HalfZ);
             floor.Ring = Flag(a.Ring);
             floor.Camps = Flag(a.Camps);
             floor.Forts = Flag(a.Forts);
@@ -325,7 +455,6 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     f.SourceAtZ = g.At[1];
                 }
             }
-            return root;
         }
 
         private static BakeSolidKind KindOf(string kind)
