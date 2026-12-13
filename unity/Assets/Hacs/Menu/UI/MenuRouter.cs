@@ -62,6 +62,19 @@ namespace Hacs.Menu.UI
         /// <summary>The picture behind the screens; null until Open.</summary>
         public MenuBackdrop Backdrop { get; private set; }
 
+        /// <summary>
+        /// (lane U-FACE) The player chose the face customiser in Settings. The menu cannot name the screen (it draws a 3D head with the viewer's renderer,
+        /// which this assembly cannot see): the player's assembly hooks this and pushes the screen with <see cref="Push"/>.
+        /// </summary>
+        public static event Action<MenuRouter> FaceRequested;
+
+        /// <summary>The words of the menu now up (the screens the player's assembly adds speak in its language).</summary>
+        public Strings Strings => _strings;
+
+        /// <summary>The prefs-backed store of the player's own face (the customiser's, and what a fight is handed when it is worn).</summary>
+        public static CustomFaceStore FaceStore() =>
+            new CustomFaceStore(() => PlayerPrefs.GetString(CustomFaceStore.StorageKey, ""), text => { PlayerPrefs.SetString(CustomFaceStore.StorageKey, text); PlayerPrefs.Save(); });
+
         private void Start()
         {
             // (lane B4c: the menu up is the run's end, however it was reached)
@@ -220,6 +233,8 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static bool StartGame(GameRequest request)
         {
+            // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
+            if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
             if (!GameSession.Current.Begin(request, out string refusal))
             {
                 Debug.Log("[menu] " + (request.Title ?? request.Mode) + ": " + refusal);
@@ -345,6 +360,7 @@ namespace Hacs.Menu.UI
             screen.Back += Back;
             screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
             screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
+            screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
             screen.LangPicked += lang =>
             {
                 PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));

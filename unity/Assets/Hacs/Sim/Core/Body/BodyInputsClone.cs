@@ -67,9 +67,11 @@ namespace Hacs.Sim.Body
             {
                 if (Seen(a, out BodyLook seen)) return seen;
                 // (BodyLook's fields are readonly: the copy is made with its faceShape's copy, the object a look never holds itself.)
-                if (a.FaceShape.Kind != JsKind.Object) return Keep(a, BodyLook.JsWith(a));
-                JsValue face = Value(a.FaceShape, "look.faceShape");
-                return Keep(a, BodyLook.JsWith(a, ("faceShape", face)));
+                bool shaped = a.FaceShape.Kind == JsKind.Object, made = a.FaceCustom.Kind == JsKind.Object;
+                if (!shaped && !made) return Keep(a, BodyLook.JsWith(a));
+                if (!made) return Keep(a, BodyLook.JsWith(a, ("faceShape", Value(a.FaceShape, "look.faceShape"))));
+                if (!shaped) return Keep(a, BodyLook.JsWith(a, ("faceCustom", Value(a.FaceCustom, "look.faceCustom"))));
+                return Keep(a, BodyLook.JsWith(a, ("faceShape", Value(a.FaceShape, "look.faceShape")), ("faceCustom", Value(a.FaceCustom, "look.faceCustom"))));
             }
 
             /// <summary>

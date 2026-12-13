@@ -48,6 +48,11 @@ namespace Hacs.Menu
         /// hand-back), or null (everyone as the roster has him, nobody still). Sandbox mode only; the host reads it (GameEntry.Sandbox).
         /// </summary>
         public string SandboxJson;
+        /// <summary>
+        /// The player's own made face (its JSON object: the face customiser's hand-back, CustomFace.ToJson), worn by the man played, or null (every face as
+        /// the casting deals it). The router sets it from the face kept when the player has chosen to wear it; the host reads it (GameEntry.Face).
+        /// </summary>
+        public string FaceJson;
         /// <summary>A named duel's fight (livesim NAMED), for <see cref="GameModeKeys.Duel"/>.</summary>
         public string Fight;
         public int Seed = 1;
@@ -105,6 +110,11 @@ namespace Hacs.Menu
                 Json.Object(Json.Parse(SandboxJson), "the sandbox's choices");
                 o.Append(",\"sandbox\":").Append(SandboxJson);
             }
+            if (FaceJson != null)
+            {
+                Json.Object(Json.Parse(FaceJson), "the player's face");
+                o.Append(",\"face\":").Append(FaceJson);
+            }
             return o.Append('}').ToString();
         }
 
@@ -123,6 +133,7 @@ namespace Hacs.Menu
             if (BattleJson != null) o.Append(",\"battle\":").Append(BattleJson);
             if (MusterJson != null) o.Append(",\"muster\":").Append(MusterJson);
             if (SandboxJson != null) o.Append(",\"sandbox\":").Append(SandboxJson);
+            if (FaceJson != null) o.Append(",\"face\":").Append(FaceJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
             if (Title != null) o.Append(",\"title\":").Append(Quote(Title));
@@ -142,6 +153,7 @@ namespace Hacs.Menu
             if (o.TryGetValue("battle", out object battle) && battle != null) r.BattleJson = Write(battle);
             if (o.TryGetValue("muster", out object muster) && muster != null) r.MusterJson = Write(muster);
             if (o.TryGetValue("sandbox", out object sandbox) && sandbox != null) r.SandboxJson = Write(sandbox);
+            if (o.TryGetValue("face", out object face) && face != null) r.FaceJson = Write(face);
             return r;
         }
 
