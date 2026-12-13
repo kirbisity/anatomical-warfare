@@ -158,12 +158,15 @@ namespace Hacs.Viewer
         // (the inputs given, and the bout's start among them: an answer to an input before it, the bout before's tick still in flight at the start
         // (the HUD's Again, the R key), is applied as the sidecar's is, but its status is not the new bout's)
         private int _given, _boutSeq;
+        private readonly int _wireVersion;
 
         /// <param name="clockFree">No tick cut by the budget (a proof's run, the twin).</param>
         /// <param name="warmUpSteps">The throwaway bout's steps before the first start (0: none); null: <see cref="WarmUpAsked"/>.</param>
-        public CSharpSim(bool clockFree = false, int? warmUpSteps = null)
+        /// <param name="wireVersion">The HRPL version spoken: the newest by default; the twin asks for the page's (12), as the node sidecar speaks it.</param>
+        public CSharpSim(bool clockFree = false, int? warmUpSteps = null, int wireVersion = RecordedJsFrames.RebuiltVersion)
         {
             ClockFree = clockFree;
+            _wireVersion = wireVersion;
             _warmUpSteps = warmUpSteps ?? WarmUpAsked();
             // (the data read here, once a process: a missing file fails the making, as before the worker)
             LiveHostData data = Data;
@@ -199,7 +202,7 @@ namespace Hacs.Viewer
             LiveHost host;
             try
             {
-                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }), RecordedJsFrames.RebuiltVersion);
+                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }), _wireVersion);
                 // (the status' memory: the managed heap, the C# producer having no process of its own)
                 host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
             }

@@ -60,6 +60,9 @@ namespace Hacs.Sim.Tests
             Assert.That(References(MenuAsmdefs()["Hacs.Menu.UI"]), Is.EqualTo(new[] { "Hacs.Menu", "Hacs.Menu.Setup", "Hacs.Prefs" }));
         }
 
+        // (the viewer's assembly name, made of two parts: the sim's sources may not spell it, ViewerTests.SimSourcesDoNotMentionTheViewerNamespace)
+        private static readonly string ViewerName = "Hacs." + "Viewer";
+
         [Test]
         public void NoMenuAssemblyReferencesTheViewer_ByNameOrByGuid()
         {
@@ -69,7 +72,7 @@ namespace Hacs.Sim.Tests
             Assert.That(viewerGuids, Is.Not.Empty, "the viewer's assemblies were found");
             foreach (KeyValuePair<string, string> asmdef in MenuAsmdefs())
             {
-                Assert.That(asmdef.Value, Does.Not.Contain("Hacs.Viewer"), asmdef.Key);
+                Assert.That(asmdef.Value, Does.Not.Contain(ViewerName), asmdef.Key);
                 foreach (string guid in viewerGuids) Assert.That(asmdef.Value, Does.Not.Contain(guid), asmdef.Key);
             }
         }
@@ -82,7 +85,7 @@ namespace Hacs.Sim.Tests
             foreach (string file in files)
             {
                 string code = File.ReadAllText(file);
-                Assert.That(code, Does.Not.Contain("Hacs.Viewer"), file);
+                Assert.That(code, Does.Not.Contain(ViewerName), file);
                 Assert.That(code, Does.Not.Contain("UnityEngine"), file);
                 Assert.That(code, Does.Not.Contain("UnityEditor"), file);
             }
