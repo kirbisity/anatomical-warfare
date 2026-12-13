@@ -47,7 +47,7 @@ namespace Hacs.Viewer
                         V8Version = c.Str();
                         KeyMapJson = c.At < length ? Encoding.UTF8.GetString(payload, c.At, length - c.At) : null;
                         HelloCame = true;
-                        if (Protocol != LiveSim.ProtocolVersion || HrplVersion != RecordedJsFrames.Version) Fail(Name + ": the producer speaks protocol " + Protocol + " and HRPL " + HrplVersion + ", this side " + LiveSim.ProtocolVersion + " and " + RecordedJsFrames.Version);
+                        if (Protocol != LiveSim.ProtocolVersion || (HrplVersion != RecordedJsFrames.Version && HrplVersion != RecordedJsFrames.EraVersion && HrplVersion != RecordedJsFrames.RebuiltVersion)) Fail(Name + ": the producer speaks protocol " + Protocol + " and HRPL " + HrplVersion + ", this side " + LiveSim.ProtocolVersion + " and " + RecordedJsFrames.Version + ", " + RecordedJsFrames.EraVersion + " or " + RecordedJsFrames.RebuiltVersion);
                         return false;
                     }
                     case LiveJsFrames.Ready:

@@ -62,9 +62,10 @@ namespace Hacs.Game.Host
     }
 
     /// <summary>
-    /// One way into the game: `{ mode, key?, red?, blue?, place?, battle? }`. `key`: the battle card's key (battle), the unit benched (bench),
+    /// One way into the game: `{ mode, key?, red?, blue?, place?, battle?, muster? }`. `key`: the battle card's key (battle), the unit benched (bench),
     /// the tutorial's part ('yard', 'battle'). `red`, `blue`: roster keys (versus, sandbox). `place`: a place's key (versus, sandbox). `battle`: a
-    /// battle file's object (custom; none: the first visit's battle).
+    /// battle file's object (custom; none: the first visit's battle). `muster`: a battle card as the player set it up (battle only; main.js
+    /// chooseLevel's `setup`, muster.js: `{ cast: { red, blue }, places?: { red, blue }, lead?: { corner, index } }`, read by GameMusters).
     /// </summary>
     public sealed class GameEntry
     {
@@ -74,6 +75,23 @@ namespace Hacs.Game.Host
         public string Place;
         /// <summary>The custom battle's file (its object), or null.</summary>
         public DataNode Battle;
+        /// <summary>A battle card as set up (its object, GameMusters), or null: the card's own armies, drawn from the seed.</summary>
+        public DataNode Muster;
+        /// <summary>
+        /// The sandbox's own choices (its object `{ mounted?: bool, still?: "" | "red" | "blue" | "crawl:red" | "crawl:blue" }`: everyone who can
+        /// ride rides; that side stands still or crawls, the step's standStill), or null. Sandbox only.
+        /// </summary>
+        public DataNode Sandbox;
+        /// <summary>
+        /// Fighters given as their own inputs, not roster keys (a saved or pasted fighter; versus and sandbox): `{ red?: [inputs], blue?: [inputs] }`.
+        /// A side with men here fights with them (the entry's `red`/`blue` keys for that side are then not read), else with its keys. Or null.
+        /// </summary>
+        public DataNode Fighters;
+        /// The player's own made face (its object `{ faceId, skin?, hair?, eyeColor?, facialHair?, hairStyle?, width?, eyeRow?, mouthRow?, stubble?,
+        /// freckles?, moles?, redness?, wrinkles? }`: GameFaces), worn by the man the player plays (his entry's `Face`, and the look keys beside it), or
+        /// null (everyone's face as the casting deals it). Looks only: the fight is fought the same.
+        /// </summary>
+        public DataNode Face;
 
         /// <summary>An entry from its JSON object. An unknown mode is thrown; an on-hold one reads (and is refused where it would be built).</summary>
         public static GameEntry Read(DataNode node)
@@ -84,6 +102,10 @@ namespace Hacs.Game.Host
             entry.Red = Keys(node, "red");
             entry.Blue = Keys(node, "blue");
             entry.Battle = node.Has("battle") && node["battle"].IsObject ? node["battle"] : null;
+            entry.Muster = node.Has("muster") && node["muster"].IsObject ? node["muster"] : null;
+            entry.Sandbox = node.Has("sandbox") && node["sandbox"].IsObject ? node["sandbox"] : null;
+            entry.Fighters = node.Has("fighters") && node["fighters"].IsObject ? node["fighters"] : null;
+            entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
             return entry;
         }
 
@@ -108,6 +130,10 @@ namespace Hacs.Game.Host
             if (Blue.Count > 0) { o.Key("blue").OpenArray(); foreach (string k in Blue) o.String(k); o.CloseArray(); } // js-for-of
             if (Place != null) o.Value("place", Place);
             if (Battle != null) { o.Key("battle"); Write(o, Battle); }
+            if (Muster != null) { o.Key("muster"); Write(o, Muster); }
+            if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
+            if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
+            if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
 
@@ -212,6 +238,64 @@ namespace Hacs.Game.Host
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
         }
 
+        /// <summary>
+        /// The content made from the sim's data files alone (<paramref name="readData"/>: a file of Sim/Data by its name), as the live host makes it
+        /// (LiveHostData): the menu's screens read the content before any bout has made it (lane U-S1).
+        /// </summary>
+        public static GameContent FromData(Func<string, string> readData)
+        {
+            if (readData == null) throw new ArgumentNullException(nameof(readData));
+            Tables t = HacsPack.LoadTables(readData);
+            AiData ai = AiData.Load(readData);
+            var scenarios = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()), BakedFloors.Load());
+            return new GameContent(t, ai, readData, scenarios);
+        }
+
+        /// <summary>The content made from the sim's data files alone (the S7 name of <see cref="FromData"/>).</summary>
+        public static GameContent Load(Func<string, string> readData) => FromData(readData);
+
+        /// <summary>The content made from the sim's data files alone (the sandbox's name of <see cref="FromData"/>).</summary>
+        public static GameContent Open(Func<string, string> readData) => FromData(readData);
+
+        // (The setup screens' reckoning: what a unit or a side costs, asked of the content so that a screen names no body or engine type.)
+        private readonly MemoTables _memo = new MemoTables();
+
+        /// <summary>factions.js polityKey: the faction a key names, or what an old key stands for now (null for neither). The saved setups' codes read through it.</summary>
+        public string PolityKey(string key) => Cost.PolityKey(key);
+
+        /// <summary>Whether a key is a fighting style (a key of moves.js STYLES): a fighter's code is read only where it is.</summary>
+        public bool IsStyle(string key) => key != null && T.Moves.Styles.ContainsKey(key);
+
+        /// <summary>What one man of <paramref name="unit"/> costs (armycost.js manCost(...).total): the man it makes (seeded 1; a custom battle's, its first).</summary>
+        public double UnitCost(SetupUnit unit)
+        {
+            if (unit == null) throw new ArgumentNullException(nameof(unit));
+            BodyInputs man = unit.MakeWith != null ? unit.MakeWith(Rng.Seeded(1)) : unit.MakeAt(0);
+            return Cost.ManCostOf(_memo, man).Total;
+        }
+
+        /// <summary>What a side of <paramref name="cast"/> costs (armycost.js armyCost: its men's costs summed in order); a side the cast lacks costs nothing.</summary>
+        public double SideCost(CastSides cast, string corner)
+        {
+            if (cast == null) throw new ArgumentNullException(nameof(cast));
+            List<BodyInputs> men = cast[corner];
+            return men == null ? 0 : Cost.ArmyCostOf(_memo, men);
+        }
+
+        private Hacs.Game.Modes.Rosters _rosters;
+
+        /// <summary>The armour, weapon and unit rosters (Game/Modes), made from this content the first time they are asked for (the roster pages': lane U-S1).</summary>
+        public Hacs.Game.Modes.Rosters Rosters => _rosters ??= new Hacs.Game.Modes.Rosters(T, Cost, Roster, Custom, Factions);
+
+        /// <summary>Whether a man of the roster's <paramref name="key"/> can ride (horses.js canRide): the sandbox offers its Mounted choice for him.</summary>
+        public bool CanRide(string key) => HorsesFns.CanRide(T, _memo, Warrior(key));
+
+        /// <summary>horses.js mountAll(roster, on): the men who can ride are set to ride (or to fight on foot); the rest are left. Returns how many can ride.</summary>
+        public double MountAll(IReadOnlyList<BodyInputs> men, bool on) => HorsesFns.MountAll(T, _memo, men, on);
+
+        /// <summary>horses.js isMounted(inputs): whether the man rides (a saved fighter keeps it).</summary>
+        public bool IsMounted(BodyInputs inputs) => HorsesFns.IsMounted(T, _memo, inputs);
+
         /// <summary>`structuredClone(WARRIOR.get(key).inputs)` (roster.js); an unknown key is thrown, naming it.</summary>
         public BodyInputs Warrior(string key)
         {
@@ -228,6 +312,8 @@ namespace Hacs.Game.Host
         public BoutSetup Setup;
         public IBoutLevel Level;
         public World World;
+        /// <summary>The side that stands still or crawls (the sandbox's choice, the step's standStill: "red", "blue", "crawl:red", "crawl:blue"), else "".</summary>
+        public string StandStill = "";
         /// <summary>The place the viewer dresses.</summary>
         public string Place;
         /// <summary>The bout's title for the recording's header.</summary>
@@ -263,6 +349,9 @@ namespace Hacs.Game.Host
         {
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             if (GameModes.OnHold(entry.Mode)) throw new GameModeOnHoldException(entry.Mode);
+            if (entry.Muster != null && entry.Mode != GameModes.Battle) throw new ArgumentException("a muster sets up a battle card (the battle mode), not a " + entry.Mode + " entry");
+            if (entry.Fighters != null && entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox) throw new ArgumentException("fighters given as inputs belong to the versus and sandbox modes, not a " + entry.Mode + " entry");
+            if (entry.Sandbox != null && entry.Mode != GameModes.Sandbox) throw new ArgumentException("sandbox choices belong to the sandbox mode, not a " + entry.Mode + " entry");
             switch (entry.Mode)
             {
                 case GameModes.Battle: return BattleCard(entry, seed, content, playAs);
@@ -270,10 +359,31 @@ namespace Hacs.Game.Host
                 case GameModes.Versus: case GameModes.Sandbox: case GameModes.Bench: case GameModes.Tutorial:
                 {
                     GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content);
-                    return match.Battle != null ? CustomBattle(entry, match.Battle, seed, content) : MatchBout(entry, match, seed, content);
+                    if (match.Battle != null) return CustomBattle(entry, match.Battle, seed, content);
+                    string still = SandboxStill(entry);
+                    if (entry.Mode == GameModes.Sandbox && entry.Sandbox != null && entry.Sandbox.Has("mounted") && entry.Sandbox["mounted"].IsBool)
+                    {
+                        bool on = entry.Sandbox["mounted"].Bool();
+                        content.MountAll(match.Red, on);
+                        content.MountAll(match.Blue, on);
+                    }
+                    GameBout made = MatchBout(entry, match, seed, content, playAs);
+                    made.StandStill = still;
+                    return made;
                 }
                 default: throw new ArgumentException("no game mode '" + entry.Mode + "'");
             }
+        }
+
+        /// <summary>The sandbox's still side (`sandbox.still`): "", "red", "blue", "crawl:red" or "crawl:blue"; anything else is thrown.</summary>
+        public static string SandboxStill(GameEntry entry)
+        {
+            if (entry.Sandbox == null || !entry.Sandbox.Has("still") || entry.Sandbox["still"].IsNull) return "";
+            if (!entry.Sandbox["still"].IsString) throw new ArgumentException("a sandbox's `still` is \"\", \"red\", \"blue\", \"crawl:red\" or \"crawl:blue\"");
+            string still = entry.Sandbox["still"].Text();
+            if (still != "" && still != "red" && still != "blue" && still != "crawl:red" && still != "crawl:blue")
+                throw new ArgumentException("a sandbox's `still` is \"\", \"red\", \"blue\", \"crawl:red\" or \"crawl:blue\", not \"" + still + "\"");
+            return still;
         }
 
         /// <summary>
@@ -284,20 +394,28 @@ namespace Hacs.Game.Host
         {
             if (entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox)
                 throw new ArgumentException("the " + entry.Mode + " mode has no rules on this host (Game/Modes ModeRules.Register)");
-            if (entry.Red.Count == 0 || entry.Blue.Count == 0) throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys)");
             var match = new GameMatch { Place = entry.Place ?? DefaultPlace };
-            foreach (string key in entry.Red) match.Red.Add(content.Warrior(key)); // js-for-of
-            foreach (string key in entry.Blue) match.Blue.Add(content.Warrior(key)); // js-for-of
+            string[] corners = { "red", "blue" };
+            for (int c = 0; c < 2; c++)
+            {
+                List<string> keys = c == 0 ? entry.Red : entry.Blue;
+                List<BodyInputs> into = c == 0 ? match.Red : match.Blue;
+                DataNode given = entry.Fighters != null && entry.Fighters.Has(corners[c]) && entry.Fighters[corners[c]].IsArray ? entry.Fighters[corners[c]] : null;
+                if (given != null && given.Count > 0) { foreach (DataNode man in given.Items) into.Add(BodyInputs.Read(man, new TableLinks())); } // js-for-of (a read)
+                else if (keys.Count > 0) { foreach (string key in keys) into.Add(content.Warrior(key)); } // js-for-of
+                else throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys, or `fighters`: their inputs)");
+            }
             return match;
         }
 
         /// <summary>main.js matchSteps then newBoutSteps: the sides as given, the names told apart (:605-611), no level, the place given.</summary>
-        private static GameBout MatchBout(GameEntry entry, GameMatch match, double seed, GameContent content)
+        private static GameBout MatchBout(GameEntry entry, GameMatch match, double seed, GameContent content, int playAs)
         {
             var entries = new List<BoutEntry>();
             foreach (BodyInputs man in match.Red) entries.Add(new BoutEntry { Inputs = man, Corner = "red" }); // js-for-of
             foreach (BodyInputs man in match.Blue) entries.Add(new BoutEntry { Inputs = man, Corner = "blue" }); // js-for-of
             TellNamesApart(entries);
+            GameFaces.Wear(entry.Face, entries, playAs == 1 ? "blue" : "red", 0);
             var setup = new BoutSetup
             {
                 Mode = GameModes.GameOf(entry.Mode), Scenario = null, Muster = null, Entries = entries, Seed = seed,
@@ -310,16 +428,25 @@ namespace Hacs.Game.Host
         /// <summary>
         /// A battle card as main.js starts a level (probes-b6-world0.mjs levelSetup cites the lines): its cast from the seeded stream, each side's
         /// lead (its general, armycost.js), the names told apart, the level's scene its place, the played side's lead the general, Battle Mode.
+        /// A card as the player set it up (<see cref="GameEntry.Muster"/>, main.js chooseLevelSteps with a setup): the level mustered (sim.js:65
+        /// musterLevel), its men the muster's cast as given (`structuredClone(muster.cast)`), the man played the muster's lead where it names one
+        /// (his side the one played, enterLevelSteps: takeSide(setup.lead.corner)), the other side's lead its general.
         /// </summary>
         private static GameBout BattleCard(GameEntry entry, double seed, GameContent content, int playAs)
         {
             if (string.IsNullOrEmpty(entry.Key)) throw new ArgumentException("a battle entry names its battle (`key`)");
-            var setup = new BoutSetup { Mode = GameModes.GameOf(entry.Mode), Scenario = entry.Key, Muster = null };
-            var level = (SimSetup.ScenarioBoutLevel)SimSetup.SimLevel(setup, content.Scenarios);
+            MusterSetup muster = entry.Muster != null ? GameMusters.Read(entry.Muster) : null;
+            var setup = new BoutSetup { Mode = GameModes.GameOf(entry.Mode), Scenario = entry.Key, Muster = muster };
+            var level = (SimSetup.ScenarioBoutLevel)SimSetup.SimLevel(setup, content.Scenarios, content.Muster, null);
             ScenarioLevel scenario = level.Level;
             WorldContent world = WorldContent.Load(content.T);
             var rosters = new OrderedMap<string, List<BodyInputs>> { ["red"] = new List<BodyInputs>(), ["blue"] = new List<BodyInputs>() };
-            if (scenario.Cast != null)
+            if (muster != null)
+            {
+                rosters["red"] = muster.Cast["red"].ConvertAll(BodyInputsClone.Of);
+                rosters["blue"] = muster.Cast["blue"].ConvertAll(BodyInputsClone.Of);
+            }
+            else if (scenario.Cast != null)
             {
                 CastSides sides = scenario.Cast(Rng.Seeded(seed));
                 rosters["red"] = sides["red"];
@@ -328,12 +455,15 @@ namespace Hacs.Game.Host
             else
                 foreach ((BodyInputs inputs, string corner) in content.Scenarios.ScenarioFighters(scenario)) rosters[corner].Add(inputs); // js-for-of
             bool stage = scenario.Stage.Truthy;
+            bool named = muster != null && muster.Lead.Truthy;
             var lead = new OrderedMap<string, int> { ["red"] = 0, ["blue"] = 0 };
+            if (named) lead[muster.Lead["corner"].Text()] = (int)muster.Lead["index"].Number();
             if (scenario.Cast != null && !stage)
             {
                 WorldOptions kit = world.Given(new WorldOptions());
                 foreach (string corner in new[] { "red", "blue" }) // js-for-of
                 {
+                    if (named && muster.Lead["corner"].Text() == corner) continue;
                     int index = Worlds.DefaultGeneralIndex(kit, rosters[corner]);
                     lead[corner] = index < 0 ? 0 : index;
                 }
@@ -342,7 +472,8 @@ namespace Hacs.Game.Host
             foreach (string corner in new[] { "red", "blue" }) // js-for-of
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
-            string side = playAs == 1 ? "blue" : "red";
+            string side = named ? muster.Lead["corner"].Text() : playAs == 1 ? "blue" : "red";
+            GameFaces.Wear(entry.Face, entries, side, lead[side]);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = scenario.Scene;
@@ -386,6 +517,7 @@ namespace Hacs.Game.Host
             foreach (string corner in new[] { "red", "blue" }) // js-for-of
                 foreach (BodyInputs man in rosters[corner]) entries.Add(new BoutEntry { Inputs = man, Corner = corner }); // js-for-of
             TellNamesApart(entries);
+            GameFaces.Wear(entry.Face, entries, playSide, lead[playSide]);
             setup.Entries = entries;
             setup.Seed = seed;
             setup.Place = fought.Scene;

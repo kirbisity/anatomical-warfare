@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HacsHair
+  m_Shader: {fileID: 4800000, guid: 3b2f927d130824db8a2fcd63bd1720d9, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Age: 30
+    - _Crown: 0
+    - _Cutoff: 0.35
+    - _HairDensity: 1
+    - _HairGrey: 0
+    - _HairNape: 0.64
+    - _HairSeed: 0
+    - _Hairline: 0.2
+    - _Sideburn: 0.5
+    - _Spec1: 0.22
+    - _Spec2: 0.45
+    - _Temple: 0
+    m_Colors:
+    - _GreyColor: {r: 0.6399999, g: 0.65, b: 0.67, a: 1}
+    - _HairColor: {r: 0.19999996, g: 0.12999997, b: 0.07999996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

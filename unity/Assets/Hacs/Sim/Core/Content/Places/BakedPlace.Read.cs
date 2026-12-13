@@ -18,29 +18,43 @@ namespace Hacs.Content
         private const string FieldKeys = ",at,size,cells,base,heights,chunks,";
         private const string SoftKeys = ",x,z,depth,firm,viscosity,footing,surface,edge,water,shape,murk,bare,";
         private const string SolidKeys = ",kind,at,size,yaw,top,bottom,from,to,steps,rise,cells,heights,id,style,";
+        private const string PresetKeys = ",preset,x,z,";
+        private const string CapsuleKeys = ",kind,at,radius,top,bottom,id,style,";
         private const string DropKeys = ",at,floor,to,reason,";
         private const string RideKeys = ",x,z,edge,";
         private const string ChunkKeys = ",version,kind,place,field,from,corners,heights,";
 
         /// <summary>
-        /// A place file's root node (Data.Parse: version 1) read; <paramref name="chunks"/> is the folder its chunk files are read from (null: a
+        /// A place file's root node (Data.ParseJson: version 1 or 2) read; <paramref name="chunks"/> is the folder its chunk files are read from (null: a
         /// field written in chunks fails, naming it).
         /// </summary>
         public static BakedPlace Parse(DataNode root, DataFolder chunks)
         {
             Only(root, RootKeys);
-            if (root["version"].Int() != Version) throw new FormatException(root.Path + ": version " + root["version"].Int() + ", this reads " + Version);
+            int version = root["version"].Int();
+            if (version != Version && version != Version2) throw new FormatException(root.Path + ": version " + version + ", this reads " + Version + " and " + Version2);
             if (root["kind"].Text() != Kind) throw new FormatException(root.Path + ".kind is \"" + root["kind"].Text() + "\", not \"" + Kind + "\"");
             var place = new BakedPlace { Place = root["place"].Text() };
             string key = KeyOf(place.Place);
+            var presets = new PresetSource(chunks);
             if (root.Has("surface")) place.Surface = root["surface"].Text();
             if (root.Has("ground")) place.Ground = Fields(root["ground"], key, "ground", place.Place, chunks);
-            if (root.Has("soft")) place.Soft = Softs(root["soft"]);
+            if (root.Has("soft")) place.Soft = Softs(root["soft"], presets, version, out place.SoftNames);
             if (root.Has("solids"))
             {
                 DataNode list = root["solids"];
                 place.Solids = new List<SolidSpec>(list.Count);
-                for (int i = 0; i < list.Count; i++) place.Solids.Add(SolidOf(list[i]));
+                for (int i = 0; i < list.Count; i++)
+                {
+                    double? radius;
+                    place.Solids.Add(SolidOf(list[i], version, out radius));
+                    if (radius != null && place.SolidRadius == null)
+                    {
+                        place.SolidRadius = new List<double?>(list.Count);
+                        for (int k = 0; k < i; k++) place.SolidRadius.Add(null);
+                    }
+                    if (place.SolidRadius != null) place.SolidRadius.Add(radius);
+                }
             }
             if (root.Has("sea")) place.Sea = root["sea"].Number();
             DataNode floors = root["floors"];
@@ -48,12 +62,30 @@ namespace Hacs.Content
             foreach (KeyValuePair<string, DataNode> member in floors.Members) // js-for-of (the file's order: the first is the default)
             {
                 CheckedKey(member.Key);
-                place.Floors[member.Key] = FloorOf(member.Key, member.Value, key, place.Place, chunks);
+                place.Floors[member.Key] = FloorOf(member.Key, member.Value, key, place.Place, chunks, presets, version);
             }
             return place;
         }
 
-        private static BakedFloor FloorOf(string name, DataNode n, string key, string placeName, DataFolder chunks)
+        /// <summary>The soft-ground presets of the pack, read when the first preset area asks (a place with none needs no table).</summary>
+        private sealed class PresetSource
+        {
+            private readonly DataFolder _folder;
+            private SoftPresets _read;
+
+            public PresetSource(DataFolder folder)
+            {
+                _folder = folder;
+            }
+
+            public SoftPresets Get(DataNode at)
+            {
+                if (_folder == null) throw new FormatException(at.Path + ": a soft-ground preset needs the pack's folder to read " + SoftPresets.File + " from");
+                return _read ??= SoftPresets.From(_folder);
+            }
+        }
+
+        private static BakedFloor FloorOf(string name, DataNode n, string key, string placeName, DataFolder chunks, PresetSource presets, int version)
         {
             Only(n, FloorKeys);
             var f = new BakedFloor { Name = name, At = Pair(n["at"]), HalfX = n["halfX"].Number(), HalfZ = n["halfZ"].Number() };
@@ -77,7 +109,7 @@ namespace Hacs.Content
                 f.Ride = new ArenaRide { X = Numbers(r["x"]), Z = Numbers(r["z"]), Edge = r["edge"].Number() };
             }
             if (n.Has("ground")) f.Ground = Fields(n["ground"], key, name + "-ground", placeName, chunks);
-            if (n.Has("soft")) f.Soft = Softs(n["soft"]);
+            if (n.Has("soft")) f.Soft = Softs(n["soft"], presets, version, out f.SoftNames);
             return f;
         }
 
@@ -149,12 +181,28 @@ namespace Hacs.Content
         public static string ChunkPath(string key, string field, int ci, int cj) =>
             Folder + "/" + CheckedKey(key) + "/" + field + "-" + Js.NumberToString(ci) + "-" + Js.NumberToString(cj) + ".json";
 
-        private static List<Soft> Softs(DataNode list)
+        private static List<Soft> Softs(DataNode list, PresetSource presets, int version, out List<string> names)
         {
             var areas = new List<Soft>(list.Count);
+            names = null;
             for (int i = 0; i < list.Count; i++)
             {
                 DataNode n = list[i];
+                if (n.Has("preset"))
+                {
+                    // (v2) a sim-owned preset over the area: the sim's numbers, none of the file's.
+                    if (version < Version2) throw new FormatException(n.Path + ".preset: a soft-ground preset is of format version " + Version2);
+                    Only(n, PresetKeys);
+                    if (names == null)
+                    {
+                        names = new List<string>(list.Count);
+                        for (int k = 0; k < i; k++) names.Add(null);
+                    }
+                    names.Add(n["preset"].Text());
+                    areas.Add(presets.Get(n).Of(n["preset"].Text(), Pair(n["x"]), Pair(n["z"])));
+                    continue;
+                }
+                if (names != null) names.Add(null);
                 Only(n, SoftKeys);
                 areas.Add(SoftAt(Numbers(n["x"]), Numbers(n["z"]), n["depth"].Number(), n["firm"].Number(), n["viscosity"].Number(), n["footing"].Number(),
                     n["surface"].Text(), n["edge"].Number(), n["water"].Number(), n.Has("shape") ? n["shape"].Text() : null, n.Has("murk") ? n["murk"].Text() : null,
@@ -164,8 +212,23 @@ namespace Hacs.Content
         }
 
         /// <summary>A solid as createTerrain takes it; createTerrain checks its kind and arrays as the source does.</summary>
-        private static SolidSpec SolidOf(DataNode n)
+        private static SolidSpec SolidOf(DataNode n, int version, out double? radius)
         {
+            radius = null;
+            if (n.Has("kind") && n["kind"].Text() == "capsule")
+            {
+                // (v2) a capsule is held as its bounding shape: an upright wall of the square 2r x 2r about its axis, between its ends.
+                if (version < Version2) throw new FormatException(n.Path + ".kind: \"capsule\" is of format version " + Version2);
+                Only(n, CapsuleKeys);
+                double r = n["radius"].Number();
+                if (!(r > 0)) throw new FormatException(n.Path + ".radius must be positive");
+                radius = r;
+                var capsule = new SolidSpec { Kind = "wall", At = Pair(n["at"]), Size = new[] { 2 * r, 2 * r }, Top = n["top"].Number() };
+                if (n.Has("bottom")) capsule.Bottom = n["bottom"].Number();
+                if (n.Has("id")) capsule.Id = n["id"].Text();
+                if (n.Has("style")) capsule.Style = n["style"].Text();
+                return capsule;
+            }
             Only(n, SolidKeys);
             var s = new SolidSpec { Kind = n["kind"].Text() };
             if (n.Has("at")) s.At = Numbers(n["at"]);

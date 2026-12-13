@@ -236,9 +236,16 @@ namespace Hacs.Viewer
         /// (flat, unit space) with its landmarks <paramref name="marks"/> (headMarks, or the sculptor's). <paramref name="jaw"/>: each point's share of the jaw's turn
         /// (JawShares), in place of the bone's own round patch; null, the patch. <paramref name="lips"/>: each lip's own share (LipSharesOf); null, each lip's patch as it is.
         /// </summary>
-        public static CompiledShape[] CompileExpressions(float[] points, Dictionary<string, double[]> marks, float[] jaw, LipShares lips)
+        public static CompiledShape[] CompileExpressions(float[] points, Dictionary<string, double[]> marks, float[] jaw, LipShares lips) =>
+            CompileShapes(FaceTables.ShapeChanges, points, marks, jaw, lips);
+
+        /// <summary>
+        /// <see cref="CompileExpressions"/> for any list of shapes (each its bone changes): the page's (<see cref="FaceTables.ShapeChanges"/>), or (lane 2) a shape's
+        /// parts (<see cref="FaceTables.PartChanges"/>), compiled the same way so that a part's share can be drawn at its own strength.
+        /// </summary>
+        public static CompiledShape[] CompileShapes(FaceChange[][] shapes, float[] points, Dictionary<string, double[]> marks, float[] jaw, LipShares lips)
         {
-            var compiled = new CompiledShape[FaceTables.Shapes.Length];
+            var compiled = new CompiledShape[shapes.Length];
             var by = new double[3];
             var one = new double[3];
             double amount = FaceTables.BlendGain;
@@ -247,7 +254,7 @@ namespace Hacs.Viewer
             var delta = new List<float>();
             for (int s = 0; s < compiled.Length; s++)
             {
-                FaceChange[] changes = FaceTables.ShapeChanges[s];
+                FaceChange[] changes = shapes[s];
                 var plain = new List<Instance>();
                 var swung = new List<(double angle, double[] about)>();
                 var pulled = new List<(List<Instance> instances, float[] share)>();

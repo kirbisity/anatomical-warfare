@@ -52,8 +52,24 @@ namespace Hacs.Content
         /// <summary>SCENARIOS' table objects as the Tables hold them (HacsPack.ScenariosOf): what a world holds of a level by reference.</summary>
         private readonly OrderedMap<string, ScenarioObjects> _own;
 
-        public Scenarios(Tables t, CastMakers cast, ScenariosTables tables, ArmyThemes themes)
+        /// <summary>The levels fought on a baked floor (P-WIRE); null: every level's floor is its generated tables'.</summary>
+        private readonly BakedFloors _baked;
+
+        /// <summary>
+        /// The size a set battle is fought at, scenarios.js battleOf's floor: the level's arena widened for its armies (:1021 drawnApart) and capped
+        /// by SPREAD.room[scene]. The one rule behind a baked floor's size (BAKED-PLACE.md section 4): an editor's baker calls this for the level
+        /// the place is built for, and writes it as the floor's `halfX` and `halfZ`. Throws where the level has no floor.
+        /// </summary>
+        public (double HalfX, double HalfZ) FoughtSize(string level)
         {
+            LevelPlain arena = BattleOf(level, false).Arena;
+            if (arena.IsUndefined) throw new ArgumentException("scenarios.js SCENARIOS." + level + " has no arena");
+            return (arena["halfX"].Number(), arena["halfZ"].Number());
+        }
+
+        public Scenarios(Tables t, CastMakers cast, ScenariosTables tables, ArmyThemes themes, BakedFloors baked = null)
+        {
+            _baked = baked;
             _t = t;
             _cast = cast;
             _d = tables.Tables;
@@ -155,6 +171,13 @@ namespace Hacs.Content
         {
             LevelPlain plain = level.Arena;
             if (plain.IsUndefined) return null;
+            // P-WIRE: a level fought on a baked floor (BakedFloors) takes its floor from the baked place, where the floor is of the size the level is
+            // fought at; a level of another size (a mustered army's wider floor) keeps its generated tables.
+            if (_baked != null && _baked.Has(level.Key))
+            {
+                Arena baked = _baked.ArenaOf(level.Key, plain["halfX"].Number(), plain["halfZ"].Number(), _t.Config);
+                if (baked != null) return baked;
+            }
             LevelPlain source = level.Source["arena"];
             object own = _own.TryGetValue(level.Key, out ScenarioObjects objects) ? objects.Arena : null;
             if (ReferenceEquals(plain, source) && own is Arena same) return same;

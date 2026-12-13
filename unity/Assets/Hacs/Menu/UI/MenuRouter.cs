@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Hacs.Menu.Setup;
 using Hacs.Prefs;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,6 +27,7 @@ namespace Hacs.Menu.UI
         [SerializeField] private VisualTreeAsset homeLayout;
         [SerializeField] private VisualTreeAsset levelsLayout;
         [SerializeField] private VisualTreeAsset duelLayout;
+        [SerializeField] private VisualTreeAsset sandboxLayout;
         [SerializeField] private VisualTreeAsset warLayout;
         [SerializeField] private VisualTreeAsset settingsLayout;
         [SerializeField] private TextAsset uiStrings;
@@ -35,6 +38,12 @@ namespace Hacs.Menu.UI
         [SerializeField] private TextAsset emblems;
         [SerializeField] private Texture2D emblemSheet;
         [SerializeField] private Texture2D[] posterImages;
+        // (lane U-S1: the roster pages: their layout, the notes' file, and the portrait sheets with their index)
+        [SerializeField] private VisualTreeAsset rostersLayout;
+        [SerializeField] private TextAsset rosterNotes;
+        [SerializeField] private TextAsset portraitIndex;
+        [SerializeField] private Texture2D portraitSmall;
+        [SerializeField] private Texture2D portraitCard;
 
         private readonly Stack<(VisualElement Root, string Group, IDisposable Owner)> _stack = new Stack<(VisualElement, string, IDisposable)>();
         private Strings _strings;
@@ -53,6 +62,19 @@ namespace Hacs.Menu.UI
         /// <summary>The picture behind the screens; null until Open.</summary>
         public MenuBackdrop Backdrop { get; private set; }
 
+        /// <summary>
+        /// (lane U-FACE) The player chose the face customiser in Settings. The menu cannot name the screen (it draws a 3D head with the viewer's renderer,
+        /// which this assembly cannot see): the player's assembly hooks this and pushes the screen with <see cref="Push"/>.
+        /// </summary>
+        public static event Action<MenuRouter> FaceRequested;
+
+        /// <summary>The words of the menu now up (the screens the player's assembly adds speak in its language).</summary>
+        public Strings Strings => _strings;
+
+        /// <summary>The prefs-backed store of the player's own face (the customiser's, and what a fight is handed when it is worn).</summary>
+        public static CustomFaceStore FaceStore() =>
+            new CustomFaceStore(() => PlayerPrefs.GetString(CustomFaceStore.StorageKey, ""), text => { PlayerPrefs.SetString(CustomFaceStore.StorageKey, text); PlayerPrefs.Save(); });
+
         private void Start()
         {
             // (lane B4c: the menu up is the run's end, however it was reached)
@@ -65,6 +87,9 @@ namespace Hacs.Menu.UI
         private void OnDestroy() => Release();
 
         private const string MotionKey = PrefKeys.Motion;
+
+        // The test bench's unit from Settings: the page's button picks none (its bench opens from a roster entry), so the plate knight, as the versus default.
+        private const string BenchUnit = "plate";
 
         private static bool _prefsMigrated;
 
@@ -165,13 +190,18 @@ namespace Hacs.Menu.UI
         /// <summary>
         /// What a press on the home screen does: Battle Mode opens its screen; Versus, the sandbox and the tutorials start their mode (lane B4c: each
         /// with its default request until its own setup screen exists, U-SETUP); the story and Last Stand Squad are on hold (D53, D55); the
-        /// rosters are the next slices', logged until they exist.
+        /// rosters open their pages (OpenRoster, lane U-S1).
         /// </summary>
         public void OnHomeChosen(HomeAction action)
         {
             GameRequest request = RequestOf(action);
             if (action == HomeAction.Battle) OpenLevels();
+            else if (action == HomeAction.Sandbox && sandboxLayout != null) OpenSandbox();
             else if (action == HomeAction.Settings) OpenSettings();
+            else if (action == HomeAction.Versus) OpenVersus();
+            else if (action == HomeAction.Armour) OpenRoster(RosterKind.Armour);
+            else if (action == HomeAction.Weapons) OpenRoster(RosterKind.Weapons);
+            else if (action == HomeAction.Units) OpenRoster(RosterKind.Units);
             else if (request != null) StartGame(request);
             else Debug.Log("[menu] " + action + ": no screen yet");
         }
@@ -203,6 +233,8 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static bool StartGame(GameRequest request)
         {
+            // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
+            if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
             if (!GameSession.Current.Begin(request, out string refusal))
             {
                 Debug.Log("[menu] " + (request.Title ?? request.Mode) + ": " + refusal);
@@ -256,7 +288,7 @@ namespace Hacs.Menu.UI
             levels.Back += Back;
             // (lane B4c) the custom battle: the battle kept last (its file, custombattle.js readCustomBattle's storage), else the first visit's; its
             // setup screen (U-CB) comes later. The tutorial: its part.
-            levels.CustomChosen += () => StartGame(GameRequest.Custom(PlayerPrefs.HasKey(PrefKeys.CustomBattle) ? PlayerPrefs.GetString(PrefKeys.CustomBattle) : null));
+            levels.CustomChosen += OpenCustomPicker;
             levels.TutorialStarted += part => StartGame(GameRequest.Tutorial(part == TutorialPart.Battle ? "battle" : "yard"));
             levels.WarChosen += OpenWar;
             levels.DuelChosen += OpenDuel;
@@ -265,11 +297,72 @@ namespace Hacs.Menu.UI
             if (kept != null) OpenWar(kept.Key);
         }
 
+        // Deadliest Warrior (VersusScreen): two corners pick a fighter each, Fight starts the bout with those two (the dice from the clock).
+        private void OpenVersus()
+        {
+            string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
+            VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets());
+            screen.Back += Back;
+            screen.Fought += (red, blue) => StartGame(fighters.Request(red, blue, Environment.TickCount & 0x7fffffff));
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
+        }
+
+        // The rosters' data, made once from the sim's data files the first time a roster page opens (the content takes a moment to make).
+        private MenuRosters _rosters;
+        private PortraitSheets _portraitSheets;
+
+        private PortraitSheets Sheets() =>
+            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text) : null, portraitSmall, portraitCard);
+
+        /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player (as the live host's data, CSharpSim.DataDir).</summary>
+        private static string SimDataDir => System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
+
+        // menu.js: the rosters' home links (rosterview.js). Each page lists its roster's cards; the Test button of an entry's pop-up starts the bench (game.testBench).
+        private void OpenRoster(RosterKind kind)
+        {
+            if (rostersLayout == null || rosterNotes == null)
+            {
+                Debug.LogError("[menu] the roster pages are not wired in the menu scene: rebuild it (Hacs > Build the menu scene)");
+                return;
+            }
+            try
+            {
+                string dir = SimDataDir;
+                _rosters ??= MenuRosters.Load(name => System.IO.File.ReadAllText(System.IO.Path.Combine(dir, name)), rosterNotes.text);
+                var screen = new RostersScreen(rostersLayout, _strings, _rosters, kind, Sheets());
+                screen.Back += Back;
+                screen.TestChosen += id => StartGame(GameRequest.Bench(id));
+                Push(screen.Root, HomeScreen.PosterGroup, screen);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(_strings.T(kind == RosterKind.Armour ? "roster.armour.title" : kind == RosterKind.Weapons ? "roster.weapons.title" : "roster.units.title"),
+                    "The roster could not be made: " + e.Message);
+            }
+        }
+
+        private SandboxSetup _sandbox;   // the sandbox's choices, kept for the session (made from the sim's data the first time it is opened)
+
+        // The sandbox's setup (U-SB): the place, the men of each side, Mounted, Stand still, who plays; Fight starts the sandbox with them.
+        private void OpenSandbox()
+        {
+            _sandbox ??= SandboxSetup.Open(name => System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
+            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox);
+            screen.Back += Back;
+            screen.Fight += request => StartGame(request);
+            Push(screen.Root, HomeScreen.PosterGroup, screen);
+        }
+
         // The settings the Unity menu has (SettingsScreen): the language and the reduced motion; each is stored and takes effect at once.
         private void OpenSettings()
         {
-            var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced());
+            var screen = new SettingsScreen(settingsLayout, _strings, _motion, OsMotion.Reduced(), setting => DisplaySettings.Read(new PlayerPrefsStore(), setting, Motion.IsReduced(_motion, OsMotion.Reduced())));
             screen.Back += Back;
+            screen.DisplayPicked += (setting, value) => { DisplaySettings.Write(new PlayerPrefsStore(), setting, value); PlayerPrefs.Save(); };
+            screen.BenchChosen += () => StartGame(GameRequest.Bench(BenchUnit));
+            screen.FaceChosen += () => { if (FaceRequested != null) FaceRequested(this); else Debug.Log("[menu] the face customiser is not in this build"); };
             screen.LangPicked += lang =>
             {
                 PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(lang));
@@ -294,8 +387,7 @@ namespace Hacs.Menu.UI
             var screen = new WarScreen(warLayout, _strings, _catalog, war, _images);
             screen.Back += () => { _branch.Keep(null); Back(); };
             screen.BattleChosen += battle => OpenBattle(screen, battle);
-            screen.SetupChosen += battle => screen.Note(null, _strings.T("menu.levels.setup"),
-                "The setup screen (the armies, their order, the man played) is not in the Unity menu yet.");
+            screen.SetupChosen += battle => OpenBattleSetup(battle);
             Push(screen.Root, LevelsScreen.PosterGroup, screen);
         }
 
@@ -307,6 +399,90 @@ namespace Hacs.Menu.UI
             GameRequest request = GameRequest.Battle(key);
             if (_catalog.Battles.TryGetValue(key, out Battle battle)) request.Title = _strings.Name(battle.Title);
             StartGame(request);
+        }
+
+        // ---- The battle setup and the custom battle (slices S3, S4) -------------------------------------------------------------------------------
+
+        private SetupDesk _desk;
+
+        // The setup content, made at the first need from the sim's data files (the editor's project folder; a player's copy under its data folder).
+        private SetupDesk Desk => _desk ??= SetupDesk.Open(name => File.ReadAllText(Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
+
+        // The saved sides and fighters (SavedSetupStore) and the custom battle kept last (LastCustomBattle) live in PlayerPrefs, handed in as text.
+        private static string ReadSaved() => PlayerPrefs.GetString(SavedSetupStore.StorageKey, "");
+
+        private static void WriteSaved(string text)
+        {
+            PlayerPrefs.SetString(SavedSetupStore.StorageKey, text);
+            PlayerPrefs.Save();
+        }
+
+        private static readonly LastCustomBattle LastCustom = new LastCustomBattle(
+            () => PlayerPrefs.GetString(LastCustomBattle.StorageKey, ""),
+            text => { PlayerPrefs.SetString(LastCustomBattle.StorageKey, text); PlayerPrefs.Save(); });
+
+        // A battle card's setup: the floor from above, the armies as the card has them, to be changed; Fight starts the battle with the men as put.
+        private void OpenBattleSetup(string key)
+        {
+            try
+            {
+                string title = _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key;
+                MusterSheet sheet = Desk.Battle(key);
+                ShowSetup(new BattleSetupScreen(sheet, _strings, title, Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), title);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(key, SetupWords.Of(_strings, "failed") + ": " + e.Message);
+            }
+        }
+
+        // The custom battle (a new entry beside the battle cards): ground and factions are picked, then the same setup screen is shown on them.
+        private void OpenCustomPicker()
+        {
+            try
+            {
+                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists);
+                picker.Back += Back;
+                picker.LastChosen += () =>
+                {
+                    MusterSheet last = Desk.CustomFromFile(LastCustom.Read());
+                    if (last == null) { ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed")); return; }
+                    ShowSetup(new BattleSetupScreen(last, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(last, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
+                };
+                picker.Chosen += (map, red, blue) =>
+                {
+                    try
+                    {
+                        MusterSheet sheet = Desk.Custom(map, red, blue);
+                        ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e);
+                        ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+                    }
+                };
+                Push(picker.Root, LevelsScreen.PosterGroup, picker);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed") + ": " + e.Message);
+            }
+        }
+
+        private void ShowSetup(BattleSetupScreen screen, string title)
+        {
+            screen.Back += Back;
+            screen.Fight += sheet =>
+            {
+                GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
+                if (sheet.IsCustom) LastCustom.Keep(sheet.Save()); // the custom battle is remembered for the next visit (custombattle.js writeCustomBattle)
+                request.Title = title;
+                StartGame(request);
+            };
+            Push(screen.Root, LevelsScreen.PosterGroup, screen);
         }
 
         // A duel's start screen (slice LS5): who plays, then Start hands the duel to the live scene.

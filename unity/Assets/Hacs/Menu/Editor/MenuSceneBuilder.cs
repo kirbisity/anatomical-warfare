@@ -48,9 +48,16 @@ namespace Hacs.Menu.Editor
             so.FindProperty("homeLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Home/HomeScreen.uxml");
             so.FindProperty("levelsLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/LevelsScreen.uxml");
             so.FindProperty("duelLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/DuelScreen.uxml");
+            so.FindProperty("sandboxLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Sandbox/SandboxScreen.uxml");
             so.FindProperty("warLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/WarScreen.uxml");
             so.FindProperty("settingsLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Levels/SettingsScreen.uxml");
             so.FindProperty("emblemSheet").objectReferenceValue = Load<Texture2D>("Emblems/emblems.png");
+            // (lane U-S1: the roster pages: their layout, the notes, and the portrait sheets of the game assets with their index)
+            so.FindProperty("rostersLayout").objectReferenceValue = Load<VisualTreeAsset>("UI/Rosters/RostersScreen.uxml");
+            so.FindProperty("rosterNotes").objectReferenceValue = Load<TextAsset>("Data/roster-notes.json");
+            so.FindProperty("portraitIndex").objectReferenceValue = LoadAsset<TextAsset>("Assets/Hacs/GameAssets/portraits/index.json");
+            so.FindProperty("portraitSmall").objectReferenceValue = LoadAsset<Texture2D>("Assets/Hacs/GameAssets/portraits/small.png");
+            so.FindProperty("portraitCard").objectReferenceValue = LoadAsset<Texture2D>("Assets/Hacs/GameAssets/portraits/card.png");
             foreach (string field in new[] { "uiStrings:ui-strings", "names:names", "catalog:catalog", "icons:icons", "posters:posters", "emblems:emblems" })
                 so.FindProperty(field.Split(':')[0]).objectReferenceValue = Load<TextAsset>("Data/" + field.Split(':')[1] + ".json");
             // every poster image; the backdrop picks the ones its groups name
@@ -68,6 +75,9 @@ namespace Hacs.Menu.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
         }
+
+        private static T LoadAsset<T>(string assetPath) where T : Object =>
+            AssetDatabase.LoadAssetAtPath<T>(assetPath) ?? throw new System.IO.FileNotFoundException(assetPath);
 
         private static T Load<T>(string path) where T : Object =>
             AssetDatabase.LoadAssetAtPath<T>(Menu + path) ?? throw new System.IO.FileNotFoundException(Menu + path);

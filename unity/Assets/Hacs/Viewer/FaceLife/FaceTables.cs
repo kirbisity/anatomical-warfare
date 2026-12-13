@@ -168,6 +168,30 @@ namespace Hacs.Viewer
             new[] { Move(Corner, 0, -0.04, 0) },
         };
 
+        // ---- (lane 2) parts of the page's shapes, drawn at their own strength (HeadFace.LipGain, FearBrowGain): a shape's changes on some bones only.
+        /// <summary>
+        /// (lane 2, owner 2026-12-13) What turns the page's shout (a tall open oval: a gasp) into a war cry, added over it (declared before PartChanges, which reads it as the class is set up): the corners pulled out and down, the
+        /// upper lip raised off the upper teeth and the lower lip drawn down off the lower, the jaw a little less dropped (wider, not taller), the brows down
+        /// and drawn in, the nostrils flared, the cheeks up and the eyes narrowed.
+        /// </summary>
+        public static readonly FaceChange[] ShoutCry =
+        {
+            Turn(Jaw, 2, 0.01, "hinge"), Move(LipUpper, 0.004, 0.04, 0), Move(LipLower, 0.004, -0.06, 0), Move(Corner, -0.015, -0.01, 0.065),
+            Move(BrowIn, 0, -0.03, -0.015), Move(Brow, 0, -0.02, 0), Move(Alar, 0, 0.012, 0.03), Move(Cheek, 0, 0.025, 0), Grow(Eye, 0, -0.2, 0),
+        };
+
+        /// <summary>
+        /// The parts, in <see cref="HeadExpressions"/>' part slots' order: fury's lip raise and lower-lip push, pain's, fear's inner-brow raise; then
+        /// (owner 2026-12-13) <see cref="ShoutCry"/>, which is not the page's at all.
+        /// </summary>
+        public static readonly FaceChange[][] PartChanges =
+        {
+            Of(Fury, LipUpper, LipLower), Of(Pain, LipUpper, LipLower), Of(Fear, BrowIn), ShoutCry,
+        };
+
+
+        private static FaceChange[] Of(int shape, params int[] bones) => Array.FindAll(ShapeChanges[shape], change => Array.IndexOf(bones, change.Bone) >= 0);
+
         // ---- solver.js FACE_COUPLING (the slider cross-talk: not used by the battle's expressions, kept so the table and its matrix are pinned)
         public struct Coupling
         {
