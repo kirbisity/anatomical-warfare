@@ -80,6 +80,24 @@ namespace Hacs.Viewer.Audio
 
         public bool Machine => Voice != null && Voice.Machine;
 
+        /// <summary>(slice P-SOUND) Man `i` of a typed frame: what <see cref="Read(AudioJson)"/> takes from the JSON of the same man.</summary>
+        public void Read(Hacs.Game.Frames.SoundFrame f, int i)
+        {
+            Id = f.Id[i];
+            State = f.State[i];
+            Dormant = (f.Flags[i] & Hacs.Game.Frames.SoundFrame.DormantBit) != 0;
+            Crawling = (f.Flags[i] & Hacs.Game.Frames.SoundFrame.CrawlingBit) != 0;
+            Panicked = (f.Flags[i] & Hacs.Game.Frames.SoundFrame.PanickedBit) != 0;
+            Fear = f.Fear[i];
+            Adrenaline = f.Adrenaline[i];
+            Exertion = f.Exertion[i];
+            for (int k = 0; k < 3; k++)
+            {
+                Head[k] = f.Head[i * 3 + k];
+                Pelvis[k] = f.Pelvis[i * 3 + k];
+            }
+        }
+
         public void Read(AudioJson f)
         {
             Id = f.Int("id", 0);

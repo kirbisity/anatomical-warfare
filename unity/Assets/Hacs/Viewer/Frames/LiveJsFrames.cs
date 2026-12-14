@@ -208,7 +208,7 @@ namespace Hacs.Viewer
         /// One of the bout's packets (its kind and payload, PROTOCOL.md): ready, header, table, frame, events, wounds, status. Returns true for a status
         /// (the tick's answer is complete). Main thread only. Throws <see cref="InvalidDataException"/> for a packet out of order.
         /// </summary>
-        public bool Apply(byte kind, byte[] payload, int length)
+        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null)
         {
             var c = new HrplCursor(payload);
             switch (kind)
@@ -289,7 +289,7 @@ namespace Hacs.Viewer
                     return false;
                 }
                 case SoundKind:
-                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length);
+                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));

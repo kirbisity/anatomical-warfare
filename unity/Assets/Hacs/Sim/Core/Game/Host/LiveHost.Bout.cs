@@ -56,6 +56,13 @@ namespace Hacs.Game.Host
         private readonly HrplWriter _frameBytes = new HrplWriter(1 << 16);
         // (one sound for the sidecar, livesim.mjs:41 createLiveSound: its voices go out once a bout)
         private readonly HrplCues _sound = new HrplCues();
+
+        /// <summary>
+        /// (slice P-SOUND) In-process only: a frame to put the tick's men in (null: none, the packet carries them as JSON), and the taking of that frame,
+        /// called just before the sound packet is sent so the sender can pass it on beside the packet.
+        /// </summary>
+        public Func<SoundFrame> SoundRent;
+        public Action<SoundFrame> SoundSend;
         private Bout _bout;
         private int _bouts;
 
@@ -274,7 +281,15 @@ namespace Hacs.Game.Host
             if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
             FeelPacket(world);
             LookPacket(world);
-            TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
+            SoundFrame typed = SoundRent?.Invoke();
+            if (typed != null)
+            {
+                // (slice P-SOUND) the men as typed numbers beside the packet, which then leaves them out
+                string cues = _sound.Packet(new CueFeed(world), typed);
+                SoundSend(typed);
+                TextPacket(HrplCues.Kind, cues);
+            }
+            else TextPacket(HrplCues.Kind, _sound.Packet(new CueFeed(world)));
             if (world.Verdict != null && !_bout.Bannered) BannerPacket(world);
             Status(result.Steps, result.Cut, started, 0, 0);
             // (slice u-tut2) The trainee died (or the general's side was beaten): the part begun again at its restart step, the bout made anew.

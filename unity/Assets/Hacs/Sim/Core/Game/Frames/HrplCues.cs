@@ -103,6 +103,49 @@ namespace Hacs.Game.Frames
             return SoundPacket(feed, events, first);
         }
 
+        /// <summary>
+        /// (slice P-SOUND) The live in-process packet: the men go into `frame` as typed numbers (<see cref="Fill"/>) and the JSON is the packet without its
+        /// "fighters" (time, events, winner and the first packet's voices, corners and place), which are few.
+        /// </summary>
+        public string Packet(ICueFeed feed, SoundFrame frame)
+        {
+            List<CueEvent> events = Take(feed);
+            bool first = _voiced != feed.Bout;
+            _voiced = feed.Bout;
+            Fill(frame, feed);
+            return SoundPacket(feed, events, first, false);
+        }
+
+        /// <summary>
+        /// (slice P-SOUND) AudioFighter of each man as numbers, as the viewer's reader takes them from the JSON AudioFighter writes: a value that is not
+        /// finite is null there, which reads as absent for fear and adrenaline (NaN), 0 for exertion, and 0 for a point's coordinate.
+        /// </summary>
+        public static void Fill(SoundFrame frame, ICueFeed feed)
+        {
+            IReadOnlyList<IFighterView> men = feed.Bout.Men;
+            frame.Begin(men.Count);
+            for (int i = 0; i < men.Count; i++)
+            {
+                IFighterView man = men[i];
+                IMoodView mood = feed.Bout.MoodOf(man);
+                frame.Id[i] = man.Id;
+                frame.State[i] = man.Condition;
+                frame.Flags[i] = (byte)((feed.Dormant(man) ? SoundFrame.DormantBit : 0) | (mood.Crawling ? SoundFrame.CrawlingBit : 0) | (mood.Panicked ? SoundFrame.PanickedBit : 0));
+                frame.Fear[i] = Read(mood.Fear, double.NaN);
+                frame.Adrenaline[i] = Read(mood.Adrenaline, double.NaN);
+                frame.Exertion[i] = Read(ExertionOf(man.Stamina, mood.OverdraftDepth ?? 0), 0);
+                IReadOnlyList<double> x = man.Joints;
+                for (int k = 0; k < 3; k++)
+                {
+                    frame.Head[i * 3 + k] = x == null ? double.NaN : Read(x[P.Head * 3 + k], 0);
+                    frame.Pelvis[i * 3 + k] = x == null ? double.NaN : Read(x[P.Pelvis * 3 + k], 0);
+                }
+            }
+        }
+
+        // A number as the JSON round trip gives it: itself, or `absent` where it is NaN or infinite (written null).
+        private static double Read(double? value, double absent) => value.HasValue && !double.IsNaN(value.Value) && !double.IsInfinity(value.Value) ? value.Value : absent;
+
         // Number.isFinite of a number that may be absent (undefined: false).
         private static bool Finite(double? x) => x.HasValue && !double.IsNaN(x.Value) && !double.IsInfinity(x.Value);
 
@@ -143,7 +186,10 @@ namespace Hacs.Game.Frames
         /// audioFighter of each man, world.verdict's winner or null), and with the voices: `voices` (audioVoice of each), `corners` (each man's, or null)
         /// and `place` (the world's, or null).
         /// </summary>
-        public static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices)
+        public static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices) => SoundPacket(feed, events, withVoices, true);
+
+        // (slice P-SOUND) `withFighters` false: the men's array left out (they go as a SoundFrame).
+        private static string SoundPacket(ICueFeed feed, List<CueEvent> events, bool withVoices, bool withFighters)
         {
             IBoutView bout = feed.Bout;
             var json = new JsJson().Open();
@@ -152,9 +198,12 @@ namespace Hacs.Game.Frames
             json.Key("events").OpenArray();
             foreach (CueEvent e in events) WriteEvent(json, e); // js-for-of
             json.CloseArray();
-            json.Key("fighters").OpenArray();
-            foreach (IFighterView man in bout.Men) AudioFighter(json, feed, man); // js-for-of
-            json.CloseArray();
+            if (withFighters)
+            {
+                json.Key("fighters").OpenArray();
+                foreach (IFighterView man in bout.Men) AudioFighter(json, feed, man); // js-for-of
+                json.CloseArray();
+            }
             json.Key("winner").String(feed.Winner);
             if (withVoices)
             {
