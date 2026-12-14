@@ -29,7 +29,7 @@ namespace Hacs.Viewer.Showcase.Blood
         /// <summary>Each fighter's fighter.bloodLost at every frame (null: 0 throughout). Live, an array may be longer than <see cref="Frames"/>: read it with <see cref="LostAt"/>.</summary>
         public double[][] BloodLost;
         /// <summary>The wound events, in the record's order.</summary>
-        public Wound[] Events;
+        public WoundList Events;
         public Piece[] Pieces;
 
         public sealed class Wound
@@ -52,6 +52,20 @@ namespace Hacs.Viewer.Showcase.Blood
             public bool Has(int flag) => (Flags & flag) != 0;
             /// <summary>The page's `event.x ?? 0` of a number.</summary>
             public static double Or0(double value) => double.IsNaN(value) ? 0 : value;
+        }
+
+        /// <summary>The wound events in order, grown by amortised appends (a live bout adds a few per packet; an array copied each time was quadratic). Reads as the array did: Length, an index, foreach.</summary>
+        public sealed class WoundList : IEnumerable<Wound>
+        {
+            private readonly List<Wound> _items;
+            public WoundList(int capacity) { _items = new List<Wound>(capacity); }
+            public int Length => _items.Count;
+            public int Count => _items.Count;
+            public Wound this[int index] => _items[index];
+            public void Add(Wound wound) => _items.Add(wound);
+            public List<Wound>.Enumerator GetEnumerator() => _items.GetEnumerator();
+            IEnumerator<Wound> IEnumerable<Wound>.GetEnumerator() => _items.GetEnumerator();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => _items.GetEnumerator();
         }
 
         public sealed class Piece
@@ -109,8 +123,8 @@ namespace Hacs.Viewer.Showcase.Blood
                 w.BloodLost[f] = lost;
             }
             int count = (int)U32(raw, ref at);
-            w.Events = new Wound[count];
-            for (int i = 0; i < count; i++) w.Events[i] = ReadWound(raw, ref at);
+            w.Events = new WoundList(count);
+            for (int i = 0; i < count; i++) w.Events.Add(ReadWound(raw, ref at));
             int pieces = U16(raw, ref at);
             w.Pieces = new Piece[pieces];
             for (int i = 0; i < pieces; i++)
@@ -171,7 +185,7 @@ namespace Hacs.Viewer.Showcase.Blood
         /// <summary>An empty record to be grown from a live bout's packets (its men come with frame 0's packet).</summary>
         public static WoundRecord Live(string key) => new WoundRecord
         {
-            Key = key ?? "", Frames = 0, BloodMl = Array.Empty<double>(), BloodLost = Array.Empty<double[]>(), Events = Array.Empty<Wound>(), Pieces = Array.Empty<Piece>(),
+            Key = key ?? "", Frames = 0, BloodMl = Array.Empty<double>(), BloodLost = Array.Empty<double[]>(), Events = new WoundList(0), Pieces = Array.Empty<Piece>(),
             _pieceIndex = new Dictionary<int, int>(),
         };
 
@@ -224,11 +238,7 @@ namespace Hacs.Viewer.Showcase.Blood
             int events = U16(raw, ref at);
             if (events > 0)
             {
-                int had = Events.Length;
-                var grown = new Wound[had + events];
-                Array.Copy(Events, grown, had);
-                for (int i = 0; i < events; i++) grown[had + i] = ReadWound(raw, ref at);
-                Events = grown;
+                for (int i = 0; i < events; i++) Events.Add(ReadWound(raw, ref at));
             }
             for (int n = U16(raw, ref at), i = 0; i < n; i++)
             {
