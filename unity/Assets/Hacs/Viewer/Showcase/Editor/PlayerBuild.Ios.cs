@@ -142,7 +142,8 @@ namespace Hacs.Viewer.Showcase.Editor
         /// <summary>Is <paramref name="path"/> the folder <paramref name="root"/> or under it?</summary>
         public static bool IsInside(string path, string root)
         {
-            string p = Path.GetFullPath(path).TrimEnd('/', '\\') + "/", r = Path.GetFullPath(root).TrimEnd('/', '\\') + "/";
+            // Path.GetFullPath keeps a mix of separators on Windows (Application.dataPath uses '/'), so compare with one separator.
+            string p = Path.GetFullPath(path).Replace('\\', '/').TrimEnd('/') + "/", r = Path.GetFullPath(root).Replace('\\', '/').TrimEnd('/') + "/";
             return p.StartsWith(r, StringComparison.OrdinalIgnoreCase);
         }
 
