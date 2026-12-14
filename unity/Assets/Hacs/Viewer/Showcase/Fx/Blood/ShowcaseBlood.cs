@@ -91,6 +91,7 @@ namespace Hacs.Viewer.Showcase.Blood
             _root.gameObject.SetActive(on);
             if (!on) return;
             EnsureFeature();
+            Bind();
             Player.Blood.Relief = ShowcaseDirector.OpenAir;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
             _eyeNow = eye;
@@ -286,6 +287,82 @@ namespace Hacs.Viewer.Showcase.Blood
         private static readonly Vector3 Parked = new Vector3(0f, -10000f, 0f);
         private static bool Shown(DecalProjector p) => p.transform.position.y > -5000f;
         private static void Park(DecalProjector p) { if (Shown(p)) p.transform.position = Parked; }
+
+        // (round 6: a projector is taken up by URP's decal manager when it is turned on, or, for those already on, when the manager is made: and the manager
+        // finds those with FindObjectsByType, which skips DontSave objects such as these. The manager is made at the decal feature's first render after the
+        // blood is, and made again whenever the renderer is rebuilt; parked projectors that were on through that were never drawn. So when the manager is a
+        // new one, every projector is turned off and on once (a load's or a rebuild's cost, not the fight's). The manager is URP's internal: read by reflection)
+        private static readonly FieldInfo SharedManager = typeof(DecalRendererFeature).GetField("sharedDecalEntityManager", BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly FieldInfo ManagerOf = SharedManager?.FieldType.GetField("m_DecalEntityManager", BindingFlags.NonPublic | BindingFlags.Instance);
+        private object _boundTo;
+        private static bool _warned;
+
+        /// <summary>URP's decal manager now (null when there is none yet, or when this URP hides it otherwise: see <see cref="CanSeeManager"/>).</summary>
+        public static object DecalManager()
+        {
+            object shared = SharedManager?.GetValue(null);
+            return shared != null ? ManagerOf?.GetValue(shared) : null;
+        }
+
+        /// <summary>The reflection finds URP's decal manager (a test's guard against a URP that moves it).</summary>
+        public static bool CanSeeManager => SharedManager != null && ManagerOf != null;
+
+        /// <summary>How many times every projector was taken up again (the bench's and the tests' count).</summary>
+        public int Rebinds { get; private set; }
+
+        private void Bind()
+        {
+            if (!CanSeeManager)
+            {
+                if (!_warned) { _warned = true; Debug.LogWarning("FX-B: URP's decal manager is not where it was (DecalRendererFeature.sharedDecalEntityManager); parked blood projectors may not draw"); }
+                return;
+            }
+            object manager = DecalManager();
+            if (manager == null || ReferenceEquals(manager, _boundTo)) return;
+            _boundTo = manager;
+            Rebind();
+        }
+
+        /// <summary>Every projector the blood has made turned off and on: taken up by the decal manager there is now.</summary>
+        public void Rebind()
+        {
+            Rebinds++;
+            var took = System.Diagnostics.Stopwatch.StartNew();
+            DecalProjector[] all = _root.GetComponentsInChildren<DecalProjector>(false);
+            foreach (DecalProjector p in all) { p.enabled = false; p.enabled = true; }
+            Debug.Log($"[blood] {all.Length} projectors taken up by a new decal manager in {took.Elapsed.TotalMilliseconds:0.0} ms");
+        }
+
+        /// <summary>A projector as the decal system has it (round 6's check that a parked one, moved into place, still draws): its kind (stain, stain dry, pool,
+        /// mark, keeper), whether it is shown (not parked), on and enabled, its material's name and the one its kind should have.</summary>
+        public struct Decal
+        {
+            public string Kind, Material, Expected;
+            public bool Shown, Live;
+            public Vector3 At, Forward;
+        }
+
+        /// <summary>Every projector the blood has made, as <see cref="Decal"/>s, into <paramref name="into"/> (cleared first).</summary>
+        public void Decals(System.Collections.Generic.List<Decal> into)
+        {
+            into.Clear();
+            void Add(DecalProjector p, string kind, Material expected)
+            {
+                if (p == null) return;
+                into.Add(new Decal
+                {
+                    Kind = kind, Shown = Shown(p), Live = p.isActiveAndEnabled, At = p.transform.position, Forward = p.transform.forward,
+                    Material = p.material != null ? p.material.name : null, Expected = expected != null ? expected.name : null,
+                });
+            }
+            if (_stainMaterials != null)
+            {
+                foreach (DecalProjector p in _stains) Add(p, "stain", _stainMaterials[1]);
+                foreach (DecalProjector p in _stainsDry) Add(p, "stain dry", _stainMaterials[0]);
+            }
+            foreach (DecalProjector p in _pools) Add(p, "pool", _poolMaterial);
+            foreach (DecalProjector p in _marks) Add(p, "mark", _markMaterial);
+        }
 
         /// <summary>The decals draw only with URP's decal feature on the renderer: added (screen space, on whatever is drawn) while the blood is on.</summary>
         private void EnsureFeature()

@@ -54,7 +54,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     {
                         states.EndTrace();
                         Directory.CreateDirectory(Out);
-                        string statesPath = Out + "/" + FxWarm.StatesName(SystemInfo.graphicsDeviceType) + ".graphicsstate";
+                        string statesPath = Out + "/" + FxWarm.StatesName() + ".graphicsstate";
                         states.SaveToFile(statesPath);
                         ShaderUtilCall("SaveCurrentShaderVariantCollection", Out + "/" + FxWarm.VariantsName + ".shadervariants");
                         AssetDatabase.Refresh();

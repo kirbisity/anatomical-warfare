@@ -139,6 +139,11 @@ namespace Hacs.Viewer.Showcase.Editor
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             string variant = null;
             double drawMs = 0, renderMs = 0;
+            // (round 6: what was drawn a frame: the profiler's render counters, the frame before each read)
+            double batches = 0, drawCalls = 0, setPasses = 0, tris = 0;
+            var stats = new Unity.Profiling.ProfilerRecorder[4];
+            string[] statNames = { "Batches Count", "Draw Calls Count", "SetPass Calls Count", "Triangles Count" };
+            for (int k = 0; k < stats.Length; k++) stats[k] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, statNames[k]);
             int i = 0, counted = 0, shadowWas = -1;
             bool first = true;
             ShowcaseCapture.RunPerTick(() =>
@@ -165,6 +170,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     Post(variant, urp);
                     if (variant.Contains("shadow1024") && urp != null) { shadowWas = urp.mainLightShadowmapResolution; urp.mainLightShadowmapResolution = 1024; }
                     drawMs = renderMs = 0; i = counted = 0;
+                    batches = drawCalls = setPasses = tris = 0;
                     FrameCost.On = first;
                     FrameCost.Reset();
                     FxCost.On = first; FxCost.Reset();
@@ -174,6 +180,11 @@ namespace Hacs.Viewer.Showcase.Editor
                     Debug.Log(string.Format("[fxbench] {0} look {1} {2} variant '{3}': draw {4:0.00} ms + render {5:0.00} ms = {6:0.0} ms = {7:0} fps at {8}x{9}, scale {10:0.00}",
                         ShowcaseQuality.Choice.Quality, look, Path.GetFileName(file), variant, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), width, height,
                         director.Quality != null ? director.Quality.Scale : -1f));
+                    int decals = 0, decalsShown = 0;
+                    foreach (var dp in Resources.FindObjectsOfTypeAll<DecalProjector>())
+                        if (dp.isActiveAndEnabled) { decals++; if (dp.transform.position.y > -1000f) decalsShown++; }
+                    Debug.Log(string.Format("[fxbench] drawn a frame '{0}': {1:0} batches, {2:0} draw calls, {3:0} set-pass calls, {4:0.0}k triangles; decal projectors on {5}, shown (not parked) {6}, blood rebound {7} times",
+                        variant, batches / counted, drawCalls / counted, setPasses / counted, tris / counted / 1000.0, decals, decalsShown, director.BloodFx != null ? director.BloodFx.Rebinds : -1));
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
                     first = false;
@@ -199,7 +210,11 @@ namespace Hacs.Viewer.Showcase.Editor
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);
                 RenderTexture.active = null;
                 double total = one.Elapsed.TotalMilliseconds;
-                if (i >= 10) { drawMs += draw; renderMs += total - draw; counted++; }
+                if (i >= 10)
+                {
+                    drawMs += draw; renderMs += total - draw; counted++;
+                    batches += stats[0].LastValue; drawCalls += stats[1].LastValue; setPasses += stats[2].LastValue; tris += stats[3].LastValue;
+                }
                 i++;
                 return true;
             });
