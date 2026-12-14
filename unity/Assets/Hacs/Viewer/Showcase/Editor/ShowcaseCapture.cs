@@ -17,7 +17,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// </summary>
     public static class ShowcaseCapture
     {
-        private static int Width = 1600, Height = 900;
+        internal static int Width = 1600, Height = 900;
         // a job's frames of waiting after it is set up: the reflection probe's capture of the new sky, the camera's smoothing
         private const int Settle = 3;
 
