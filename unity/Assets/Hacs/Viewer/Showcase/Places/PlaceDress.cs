@@ -24,6 +24,11 @@ namespace Hacs.Viewer.Showcase.Places
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
         /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
         public float Cover = 1f;
+        /// <summary>
+        /// Whitewashed houses under the open sky outside the Town family (round 11, Pearl River's village): the director keeps only part of the sky fill's
+        /// colour, as on a Town place, or the walls and the soil read lavender under the blue fill.
+        /// </summary>
+        public bool PaleWalls;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
         public bool Indoor;
         /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
@@ -146,7 +151,7 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
             // the lands with their own colours and planting: only what they add (bare yards, water)
             // (round 10: the land's laterite red read as maroon patches through the grass: a wet paddy-bank brown with a trace of the red)
-            Add(new PlaceDress { Key = "pearlRiver", Soil = 0x6f5a40, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
+            Add(new PlaceDress { Key = "pearlRiver", Soil = 0x7a6040, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
             Add(new PlaceDress { Key = "plain" });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)
