@@ -488,6 +488,28 @@ namespace Hacs.Sim
             return sets.Count > 0 ? sets[0] : null;
         }
 
+        /// <summary>
+        /// GlovedFists with no look built: the set the design belongs to, and (kind, set) -> whether that set's spec has gloved fists remembered in
+        /// `cache` (one per world; the spec of a (kind, set) is the world's memo's own, so the answer cannot change). A man's own `gloves` answers first.
+        /// </summary>
+        public static bool GlovedFistsCached(Tables t, MemoTables memo, IOutfitInputs inputs, GlovedFistsCache cache)
+        {
+            JsValue gloves = inputs.Gloves;
+            if (gloves.Kind != JsKind.Undefined) return !(gloves.Kind == JsKind.Bool && !gloves.Bool);
+            BodyOutfit outfit = inputs.Outfit;
+            string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
+            OutfitDesign[] designs = t.Outfits.Outfits[kind].Designs;
+            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit?.Design ?? 0));
+            string key = Must(SetOfDesign(t, memo, kind, design), "the set").Key;
+            for (int at = 0; at < cache.KitKinds.Count; at += 1)
+                if (cache.KitKinds[at] == kind && cache.SetKeys[at] == key) return cache.Gloved[at];
+            bool gloved = SetSpec(t, memo, kind, key).Fists == "gloved";
+            cache.KitKinds.Add(kind);
+            cache.SetKeys.Add(key);
+            cache.Gloved.Add(gloved);
+            return gloved;
+        }
+
         /// <summary>`{ ...a, ...b }` of two bullets, either perhaps undefined (null).</summary>
         private static OutfitProtectionBullet Spread(OutfitProtectionBullet a, OutfitProtectionBullet b) =>
             a == null ? (b == null ? OutfitProtectionBullet.JsLiteral() : OutfitProtectionBullet.JsWith(b)) : b == null ? OutfitProtectionBullet.JsWith(a) : OutfitProtectionBullet.JsSpread(a, b);
@@ -659,5 +681,13 @@ namespace Hacs.Sim
             }
             return new OutfitWorn(kind, design, Must(set, "the set").Key, SetSpec(t, memo, kind, set.Key), PaintedLook(FinishedLook(t, kind, outfit, armed), outfit?.Paint));
         }
+    }
+
+    /// <summary>Perf lane: what GlovedFistsCached remembers, by the kit's kind and set key (see there). Held on the world's physics scratch.</summary>
+    public sealed class GlovedFistsCache
+    {
+        public readonly List<string> KitKinds = new List<string>();
+        public readonly List<string> SetKeys = new List<string>();
+        public readonly List<bool> Gloved = new List<bool>();
     }
 }

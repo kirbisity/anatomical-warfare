@@ -37,12 +37,16 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             CfgWorld W = t.Config.World;
+            // (Temporaries live in the world's pool; what the weapon keeps (spin, dir, tip, tip velocity) is a new array, as it was.)
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
             // (A staff's hands slide along it and either end strikes: physics/polegrip.js.)
             if (weapon.Spec.Slides == true || weapon.GripBase != null || weapon.BraceLead != null || weapon.ChokeLead != null) PoleGrip.StepPoleGrip(world.Memo.PoleSpecs, fighter, weapon, Arms.StrokeOf(fighter, weapon), Arms.StyleOf(t, fighter.Style), h);
             WeaponSpec spec = weapon.Spec;
             if (spec.Turret != null && fighter.Mount != null)
             {
                 Mounted.StepTurret(world, fighter, weapon, SolverPending.TurretMark(weapon), h);
+                v.Release(mark);
                 return;
             }
             int main = Hand(weapon.Main);
@@ -55,15 +59,15 @@ namespace Hacs.Sim.Physics
             bool twoHands = false;
             if (fighter.Intent.TwoHanded == true && able && !second)
             {
-                double gap = V3.Length(V3.Sub(SolverPending.Point(fighter.X, main), SolverPending.Point(fighter.X, off)));
+                double gap = V3.Length(v.Sub(v.Point(fighter.X, main), v.Point(fighter.X, off)));
                 twoHands = gap < N(spec.Spacing) * 2.5;
                 // (A hand changing its hold, to the half-sword or back off it: on the weapon again only once it has come to its new
                 // place, WORLD.halfGrip; till then the sword is in the one hand.)
                 if (spec.HalfSword != null)
                 {
                     double? wanted = Weapons.OffHandAlong(spec, weapon.Half == true);
-                    double[] place = V3.Add(SolverPending.Point(fighter.X, main), V3.Scale(previous, N(wanted)));
-                    double from = V3.Length(V3.Sub(SolverPending.Point(fighter.X, off), place));
+                    double[] place = v.Add(v.Point(fighter.X, main), v.Scale(previous, N(wanted)));
+                    double from = V3.Length(v.Sub(v.Point(fighter.X, off), place));
                     if ((weapon.GripAlong ?? Weapons.OffHandAlong(spec)) != wanted) twoHands = from < W.HalfGrip.Retake;
                     else if (weapon.Half == true) twoHands = from < N(spec.Spacing) * 2.5;
                     if (twoHands)
@@ -73,40 +77,48 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            double[] want = bladeDir != null && able ? Yaw.Rotate(bladeDir, fighter.Yaw) : previous;
-            double[] axis = V3.Cross(previous, want);
+            double[] want = bladeDir != null && able ? v.YawRotate(bladeDir[0], bladeDir[1], bladeDir[2], fighter.Yaw) : previous;
+            double[] axis = v.Cross(previous, want);
             double sin = V3.Length(axis);
             double angle = JsMath.Atan2(sin, V3.Dot(previous, want));
-            double[] unit = sin > 1e-6 ? V3.Scale(axis, 1 / sin) : new double[] { 0, 0, 0 };
+            double[] unit = sin > 1e-6 ? v.Scale(axis, 1 / sin) : v.Of(0, 0, 0);
             // As fast as his arms turn it (handling.js: a heavy weapon slowly in weak hands).
             double omega = spec.Wrist.Omega * (twoHands ? W.TwoHandWrist : 1) * (weapon.Handling != null ? weapon.Handling.Speed : 1);
             double zeta = spec.Wrist.Zeta;
             double strength = Js.Max(0, fighter.MotorScale);
             double reach = N(spec.Length) + N(spec.Handle);
             double gyration = (reach * reach) / 12 + N(spec.Balance) * N(spec.Balance);
-            double[] sag = V3.Scale(V3.Cross(previous, new double[] { 0, -1, 0 }), (W.Gravity * N(spec.Balance)) / gyration);
-            double[] drive = V3.Scale(unit, omega * omega * strength * angle);
-            double[] brake = V3.Scale(weapon.Spin, 2 * zeta * omega * Js.Max(0.3, strength));
-            weapon.Spin = V3.Add(weapon.Spin, V3.Scale(V3.Add(V3.Sub(drive, brake), sag), h));
+            double[] sag = v.Scale(v.Cross(previous, v.Of(0, -1, 0)), (W.Gravity * N(spec.Balance)) / gyration);
+            double[] drive = v.Scale(unit, omega * omega * strength * angle);
+            double[] brake = v.Scale(weapon.Spin, 2 * zeta * omega * Js.Max(0.3, strength));
+            weapon.Spin = V3.Add(weapon.Spin, v.Scale(v.Add(v.Sub(drive, brake), sag), h));
             // Wrists turn a weapon no faster than this (rad/s), and a weapon heavier in the swing slower (turnLimit).
             double turnRate = V3.Length(weapon.Spin);
             double limit = TurnLimit(t, spec);
-            if (turnRate > limit) weapon.Spin = V3.Scale(weapon.Spin, limit / turnRate);
+            if (turnRate > limit)
+            {
+                // (The spin just made above is this call's own: scaled where it lies, the same products.)
+                double[] spun = weapon.Spin;
+                double shrink = limit / turnRate;
+                spun[0] = spun[0] * shrink;
+                spun[1] = spun[1] * shrink;
+                spun[2] = spun[2] * shrink;
+            }
             // Held to its limit, the stroke takes as long as the turn does: its pace is the limit over the turn the wrists would give it.
             weapon.TurnPace = turnRate > limit ? Js.Min(1, Js.Max(W.WeaponTurn.Slowest, limit / Js.Max(1e-6, omega * angle))) : 1;
-            double[] dir = RotateAbout(previous, weapon.Spin, h);
+            double[] dir = RotateAbout(v, previous, weapon.Spin, h);
             if (able)
             {
                 // The wrist bends only so far: a blade cannot point back into the forearm holding it.
-                double[] forearm = V3.Normalize(V3.Sub(SolverPending.Point(fighter.X, main), SolverPending.Point(fighter.X, Elbow(weapon.Main))));
+                double[] forearm = v.Normalize(v.Sub(v.Point(fighter.X, main), v.Point(fighter.X, Elbow(weapon.Main))));
                 double back = JsMath.Acos(Js.Max(-1, Js.Min(1, V3.Dot(dir, forearm))));
-                double[] across = V3.Cross(forearm, dir);
+                double[] across = v.Cross(forearm, dir);
                 if (back > W.LimbTwist.WristBack && V3.Length(across) > 1e-6)
                 {
-                    double[] axisBack = V3.Normalize(across);
-                    dir = Joints.TurnAbout(forearm, axisBack, W.LimbTwist.WristBack);
+                    double[] axisBack = v.Normalize(across);
+                    dir = v.TurnAbout(forearm, axisBack, W.LimbTwist.WristBack);
                     double further = V3.Dot(weapon.Spin, axisBack);
-                    if (further > 0) weapon.Spin = V3.Sub(weapon.Spin, V3.Scale(axisBack, further));
+                    if (further > 0) weapon.Spin = V3.Sub(weapon.Spin, v.Scale(axisBack, further));
                 }
             }
             if (twoHands)
@@ -117,17 +129,17 @@ namespace Hacs.Sim.Physics
                 double? along = Weapons.OffHandAlong(spec, weapon.Half == true, stroke?.Spec);
                 if (spec.LeadAhead == true)
                 {
-                    double reached = V3.Dot(V3.Sub(SolverPending.Point(fighter.X, off), SolverPending.Point(fighter.X, main)), dir);
+                    double reached = V3.Dot(v.Sub(v.Point(fighter.X, off), v.Point(fighter.X, main)), dir);
                     // (A staff is all shaft, both ends free: the front hand on whichever side of the other it is, short of either end.)
                     along = weapon.GripBase != null
                         ? PoleGrip.SlidingHandAlong(weapon, reached, N(spec.Spacing) * W.Grip.Shortest, W.Grip.HeadClear)
                         : Js.Min(N(spec.StrikeFrom) - W.Grip.HeadClear, Js.Max(N(spec.Spacing) * W.Grip.Shortest, reached));
                 }
-                double[] handle = V3.Add(SolverPending.Point(fighter.X, main), V3.Scale(dir, N(along)));
-                double[] offset = V3.Sub(SolverPending.Point(fighter.X, off), handle);
+                double[] handle = v.Add(v.Point(fighter.X, main), v.Scale(dir, N(along)));
+                double[] offset = v.Sub(v.Point(fighter.X, off), handle);
                 // Drawn together a little each substep, never snapped.
                 double gap = V3.Length(offset);
-                if (gap > W.GripStep) offset = V3.Scale(offset, W.GripStep / gap);
+                if (gap > W.GripStep) offset = v.Scale(offset, W.GripStep / gap);
                 double wMain = fighter.InvMass[main];
                 double wOff = fighter.InvMass[off];
                 // Moved, not pushed: the previous positions move too, so a grip held against the arms adds no speed.
@@ -142,11 +154,42 @@ namespace Hacs.Sim.Physics
                 }
             }
             weapon.TwoHanded = twoHands;
-            weapon.Dir = dir;
-            double[] tip = V3.Add(SolverPending.Point(fighter.X, main), V3.Scale(dir, N(spec.Length)));
+            // (`dir` is the weapon's own array still when it did not turn; else the pool's, which the weapon is given a copy of.)
+            weapon.Dir = ReferenceEquals(dir, previous) ? dir : new[] { dir[0], dir[1], dir[2] };
+            double[] tip = V3.Add(v.Point(fighter.X, main), v.Scale(dir, N(spec.Length)));
             // The hand's speed plus the blade turning about it (not a difference of positions).
-            weapon.TipVelocity = V3.Add(HandVelocityOf(fighter, main), V3.Cross(weapon.Spin, V3.Scale(dir, N(spec.Length))));
+            weapon.TipVelocity = V3.Add(HandVelocityOf(v, fighter, main), v.Cross(weapon.Spin, v.Scale(dir, N(spec.Length))));
             weapon.Tip = tip;
+            v.Release(mark);
+        }
+
+        /// <summary>HandVelocityOf's arithmetic over the pool's slots (no new array; the result is the pool's, or the hand's own point).</summary>
+        public static double[] HandVelocityOf(V3Pool v, Fighter fighter, int index)
+        {
+            double[] velocity = v.Point(fighter.V, index);
+            double limit = fighter.Body.TopSpeed[index] * 1.15;
+            double[] carrier = fighter.Carrier ?? (fighter.RootVelocity != null ? v.Of(fighter.RootVelocity[0], 0, fighter.RootVelocity[1]) : null);
+            if (carrier != null)
+            {
+                double[] own = v.Sub(velocity, carrier);
+                double ownSpeed = V3.Length(own);
+                return v.Add(carrier, ownSpeed > limit ? v.Scale(own, limit / ownSpeed) : own);
+            }
+            double speed = V3.Length(velocity);
+            return speed > limit ? v.Scale(velocity, limit / speed) : velocity;
+        }
+
+        /// <summary>RotateAbout's arithmetic over the pool's slots: `v` itself under 1e-9 rad, else a slot.</summary>
+        public static double[] RotateAbout(V3Pool pool, double[] v, double[] angular, double time)
+        {
+            double rate = V3.Length(angular);
+            double angle = rate * time;
+            if (angle < 1e-9) return v;
+            double[] k = pool.Scale(angular, 1 / rate);
+            double cos = JsMath.Cos(angle);
+            double sin = JsMath.Sin(angle);
+            double[] turned = pool.Add(pool.Add(pool.Scale(v, cos), pool.Scale(pool.Cross(k, v), sin)), pool.Scale(k, V3.Dot(k, v) * (1 - cos)));
+            return pool.Normalize(turned);
         }
 
         /// <summary>

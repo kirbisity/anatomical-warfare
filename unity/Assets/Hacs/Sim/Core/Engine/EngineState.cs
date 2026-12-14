@@ -152,6 +152,11 @@ namespace Hacs.Sim.Engine
         };
 
         // ---- scratch ----
+        /// <summary>Perf lane: the body and physics hot paths' vector temporaries (V3's arithmetic over reused slots), not the source's: no state.</summary>
+        [Lives(Lifetime.Scratch)] public V3Pool Vec = new V3Pool();
+        [Lives(Lifetime.Scratch)] public GlovedFistsCache FistsSeen = new GlovedFistsCache();
+        /// <summary>Perf lane: strikers()'s list, refilled per attacker (the source's is a fresh array each call).</summary>
+        [Lives(Lifetime.Scratch)] public List<Hacs.Sim.Physics.Striker> StrikerList = new List<Hacs.Sim.Physics.Striker>();
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592
         [Lives(Lifetime.Scratch)] public double[] MotorVelocity = new double[3];      // :6593
         [Lives(Lifetime.Scratch)] public double[] Want = new double[3];               // :6695

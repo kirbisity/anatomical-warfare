@@ -63,6 +63,41 @@ namespace Hacs.Sim
             return new TrunkAxes { Up = new[] { ux, uy, uz }, Left = new[] { lx, ly, lz }, Forward = new[] { uy * lz - uz * ly, uz * lx - ux * lz, ux * ly - uy * lx } };
         }
 
+        /// <summary>TrunkAxes' arithmetic written into <paramref name="into"/> (its three arrays reused), which it returns; null if degenerate.</summary>
+        public static TrunkAxes TrunkAxesInto(TrunkAxes into, double[] pelvis, double[] neck, double[] leftPoint, double[] rightPoint)
+        {
+            double dx = neck[0] - pelvis[0];
+            double dy = neck[1] - pelvis[1];
+            double dz = neck[2] - pelvis[2];
+            double length = Js.Or(JsMath.Sqrt(dx * dx + dy * dy + dz * dz), 1);
+            double ux = dx / length;
+            double uy = dy / length;
+            double uz = dz / length;
+            double ax = leftPoint[0] - rightPoint[0];
+            double ay = leftPoint[1] - rightPoint[1];
+            double az = leftPoint[2] - rightPoint[2];
+            double along = ax * ux + ay * uy + az * uz;
+            double fx = ax - ux * along;
+            double fy = ay - uy * along;
+            double fz = az - uz * along;
+            double size = JsMath.Sqrt(fx * fx + fy * fy + fz * fz);
+            if (size < 1e-6) return null;
+            double inverse = 1 / size;
+            double lx = fx * inverse;
+            double ly = fy * inverse;
+            double lz = fz * inverse;
+            into.Up[0] = ux;
+            into.Up[1] = uy;
+            into.Up[2] = uz;
+            into.Left[0] = lx;
+            into.Left[1] = ly;
+            into.Left[2] = lz;
+            into.Forward[0] = uy * lz - uz * ly;
+            into.Forward[1] = uz * lx - ux * lz;
+            into.Forward[2] = ux * ly - uy * lx;
+            return into;
+        }
+
         /// <summary>v rotated about unit <paramref name="axis"/> by <paramref name="angle"/>.</summary>
         public static double[] TurnAbout(double[] v, double[] axis, double angle)
         {
@@ -82,7 +117,10 @@ namespace Hacs.Sim
         /// A limb's turn about its upper bone: `kind` "arm" (the forearm flexes forward of the hanging upper arm) or "leg" (the shin flexes back);
         /// `side` "l" for the left limb, anything else the right. Null where the limb is too straight to say, or swung up near the opposite of hanging.
         /// </summary>
-        public static LimbTurn LimbTwist(Tables t, TrunkAxes axes, string kind, string side, double[] root, double[] middle, double[] end)
+        public static LimbTurn LimbTwist(Tables t, TrunkAxes axes, string kind, string side, double[] root, double[] middle, double[] end) => LimbTwistInto(new LimbTurn(), t, axes, kind, side, root, middle, end);
+
+        /// <summary>LimbTwist's result written into <paramref name="into"/>, which it returns (null where LimbTwist's is).</summary>
+        public static LimbTurn LimbTwistInto(LimbTurn into, Tables t, TrunkAxes axes, string kind, string side, double[] root, double[] middle, double[] end)
         {
             if (axes == null) return null;
             CfgWorldLimbTwist spec = t.Config.World.LimbTwist;
@@ -147,17 +185,26 @@ namespace Hacs.Sim
             {
                 double inverse = 1 / swing;
                 double turn = JsMath.Atan2(swing, across);
-                double[] neutral = TurnedBy(kx, ky, kz, sx * inverse, sy * inverse, sz * inverse, JsMath.Cos(turn), JsMath.Sin(turn));
-                ex = neutral[0];
-                ey = neutral[1];
-                ez = neutral[2];
+                // (TurnedBy's arithmetic, in numbers.)
+                double nax = sx * inverse;
+                double nay = sy * inverse;
+                double naz = sz * inverse;
+                double ncos = JsMath.Cos(turn);
+                double nsin = JsMath.Sin(turn);
+                double nkeep = (nax * kx + nay * ky + naz * kz) * (1 - ncos);
+                ex = kx * ncos + (nay * kz - naz * ky) * nsin + nax * nkeep;
+                ey = ky * ncos + (naz * kx - nax * kz) * nsin + nay * nkeep;
+                ez = kz * ncos + (nax * ky - nay * kx) * nsin + naz * nkeep;
             }
             double fu = fx * ux + fy * uy + fz * uz;
             double tx = fx - ux * fu;
             double ty = fy - uy * fu;
             double tz = fz - uz * fu;
             double twist = sign * JsMath.Atan2((ey * tz - ez * ty) * ux + (ez * tx - ex * tz) * uy + (ex * ty - ey * tx) * uz, ex * tx + ey * ty + ez * tz);
-            return new LimbTurn { Twist = twist, Elevation = JsMath.Asin(Js.Max(-1, Js.Min(1, ux * up[0] + uy * up[1] + uz * up[2]))), Bend = bend };
+            into.Twist = twist;
+            into.Elevation = JsMath.Asin(Js.Max(-1, Js.Min(1, ux * up[0] + uy * up[1] + uz * up[2])));
+            into.Bend = bend;
+            return into;
         }
 
         /// <summary>
@@ -193,6 +240,34 @@ namespace Hacs.Sim
             TwistLimits range = TwistRange(t, kind, turn.Elevation);
             if (turn.Twist > range.Inward - margin) return turn.Twist - (range.Inward - margin);
             if (turn.Twist < -(range.Outward - margin)) return turn.Twist + (range.Outward - margin);
+            return 0;
+        }
+
+        /// <summary>TwistExcess without the TwistLimits object (the same arithmetic).</summary>
+        public static double TwistExcessFast(Tables t, string kind, LimbTurn turn, double margin = 0)
+        {
+            if (turn == null) return 0;
+            CfgWorldLimbTwist spec = t.Config.World.LimbTwist;
+            double inward;
+            double outward;
+            double elevation = turn.Elevation;
+            if (kind == "arm")
+            {
+                CfgWorldLimbTwistArm a = spec.Arm;
+                double share = Js.Max(0, Js.Min(1, (elevation - a.LowAt) / (a.HighAt - a.LowAt)));
+                inward = a.Low.Inward + (a.High.Inward - a.Low.Inward) * share;
+                outward = a.Low.Outward + (a.High.Outward - a.Low.Outward) * share;
+            }
+            else if (kind == "leg")
+            {
+                CfgWorldLimbTwistLeg l = spec.Leg;
+                double share = Js.Max(0, Js.Min(1, (elevation - l.LowAt) / (l.HighAt - l.LowAt)));
+                inward = l.Low.Inward + (l.High.Inward - l.Low.Inward) * share;
+                outward = l.Low.Outward + (l.High.Outward - l.Low.Outward) * share;
+            }
+            else throw new ArgumentException("WORLD.limbTwist." + kind + " is not a limb's range");
+            if (turn.Twist > inward - margin) return turn.Twist - (inward - margin);
+            if (turn.Twist < -(outward - margin)) return turn.Twist + (outward - margin);
             return 0;
         }
 
