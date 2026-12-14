@@ -45,6 +45,8 @@ namespace Hacs.Viewer.Showcase.Editor
             public string duel = "duel-sengoku";
             public int playAs = -1;
             public bool script;
+            /// <summary>(lane 6) "target" or "buttons": the touch controls of that scheme laid over the HUD in "keys" (the screenshots of each scheme).</summary>
+            public string touch = "";
         }
 
         private static Session _session;
@@ -226,6 +228,7 @@ namespace Hacs.Viewer.Showcase.Editor
             private bool _ending;
             private string _clipPath;
             private RenderTexture _hud;
+            private LiveTouch _touch;
 
             public Session(Ask ask)
             {
@@ -253,6 +256,15 @@ namespace Hacs.Viewer.Showcase.Editor
                         _live.Script = LiveKeyScript.KnightCloses();
                         _hud = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32); // (24: with a stencil, which rounded clipping needs)
                         _director.Hud.RenderInto(_hud);
+                        if (!string.IsNullOrEmpty(ask.touch))
+                        {
+                            var holder = new GameObject("LiveTouch (capture)");
+                            holder.transform.SetParent(_director.transform, false);
+                            _touch = holder.AddComponent<LiveTouch>();
+                            _touch.Watch = _live;
+                            _touch.Build(ask.touch);
+                            _touch.RenderInto(_hud);
+                        }
                     }
                 }
                 else
@@ -326,6 +338,19 @@ namespace Hacs.Viewer.Showcase.Editor
                     }
                     if (Array.IndexOf(_ask.stills, _k) >= 0)
                     {
+                        if (_touch != null)
+                        {
+                            // (the target scheme's proof: the foe's head, chest and knee as drawn, each hit-tested as a tap would be)
+                            _report.Append("touch ").Append(_touch.Scheme).Append(" at frame ").Append(_k).Append(':');
+                            foreach ((string name, int p) in new[] { ("head", 0), ("chest", 1), ("knee", 11) })
+                            {
+                                Vector2? at = _touch.FoePoint(p);
+                                Vector2 point = at ?? Vector2.zero;
+                                if (p == 1 && at.HasValue && _touch.FoePoint(8) is Vector2 pelvis) point = (point + pelvis) * 0.5f;
+                                _report.Append(' ').Append(name).Append(at.HasValue ? " (" + point.x.ToString("0") + "," + point.y.ToString("0") + ") -> " + _touch.ZoneAtPanel(point) : " not drawn");
+                            }
+                            _report.Append('\n');
+                        }
                         _frame.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
                         _frame.Apply(false);
                         string folder = Path.Combine(LiveRefresh.Folder, "out");

@@ -88,7 +88,7 @@ namespace Hacs.Viewer.Showcase.Tests
 
             IosTextureImport.Rule("Assets/Hacs/GameAssets/portraits/card.png", TextureImporterType.Sprite, TextureImporterShape.Texture2D, false, false, 4096, out var ui);
             Assert.That(ui.Format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
-            Assert.That(ui.MaxSize, Is.EqualTo(2048));
+            Assert.That(ui.MaxSize, Is.EqualTo(IosTextureImport.SheetMax), "the portrait card sheet alone keeps 4096 (the hub's answer)");
 
             IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/afghan-m1-normal.jpg", TextureImporterType.Default, TextureImporterShape.Texture2D, true, false, 4096, out var data);
             Assert.That(data.Uncompressed, Is.False, "a large map the PC keeps uncompressed is the finest ASTC on the phone");

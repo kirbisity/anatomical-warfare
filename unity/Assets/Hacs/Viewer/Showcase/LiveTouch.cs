@@ -74,6 +74,28 @@ namespace Hacs.Viewer.Showcase
             _root = null;
         }
 
+        /// <summary>Draw the controls into <paramref name="target"/> over what is there (the capture lays them over the HUD's texture), instead of over the screen.</summary>
+        public void RenderInto(RenderTexture target)
+        {
+            if (_doc == null) return;
+            _doc.panelSettings.targetTexture = target;
+            _doc.panelSettings.clearColor = false;
+        }
+
+        /// <summary>The panel point (top-left origin) of the opponent's particle <paramref name="particle"/> as drawn now, or null (the capture's proof tap).</summary>
+        public Vector2? FoePoint(int particle)
+        {
+            if (Watch == null || Watch.Viewer == null || _root == null) return null;
+            Camera cam = Watch.Viewer.ViewCamera;
+            FrameBuffer frame = Watch.Viewer.Drawn;
+            int foe = Foe();
+            if (cam == null || frame == null || foe < 0 || foe >= frame.FighterCount) return null;
+            Rect panel = _root.layout;
+            Vector3 s = cam.WorldToScreenPoint(frame.Particle(foe, particle));
+            if (s.z <= 0 || panel.width <= 0) return null;
+            return new Vector2(s.x / cam.pixelWidth * panel.width, (cam.pixelHeight - s.y) / cam.pixelHeight * panel.height);
+        }
+
         /// <summary>Draw the controls of <paramref name="scheme"/> (a test or the Settings screen changing it mid-bout).</summary>
         public void Build(string scheme)
         {
@@ -189,7 +211,8 @@ namespace Hacs.Viewer.Showcase
         public void TapZone(TouchZone zone)
         {
             LastZone = zone;
-            foreach (string key in TouchControls.KeysForTap(zone, _aimBody, out bool after)) _taps.Add(key);
+            string[] keys = TouchControls.KeysForTap(zone, _aimBody, out bool after);
+            _taps.AddRange(keys);
             _aimBody = after;
         }
 
