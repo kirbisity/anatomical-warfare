@@ -177,6 +177,22 @@ The armour noise and the additional-light shadows are already cut.
 - **The owner's checklist for the first device run:** `~/Documents/unix_workspace/aw-logs/ios/FIRST-RUN.md`. It covers the build
   command, signing in Xcode, Developer Mode, and what to measure in Instruments for the Colosseum duel and how to send it back.
 
+## Touch pass 2 (2026-12-13, on the hub's U-ACTIONS)
+
+- `TouchControls` and `LiveTouch` now speak `Hacs.Game.Host.FightAction` and send it with `LiveKeys.PressAction` /
+  `ReleaseAction`; whether a control is held comes from `FightKeys.IsHeld`. No key names are left in the touch layer.
+- **Target:** the parts are `FightParts.All`, and the hint shows their HudWords `part.*` words (English or Chinese, from the
+  stored language). Until the pad takes an aimed part, a tap throws the strike that lands there:
+  - head: Jab
+  - body: Teep
+  - legs: Low kick
+- **Buttons:** Jab, Cross, Upper, Kick, Low kick, Teep, Knee and Elbow, plus Guard, Run, Lock, Jump and the stick.
+  - Dropped: Hook and Aim body (shadowed in a duel: `FightKeys.IsShadowed`), and Clinch and Collar tie (no key yet).
+  - A test checks that no offered action is shadowed and that each has a key.
+- Proof stills are re-shot in `Docs~/lead/proof/mac-iphone/`. The gate on the Mac target (Viewer, PlaceLookApplier, FightAction)
+  ran 854: 836 passed, 0 failed, 18 skipped, with 0 error CS.
+- Still needed from the hub: strike names in HudWords (the button labels are English only), and a pad input for an aimed part.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
