@@ -37,6 +37,19 @@ namespace Hacs.Viewer.Showcase
 
         public static string WordKey(FightAction action) => "action." + action;
 
+        /// <summary>
+        /// The font size that fits <paramref name="label"/> on one line in <paramref name="width"/> panel units (less the padding), at most
+        /// <paramref name="most"/> and at least <paramref name="least"/>: a CJK character is about one em wide, a Latin one about 0.56 em, a space 0.3.
+        /// </summary>
+        public static float FontSizeFor(string label, float width, float most = 13f, float least = 8f, float padding = 10f)
+        {
+            if (string.IsNullOrEmpty(label)) return most;
+            float ems = 0f;
+            foreach (char c in label) ems += c >= 0x2E80 ? 1f : c == ' ' ? 0.3f : char.IsUpper(c) ? 0.66f : 0.56f;
+            float fit = (width - padding) / ems;
+            return Mathf.Clamp(Mathf.Floor(fit * 2f) / 2f, least, most);
+        }
+
         /// <summary>The scheme a setting's value asks for (an unknown value is the default, target).</summary>
         public static string Scheme(string value) => value == Buttons ? Buttons : Target;
 

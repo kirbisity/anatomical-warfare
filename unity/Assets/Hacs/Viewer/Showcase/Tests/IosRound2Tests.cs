@@ -179,6 +179,22 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void EveryButtonLabelFitsItsButton()
+        {
+            Assert.That(TouchControls.FontSizeFor("Jab", 76), Is.EqualTo(13f), "a short word keeps the full size");
+            Assert.That(TouchControls.FontSizeFor("Roundhouse", 76), Is.LessThan(13f), "a long one shrinks");
+            foreach (FightAction a in TouchControls.AttackButtons.Concat(TouchControls.CommonButtons))
+                foreach (Hacs.Menu.Lang lang in new[] { Hacs.Menu.Lang.En, Hacs.Menu.Lang.Zh })
+                {
+                    string label = TouchControls.Label(a, lang);
+                    float size = TouchControls.FontSizeFor(label, 76);
+                    float ems = label.Sum(c => c >= 0x2E80 ? 1f : c == ' ' ? 0.3f : char.IsUpper(c) ? 0.66f : 0.56f);
+                    Assert.That(ems * size, Is.LessThanOrEqualTo(66f), label + " at " + size);
+                    Assert.That(size, Is.GreaterThanOrEqualTo(8f), label + " stays legible");
+                }
+        }
+
+        [Test]
         public void TheIphonesAudioStreamsMusicAndKeepsShortEffectsDecoded()
         {
             Assert.IsTrue(IosAudioImport.Rule("Assets/Hacs/GameAssets/music/huns-come.mp3", 2_300_000, out var music));

@@ -223,7 +223,8 @@ namespace Hacs.Viewer.Showcase
             b.style.width = width; b.style.height = ButtonHeight;
             b.style.marginTop = b.style.marginBottom = b.style.marginLeft = b.style.marginRight = 4;
             b.style.unityTextAlign = TextAnchor.MiddleCenter;
-            b.style.fontSize = 13;
+            b.style.fontSize = TouchControls.FontSizeFor(label, width);   // (shrunk to fit: "Roundhouse", a long ZH word)
+            b.style.whiteSpace = WhiteSpace.NoWrap;
             b.style.color = Color.white;
             b.style.backgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.55f);
             b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = 12;
