@@ -227,6 +227,19 @@ The armour noise and the additional-light shadows are already cut.
 - **Touch labels:** still English. The HudWords `action.*` names are not on origin yet (neither `pilot-next` nor a w3m
   candidate). They will switch when w3m lands.
 
+## Round 4, continued: w3m merged
+
+- **Phone Low is now the iPhone's "auto".** Asking for Low keeps its post, and a PC's "auto" stays High. Our value `phonelow` is
+  the hub's Settings value (`DisplaySettings.Quality`), and a test checks that the two match.
+- **Touch labels come from HudWords** `action.` plus the `FightAction` name, in EN or ZH, for both the buttons and the target
+  hint. The capture can force the language (`"lang"` in `LivePlay`).
+  - Proofs: `touch-buttons.jpg` (EN), `touch-buttons-zh.jpg`, `touch-target-zh.jpg`.
+  - "Roundhouse" only just fits its button in EN.
+- The merge of `w3m-candidate` (w3l 6542dbe1, action words, the Phone Low setting) compiled as it stood: nothing in
+  `TouchControls` had to change for it.
+- Gate on the Mac target: 886 tests run, 868 passed, 0 failed, 18 skipped, 0 error CS.
+- The "Touch labels: still English" note under round 4 above is now out of date.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |

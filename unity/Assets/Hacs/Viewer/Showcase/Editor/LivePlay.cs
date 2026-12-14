@@ -47,6 +47,8 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool script;
             /// <summary>(lane 6) "target" or "buttons": the touch controls of that scheme laid over the HUD in "keys" (the screenshots of each scheme).</summary>
             public string touch = "";
+            /// <summary>(lane 6) "en" or "zh": the touch controls' labels in that language (empty: the game's).</summary>
+            public string lang = "";
             /// <summary>(lane 6) Tuning laid over the place's own before the run, as look.json's values ("{\"colosseum\":{\"BodyNearPhone\":17}}"): the phone bench's levers.</summary>
             public string tune = "";
             /// <summary>(lane 6) The look's quality for the run ("low", "phonelow", "medium", "high"; empty: as chosen), and the post on or off (the bench's levers).</summary>
@@ -263,6 +265,7 @@ namespace Hacs.Viewer.Showcase.Editor
                         _director.Hud.RenderInto(_hud);
                         if (!string.IsNullOrEmpty(ask.touch))
                         {
+                            LiveTouch.LanguageOverride = ask.lang == "zh" ? Hacs.Menu.Lang.Zh : ask.lang == "en" ? Hacs.Menu.Lang.En : (Hacs.Menu.Lang?)null;
                             var holder = new GameObject("LiveTouch (capture)");
                             holder.transform.SetParent(_director.transform, false);
                             _touch = holder.AddComponent<LiveTouch>();

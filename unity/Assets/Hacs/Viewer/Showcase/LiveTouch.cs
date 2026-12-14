@@ -160,7 +160,8 @@ namespace Hacs.Viewer.Showcase
             // Guard, Run, Lock, Jump: bottom right
             var common = Column("touch-common");
             common.style.right = 16; common.style.bottom = Bottom;
-            foreach ((string label, FightAction action) in TouchControls.CommonButtons) common.Add(MakeButton(label, action, CommonWidth));
+            Lang lang = Language();
+            foreach (FightAction action in TouchControls.CommonButtons) common.Add(MakeButton(TouchControls.Label(action, lang), action, CommonWidth));
             _root.Add(common);
 
             // the strikes (buttons): two rows above the right cluster
@@ -172,7 +173,7 @@ namespace Hacs.Viewer.Showcase
             _attacks.style.flexDirection = FlexDirection.Row;
             _attacks.style.flexWrap = Wrap.Wrap;
             if (Scheme == TouchControls.Buttons)
-                foreach ((string label, FightAction action) in TouchControls.AttackButtons) _attacks.Add(MakeButton(label, action, AttackWidth));
+                foreach (FightAction action in TouchControls.AttackButtons) _attacks.Add(MakeButton(TouchControls.Label(action, lang), action, AttackWidth));
             _root.Add(_attacks);
         }
 
@@ -204,19 +205,16 @@ namespace Hacs.Viewer.Showcase
         {
             var parts = new List<string>();
             foreach (TouchZone zone in new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs })
-                parts.Add(TouchControls.Word(zone, lang) + ": " + StrikeLabel(TouchControls.StrikeFor(zone)));
+                parts.Add(TouchControls.Word(zone, lang) + ": " + TouchControls.Label(TouchControls.StrikeFor(zone), lang));
             // (a middle dot between the parts: the label's runs of spaces collapse to one)
             return string.Join("  \u00B7  ", parts);
         }
 
-        private static string StrikeLabel(FightAction action)
-        {
-            foreach ((string label, FightAction a) in TouchControls.AttackButtons) if (a == action) return label;
-            return action.ToString();
-        }
+        /// <summary>The language the controls are labelled in, set by a capture (null: the game's).</summary>
+        public static Lang? LanguageOverride;
 
         /// <summary>The game's language as the menu keeps it (PrefKeys.Lang), else the system's.</summary>
-        public static Lang Language() => LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
+        public static Lang Language() => LanguageOverride ?? LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
 
         private VisualElement MakeButton(string label, FightAction action, float width)
         {
