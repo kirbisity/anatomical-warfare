@@ -215,11 +215,11 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (variants.Count == 0)
                     {
-                        // (round 14: a next battle's helmet dresser, the looks kept from this one's (HelmetDresser.KeepLooks))
+                        // (round 14: a next battle's helmet dresser; round 23: its looks read lazily, nothing kept from this one's)
                         long dresserAt = LoadLap.Now;
                         HelmetMeshes helmetMeshes = HelmetMeshes.FromResources();
                         if (helmetMeshes != null) new HelmetDresser(helmetMeshes);
-                        Debug.Log($"[fxbench] a next battle's helmet dresser (looks kept: {HelmetDresser.KeepLooks}): {(LoadLap.Now - dresserAt) * 1000.0 / Stopwatch.Frequency:0} ms");
+                        Debug.Log($"[fxbench] a next battle's helmet dresser (lazy looks): {(LoadLap.Now - dresserAt) * 1000.0 / Stopwatch.Frequency:0} ms");
                         LoadLap.Reset();
                         BattleViewer.Lapped = null;
                         Parts(director, viewer, "none", out _);

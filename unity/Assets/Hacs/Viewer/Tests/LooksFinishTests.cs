@@ -92,6 +92,71 @@ namespace Hacs.Viewer.Tests
 
         // ---- the headgear -------------------------------------------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// (round 23, the Mono heap) Looks read lazily: a piece is read and finished on its first use, the same arrays as the whole file finished at once
+        /// (the looks identical), every finished kind checked and plain pieces too; pieces no one asks for stay unread; a piece's paint comes with it.
+        /// </summary>
+        [Test]
+        public void ALazyPieceIsReadAndFinishedOnFirstUseAsTheWholeFileIs()
+        {
+            byte[] meshes = File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmlooks.bytes"));
+            byte[] paint = File.ReadAllBytes(Path.Combine(Viewer, "Resources", "hacs-helmlooks-paint.bytes"));
+            HelmetLooks eager = HelmetLooks.FromBytes(meshes, paint);
+            HelmetLookDress.Apply(eager);
+            HelmetLooks lazy = HelmetLooks.Lazily(meshes, paint);
+            Assert.IsTrue(lazy.Lazy, "the looks file is packed, so read lazily");
+            HelmetLookDress.Apply(lazy);
+            foreach (HelmetPiece piece in lazy.File.Pieces) Assert.IsTrue(piece.Unread, piece.Key + " unread before use");
+            var asked = new List<int>();
+            var finished = new HashSet<string>();
+            for (int p = 0; p < lazy.File.Pieces.Length; p++)
+            {
+                if (!HelmetLookDress.Finished(lazy, p)) continue;
+                string kind = HelmetLookDress.LookOf(lazy.File.Pieces[p].Key, lazy.File.Pieces[p].Group);
+                kind = kind.Substring(0, Math.Max(kind.IndexOf('.'), 0));
+                if (finished.Add(kind)) asked.Add(p);
+            }
+            Assert.GreaterOrEqual(asked.Count, 6, "a piece of each finish");
+            for (int p = 0, plain = 0; p < lazy.File.Pieces.Length && plain < 4; p += 97) if (!HelmetLookDress.Finished(lazy, p)) { asked.Add(p); plain++; }
+            // (half asked one by one, the rest warmed on workers, as a battle's open does)
+            int half = asked.Count / 2;
+            for (int k = 0; k < half; k++) Assert.AreEqual(eager.File.Pieces[asked[k]].Vertices, lazy.File.Pieces[asked[k]].Vertices);
+            lazy.Warm(asked.GetRange(half, asked.Count - half));
+            lazy.Settle();
+            foreach (int p in asked)
+            {
+                HelmetPiece a = eager.File.Pieces[p], b = lazy.File.Pieces[p];
+                Assert.IsFalse(b.Unread, b.Key + " read");
+                CollectionAssert.AreEqual(a.Positions, b.Positions, b.Key + " positions");
+                CollectionAssert.AreEqual(a.Normals, b.Normals, b.Key + " normals");
+                CollectionAssert.AreEqual(a.Uv, b.Uv, b.Key + " uv");
+                CollectionAssert.AreEqual(a.Rgba, b.Rgba, b.Key + " colours");
+                CollectionAssert.AreEqual(a.Rough, b.Rough, b.Key + " rough");
+                CollectionAssert.AreEqual(a.Metal, b.Metal, b.Key + " metal");
+                CollectionAssert.AreEqual(a.Indices, b.Indices, b.Key + " indices");
+                CollectionAssert.AreEqual(a.Exact, b.Exact, b.Key + " exact");
+                CollectionAssert.AreEqual(eager.Role[p], lazy.Role[p], b.Key + " roles");
+                CollectionAssert.AreEqual(eager.A[p], lazy.A[p], b.Key + " black");
+                CollectionAssert.AreEqual(eager.W[p], lazy.W[p], b.Key + " white");
+                Assert.AreEqual(eager.TintRole[p], lazy.TintRole[p]);
+                AssertConsistent(lazy, p);
+            }
+            int unread = 0;
+            foreach (HelmetPiece piece in lazy.File.Pieces) if (piece.Unread) unread++;
+            Assert.AreEqual(lazy.File.Pieces.Length - asked.Count, unread, "only the pieces asked for are read");
+            Assert.NotNull(HelmetLookDress.VisorOf(lazy, "look=riot.0"), "the riot visor, made without its piece read");
+            // (the packed bytes let go at a settle where they can be had again, and fetched for a piece read after it)
+            int fetched = 0;
+            HelmetLooks again = HelmetLooks.Lazily(meshes, paint, () => { fetched++; return meshes; });
+            HelmetLookDress.Apply(again);
+            again.Warm(new[] { asked[0] });
+            again.Settle();
+            int late = asked[asked.Count - 1];
+            CollectionAssert.AreEqual(eager.File.Pieces[late].Positions, again.File.Pieces[late].Positions, "a piece read after the settle");
+            Assert.AreEqual(1, fetched, "the packed file fetched again once");
+            Debug.Log("[looks] lazy: " + asked.Count + " pieces read and finished (" + string.Join(", ", finished) + "), " + unread + " unread, equal to the whole file finished");
+        }
+
         [Test]
         public void TheRiotHelmetIsOpenAtTheFaceAndHasAClearVisor()
         {

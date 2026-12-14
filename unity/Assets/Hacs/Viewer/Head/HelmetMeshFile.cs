@@ -50,12 +50,17 @@ namespace Hacs.Viewer
             return new HelmetMeshFile(raw, keepRaw, lazy ? file : null);
         }
 
-        private readonly byte[] _packed;
+        private byte[] _packed;
+        /// <summary>
+        /// (round 23) Where a lazy file's packed bytes can be had again (the Resources asset): set, <see cref="Settle"/> lets the packed copy go too,
+        /// and a piece read later fetches it again.
+        /// </summary>
+        public Func<byte[]> PackedAgain;
         private byte[] _inflated;
         private readonly object _gate = new object();
 
         /// <summary>Let go of the inflated file a lazy file holds while its pieces are read (a battle's men bound); read again if a piece is asked for later.</summary>
-        public void Settle() { lock (_gate) { _inflated = null; _idle = 0; } }
+        public void Settle() { lock (_gate) { _inflated = null; _idle = 0; if (PackedAgain != null && _packed != null) _packed = null; } }
 
         private int _idle;
         /// <summary>A frame gone by (HelmetDresser.Draw): the inflated file let go once <paramref name="frames"/> frames have passed with no piece read, so the
@@ -66,21 +71,26 @@ namespace Hacs.Viewer
             if (++_idle > frames) Settle();
         }
 
+        /// <summary>
+        /// (round 23) Run once on each piece of a lazy file as it is read, before any reader sees it (HelmetLooks: its paint, and HelmetLookDress's finish),
+        /// on the reading thread, the piece locked: so a piece is dressed on its first use, and only the pieces a battle uses are.
+        /// </summary>
+        internal Action<HelmetPiece> Dress;
+
+        /// <summary>Read a piece's arrays from the inflated file (inflated again if it was let go).</summary>
         internal void Load(HelmetPiece piece)
         {
             lock (_gate)
             {
-                if (piece.Owner == null) return;
                 if (_inflated == null)
                 {
-                    using var input = new MemoryStream(_packed);
+                    using var input = new MemoryStream(_packed ?? PackedAgain());
                     using var gzip = new GZipStream(input, CompressionMode.Decompress);
                     using var output = new MemoryStream();
                     gzip.CopyTo(output);
                     _inflated = output.ToArray();
                 }
                 ReadBody(_inflated, piece);
-                piece.Owner = null;
                 _idle = 0;
             }
         }
@@ -113,7 +123,8 @@ namespace Hacs.Viewer
                 piece.MaskAxis = Floats(raw, ref at, 3);
                 piece.Breadth = BitConverter.ToDouble(raw, at); at += 8;
                 int indices = (int)BitConverter.ToUInt32(raw, at); at += 4;
-                piece.Vertices = vertices;
+                piece.VerticesRead = vertices;
+                piece.Index = m;
                 piece.IndexCount = indices;
                 piece.BodyAt = at;
                 bool wide = vertices > 65535;
@@ -129,7 +140,7 @@ namespace Hacs.Viewer
         /// <summary>A piece's arrays, from its place in the inflated file.</summary>
         private static void ReadBody(byte[] raw, HelmetPiece piece)
         {
-            int at = piece.BodyAt, vertices = piece.Vertices, indices = piece.IndexCount;
+            int at = piece.BodyAt, vertices = piece.VerticesRead, indices = piece.IndexCount;
             piece.PositionsRead = Floats(raw, ref at, vertices * 3);
             piece.NormalsRead = Floats(raw, ref at, vertices * 3);
             piece.UvRead = Floats(raw, ref at, vertices * 2);
@@ -209,14 +220,39 @@ namespace Hacs.Viewer
         private double[] _exact;
         /// <summary>The lacquer's 0xRRGGBB (mode 2).</summary>
         public uint MaskTint;
-        public int Vertices;
+        /// <summary>The points (a dressed piece's, with its decals).</summary>
+        public int Vertices { get { Ensure(); return _vertices; } set { Ensure(); _vertices = value; } }
+        private int _vertices;
+        internal int VerticesRead { get => _vertices; set => _vertices = value; }
         // (round 22) a lazy file's piece: its arrays read from the file the first time one is asked for (HelmetMeshFile.Load); null once read
         internal volatile HelmetMeshFile Owner;
         internal int IndexCount;
         private float[] _positions, _normals, _uv;
         private byte[] _rgba, _rough, _metal;
         private int[] _indices;
-        private void Ensure() { HelmetMeshFile owner = Owner; if (owner != null) owner.Load(this); }
+        internal int Index;
+        private bool _reading;
+        private void Ensure() { if (Owner != null) Read(); }
+        /// <summary>(round 23) Read a lazy file's piece now (and dress it: <see cref="HelmetMeshFile.Dress"/>), for a worker to warm it before a frame asks.</summary>
+        public void Read()
+        {
+            if (Owner == null) return;
+            lock (this)
+            {
+                HelmetMeshFile owner = Owner;
+                if (owner == null || _reading) return; // (_reading: this thread, inside its own read and dress)
+                _reading = true;
+                try
+                {
+                    owner.Load(this);
+                    owner.Dress?.Invoke(this);
+                    Owner = null;
+                }
+                finally { _reading = false; }
+            }
+        }
+        /// <summary>Whether a lazy file's piece is still unread.</summary>
+        public bool Unread => Owner != null;
         internal float[] PositionsRead { set => _positions = value; }
         internal float[] NormalsRead { set => _normals = value; }
         internal float[] UvRead { set => _uv = value; }

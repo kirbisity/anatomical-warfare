@@ -674,3 +674,28 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - after: 29 collections, 115 KB a frame, 7.44 ms draw + 31.9 ms render (render within run-to-run noise).
   - The count of collections follows the allocation rate, which did not change. What the cuts change is each collection's cost: Boehm scans the whole heap, which is now about 260 MB smaller at custom500. The editor cannot show that, so **the hub should re-profile on the Windows Mono player** for the real heap, GCs a minute and stall.
 - **Gate:** 918 total, 900 passed, 0 failed, 18 skipped, with `-nographics`. One fix on the way there: releasing a sheet image's pixels broke `HelmetTests.TheSheetsAreTheOnesTheGoldenDecoded`, which reads a file a renderer had drawn from. Now only a lazy file's images are released, and they can be read again. Sanity shots of the duel samurai and a sarhu bannerman show helmets and sheets drawn as before.
+
+## Round 23: the looks' pieces, read and finished on first use
+
+- **What changed.**
+  - `HelmetLooks.Lazily(meshes, paint, meshesAgain)`: the looks file reads only keys, groups and fit blocks at load. A piece's arrays and its paint (`Role`, `A`, `W`) are read the first time anything asks for them. Then its finish (`HelmetLookDress`) runs, before any reader sees the piece. The hook is `HelmetMeshFile.Dress`, run under the piece's own lock. Re-entry from the same thread is guarded, and other threads wait.
+  - `HelmetLookDress.Apply` on lazy looks only sets the hook. Eager looks (the tests' `FromBytes`) are finished whole, as before. A riot visor is made from the look's radius when it is first asked for. `Done` and `Visors` are weak tables now, so they no longer hold old looks alive.
+  - `HelmetPiece.Vertices` is a property that reads the piece. The paint check and the file's own reader use the header count (`VerticesRead`).
+  - `HelmetDresser.Open(source)` is called from `BattleViewer.Open`. It binds the men's looks at the open, reads and finishes only the pieces they wear on worker threads (`HelmetLooks.Warm`), then lets the inflated files and the packed copy go (`Settle`; `PackedAgain` reads the Resources asset again if a later piece is wanted).
+  - `KeepLooks` and `_kept` are removed. Nothing is resident across battles: a next battle reads the keys and its own pieces.
+- **Census at custom500, editor, look 4** (frame 155, MB):
+
+  | owner | before | after |
+  |---|---|---|
+  | `Helmets._looks` | 81.8 | 10.8 (55 of 299 pieces, the paint's 0.14 MB file) |
+  | all reached | 233.7 | 162.5 |
+
+  After the open: 80.2 → 9.2 MB (306.8 → 236.0 MB reached).
+- **Load and first frames** (laps):
+  - prepare, helmet dresser: 2.500 s → 0.281 s (the 2.2 s finish of all 299 pieces is gone);
+  - open (new): bind 0.31 s (moved out of the first frame) + 55 pieces read and finished 0.62 s;
+  - first frames' helmets lap 0.234 → 0.155 s; the first frames' wall time 2.497 → 2.299 s;
+  - a next battle's dresser: 193 ms (kept looks) → 369 ms (the lazy read), plus its own pieces at its open.
+- **Looks identical.** `LooksFinishTests.ALazyPieceIsReadAndFinishedOnFirstUseAsTheWholeFileIs` checks one piece of every finish plus plain pieces, read one by one and warmed on workers. Each matches the whole file finished at once, array for array: positions, normals, uv, colours, rough, metal, indices, exact, roles, A, W and tint. It also checks that pieces nobody asks for stay unread, and that a piece read after a settle fetches the packed file again.
+- **Frame cost:** 8.25 + 31.71 ms before → 7.80 + 31.74 ms after (noise).
+- **Gate:** 919 total, 901 passed, 0 failed, 18 skipped, with `-nographics` (one more test than round 22: the lazy-looks test).

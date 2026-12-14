@@ -253,6 +253,7 @@ namespace Hacs.Viewer
             _mix = source.CreateBuffer();
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
+            _helmets?.Open(source);
             _bodies.Build(source);
             _heads?.Build(source, _bodies);
             _figures.HandsFeet.Build(source, _bodies);
