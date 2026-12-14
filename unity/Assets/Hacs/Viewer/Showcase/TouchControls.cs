@@ -1,40 +1,53 @@
 using System.Collections.Generic;
+using Hacs.Game.Host;
+using Hacs.Menu;
 using UnityEngine;
 
 namespace Hacs.Viewer.Showcase
 {
-    /// <summary>Where a tap on the opponent lands: nowhere, his head, his body (trunk and arms), his legs.</summary>
+    /// <summary>Where a tap on the opponent lands: nowhere, or one of the aimable parts (FightParts: head, body, legs).</summary>
     public enum TouchZone { None, Head, Body, Legs }
 
     /// <summary>
-    /// The touch controls' rules (lane 6, first pass), apart from the screen so they can be tested: the one table from a touch to the page's key names
-    /// (<see cref="LiveKeys"/>), which part of the opponent a tap lands on, the keys a tap on a part sends, the stick's keys. The hub will expose named
-    /// actions and body-part names later (its answer, 2026-12-13); then only this table changes.
+    /// The touch controls' rules (lane 6), apart from the screen so they can be tested: the one table from a touch to the fight's named actions
+    /// (<see cref="FightAction"/>, sent through LiveKeys.PressAction), which part of the opponent a tap lands on, the strike a tap on a part throws, the
+    /// stick's actions. Touch pass 2 (2026-12-13): on the hub's vocabulary (U-ACTIONS); no action the pad shadows in a duel (Hook, AimToggle) and none
+    /// without a key (clinch, collar tie). Until the pad takes an aimed part, a part's tap throws the strike that goes there: head a jab, body a teep,
+    /// legs a low kick.
     /// </summary>
     public static class TouchControls
     {
         /// <summary>The fight-controls setting's values (PrefKeys.FightControls, DisplaySettings.Controls).</summary>
         public const string Target = "target", Buttons = "buttons";
 
-        // ---- the one table: touch to the page's key names (HostPad: KeyMove, OtherKey) ----------------------------------------------------
-        /// <summary>The strike a tap on the head or body throws (jab), the one a tap on the legs throws (low kick), the aim's toggle (body: B).</summary>
-        public const string StrikeKey = "j", LegStrikeKey = "o", AimToggleKey = "b";
-        public const string GuardKey = "t", LockKey = "tab", JumpKey = " ", RunKey = "shift";
-        /// <summary>The stick's keys: up, left, down, right (w a s d).</summary>
-        public static readonly string[] StickKeys = { "w", "a", "s", "d" };
-        /// <summary>The buttons scheme's attack buttons, in the page's key order (HostPad KeyOrder's punches, kicks, knee and elbow, the aim).</summary>
-        public static readonly (string Label, string Key)[] AttackButtons =
+        /// <summary>The stick's actions: up, left, down, right.</summary>
+        public static readonly FightAction[] StickActions = { FightAction.MoveForward, FightAction.MoveLeft, FightAction.MoveBack, FightAction.MoveRight };
+
+        /// <summary>The buttons scheme's strikes, with their labels (English; the hub's words have no strike names yet).</summary>
+        public static readonly (string Label, FightAction Action)[] AttackButtons =
         {
-            ("Jab", "j"), ("Cross", "k"), ("Hook", "h"), ("Upper", "u"), ("Kick", "l"), ("Low kick", "o"), ("Teep", "i"), ("Knee", "n"), ("Elbow", "m"), ("Aim body", "b"),
+            ("Jab", FightAction.Jab), ("Cross", FightAction.Cross), ("Upper", FightAction.Uppercut), ("Kick", FightAction.Roundhouse),
+            ("Low kick", FightAction.LowKick), ("Teep", FightAction.Teep), ("Knee", FightAction.Knee), ("Elbow", FightAction.Elbow),
         };
-        /// <summary>The buttons both schemes have: held (guard, run) or tapped (lock on, jump).</summary>
-        public static readonly (string Label, string Key, bool Held)[] CommonButtons =
+
+        /// <summary>The buttons both schemes have; held or tapped is FightKeys.IsHeld's.</summary>
+        public static readonly (string Label, FightAction Action)[] CommonButtons =
         {
-            ("Guard", GuardKey, true), ("Run", RunKey, true), ("Lock", LockKey, false), ("Jump", JumpKey, false),
+            ("Guard", FightAction.Guard), ("Run", FightAction.Run), ("Lock", FightAction.LockOn), ("Jump", FightAction.Jump),
         };
 
         /// <summary>The scheme a setting's value asks for (an unknown value is the default, target).</summary>
         public static string Scheme(string value) => value == Buttons ? Buttons : Target;
+
+        /// <summary>The part's key in FightParts (head, body, legs), or null.</summary>
+        public static string PartOf(TouchZone zone) => zone == TouchZone.Head ? FightParts.Head : zone == TouchZone.Body ? FightParts.Body : zone == TouchZone.Legs ? FightParts.Legs : null;
+
+        /// <summary>The part's word in <paramref name="lang"/> (HudWords "part.*").</summary>
+        public static string Word(TouchZone zone, Lang lang) => PartOf(zone) is string part ? HudWords.Of(lang, FightParts.WordKey(part)) : "";
+
+        /// <summary>The strike a tap on <paramref name="zone"/> throws (None for no part): head a jab, body a teep, legs a low kick.</summary>
+        public static FightAction StrikeFor(TouchZone zone) =>
+            zone == TouchZone.Head ? FightAction.Jab : zone == TouchZone.Body ? FightAction.Teep : zone == TouchZone.Legs ? FightAction.LowKick : FightAction.None;
 
         /// <summary>
         /// The part of the opponent at screen point <paramref name="tap"/>, from his drawn particles on the screen (<paramref name="screen"/>, Hacs.Sim.P's
@@ -71,40 +84,17 @@ namespace Hacs.Viewer.Showcase
             return Vector2.Distance(p, a + ab * t);
         }
 
-        /// <summary>
-        /// The keys a tap on <paramref name="zone"/> sends, in order, each pressed and let go: the aim toggled first if the head or body is asked for
-        /// and the aim (<paramref name="aimBody"/>, the pad's B toggle) is the other, then the strike; the legs take the low kick (a strike whose zones are
-        /// the legs). <paramref name="aimBodyAfter"/> is the aim after them.
-        /// </summary>
-        public static string[] KeysForTap(TouchZone zone, bool aimBody, out bool aimBodyAfter)
+        /// <summary>The stick's actions held for a drag of <paramref name="delta"/> (screen pixels, y up) past <paramref name="dead"/>: two at a slant (eight ways).</summary>
+        public static List<FightAction> StickHeld(Vector2 delta, float dead)
         {
-            aimBodyAfter = aimBody;
-            switch (zone)
-            {
-                case TouchZone.Head:
-                    aimBodyAfter = false;
-                    return aimBody ? new[] { AimToggleKey, StrikeKey } : new[] { StrikeKey };
-                case TouchZone.Body:
-                    aimBodyAfter = true;
-                    return aimBody ? new[] { StrikeKey } : new[] { AimToggleKey, StrikeKey };
-                case TouchZone.Legs:
-                    return new[] { LegStrikeKey };
-                default:
-                    return new string[0];
-            }
-        }
-
-        /// <summary>The stick's keys held for a drag of <paramref name="delta"/> (screen pixels, y up) past <paramref name="dead"/>: w a s d, two at a slant (eight ways).</summary>
-        public static List<string> StickHeld(Vector2 delta, float dead)
-        {
-            var held = new List<string>(2);
+            var held = new List<FightAction>(2);
             if (delta.magnitude < dead) return held;
             Vector2 d = delta.normalized;
             const float slant = 0.38f;   // (sin 22.5 degrees: eight sectors)
-            if (d.y > slant) held.Add(StickKeys[0]);
-            if (d.x < -slant) held.Add(StickKeys[1]);
-            if (d.y < -slant) held.Add(StickKeys[2]);
-            if (d.x > slant) held.Add(StickKeys[3]);
+            if (d.y > slant) held.Add(StickActions[0]);
+            if (d.x < -slant) held.Add(StickActions[1]);
+            if (d.y < -slant) held.Add(StickActions[2]);
+            if (d.x > slant) held.Add(StickActions[3]);
             return held;
         }
     }
