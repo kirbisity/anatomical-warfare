@@ -42,8 +42,8 @@ namespace Hacs.Menu
     /// </summary>
     public static class DisplaySettings
     {
-        /// <summary>auto | high | low; default auto (the frame times pick).</summary>
-        public static readonly DisplaySetting Quality = new DisplaySetting("quality", PrefKeys.Quality, new[] { "auto", "high", "low" }, "auto", "settings.quality", "settings.quality", null);
+        /// <summary>auto | high | low | phonelow (Low with the post cut to the colour grade and a plain upscale, for phones); default auto (the frame times pick).</summary>
+        public static readonly DisplaySetting Quality = new DisplaySetting("quality", PrefKeys.Quality, new[] { "auto", "high", "low", "phonelow" }, "auto", "settings.quality", "settings.quality", null);
 
         /// <summary>on | off; default on.</summary>
         public static readonly DisplaySetting DynamicResolution = new DisplaySetting("dynres", PrefKeys.DynamicResolution, new[] { "on", "off" }, "on", "settings.dynres", "settings.dynres", null);
