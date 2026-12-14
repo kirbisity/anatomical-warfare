@@ -66,26 +66,10 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   (the meadow's heavy grade no longer teal) and the fog keeps no magenta (the far ridges; proof 18).
 - Round 7 (2026-12-14): the stadium's floods at half over a darker floor (proof 19). A second pass (the places whose first pass stood behind the
   cameras): Cajamarca's halls front the square (proof 20), the fishing beach's huts on the far crest (proof 21), Kira's mansion fronts the fight (proof 22).
-- Second pass, still to do (ranking order): pyongyang (the wall reads; its gate opening draws black, the hanok behind the cameras), coastFort (the
-  bastion reads; the Chinese town behind the cameras), town (fine), and the Story places on hold. Kira's mansion's roofs draw near black at dusk
-  (tiles in the snow weather's light); its compound wall is out of the shots now.
-
-## The Colosseum crowd (lane 4, round 2)
-
-The nearest spectators are the game's own body (`SeatedSpectator`): the fight's first man's record, lofted at the crowd's detail, clustered by
-`FarBody` (556 triangles), posed seated, standing or cheering on the CPU, dressed by a four-texel palette (tunic or toga, skin, hair, belt).
-Measured (`[colosseum] crowd` in the editor log; procedural instancing is not in UnityStats):
-
-| Tier | Bodies (radius) | Crowd triangles | Frame otherwise |
-|---|---|---|---|
-| PC | 1983 (24 m) | 1.23M | 52 draw calls, 0.30M triangles |
-| Phone | 982 (20 m) | 0.91M | 37 draw calls, 0.15M triangles |
-
-The plain figures before were about 0.3M for the whole crowd. The lever for the iPhone lane: `ColosseumLook.BodyNearPhone` (20 m; 17 m
-keeps the podium's rows only), or 0 for the plain figures. The crowd stirs by the Forest shader's flutter (not verified in motion).
-
-## For mac/p-bake (no sim-read data changed)
-
+- Round 8 (2026-12-14): Kira's mansion under snow-laden roofs with lit shoji, verandah and stone lanterns, the far wall and gate in view
+  (proof 23); Pyongyang's gate passage open on the hanok street beyond (proof 24; pyongyangtown's pavilion opens too); Zeelandia's town on the far
+  side's -x half (proof 25). Left: the shoji read cream rather than amber under the snow weather's cool grade; the lit-panel material is URP Lit with
+  _EMISSION, so a player build must keep that variant (it is made at run time). Story places on hold.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
