@@ -184,9 +184,11 @@ namespace Hacs.Sim.Physics
                 Fighter other = fighters[index];
                 if (other == shooter) continue;
                 // Far off the line (his hips more than a body's reach from it, a shield's included): nothing of him is on it.
-                double[] hips = { other.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 1], other.X[P.Pelvis * 3 + 2] };
-                double along2 = Js.Max(0, Js.Min(length, V3.Dot(V3.Sub(hips, from), along)));
-                double offLine = V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, along2))));
+                // (His hips' offsets from the line, by number: V3.Dot(V3.Sub(hips, from), along) and V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, along2)))), each in its order.)
+                double hipX = other.X[P.Pelvis * 3], hipY = other.X[P.Pelvis * 3 + 1], hipZ = other.X[P.Pelvis * 3 + 2];
+                double along2 = Js.Max(0, Js.Min(length, (hipX - from[0]) * along[0] + (hipY - from[1]) * along[1] + (hipZ - from[2]) * along[2]));
+                double offX = hipX - (from[0] + along[0] * along2), offY = hipY - (from[1] + along[1] * along2), offZ = hipZ - (from[2] + along[2] * along2);
+                double offLine = JsMath.Sqrt(offX * offX + offY * offY + offZ * offZ);
                 if (passing != null && offLine < shot.NearOffLine && Suppression.NearMissable(shooter, other)) NotePass(passing, other, from, to);
                 if (offLine > shot.FarOffLine) continue;
                 if (other.Shield != null)
@@ -520,12 +522,17 @@ namespace Hacs.Sim.Physics
             BowCastResult full = bolt != null ? null : Weapons.BowCast(t, spec);
             double speed = bolt != null ? U(bolt.Speed) : full.Speed;
             double kg = bolt != null ? (2 * U(bolt.Energy) * arrow.Joules) / (speed * speed) : full.Kg;
+            // (Seen before by these very numbers: the memo's own short list of its keys, so no key text is built. The list lives in the memo, so a
+            // memo made anew starts empty with its map; a number that is NaN never matches, and goes by the key as before.)
+            ArrowProjectile projectile = memo.ProjectileSeen(speed, kg, bolt != null);
+            if (projectile != null) return projectile;
             string key = Js.NumberToString(speed) + ":" + Js.NumberToString(kg) + ":" + (bolt != null ? "true" : "false");
-            if (!memo.ArrowProjectiles.TryGetValue(key, out ArrowProjectile projectile))
+            if (!memo.ArrowProjectiles.TryGetValue(key, out projectile))
             {
                 projectile = new ArrowProjectile { Kg = kg, Velocity = speed, Curve = JsValue.Of(arrow.Flight.Cd), Calibre = bolt != null ? arrow.Flight.BoltShaft : arrow.Flight.Shaft };
                 memo.ArrowProjectiles[key] = projectile;
             }
+            memo.ProjectileRemember(speed, kg, bolt != null, projectile);
             return projectile;
         }
 
@@ -582,6 +589,7 @@ namespace Hacs.Sim.Physics
                 if (Room(radius, across, along + reach) > double.NegativeInfinity) heads.Add(new HeadInWay { Mate = mate, Along = along, Across = across, Radius = radius, Above = headY - shoulder[1] });
             }
             // Whether the arc at elevation `angle`, from the bow hand raised to it, cast at `cast` m/s, passes each head by its room.
+            var fallen = new FlatFall();
             bool Clears(double angle, double cast)
             {
                 for (int index = 0; index < heads.Count; index += 1)
@@ -591,7 +599,7 @@ namespace Hacs.Sim.Physics
                     if (ahead <= 0) return false;
                     // (Its fall with the air's drag on it: ballistics.js flatFall; without drag, ahead²/2 and its slope ahead.)
                     double fall = g / (cast * cast * JsMath.Pow(JsMath.Cos(angle), 2));
-                    FlatFall flown = Ballistics.FlatFallOf(k, angle, ahead);
+                    FlatFall flown = Ballistics.FlatFallOf(k, angle, ahead, fallen);
                     double height = reach * JsMath.Sin(angle) + ahead * JsMath.Tan(angle) - fall * flown.Fall;
                     if (!((height - each.Above) * JsMath.Cos(JsMath.Atan(JsMath.Tan(angle) - fall * flown.Slope)) >= Room(each.Radius, each.Across, reach + ahead / JsMath.Cos(angle)))) return false;
                 }
@@ -605,7 +613,7 @@ namespace Hacs.Sim.Physics
                 double @out = range * judged - reach * JsMath.Cos(angle);
                 double lofted = @out * JsMath.Tan(angle) - (mark[1] - shoulder[1] - reach * JsMath.Sin(angle));
                 if (@out <= 0 || lofted <= 0) continue;
-                double cast = JsMath.Sqrt(g * Ballistics.FlatFallOf(k, angle, @out).Fall / (JsMath.Pow(JsMath.Cos(angle), 2) * lofted));
+                double cast = JsMath.Sqrt(g * Ballistics.FlatFallOf(k, angle, @out, fallen).Fall / (JsMath.Pow(JsMath.Cos(angle), 2) * lofted));
                 if (cast > speed || !Clears(angle, cast)) continue;
                 return new LaidArrow { Dir = new[] { way[0] * JsMath.Cos(angle), JsMath.Sin(angle), way[1] * JsMath.Cos(angle) }, Speed = cast, Over = null };
             }
@@ -1626,6 +1634,29 @@ namespace Hacs.Sim.Physics
     public sealed class ShotMemo
     {
         internal readonly OrderedMap<string, ArrowProjectile> ArrowProjectiles = new OrderedMap<string, ArrowProjectile>();
+
+        // ArrowProjectileOf's short list of (speed, kg, bolt) already looked up in ArrowProjectiles: a few kinds of bow and bolt in a battle.
+        // An entry is only ever added after the map holds its projectile, and the map never drops one.
+        private const int SeenMost = 16;
+        private readonly double[] _seenSpeed = new double[SeenMost], _seenKg = new double[SeenMost];
+        private readonly bool[] _seenBolt = new bool[SeenMost];
+        private readonly ArrowProjectile[] _seenProjectile = new ArrowProjectile[SeenMost];
+        private int _seen;
+
+        internal ArrowProjectile ProjectileSeen(double speed, double kg, bool bolt)
+        {
+            for (int i = 0; i < _seen; i++)
+                if (_seenSpeed[i] == speed && _seenKg[i] == kg && _seenBolt[i] == bolt) return _seenProjectile[i];
+            return null;
+        }
+
+        internal void ProjectileRemember(double speed, double kg, bool bolt, ArrowProjectile projectile)
+        {
+            // (NaN is never equal to itself, so it would only fill the list. -0 matches 0 here as their key text, "0", does.)
+            if (_seen == SeenMost || double.IsNaN(speed) || double.IsNaN(kg)) return;
+            _seenSpeed[_seen] = speed; _seenKg[_seen] = kg; _seenBolt[_seen] = bolt; _seenProjectile[_seen] = projectile;
+            _seen++;
+        }
         internal OrderedMap<string, Segment> ReferenceSegments;
         internal readonly OrderedMap<object, Projectile> Flights = new OrderedMap<object, Projectile>(new ReferenceComparer());
         internal readonly OrderedMap<double, NearPass> ArrowPassing = new OrderedMap<double, NearPass>();

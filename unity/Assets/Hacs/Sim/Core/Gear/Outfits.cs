@@ -433,7 +433,21 @@ namespace Hacs.Sim
         public static string FactionOf(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
             if (JsObj.At(t.Outfits.Factions, inputs.Faction) != null) return inputs.Faction;
-            return OutfitOf(t, memo, inputs).Spec.Faction ?? "ring";
+            // (OutfitOf(t, memo, inputs).Spec.Faction ?? "ring": that outfit's `spec` is SetSpec(kind, its set's key), so the look is not built here;
+            // the faction of a (kind, set) is kept in the world's outfit memo, beside the SetSpecs it comes from.)
+            BodyOutfit outfit = inputs.Outfit;
+            string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
+            OutfitDesign[] designs = t.Outfits.Outfits[kind].Designs;
+            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit?.Design ?? 0));
+            string key = Must(SetOfDesign(t, memo, kind, design), "the set").Key;
+            OutfitsMemo own = memo.Outfits;
+            for (int at = 0; at < own.FactionKinds.Count; at += 1)
+                if (own.FactionKinds[at] == kind && own.FactionKeys[at] == key) return own.FactionNames[at];
+            string faction = SetSpec(t, memo, kind, key).Faction ?? "ring";
+            own.FactionKinds.Add(kind);
+            own.FactionKeys.Add(key);
+            own.FactionNames.Add(faction);
+            return faction;
         }
 
         // ---- outfits.js:3754 sets ------------------------------------------------------------------------------------------------------------

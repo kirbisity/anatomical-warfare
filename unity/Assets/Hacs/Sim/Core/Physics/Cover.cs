@@ -109,14 +109,19 @@ namespace Hacs.Sim.Physics
         private static double CoverSeenFrom(World world, Fighter fighter, double[] from, double[] head, ScreenMissile missile)
         {
             CoverTable spec = world.Tables.Shot.Cover;
-            double[] at = { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
-            double apart = JsMath.Hypot(from[0] - at[0], from[1] - at[1]);
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
+            double apart = JsMath.Hypot(from[0] - atX, from[1] - atZ);
             double @out = spec.ShooterOut / Js.Max(spec.ShooterOut, apart);
-            double[] muzzle = { head[0] + (at[0] - from[0]) * @out, head[1] - spec.ShooterUp, head[2] + (at[1] - from[1]) * @out };
+            double[] muzzle = { head[0] + (atX - from[0]) * @out, head[1] - spec.ShooterUp, head[2] + (atZ - from[1]) * @out };
             double seen = 0;
+            // (One array for each mark in turn: ScreensClear reads it and keeps nothing.)
+            double[] mark = new double[3];
             for (int index = 0; index < spec.MarkParts.Length; index += 1)
             {
-                double[] mark = ShotPending.Point(fighter.X, spec.MarkParticles[index]);
+                int at = spec.MarkParticles[index] * 3;
+                mark[0] = fighter.X[at];
+                mark[1] = fighter.X[at + 1];
+                mark[2] = fighter.X[at + 2];
                 mark[1] += spec.MarkUps[index];
                 if (ScreensClear(world, muzzle, mark, missile)) seen += 1;
             }
@@ -135,12 +140,12 @@ namespace Hacs.Sim.Physics
             CoverTable spec = world.Tables.Shot.Cover;
             if (cached != null && world.Time - cached.At < spec.Every && world.Time >= cached.At) return cached.Value;
             double[] at = { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
-            var enemies = new List<Fighter>();
-            for (int index = 0; index < world.Fighters.Count; index += 1)
-            {
-                Fighter enemy = world.Fighters[index];
-                if (ShotPending.Hostile(enemy, fighter) && enemy.Dormant != true && enemy.Hidden != true && ShotPending.InFight(enemy)) enemies.Add(enemy);
-            }
+            // (The enemies are the men world.Fighters holds, in its order, who pass the test below: it is read where the list was, not kept in one.)
+            List<Fighter> everyone = world.Fighters;
+            // One look at a time, in these: each is read at once and none kept (the look's From, Head and Apart, as the source's `{ weight, from, head, apart }`).
+            var look = new CoverLook();
+            double[] fromOf = new double[2], toOf = new double[2];
+            double[] headOf = new double[3];
             double Strength(Fighter enemy) => strength == null ? 1 : strength(enemy);
             // How much of him one of them can get at from `from` ([x, z], his hips; his head `head`), `apart` m off.
             double ReachFrom(Fighter enemy, double[] from, double[] head, double apart)
@@ -148,32 +153,53 @@ namespace Hacs.Sim.Physics
                 ScreenMissile missile = CoverMissileOfMan(world.Tables, enemy);
                 return missile != null ? CoverSeenFrom(world, fighter, from, head, missile) : Js.Min(1, Js.Max(0.05, apart) / Js.Max(0.05, ShotPending.WalkingDistance(world, from, at)));
             }
-            double? Weigh(Func<Fighter, double[], double, CoverLook> seen)
+            // Those within sight, by how near (`near` false), or, none yet within sight, what the works will leave open of him when they come, each as
+            // if come on along his line to `near` m of him (true).
+            double? Weigh(bool coming)
             {
                 double weighed = 0;
                 double open = 0;
-                for (int index = 0; index < enemies.Count; index += 1)
+                for (int index = 0; index < everyone.Count; index += 1)
                 {
-                    Fighter enemy = enemies[index];
-                    double[] from = { enemy.X[P.Pelvis * 3], enemy.X[P.Pelvis * 3 + 2] };
+                    Fighter enemy = everyone[index];
+                    if (!(ShotPending.Hostile(enemy, fighter) && enemy.Dormant != true && enemy.Hidden != true && ShotPending.InFight(enemy))) continue;
+                    fromOf[0] = enemy.X[P.Pelvis * 3];
+                    fromOf[1] = enemy.X[P.Pelvis * 3 + 2];
+                    double[] from = fromOf;
                     double apart = JsMath.Hypot(from[0] - at[0], from[1] - at[1]);
-                    CoverLook each = seen(enemy, from, apart);
-                    if (each == null || each.Weight <= 0) continue;
-                    weighed += each.Weight;
-                    open += each.Weight * ReachFrom(enemy, each.From, each.Head, each.Apart);
+                    if (!coming)
+                    {
+                        if (apart >= spec.Sight) continue;
+                        look.Weight = Strength(enemy) * Js.Min(1, (spec.Sight - apart) / (spec.Sight - spec.Near));
+                        look.From = from;
+                        headOf[0] = enemy.X[P.Head * 3];
+                        headOf[1] = enemy.X[P.Head * 3 + 1];
+                        headOf[2] = enemy.X[P.Head * 3 + 2];
+                        look.Head = headOf;
+                        look.Apart = apart;
+                    }
+                    else
+                    {
+                        double share = spec.Near / Js.Max(spec.Near, apart);
+                        toOf[0] = at[0] + (from[0] - at[0]) * share;
+                        toOf[1] = at[1] + (from[1] - at[1]) * share;
+                        double head0 = enemy.X[P.Head * 3], head1 = enemy.X[P.Head * 3 + 1], head2 = enemy.X[P.Head * 3 + 2];
+                        look.Weight = Strength(enemy);
+                        look.From = toOf;
+                        headOf[0] = toOf[0] + head0 - from[0];
+                        headOf[1] = head1;
+                        headOf[2] = toOf[1] + head2 - from[1];
+                        look.Head = headOf;
+                        look.Apart = Js.Min(apart, spec.Near);
+                    }
+                    if (look.Weight <= 0) continue;
+                    weighed += look.Weight;
+                    open += look.Weight * ReachFrom(enemy, look.From, look.Head, look.Apart);
                 }
                 return weighed > 0 ? open / weighed : (double?)null;
             }
-            // Those within sight, by how near.
-            double? value = Weigh((enemy, from, apart) => apart >= spec.Sight ? null : new CoverLook { Weight = Strength(enemy) * Js.Min(1, (spec.Sight - apart) / (spec.Sight - spec.Near)), From = from, Head = ShotPending.Point(enemy.X, P.Head), Apart = apart });
-            // None of them yet within sight: what the works will leave open of him when they come, each as if come on along his line to `near` m of him.
-            double result = value ?? Weigh((enemy, from, apart) =>
-            {
-                double share = spec.Near / Js.Max(spec.Near, apart);
-                double[] to = { at[0] + (from[0] - at[0]) * share, at[1] + (from[1] - at[1]) * share };
-                double[] head = ShotPending.Point(enemy.X, P.Head);
-                return new CoverLook { Weight = Strength(enemy), From = to, Head = new[] { to[0] + head[0] - from[0], head[1], to[1] + head[2] - from[1] }, Apart = Js.Min(apart, spec.Near) };
-            }) ?? 1;
+            double? value = Weigh(false);
+            double result = value ?? Weigh(true) ?? 1;
             fighter.Exposure = new Exposure { At = world.Time, Value = result };
             return result;
         }

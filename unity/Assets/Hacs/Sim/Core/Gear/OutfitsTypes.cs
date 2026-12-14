@@ -635,5 +635,10 @@ namespace Hacs.Sim
         public readonly HelmetSpec NoHelmet = HelmetSpec.JsLiteral(("mass", 0.0), ("padding", 0.0), ("curve", 0.0));
 
         internal ArmPiece NoArms;
+
+        // FactionOf's answers by (kind, set key), in step with SetSpecs (the faction of the spec a set makes never changes in a world).
+        internal readonly System.Collections.Generic.List<string> FactionKinds = new System.Collections.Generic.List<string>();
+        internal readonly System.Collections.Generic.List<string> FactionKeys = new System.Collections.Generic.List<string>();
+        internal readonly System.Collections.Generic.List<string> FactionNames = new System.Collections.Generic.List<string>();
     }
 }
