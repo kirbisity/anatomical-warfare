@@ -134,5 +134,21 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(PlayerBuild.IsInside(repo + "-other", repo), Is.False);
             StringAssert.EndsWith(Path.Combine("aw-logs", "ios", "xcode"), PlayerBuild.IosDefaultOut);
         }
+
+        [Test]
+        public void TheIconIsSquareAt1024AndTheLaunchPictureIsLandscape()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(PlayerBuild.IconPath);
+            var launch = AssetDatabase.LoadAssetAtPath<Texture2D>(PlayerBuild.LaunchPath);
+            Assert.That(icon, Is.Not.Null, PlayerBuild.IconPath);
+            Assert.That(launch, Is.Not.Null, PlayerBuild.LaunchPath);
+            // (the import's own size, before the iPhone's cap: what the icon slots are made from)
+            var iconImport = (TextureImporter)AssetImporter.GetAtPath(PlayerBuild.IconPath);
+            iconImport.GetSourceTextureWidthAndHeight(out int w, out int h);
+            Assert.That(w, Is.EqualTo(1024));
+            Assert.That(h, Is.EqualTo(1024));
+            ((TextureImporter)AssetImporter.GetAtPath(PlayerBuild.LaunchPath)).GetSourceTextureWidthAndHeight(out w, out h);
+            Assert.That(w, Is.GreaterThan(h));
+        }
     }
 }

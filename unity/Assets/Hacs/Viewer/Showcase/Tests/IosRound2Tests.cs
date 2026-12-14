@@ -47,6 +47,7 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(TouchControls.Word(TouchZone.Head, Hacs.Menu.Lang.En), Is.EqualTo("Head"));
             Assert.That(TouchControls.Word(TouchZone.Legs, Hacs.Menu.Lang.Zh), Is.EqualTo(Hacs.Menu.HudWords.Of(Hacs.Menu.Lang.Zh, "part.legs")));
             StringAssert.Contains("Body", LiveTouch.Hint(Hacs.Menu.Lang.En));
+            StringAssert.Contains(Hacs.Menu.HudWords.Of(Hacs.Menu.Lang.Zh, "action.Teep"), LiveTouch.Hint(Hacs.Menu.Lang.Zh));
         }
 
         [Test]
@@ -68,19 +69,26 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(TouchControls.Scheme("nonsense"), Is.EqualTo(TouchControls.Target), "an unknown value is the default");
             Assert.That(Hacs.Menu.DisplaySettings.Controls.Fallback, Is.EqualTo(TouchControls.Target));
             Assert.That(Hacs.Menu.DisplaySettings.Controls.Has(TouchControls.Buttons));
-            foreach ((string label, FightAction a) in TouchControls.AttackButtons)
+            foreach (FightAction a in TouchControls.AttackButtons)
             {
+                string label = a.ToString();
                 Assert.That(FightKeys.IsAttack(a), label + " is a strike");
                 Assert.That(FightKeys.IsShadowed(a), Is.False, label + " is not shadowed in a duel");
                 Assert.That(FightKeys.KeyOf(a), Is.Not.Null, label + " has a key");
             }
-            foreach ((string label, FightAction a) in TouchControls.CommonButtons)
+            foreach (FightAction a in TouchControls.CommonButtons)
             {
+                string label = a.ToString();
                 Assert.That(FightKeys.IsShadowed(a), Is.False, label);
                 Assert.That(FightKeys.KeyOf(a), Is.Not.Null, label);
             }
             foreach (TouchZone z in new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs }) Assert.That(FightKeys.IsShadowed(TouchControls.StrikeFor(z)), Is.False, z.ToString());
-            var offered = TouchControls.AttackButtons.Select(b => b.Action).ToList();
+            var offered = TouchControls.AttackButtons.ToList();
+            // (every button's label is one of the hub's words, in both languages)
+            foreach (FightAction a in TouchControls.AttackButtons.Concat(TouchControls.CommonButtons))
+                foreach (Hacs.Menu.Lang lang in new[] { Hacs.Menu.Lang.En, Hacs.Menu.Lang.Zh })
+                    Assert.That(TouchControls.Label(a, lang), Is.Not.EqualTo(TouchControls.WordKey(a)), a + " has a " + lang + " word");
+            Assert.That(TouchControls.Label(FightAction.Teep, Hacs.Menu.Lang.En), Is.EqualTo(Hacs.Menu.HudWords.Of(Hacs.Menu.Lang.En, "action.Teep")));
             Assert.That(offered, Has.No.Member(FightAction.Hook).And.No.Member(FightAction.AimToggle), "dropped: shadowed in a duel");
             Assert.That(offered.Distinct().Count(), Is.EqualTo(offered.Count));
             Assert.That(FightKeys.IsHeld(FightAction.Guard) && FightKeys.IsHeld(FightAction.Run), "guard and run are held");
@@ -171,6 +179,22 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void EveryButtonLabelFitsItsButton()
+        {
+            Assert.That(TouchControls.FontSizeFor("Jab", 76), Is.EqualTo(13f), "a short word keeps the full size");
+            Assert.That(TouchControls.FontSizeFor("Roundhouse", 76), Is.LessThan(13f), "a long one shrinks");
+            foreach (FightAction a in TouchControls.AttackButtons.Concat(TouchControls.CommonButtons))
+                foreach (Hacs.Menu.Lang lang in new[] { Hacs.Menu.Lang.En, Hacs.Menu.Lang.Zh })
+                {
+                    string label = TouchControls.Label(a, lang);
+                    float size = TouchControls.FontSizeFor(label, 76);
+                    float ems = label.Sum(c => c >= 0x2E80 ? 1f : c == ' ' ? 0.3f : char.IsUpper(c) ? 0.66f : 0.56f);
+                    Assert.That(ems * size, Is.LessThanOrEqualTo(66f), label + " at " + size);
+                    Assert.That(size, Is.GreaterThanOrEqualTo(8f), label + " stays legible");
+                }
+        }
+
+        [Test]
         public void TheIphonesAudioStreamsMusicAndKeepsShortEffectsDecoded()
         {
             Assert.IsTrue(IosAudioImport.Rule("Assets/Hacs/GameAssets/music/huns-come.mp3", 2_300_000, out var music));
@@ -225,10 +249,15 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(q, Is.EqualTo(Fx.LookQuality.Low));
             Assert.That(Fx.QualityRules.IsPhoneLow(" Phone-Low "), Is.True);
             Assert.That(Fx.QualityRules.IsPhoneLow("low"), Is.False);
+            Assert.That(Hacs.Menu.DisplaySettings.Quality.Has("phonelow"), "the hub's Settings value is ours");
+            Assert.That(Fx.QualityRules.IsPhoneLow(Hacs.Menu.DisplaySettings.Quality.Values.Last()), Is.True);
             Fx.QualityChoice c = Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "phonelow" : null, true);
             Assert.That(c.Quality, Is.EqualTo(Fx.LookQuality.Low));
             Assert.That(c.GradingOnly, Is.True);
-            Assert.That(Fx.QualityRules.Choose(key => null, true).GradingOnly, Is.False, "the phone's default stays Low with its post");
+            Assert.That(Fx.QualityRules.Choose(key => null, true).GradingOnly, Is.True, "the iPhone's auto is Phone Low");
+            Assert.That(Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "auto" : null, true).GradingOnly, Is.True, "auto, as the Settings screen writes it");
+            Assert.That(Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "low" : null, true).GradingOnly, Is.False, "Low asked for keeps its post");
+            Assert.That(Fx.QualityRules.Choose(key => null, false).GradingOnly, Is.False, "a PC's auto is High with its post");
         }
 
         [Test]
