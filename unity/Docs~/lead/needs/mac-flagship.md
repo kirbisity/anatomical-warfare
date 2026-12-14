@@ -70,6 +70,9 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   (proof 23); Pyongyang's gate passage open on the hanok street beyond (proof 24; pyongyangtown's pavilion opens too); Zeelandia's town on the far
   side's -x half (proof 25). Left: the shoji read cream rather than amber under the snow weather's cool grade; the lit-panel material is URP Lit with
   _EMISSION, so a player build must keep that variant (it is made at run time). Story places on hold.
+- Round 9 (2026-12-14): the shoji amber (proof 26): a saved material, `Places/Resources/PlaceShoji.mat` (`PlaceLookBuilder.BuildShoji`), URP Lit with
+  _EMISSION kept (RealtimeEmissive), so a player build holds the variant; `PlaceShojiTests`. Catalaunian: the laager drawn in to 6 m past the far side
+  with Attila's camp of tents inside (proof 27). Agincourt: the archers' stakes in two rows along the far side (proof 28).
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
