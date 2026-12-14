@@ -18,6 +18,12 @@ namespace Hacs.Viewer
         /// <summary>(G5c) The points in unit space (the JS's `unit`: headExpressions' input) and the lattice's rows' atlas rows (`grid.rows`).</summary>
         public double[] Unit, RowValues;
         public bool Coarse;
+        /// <summary>
+        /// (round 16, the main look only) How far down the skirt each vertex is (0 at the jaw line, 1 where it ends in the neck, negative above the
+        /// jaw line, by the atlas rows; the closing ring's 0), and the neck's own normal its column lands on (x, y, z a vertex, head local). Null
+        /// where the head has no skirt. The showcase's face feathers the skirt into the neck by them (HacsUrpForward: _HeadFeather); the positions and normals are as they were.
+        /// </summary>
+        public float[] SkirtShares, SkirtNeckNormals;
         /// <summary>The vertices on the head's sides, whose nearest is an ear's texture coordinate (uvAt).</summary>
         internal int[] Sides;
 
@@ -606,9 +612,20 @@ namespace Hacs.Viewer
                 if (du >= EarRound0 && du <= EarRound1 && row >= EarRows0 && row <= EarRows1) sides.Add(v);
             }
             float[] normals = GridNormals(final, rows.Length, stride);
+            float[] skirtShares = null, skirtNeck = null;
             if (skirted)
             {
                 int last = rows.Length - 2;
+                skirtShares = new float[count];
+                skirtNeck = new float[count * 3];
+                // (every row's, by its atlas row: negative above the jaw line, where the photo's own neck under the chin is)
+                for (int row = 0; row <= last; row++)
+                    for (int column = 0; column < stride; column++)
+                    {
+                        int v = row * stride + column;
+                        skirtShares[v] = (float)((rows[row] - rows[lidRow]) / (rows[last] - rows[lidRow]));
+                        for (int axis = 0; axis < 3; axis++) skirtNeck[v * 3 + axis] = (float)landing[column].Normal[axis];
+                    }
                 float[] wallNormals = GridNormals(wall, rows.Length, stride);
                 Array.Copy(wallNormals, normals, (last + 1) * stride * 3);
                 for (int row = lidRow + 1; row <= last; row++)
@@ -639,6 +656,8 @@ namespace Hacs.Viewer
             {
                 Positions = final,
                 Normals = normals,
+                SkirtShares = skirtShares,
+                SkirtNeckNormals = skirtNeck,
                 Tangents = GridTangents(final, normals, rows.Length, stride),
                 Uvs = uvs,
                 Colors = colors,

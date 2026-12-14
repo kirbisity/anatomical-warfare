@@ -108,6 +108,10 @@ float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 // lights a bare body and the face is lit (HacsUrpForward: skin's wrap and sheen, and the look's subsurface, sweat and tan), so the neck meets the face
 // in one light. A material float (ArmourSkins.Make sets it on the body's part), 0 unless set.
 float _SkinInUv1;
+// (round 16) A photo head's skirt feathered into the neck it ends in: uv1.x how far down the skirt (0 at the jaw line), uv1.yzw the neck's normal
+// there (object space; HeadRenderer.Make). Set in the photo head's property block, 0 unless set.
+float _HeadFeather;
+float4 _HeadSkin;       // the cast's skin (linear), the body's neck's paint
 
 #ifdef HACS_ARMOUR
 #include "HacsArmourSway.g.hlsl"

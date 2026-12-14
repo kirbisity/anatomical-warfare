@@ -516,3 +516,62 @@ Gate 903, 885 passed, 0 failed.
   - A faint crease where the head's skirt dips into the neck remains. It comes from the parity head lattice's skirt normals (HeadLattice); I left it, to keep parity.
 
 Gate 905, 887 passed, 0 failed.
+
+## Round 16: the neck crease and the collar flaps
+
+- **The crease (fixed in the main look).**
+  - **Cause.** The fold in the head lattice's normals at the jaw line. There the normals turn from the chin's underside down into the skirt, which drew a dark line about 10 levels deep at night.
+  - **How it was found.** A debug capture coloured each pixel by the skirt share. The share mapping was right, but the first blend began at the jaw line, so the fold itself was never touched.
+  - **Fix.**
+    - HeadLattice gives each skirted photo-head vertex its skirt share (0 at the jaw line, 1 at the skirt's end, negative above it) and the neck normal its column lands on.
+    - HeadRenderer.Make writes these into uv1. Painted heads, the ears and the closing ring get zeros. The photo head's block sets `_HeadFeather` and `_HeadSkin`.
+    - HacsUrpForward turns the normal to the neck's, starting a skirt's length above the jaw line and finishing a third of the way down.
+    - It also moves the paint part way to the cast's skin, and the gloss to the bare body's, starting 0.8 above the jaw line and finishing a fifth of the way down.
+    - Positions and normals are unchanged, and the parity looks don't read uv1.
+  - **Measured.** The jaw-line dip went from 9.7 to 2.8 (Jaguar) and from 10.6 to 2.8 (rifleman) at night, and from 9.1 to 8.0 and from 6.1 to 4.0 by day. By day what remains is mostly the photo's own shadow under the jaw.
+  - **Tried and dropped.** A horizontal neck normal (the skirt came out about 25% brighter than the body), and dropping the paint blend (no gain).
+  - **Still visible.** A soft step, about 7%, where the skirt enters the body's neck. Its size depends on the man, because the body's neck is faceted and the head can't know its normal.
+- **Proof.** `proof/mac-fx/24-neck-crease-flaps-before-after.jpg` shows the ashigaru, the Jaguar, the rifleman and the gladiator, night (look 3) and day (look 4).
+  - Before: the round-15 commit. After: this round.
+  - Taken with NeckCapture using the round-15 arguments (`-necks <r15 replays>,2v2:3:300,staff:0:40 -looks 4,3 -yaw 40`).
+- **Test.** HeadSkirtUvTests (sarhu60): uv1 is set on photo heads (the skirt and the rows above the jaw line, with unit neck normals) and is all zeros on painted heads. NeckCapture also gains `-roles`.
+- **The collar flaps: not fixed. Found the cause; the plan follows.**
+  - **What they are.** Pixel probes, with CPU-skinned triangles under the pixel at the capture's last frame, find the same triangles on both men:
+    - The ashigaru's orange "arrow" and pale spike, and the Jaguar's thin orange spike, are **base-skin triangles of the Body part, all three corners `skin`**, not non-skin ones. They are 8 triangles about 10-11 cm long at the back of the neck, in left/right pairs.
+    - Each runs from the upper back at the shoulder line (rest x about -0.12, y about 1.29 on the ashigaru) up to the nape (x -0.055, y 1.36). Examples: ashigaru 3453/3457/3452, Jaguar 3187/3191/3186.
+    - Their low corners carry 25-45% weight on bones 5 and 8 (shoulders and upper arms) and the nape corner 70% on bone 3.
+    - At rest they lie 1-3 cm inside the collar or pelt. They aren't stretched in the pose: posed edge over rest is at most 1.2.
+    - But each is one flat triangle spanning from under the armour to the bare nape. When the head turns or the shoulders move, its plane cuts out through the collar, and the low sun lights it orange.
+    - hideCovered can't drop them, because their nape corner is uncovered. Cloth sway plays no part: zeroing uv4-6 changed nothing.
+  - **The Jaguar's gold rim** is a Cloth triangle on the pelt's neck opening (e.g. 829/847/848, the band y 1.30-1.38), seen from inside. Cloth is double-sided, so its back face is lit like its front.
+  - **Plan (for a round of its own; it moves the fit goldens):**
+    1. In the fit (FitBaseSkin, or FitFinish's relax and weights), split those long nape triangles at the collar line, so hideCovered can drop the covered half. Or pull their covered corners in under the collar by the collar's thickness plus 1 cm. Then re-run LoftFitGolden and LoftBuildGolden and accept only the changes at those vertices.
+    2. Or, cheaper and Unity-only after FitFinal: in ArmourSkins.Paint, drop Body triangles that have a corner inside the covered stretch and are longer than about 6 cm. This changes the split golden (ArmourDrawTests' TriangleTarget) only for those triangles.
+    3. For the rim: in HacsUrpForward, darken back faces of the Cloth part (`s.facing < 0`) by an occlusion term, only where the inside is deep (an opening narrower than about 20 cm). A plain back-face darkening would also darken capes seen from behind, so it needs that limit.
+
+Gate 906, 888 passed, 0 failed, 18 skipped.
+
+## Round 17: the inside of the Jaguar's pelt at the neck
+
+- **Cause.** Cloth is double-sided, and its back face was lit as brightly as its front. Seen through the neck opening, the inside of the pelt showed as a flat, bright gold rim and flap.
+- **Fix: back faces are darkened only inside narrow openings.**
+  - The new `ClothOpenings` (in Armour/Loft) finds the lofted armour's open edges: edges that only one triangle uses, with points welded by position so a coordinate seam doesn't count as an edge.
+  - It groups the open edges into connected runs. A run whose box is under 32 cm across counts as a narrow opening: a neck hole, an arm hole or a sleeve end.
+  - Each cloth point gets a share: 1 on such an edge, easing to 0 at 9 cm in. SplitMeshes writes it to uv1.y; uv1.x is still the bare-skin mark.
+  - HacsUrpForward (armour only) darkens back faces by the share: albedo to 0.3, occlusion to 0.45, gloss cut by 0.7, and sheen and coat removed.
+  - A coat's or robe's hem runs round the whole man, so it is never marked and its inside looks as before. The port has no cape garment; "Mail, red cloak" and "Mail, blue cloak" are only design labels. So the long-garment checks were Saladin's surcoat and the Shaolin monk's robe, seen from behind.
+- **Proof.** `proof/mac-fx/25-cloth-opening-inside-before-after.jpg`: the Jaguar by day and by night, and Saladin and the monk from behind.
+  - Before and after were taken with identical NeckCapture argument lists, each with a warm-up shot first. Without the warm-up, the first shot's light differs from run to run.
+  - Pixels that changed by more than 8 levels:
+    - the Jaguar: 4,372 by day and 4,360 at night, at the pelt's opening;
+    - Saladin from behind: 1,311, at the sleeve ends and the belt's edges; the hem didn't change;
+    - the monk from behind: 164;
+    - the 2v2 swordsman from behind: 589.
+- **Test.** ClothOpeningsTests checks four things:
+  - a 6 cm tube is marked at its edge, part way at 3 cm in, and not at 15 cm;
+  - a 30 cm hem is not marked at all;
+  - only the cloth is marked, and the seam between two parts is not an edge;
+  - the share is written to uv1.y.
+- **Left for after mac/neck lands:** the nape triangles (the collar flaps in Round 16), as the lead asked.
+
+Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them, unchanged).

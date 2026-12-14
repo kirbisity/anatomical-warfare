@@ -136,6 +136,35 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half3 b = half3(cross(n, t) * i.tangentWS.w);
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
     }
+#ifdef HACS_ARMOUR
+    if (s.facing < 0 && i.uv1.y > 0.001)
+    {
+        // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the
+        // light hardly reaches, lit as the outside was (the Jaguar's pelt showed a flat bright rim). Darkened and dulled by how far in it is; a
+        // cape's or a coat's wide hem is not marked, so its inside is as it was.
+        half inside = half(saturate(i.uv1.y));
+        s.albedo *= lerp(1.0h, 0.3h, inside);
+        s.occlusion *= lerp(1.0h, 0.45h, inside);
+        s.smoothness *= 1.0h - 0.7h * inside;
+        s.sheen *= 1.0h - inside;
+        s.coat *= 1.0h - inside;
+    }
+#endif
+    if (_HeadFeather > 0.5 && i.uv1.x > 0.5)
+    {
+        // (round 16) down the head's skirt, its surface turns into the neck's it ends in, so no crease where the two meet. uv1.x is 2 + how far
+        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above). The crease was the fold at the jaw line, where the
+        // lattice's normals turn from the chin's underside down into the skirt: the normal turns to the neck's (the jaw line's course, uv1.yzw)
+        // from a skirt's length above the jaw line, done a third of the way down; the paint (part way to the cast's skin: the photo's
+        // shadow under the jaw softened, its grain kept) and the bare body's gloss from 0.8 above, done a fifth down.
+        half share = half(i.uv1.x - 2.0);
+        half fp = half(smoothstep(-0.8, 0.2, share));
+        half fn = half(smoothstep(-1.0, 0.3, share));
+        half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
+        s.normalWS = normalize(lerp(s.normalWS, neck, fn));
+        s.smoothness = lerp(s.smoothness, 0.38h, fp);
+        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
+    }
 
     InputData d = (InputData)0;
     d.positionWS = i.positionWS;
