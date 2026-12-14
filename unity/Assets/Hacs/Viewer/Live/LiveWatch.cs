@@ -116,6 +116,13 @@ namespace Hacs.Viewer
                     Transform eye = Viewer.ViewCamera.transform;
                     Pad.Look(eye.position, eye.position + eye.forward * 4f);
                 }
+                else if (!Pad.Played && Viewer.ViewCamera != null)
+                {
+                    // (watching: the camera's view goes with the tick all the same, so the battle's AI has its detail tiers)
+                    Transform eye = Viewer.ViewCamera.transform;
+                    Pad.Aspect = Viewer.ViewCamera.aspect;
+                    Pad.Watch(eye.position, eye.forward);
+                }
                 double keyAt = Pad.Keys.OldestPending;
                 int statuses = Shown.Statuses;
                 bool sent = Pad.Tick(Sim, dt, speed, now);

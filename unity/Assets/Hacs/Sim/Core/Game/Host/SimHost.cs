@@ -291,7 +291,9 @@ namespace Hacs.Game.Host
             if (Pad.Engaged)
             {
                 PadCommand made = Pad.CommandNow(tick.RealNow);
-                Command.View = made?.View;
+                // (nobody played: the camera's view still goes in the command, as a played man's does, so a watched battle thinks by the AI's detail
+                // tiers and its recording carries the view the same way)
+                Command.View = made != null ? made.View : Pad.ViewNow();
                 Command.Stick = made?.Stick;
                 Command.Walk = made?.Walk;
             }

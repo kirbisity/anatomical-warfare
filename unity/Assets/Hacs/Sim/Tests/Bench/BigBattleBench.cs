@@ -86,12 +86,18 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         /// <summary>One tick of the live host's most steps, as GameEntriesTests ticks it.</summary>
-        internal static void Tick(Run run, int i)
+        internal static void Tick(Run run, int i) => Tick(run, i, Camera ? CameraView : "{}");
+
+        /// <summary>The pad's view of a watching camera, as the live viewer sends it with a tick (LivePad.Watch), in JS axes.</summary>
+        internal const string CameraView = "{\"view\":{\"eye\":[-30,0],\"at\":[0,0],\"half\":0.6}}";
+
+        /// <summary>One tick with <paramref name="json"/> as its JSON (a watching camera's view, or none).</summary>
+        internal static void Tick(Run run, int i, string json)
         {
             var o = new HrplWriter(128);
             double dt = HostSpec.MostSteps * SimStep.Step;
-            // (HACS_BENCH_CAMERA=1: the camera's view in the tick's command, as a host that gave a watched battle its view would; else the pad's view, which a host with nobody played drops.)
-            byte[] view = Encoding.UTF8.GetBytes(Camera ? "{\"command\":{\"view\":{\"eye\":[-30,0],\"ahead\":[1,0],\"half\":0.6,\"at\":[0,0]}}}" : "{\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6}}");
+            // (HACS_BENCH_CAMERA=1: the watching camera's view goes with the tick as the viewer's does, the host putting it in the command; else none, as a headless watch.)
+            byte[] view = Encoding.UTF8.GetBytes(json);
             o.F64(dt);
             o.F64(1);
             o.F64(i * dt);
