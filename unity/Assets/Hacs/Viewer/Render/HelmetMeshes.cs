@@ -21,6 +21,7 @@ namespace Hacs.Viewer
         private readonly Mesh[] _meshes;
         private readonly Material[] _materials;
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<HelmetSheetFile.Image, Texture2D> SheetTextures = new Dictionary<HelmetSheetFile.Image, Texture2D>();
         private readonly Dictionary<string, Material> _byClass = new Dictionary<string, Material>();
         private readonly List<string> _groups = new List<string>();
         private readonly int[] _groupOf;
@@ -57,7 +58,7 @@ namespace Hacs.Viewer
             byte[] meshes = ResourceBytes.Take("hacs-helmets");
             if (meshes == null) return null;
             byte[] sheets = ResourceBytes.Take("hacs-helmsheets");
-            return new HelmetMeshes(HelmetMeshFile.FromBytes(meshes), sheets == null ? null : HelmetSheetFile.FromBytes(sheets), shader);
+            return new HelmetMeshes(HelmetMeshFile.FromBytes(meshes, keepRaw: false, lazy: true), sheets == null ? null : HelmetSheetFile.FromBytes(sheets, lazy: true), shader);
         }
 
         public HelmetMeshFile File => _file;
@@ -140,6 +141,9 @@ namespace Hacs.Viewer
             string key = sheet + "/" + kind;
             if (_textures.TryGetValue(key, out Texture2D texture)) return texture;
             HelmetSheetFile.Image image = sheet.Length == 0 ? null : _sheets?.Find(sheet, kind) ?? MoreSheets?.Find(sheet, kind);
+            // (round 22) a sheet's texture made once for every renderer that reads its file (the looks' renderer reads the replays' sheets too), and its
+            // decoded pixels let go once on the GPU: 38 MB of the Mono heap that every collection scanned
+            if (image != null && SheetTextures.TryGetValue(image, out texture) && texture != null) { _textures[key] = texture; return texture; }
             if (image == null)
             {
                 if (kind == HelmetSheetFile.Normal) return _flat ??= Solid(new Color32(128, 128, 255, 255), true);
@@ -152,6 +156,8 @@ namespace Hacs.Viewer
             texture.SetPixelData(rows, 0);
             texture.Apply(true, true);
             _textures[key] = texture;
+            SheetTextures[image] = texture;
+            image.Release();
             return texture;
         }
 

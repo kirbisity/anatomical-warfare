@@ -19,8 +19,15 @@ namespace Hacs.Viewer
         {
             public string Name;
             public int Kind, Width, Height;
-            /// <summary>R, G, B, A, straight alpha, top row first.</summary>
-            public byte[] Rgba;
+            /// <summary>R, G, B, A, straight alpha, top row first (round 22: a lazy file's read the first time it is asked for).</summary>
+            public byte[] Rgba { get { Owner?.Load(this); return _rgba; } set { Owner = null; _rgba = value; } }
+            private byte[] _rgba;
+            internal volatile HelmetSheetFile Owner;
+            internal int At;
+            internal HelmetSheetFile Lazy;
+            /// <summary>(round 22) A lazy file's image: its pixels let go (a texture made of them), read again from the file if asked for; an eager file's kept.</summary>
+            public void Release() { if (Lazy != null) { _rgba = null; Owner = Lazy; } }
+            internal void Read(byte[] raw) { _rgba = new byte[Width * Height * 4]; Buffer.BlockCopy(raw, At, _rgba, 0, _rgba.Length); Owner = null; }
         }
 
         private readonly Dictionary<string, int> _at = new Dictionary<string, int>();
@@ -29,7 +36,13 @@ namespace Hacs.Viewer
 
         public Image Find(string name, int kind) => _at.TryGetValue(name + "/" + kind, out int at) ? Images[at] : null;
 
-        public static HelmetSheetFile FromBytes(byte[] file)
+        public static HelmetSheetFile FromBytes(byte[] file) => FromBytes(file, false);
+
+        /// <summary>
+        /// (round 22, the Mono heap) <paramref name="lazy"/>: the images' names and sizes read now, each one's pixels the first time they are asked for (a
+        /// sheet's texture made), from the file kept as it came (gzip), inflated for the reads and let go when idle (<see cref="SettleIfIdle"/>).
+        /// </summary>
+        public static HelmetSheetFile FromBytes(byte[] file, bool lazy)
         {
             byte[] raw;
             if (file.Length > 18 && file[0] == 0x1f && file[1] == 0x8b)
@@ -41,11 +54,42 @@ namespace Hacs.Viewer
                 raw = output.ToArray();
             }
             else raw = file;
-            return new HelmetSheetFile(raw);
+            return new HelmetSheetFile(raw, lazy && !ReferenceEquals(raw, file) ? file : null);
         }
 
-        private HelmetSheetFile(byte[] raw)
+        private readonly byte[] _packed;
+        private byte[] _inflated;
+        private int _idle;
+        private readonly object _gate = new object();
+
+        internal void Load(Image image)
         {
+            lock (_gate)
+            {
+                if (image.Owner == null) return;
+                if (_inflated == null)
+                {
+                    using var input = new MemoryStream(_packed);
+                    using var gzip = new GZipStream(input, CompressionMode.Decompress);
+                    using var output = new MemoryStream();
+                    gzip.CopyTo(output);
+                    _inflated = output.ToArray();
+                }
+                image.Read(_inflated);
+                _idle = 0;
+            }
+        }
+
+        /// <summary>A frame gone by: the inflated file let go once <paramref name="frames"/> frames have passed with no image read.</summary>
+        public void SettleIfIdle(int frames = 120)
+        {
+            if (_inflated == null) return;
+            if (++_idle > frames) lock (_gate) { _inflated = null; _idle = 0; }
+        }
+
+        private HelmetSheetFile(byte[] raw, byte[] packed)
+        {
+            if (packed != null) { _packed = packed; _inflated = raw; }
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'H' || raw[2] != 'S' || raw[3] != 'B') throw new InvalidDataException("not a helmet sheet file");
             int version = BitConverter.ToUInt16(raw, 4);
             if (version != Version) throw new InvalidDataException("helmet sheet file version " + version + ", this reads " + Version);
@@ -60,9 +104,10 @@ namespace Hacs.Viewer
                 image.Kind = raw[at++];
                 image.Width = BitConverter.ToUInt16(raw, at); at += 2;
                 image.Height = BitConverter.ToUInt16(raw, at); at += 2;
-                image.Rgba = new byte[image.Width * image.Height * 4];
-                Buffer.BlockCopy(raw, at, image.Rgba, 0, image.Rgba.Length);
-                at += image.Rgba.Length;
+                image.At = at;
+                if (packed != null) image.Owner = image.Lazy = this;
+                else image.Read(raw);
+                at += image.Width * image.Height * 4;
                 Images[i] = image;
                 _at[image.Name + "/" + image.Kind] = i;
             }

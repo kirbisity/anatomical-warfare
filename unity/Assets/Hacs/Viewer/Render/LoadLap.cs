@@ -31,8 +31,21 @@ namespace Hacs.Viewer
             return now;
         }
 
+        /// <summary>(round 22, the Mono heap) True (a bench's -census): each lap also adds the managed heap's growth over it (Mono's used size, live and
+        /// garbage not yet collected), shown in the summary; off in play.</summary>
+        public static bool MemoryOn;
+        private static readonly Dictionary<string, long> Grew = new Dictionary<string, long>();
+        private static long _heapAt;
+
         public static void AddMs(string name, double ms)
         {
+            if (MemoryOn)
+            {
+                long heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+                Grew.TryGetValue(name, out long g);
+                Grew[name] = g + (_heapAt == 0 ? 0 : heap - _heapAt);
+                _heapAt = heap;
+            }
             if (!Ms.TryGetValue(name, out double had)) { Order.Add(name); had = 0; }
             Ms[name] = had + ms;
             Counts.TryGetValue(name, out int c);
@@ -52,7 +65,7 @@ namespace Hacs.Viewer
 
         public static double Of(string name) => Ms.TryGetValue(name, out double ms) ? ms : 0;
 
-        public static void Reset() { Ms.Clear(); Counts.Clear(); Order.Clear(); }
+        public static void Reset() { Ms.Clear(); Counts.Clear(); Order.Clear(); Grew.Clear(); }
 
         /// <summary>When the open now under way began (its place's build, the first thing BattleViewer.Open builds).</summary>
         public static long Began { get; private set; }
@@ -134,6 +147,7 @@ namespace Hacs.Viewer
                     .Append((ms / 1000).ToString("0.000", CultureInfo.InvariantCulture)).Append(" s, ")
                     .Append((ms / men).ToString("0.00", CultureInfo.InvariantCulture)).Append(" ms a man");
                 if (Counts[name] > 1) b.Append(" (").Append(Counts[name]).Append(" laps)");
+                if (MemoryOn && Grew.TryGetValue(name, out long grew)) b.Append(", heap ").Append((grew / 1048576.0).ToString("+0.0;-0.0", CultureInfo.InvariantCulture)).Append(" MB");
             }
             return "(" + Men + " men)" + b;
         }

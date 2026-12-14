@@ -53,7 +53,7 @@ namespace Hacs.Viewer
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
                 byte[] own = ResourceBytes.Take("hacs-helmlooks-sheets");
-                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own);
+                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own, lazy: true);
                 t = LoadLap.Add("prepare: helmet dresser: the looks' sheets read", t);
                 _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
                 LoadLap.Add("prepare: helmet dresser: the looks' renderer", t);
@@ -82,7 +82,7 @@ namespace Hacs.Viewer
         {
             byte[] meshes = ResourceBytes.Take("hacs-helmlooks");
             byte[] paint = meshes == null ? null : ResourceBytes.Take("hacs-helmlooks-paint");
-            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint);
+            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint, keepRaw: false);
         }
 
         public HelmetLooks Looks => _looks;
@@ -232,6 +232,10 @@ namespace Hacs.Viewer
 
         public void Draw(IFrameSource source, BodyRenderer bodies, int frame, HeadRenderer heads = null)
         {
+            // (round 22: the replays' helmets file's inflated form let go once no man has needed a piece of it for a while)
+            _renderer.Meshes.File.SettleIfIdle();
+            _renderer.Meshes.Sheets?.SettleIfIdle();
+            _lookRenderer?.Meshes.Sheets?.SettleIfIdle();
             if (Hidden) return;
             Bind(source);
             if (source.Live) _events = DressEvents.Of(source.Events);

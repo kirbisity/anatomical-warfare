@@ -637,3 +637,40 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - Black moustaches stay dark, as black hair is.
   - Wu Fu's after shot came out with a darker overall exposure than his before shot, so judge his row by the moustache's shape.
 - **Gate:** 915 total, 897 passed, 0 failed, 18 skipped, with `-nographics`, after the merge. No shader errors in the Metal capture runs.
+
+## Round 22: the viewer's Mono heap at custom500 (hub's Mono profile: 707 MB heap, 565 full GCs a minute)
+
+- **Merge.** I merged `origin/unity-port/pilot-next` @404c639e (merge only, no conflicts).
+- **Tools.**
+  - `Showcase/Editor/HeapCensus.cs` walks every object reached from the viewer, the director, the replay and the Hacs assemblies' statics, field by field. Each object is counted once and charged to the first owner that reaches it. Sizes are Mono's 64-bit layout, near enough. UnityEngine.Objects are not walked, since their data is native.
+  - `FxBench -census [-censusDepth N] [-censusTop N]` logs it after the open, at frame 30 and at the run's last frames, with Mono's used size and the live heap.
+  - `LoadLap.MemoryOn` (set by `-census`) adds each load lap's heap growth to the summary. It is off in play.
+- **Census at custom500, editor, look 4** (MB charged to each owner):
+
+  | owner | before (frame 30) | after (frame 155) |
+  |---|---|---|
+  | helmet looks (`HelmetLooks`: file pieces, its Raw, paint) | 146.1 | 81.8 |
+  | replays' helmets (`_renderer`: file pieces and Raw) | 93.6 | 15.2 (the gzip file only) |
+  | crowd heads' hair (`HairDraw` points, offsets, cards' build) | 89.9 | ~0 |
+  | looks renderer (sheet images' pixels) | 43.1 | 14.0 |
+  | the replay's bytes (`RecordedJsFrames._raw`, editor bench only; the player has LiveJsFrames) | 59.6 | 59.6 |
+  | everything else of the viewer | ~50 | ~50 |
+  | statics (tables, BaseRig, AirNoise) | 12.1 | 12.2 |
+  | **all reached** | **494.9** | **233.7** |
+  | **the viewer without the replay's bytes** | **~435** | **~174** |
+
+  The editor's live heap after a forced collection went from 881 MB to 605 MB (the editor's own share is in both).
+- **The cuts** (behaviour-neutral: no mesh is made unreadable, nothing drawn changes).
+  1. `HelmetMeshFile.Raw`, the inflated file kept beside the arrays copied out of it, is only kept when asked for (`keepRaw`). The tests that hash the stored bytes still ask; the viewer does not. That is 64 MB (looks) and 44 MB (replays' helmets).
+  2. The replays' helmets file is lazy (`FromBytes(..., lazy: true)`). Keys, groups and fit blocks are read at load; a piece's arrays are read the first time they are asked for, through `HelmetPiece` properties (thread-safe, a lock and a volatile owner). The gzip file (15 MB) is kept; its inflated form is let go 120 draws after the last piece read (`SettleIfIdle`, from `HelmetDresser.Draw`). A custom battle's men wear the looks, so at custom500 none of its pieces is ever read.
+  3. Helmet sheet images are lazy in the same way, both the replays' and the looks' own. Once a sheet's texture is made, its pixels are let go; one texture per image is shared by both renderers. A lazy image read again comes back from the file. An eager file's images, as the tests read them, are kept.
+  4. A crowd template's hair (`HeadRenderer`, `crowd: true`) keeps only its mesh, block and triangle counts. No face moves it (FollowFace is a full head's) and it never swings (SwingHair is a full head's). Its points, base, offsets, anchors, weights and the cards' build are let go. FollowFace returns if it is ever given such hair.
+- **What is left, and why I did not cut it.**
+  - The looks' pieces (69 MB) are all dressed at load (`HelmetLookDress.Apply`, every piece) and kept across battles (`KeepLooks`). Making them lazy means dressing a piece when it is first used, which changes the round-14 load design. That is the next lever.
+  - The replay bytes are the hub's.
+  - Lands' maps (8 MB) and bodies' rows (7 MB) are used every frame.
+- **GC count and frame cost** (editor bench, 780 frames, about 30 s, no census):
+  - before: 26 collections, 115 KB allocated a frame, 7.48 ms draw + 30.5 ms render;
+  - after: 29 collections, 115 KB a frame, 7.44 ms draw + 31.9 ms render (render within run-to-run noise).
+  - The count of collections follows the allocation rate, which did not change. What the cuts change is each collection's cost: Boehm scans the whole heap, which is now about 260 MB smaller at custom500. The editor cannot show that, so **the hub should re-profile on the Windows Mono player** for the real heap, GCs a minute and stall.
+- **Gate:** 918 total, 900 passed, 0 failed, 18 skipped, with `-nographics`. One fix on the way there: releasing a sheet image's pixels broke `HelmetTests.TheSheetsAreTheOnesTheGoldenDecoded`, which reads a file a renderer had drawn from. Now only a lazy file's images are released, and they can be read again. Sanity shots of the duel samurai and a sarhu bannerman show helmets and sheets drawn as before.

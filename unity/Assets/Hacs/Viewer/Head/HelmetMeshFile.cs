@@ -22,12 +22,20 @@ namespace Hacs.Viewer
         private readonly Dictionary<string, int> _at = new Dictionary<string, int>();
 
         public HelmetPiece[] Pieces { get; }
-        /// <summary>The inflated file.</summary>
+        /// <summary>The inflated file (round 22: null unless asked for, <c>keepRaw</c>; every piece's arrays are copied out of it, and on the Mono heap
+        /// it was the looks' 64 MB and the replays' helmets' 44 MB again, scanned at every collection; the tests that hash the bytes keep it).</summary>
         public byte[] Raw { get; }
 
         public int IndexOf(string key) => _at.TryGetValue(key, out int at) ? at : -1;
 
-        public static HelmetMeshFile FromBytes(byte[] file)
+        public static HelmetMeshFile FromBytes(byte[] file, bool keepRaw = true) => FromBytes(file, keepRaw, false);
+
+        /// <summary>
+        /// (round 22, the Mono heap) <paramref name="lazy"/>: the pieces' keys, groups and fit blocks read now, their arrays (positions to the exact points)
+        /// read from the file the first time a piece's are asked for. The file is kept as it came (gzip, a third the size); inflated for the reads and let go
+        /// at <see cref="Settle"/>. A battle whose men have none of the file's pieces (a custom battle's men wear the looks) never holds them.
+        /// </summary>
+        public static HelmetMeshFile FromBytes(byte[] file, bool keepRaw, bool lazy)
         {
             byte[] raw;
             if (file.Length > 18 && file[0] == 0x1f && file[1] == 0x8b)
@@ -39,12 +47,50 @@ namespace Hacs.Viewer
                 raw = output.ToArray();
             }
             else raw = file;
-            return new HelmetMeshFile(raw);
+            return new HelmetMeshFile(raw, keepRaw, lazy ? file : null);
         }
 
-        private HelmetMeshFile(byte[] raw)
+        private readonly byte[] _packed;
+        private byte[] _inflated;
+        private readonly object _gate = new object();
+
+        /// <summary>Let go of the inflated file a lazy file holds while its pieces are read (a battle's men bound); read again if a piece is asked for later.</summary>
+        public void Settle() { lock (_gate) { _inflated = null; _idle = 0; } }
+
+        private int _idle;
+        /// <summary>A frame gone by (HelmetDresser.Draw): the inflated file let go once <paramref name="frames"/> frames have passed with no piece read, so the
+        /// men bound over a fight's first frames read it once, not a frame each.</summary>
+        public void SettleIfIdle(int frames = 120)
         {
-            Raw = raw;
+            if (_inflated == null) return;
+            if (++_idle > frames) Settle();
+        }
+
+        internal void Load(HelmetPiece piece)
+        {
+            lock (_gate)
+            {
+                if (piece.Owner == null) return;
+                if (_inflated == null)
+                {
+                    using var input = new MemoryStream(_packed);
+                    using var gzip = new GZipStream(input, CompressionMode.Decompress);
+                    using var output = new MemoryStream();
+                    gzip.CopyTo(output);
+                    _inflated = output.ToArray();
+                }
+                ReadBody(_inflated, piece);
+                piece.Owner = null;
+                _idle = 0;
+            }
+        }
+
+        private HelmetMeshFile(byte[] raw, bool keepRaw, byte[] packed)
+        {
+            Raw = keepRaw ? raw : null;
+            // (lazy only where the file came packed: an unpacked one is its own inflated form, nothing to gain)
+            bool lazy = packed != null && !ReferenceEquals(packed, raw);
+            if (lazy) { _packed = packed; _inflated = raw; }
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'H' || raw[2] != 'M' || raw[3] != 'B') throw new InvalidDataException("not a helmet mesh file");
             int version = BitConverter.ToUInt16(raw, 4);
             if (version != Version) throw new InvalidDataException("helmet mesh file version " + version + ", this reads " + Version);
@@ -68,25 +114,37 @@ namespace Hacs.Viewer
                 piece.Breadth = BitConverter.ToDouble(raw, at); at += 8;
                 int indices = (int)BitConverter.ToUInt32(raw, at); at += 4;
                 piece.Vertices = vertices;
+                piece.IndexCount = indices;
                 piece.BodyAt = at;
-                piece.Positions = Floats(raw, ref at, vertices * 3);
-                piece.Normals = Floats(raw, ref at, vertices * 3);
-                piece.Uv = Floats(raw, ref at, vertices * 2);
-                piece.Rgba = Bytes(raw, ref at, vertices * 4);
-                piece.Rough = Bytes(raw, ref at, vertices);
-                piece.Metal = Bytes(raw, ref at, vertices);
-                piece.Indices = new int[indices];
                 bool wide = vertices > 65535;
-                for (int i = 0; i < indices; i++)
-                {
-                    if (wide) { piece.Indices[i] = (int)BitConverter.ToUInt32(raw, at); at += 4; }
-                    else { piece.Indices[i] = BitConverter.ToUInt16(raw, at); at += 2; }
-                }
-                piece.BodyLength = at - piece.BodyAt;
-                if (piece.FitKind.Length > 0) { piece.Exact = new double[vertices * 3]; Buffer.BlockCopy(raw, at, piece.Exact, 0, vertices * 24); at += vertices * 24; }
+                piece.BodyLength = vertices * (12 + 12 + 8 + 4 + 1 + 1) + indices * (wide ? 4 : 2);
+                if (lazy) piece.Owner = this;
+                else ReadBody(raw, piece);
+                at = piece.BodyAt + piece.BodyLength + (piece.FitKind.Length > 0 ? vertices * 24 : 0);
                 Pieces[m] = piece;
                 _at[piece.Key] = m;
             }
+        }
+
+        /// <summary>A piece's arrays, from its place in the inflated file.</summary>
+        private static void ReadBody(byte[] raw, HelmetPiece piece)
+        {
+            int at = piece.BodyAt, vertices = piece.Vertices, indices = piece.IndexCount;
+            piece.PositionsRead = Floats(raw, ref at, vertices * 3);
+            piece.NormalsRead = Floats(raw, ref at, vertices * 3);
+            piece.UvRead = Floats(raw, ref at, vertices * 2);
+            piece.RgbaRead = Bytes(raw, ref at, vertices * 4);
+            piece.RoughRead = Bytes(raw, ref at, vertices);
+            piece.MetalRead = Bytes(raw, ref at, vertices);
+            var list = new int[indices];
+            bool wide = vertices > 65535;
+            for (int i = 0; i < indices; i++)
+            {
+                if (wide) { list[i] = (int)BitConverter.ToUInt32(raw, at); at += 4; }
+                else { list[i] = BitConverter.ToUInt16(raw, at); at += 2; }
+            }
+            piece.IndicesRead = list;
+            if (piece.FitKind.Length > 0) { var exact = new double[vertices * 3]; Buffer.BlockCopy(raw, at, exact, 0, vertices * 24); piece.ExactRead = exact; }
         }
 
         private static string Str(byte[] raw, ref int at)
@@ -147,14 +205,33 @@ namespace Hacs.Viewer
         public float[] MaskPoint, MaskAxis;
         public double Breadth;
         /// <summary>The points as the page reads them (double, the head's frame) of a piece the fit moves; else the float32 ones.</summary>
-        public double[] Exact { get { if (_exact == null) { _exact = new double[Positions.Length]; for (int i = 0; i < _exact.Length; i++) _exact[i] = Positions[i]; } return _exact; } set { _exact = value; } }
+        public double[] Exact { get { Ensure(); if (_exact == null) { _exact = new double[Positions.Length]; for (int i = 0; i < _exact.Length; i++) _exact[i] = Positions[i]; } return _exact; } set { Ensure(); _exact = value; } }
         private double[] _exact;
         /// <summary>The lacquer's 0xRRGGBB (mode 2).</summary>
         public uint MaskTint;
         public int Vertices;
-        public float[] Positions, Normals, Uv;
-        public byte[] Rgba, Rough, Metal;
-        public int[] Indices;
+        // (round 22) a lazy file's piece: its arrays read from the file the first time one is asked for (HelmetMeshFile.Load); null once read
+        internal volatile HelmetMeshFile Owner;
+        internal int IndexCount;
+        private float[] _positions, _normals, _uv;
+        private byte[] _rgba, _rough, _metal;
+        private int[] _indices;
+        private void Ensure() { HelmetMeshFile owner = Owner; if (owner != null) owner.Load(this); }
+        internal float[] PositionsRead { set => _positions = value; }
+        internal float[] NormalsRead { set => _normals = value; }
+        internal float[] UvRead { set => _uv = value; }
+        internal byte[] RgbaRead { set => _rgba = value; }
+        internal byte[] RoughRead { set => _rough = value; }
+        internal byte[] MetalRead { set => _metal = value; }
+        internal int[] IndicesRead { set => _indices = value; }
+        internal double[] ExactRead { set => _exact = value; }
+        public float[] Positions { get { Ensure(); return _positions; } set { Ensure(); _positions = value; } }
+        public float[] Normals { get { Ensure(); return _normals; } set { Ensure(); _normals = value; } }
+        public float[] Uv { get { Ensure(); return _uv; } set { Ensure(); _uv = value; } }
+        public byte[] Rgba { get { Ensure(); return _rgba; } set { Ensure(); _rgba = value; } }
+        public byte[] Rough { get { Ensure(); return _rough; } set { Ensure(); _rough = value; } }
+        public byte[] Metal { get { Ensure(); return _metal; } set { Ensure(); _metal = value; } }
+        public int[] Indices { get { Ensure(); return _indices; } set { Ensure(); _indices = value; } }
         /// <summary>Where the arrays lie in the inflated file (positions to the last index), for a checksum of the bytes as they are stored.</summary>
         public int BodyAt, BodyLength;
 
