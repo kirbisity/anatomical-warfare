@@ -29,12 +29,19 @@ namespace Hacs.Viewer
         private double[] _lookRadius = System.Array.Empty<double>();
         private ManFit[] _lookFits = System.Array.Empty<ManFit>();
         private bool[] _lookFitted = System.Array.Empty<bool>();
+        // ---- a look's clear visor (HelmetLookDress.Visor), drawn see-through over its helmet
+        private InstanceBatch[] _visor = System.Array.Empty<InstanceBatch>();
+        private readonly Dictionary<string, InstanceBatch> _visors = new Dictionary<string, InstanceBatch>();
+        private Material _glass;
+        private readonly List<InstanceBatch> _visorsUsed = new List<InstanceBatch>();
 
         /// <param name="looks">The looks' meshes and paint (null: loaded from Resources, hacs-helmlooks and hacs-helmlooks-paint, where they are there).</param>
         public HelmetDresser(HelmetMeshes meshes, HelmetLooks looks = null)
         {
             _renderer = new HelmetRenderer(meshes);
             _looks = looks ?? LooksFromResources();
+            // (the Unity look's finish on the looks: HelmetLookDress, once a looks file)
+            HelmetLookDress.Apply(_looks);
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
@@ -86,6 +93,7 @@ namespace Hacs.Viewer
             _lookRadius = new double[n];
             _lookFits = new ManFit[n];
             _lookFitted = new bool[n];
+            _visor = new InstanceBatch[n];
             _lookRenderer?.ForgetLaid();
             if (_looks == null || !DressTables.Get(out Hacs.Sim.Engine.Tables t, out Hacs.Sim.Engine.MemoTables memo)) return;
             for (int i = 0; i < n; i++)
@@ -106,11 +114,50 @@ namespace Hacs.Viewer
                     radius = _looks.RadiusOf(key);
                 }
                 if (pieces.Count == 0) continue;
+                foreach (string key in keys) if (_visor[i] == null) _visor[i] = VisorBatch(key);
                 _lookPieces[i] = pieces.ToArray();
                 _lookRadius[i] = radius;
                 _colours[i] = _looks.ColoursOf(info.Dress, t, memo, ((info.CornerColour.r << 16) | (info.CornerColour.g << 8) | info.CornerColour.b));
                 _paintKeys[i] = HelmetLooks.PaintKey(_colours[i]);
             }
+        }
+
+        /// <summary>The see-through batch of a look's visor (null: it has none), made once a look.</summary>
+        private InstanceBatch VisorBatch(string key)
+        {
+            if (_visors.TryGetValue(key, out InstanceBatch made)) return made;
+            ShellDecal.Mesh visor = HelmetLookDress.VisorOf(_looks, key);
+            InstanceBatch batch = null;
+            if (visor != null)
+            {
+                Shader shader = ShaderLookup.Find(WeaponRenderer.GlassShader);
+                if (shader != null)
+                {
+                    _glass ??= new Material(shader) { name = "helmet visor", enableInstancing = true };
+                    batch = new InstanceBatch(VisorMesh(visor, key), _glass, false);
+                }
+            }
+            _visors[key] = batch;
+            return batch;
+        }
+
+        /// <summary>Decal geometry in the bake's axes as a Unity mesh: mirrored in z as <see cref="HelmetMeshes.Make"/> mirrors the pieces.</summary>
+        public static Mesh VisorMesh(ShellDecal.Mesh visor, string name)
+        {
+            var points = new Vector3[visor.Count];
+            var normals = new Vector3[visor.Count];
+            var colours = new Color32[visor.Count];
+            for (int v = 0; v < visor.Count; v++)
+            {
+                points[v] = new Vector3(visor.Points[v].x, visor.Points[v].y, -visor.Points[v].z);
+                normals[v] = new Vector3(visor.Normals[v].x, visor.Normals[v].y, -visor.Normals[v].z);
+                colours[v] = visor.Colours[v];
+            }
+            var triangles = new int[visor.Triangles.Count];
+            for (int t = 0; t < triangles.Length; t += 3) { triangles[t] = visor.Triangles[t]; triangles[t + 1] = visor.Triangles[t + 2]; triangles[t + 2] = visor.Triangles[t + 1]; }
+            var mesh = new Mesh { name = "visor " + name, vertices = points, normals = normals, colors = LookColor.ToLinear(colours), triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>The pieces of the looks file man <paramref name="i"/> wears (null: none; he wears the replay's, or nothing).</summary>
@@ -186,6 +233,7 @@ namespace Hacs.Viewer
             }
             _renderer.End();
             _lookRenderer?.End();
+            for (int k = 0; k < _visorsUsed.Count; k++) { _visorsUsed[k].Flush(); _visorsUsed[k].ResetStats(); }
         }
 
         /// <summary>
@@ -207,6 +255,13 @@ namespace Hacs.Viewer
             Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
             ManFit fit = bodies.CrowdMan(i) ? null : LookFitOf(source, i, heads, ratio);
             ulong hidden = HiddenOf(source, posed, i, frame, _lookRenderer.Meshes, _lookPieces[i]);
+            if (_visor[i] != null && (hidden & (1UL << _lookRenderer.Meshes.GroupOf(_lookPieces[i][0]))) == 0)
+            {
+                // (the visor rides the helmet: its first piece's matrix, as the fit set it)
+                Matrix4x4 at = fit?.Adjust != null && fit.Adjust.Length > 0 && fit.Adjust[0] != null ? HelmetMeshes.ToUnity(HelmetFit.Multiply(_headJs, fit.Adjust[0])) : head;
+                _visor[i].Add(at, new Color32(255, 255, 255, 255));
+                if (!_visorsUsed.Contains(_visor[i])) _visorsUsed.Add(_visor[i]);
+            }
             _lookRenderer.AddPieces(_lookPieces[i], "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
         }
 

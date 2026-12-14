@@ -13,14 +13,14 @@ namespace Hacs.Viewer
         private readonly WeaponMeshes _meshes;
         private readonly Material _material;
         private readonly bool _shadows;
-        private readonly InstanceBatch[] _batches, _glassBatches;
-        private readonly Material _glass;
+        private readonly InstanceBatch[] _batches, _glassBatches, _coilBatches;
+        private readonly Material _glass, _coil;
         private readonly List<InstanceBatch> _used = new List<InstanceBatch>();
         private IFrameSource _source;
         private int[] _weaponMesh = System.Array.Empty<int>(), _shieldMesh = System.Array.Empty<int>();
         private Color32[] _weaponTint = System.Array.Empty<Color32>(), _shieldTint = System.Array.Empty<Color32>();
 
-        public const string GlassShader = "Hacs/PropsGlass";
+        public const string GlassShader = "Hacs/PropsGlass", CoilShader = "Hacs/PropsCoil";
 
         public WeaponRenderer(WeaponMeshes meshes, Material material, bool castShadows = true)
         {
@@ -32,6 +32,10 @@ namespace Hacs.Viewer
             // (the clear parts, a riot shield's board; where the shader is not there they are drawn in the props' own material)
             Shader glass = ShaderLookup.Find(GlassShader);
             _glass = glass != null ? new Material(glass) { enableInstancing = true } : null;
+            _coilBatches = new InstanceBatch[meshes.Count];
+            // (the rattan shield's face, its coils drawn procedurally; where the shader is not there, in the props' own material)
+            Shader coil = ShaderLookup.Find(CoilShader);
+            _coil = coil != null ? new Material(coil) { enableInstancing = true } : null;
         }
 
         /// <summary>Instances drawn in the last frame, and the draw calls they took.</summary>
@@ -95,6 +99,7 @@ namespace Hacs.Viewer
                 {
                     Batch(mesh).Add(matrix, _shieldTint[shield]);
                     if (_meshes.Glass(mesh) != null) GlassBatch(mesh).Add(matrix, _shieldTint[shield]);
+                    if (_meshes.Coil(mesh) != null) CoilBatch(mesh).Add(matrix, _shieldTint[shield]);
                 }
             }
         }
@@ -126,6 +131,17 @@ namespace Hacs.Viewer
             if (batch == null)
             {
                 batch = _glassBatches[mesh] = new InstanceBatch(_meshes.Glass(mesh), _glass ?? _material, false);
+                _used.Add(batch);
+            }
+            return batch;
+        }
+
+        private InstanceBatch CoilBatch(int mesh)
+        {
+            InstanceBatch batch = _coilBatches[mesh];
+            if (batch == null)
+            {
+                batch = _coilBatches[mesh] = new InstanceBatch(_meshes.Coil(mesh), _coil ?? _material, _shadows);
                 _used.Add(batch);
             }
             return batch;

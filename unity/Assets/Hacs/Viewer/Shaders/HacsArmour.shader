@@ -49,7 +49,10 @@ Shader "Hacs/Armour"
         {
             if (uHacsLook < 0.5 || metal < 0.35) return albedo;
             float top = max(albedo.r, max(albedo.g, albedo.b));
-            return top > HACS_STEEL_ALBEDO ? albedo * (HACS_STEEL_ALBEDO / top) : albedo;
+            // (a gilt or brass metal, strongly coloured, keeps its brightness: gold reflects far more than iron; the cap is for the greys of steel)
+            float saturation = top > 0.0 ? (top - min(albedo.r, min(albedo.g, albedo.b))) / top : 0.0;
+            float cap = lerp(HACS_STEEL_ALBEDO, 0.75, smoothstep(0.55, 0.8, saturation));
+            return top > cap ? albedo * (cap / top) : albedo;
         }
 
 
@@ -303,7 +306,11 @@ Shader "Hacs/Armour"
             o.Normal = float3(normal.xy, normal.z * (IN.facing > 0 ? 1.0 : -1.0));
             o.Metallic = metal;
             o.Smoothness = 1.0 - saturate(rough);
-            o.Occlusion = occlusion;
+            // (the official look: the vertex colour's alpha is the occlusion where another layer lies over this one, ArmourFinish.Overlap, 1 where none
+            // was worked out; Unity's occlusion shades only the ambient and the reflection, so under the sun the overlap darkens the surface a little too)
+            float overlap = uHacsLook > 0.5 ? IN.color.a : 1.0;
+            o.Albedo *= lerp(1.0, overlap, 0.8);
+            o.Occlusion = occlusion * overlap;
             o.Alpha = 1;
         }
         ENDCG

@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         /// <summary>`armor.matte` (leather or horn: no metal), a lamellar or okegawa kit's lacquer (render.js :2713), the laced lamellar's cord (render.js :3066; NaN: the lace).</summary>
         public bool Matte, Lacquer;
         public double Cord = double.NaN;
+        /// <summary>The look's <c>armor.kind</c> ("riot", "segmentata", ...; empty: none).</summary>
+        public string Kind = "";
         public bool[] SteelMask, SkinMask;
         public SplitParts Parts;
     }
@@ -81,6 +83,7 @@ namespace Hacs.Viewer
             DressValue armor = paint.Dress.Get("armor");
             paint.Matte = PaintRoles.Truthy(armor.Get("matte"));
             string kind = dress.Look.Get("armor").Get("kind").AsString("");
+            paint.Kind = kind;
             paint.Lacquer = kind == "lamellar" || kind == "okegawa";
             // (`dress.armor?.cord ?? FACTIONS[factionOf(inputs)]?.lamellarCord`, a falsy one the lace)
             DressValue cord = armor.Get("cord");
@@ -94,15 +97,34 @@ namespace Hacs.Viewer
             paint.SteelMask = PaintRoles.SteelMask(final.Regions, paint.Matte);
             paint.SkinMask = PaintRoles.SkinMask(final.Regions);
             paint.Parts = SplitParts.Of(final.Indices, final.Uvs, paint.SteelMask, paint.SkinMask);
+            // (the Unity look: the riot kits' matt black, the gear the loft does not make; ArmourFinish, KitGear)
+            ArmourFinish.Darken(paint);
+            KitGear.Add(paint, (float)body.HeightM);
             return paint;
+        }
+
+        private static readonly int Metallic = Shader.PropertyToID("_Metallic"), Roughness = Shader.PropertyToID("_Roughness");
+
+        /// <summary>The Unity look's finish on a part's material (<see cref="ArmourFinish"/>: polymer pads, lacquered tiles).</summary>
+        public static void Finish(Material material, SplitRole role, string tile, ArmourPaint paint)
+        {
+            SplitMaterials.Look look = SplitMaterials.LookOf(role, tile, paint.Matte, paint.Lacquer);
+            SplitMaterials.Look done = ArmourFinish.Finish(look, role, paint.Kind, paint.Lacquer, out double steelRoughness, tile);
+            if (done.Metalness != look.Metalness) material.SetFloat(Metallic, (float)done.Metalness);
+            if (done.Roughness != look.Roughness) material.SetFloat(Roughness, (float)done.Roughness);
+            if (!double.IsNaN(steelRoughness)) material.SetFloat(OfficialRoughness, (float)steelRoughness);
         }
 
         /// <summary>The painted armour as a Unity mesh with its sway (Kit/SWAY-HOOK.md) and a material a part; <paramref name="shader"/>: <c>Hacs/Armour</c>.</summary>
         public static ArmourSkin Make(ArmourPaint paint, Shader shader, string name)
         {
             FitFinal f = paint.Final;
+            // (the Unity look's occlusion where one layer lies over another: ArmourFinish.Overlap, on what is worn, the skin left open)
+            bool[] worn = new bool[f.Vertices];
+            for (int v = 0; v < worn.Length; v++) worn[v] = paint.SkinMask == null || !paint.SkinMask[v];
+            float[] occlusion = ArmourFinish.Overlap(f.Positions, f.Normals, worn);
             SplitMesh split = SplitMeshes.Build(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
-                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay });
+                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion);
             var materials = new Material[split.Parts.Length];
             for (int p = 0; p < materials.Length; p++)
             {
@@ -110,6 +132,7 @@ namespace Hacs.Viewer
                 materials[p] = SplitMaterials.Make(shader, part.Role, part.Kind, paint.Palette, paint.Matte, paint.Lacquer, paint.Cord);
                 materials[p].enableInstancing = true;
                 DrawState(materials[p], part.Role, paint.Lacquer);
+                Finish(materials[p], part.Role, part.Kind, paint);
             }
             return new ArmourSkin { Paint = paint, Split = split, Materials = materials };
         }
