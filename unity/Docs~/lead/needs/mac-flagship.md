@@ -57,6 +57,14 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   with the higher sun (the air's sky follows the sun), so the ring reads less golden. Lower ambient was not needed.
 - The plain: its own colours (`PlaceDress` plain row) barely move it: the land's near map draws its yellow; wants a look at its map, not its tint.
 - Jiangnan: no change this round (both sides already dressed); the cool walls are the sky ambient above.
+- Round 4 (2026-12-13): the plain moved to the Field family (plan-table change, proof 10); Town places' ambient keeps 45% of its colour (jiangnan's lavender
+  walls; field and pyongyangtown pixel-identical, proofs 11, 11b); everything off the fight's ends moved behind its far side (proofs 12, 12b); the
+  men's fog moves half the sun's way from the root's (the plain's orange far ridges, proof 13; the field root unchanged).
+- The Night places (subway, stadium, port, the ring) are drawn by the Field's golden-hour daylight (no Night family yet): the subway reads as a sunlit
+  sand yard, the port at 2:15 a.m. under a yellow sky (proof 14). Their dressing is in place; what they need is the Night family (look 3 as its root:
+  dark sky, the lamps as the key, the hall exposure). Not started: a family slice, the hub's call.
+- The far ridges still read a dusty mauve on high-sun Field places (the grade's magenta tint over the haze).
+- The plain's tracking frame is 61M triangles (92k grass tufts, 30M) on pc: the phone tier caps it, the pc tier wants a look.
 - Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
 
 ## The Colosseum crowd (lane 4, round 2)

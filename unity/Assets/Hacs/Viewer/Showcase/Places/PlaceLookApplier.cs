@@ -153,7 +153,19 @@ namespace Hacs.Viewer.Showcase.Places
             spec.SunAzimuth = (float)yaw;
             spec.SunColour = new Color(spec.SunColour.r * (float)d.SunTint[0], spec.SunColour.g * (float)d.SunTint[1], spec.SunColour.b * (float)d.SunTint[2], spec.SunColour.a);
             spec.SunIntensity *= (float)d.SunGain;
+            // (round 4: the men's fog is the air lit by the same sun, so its colour moves with the sun's: the field's 7-degree fog is orange, and on a place whose
+            // sun stands at 38 degrees (the plain) the far ridges, wholly in that fog, drew orange under a blue sky. Its lightness is kept)
+            // (half the sun's move, its square root: the whole move drew the ridges lavender, the air's own blue and the grade's magenta on top of it)
+            spec.FogColour = TintKeepingLight(spec.FogColour, new[] { Math.Sqrt(d.SunTint[0]), Math.Sqrt(d.SunTint[1]), Math.Sqrt(d.SunTint[2]) });
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
+        }
+
+        /// <summary>A colour times a tint per channel, scaled back to the colour's own lightness (Rec. 709 weights).</summary>
+        public static Color TintKeepingLight(Color c, double[] tint)
+        {
+            var t = new Color(c.r * (float)tint[0], c.g * (float)tint[1], c.b * (float)tint[2], c.a);
+            float was = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, now = 0.2126f * t.r + 0.7152f * t.g + 0.0722f * t.b;
+            return now > 1e-5f ? new Color(t.r * was / now, t.g * was / now, t.b * was / now, c.a) : c;
         }
 
         /// <summary>

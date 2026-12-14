@@ -260,8 +260,8 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Field), kv.Key);
                 Assert.That(r.Interim, Is.True, kv.Key);
             }
-            foreach (string key in new[] { "carrhae", "mobei", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
-            foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
+            foreach (string key in new[] { "carrhae", "mobei" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
+            foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
         }
 
         [Test]

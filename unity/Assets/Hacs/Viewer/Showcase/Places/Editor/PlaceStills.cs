@@ -17,6 +17,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
     /// </summary>
     public static class PlaceStills
     {
+        private static string Rgb(Color c) => c.r.ToString("0.00") + "/" + c.g.ToString("0.00") + "/" + c.b.ToString("0.00");
+
         private static int Width = 960, Height = 540;
         private const int Settle = 4, Columns = 6, ThumbWidth = 400, ThumbHeight = 225;
 
@@ -261,7 +263,10 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                             + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own")
                         .Append("; the light on the level ").Append(director.LevelLight.ToString("0.000")).Append(" (the sky's from above ").Append(Luma(director.AmbientSeen.up).ToString("0.000"))
                         .Append("), exposed ").Append(PlaceLookApplier.KeyFor(r.RootLook, place, director.LevelLight).ToString("+0.00;-0.00;0")).Append(" EV against the root's ")
-                        .Append(PlaceLookApplier.Family(r.Family).RootLight.ToString("0.000")).Append('\n');
+                        .Append(PlaceLookApplier.Family(r.Family).RootLight.ToString("0.000"))
+                        // (the ambient's colour, up, down and sunward, linear rgb: a cast on the walls is read here)
+                        .Append("; ambient up ").Append(Rgb(director.AmbientSeen.up)).Append(" down ").Append(Rgb(director.AmbientSeen.down)).Append(" sunward ").Append(Rgb(director.AmbientSeen.sunward))
+                        .Append('\n');
                 }
                 // (the frame's cost, from the frame just drawn: the draw calls and triangles the place adds, for the phone budget)
                 legend.Append("   ").Append(shotNames[shotAt]).Append(": ").Append(FrameStats()).Append('\n');

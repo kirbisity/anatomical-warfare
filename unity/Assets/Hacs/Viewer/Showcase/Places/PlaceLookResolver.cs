@@ -103,9 +103,11 @@ namespace Hacs.Viewer.Showcase.Places
         public static PlaceTableData Default()
         {
             var t = new PlaceTableData();
-            foreach (string k in new[] { "colosseum", "carrhae", "mobei", "plain" }) t.Add(k, PlaceFamilies.Dust);
+            foreach (string k in new[] { "colosseum", "carrhae", "mobei" }) t.Add(k, PlaceFamilies.Dust);
+            // (round 4: the plain was planned Dust, and the Colosseum's sepia grade drew its olive grass and brown soil a strong yellow; its own air is a clear field's
+            // (34 km visibility, olive grass, a 38-degree sun), not a dust's (Carrhae's 4.2 km), so the Field draws it)
             foreach (string k in new[] { "sengoku", "lastgate" }) t.Add(k, PlaceFamilies.Mist);
-            foreach (string k in new[] { "field", "meadow", "catalaunian", "cerignola", "agincourt", "sarhu", "pearlRiver" }) t.Add(k, PlaceFamilies.Field);
+            foreach (string k in new[] { "field", "meadow", "catalaunian", "cerignola", "agincourt", "sarhu", "pearlRiver", "plain" }) t.Add(k, PlaceFamilies.Field);
             foreach (string k in new[] { "pyongyang", "pyongyangtown", "edoMansion" }) t.Add(k, PlaceFamilies.Snow);
             foreach (string k in new[] { "town", "jiangnan", "canaltown", "cajamarca" }) t.Add(k, PlaceFamilies.Town);
             foreach (string k in new[] { "coastFort", "coastVillage", "hospitallerFort" }) t.Add(k, PlaceFamilies.Coast);
