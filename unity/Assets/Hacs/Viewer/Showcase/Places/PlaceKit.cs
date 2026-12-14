@@ -25,8 +25,10 @@ namespace Hacs.Viewer.Showcase.Places
             public bool TwoSided;
             /// <summary>Smooth and dark (water): no map, the tint is the colour.</summary>
             public bool Water;
+            /// <summary>Lit from behind (paper screens with a lamp inside): no map, the tint is the colour and its glow, this many times over.</summary>
+            public float Glow;
             public Surface(string map, Color tint, float tile, float rough = 1f, float normal = 1f, bool twoSided = false)
-            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; }
+            { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; }
         }
 
         /// <summary>The kit's surfaces by name. Tints are linear multipliers over the scan's own colours.</summary>
@@ -64,6 +66,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["tilewall"] = new Surface("painted_plaster_wall", new Color(0.92f, 0.88f, 0.74f), 1.2f, 0.5f, 0.4f),
             ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
             ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 1f, 0.3f),
+            ["edotiles"] = new Surface("Rock030", new Color(0.8f, 0.8f, 0.82f), 2f, 0.9f, 1.2f),
+            ["shoji"] = new Surface(null, new Color(1f, 0.56f, 0.22f), 1f, 1f, 0f) { Glow = 2.4f },
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
             ["sea"] = new Surface(null, new Color(0.05f, 0.12f, 0.14f), 8f, 0.06f, 0f) { Water = true },
             ["canal"] = new Surface(null, new Color(0.08f, 0.12f, 0.09f), 8f, 0.08f, 0f) { Water = true },
@@ -264,7 +268,18 @@ namespace Hacs.Viewer.Showcase.Places
             if (_materials.TryGetValue(surface, out Material made)) return made;
             Surface s = Surfaces.TryGetValue(surface, out Surface found) ? found : new Surface("Ground054", Color.white, 3f);
             Material m;
-            if (s.Water || shader == null)
+            if (s.Glow > 0f)
+            {
+                // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does)
+                m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
+                m.SetColor("_BaseColor", s.Tint);
+                m.SetFloat("_Smoothness", 0f);
+                m.SetFloat("_Metallic", 0f);
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", s.Tint * s.Glow);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            else if (s.Water || shader == null)
             {
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
                 m.SetColor("_BaseColor", s.Tint);
