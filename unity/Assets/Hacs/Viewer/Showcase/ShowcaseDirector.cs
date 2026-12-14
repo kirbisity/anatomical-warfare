@@ -863,12 +863,32 @@ namespace Hacs.Viewer.Showcase
                         sh.AddDirectionalLight(CubeWay(face, u, v).normalized, new Color(c.r, c.g, c.b, 1f), solid / Mathf.PI);
                     }
             }
+            // (round 4: a walled town's whitewash under the open sky's ambient: the sky's fill seen by the probe is about 2.7 times as blue as red (the field's 2), and the
+            // paving's bounce under the warm sun adds red, so the walls drew lavender. On a Town place the fill keeps its light but only part of its colour; the field's
+            // grass and every other family keep the probe's fill as it is)
+            // (the ring's white canvas the same under its lifted sun: it read cold lavender)
+            if ((_stage != null && Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town) || Shown == "ring") sh = Desaturated(sh, WalledAmbientColour);
             _ambientWant = sh;
             if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
             var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
             var seen = new Color[3];
             sh.Evaluate(ways, seen);
             AmbientSeen = (seen[0], seen[1], seen[2]);
+        }
+
+        /// <summary>The share of the probe's colour a walled town's ambient keeps (1 the probe's own, 0 grey of the same light).</summary>
+        public float WalledAmbientColour = 0.45f;
+
+        /// <summary>Nine harmonics with their colour drawn toward its own grey by 1 - <paramref name="keep"/>, coefficient by coefficient (a linear map, so every way's light is
+        /// its grey plus <paramref name="keep"/> of its colour).</summary>
+        public static SphericalHarmonicsL2 Desaturated(SphericalHarmonicsL2 sh, float keep)
+        {
+            for (int k = 0; k < 9; k++)
+            {
+                float grey = 0.2126f * sh[0, k] + 0.7152f * sh[1, k] + 0.0722f * sh[2, k];
+                for (int c = 0; c < 3; c++) sh[c, k] = grey + (sh[c, k] - grey) * keep;
+            }
+            return sh;
         }
 
         /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
