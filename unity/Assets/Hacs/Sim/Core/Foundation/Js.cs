@@ -141,6 +141,9 @@ namespace Hacs.Sim.Foundation
             string sign = x < 0 ? "-" : "";
             double abs = Math.Abs(x);
             if (abs < 9007199254740992.0 && Math.Floor(abs) == abs) return sign + ((long)abs).ToString(CultureInfo.InvariantCulture);
+            // (the fast path is ShortestDouble: the same digits without BigInteger, for the magnitudes below 2^53; the rest, below, is the reference and the fallback)
+            Span<char> fast = stackalloc char[24];
+            if (ShortestDouble.TryDigits(abs, fast, out int fastCount, out int fastPoint)) return sign + Layout(fast.Slice(0, fastCount), fastPoint);
             ShortestDigits(abs, out string digits, out int point);
             int k = digits.Length;
             int n = point;
@@ -154,6 +157,43 @@ namespace Hacs.Sim.Foundation
                 text = digits.Substring(0, 1) + (k > 1 ? "." + digits.Substring(1) : "") + "e" + (e < 0 ? "-" : "+") + Math.Abs(e).ToString(CultureInfo.InvariantCulture);
             }
             return sign + text;
+        }
+
+        /// <summary>NumberToString's layout of the digits of 0.digits x 10^n (Number::toString steps 6-10), the same as the code in NumberToString, in one allocation.</summary>
+        private static string Layout(ReadOnlySpan<char> digits, int n)
+        {
+            int k = digits.Length;
+            Span<char> o = stackalloc char[64];
+            int at = 0;
+            if (k <= n && n <= 21)
+            {
+                digits.CopyTo(o); at = k;
+                for (int i = k; i < n; i++) o[at++] = '0';
+            }
+            else if (0 < n && n <= 21)
+            {
+                digits.Slice(0, n).CopyTo(o); at = n;
+                o[at++] = '.';
+                digits.Slice(n).CopyTo(o.Slice(at)); at += k - n;
+            }
+            else if (-6 < n && n <= 0)
+            {
+                o[at++] = '0'; o[at++] = '.';
+                for (int i = 0; i < -n; i++) o[at++] = '0';
+                digits.CopyTo(o.Slice(at)); at += k;
+            }
+            else
+            {
+                int e = n - 1;
+                o[at++] = digits[0];
+                if (k > 1) { o[at++] = '.'; digits.Slice(1).CopyTo(o.Slice(at)); at += k - 1; }
+                o[at++] = 'e'; o[at++] = e < 0 ? '-' : '+';
+                int magnitude = e < 0 ? -e : e;
+                int width = magnitude >= 100 ? 3 : magnitude >= 10 ? 2 : 1;
+                for (int i = width - 1; i >= 0; i--) { o[at + i] = (char)('0' + magnitude % 10); magnitude /= 10; }
+                at += width;
+            }
+            return new string(o.Slice(0, at));
         }
 
         /// <summary>The shortest round-trip digits of a positive finite double (no trailing zero), and the place of the decimal point: value = 0.digits x 10^point.</summary>
@@ -259,6 +299,8 @@ namespace Hacs.Sim.Foundation
         /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
         public static double Max(double a, double b)
         {
+            if (a > b) return a; // (neither NaN, not equal: the answers below, ahead of the calls Mono does not inline)
+            if (b > a) return b;
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? b : a;
             return a > b ? a : b;
@@ -267,6 +309,8 @@ namespace Hacs.Sim.Foundation
         /// <summary>Math.min(a, b): NaN if either is NaN; min(-0, 0) is -0.</summary>
         public static double Min(double a, double b)
         {
+            if (a < b) return a; // (as Max)
+            if (b < a) return b;
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? a : b;
             return a < b ? a : b;
@@ -278,6 +322,8 @@ namespace Hacs.Sim.Foundation
         /// <summary><c>x >>> 0</c> on a number: truncate, wrap modulo 2^32 (negatives too); NaN and the infinities are 0.</summary>
         public static uint ToUint32(double x)
         {
+            // (the in-range case is a truncating convert and a wrap: the % below is fmod, a runtime call on Mono; -1 < x < 0 gives 0 as -0 % 2^32 does)
+            if (x > -4294967296.0 && x < 4294967296.0) return unchecked((uint)(long)x);
             if (double.IsNaN(x) || double.IsInfinity(x)) return 0;
             double m = Math.Truncate(x) % 4294967296.0;
             return (uint)(m < 0 ? m + 4294967296.0 : m);
@@ -315,7 +361,21 @@ namespace Hacs.Sim.Foundation
             }
             double[] from = fromBuf;
             double[] to = toBuf;
-            for (int i = 0; i < n; i++) from[i] = list[i];
+            bool notANumber = false;
+            for (int i = 0; i < n; i++) { double v = list[i]; from[i] = v; if (v != v) notANumber = true; }
+            if (n <= 24 && !notANumber)
+            {
+                // A few numbers, none NaN: a stable insertion sort (b - a < 0 is b < a for these, a strict weak order, so the stable result is the merge's, whatever the method).
+                for (int i = 1; i < n; i++)
+                {
+                    double x = from[i];
+                    int j = i - 1;
+                    while (j >= 0 && x - from[j] < 0) { from[j + 1] = from[j]; j--; }
+                    from[j + 1] = x;
+                }
+                for (int i = 0; i < n; i++) list[i] = from[i];
+                return;
+            }
             for (int width = 1; width < n; width *= 2)
             {
                 for (int start = 0; start < n; start += 2 * width)
