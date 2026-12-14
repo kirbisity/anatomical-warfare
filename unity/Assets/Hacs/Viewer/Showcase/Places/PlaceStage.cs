@@ -50,6 +50,12 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>Stand <paramref name="key"/> round a floor of half sizes (m), lit for <paramref name="camera"/> with <paramref name="sun"/>, under <paramref name="parent"/>;
         /// <paramref name="viewerFloor"/> (the viewer's own floor for a place it does not draw: ArenaView's slab and field) is hidden while the stage stands.
         /// <paramref name="live"/> false: the ground only, without the open air and the plants (PlaceAuthoring's, to save).</summary>
+        /// <summary>
+        /// The share of the wood's tufts a stood place sows on the PC tier (round 5): the whole wood's count put 54M triangles of grass in the plain's tracking frame
+        /// (169k tufts, 110M with the shadows' passes); a stood place's grass is a backdrop to the fight, not the wood's floor, so a twentieth of its density, out to PlacePlants.StoodReach.
+        /// </summary>
+        public static float PcGrassShare = 0.06f;
+
         public static PlaceStage Stand(string key, double halfX, double halfZ, Camera camera, Light sun, Transform parent, GameObject viewerFloor = null, bool live = true)
         {
             var stage = new PlaceStage(key) { _camera = camera };
@@ -80,7 +86,7 @@ namespace Hacs.Viewer.Showcase.Places
                 stage.StandTerrain(ground, halfX, halfZ, parent);
             PlaceDress dress = PlaceDress.For(key);
             Terrain drawn = stage.Terrain;
-            float share = (PlaceLookApplier.Tier == PlaceTier.Phone ? PlaceLookApplier.Family(stage.Family).PhoneCaps.GrassShare : 1f) * dress.Cover;
+            float share = PcGrassShare * (PlaceLookApplier.Tier == PlaceTier.Phone ? PlaceLookApplier.Family(stage.Family).PhoneCaps.GrassShare : 1f) * dress.Cover;  // (the phone's cap a share of the PC's)
             if (live && stage.Land != null && PlacePlants.PlantedOf(key) is Hacs.Viewer.Env.Plants.PlantPlace planted)
             {
                 // (the day's sun the source plants for: the open air's, else the place's own)
@@ -139,7 +145,7 @@ namespace Hacs.Viewer.Showcase.Places
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);
-            Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 3, true, parent, out _data);
+            Terrain = Lay("Place stage terrain " + Key, Heights, Near, nearSplat, nearRoles, phone ? 8 : 5, true, parent, out _data);  // (round 5: PC 5, was 3: the near terrain's share of a stood frame)
             FarTerrain = Lay("Place stage far terrain " + Key, FarHeights, Far, farSplat, PlaceGround.Splat(farSplat, Far.Samples, Far.Size, FarHeights, land, null),
                 phone ? 16 : 6, false, parent, out _farData);
         }

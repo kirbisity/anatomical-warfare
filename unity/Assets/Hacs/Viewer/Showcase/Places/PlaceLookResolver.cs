@@ -23,17 +23,17 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public const string Dust = "Dust", Mist = "Mist", Field = "Field", Snow = "Snow", Town = "Town", Coast = "Coast", Night = "Night";
         /// <summary>The families with an asset (made by PlaceLookBuilder from today's flagship values).</summary>
-        public static readonly string[] Built = { Dust, Mist, Field };
+        public static readonly string[] Built = { Dust, Mist, Field, Night };
         /// <summary>ShowcaseLooks' indices of the roots' looks (a Unity test holds them to ShowcaseLooks.GoldenHour, Mist, Dust).</summary>
-        public const int LookGoldenHour = 4, LookMist = 5, LookDust = 6;
+        public const int LookGoldenHour = 4, LookMist = 5, LookDust = 6, LookNight = 3;
 
         public static bool IsBuilt(string family) => Array.IndexOf(Built, family) >= 0;
 
         /// <summary>The root place of a built family (the flagship it was tuned on), else null.</summary>
-        public static string RootOf(string family) => family == Dust ? "colosseum" : family == Mist ? "sengoku" : family == Field ? "field" : null;
+        public static string RootOf(string family) => family == Dust ? "colosseum" : family == Mist ? "sengoku" : family == Field ? "field" : family == Night ? "port" : null;
 
         /// <summary>The ShowcaseLooks index of a built family's root look, else -1.</summary>
-        public static int RootLookOf(string family) => family == Dust ? LookDust : family == Mist ? LookMist : family == Field ? LookGoldenHour : -1;
+        public static int RootLookOf(string family) => family == Dust ? LookDust : family == Mist ? LookMist : family == Field ? LookGoldenHour : family == Night ? LookNight : -1;
 
         /// <summary>The family that draws a place of <paramref name="family"/> now: itself if built, else Field (golden hour: every place but the two flagships' had it before L0).</summary>
         public static string StandIn(string family) => IsBuilt(family) ? family : Field;
@@ -108,10 +108,13 @@ namespace Hacs.Viewer.Showcase.Places
             // (34 km visibility, olive grass, a 38-degree sun), not a dust's (Carrhae's 4.2 km), so the Field draws it)
             foreach (string k in new[] { "sengoku", "lastgate" }) t.Add(k, PlaceFamilies.Mist);
             foreach (string k in new[] { "field", "meadow", "catalaunian", "cerignola", "agincourt", "sarhu", "pearlRiver", "plain" }) t.Add(k, PlaceFamilies.Field);
+            // (round 5: the Night family is built, rooted on the port at 2:15 a.m. (the Night look); its places are the electric ones. The ring (a daylight duel
+            // under its lifted sun), the training yard and Dunnottar (a dusk headland) were planned Night but are daylight places: the Field draws them, as before)
+            foreach (string k in new[] { "ring", "stage", "dunnottar" }) t.Add(k, PlaceFamilies.Field);
             foreach (string k in new[] { "pyongyang", "pyongyangtown", "edoMansion" }) t.Add(k, PlaceFamilies.Snow);
             foreach (string k in new[] { "town", "jiangnan", "canaltown", "cajamarca" }) t.Add(k, PlaceFamilies.Town);
             foreach (string k in new[] { "coastFort", "coastVillage", "hospitallerFort" }) t.Add(k, PlaceFamilies.Coast);
-            foreach (string k in new[] { "port", "subway", "stadium", "ring", "dunnottar", "stage" }) t.Add(k, PlaceFamilies.Night);
+            foreach (string k in new[] { "port", "subway", "stadium" }) t.Add(k, PlaceFamilies.Night);
             return t;
         }
     }
