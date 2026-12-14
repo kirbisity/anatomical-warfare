@@ -40,10 +40,10 @@ namespace Hacs.Viewer.Showcase.Fx
             foreach (Hacs.Sim.Engine.SoftGroundView s in fx.Soft)
             {
                 if (s == null || !s.Ford) continue;
-                var middle = new Vector3((s.MinX + s.MaxX) * 0.5f, 0f, (s.MinZ + s.MaxZ) * 0.5f);
-                float depth = Mathf.Max(0.05f, s.Water > 0f ? s.Water : s.Depth);
-                float surface = (ground != null ? ground(middle) : 0f) + (s.Water > 0f ? s.Water : 0f);
-                fords.Add(new Ford(new Vector3(s.MinX, surface, s.MinZ), new Vector3(s.MaxX, surface, s.MaxZ), depth));
+                var middle = new Vector3((float)(s.MinX + s.MaxX) * 0.5f, 0f, (float)(s.MinZ + s.MaxZ) * 0.5f);
+                float depth = Mathf.Max(0.05f, (float)(s.Water > 0 ? s.Water : s.Depth));
+                float surface = (ground != null ? ground(middle) : 0f) + (s.Water > 0 ? (float)s.Water : 0f);
+                fords.Add(new Ford(new Vector3((float)s.MinX, surface, (float)s.MinZ), new Vector3((float)s.MaxX, surface, (float)s.MaxZ), depth));
             }
             return fords;
         }
