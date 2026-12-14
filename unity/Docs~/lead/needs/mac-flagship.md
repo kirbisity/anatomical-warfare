@@ -50,6 +50,13 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   which was also the dust places' wall; the halls' darkness (`HallExposure` +1 EV, lamps by height). The -1 EV is gone (`StageExposure` 0).
 - Grey stone and paving still read cool under the open sky's ambient (Jiangnan): the Field family's sky ambient, not the ground.
 - The meadow's own look ("heavy" weather, warmth -0.27, saturation 1.25) renders almost without red: broken before this lane too.
+- Fixed 2026-12-13 (round 3): the stood places' white grass (PlacePlants: sRGB over a linear mean, then SetColor linearised it again; clear texels in the
+  mean); mobei's gers and wagon ring, carrhae's village, beehive houses and baggage moved behind the fight where the cameras look (they stood off its ends);
+  carrhae's ground a dry steppe (it drew a white salt flat). Proofs 1, 3, 6, 7.
+- FX6 the ring's shadow: the ring's override lifts the field's 7-degree sun 33 degrees (proof 8). The men cast hard shadows now; the sky goes cooler
+  with the higher sun (the air's sky follows the sun), so the ring reads less golden. Lower ambient was not needed.
+- The plain: its own colours (`PlaceDress` plain row) barely move it: the land's near map draws its yellow; wants a look at its map, not its tint.
+- Jiangnan: no change this round (both sides already dressed); the cool walls are the sky ambient above.
 - Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
 
 ## The Colosseum crowd (lane 4, round 2)
