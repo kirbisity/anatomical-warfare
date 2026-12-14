@@ -4,7 +4,23 @@
 #define HACS_LOOK_GLOBAL
 float uHacsLook;
 #endif
-TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+// ---- steel's albedo in the official look (Fable review 1, B #5) ---------------------------------------------------------------------------------
+        // The kits' steel paints run near white (0.8-0.9), and a metal's albedo is its reflectance: under the open sky plate and helmets went chalk white and blew
+        // out against the light. Polished iron and steel reflect about 0.55-0.6 (sRGB; linear ~0.3): a metal's albedo is held to that at its brightest channel, its
+        // hue kept (a gilt or bronze piece keeps its colour, only less of it); a darker paint (Asian blackened iron) is left as it is. Metal from 0.35 (a lacquered
+        // lamellar tile is 0.45 x its ORM). The classic look: unchanged.
+        #define HACS_STEEL_ALBEDO 0.30
+        inline float3 HacsSteelAlbedo(float3 albedo, float metal)
+        {
+            if (uHacsLook < 0.5 || metal < 0.35) return albedo;
+            float top = max(albedo.r, max(albedo.g, albedo.b));
+            // (a gilt or brass metal, strongly coloured, keeps its brightness: gold reflects far more than iron; the cap is for the greys of steel)
+            float saturation = top > 0.0 ? (top - min(albedo.r, min(albedo.g, albedo.b))) / top : 0.0;
+            float cap = lerp(HACS_STEEL_ALBEDO, 0.75, smoothstep(0.55, 0.8, saturation));
+            return top > cap ? albedo * (cap / top) : albedo;
+        }
+
+        TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 
@@ -88,11 +104,15 @@ TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
                 albedo = paint * shade;
                 rough = _Roughness * r;
             }
-            o.Albedo = albedo;
+            o.Albedo = HacsSteelAlbedo(albedo, metal);
             o.Normal = float3(normal.xy, normal.z * (IN.facing > 0 ? 1.0 : -1.0));
             o.Metallic = metal;
             o.Smoothness = 1.0 - saturate(rough);
-            o.Occlusion = occlusion;
+            // (the official look: the vertex colour's alpha is the occlusion where another layer lies over this one, ArmourFinish.Overlap, 1 where none
+            // was worked out; Unity's occlusion shades only the ambient and the reflection, so under the sun the overlap darkens the surface a little too)
+            float overlap = uHacsLook > 0.5 ? IN.color.a : 1.0;
+            o.Albedo *= lerp(1.0, overlap, 0.8);
+            o.Occlusion = occlusion * overlap;
             o.Alpha = 1;
         }
 

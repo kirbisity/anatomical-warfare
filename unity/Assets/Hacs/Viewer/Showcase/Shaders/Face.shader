@@ -36,6 +36,18 @@ Shader "Hacs/Showcase/Face"
         _MouthBare ("Mouth bare", Vector) = (0, 0, 0, 0)
         _MouthBand ("Mouth band", Vector) = (0.69, 0.7, 0.05, 1)
         _Gaze ("Gaze", Vector) = (0, 0, 0, 0)
+        _Flush ("Flush (effort, 0..1)", Float) = 0
+        _Bruise ("Bruise (head damage times the bruise share)", Float) = 0
+        _BruiseSide ("Bruise side (0 seeded, 1 u above 0.5, -1 below, 2 front)", Float) = 0
+        _ScatterTint ("The colour light takes through the skin", Color) = (1, 0.62, 0.52, 1)
+        _SkinEnv ("The sky's reflection on the skin (of the ambient)", Float) = 0.55
+        _Catchlight ("The eyes' catchlight", Float) = 0.5
+        _Age ("Age (years)", Float) = 30
+        _Female ("Female", Float) = 0
+        _Sheen ("The second, sharper lobe's weight", Float) = 0.25
+        _HairGrey ("The share of the hairs gone grey", Float) = 0
+        _GreyTint ("A grey hair over the skin", Vector) = (1, 1, 1, 0)
+        _Shaved ("A shaved pate (queue, sakayaki, kegul): drawn as stubble", Float) = 0
     }
     SubShader
     {
