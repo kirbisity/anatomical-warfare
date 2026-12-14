@@ -121,9 +121,25 @@ namespace Hacs.Viewer.Showcase.Editor
             switches = string.Join(",", rest);
         }
 
+        /// <summary>
+        /// (round 11) A replay by its name as well as its path: the pilots (Viewer/Replays), the showcase's own (Fx/Replays) and the bench's, which no scene
+        /// carries (Fx/Replays/Bench~: custom500, the proof's 500-man battle, Recorders/Custom500Record).
+        /// </summary>
+        public static string ReplayPath(string file)
+        {
+            if (File.Exists(file)) return file;
+            foreach (string dir in new[] { "Assets/Hacs/Viewer/Replays", "Assets/Hacs/Viewer/Showcase/Fx/Replays", "Assets/Hacs/Viewer/Showcase/Fx/Replays/Bench~" })
+            {
+                string path = Path.Combine(dir, file.EndsWith(".bytes", StringComparison.Ordinal) ? file : file + ".bytes");
+                if (File.Exists(path)) return path;
+            }
+            throw new FileNotFoundException("no replay '" + file + "' (a path, or a name in Viewer/Replays, Fx/Replays or Fx/Replays/Bench~)");
+        }
+
         public static void Run()
         {
             string file = ShowcaseCapture.Argument("-replay") ?? throw new ArgumentException("-replay <file> is required");
+            file = ReplayPath(file);
             int frames = int.Parse(ShowcaseCapture.Argument("-benchFrames") ?? "160");
             int look = int.Parse(ShowcaseCapture.Argument("-look") ?? "4");
             var variants = new Queue<string>((ShowcaseCapture.Argument("-variants") ?? "none").Split(';'));

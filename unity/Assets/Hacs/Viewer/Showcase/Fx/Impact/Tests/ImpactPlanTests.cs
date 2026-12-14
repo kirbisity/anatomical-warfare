@@ -19,6 +19,41 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             return RecordedJsFrames.FromBytes(asset.bytes);
         }
 
+        /// <summary>
+        /// (round 11) The trails keep the window's frames as read: trails stepped frame by frame lay the very mesh a new one laid at that moment does, its
+        /// frames all read afresh.
+        /// </summary>
+        [Test]
+        public void TrailsSteppedOverKeptFramesAreTheTrailsReadAfresh()
+        {
+            IFrameSource source = Source("duel");
+            ImpactPlan plan = ImpactPlan.Build(source, new ImpactPlan.Options());
+            var root = new GameObject("trail test");
+            try
+            {
+                var stepped = new BladeTrail(root.transform, source, plan, 0, 1, 1f);
+                float fs = source.FrameSeconds;
+                int checkedFrames = 0, laid = 0;
+                for (int f = 1; f < System.Math.Min(source.FrameCount, 400); f++)
+                {
+                    stepped.Update(f * fs, null);
+                    if (f % 7 != 0) continue;
+                    var fresh = new BladeTrail(root.transform, source, plan, 0, 1, 1f);
+                    fresh.Update(f * fs, null);
+                    CollectionAssert.AreEqual(fresh.Mesh.vertices, stepped.Mesh.vertices, "points at frame " + f);
+                    CollectionAssert.AreEqual(fresh.Mesh.colors32, stepped.Mesh.colors32, "colours at frame " + f);
+                    CollectionAssert.AreEqual(fresh.Mesh.triangles, stepped.Mesh.triangles, "triangles at frame " + f);
+                    if (stepped.Mesh.vertexCount > 0) laid++;
+                    fresh.Destroy();
+                    checkedFrames++;
+                }
+                Assert.Greater(checkedFrames, 20);
+                Assert.Greater(laid, 0, "some frames have trails to compare");
+                stepped.Destroy();
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
         // node: the page's sparkStrength, count (Math.round of mix), speedMost and light peak, at these impulses (N s)
         private static readonly (float impulse, float strength, int clash, int deflect, int big, float clashSpeed, float deflectLight)[] Page =
         {

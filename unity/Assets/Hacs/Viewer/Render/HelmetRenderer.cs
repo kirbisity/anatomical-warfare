@@ -15,9 +15,12 @@ namespace Hacs.Viewer
         private readonly InstanceBatch[] _batches;
         private readonly List<InstanceBatch> _used = new List<InstanceBatch>();
         private readonly Dictionary<string, int[]> _pieces = new Dictionary<string, int[]>();
-        private readonly Dictionary<string, InstanceBatch> _laid = new Dictionary<string, InstanceBatch>();
-        private readonly Dictionary<string, Mesh> _laidMeshes = new Dictionary<string, Mesh>();
-        private readonly Dictionary<string, InstanceBatch> _painted = new Dictionary<string, InstanceBatch>();
+        // (round 11: keyed by value, not by a string made a piece a man a frame: 500 men made 90 KB of keys a frame)
+        private readonly Dictionary<(string Man, int K, bool Open), InstanceBatch> _laid = new Dictionary<(string, int, bool), InstanceBatch>();
+        private readonly Dictionary<(string Man, int K, bool Open), Mesh> _laidMeshes = new Dictionary<(string, int, bool), Mesh>();
+        private readonly Dictionary<(int Piece, string Paint), InstanceBatch> _painted = new Dictionary<(int, string), InstanceBatch>();
+        // (a fitted piece's matrix, the head's times its fit, made into this each time)
+        private readonly double[] _fitted = new double[16];
         private static readonly int[] None = new int[0];
         private static readonly Color32 White = new Color32(255, 255, 255, 255);
 
@@ -94,7 +97,7 @@ namespace Hacs.Viewer
                 if (headOnly && !onHead) continue;
                 if (((hidden >> _meshes.GroupOf(piece)) & 1UL) != 0) continue;
                 Matrix4x4 at = onHead ? head : hips;
-                if (onHead && fit?.Adjust != null && k < fit.Adjust.Length && fit.Adjust[k] != null) at = HelmetMeshes.ToUnity(HelmetFit.Multiply(headJs, fit.Adjust[k]));
+                if (onHead && fit?.Adjust != null && k < fit.Adjust.Length && fit.Adjust[k] != null) at = HelmetMeshes.ToUnity(HelmetFit.Multiply(headJs, fit.Adjust[k], _fitted));
                 bool painted = looks != null && colours != null && looks.Painted(piece);
                 InstanceBatch batch = fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null
                     ? Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null, openTop)
@@ -105,7 +108,7 @@ namespace Hacs.Viewer
 
         private InstanceBatch Painted(int piece, HelmetLooks looks, int[] colours, string paintKey)
         {
-            string key = piece + "#" + paintKey;
+            var key = (piece, paintKey);
             if (_painted.TryGetValue(key, out InstanceBatch batch)) return batch;
             HelmetPiece p = looks.Paint(piece, colours);
             batch = new InstanceBatch(HelmetMeshes.Make(p), _meshes.MaterialFor(p), _shadows);
@@ -117,14 +120,14 @@ namespace Hacs.Viewer
         /// <summary>Forget the meshes made for laid pieces (the men or the head changed).</summary>
         public void ForgetLaid()
         {
-            foreach (KeyValuePair<string, InstanceBatch> pair in _laid) { _used.Remove(pair.Value); if (_laidMeshes.TryGetValue(pair.Key, out Mesh mesh)) UnityEngine.Object.DestroyImmediate(mesh); }
+            foreach (KeyValuePair<(string Man, int K, bool Open), InstanceBatch> pair in _laid) { _used.Remove(pair.Value); if (_laidMeshes.TryGetValue(pair.Key, out Mesh mesh)) UnityEngine.Object.DestroyImmediate(mesh); }
             _laid.Clear();
             _laidMeshes.Clear();
         }
 
         private InstanceBatch Laid(string man, int k, int piece, ManFit fit, HelmetPiece painted = null, bool openTop = false)
         {
-            string key = man + "#" + k + (openTop ? "#open" : "");
+            var key = (man, k, openTop);
             if (_laid.TryGetValue(key, out InstanceBatch batch)) return batch;
             Mesh mesh = HelmetMeshes.Make(painted ?? _meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
             if (openTop) OpenCrown(mesh);

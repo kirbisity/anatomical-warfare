@@ -345,3 +345,57 @@ blends keeps its rig equal to one blended every frame, keeps its points on skipp
   grows with the faces drawn small: each skipped blend is ~0.12 ms of Colosseum-sized work (FaceSolver.Blend plus writing the points).
 - HandParts' output arrays were **not** pooled: HandForm.HandParts builds its parts through about 130 allocations (lists, closures, per-part arrays);
   pooling them is not a small change. Left for a later round if the device shows it matters.
+
+## Round 11 (the 500-man battle)
+
+Merged origin/unity-port/u-bigproof 9d0d7de0 (PlayerProof's `-hacsBattle`); one conflict, HeadRendererFace.Drive: the hub's `ReadExpr(source, at, i)`
+with round 10's blend by size kept.
+
+**The live battle in the Mac editor.** `Showcase/Editor/BigBattleProof.Run` opens the menu scene and enters Play in the batch editor; PlayerProof (same
+command line) runs `custom500` and writes battle.txt; the runner quits once battle.txt is 10 s old (the proof's last still waits for a frame end a batch
+editor never draws). A batch editor has no game view: base cameras draw into a 1600x900 target. Quality via `-lookQuality` (battle.txt's "quality level
+in force" always says Showcase; the step is ShowcaseQuality's). 30 s after a 3 s warm-up, M1 Pro, producer csharp, 510 fighters:
+
+| | Low | Phone Low | High |
+|---|---|---|---|
+| loaded in | 139 s | 217 s | 129 s |
+| frame ms p50 / p95 / p99 / max | 43.4 / 104 / 169 / 219 | 28.6 / 45.9 / 58.3 / 92.1 | 37.0 / 54.1 / 63.8 / 102 |
+| mean frame (fps) | 52.0 (19) | 31.6 (32) | 39.3 (25) |
+| script parts: bodies / heads+figures / camera+fx | 5.8 / 10.8 / 3.2 | 5.8 / 4.6 / 2.6 | 5.8 / 4.3 / 2.5 |
+| **sim step on its worker, mean** | **812 ms** | **473 ms** | **500 ms** |
+| world time / wall time | 0.02x | 0.03x | 0.03x |
+| GC collections in 30 s (every one full) | 99 | 197 | 172 |
+| peak mono heap | 980 MB | 820 MB | 895 MB |
+
+(Low ran first and cold; its frame numbers are the noisiest. The editor's Mono, not IL2CPP: the device will differ.)
+
+**The fixed replay.** `Recorders/Custom500Record` (Explicit; `-steps N`, 600 = 10 s): the proof's own custom500 entry (BigBattle.CustomFile(250),
+seed 1, no man played) through GameEntries.Create and SimStep.StepSim, as the live host steps it. Written to
+`Viewer/Showcase/Fx/Replays/Bench~/custom500.bytes` (19.6 MB, 601 frames, 510 men, 708 events), a folder Unity does not import, so neither the
+showcase scene nor a player carries it. Recording took 181 s. FxBench takes replays by name now: `-replay custom500`.
+
+**FxBench on custom500 (Low, 300 frames, look -1):** draw 11.8 + render 21.9 = 33.7 ms. Variants: noshadows 33.4, nobodies 28.5, noheads 29.9, nokit
+32.4, **nomen 23.1** (the men cost ~10.6 ms in all). Parts: bodies 5.0 ms, helmets 1.15 ms and 90 KB every frame, figures 1.3, heads 0.7, impacts 2.6.
+
+**Top costs at 500, by owner:**
+
+| Cost | Size | Owner |
+|---|---|---|
+| The sim's step | 470 to 810 ms a step live (0.03x real time) | hub (Sim) |
+| Full GCs over a ~0.9 GB mono heap | 100 to 200 in 30 s | mostly hub (the sim's heap); render and viewer add ~0.26 MB a frame |
+| URP render | 21 to 22 ms | hub's pipeline (lane 5 tunes its quality) |
+| BodyRenderer.Draw | 5 ms | ours; not a cheap fix (posing 510 lofted men) |
+| Load | 130 to 220 s | hub (the setup and world) |
+| Blade trails' frame reads | 2.4 ms → **0.8 ms "impacts"** | ours, **fixed** |
+| Helmets | 1.15 ms, 90 KB a frame → **0.8 ms, 0 KB** | ours, **fixed** |
+
+**Fixed (ours):**
+- *BladeTrail* re-read the whole 0.13 s window each frame into one buffer, which sends RecordedJsFrames back to a keyframe and forward again (2.4 ms at
+  510 men). It now keeps what its four slots read of each window frame and reads only the frame new to the window. Impacts 2.6 to 0.84 ms; draw 11.8
+  to 9.4 ms. Test `TrailsSteppedOverKeptFramesAreTheTrailsReadAfresh`: trails stepped frame by frame lay the same mesh as a new trail at that moment.
+- *Helmets* made a string key a piece a man a frame (`piece + "#" + paint`, `man + "#" + k`, `"look#" + i`) and a new 16-double matrix a fitted
+  piece. The keys are value tuples and cached names now, and the matrices go into reused buffers (`HelmetFit.Multiply(a, b, into)`). Each man's hidden
+  pieces read only his accessory events, not all 708 for each piece. 90 KB to 0 KB a frame; 1.15 to 0.8 ms.
+- All-work GC a frame on custom500: 367 to 259 KB.
+
+Gate 900, 882 passed, 0 failed.
