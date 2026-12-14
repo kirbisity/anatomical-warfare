@@ -30,6 +30,8 @@ namespace Hacs.Viewer
             public double Radius, Ratio = 1;
             public bool Far;
             public HeadFace Face;
+            /// <summary>His head's height on screen when last drawn (pixels; 0 when he was not drawn, endless before he first is): how often his face blends.</summary>
+            public double Pixels = double.PositiveInfinity;
         }
 
         internal sealed class HeadMesh
@@ -298,7 +300,8 @@ namespace Hacs.Viewer
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
-                if (man == null || man.Head == null || bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) continue;
+                if (man == null || man.Head == null) continue;
+                if (bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) { man.Pixels = 0; continue; }
                 double seat = HeadSeat * man.Radius;
                 double s = scale * man.Ratio;
                 // M's columns in the JS's axes; S M S in Unity's (the z row and the z column turn)
@@ -311,12 +314,14 @@ namespace Hacs.Viewer
                 {
                     if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
                     list.Add(matrix);
-                    QueueCrowdHair(man.Head, matrix, PixelsOf(man.Head.Radius * man.Ratio, matrix, camera));
+                    man.Pixels = PixelsOf(man.Head.Radius * man.Ratio, matrix, camera);
+                    QueueCrowdHair(man.Head, matrix, man.Pixels);
                     continue;
                 }
                 // the coarse triangles when the head stands under HEAD_LOD pixels, with a band so it does not flicker at the edge
                 float distance = Mathf.Max(1e-3f, (matrix.GetColumn(3) - (Vector4)camera.transform.position).magnitude);
                 double px = (2 * man.Head.Radius * 1.06) / (2 * distance * tan) * camera.pixelHeight;
+                man.Pixels = px;
                 double edge = LodPixels * (1 + (man.Far ? LodBand : -LodBand));
                 man.Far = man.Head.HasFar && px < edge;
                 if (DrawParts.Heads) Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);

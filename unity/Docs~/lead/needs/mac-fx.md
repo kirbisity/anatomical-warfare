@@ -324,3 +324,24 @@ postures). A mesh is still made per new posture (cached; that is content, not pe
 whenever any weight moves (nearly every frame for two fighting men). **No cheap exact win:** a tighter loop gained nothing (0.25 to 0.24, not kept);
 updating by weight differences would change float rounding. A cheaper option that changes pixels slightly, for the hub to decide: blend a far head's face
 at a lower rate, or not at all under a few pixels' height.
+
+## Round 10 (faces blended by the head's size on screen)
+
+By the hub's call (perception-based detail): `HeadRenderer.Drive` now blends a face's expression shapes based on how tall his head stood on screen when
+last drawn (`Man.Pixels`, set in `HeadRenderer.Draw`; 0 for a man culled, endless before his first draw):
+- **40 px or more: every frame**, as before (every duel close-up is drawn exactly as it was);
+- 12 to 40 px: every 2nd (30 to 40 px), 3rd (20 to 30) or 4th (12 to 20) frame, the men's turns spread over the frames;
+- under 12 px: frozen at the last blend.
+The rig (blinks, easing, gaze, lids, bruise, flush) steps every frame whatever the size, so a face that grows blends where it is now; a seek's last frame
+blends every face. Tests (FaceDriveTests): a head from 40 px blends on every frame for every man; the rates in between and the freeze; a face that skips
+blends keeps its rig equal to one blended every frame, keeps its points on skipped frames, and is the same face to the last offset where both blend.
+
+| Low, 300 frames | heads drive before | after | faces blended / skipped |
+|---|---|---|---|
+| Colosseum (duel, close) | 0.42 / 0.7 ms | 0.42 / 0.7 ms | 1145 / 53 |
+| sarhu60 (bench camera, wide) | 0.16 / 0.5 ms | **0.01 / 0.0 ms** | 2 / 1196 |
+
+- There is no 200+ man replay in the repo (sarhu60 is the largest; making one needs the sim, hub side), so no number for a big battle. The saving
+  grows with the faces drawn small: each skipped blend is ~0.12 ms of Colosseum-sized work (FaceSolver.Blend plus writing the points).
+- HandParts' output arrays were **not** pooled: HandForm.HandParts builds its parts through about 130 allocations (lists, closures, per-part arrays);
+  pooling them is not a small change. Left for a later round if the device shows it matters.
