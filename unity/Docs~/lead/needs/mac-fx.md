@@ -267,3 +267,60 @@ Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
   before cutting anything. The viewer-after-fx lap (arena, bodies, heads) is BattleViewer's to split; I did not edit it. The one fx lap over 1 KB on sarhu60
   is impacts, 3 KB a frame while the replay's plan grows (its first ~150 frames, round 4): kept entries, not garbage.
 
+## Round 8 (BattleViewer's frame split, by the hub's leave)
+
+`BattleViewer.DrawFrame`, past the camera's placing, now has a ProfilerMarker per part (`BattleViewer.ArenaFollow`, `ArenaAir`, `ArenaBodies`, `Bodies`,
+`Helmets`, `Horses`, `HeadsDrive`, `Heads`, `Figures`, `Machines`) and a static hook `BattleViewer.Lapped` (null in play) that FxBench uses to time each
+part and count its bytes (`FxCost.Parts`). FrameCost keeps its "arena" and "bodies" laps as they were, plus "heads+figures" for the rest (FrameCost holds
+24 names, so the parts are not FrameCost laps). No behaviour change. Low, 300 frames, ms a frame mean/worst and KB a frame mean/worst (frames over 1 KB):
+
+| Part | Colosseum ms | Colosseum KB | sarhu60 ms | sarhu60 KB |
+|---|---|---|---|---|
+| arena follow, air, bodies | 0.00 to 0.02 | 0.0 to 0.2 / 4 | 0.00 to 0.02 / 0.4 | 0.0 to 0.2 / 4 |
+| bodies | 0.12 / 0.2 | 0.3 / 60 (6) | 0.70 / 0.9 | 0.1 / 4 (6) |
+| helmets | 0.02 / 0.0 | 0.1 / 20 (3) | 0.57 / 0.8 | 0.2 / 4 (15) |
+| horses | 0.00 | 0.1 / 4 (5) | 0.12 / 0.2 | 1.5 / 4 (106) |
+| heads drive | 0.42 / 0.7 | 0.6 / 140 (7) | 0.16 / 0.5 | 0.1 / 4 (5) |
+| heads | 0.04 / 0.1 | 0.2 / 28 (8) | 0.09 / 0.1 | 0.0 / 4 (3) |
+| **figures** | 0.18 / 1.9 | **25.2 / 1332 (130 of 290)** | 0.23 / 0.6 | **6.1 / 140 (57)** |
+| machines | 0.00 | 0.1 / 4 | 0.00 | 0.1 / 4 |
+
+- **The viewer's allocator is `FigureRenderer.Draw`** (Viewer/Render): 25 KB a frame on the Colosseum, in 130 of 290 frames, worst 1.3 MB, nearly all
+  of round 7's "viewer after fx" lap. The horses allocate a little in most sarhu60 frames (1.5 KB, 106 frames). Still far below the render's 110 to 147 KB
+  (round 7), which remains the biggest. Not fixed this round (the ask was the split).
+- Time: heads drive is the costliest viewer part on the Colosseum (0.42 ms); bodies and helmets on sarhu60 (0.70 and 0.57 ms).
+
+
+## Round 9 (FigureRenderer's garbage, the heads drive)
+
+**What FigureRenderer.Draw allocated:** none of it was the figure's own drawing (InstanceBatch was already garbage-free). Probes inside `Draw` put all of it
+in `HandsFeetRenderer`: the **hand meshes made for new postures** (176 on the Colosseum's 300 frames, 65 on sarhu60's). Each mesh gathered its points in
+new lists (`Accumulator`), and `Make` made one more for the linear colours (`LookColor.ToLinear(List)`), on the main thread when a worker's mesh was
+collected, so it landed in "figures" in 126 of the Colosseum's frames.
+
+**Fixed (Viewer/Render):** the Accumulators are pooled (a ConcurrentBag; their lists keep the size they grew to, cleared before reuse), the linear colours go
+into one reused list (`LookColor.ToLinear(srgb, into)`), the worker jobs are pooled, and each hand's mesh name is made once. Mesh content unchanged: new
+EditMode test `AHandMeshGatheredInListsUsedBeforeIsTheSameMesh` (points, normals, colours, finish, both triangle lists equal after the lists held other
+postures). A mesh is still made per new posture (cached; that is content, not per-frame garbage).
+
+| Low, 300 frames | round 8 | round 9 |
+|---|---|---|
+| Colosseum figures, KB a frame mean / worst (frames over 1 KB) | 25.2 / 1332 (130) | **10.8 / 1148 (17)** |
+| Colosseum "figures: begin" (collecting workers' meshes) | 13.7 / 80 (126) | **0.2 / 20 (6)** |
+| sarhu60 figures | 6.1 / 140 (57) | **3.9 / 104 (37)** |
+| GC allocated a frame, all work, Colosseum (profiler) | 824 KB | **692 KB** |
+| GC allocated a frame, all work, sarhu60 | 205 KB | **172 KB** |
+
+- What is left in figures: a hand seen for the first time is made at once (HandForm.HandParts on the main thread; the 1.1 MB worst, a few frames at the
+  start), and the workers' own HandParts garbage, which the heap-wide counter books to whatever part is running. Pooling HandParts' output arrays (Kit/HandForm)
+  is the next step if the device shows it matters.
+- **Pixels:** before/after captures (fx3, fx17) differ from each other no more than two "after" runs differ (the dust and sparks are not frame-exact; the
+  hands and feet are not in the differing areas). FxCapture now makes hand meshes in-frame (`Background = false`) so the hands are the same in every run.
+- FxCost held 48 names and silently dropped the rest; it holds 96 and the summary says when any was dropped. FxBench logs hand meshes built and the
+  editor's code optimisation (Release).
+
+**Heads drive (0.42 ms, Colosseum), split:** `HeadExpressions.Set`'s re-blend of the active shapes (FaceSolver.Blend) 0.24 ms, `WriteVertices` 0.09,
+`Mesh.SetVertices` 0.04, hair following 0.04; reading the expression and the rig ~0. All garbage-free. The blend rebuilds every active shape's offsets
+whenever any weight moves (nearly every frame for two fighting men). **No cheap exact win:** a tighter loop gained nothing (0.25 to 0.24, not kept);
+updating by weight differences would change float rounding. A cheaper option that changes pixels slightly, for the hub to decide: blend a far head's face
+at a lower rate, or not at all under a few pixels' height.

@@ -288,6 +288,36 @@ namespace Hacs.Viewer.Tests
         }
 
 
+        /// <summary>
+        /// The lists a hand's mesh is gathered in are kept and used again for the next (no garbage a mesh): a mesh gathered in lists that held other
+        /// postures' is the mesh gathered in new ones, to the last point, normal, colour, finish and triangle.
+        /// </summary>
+        [Test]
+        public void AHandMeshGatheredInListsUsedBeforeIsTheSameMesh()
+        {
+            var first = new System.Collections.Generic.List<Array>();
+            var again = new System.Collections.Generic.List<Array>();
+            void Take(HandsFeetRenderer hf, System.Collections.Generic.List<Array> into)
+            {
+                for (int i = 0; i < 2; i++)
+                    for (int s = 0; s < 2; s++)
+                    {
+                        Mesh m = hf.HandMeshOf(i, s);
+                        into.Add(m.vertices); into.Add(m.normals); into.Add(m.colors); into.Add(m.uv); into.Add(m.GetTriangles(0)); into.Add(m.GetTriangles(1));
+                    }
+            }
+            WithDuel((source, bodies, hf, frame, camera) => { Run(source, bodies, hf, frame, camera, 90, 100); Take(hf, first); });
+            WithDuel((source, bodies, hf, frame, camera) =>
+            {
+                // (other postures first, through the same lists)
+                Run(source, bodies, hf, frame, camera, 200, 260);
+                Assert.Greater(hf.Built, 4);
+            });
+            WithDuel((source, bodies, hf, frame, camera) => { Run(source, bodies, hf, frame, camera, 90, 100); Take(hf, again); });
+            Assert.AreEqual(first.Count, again.Count);
+            for (int k = 0; k < first.Count; k++) CollectionAssert.AreEqual(first[k], again[k], "array " + k % 6 + " of hand " + k / 6);
+        }
+
         /// <summary>On a worker thread a posture's mesh is made while the hand keeps its last; once it is made the hand shows the very mesh the page's way makes.</summary>
         [Test]
         public void ABackgroundMeshIsTheMeshMadeAtOnceOnceItIsMade()

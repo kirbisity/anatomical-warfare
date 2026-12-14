@@ -23,7 +23,15 @@ namespace Hacs.Viewer.Showcase.Editor
         // (round 5: what a long frame spent making shaders and pipeline states, by the profiler's markers)
         private static readonly string[] Markers = { "Shader.CreateGPUProgram", "Shader.Parse", "CreateGPUProgram", "Gfx.CreatePipelineState", "WarmupShaderFromCollection" };
         private static Unity.Profiling.ProfilerRecorder[] _markers;
-        private static int _gcAtStart;
+        private static int _gcAtStart, _builtAtStart;
+        // (the parts' names with their prefix, made once: the hook allocates nothing in the frames it counts)
+        private static readonly Dictionary<string, string> PartNames = new Dictionary<string, string>();
+        private static void ViewerPart(string name)
+        {
+            name ??= "camera placed";
+            if (!PartNames.TryGetValue(name, out string full)) PartNames[name] = full = "viewer: " + name;
+            FxCost.Bytes(full);
+        }
         private static bool? _hdrWas;
         private static readonly List<VolumeComponent> _postOff = new List<VolumeComponent>();
         private static float _scaleWas = -1f;
@@ -157,6 +165,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (variants.Count == 0)
                     {
+                        BattleViewer.Lapped = null;
                         Parts(director, viewer, "none", out _);
                         Post("none", QualitySettings.renderPipeline as UniversalRenderPipelineAsset);
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
@@ -179,7 +188,10 @@ namespace Hacs.Viewer.Showcase.Editor
                     FrameCost.On = first;
                     FrameCost.Reset();
                     FxCost.On = first; FxCost.Reset();
+                    // (round 8: BattleViewer's parts after the showcase's, timed and counted)
+                    BattleViewer.Lapped = ViewerPart;
                     _gcAtStart = GC.CollectionCount(0);
+                    _builtAtStart = viewer.Figures?.HandsFeet?.Built ?? 0;
                 }
                 if (i >= frames)
                 {
@@ -193,6 +205,10 @@ namespace Hacs.Viewer.Showcase.Editor
                         variant, batches / counted, drawCalls / counted, setPasses / counted, tris / counted / 1000.0, decals, decalsShown, director.BloodFx != null ? director.BloodFx.Rebinds : -1));
                     Debug.Log(string.Format("[fxbench] GC allocated a frame '{0}' (profiler, all work): mean {1:0} B, worst {2:0} B, {3} of {4} frames over 1 KB, {5} collections",
                         variant, gcSum / Math.Max(1, counted), gcWorst, gcOver, counted, GC.CollectionCount(0) - _gcAtStart));
+                    if (first) Debug.Log("[fxbench] the viewer's parts after the fx (ms a frame mean/worst, KB mean/worst) " + FxCost.Parts("viewer: "));
+                    var hands = viewer.Figures?.HandsFeet;
+                    if (first) Debug.Log("[fxbench] the editor's code is compiled for " + UnityEditor.Compilation.CompilationPipeline.codeOptimization + " (Debug runs C# well slower than a player)");
+                    if (hands != null) Debug.Log($"[fxbench] hand and foot meshes '{variant}': {hands.Built - _builtAtStart} built in the run, {hands.Cached} kept, {hands.Late} late");
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
                     first = false;

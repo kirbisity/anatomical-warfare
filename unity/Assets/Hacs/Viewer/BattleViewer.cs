@@ -330,19 +330,52 @@ namespace Hacs.Viewer
             FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
             FrameCost.Skip();
-            _arena.Follow(viewCamera.transform.position);
-            _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds, _rig.Target);
-            _arena.UpdateBodies(_mix, viewCamera.transform.position);
+            Lapped?.Invoke(null);
+            // (lane 5, round 8, by the hub's leave: each part of the frame after the showcase's a profiler marker and a bench lap (Lapped); FrameCost keeps
+            // its own laps, "arena" and "bodies" as before and "heads+figures" for the rest; no behaviour change)
+            using (MarkArenaFollow.Auto()) _arena.Follow(viewCamera.transform.position);
+            Section("arena follow");
+            using (MarkArenaAir.Auto()) _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds, _rig.Target);
+            Section("arena air");
+            using (MarkArenaBodies.Auto()) _arena.UpdateBodies(_mix, viewCamera.transform.position);
+            Section("arena bodies");
             FrameCost.Lap("arena");
-            _bodies.Draw(_source, _mix, viewCamera);
+            using (MarkBodies.Auto()) _bodies.Draw(_source, _mix, viewCamera);
+            Section("bodies");
             FrameCost.Lap("bodies");
-            _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
-            _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
-            _heads?.Drive(_source, _bodies, frame);
-            _heads?.Draw(_source, _bodies, viewCamera);
-            _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
-            _machines.Draw(_source, _bodies.Posed, _bodies);
+            using (MarkHelmets.Auto()) _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
+            Section("helmets");
+            using (MarkHorses.Auto()) _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
+            Section("horses");
+            using (MarkHeadsDrive.Auto()) _heads?.Drive(_source, _bodies, frame);
+            Section("heads drive");
+            using (MarkHeads.Auto()) _heads?.Draw(_source, _bodies, viewCamera);
+            Section("heads");
+            using (MarkFigures.Auto()) _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
+            Section("figures");
+            using (MarkMachines.Auto()) _machines.Draw(_source, _bodies.Posed, _bodies);
+            Section("machines");
+            FrameCost.Lap("heads+figures");
         }
+
+        /// <summary>
+        /// After each part of <see cref="DrawFrame"/> past the camera's placing, with the part's name (null: the parts begin): a bench's hook to time each
+        /// part and count what it allocated (FxBench, FxCost). Null in play.
+        /// </summary>
+        public static Action<string> Lapped;
+
+        private static void Section(string name) => Lapped?.Invoke(name);
+
+        private static readonly Unity.Profiling.ProfilerMarker MarkArenaFollow = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaFollow"),
+            MarkArenaAir = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaAir"),
+            MarkArenaBodies = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaBodies"),
+            MarkBodies = new Unity.Profiling.ProfilerMarker("BattleViewer.Bodies"),
+            MarkHelmets = new Unity.Profiling.ProfilerMarker("BattleViewer.Helmets"),
+            MarkHorses = new Unity.Profiling.ProfilerMarker("BattleViewer.Horses"),
+            MarkHeadsDrive = new Unity.Profiling.ProfilerMarker("BattleViewer.HeadsDrive"),
+            MarkHeads = new Unity.Profiling.ProfilerMarker("BattleViewer.Heads"),
+            MarkFigures = new Unity.Profiling.ProfilerMarker("BattleViewer.Figures"),
+            MarkMachines = new Unity.Profiling.ProfilerMarker("BattleViewer.Machines");
 
         /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>
         public bool Official
