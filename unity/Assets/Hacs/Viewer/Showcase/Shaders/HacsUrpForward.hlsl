@@ -111,6 +111,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.normalTS = half3(0, 0, 1);
     s.facing = IS_FRONT_VFACE(face, 1, -1);
     HacsSurface(i, s);
+    if (_SkinInUv1 > 0.5 && i.uv1.x > 0.5)
+    {
+        // (the lofted armour's bare skin lit as the photo face it meets at the neck is (HacsFaceSurf: the face's wrap, _Scatter 0.5, untinted, no
+        // sheen), with a bare body's gloss; and the look profile's subsurface, sweat and tan through s.skin, as on the face)
+        s.metallic = 0;
+        s.smoothness = 0.38;
+        s.wrap = 0.5;
+        s.wrapTint = half3(1, 1, 1);
+        s.skin = 1;
+    }
 #ifdef HACS_FINISH
     float lace = 0;
     #ifdef HACS_ARMOUR

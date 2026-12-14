@@ -495,3 +495,24 @@ Next cheap steps, not done:
 | **total** | **about 32 s** | **about 15 s** | **about 12.6 s** (a next battle: about 10 s) |
 
 Gate 903, 885 passed, 0 failed.
+
+## Round 15: the neck seam (review B#9)
+
+- **Cause.** The seam was a shading mismatch, not a colour one.
+  - The probe read the photo at the foot of the head (uv 0.37-0.63, v 0.03-0.20) for 14 leads. Photo over neutral came to 0.97-1.00 in every channel, so the head's skin colour at the neck already equals the cast skin the body is painted in.
+  - The two sides were lit by different models:
+    - The photo face (Hacs/Showcase/Face) is lit as skin: a wrap of 0.5 round the terminator, plus the look's subsurface, sweat and arena tan through `s.skin`.
+    - The lofted armour's bare skin (the neck, arms and legs of every armoured or clothed man) was lit as the toon cloth beside it: rough, plain N.L, no wrap, no tan.
+  - So at night, or with the sun low, the head's skirt showed as a hard diagonal line across the neck. In the arena the face was tanned and the body was not.
+- **Fix.**
+  - SplitMeshes marks bare-skin vertices in uv1.x. Every armour mesh now has the channel, with zeros where there is no skin, for the same reason the sway channels are always set.
+  - ArmourSkins sets `_SkinInUv1` on the body part's material.
+  - HacsUrpForward lights those vertices as the face is lit: wrap 0.5, untinted, smoothness 0.38, `s.skin = 1`.
+  - Bare-body men (Hacs/Showcase/Skinned) and the parity look are unchanged.
+- **Proof.** `proof/mac-fx/23-neck-seam-before-after.jpg` shows five men in four skin tones (#966851, #b08068, #95634a, #a77d64, #b07e64), in daylight (look 4) and at night (look 3). Taken with the new editor tool `Hacs.Viewer.Showcase.Editor.NeckCapture.Capture`; UnitSheets gained `-saveReplays DIR` to supply the unit fights.
+- **Test.** ArmourSkinLightTests.
+- **Left over (not the seam):**
+  - Flat bright flaps at the collar on some kits (ashigaru, Jaguar). These are kit geometry and belong to the kit lane.
+  - A faint crease where the head's skirt dips into the neck remains. It comes from the parity head lattice's skirt normals (HeadLattice); I left it, to keep parity.
+
+Gate 905, 887 passed, 0 failed.
