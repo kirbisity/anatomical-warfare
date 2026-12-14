@@ -216,6 +216,20 @@ namespace Hacs.Sim
             return V3.Add(root, V3.Add(V3.Scale(axis, along), V3.Scale(bend, off)));
         }
 
+        /// <summary>TwoBoneIK's arithmetic over the pool's slots (valid until the caller's Release), no new array.</summary>
+        public static double[] TwoBoneIK(V3Pool pool, double[] root, double[] target, double upperLength, double lowerLength, double[] pole)
+        {
+            double[] toTarget = pool.Sub(target, root);
+            double reach = upperLength + lowerLength;
+            double distance = Js.Min(V3.Length(toTarget), reach * 0.999);
+            double[] axis = pool.Normalize(toTarget);
+            double along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2 * distance);
+            double off = JsMath.Sqrt(Js.Max(0, upperLength * upperLength - along * along));
+            double[] poleOff = pool.Sub(pole, pool.Scale(axis, V3.Dot(pole, axis)));
+            double[] bend = pool.Normalize(V3.Length(poleOff) > 1e-6 ? poleOff : pool.Of(0, -1, 0));
+            return pool.Add(root, pool.Add(pool.Scale(axis, along), pool.Scale(bend, off)));
+        }
+
         /// <summary>
         /// tiltToward(v, toward, angle) (pose.js:179): v tipped over from the vertical by angle (rad) towards a way on the floor (`toward`, a unit
         /// vector with no height), by Rodrigues' formula about up x toward. v itself for an angle of 0 (or NaN).
