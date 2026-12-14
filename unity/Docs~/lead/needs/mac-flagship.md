@@ -64,8 +64,11 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   floor over a concrete floor, the port's sodium masts stand at the fought area's corners (proofs 17, 17b); the stood grass is budgeted (16 m reach,
   fuller near tufts, PC share 0.06: plain 4.79M triangles a frame, pearlRiver 4.24M, meadow 4.56M; proof 16); a weather's warmth is held to +-0.1
   (the meadow's heavy grade no longer teal) and the fog keeps no magenta (the far ridges; proof 18).
-- Open: the stadium's floor clips white under the floods in the Tracking frame (the men read, the floor is hot): a darker floor or the floods' gain down.
-- Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
+- Round 7 (2026-12-14): the stadium's floods at half over a darker floor (proof 19). A second pass (the places whose first pass stood behind the
+  cameras): Cajamarca's halls front the square (proof 20), the fishing beach's huts on the far crest (proof 21), Kira's mansion fronts the fight (proof 22).
+- Second pass, still to do (ranking order): pyongyang (the wall reads; its gate opening draws black, the hanok behind the cameras), coastFort (the
+  bastion reads; the Chinese town behind the cameras), town (fine), and the Story places on hold. Kira's mansion's roofs draw near black at dusk
+  (tiles in the snow weather's light); its compound wall is out of the shots now.
 
 ## The Colosseum crowd (lane 4, round 2)
 
