@@ -327,6 +327,11 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 fire.SetQuality(LookQuality.Medium);
                 fire.Update(lights, 1.0, Vector3.zero);
                 Assert.AreEqual(2, fire.Torches, "one fire a lit torch");
+                // (round 4: a stand-in torch burns as the place's fires do: a hot core in its flame, a pitch head on its pole)
+                int cores = 0, heads = 0;
+                foreach (Transform t in parent.GetComponentsInChildren<Transform>(true)) { if (t.name == "Core") cores++; if (t.name == "Head") heads++; }
+                Assert.AreEqual(2, cores, "a core a torch");
+                Assert.AreEqual(2, heads, "a head a torch");
                 Assert.Greater(fire.Alive, 10, "a seek fills the fire as if it had been burning");
                 Assert.AreEqual(FireRules.TorchIntensity * FireRules.Flicker(1.0, 0), lights[0].intensity, 1e-4f);
                 Assert.AreEqual(LightShadows.Hard, lights[0].shadows, "the nearest casts at Medium");

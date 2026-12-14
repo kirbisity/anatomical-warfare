@@ -30,6 +30,7 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             string outDir = Argument("-captureOut") ?? throw new ArgumentException("-captureOut <dir> is required");
             Directory.CreateDirectory(outDir);
+            global::Hacs.Viewer.Showcase.Fx.ImpactFx.Whole = true; // (a still's frame: the impact plan built whole, round 4)
             ShowcaseDirector director = OpenScene();
             BattleViewer viewer = director.Viewer;
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);

@@ -48,6 +48,7 @@ namespace Hacs.Viewer.Showcase.Editor
             int width = 1600, height = 900;
             string size = ShowcaseCapture.Argument("-size");
             if (size != null) { string[] wh = size.Split('x'); width = int.Parse(wh[0]); height = int.Parse(wh[1]); }
+            ImpactFx.Whole = true; // (a still's frame: the impact plan built whole, round 4)
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
             BattleViewer viewer = director.Viewer;
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);

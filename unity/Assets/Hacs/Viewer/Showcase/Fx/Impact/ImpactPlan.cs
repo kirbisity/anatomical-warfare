@@ -97,12 +97,18 @@ namespace Hacs.Viewer.Showcase.Fx
         private Vector3[] _before;
         private FrameBuffer _buffer;
 
-        /// <summary>Take in the events and the frames the source has gained since the last call (all of them, the first time).</summary>
-        public void Extend(IFrameSource source, Options options)
+        /// <summary>The frames of the record whose ground dust the plan holds (round 4: a replay's plan is grown a few frames at a time).</summary>
+        public int GroundFrames => _groundFrame;
+
+        /// <summary>
+        /// Take in the events and the frames the source has gained since the last call (all of them, the first time); the ground's frames at most up to
+        /// <paramref name="frames"/> (round 4: a replay's plan grown over its first frames instead of all at once; grown to the end it equals the whole one).
+        /// </summary>
+        public void Extend(IFrameSource source, Options options, int frames = int.MaxValue)
         {
             int bursts = Bursts.Count, pulses = Pulses.Count, grounds = Grounds.Count;
             Events(source, options);
-            RunGround(source, options);
+            RunGround(source, options, frames);
             if (Bursts.Count != bursts) Bursts.Sort(BurstOrder);
             if (Pulses.Count != pulses) Pulses.Sort(PulseOrder2);
             if (Grounds.Count != grounds) Grounds.Sort(GroundOrder);
@@ -274,9 +280,9 @@ namespace Hacs.Viewer.Showcase.Fx
 
         // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
 
-        private void RunGround(IFrameSource source, Options options)
+        private void RunGround(IFrameSource source, Options options, int frames = int.MaxValue)
         {
-            int n = source.FrameCount, count = source.FighterCount;
+            int n = Math.Min(source.FrameCount, frames), count = source.FighterCount;
             if (n < 2 || count == 0) return;
             float fs = source.FrameSeconds;
             if (!_groundStarted)
