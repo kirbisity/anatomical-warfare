@@ -423,12 +423,20 @@ namespace Hacs.Viewer.Showcase.Places
                 Kit.Begin("city wall");
                 for (float x = -_hx - 40f; x < _hx + 40f; x += 8f)
                 {
+                    if (x < 3f && x + 8f > -3f) continue;   // (round 8: the gate's passage open through the wall: the pavilion's base closes round it)
                     var p = On(x + 4f, z);
                     Kit.Box("greystone", p + Vector3.down * 2f, new Vector3(8.05f, 9f, 5f), 0f);
                     for (float c = 0; c < 8f; c += 2f) Kit.Box("greystone", p + new Vector3(c - 3.5f, 7f, -2.2f), new Vector3(1.2f, 1.1f, 0.6f), 0f);
                 }
                 Pavilion(0, z, 0f, 9f);
-                for (float x = -_hx - 30f; x < _hx + 30f; x += R(9f, 14f)) House("hanok", x, -_hz - 12f - R(0, 6), R(7, 10), 7f, 1, 0f);
+                // (round 8: the hanok stood behind the near side, behind the cameras: now the town's street runs on from the gate, its houses either side of
+                // it fronting the street, seen through the open passage; the rest of the town is under the wall)
+                for (int k = 0; k < 5; k++)
+                {
+                    float sz = z + 11f + k * 9f;
+                    House("hanok", -8f, sz + R(-1, 1), R(7, 9), 7f, 1, 90f);
+                    House("hanok", 8f, sz + R(-1, 1), R(7, 9), 7f, 1, 270f);
+                }
             }
             else
             {
@@ -839,8 +847,11 @@ namespace Hacs.Viewer.Showcase.Places
             // a gate pavilion on a stone base with an arched passage (dark), timber posts and a two-tier tiled hip roof
             Kit.Begin("gate pavilion");
             Vector3 p = On(x, z);
-            Kit.Box("greystone", p + Vector3.down * 2f, new Vector3(22f, baseHigh + 2f, 12f), yaw);
-            Kit.Box("dark", p + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, -6.02f), new Vector3(5f, 5.5f, 0.1f), yaw);
+            // (round 8: the passage open through the base, 5 m wide and 5.5 m high: two blocks and the lintel over it. A dark panel stood in for it and drew
+            // a black door; the street beyond now shows through it)
+            Quaternion turn = Quaternion.Euler(0, yaw, 0);
+            for (int k = -1; k <= 1; k += 2) Kit.Box("greystone", p + Vector3.down * 2f + turn * new Vector3(k * 6.75f, 0, 0), new Vector3(8.5f, baseHigh + 2f, 12f), yaw);
+            Kit.Box("greystone", p + Vector3.up * 5.5f, new Vector3(5.02f, Mathf.Max(0.3f, baseHigh - 5.5f), 12f), yaw, bottom: true);
             Vector3 top = p + Vector3.up * baseHigh;
             for (int c = 0; c < 6; c++) for (int d = -1; d <= 1; d += 2)
             {
