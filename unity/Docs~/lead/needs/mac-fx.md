@@ -244,3 +244,26 @@ Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
   states and writes them to its documents when it goes to the background. The steps are in `aw-logs/ios/FIRST-RUN.md`, with the phone's expected numbers
   (Phone Low about no-post + 0.6 ms; far above it, STP is still on).
 
+## Round 7 (a sarhu60 wound; who allocates each frame)
+
+- **A sarhu60 wound draws, as in round 4.** sarhu60's first landed blow is at frame 629 (32 in all), so the earlier stills (frames 120 to 360) had none to
+  show. FxCapture's fx17 now keeps the battle camera 3.5 m off the most wounded man through the roll-up (`Near`: marks are drawn on men within 28 m of
+  the camera) and shoots frame 800: 5 men with 9 marks, all 9 shown. They are thin scores (0.2 x 0.05 m), drawn the same by round 4's blood and round 6's
+  (0, 463, 0 and 1 pixels differ in the four views). Proof 20.
+- **GC per frame** (FxBench now logs it): the profiler's `GC Allocated In Frame` (all work, the editor's included) and each lap's Mono-heap bytes with the
+  frames it allocated over 1 KB (the heap moves in 4 KB steps, so a single frame reads 0 or 4096 and up). The render callbacks and the viewer's own work
+  after the fx are laps of their own now.
+
+  | Colosseum, Low, 300 frames | mean a frame | worst | frames over 1 KB |
+  |---|---|---|---|
+  | all work (profiler counter) | 823 to 826 KB | 4.3 MB | 290 of 290; 10 to 12 collections |
+  | **render** (`Camera.Render`, URP itself, outside our callbacks) | **110 to 147 KB** | 4.8 MB | 118 to 119 |
+  | viewer after fx (arena, bodies, heads, figures) | about 26 KB | 1.4 MB | 129 to 130 |
+  | render callbacks: before ours (URP) / the director's / the plants' | 2.0 / 0.3 / 0 KB | 20 KB | 94 / 23 / 0 |
+  | every fx lap (probe, impacts, blood, fire, water, camera+fx) | under 0.5 KB | 8 KB | 1 to 28 |
+
+  **The biggest allocator is URP's render in the editor**, not the fx: it fills the heap that the 8.7 ms collection empties. That is the render pipeline
+  (hub), measured in the batch editor, where URP and the editor allocate more than a player does. **Check on the device** with Instruments' Allocations
+  before cutting anything. The viewer-after-fx lap (arena, bodies, heads) is BattleViewer's to split; I did not edit it. The one fx lap over 1 KB on sarhu60
+  is impacts, 3 KB a frame while the replay's plan grows (its first ~150 frames, round 4): kept entries, not garbage.
+

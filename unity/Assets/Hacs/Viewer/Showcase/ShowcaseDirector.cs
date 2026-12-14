@@ -985,7 +985,15 @@ namespace Hacs.Viewer.Showcase
         }
 
         // (the open air's rig sets the scene's sun to the air's power each frame, EnvRig.Update, after the camera is placed: the look's is put back before the frame renders)
+        // (round 7: the bytes each render callback allocates, apart from URP's own (FxBench's "render" laps); nothing while FxCost is off)
         private void OnBeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
+        {
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: urp");
+            BeginRendering(context, cameras);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director context");
+        }
+
+        private void BeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
             if (sun != null && _begun) sun.intensity = _sunIntensity;
             // (F3: the steel the official look's, polished: the armour and helmets read it)
@@ -1090,6 +1098,13 @@ namespace Hacs.Viewer.Showcase
 
         // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
+        {
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: urp");
+            BeginCamera(context, camera);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director camera");
+        }
+
+        private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
             if (_begun && viewer != null && camera == viewer.ViewCamera && _stage?.Dressing != null)
