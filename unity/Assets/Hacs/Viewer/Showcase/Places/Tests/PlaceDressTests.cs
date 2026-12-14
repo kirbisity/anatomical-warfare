@@ -38,6 +38,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void OnlyTheLastGateThinsItsHazeAndItKeepsAMist()
+        {
+            foreach (string key in PlaceDress.Keys)
+                if (key == "lastgate") Assert.That(PlaceDress.For(key).HazeGain, Is.InRange(0.2f, 0.6f), key);
+                else Assert.That(PlaceDress.For(key).HazeGain, Is.EqualTo(1f), key);
+        }
+
+        [Test]
         public void EveryStagedPlaceHasItsDressing()
         {
             foreach (string key in PlaceLevels.Keys)

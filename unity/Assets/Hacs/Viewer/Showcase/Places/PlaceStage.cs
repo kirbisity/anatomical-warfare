@@ -64,6 +64,13 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 stage.Rig = new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
                 stage.Rig.Apply(key, camera, sun);
+                // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
+                float gain = PlaceDress.For(key).HazeGain;
+                if (gain != 1f)
+                {
+                    Vector4 haze = Shader.GetGlobalVector(EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(EnvGlobals.Rayleigh);
+                    EnvGlobals.SetHazeExtinction(new Vector3(haze.x, haze.y, haze.z) * gain, rayleigh.w * gain);
+                }
             }
             Func<double, double, double> ground = (x, z) => 0;
             Shader landShader = ShaderLookup.Find("Hacs/Land");
