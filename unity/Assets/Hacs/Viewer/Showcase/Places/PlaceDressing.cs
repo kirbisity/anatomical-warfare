@@ -489,15 +489,97 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // Rhodes 1522 and Malta 1565: the limestone curtain wall and an angled bastion behind one end, the breach's rubble slope at its foot, the town's flat roofs
             // (behind the fight's far side, its tip to the fight, and the town behind the near side: they stood off the ends, seen edge-on at the frame's side)
+            // (round 10: the wall read as one bland pale block. Now honey globigerina limestone weathered darker at its foot, the Knights' rounded cordon
+            // below the parapet, merlons on the curtain (Rhodes), a gardjola (the stone sentry box) on the bastion's point and shoulders, and the town inside
+            // the walls on the far side, its church dome and belfries over the parapet; the town had stood behind the cameras. From the Birgu and Rhodes photos)
             float z0 = _hz + (float)PlaceDress.Keep + 8f;
-            Bastion(0, z0, "limestone", 12f, turn: 270f);
+            const float high = 12f;
+            Bastion(0, z0, "limestone", high, turn: 270f);
+            Vector3 p = On(0, z0), tip = p + new Vector3(0, 0, -2f), shoulderL = p + new Vector3(-16f, 0, 14f), shoulderR = p + new Vector3(16f, 0, 14f);
+            // the faces' weathered foot and cordon (the faces lean back 1.6 m over their height: the cordon follows the batter); left to right, as the faces wind
+            Kit.Begin("bastion foot");
+            float Lean(float y) => 1.6f * (y + 2f) / (high + 2f);
+            foreach ((Vector3 a, Vector3 b) in new[] { (shoulderL, tip), (tip, shoulderR) })
+            {
+                Vector3 out0 = Vector3.back * 0.06f, up0 = new Vector3(0, 2.6f, Lean(2.6f) - 0.06f);
+                Kit.Slab("limestone-foot", a + Vector3.down * 2f + out0, b + Vector3.down * 2f + out0, b + up0, a + up0);
+                float cy = high - 3.2f;
+                Kit.Pole("limestone", a + new Vector3(0, cy, Lean(cy) - 0.12f), b + new Vector3(0, cy, Lean(cy) - 0.12f), 0.32f, 0.32f, 8);
+            }
+            Kit.Begin("curtain works");
+            for (int s = -1; s <= 1; s += 2)
+                for (float x = 21f; x < 115f; x += 10f)
+                {
+                    float wx = s * (x + 5f);
+                    Vector3 c = On(wx, z0 + 14f);
+                    float face = z0 + 14f - 2.5f;
+                    Kit.Box("limestone-foot", new Vector3(wx, c.y - 2f, face + 0.4f), new Vector3(10.05f, 4.6f, 1f), 0f);
+                    Kit.Pole("limestone", new Vector3(wx - 5.02f, c.y + high - 3.2f, face - 0.1f), new Vector3(wx + 5.02f, c.y + high - 3.2f, face - 0.1f), 0.32f, 0.32f, 8);
+                    for (float m = -3.75f; m < 5f; m += 2.5f)
+                        Kit.Box("limestone", new Vector3(wx + m, c.y + high + 0.6f, face + 0.3f), new Vector3(1.4f, 1.1f, 0.9f), 0f);
+                }
+            Gardjola(new Vector3(0, p.y + high - 0.4f, z0 + 0.6f));
+            Gardjola(new Vector3(-15.2f, p.y + high - 0.4f, z0 + 13.6f));
+            Gardjola(new Vector3(15.2f, p.y + high - 0.4f, z0 + 13.6f));
             Kit.Begin("breach rubble", low: true);
             for (int k = 0; k < 40; k++)
             {
                 float x = R(-8, 8), z = z0 - R(2, 9);
                 if (Free(x, z, 1)) Kit.Box("rubble", On(x, z) + Vector3.down * 0.3f, new Vector3(R(0.4f, 1.4f), R(0.3f, 0.9f), R(0.4f, 1.4f)), R(0, 90));
             }
-            for (float x = -_hx - 25f; x < _hx + 25f; x += R(8, 11)) House("malta", x, -z0 - R(6, 16), R(6, 9), 8f, 2, 0f);
+            // the town inside the walls: the conventual church behind the -x curtain (its dome and twin belfries clear the parapet from the fight), flat-roofed houses
+            // in rows behind it (seen from the wide shot), their fronts to the fight
+            MaltaChurch(-30f, z0 + 34f);
+            for (int row = 0; row < 3; row++)
+                for (float x = -95f + row * 4f; x < 95f; x += R(8, 11))
+                {
+                    if (x > -42f && x < -18f) continue;
+                    if (row == 0 && Mathf.Abs(x) < 22f) continue;
+                    House("malta", x, z0 + 26f + row * 12f + R(0, 3), R(6, 9), 8f, 3 + (Pick(3) == 0 ? 1 : 0), 180f);
+                }
+        }
+
+        private void Gardjola(Vector3 foot)
+        {
+            // the Knights' stone sentry box: a six-sided turret with slit windows, a small dome and finial
+            Kit.Begin("gardjola");
+            Kit.Cylinder("limestone", foot, 1.05f, 2.7f, 6);
+            Kit.Cylinder("limestone", foot + Vector3.up * 2.7f, 1.2f, 0.25f, 6);
+            Kit.Cone("limestone", foot + Vector3.up * 2.95f, 1.0f, 1.0f, 6);
+            Kit.Cylinder("limestone", foot + Vector3.up * 3.85f, 0.16f, 0.5f, 6, 0.08f);
+            for (int k = 0; k < 3; k++)
+            {
+                float a = Mathf.PI * (1.25f + 0.25f * k);
+                Kit.Box("dark", foot + new Vector3(Mathf.Cos(a) * 1.0f, 1.4f, Mathf.Sin(a) * 1.0f), new Vector3(0.16f, 0.6f, 0.16f), -a * Mathf.Rad2Deg);
+            }
+        }
+
+        private void MaltaChurch(float x, float z)
+        {
+            // a Maltese baroque-style conventual church (St Lawrence, Birgu, stands for it): the nave, twin belfries on the front, the dome on its drum at the crossing
+            Kit.Begin("church");
+            Vector3 p = On(x, z);
+            p.y = Low(p, 12f, 26f, 0f) - 0.05f;
+            Kit.Box("limestone", p + Vector3.down, new Vector3(12f, 17f, 26f), 0f);
+            Kit.Box("limestone", p + new Vector3(0, 15.8f, -13.1f), new Vector3(9f, 2.4f, 0.5f), 0f);
+            Kit.Box("dark", p + new Vector3(0, 0f, -13.06f), new Vector3(2.2f, 4.2f, 0.1f), 0f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 t = p + new Vector3(s * 7.6f, 0, -11.2f);
+                Kit.Box("limestone", t + Vector3.down, new Vector3(3.6f, 23f, 3.6f), 0f);
+                Kit.Box("dark", t + new Vector3(0, 17.6f, -1.82f), new Vector3(1.2f, 2.4f, 0.06f), 0f);
+                Kit.Box("limestone", t + new Vector3(0, 22f, 0), new Vector3(4.0f, 0.4f, 4.0f), 0f);
+                Kit.Cylinder("limestone", t + Vector3.up * 22.4f, 1.5f, 0.6f, 8, 1.2f);
+                Kit.Cone("limestone", t + Vector3.up * 23f, 1.2f, 1.6f, 8);
+            }
+            Vector3 d = p + new Vector3(0, 16f, 3f);
+            Kit.Cylinder("limestone", d, 4.6f, 4.2f, 16);
+            Kit.Box("dark", d + new Vector3(0, 1.4f, -4.55f), new Vector3(1f, 1.6f, 0.06f), 0f);
+            Kit.Cylinder("limestone", d + Vector3.up * 4.2f, 4.7f, 1.3f, 16, 4.0f);
+            Kit.Cylinder("limestone", d + Vector3.up * 5.5f, 4.0f, 1.2f, 16, 2.8f);
+            Kit.Cone("limestone", d + Vector3.up * 6.7f, 2.8f, 1.5f, 16);
+            Kit.Cylinder("limestone", d + Vector3.up * 7.9f, 0.9f, 1.8f, 8);
+            Kit.Cone("limestone", d + Vector3.up * 9.7f, 1.0f, 1.1f, 8);
         }
 
         private void Port()

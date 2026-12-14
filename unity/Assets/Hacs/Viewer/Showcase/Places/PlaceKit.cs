@@ -52,7 +52,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
             ["greystone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.62f, 0.62f), 4f, 1f, 1f),
             ["incastone"] = new Surface("sandstone_blocks_05", new Color(0.72f, 0.66f, 0.6f), 3f, 1f, 1.2f),
-            ["limestone"] = new Surface("white_sandstone_blocks_02", new Color(1f, 0.96f, 0.88f), 4f, 1f, 1f),
+            // (round 10: honey globigerina limestone, as Birgu's walls are, and its weathered foot; it was a pale near-white that read as one bland block)
+            ["limestone"] = new Surface("white_sandstone_blocks_02", new Color(0.88f, 0.76f, 0.56f), 4f, 1f, 1f),
+            ["limestone-foot"] = new Surface("white_sandstone_blocks_02", new Color(0.6f, 0.52f, 0.4f), 4f, 1f, 1.2f),
             ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
             ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
