@@ -71,6 +71,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
         public float TogaShare = 0.4f;
         /// <summary>Spectators nearer the sand's middle than this (m) are drawn whole; farther, as their plainer selves.</summary>
         public float CrowdNear = 30f;
+        /// <summary>Lane 4: inside this (m from the sand's middle) the spectators are the game's own body (SeatedSpectator, about 560 triangles each); the phone's nearer.</summary>
+        public float BodyNear = 24f, BodyNearPhone = 20f;
 
         // ---- the sand's wear (the forest's Wear on sand: where the record's men stand and plant their feet the raked sand is churned)
         public float Tread = 0.5f, Scuff = 2.6f, TreadWide = 1.2f, ScuffWide = 0.36f, Path = 0.25f, Patches = 0.5f, BareSpots = 0.3f;
