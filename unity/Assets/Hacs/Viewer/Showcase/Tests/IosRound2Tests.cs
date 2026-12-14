@@ -228,7 +228,10 @@ namespace Hacs.Viewer.Showcase.Tests
             Fx.QualityChoice c = Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "phonelow" : null, true);
             Assert.That(c.Quality, Is.EqualTo(Fx.LookQuality.Low));
             Assert.That(c.GradingOnly, Is.True);
-            Assert.That(Fx.QualityRules.Choose(key => null, true).GradingOnly, Is.False, "the phone's default stays Low with its post");
+            Assert.That(Fx.QualityRules.Choose(key => null, true).GradingOnly, Is.True, "the iPhone's auto is Phone Low");
+            Assert.That(Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "auto" : null, true).GradingOnly, Is.True, "auto, as the Settings screen writes it");
+            Assert.That(Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "low" : null, true).GradingOnly, Is.False, "Low asked for keeps its post");
+            Assert.That(Fx.QualityRules.Choose(key => null, false).GradingOnly, Is.False, "a PC's auto is High with its post");
         }
 
         [Test]
