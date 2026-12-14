@@ -38,8 +38,8 @@ namespace Hacs.Viewer
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
-                TextAsset own = Resources.Load<TextAsset>("hacs-helmlooks-sheets");
-                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own.bytes);
+                byte[] own = ResourceBytes.Take("hacs-helmlooks-sheets");
+                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own);
                 _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
             }
         }
@@ -47,9 +47,9 @@ namespace Hacs.Viewer
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>
         public static HelmetLooks LooksFromResources()
         {
-            TextAsset meshes = Resources.Load<TextAsset>("hacs-helmlooks");
-            TextAsset paint = Resources.Load<TextAsset>("hacs-helmlooks-paint");
-            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes.bytes, paint.bytes);
+            byte[] meshes = ResourceBytes.Take("hacs-helmlooks");
+            byte[] paint = meshes == null ? null : ResourceBytes.Take("hacs-helmlooks-paint");
+            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint);
         }
 
         public HelmetLooks Looks => _looks;

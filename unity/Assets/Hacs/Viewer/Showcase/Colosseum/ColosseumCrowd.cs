@@ -1,3 +1,5 @@
+using Exception = System.Exception;
+using Math = System.Math;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,6 +16,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
     public sealed class ColosseumCrowd
     {
         public const int Poses = 3, Tunics = 5, Kinds = 4;
+        /// <summary>The most triangles of a near spectator made from the game's body (0: none made).</summary>
+        public int BodyTriangles { get; private set; }
+        /// <summary>How many sit in the game's body (the nearest band).</summary>
+        public int BodyPeople { get; private set; }
         // (Rome's crowd: sun-browned skins and dark heads, a grey one among them)
         private static readonly Color32[] Skins = { new Color32(176, 122, 86, 0), new Color32(142, 96, 66, 0), new Color32(196, 146, 108, 0), new Color32(118, 78, 54, 0) };
         private static readonly Color32[] Hairs = { new Color32(26, 20, 16, 0), new Color32(58, 40, 26, 0), new Color32(18, 15, 13, 0), new Color32(122, 118, 110, 0) };
@@ -72,11 +78,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
         }
 
         /// <summary>A plain figure (m, feet at the origin, facing +z): pose 0 seated, 1 standing, 2 standing with the right arm up. About 110 triangles; <paramref name="plain"/>: its far self, a third of that.</summary>
-        public static Mesh Figure(int pose, bool plain, int kind = 0)
+        public static Mesh Figure(int pose, bool plain, int kind = 0, bool draped = false)
         {
             var b = new StoneBuilder { Tile = 1f };
             Color32 tunic = new Color32(255, 255, 255, 255), skin = Skins[kind % Kinds], hair = Hairs[kind % Kinds];
-            int sides = plain ? 4 : 7;
+            int sides = plain ? 5 : 7;
             void Limb(Vector3 from, Vector3 to, float r0, float r1, Color32 c)
             {
                 int first = b.Colours.Count;
@@ -107,12 +113,43 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 Limb(top, elbow, 0.055f, 0.045f, plain ? skin : tunic);
                 if (!plain || up) Limb(elbow, hand, 0.042f, 0.035f, skin);
             }
-            return b.Build(plain ? "Spectator far " + pose : "Spectator " + pose);
+            if (draped)
+            {
+                // (lane 4: the toga or palla: a fold of cloth across the chest from the left shoulder to the right hip, its end hung over the left forearm)
+                Limb(new Vector3(0.16f, hip - 0.04f, 0.03f), new Vector3(-0.16f, shoulder + 0.03f, 0.01f), 0.2f, 0.13f, tunic);
+                if (!plain) Limb(new Vector3(-0.25f, shoulder - 0.02f, 0.02f), new Vector3(-0.27f, hip - (seated ? 0.05f : 0.3f), seated ? 0.16f : 0.06f), 0.08f, 0.1f, tunic);
+            }
+            return b.Build((plain ? "Spectator far " : "Spectator ") + pose + (draped ? " draped" : ""));
         }
 
-        public ColosseumCrowd(ColosseumLook look, Shader shader)
+        /// <summary>
+        /// The crowd: <paramref name="like"/> (a body record of the fight's, or null) makes the near spectators the game's own body, lofted, posed seated or standing
+        /// and dressed by a palette (<see cref="SeatedSpectator"/>, lane 4); without it, and past <see cref="ColosseumLook.CrowdNear"/>, the plain figures.
+        /// </summary>
+        public ColosseumCrowd(ColosseumLook look, Shader shader, BodyRecord like = null)
         {
             if (shader == null) return;
+            var bodies = new Dictionary<int, Mesh>();
+            Mesh Body(int pose, int kind, bool draped)
+            {
+                int key = (pose * Kinds + kind) * 2 + (draped ? 1 : 0);
+                if (bodies.TryGetValue(key, out Mesh known)) return known;
+                Mesh made = null;
+                try
+                {
+                    // the four kinds: a man, a woman, a heavier man, a slighter woman
+                    bool female = kind % 2 == 1;
+                    double scale = (female ? 0.93 : 1.0) * (kind == 2 ? 1.03 : kind == 3 ? 0.97 : 1.0), girth = kind == 2 ? 1.25 : kind == 3 ? 0.9 : 1.05;
+                    BodyRecord body = SeatedSpectator.BodyLike(like, female, scale * 1.7 / Math.Max(1.0, like.HeightM), girth);
+                    int posed = pose == 0 ? SeatedSpectator.Seated : pose == 2 ? SeatedSpectator.Cheering : SeatedSpectator.Standing;
+                    made = SeatedSpectator.Build(body, posed, draped, "Spectator body " + pose + "." + kind + (draped ? " draped" : ""));
+                    _owned.Add(made);
+                    BodyTriangles = Math.Max(BodyTriangles, made.triangles.Length / 3);
+                }
+                catch (Exception e) { Debug.LogWarning("[colosseum] spectator body: " + e.Message); }
+                bodies[key] = made;
+                return made;
+            }
             List<Matrix4x4>[] lists = Seat(look);
             var all = new List<Matrix4x4>();
             Color[] tunics = { look.Undyed, look.Ochre, look.Madder, look.Woad, look.Toga };
@@ -123,24 +160,52 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 for (int tunic = 0; tunic < Tunics; tunic++)
                 for (int kind = 0; kind < Kinds; kind++)
                 {
-                    Mesh near = Figure(pose, false, kind), far = Figure(pose, true, kind);
+                    // (the toga's white and the undyed wool drape; the dyed tunics go bare-armed)
+                    bool draped = tunic == 4 || (tunic == 0 && kind % 2 == 0);
+                    Mesh near = Figure(pose, false, kind, draped), far = Figure(pose, true, kind, draped);
                     _owned.Add(near); _owned.Add(far);
+                    Mesh body = like != null ? Body(pose, kind, draped) : null;
+                    Material bodyMaterial = null;
+                    if (body != null)
+                    {
+                        bodyMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, enableInstancing = true };
+                        _owned.Add(bodyMaterial);
+                        Texture2D palette = SeatedSpectator.Palette(tunics[tunic], (Color)Skins[kind % Kinds], (Color)Hairs[kind % Kinds], new Color(0.25f, 0.18f, 0.12f));
+                        _owned.Add(palette);
+                        bodyMaterial.SetTexture("_BaseMap", palette);
+                        bodyMaterial.SetColor("_Tint", Color.white); bodyMaterial.SetColor("_Tint2", new Color(0.86f, 0.84f, 0.8f));
+                        bodyMaterial.SetFloat("_Rough", 1f); bodyMaterial.SetFloat("_Cull", 0f);
+                        bodyMaterial.SetVector("_Wind", new Vector4(pose == 0 ? 0.004f : 0.01f, pose == 2 ? 0.07f : pose == 1 ? 0.03f : 0.02f, 2.0f, 0f));
+                    }
                     int of = kind;
                     var material = new Material(shader) { hideFlags = HideFlags.DontSave, enableInstancing = true };
                     _owned.Add(material);
                     material.SetColor("_Tint", tunics[tunic]); material.SetColor("_Tint2", tunics[tunic] * 0.78f);
-                    material.SetFloat("_Rough", 1f); material.SetVector("_Wind", Vector4.zero);
+                    material.SetFloat("_Rough", 1f);
+                    // (lane 4: the crowd stirs: the Forest shader's flutter on the raised arms and heads (more the higher and farther out), a little sway; the Colosseum's
+                    // _HacsWind carries the fight's clock, so a frame of the clip is the same every time)
+                    material.SetVector("_Wind", new Vector4(pose == 0 ? 0.004f : 0.01f, pose == 2 ? 0.07f : pose == 1 ? 0.03f : 0.02f, 2.0f, 0f));
                     // (near and far by how far each sits from the sand's middle: the cameras stay on the sand)
-                    for (int level = 0; level < 2; level++)
+                    // (lane 4: three bands by how far each sits from the sand's middle: the game's body nearest (inside BodyNear, the phone's nearer),
+                    // the plain figure to CrowdNear, its far self past it)
+                    float bodyNear = body != null ? (Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone ? look.BodyNearPhone : look.BodyNear) : 0f;
+                    for (int level = 0; level < 3; level++)
                     {
                         List<Matrix4x4> seats = lists[pose * Tunics + tunic];
                         var list = new List<Matrix4x4>();
-                        for (int s = 0; s < seats.Count; s++) if ((s * 7 + s / 5) % Kinds == of && (new Vector2(seats[s].m03, seats[s].m23).magnitude < look.CrowdNear) == (level == 0)) list.Add(seats[s]);
+                        for (int s = 0; s < seats.Count; s++)
+                        {
+                            if ((s * 7 + s / 5) % Kinds != of) continue;
+                            float d = new Vector2(seats[s].m03, seats[s].m23).magnitude;
+                            int band = d < bodyNear ? 0 : d < look.CrowdNear ? 1 : 2;
+                            if (band == level) list.Add(seats[s]);
+                        }
                         if (list.Count == 0) continue;
                         var block = new MaterialPropertyBlock();
                         block.SetInt("_HacsTuftBase", all.Count);
-                        Mesh mesh = level == 0 ? near : far;
-                        _batches.Add(new Batch { Mesh = mesh, Material = material, Count = list.Count, Block = block });
+                        Mesh mesh = level == 0 ? body : level == 1 ? near : far;
+                        _batches.Add(new Batch { Mesh = mesh, Material = level == 0 ? bodyMaterial : material, Count = list.Count, Block = block });
+                        if (level == 0) BodyPeople += list.Count;
                         all.AddRange(list);
                         Triangles += (long)list.Count * (mesh.triangles.Length / 3);
                     }

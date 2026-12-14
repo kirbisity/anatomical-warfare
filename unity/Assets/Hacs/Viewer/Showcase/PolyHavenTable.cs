@@ -22,7 +22,8 @@ namespace Hacs.Viewer.Showcase
         private static void Hook()
         {
             if (ShowcaseForest.Load != null) return;   // (the editor's AssetDatabase is already there)
-            if (Resources.LoadAll<PolyHavenTable>(ResourcesFolder).Length == 0) return;   // (a build without tables: the showcase stands without the scans, as before)
+            // (lane 6: no Resources.LoadAll here any more: it loaded every folder's table, and through their Objects every Poly Haven texture and mesh
+            // file of the game, at boot. Find answers null for a build without tables, so the showcase stands without the scans as before)
             ShowcaseForest.Load = Find;
         }
 

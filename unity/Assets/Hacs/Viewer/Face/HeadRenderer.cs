@@ -50,6 +50,8 @@ namespace Hacs.Viewer
         private readonly Dictionary<int, HeadMesh> _templates = new Dictionary<int, HeadMesh>();
         private readonly List<HeadMesh> _owned = new List<HeadMesh>();
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
+        /// <summary>(lane 6) The last fight's face maps: taken back if this fight's faces use them, unloaded at the next build (a phone holds only its battle's faces).</summary>
+        private Dictionary<string, Texture2D> _stale = new Dictionary<string, Texture2D>();
         private readonly Matrix4x4[] _matrices = new Matrix4x4[InstanceBatch.MaxPerCall];
         private Dictionary<HeadMesh, List<Matrix4x4>> _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
         private FaceData _data;
@@ -185,7 +187,7 @@ namespace Hacs.Viewer
         {
             if (!_textures.TryGetValue(name, out Texture2D texture))
             {
-                texture = Resources.Load<Texture2D>("Faces/" + name);
+                if (!_stale.Remove(name, out texture)) texture = Resources.Load<Texture2D>("Faces/" + name);
                 _textures[name] = texture;
             }
             return texture;
@@ -339,6 +341,9 @@ namespace Hacs.Viewer
             foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
+            foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
+            _stale = new Dictionary<string, Texture2D>(_textures);
+            _textures.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
             _men = Array.Empty<Man>();
             _drivenTo = -1;
@@ -352,6 +357,14 @@ namespace Hacs.Viewer
             else UnityEngine.Object.DestroyImmediate(thing);
         }
 
-        public void Dispose() => Release();
+        public void Dispose()
+        {
+            Release();
+            foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
+            _stale.Clear();
+        }
+
+        /// <summary>The face maps held for this fight (a test).</summary>
+        public int FaceMapsHeld => _textures.Count;
     }
 }

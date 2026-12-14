@@ -6,6 +6,7 @@
     "Hacs.Viewer.Showcase",
     "Hacs.Viewer.Showcase.Editor",
     "Hacs.Sim",
+    "Hacs.Menu",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
   ],

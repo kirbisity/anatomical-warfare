@@ -132,5 +132,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(town.Grass, Is.EqualTo(PlaceDress.For("town").Grass));
             Assert.That(field.Grass, Is.EqualTo(grass), "the table's land is untouched");
         }
+
+        [Test]
+        public void TheColosseumsWideLensStaysOnTheSand()
+        {
+            // (the ellipse's edge along a way: across the short axis from the middle it is Rz, along the long one Rx, and from off-middle the far edge)
+            Assert.AreEqual(13f, ShowcaseDirector.WideInside(Vector3.zero, Vector3.forward, 22f, 13f), 1e-3f);
+            Assert.AreEqual(22f, ShowcaseDirector.WideInside(Vector3.zero, Vector3.right, 22f, 13f), 1e-3f);
+            Assert.AreEqual(8f, ShowcaseDirector.WideInside(new Vector3(0, 0, 5f), Vector3.forward, 22f, 13f), 1e-3f);
+        }
     }
 }
