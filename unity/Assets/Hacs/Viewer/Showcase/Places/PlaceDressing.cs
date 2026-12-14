@@ -361,19 +361,25 @@ namespace Hacs.Viewer.Showcase.Places
         private void Edo()
         {
             // Kira's mansion, Honjo, 1703: the white-walled residence, its long gatehouse (nagaya-mon) and tile-capped compound walls, under snow
+            // (round 7: the residence stood behind the near side, behind the cameras, and the white wall ringing the fight sat white on white snow, so the shots saw
+            // only the gate: the compound now takes in the fight, the residence on its far side and the gatehouse wing on the +x end both fronting the fight,
+            // its walls on a dark board base)
             float hx = _hx + 8f, hz = _hz + 8f;
-            House("edo", 0, -hz - 7f, 2 * hx, 11f, 1, 0f);
-            House("edo", -hx - 7f, 0, 2 * hz, 9f, 1, 270f);
-            CompoundWall(hx + 3f, hz + 3f, "whitewash", "tiles", 2.4f, true);
-            // the gate in the wall's far side
+            float back = _hz + (float)PlaceDress.Keep + 1f, end = _hx + (float)PlaceDress.Keep + 1f;
+            // (its front 10 m past the floor's clearance: nearer, its roof filled the Tracking shot's sky)
+            House("edo", 0, back + 15.5f, 2 * hx, 11f, 1, 180f);
+            House("edo", end + 10.5f, -2f, 2 * hz, 9f, 1, 270f);
+            float wx = end + 19f, wz = back + 25f;
+            CompoundWall(wx, wz, "timber", "tiles", 2.4f, true);
+            // the gate in the wall's -x end (the residence fills the far side)
             Kit.Begin("gate");
-            Vector3 g = On(0, hz + 3f);
-            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 0f);
-            Kit.Hip("tiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 0f);
-            Kit.Hip("snowroof", g + Vector3.up * 4.26f, 2.4f, 5.9f, 0, 0.95f, 0.6f, 0f);
+            Vector3 g = On(-wx, 0);
+            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 90f);
+            Kit.Hip("tiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 90f);
+            Kit.Hip("snowroof", g + Vector3.up * 4.26f, 2.4f, 5.9f, 0, 0.95f, 0.6f, 90f);
             Lamp(-hx + 2f, -hz + 2f, new Color(1f, 0.6f, 0.3f), 9f);
             Lamp(hx - 2f, hz - 2f, new Color(1f, 0.6f, 0.3f), 9f);
-            Pines(6, hx + 1, hz + 1);
+            Pines(6, wx + 1, wz + 1);
         }
 
         private void Pyongyang(bool wall)
