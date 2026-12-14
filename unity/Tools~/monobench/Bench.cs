@@ -56,10 +56,12 @@ namespace Hacs.MonoBench
         {
             public LiveHost Host;
             public readonly List<string> Errors = new List<string>();
-            public uint Fnv = 2166136261u;
+            public uint Fnv = 2166136261u, FnvRest = 2166136261u;
             public long Packets, Bytes;
             public bool Hashing;
         }
+
+        private static bool Typed;
 
         private static Run Start(LiveHostData data, int n, bool hashing)
         {
@@ -73,8 +75,23 @@ namespace Hacs.MonoBench
                     h = (h ^ kind) * 16777619u;
                     for (int i = 0; i < length; i++) h = (h ^ payload[i]) * 16777619u;
                     run.Fnv = h; run.Packets++; run.Bytes += length;
+                    if (kind != Hacs.Game.Frames.HrplCues.Kind)
+                    {
+                        // (the packets but the sound's: equal with the typed sound path on and off)
+                        h = run.FnvRest;
+                        h = (h ^ kind) * 16777619u;
+                        for (int i = 0; i < length; i++) h = (h ^ payload[i]) * 16777619u;
+                        run.FnvRest = h;
+                    }
                 }
             }, HrplHeaderRecords.Version);
+            if (Typed)
+            {
+                // (typed=1: the live in-process path's sound, men as numbers in a reused frame; the viewer's side is not here)
+                var frame = new Hacs.Game.Frames.SoundFrame();
+                run.Host.SoundRent = () => frame;
+                run.Host.SoundSend = f => { };
+            }
             byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + CustomFile(n / 2) + "},\"seed\":1,\"playAs\":-1}");
             run.Host.Receive(LivePackets.Start, start, start.Length);
             if (run.Errors.Count > 0) throw new Exception("start: " + run.Errors[0]);
@@ -119,11 +136,12 @@ namespace Hacs.MonoBench
                 else if (kv[0] == "camera") camera = kv[1] == "1";
                 else if (kv[0] == "mode") mode = kv[1];
                 else if (kv[0] == "prof") prof = int.Parse(kv[1]);
+                else if (kv[0] == "typed") Typed = kv[1] == "1";
             }
             string view = camera ? CameraView : "{}";
             string simRoot = Path.Combine(repo, "unity", "Assets", "Hacs", "Sim");
             var data = new LiveHostData(name => File.ReadAllText(Path.Combine(simRoot, "Data", name)), path => File.ReadAllText(Path.Combine(repo, "assets", path)));
-            Console.WriteLine("### custom" + n + " camera=" + (camera ? 1 : 0) + " mode=" + mode + " " + (Type.GetType("Mono.Runtime") != null ? "Mono" : "CoreCLR"));
+            Console.WriteLine("### custom" + n + " typed=" + (Typed ? 1 : 0) + " camera=" + (camera ? 1 : 0) + " mode=" + mode + " " + (Type.GetType("Mono.Runtime") != null ? "Mono" : "CoreCLR"));
             if (mode == "hash") return Hash(data, n, steps, view);
             if (mode == "micro") return Micro(steps);
 
@@ -262,9 +280,9 @@ namespace Hacs.MonoBench
             {
                 Tick(live, tick++, view);
                 int st = live.Host.Host.Steps;
-                if (st % 100 == 0) Console.WriteLine("steps " + st + " world " + WorldHash.Of(live.Host.World) + " packets " + live.Packets + " bytes " + live.Bytes + " fnv " + live.Fnv.ToString("x8"));
+                if (st % 100 == 0) Console.WriteLine("steps " + st + " world " + WorldHash.Of(live.Host.World) + " packets " + live.Packets + " bytes " + live.Bytes + " fnv " + live.Fnv.ToString("x8") + " fnvRest " + live.FnvRest.ToString("x8"));
             }
-            Console.WriteLine("END steps " + live.Host.Host.Steps + " world " + WorldHash.Of(live.Host.World) + " packets " + live.Packets + " bytes " + live.Bytes + " fnv " + live.Fnv.ToString("x8"));
+            Console.WriteLine("END steps " + live.Host.Host.Steps + " world " + WorldHash.Of(live.Host.World) + " packets " + live.Packets + " bytes " + live.Bytes + " fnv " + live.Fnv.ToString("x8") + " fnvRest " + live.FnvRest.ToString("x8"));
             return 0;
         }
     }

@@ -94,7 +94,18 @@ namespace Hacs.Viewer
             }
         }
 
-        private struct Packet { public byte Kind; public byte[] Payload; public int Length; }
+        /// <summary>(slice P-SOUND) True: the sound packet's men pass as typed arrays (<see cref="Hacs.Game.Frames.SoundFrame"/>) beside a packet without them; false, or while <see cref="Tap"/> is set: whole JSON.</summary>
+        public volatile bool TypedSound = true;
+
+        private readonly ConcurrentBag<Hacs.Game.Frames.SoundFrame> _soundPool = new ConcurrentBag<Hacs.Game.Frames.SoundFrame>();
+
+        private Hacs.Game.Frames.SoundFrame RentSound()
+        {
+            if (!_soundPool.TryTake(out Hacs.Game.Frames.SoundFrame frame)) frame = new Hacs.Game.Frames.SoundFrame { Home = _soundPool };
+            return frame;
+        }
+
+        private struct Packet { public byte Kind; public byte[] Payload; public int Length; public Hacs.Game.Frames.SoundFrame Sound; }
 
         /// <summary>An input packet, numbered from 1 in the order given; its payload is the worker's from the hand-off.</summary>
         private struct Input { public int Seq; public byte Kind; public byte[] Payload; }
@@ -204,7 +215,15 @@ namespace Hacs.Viewer
             LiveHost host;
             try
             {
-                host = new LiveHost(data, budget, (kind, payload, length) => making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length }), _wireVersion);
+                // (slice P-SOUND) the sound packet's men go beside it as a Hacs.Game.Frames.SoundFrame, unless a Tap reads the packets whole (the twin, the tests)
+                Hacs.Game.Frames.SoundFrame pending = null;
+                host = new LiveHost(data, budget, (kind, payload, length) =>
+                {
+                    making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length, Sound = kind == Hacs.Game.Frames.HrplCues.Kind ? pending : null });
+                    if (kind == Hacs.Game.Frames.HrplCues.Kind) pending = null;
+                }, _wireVersion);
+                host.SoundRent = () => TypedSound && Tap == null ? RentSound() : null;
+                host.SoundSend = frame => pending = frame;
                 // (the status' memory: the managed heap, the C# producer having no process of its own)
                 host.MemoryMb = () => GC.GetTotalMemory(false) / 1048576.0;
             }
@@ -328,7 +347,7 @@ namespace Hacs.Viewer
                 foreach (Packet p in answer.Packets)
                 {
                     Tap?.Invoke(p.Kind, p.Payload, p.Length);
-                    if (!_in.Apply(p.Kind, p.Payload, p.Length)) continue;
+                    if (!_in.Apply(p.Kind, p.Payload, p.Length, p.Sound)) continue;
                     statuses++;
                     RoundTripMs = _frameClock.Elapsed.TotalMilliseconds - _sentAt;
                     LiveStatus status = Frames?.Status;
