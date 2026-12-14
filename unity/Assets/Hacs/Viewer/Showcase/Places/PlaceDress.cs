@@ -24,6 +24,11 @@ namespace Hacs.Viewer.Showcase.Places
         public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
         /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
         public float Cover = 1f;
+        /// <summary>
+        /// Whitewashed houses under the open sky outside the Town family (round 11, Pearl River's village): the director keeps only part of the sky fill's
+        /// colour, as on a Town place, or the walls and the soil read lavender under the blue fill.
+        /// </summary>
+        public bool PaleWalls;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
         public bool Indoor;
         /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
@@ -134,8 +139,9 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = (x, z) => Smooth(-30, 10, z), SeaSide = 1, SeaFrom = 34 });
             Add(new PlaceDress { Key = "coastVillage", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
                 Bare = (x, z) => Smooth(-25, 12, z), SeaSide = 1, SeaFrom = 30 });
-            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6f7444, Dry = 0xb4a26c, Soil = 0xc2b08c, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
-                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 70 });
+            // (round 10: the soil Malta's terra rossa, a warm brown at the wall's foot, not the same pale sand as the wall)
+            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6a3c, Dry = 0xa88a5e, Soil = 0x946644, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
+                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 120 });
             Add(new PlaceDress { Key = "port", Grass = 0x50583a, Dry = 0x6a684e, Soil = 0x5a5a58, SoilMap = "Ground054", Rock = 0x606060, Cover = 0f,
                 Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });
             // halls: no cover; the floor's own
@@ -144,7 +150,8 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
             Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
             // the lands with their own colours and planting: only what they add (bare yards, water)
-            Add(new PlaceDress { Key = "pearlRiver", SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
+            // (round 10: the land's laterite red read as maroon patches through the grass: a wet paddy-bank brown with a trace of the red)
+            Add(new PlaceDress { Key = "pearlRiver", Soil = 0x7a6040, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
             Add(new PlaceDress { Key = "plain" });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)

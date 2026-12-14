@@ -922,7 +922,7 @@ namespace Hacs.Viewer.Showcase
             // paving's bounce under the warm sun adds red, so the walls drew lavender. On a Town place the fill keeps its light but only part of its colour; the field's
             // grass and every other family keep the probe's fill as it is)
             // (the ring's white canvas the same under its lifted sun: it read cold lavender)
-            if ((_stage != null && Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town) || Shown == "ring") sh = Desaturated(sh, WalledAmbientColour);
+            if ((_stage != null && (Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town || Places.PlaceDress.For(_stage.Key).PaleWalls)) || Shown == "ring") sh = Desaturated(sh, WalledAmbientColour);
             _ambientWant = sh;
             if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
             var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };

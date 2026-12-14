@@ -70,6 +70,22 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   (proof 23); Pyongyang's gate passage open on the hanok street beyond (proof 24; pyongyangtown's pavilion opens too); Zeelandia's town on the far
   side's -x half (proof 25). Left: the shoji read cream rather than amber under the snow weather's cool grade; the lit-panel material is URP Lit with
   _EMISSION, so a player build must keep that variant (it is made at run time). Story places on hold.
+- Round 9 (2026-12-14): the shoji amber (proof 26): a saved material, `Places/Resources/PlaceShoji.mat` (`PlaceLookBuilder.BuildShoji`), URP Lit with
+  _EMISSION kept (RealtimeEmissive), so a player build holds the variant; `PlaceShojiTests`. Catalaunian: the laager drawn in to 6 m past the far side
+  with Attila's camp of tents inside (proof 27). Agincourt: the archers' stakes in two rows along the far side (proof 28).
+- Round 10 (2026-12-14): the Hospitaller fort's wall in honey limestone with a weathered foot, cordon, merlons and gardjolas, the town and its
+  domed church inside the walls on the far side (proof 29; the church shows over the parapet in the tracking shot's left, the houses only from higher
+  up); Pearl River's soil a paddy-bank brown in place of the laterite maroon (proof 30). PC Tracking: hospitallerFort 0.50M triangles, pearlRiver 4.24M.
+- iPhone target darker than the Mac (2026-12-14, the iPhone lane's report): the cause was URP Terrain/Lit, not the textures, the sky cap or the probe
+  guard. With normal-mapped layers (_NORMALMAP) and no instanced per-pixel normal, URP builds the ground's frame per vertex and sets its vertex ambient to
+  zero; on mobile the URP asset's SH evaluation (Auto) is per vertex, so the ground got no ambient (Kira's night snow near-black, the town's square
+  dark). Measured on the iPhone target: the layers' means equal the Mac's; dropping the layers' normal maps, or the fix, brings edoMansion and town to
+  the Mac's frame; DXT5nm-style normal encoding did not. Fix: `PlaceStage.TerrainMaterial()` turns on `_TERRAIN_INSTANCED_PERPIXEL_NORMAL` (proof 31; the
+  PC frames unchanged). Round 11 closed the build risk: the stage draws a copy of `Places/Resources/PlaceTerrain.mat` (`PlaceLookBuilder.BuildTerrain`,
+  per-pixel normal and _NORMALMAP on), tested with the iPhone strip.
+- Round 11 (2026-12-14): Pearl River's walls white and soil warm (proof 32): the lavender was the open sky's blue fill, which only Town places desaturated;
+  `PlaceDress.PaleWalls` now gives a whitewashed village the Town places' 45%. The Hospitaller fort's town and church belfries over the parapet in the
+  Tracking shot (proof 33): the wall 16 m further back over a glacis, the town on terraces; the ground a touch warmer.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
