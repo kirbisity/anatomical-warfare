@@ -267,3 +267,26 @@ Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
   before cutting anything. The viewer-after-fx lap (arena, bodies, heads) is BattleViewer's to split; I did not edit it. The one fx lap over 1 KB on sarhu60
   is impacts, 3 KB a frame while the replay's plan grows (its first ~150 frames, round 4): kept entries, not garbage.
 
+## Round 8 (BattleViewer's frame split, by the hub's leave)
+
+`BattleViewer.DrawFrame`, past the camera's placing, now has a ProfilerMarker per part (`BattleViewer.ArenaFollow`, `ArenaAir`, `ArenaBodies`, `Bodies`,
+`Helmets`, `Horses`, `HeadsDrive`, `Heads`, `Figures`, `Machines`) and a static hook `BattleViewer.Lapped` (null in play) that FxBench uses to time each
+part and count its bytes (`FxCost.Parts`). FrameCost keeps its "arena" and "bodies" laps as they were, plus "heads+figures" for the rest (FrameCost holds
+24 names, so the parts are not FrameCost laps). No behaviour change. Low, 300 frames, ms a frame mean/worst and KB a frame mean/worst (frames over 1 KB):
+
+| Part | Colosseum ms | Colosseum KB | sarhu60 ms | sarhu60 KB |
+|---|---|---|---|---|
+| arena follow, air, bodies | 0.00 to 0.02 | 0.0 to 0.2 / 4 | 0.00 to 0.02 / 0.4 | 0.0 to 0.2 / 4 |
+| bodies | 0.12 / 0.2 | 0.3 / 60 (6) | 0.70 / 0.9 | 0.1 / 4 (6) |
+| helmets | 0.02 / 0.0 | 0.1 / 20 (3) | 0.57 / 0.8 | 0.2 / 4 (15) |
+| horses | 0.00 | 0.1 / 4 (5) | 0.12 / 0.2 | 1.5 / 4 (106) |
+| heads drive | 0.42 / 0.7 | 0.6 / 140 (7) | 0.16 / 0.5 | 0.1 / 4 (5) |
+| heads | 0.04 / 0.1 | 0.2 / 28 (8) | 0.09 / 0.1 | 0.0 / 4 (3) |
+| **figures** | 0.18 / 1.9 | **25.2 / 1332 (130 of 290)** | 0.23 / 0.6 | **6.1 / 140 (57)** |
+| machines | 0.00 | 0.1 / 4 | 0.00 | 0.1 / 4 |
+
+- **The viewer's allocator is `FigureRenderer.Draw`** (Viewer/Render): 25 KB a frame on the Colosseum, in 130 of 290 frames, worst 1.3 MB, nearly all
+  of round 7's "viewer after fx" lap. The horses allocate a little in most sarhu60 frames (1.5 KB, 106 frames). Still far below the render's 110 to 147 KB
+  (round 7), which remains the biggest. Not fixed this round (the ask was the split).
+- Time: heads drive is the costliest viewer part on the Colosseum (0.42 ms); bodies and helmets on sarhu60 (0.70 and 0.57 ms).
+
