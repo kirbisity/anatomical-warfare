@@ -453,7 +453,11 @@ namespace Hacs.Viewer.Showcase.Places
             // The cameras stand on the near side, so the far side is the one the wide and tracking shots see)
             float z0 = _hz + (float)PlaceDress.Keep + 10f;
             Bastion(_hx + 14f, z0, "stone", 8f, "brick", turn: 270f);
-            for (float x = -_hx - 40f; x < _hx - 6f; x += R(8, 11)) House("brick", x, -z0 - R(4, 12), R(6, 8), 8f, 2, 0f);
+            // (round 8: the Chinese town stood behind the near side, behind the cameras: now its row stands on the far side on the -x half of the far side,
+            // the houses fronting the fight, the fort on the +x half)
+            // (the row ends short of the middle and 8 m back: across the whole far side it hid the fort the place is named for)
+            float row = _hz + (float)PlaceDress.Keep + 8.5f;
+            for (float x = -_hx - 40f; x < -6f; x += R(8, 11)) House("brick", x, row + R(0, 4), R(6, 8), 8f, 2, 180f);
             Boat(R(-30, 30), -0.7f, _hz + 70f, R(0, 180), 12f);
             Boat(R(-60, 60), -0.7f, _hz + 110f, R(0, 180), 18f);
         }
