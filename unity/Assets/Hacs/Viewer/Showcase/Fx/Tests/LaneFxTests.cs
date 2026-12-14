@@ -473,6 +473,40 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             }
         }
 
+        // ---- round 3: the place's fords and fires (U-PLACEFX)
+
+        [Test]
+        public void ThePlacesWaterPatchesAreItsFordsAndTheMudIsNot()
+        {
+            var soft = new System.Collections.Generic.List<Hacs.Sim.Engine.SoftGroundView>
+            {
+                new Hacs.Sim.Engine.SoftGroundView { Preset = "ford", Surface = "water", MinX = -2, MaxX = 4, MinZ = 1, MaxZ = 3, Water = 0.4f, Depth = 0.2f },
+                new Hacs.Sim.Engine.SoftGroundView { Preset = "mud", Surface = "mud", MinX = 5, MaxX = 6, MinZ = 5, MaxZ = 6, Depth = 0.1f },
+            };
+            var fx = new Hacs.Sim.Engine.PlaceFxView(soft, new System.Collections.Generic.List<Hacs.Sim.Engine.FirePointView>());
+            var fords = SplashRules.FordsOf(fx, p => 1.5f);
+            Assert.That(fords.Count, Is.EqualTo(1));
+            Assert.That(fords[0].Min.y, Is.EqualTo(1.9f).Within(1e-4f), "the surface: the ground plus the standing water");
+            Assert.That(fords[0].Depth, Is.EqualTo(0.4f).Within(1e-4f));
+            Assert.That(fords[0].Holds(new Vector3(0, 0, 2)), Is.True);
+            Assert.That(fords[0].Holds(new Vector3(5.5f, 0, 5.5f)), Is.False);
+            Assert.That(SplashRules.FordsOf(Hacs.Sim.Engine.PlaceFxView.None, null).Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AFirePointBurnsOverItsPropByKind()
+        {
+            var rest = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "brazier", Rest = true, X = 1, Y = 2, Z = 3 });
+            var brazier = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "brazier", X = 1, Y = 2, Z = 3 });
+            var torch = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "torch", X = 1, Y = 2, Z = 3 });
+            var dim = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "torch", Dim = true });
+            Assert.That(rest.Size, Is.GreaterThan(brazier.Size));
+            Assert.That(brazier.Size, Is.GreaterThan(torch.Size));
+            Assert.That(torch.Size, Is.GreaterThan(dim.Size));
+            Assert.That(brazier.At.y, Is.EqualTo(2.9f).Within(1e-4f));
+            Assert.That(Vector3.Distance(torch.At, new Vector3(1, 2.3f, 3)), Is.LessThan(1e-4f));
+        }
+
         [Test]
         public void AshFallsSlowAndThin()
         {

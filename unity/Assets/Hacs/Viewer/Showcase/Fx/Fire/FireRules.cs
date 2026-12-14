@@ -22,6 +22,17 @@ namespace Hacs.Viewer.Showcase.Fx
     {
         /// <summary>The torch's light at its mean flicker (the night look's 9, the key light of a night with a low moon).</summary>
         public const float TorchIntensity = 9f;
+
+        /// <summary>
+        /// A place's fire point (U-PLACEFX, FX5) as a blaze: where its flame stands (a brazier's bowl 0.9 m over its foot, a torch's head 0.3 m over its bracket)
+        /// and its size in torches (a rest brazier 2, a brazier 1.4, a torch 0.8, a dim one 0.55).
+        /// </summary>
+        public static (Vector3 At, float Size) BlazeOf(Hacs.Sim.Engine.FirePointView p)
+        {
+            bool brazier = p.Kind == "brazier";
+            float size = brazier ? (p.Rest ? 2f : 1.4f) : (p.Dim ? 0.55f : 0.8f);
+            return (new Vector3(p.X, p.Y + (brazier ? 0.9f : 0.3f), p.Z), size);
+        }
         /// <summary>How many torches a night place stands round the fight when its look names none.</summary>
         public const int NightTorches = 4;
 

@@ -1163,6 +1163,8 @@ namespace Hacs.Viewer.Showcase
             }
             // (round 3: a lap each, so a bench tells them apart; the impacts' worst is a replay's first frame, its plan built over the whole record)
             FrameCost.Lap("impacts");
+            // (lane 5, round 3: the place's fords and fire points (U-PLACEFX: IFrameSource.PlaceFx, None for a replay that was not given them), read when it changes)
+            PlaceFx(v.Source);
             // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
             if (_fire != null)
             {
@@ -1370,6 +1372,26 @@ namespace Hacs.Viewer.Showcase
         public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
         /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
         public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
+
+        private object _placeFxSeen;
+
+        /// <summary>The fords and fire points of the source's place, put on the splashes and the fire when the source's PlaceFx changes (a live fight sets it at its start).</summary>
+        private void PlaceFx(IFrameSource source)
+        {
+            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : Hacs.Sim.Engine.PlaceFxView.None;
+            if (ReferenceEquals(fx, _placeFxSeen)) return;
+            _placeFxSeen = fx;
+            if (_splash != null)
+            {
+                _splash.Fords.Clear();
+                _splash.Fords.AddRange(global::Hacs.Viewer.Showcase.Fx.SplashRules.FordsOf(fx, GroundAt));
+            }
+            if (_fire != null && fx != null)
+            {
+                _fire.ClearBlazes();
+                foreach (Hacs.Sim.Engine.FirePointView p in fx.Fires) { var b = global::Hacs.Viewer.Showcase.Fx.FireRules.BlazeOf(p); _fire.AddBlaze(b.At, b.Size); }
+            }
+        }
 
         /// <summary>Lane 5 round 3 (FxBench's "nofx"): every effect of the showcase on or off at once (dust, smoke, weather, fire, water, hits, sparks, blood, blows).</summary>
         public void FxOn(bool on)
