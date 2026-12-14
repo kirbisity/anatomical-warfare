@@ -56,6 +56,8 @@ namespace Hacs.Viewer
         /// <summary>Heard every <see cref="SayEvery"/> steps: the steps so far.</summary>
         public Action<int> Progress;
         public int SayEvery = 600;
+        /// <summary>The wire version written (LiveEncoder's): v12 (<see cref="HrplHeaderRecords.Version"/>) unless set; <see cref="HrplRebuilt.Version"/> (v14) records the shots.</summary>
+        public int Version = HrplHeaderRecords.Version;
     }
 
     /// <summary>What a battle's record holds and how its fight went.</summary>
@@ -99,7 +101,9 @@ namespace Hacs.Viewer
             }
             foreach (int mount in HrplFrames.MountsAtStart(world)) if (mount >= 0) result.Riders++; // js-for-of
             var spec = new HrplSpec { Title = start.Title, Key = start.Key, Place = start.Place, Stride = stride };
-            var encoder = new LiveEncoder(t, world, spec, faces);
+            // (lane 5, round 2: the run's wire version: v12 by default (the replays the C#'s record is compared with byte for byte), HrplRebuilt.Version
+            // (v14) for a record that carries the shots and their landings in EVENTS; the header and trailer follow it)
+            var encoder = new LiveEncoder(t, world, spec, faces, run.Version);
             var events = new List<HrplEvent>();
             var impacts = new HrplWriter(1 << 12);
             var kept = new List<SimEvent>();

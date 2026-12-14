@@ -91,7 +91,9 @@ namespace Hacs.Viewer.Showcase.Editor
 
             var viewerObject = new GameObject("Battle Viewer");
             var viewer = viewerObject.AddComponent<BattleViewer>();
+            // (lane 5, round 2: and the showcase's own records beside the pilots: Fx/Replays/sarhu60-shots, the C#'s v14 record with its shots)
             TextAsset[] replays = Directory.GetFiles("Assets/Hacs/Viewer/Replays", "*.bytes")
+                .Concat(Directory.Exists("Assets/Hacs/Viewer/Showcase/Fx/Replays") ? Directory.GetFiles("Assets/Hacs/Viewer/Showcase/Fx/Replays", "*.bytes") : new string[0])
                 .Select(path => path.Replace('\\', '/'))
                 .OrderBy(path => Order(Path.GetFileNameWithoutExtension(path)))
                 .Select(AssetDatabase.LoadAssetAtPath<TextAsset>).ToArray();

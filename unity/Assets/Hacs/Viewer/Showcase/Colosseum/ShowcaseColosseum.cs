@@ -133,7 +133,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _crowd?.Draw();
             _kit?.Draw(_viewer);
             // (the arena's sun on the men's skin: the shared surface's tan, nothing where no place sets it)
-            Shader.SetGlobalVector("_HacsTan", look.Kit.On ? (Vector4)look.Kit.Tan : Vector4.zero);
+            // (D61, lane 5 round 2: the tan is a multiple of the skin's sRGB colour; the shader multiplies the linear albedo, so it gets the multiple's linear power, as the hands and feet
+            // do through LookColor; before the linear-colour merge the bodies took it raw and matched the hands)
+            Shader.SetGlobalVector("_HacsTan", look.Kit.On ? Hacs.Viewer.LookColor.Multiple((Vector4)look.Kit.Tan) : Vector4.zero);
             if (_viewer != null && _viewer.Figures != null && _viewer.Figures.HandsFeet != null) _viewer.Figures.HandsFeet.SkinTint = look.Kit.On ? Color.Lerp(Color.white, look.Kit.Tan, look.Kit.Tan.a) : Color.white;
         }
 
