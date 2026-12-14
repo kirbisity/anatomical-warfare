@@ -75,8 +75,16 @@ namespace Hacs.Viewer.Editor
                 string[] p = spec.Split(':');
                 int index = -1;
                 for (int i = 0; i < viewer.ReplayCount; i++) if (viewer.ReplayName(i) == p[0]) index = i;
-                if (index < 0) { log.Append("no replay ").Append(p[0]).Append('\n'); continue; }
-                if (open != p[0]) { viewer.Open(index); viewer.Playback.Playing = false; open = p[0]; }
+                // (pass 4: a flagship duel not in the viewer's list, duel-colosseum, opened from its replay file)
+                string file = "Assets/Hacs/Viewer/Replays/" + p[0] + ".bytes";
+                TextAsset bytes = index < 0 ? AssetDatabase.LoadAssetAtPath<TextAsset>(file) : null;
+                if (index < 0 && bytes == null) { log.Append("no replay ").Append(p[0]).Append('\n'); continue; }
+                if (open != p[0])
+                {
+                    if (index >= 0) viewer.Open(index); else viewer.Open(RecordedJsFrames.FromBytes(bytes.bytes));
+                    viewer.Playback.Playing = false;
+                    open = p[0];
+                }
                 int man = int.Parse(p[1]);
                 // ("fight:man:frame:bare": his helmet taken off, his head and hair built as a bare head's)
                 bool bare = p.Length > 3 && p[3] == "bare";
@@ -98,12 +106,14 @@ namespace Hacs.Viewer.Editor
                 FaceRecord face = viewer.Source.Fighter(man).Body?.Face;
                 log.Append(spec).Append(": ").Append(viewer.Source.Fighter(man).Name).Append(", ").Append(face?.Cast?.HairStyle).Append(' ').Append(face?.Cast?.FacialHair)
                     .Append(", helm '").Append(face?.HelmKind).Append("' ").Append(HairCards.HelmOf(face)).Append(", crowd ").Append(viewer.Bodies.CrowdMan(man)).Append('\n');
-                foreach ((string view, float distance, float yaw) in new[] { ("near", 1.1f, 40f), ("back", 1.3f, 150f), ("game", 4f, 30f) })
+                foreach ((string view, float distance, float yaw) in new[] { ("near", 1.1f, 40f), ("back", 1.3f, 150f), ("game", 4f, 30f), ("track", 6.5f, 90f), ("track34", 6.5f, 35f) })
                 {
                     foreach (bool on in new[] { false, true })
                     {
                         HeadRenderer.HairCardsOn = on;
-                        camera.fieldOfView = view == "game" ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * H / 1080f) * Mathf.Rad2Deg : 30f;
+                        // (pass 4: "track", "track34": the showcase's Tracking shot, 6.5 m off in its 38 degree lens, his head given the pixels a 1080-row screen gives it)
+                        camera.fieldOfView = view == "game" ? 2f * Mathf.Atan(Mathf.Tan(20f * Mathf.Deg2Rad) * H / 1080f) * Mathf.Rad2Deg
+                            : view.StartsWith("track") ? 2f * Mathf.Atan(Mathf.Tan(19f * Mathf.Deg2Rad) * H / 1080f) * Mathf.Rad2Deg : 30f;
                         Vector3 look = Quaternion.AngleAxis(yaw, Vector3.up) * front;
                         void Place(BattleViewer v)
                         {

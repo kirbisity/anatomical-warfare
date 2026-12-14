@@ -93,7 +93,11 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             _plan = plan;
             Configure(_rain, plan.Fall == FallKind.Rain ? plan : default, FallKind.Rain);
-            Configure(_snow, plan.Fall == FallKind.Snow ? plan : default, FallKind.Snow);
+            // (ash falls as the snow's flakes do, slower, grey and fewer)
+            bool flakes = plan.Fall == FallKind.Snow || plan.Fall == FallKind.Ash;
+            Configure(_snow, flakes ? plan : default, plan.Fall == FallKind.Ash ? FallKind.Ash : FallKind.Snow);
+            var flakeMain = _snow.main;
+            flakeMain.startColor = plan.Fall == FallKind.Ash ? new Color(0.42f, 0.4f, 0.38f, 0.85f) : Color.white;
             _last = float.NaN;
         }
 
@@ -124,7 +128,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Vector3 at = camera.transform.position + camera.transform.forward * (Box * 0.3f);
             _root.transform.position = new Vector3(at.x, camera.transform.position.y - 2f, at.z);
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : seconds - _last;
-            ParticleSystem s = _plan.Fall == FallKind.Snow ? _snow : _rain;
+            ParticleSystem s = _plan.Fall == FallKind.Rain ? _rain : _snow;
             if (dt < 0f || dt > 0.5f)
             {
                 // (a seek or a new shot: fill the box as if it had been falling a while)

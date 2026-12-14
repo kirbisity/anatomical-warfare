@@ -56,6 +56,8 @@ namespace Hacs.Viewer
         public int Statuses { get; private set; }
         /// <summary>Raised on the main thread when a status has been applied (the tick's frames are all in).</summary>
         public event Action<LiveJsFrames> StatusArrived;
+        /// <summary>The fight's soft ground and fires (slice U-PLACEFX; <see cref="IFrameSource.PlaceFx"/>): set by whoever knows the place (CSharpSim, from the sim's world), None until then.</summary>
+        public Hacs.Sim.Engine.PlaceFxView PlaceFx { get; set; } = Hacs.Sim.Engine.PlaceFxView.None;
         /// <summary>The wounds as they came: a wounds file's records, growing (FX-B's blood reads it as it reads a file).</summary>
         public WoundRecord Wounds { get; private set; } = WoundRecord.Live("");
         /// <summary>The bout's own recording (sim.js createRecorder, JSON: replayRecording fights it again), once it has ended.</summary>

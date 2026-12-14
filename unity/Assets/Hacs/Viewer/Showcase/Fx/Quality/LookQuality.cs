@@ -48,10 +48,10 @@ namespace Hacs.Viewer.Showcase.Fx
     public static class QualityRules
     {
         /// <summary>
-        /// The prefs keys this lane reads (the hub's settings slice owns them; until it lands these are the lane's guess, written in needs/mac-fx.md):
-        /// the quality as an int (0 low, 1 medium, 2 high) or a word, and motion blur and dynamic resolution as ints (0 off, 1 on).
+        /// The prefs keys (the hub's: Hacs.Prefs.PrefKeys, written by the Settings screen, Menu's DisplaySettings): the quality "auto" | "high" | "low" (the lane
+        /// also takes "medium" and 0..2), dynamic resolution "on" | "off" (default on), motion blur "off" | "subtle" | "cinematic" (default subtle).
         /// </summary>
-        public const string QualityKey = "anatomical-warfare.quality", MotionBlurKey = "anatomical-warfare.motionBlur", DynamicResolutionKey = "anatomical-warfare.dynamicResolution";
+        public const string QualityKey = Hacs.Prefs.PrefKeys.Quality, MotionBlurKey = Hacs.Prefs.PrefKeys.MotionBlur, DynamicResolutionKey = Hacs.Prefs.PrefKeys.DynamicResolution;
 
         public static QualitySpec For(LookQuality q)
         {
@@ -118,14 +118,21 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The player's choice: the prefs' quality (an int 0..2 or "low", "medium", "high"; else the tier's default: the iPhone's Low, a PC's High), and the two switches.</summary>
         public static QualityChoice Choose(Func<string, string> prefs, bool phone)
         {
-            var c = new QualityChoice { Quality = phone ? LookQuality.Low : LookQuality.High, MotionBlur = true, DynamicResolution = phone, FromPrefs = false };
+            // (the Settings screen's defaults: quality auto (the tier's), dynamic resolution on, motion blur subtle)
+            var c = new QualityChoice { Quality = phone ? LookQuality.Low : LookQuality.High, MotionBlur = true, DynamicResolution = true, FromPrefs = false };
             string q = prefs?.Invoke(QualityKey);
             if (Parse(q, out LookQuality parsed)) { c.Quality = parsed; c.FromPrefs = true; }
             string blur = prefs?.Invoke(MotionBlurKey);
-            if (!string.IsNullOrEmpty(blur)) c.MotionBlur = blur.Trim() != "0" && !blur.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(blur)) c.MotionBlur = !IsOff(blur);
             string dynamic = prefs?.Invoke(DynamicResolutionKey);
-            if (!string.IsNullOrEmpty(dynamic)) c.DynamicResolution = dynamic.Trim() != "0" && !dynamic.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(dynamic)) c.DynamicResolution = !IsOff(dynamic);
             return c;
+        }
+
+        private static bool IsOff(string v)
+        {
+            string t = v.Trim().ToLowerInvariant();
+            return t == "off" || t == "0" || t == "false" || t == "no";
         }
 
         public static bool Parse(string text, out LookQuality quality)

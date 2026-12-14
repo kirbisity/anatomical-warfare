@@ -68,6 +68,16 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality _quality;
         private global::Hacs.Viewer.Showcase.Fx.GunSmoke _smoke;
         private global::Hacs.Viewer.Showcase.Fx.WeatherFx _weather;
+        // (lane 5, round 2: the torches' fire, the fords' splashes, the landed blow's puff: Fx/Fire, Fx/Water, Fx/Hit)
+        public global::Hacs.Viewer.Showcase.Fx.FireFx Fire => _fire;
+        public global::Hacs.Viewer.Showcase.Fx.SplashFx Splash => _splash;
+        public global::Hacs.Viewer.Showcase.Fx.HitFx Hits => _hits;
+        private global::Hacs.Viewer.Showcase.Fx.FireFx _fire;
+        private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
+        private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
+        private int _torchesWanted;
+        /// <summary>A replay with no cut strikes its record's impacts (round 2); off: as before (the capture's "before").</summary>
+        public static bool ReplayImpacts = true;
         private Volume _switchVolume;
         private Bloom _switchBloom;
         private MotionBlur _motionBlur;
@@ -190,6 +200,10 @@ namespace Hacs.Viewer.Showcase
             _quality = new global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality(transform);
             _smoke = new global::Hacs.Viewer.Showcase.Fx.GunSmoke(transform);
             _weather = new global::Hacs.Viewer.Showcase.Fx.WeatherFx(transform);
+            _fire = new global::Hacs.Viewer.Showcase.Fx.FireFx(transform);
+            _splash = new global::Hacs.Viewer.Showcase.Fx.SplashFx(transform);
+            _hits = new global::Hacs.Viewer.Showcase.Fx.HitFx(transform);
+            global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = _splash;
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
             ApplyLook();
         }
@@ -213,6 +227,10 @@ namespace Hacs.Viewer.Showcase
             _dust?.Destroy(); _dust = null;
             _smoke?.Destroy(); _smoke = null;
             _weather?.Destroy(); _weather = null;
+            if (global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water == _splash) global::Hacs.Viewer.Showcase.Fx.ImpactFx.Water = null;
+            _fire?.Destroy(); _fire = null;
+            _splash?.Destroy(); _splash = null;
+            _hits?.Destroy(); _hits = null;
             _quality?.Destroy(); _quality = null;
             if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
             _sparks?.Destroy(); _sparks = null;
@@ -643,6 +661,14 @@ namespace Hacs.Viewer.Showcase
                 global::Hacs.Viewer.Showcase.Fx.WeatherPlan weather = global::Hacs.Viewer.Showcase.Fx.WeatherFx.PlanFor(Shown);
                 _weather.Set(weather);
                 RenderSettings.fogDensity = l.FogDensity * weather.FogGain;
+                if (_hits != null)
+                {
+                    // (the landed blow's spray and snow: the place's wet and snow, or the weather's fall)
+                    var data = Shown != null ? Places.PlaceLookApplier.Resolve(Shown)?.Data : null;
+                    _hits.Wet = Mathf.Max(data != null ? (float)data.Wet : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Rain ? weather.Share : 0f);
+                    _hits.Snow = Mathf.Max(data != null ? (float)data.Snow : 0f, weather.Fall == global::Hacs.Viewer.Showcase.Fx.FallKind.Snow ? weather.Share : 0f);
+                    if (_dust != null) _hits.DustTone = _dust.Colour;
+                }
             }
             if (_smoke != null)
             {
@@ -926,7 +952,10 @@ namespace Hacs.Viewer.Showcase
             if (_dust != null) _dust.On = p.Dust;
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
             ShowcaseLook l = LookHere();
-            while (_torches.Count < l.Torches)
+            // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
+            bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
+            _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
+            while (_torches.Count < _torchesWanted)
             {
                 var o = new GameObject("Showcase torch " + _torches.Count) { hideFlags = HideFlags.DontSave };
                 o.transform.SetParent(transform, false);
@@ -941,10 +970,10 @@ namespace Hacs.Viewer.Showcase
                 light.shadowNormalBias = 0.3f;
                 _torches.Add(light);
             }
-            for (int i = 0; i < _torches.Count; i++) _torches[i].enabled = p.Torches && i < l.Torches;
+            for (int i = 0; i < _torches.Count; i++) _torches[i].enabled = p.Torches && i < _torchesWanted;
             // the sun's lens flare: a bright core and a few ghosts, only while the sun is up in the look and the profile has it
             EnsureFlare();
-            if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && l.Torches == 0);
+            if (_flare != null) _flare.SetActive(p.Flare && l.SunElevation < 40f && _torchesWanted == 0);
             // (lane 5: the quality step's renderer, shadows and post over the look's)
             _quality?.Apply(p, new[] { _tuneVolume != null ? _tuneVolume.sharedProfile : null, LookProfile(_look) }, sun, rendererData);
         }
@@ -1066,8 +1095,9 @@ namespace Hacs.Viewer.Showcase
             for (int i = 0; i < _torches.Count; i++)
             {
                 if (!_torches[i].enabled) continue;
-                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, LookHere().Torches) + 0.6f;
-                _torches[i].transform.position = centre + new Vector3(Mathf.Cos(angle) * radius, 2.3f, Mathf.Sin(angle) * radius);
+                float angle = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, _torchesWanted) + 0.6f;
+                Vector3 foot = centre + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                _torches[i].transform.position = new Vector3(foot.x, GroundAt(foot) + 2.3f, foot.z);
                 _torches[i].intensity = 9f * (0.93f + 0.07f * Mathf.Sin(Time.realtimeSinceStartup * 11f + i * 2.1f) + 0.04f * Mathf.Sin(Time.realtimeSinceStartup * 23f + i));
             }
         }
@@ -1124,6 +1154,23 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
             }
+            // (lane 5, round 2: a replay with no cut (a still, the Colosseum demo, the flagship's frames) strikes the record's impacts too: the sparks, the dust
+            // and mud, from its events, as a cut and a live fight do; the blows' puffs and sweat are HitFx's, the blood FX-B's)
+            if (ReplayImpacts && Live == null && Cut == null && v.Source != null && !(v.Source is LiveJsFrames))
+            {
+                if (ImpactFx == null || !ImpactFx.Plays(v.Source)) { ImpactFx?.Destroy(); ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null); }
+                ImpactFx.Update(v.Playback.Time, v.Drawn);
+            }
+            // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
+            if (_fire != null)
+            {
+                _fire.SetQualityIfChanged(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Spec.Quality);
+                _fire.GroundAt = GroundAt;
+                _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
+            }
+            if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
+            if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
+            FrameCost.Lap("fire+water+hits");
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
             if (Live != null && _motionBlur != null)
             {

@@ -7,9 +7,13 @@ per-place lighting is the flagship lane's (`mac/flagship`).
 
 | # | Need | Why | Until then |
 |---|---|---|---|
-| FX1 | **Settings keys** for the look's quality, motion blur and dynamic resolution, in `Hacs.Prefs.PrefKeys` and the settings screen. The lane reads `anatomical-warfare.quality` (int 0 low, 1 medium, 2 high, or the words), `anatomical-warfare.motionBlur` (int 0/1), `anatomical-warfare.dynamicResolution` (int 0/1). Rename freely: change `QualityRules.QualityKey`, `MotionBlurKey`, `DynamicResolutionKey` (`Viewer/Showcase/Fx/Quality/LookQuality.cs`) to match. | The quality switch must be the player's. | No key: a local default: **High on a PC, Low on an iPhone** (or with `-placeTier phone`); motion blur on; dynamic resolution on the phone only. `-lookQuality low|medium|high` on the command line overrides (captures, benches). |
-| FX2 | **Gunshot events in the frames.** The sim logs `shot` (`Physics/Ranged.cs`, `Artillery.cs`: `attacker`, `weapon`, `from` = the muzzle) but the recorded replays carry none and the live packet's kinds table must include it. Wanted per shot: `Kind = "shot"`, `A` = the shooter, `Text` = the weapon kind (`matchlock`, `cannon`, `bow`, ...), `Point` = the muzzle (`from`), and, if cheap, the barrel's way. Misses too, not only hits. | Musket and cannon smoke (`Fx/Smoke/GunSmoke.cs`) is driven by them. | The smoke reads any `shot`/`fired`/`gunshot`/`volley` event; the muzzle is the shooter's main weapon tip in the drawn frame (the event's `Point` if he holds none); the gun from `Text`, else the shooter's main weapon kind. A recorded fight shows no smoke; the proof's volley (fx5) is a labelled demonstration that fires each matchlock man once through the same entry. Re-record `sarhu60` (or a Pyongyang/Sarhu replay with guns) once the event is in. |
+| FX1 | ~~Settings keys~~ **Done (round 2)**: `QualityRules` reads `Hacs.Prefs.PrefKeys.Quality`, `.MotionBlur`, `.DynamicResolution` with the Settings screen's values (`auto`/`high`/`low`, `off`/`subtle`/`cinematic`, `on`/`off`; also `medium` and 0..2). `Hacs.Viewer.Showcase` now references `Hacs.Prefs` (the Viewer gate already lists it for `Hacs.Viewer`). | | `auto`: High on a PC, Low on an iPhone; `-lookQuality` overrides. |
+| FX2 | ~~Gunshot events~~ **Done (round 2, U-SHOTS)**: the smoke and flash read `IFrameSource.ShotsAt` (muzzle, weapon), their way toward the shooter's `LandingsAt` point; `sarhu60` re-recorded at v14 (`Fx/Tests/Sarhu60Record.cs`, explicit). | | Old (v12/v13) records: no smoke; the capture's demonstration volley is a fallback only. |
 | FX3 | (optional) **Cannon shots' impact point** (`to`) and a **ground-hit event** for balls and bullets. | Dirt kicked up where a ball lands. | Not drawn. |
+| FX4 | **Fords for the viewer.** The places' soft ground named `ford` (SoftPresets, BakedPlace floors' `soft` with `SoftNames`) lives in `Hacs.Content`, which the Viewer may not name. Wanted: the soft areas (name, x and z ranges, Unity axes) on `ArenaInfo` or `IFrameSource`, and the water's surface height where the place draws water. | Splashes (`Fx/Water/SplashFx`): `SplashFx.Fords.Add(new Ford(min, max, depth))` is the one call. | Only `SplashFx.Forced` (the capture's proof ford). |
+| FX5 | **Fire points** (place lane / flagship): where a place burns (the Last Night's smouldering town, `Smoulder` 1; a fort's braziers): positions and sizes. | `FireFx.AddBlaze(at, size)` draws flame, embers and smoke there. | Torches only (round the fight at a night look or a night place). |
+| FX6 | **The ring duel's sun (flagship / place lane).** Root cause of the missing shadow: the ring's look puts the sun at **7 degrees** (intensity 1.75) under a custom ambient of about 2 (sky 0.94/1.10/1.51): the direct light on the floor is 1.75 x sin 7 = 0.21 against an ambient over 1, so a full shadow darkens the floor by about a tenth, in streaks 8x a man's height. Not the shadow settings: 70 m reach, 4 cascades, 4096 map, the camera 5 m from the men (`-diag` in FxCapture logs them). Proof 9: the same frame with the sun lifted to 45 degrees shows hard shadows. The ring is a planned Night-family place still drawn as the Field family; its own key spot (`PlaceView` "Place key", soft shadows) is turned off because the open air is on. | Give the ring a higher sun or its key spot (its family), or less ambient. | |
+| FX7 | **sarhu60's v14 record (hub decision).** Recorded again from the JS's createWorld call (jsbattle.mjs, then `Sarhu60Record`, the BattleRecorder at `BattleRun.Version = HrplRebuilt.Version`): 14 shots, 8 landings. Put over `Viewer/Replays/sarhu60.bytes` it fails ten hub goldens: five read the version (12 expected: CrowdBase, DressRecord, FaceLife, HorseTack, ...), and FaceDrive (frame 449), LoftBody (frame 420) and FaceTests (sarhu60/30's hair) differ: the C# record is no longer the JS's frame for frame. So it lives beside the pilot, `Showcase/Fx/Replays/sarhu60-shots.bytes` (the Showcase lists it). | To replace the pilot: rebaseline those goldens, or record the JS's v14 replay. | The showcase plays the v14 record; the viewer's pilots are unchanged. |
 
 ## What the lane set up (first pass)
 
@@ -45,3 +49,31 @@ per-place lighting is the flagship lane's (`mac/flagship`).
   have the same pattern and were not touched (ImpactFx supersedes them when attached).
 - The `duel-colosseum` replay is not in the Showcase scene's replay list (FxCapture skips it).
 - In the ring (`duel`), the men cast no visible sun shadow at the battle camera, before and after this lane: worth a look by the flagship/place lane.
+
+## Round 2 (fire, water, blows, night, shots, linear colour)
+
+- **Fire** (`Fx/Fire`): each torch light stands on a pole with a Particle System flame (additive tongues, white-yellow to red), embers and, at Medium and High, a thin
+  smoke; the light flickers with it (`FireRules.Flicker`, the fight's time) and casts shadows by step: Low none, Medium the 2 nearest hard, High all soft;
+  flames 22/40/64, embers 1.5/4/8, smoke 0/2/4 a second a torch. `FireFx.AddBlaze(at, size)` for a burning house (FX5).
+- **Night**: a place whose look says night (`PlaceData.Night`, the Last Night) stands 4 torches round the fight though its look names none; the night look's
+  torches (9, about the moon's 0.28 x 30) are its key light. `WeatherRules` takes `ash` (PY_NIGHT's fall): slow grey flakes.
+- **Water** (`Fx/Water`): a ground strike in a ford throws drops, a spreading ring and foam instead of dust; a mounted man's horse splashes every 1.1 m in it.
+  Fords from FX4 (`SplashFx.Fords`), `SplashFx.Forced` for the proof.
+- **Blows** (`Fx/Hit`): a landed blunt blow knocks dust out of the clothes, soaked cloth sprays, snow puffs; a cut leaves it to FX-B's blood. A shot coming
+  down (`shotLand`): a miss or the works kicks up dust and earth (a splash in a ford), a man or horse takes the impact's puff. A recorded blow throws the
+  sweat a live one does. **A replay with no cut now strikes its record's impacts** (ImpactFx: sparks, dust, mud), so stills and the Colosseum demo show them.
+- **Shots**: the smoke and flash come from `ShotsAt` (muzzle and weapon; the way toward the shooter's `LandingsAt`); the demonstration volley is a fallback.
+- **Ring shadow**: FX6 (not a lane 5 setting).
+- **Linear colour** (mac/linear-colour merged): the Colosseum tan now reaches the bodies as its linear multiple (`LookColor.Multiple`), matching the hands and
+  feet, which LookColor already converts. The camps' dyes go through `Material.SetColor` (Unity converts them), so `CampGain` stays 1. Exposure is
+  unchanged: the whole frame moved under 1% in every look (14 captures), the men 4-6% darker by day and 15% at night, by their cloth; no look reads dark.
+- **Low step at 60 fps**: not reached on this Mac's editor bench (sarhu60, 60 men, golden hour, 1600x900, `FxBench`): Low 27.9 ms (36 fps), draw 6.8 + render 21.1.
+  Every profile switch off together is still 25.1 ms; the dof, leaves, probes, flare, polish, forest and a 1024 shadow map each save under 1 ms. The rest is
+  the land, grass and bodies' draw (the place lane's caps) and the editor's own cost; the script's biggest lap is FX-B's pools (2.5 ms mean, 17 ms worst).
+  Soft shadows off made it slower (43.8 ms) and is worth a look. iPhone guesses (no device run yet, lane 6): the phone asset at 0.8 scale with dynamic resolution
+  to 0.6, no SSAO, 2 cascades: a 30 fps floor for the 60-man battle on an A15-class phone and 60 for a duel; the fire, splashes and puffs add particles only
+  (a torch 22 flames a second at Low).
+- Proof 7-15 (`proof/mac-fx/`): 7 ring sun 7 vs 45 degrees, 8 night torches before | after, 9 night with ash and torches, 10 ford blow, 11 Colosseum close hit
+  (replay) before | after, 12 Colosseum blow (replay), 13 linear colour before | after, 14 Sarhu: round 1's demonstration volley | the record's own volleys (v14), 15 night Low | High.
+  Stills: `~/Documents/unix_workspace/aw-logs/fx/r2/{before,after,after-lin,after-low}` (FxCapture fx1-fx15; `-round1` is the before).
+- Tests: LaneFxTests 21 (round 2: fire steps, flicker, night torches, the fire system, fords, the splash system, the landed puff, landings, ash). The full Viewer EditMode run (-nographics) after merging pilot-next 7b3711af: **943 passed, 0 failed**, 35 skipped, 0 error CS.

@@ -78,6 +78,15 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>
         /// The new shots among <paramref name="events"/> past index <paramref name="from"/> up to the fight's <paramref name="seconds"/>; returns the index to scan from next.
         /// </summary>
+        /// <summary>A weapon that fires without powder (a bow, a sling, a javelin): its shot raises no smoke whatever the shooter holds.</summary>
+        public static bool IsQuiet(string weapon)
+        {
+            if (string.IsNullOrEmpty(weapon)) return false;
+            string t = weapon.Trim().ToLowerInvariant();
+            foreach (string q in Quiet) if (t == q || t.StartsWith(q + ":", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         public static int Scan(IReadOnlyList<FightEvent> events, int from, float seconds, float frameSeconds, Func<int, string> weaponOf, List<(FightEvent e, GunKind kind)> into)
         {
             int i = Math.Max(0, from);

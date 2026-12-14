@@ -1,0 +1,284 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Fx
+{
+    /// <summary>
+    /// The torches' fire (lane 5, round 2): each of the director's torch lights stands on a pole with a burning head, a Particle System flame (additive
+    /// tongues, white-yellow to orange to red), embers that rise and wink out, and at Medium and High a thin smoke; the light flickers with the flame
+    /// (<see cref="FireRules.Flicker"/>) and casts shadows by step (the nearest first). Stepped by the fight's time.
+    /// <see cref="AddBlaze"/> puts a bigger fire anywhere (a burning house: the places' fire points are the place lane's, needs/mac-fx.md FX5).
+    /// </summary>
+    public sealed class FireFx
+    {
+        private sealed class Fire
+        {
+            public Transform Root, Pole;
+            public ParticleSystem Flame, Embers, Smoke;
+            public float Size = 1f;
+        }
+
+        private readonly GameObject _root;
+        private readonly Material _flame, _ember, _smoke, _wood;
+        private readonly Mesh _poleMesh;
+        private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>();
+        private FireSpec _spec = FireRules.For(LookQuality.High);
+        private double _last = double.NaN;
+        private readonly List<(float, int)> _rank = new List<(float, int)>();
+
+        public FireFx(Transform parent)
+        {
+            _root = new GameObject("Fire") { hideFlags = HideFlags.DontSave };
+            _root.transform.SetParent(parent, false);
+            _flame = ImpactFx.ParticleMaterial(FxParts.Tongue(64), true, Color.white, true);
+            _ember = ImpactFx.ParticleMaterial(FxParts.Soft(16), true, Color.white, true);
+            _smoke = ImpactFx.ParticleMaterial(FxParts.Soft(64), false, Color.white, true);
+            _wood = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave };
+            _wood.SetColor("_BaseColor", new Color(0.16f, 0.11f, 0.07f));
+            _wood.SetFloat("_Smoothness", 0.2f);
+            var cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _poleMesh = cylinder.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(cylinder);
+        }
+
+        /// <summary>Off: no fire drawn, the lights left as the director flickers them (the capture's "before").</summary>
+        public bool On = true;
+        public int Torches => _torches.Count;
+        public int Blazes => _blazes.Count;
+        public FireSpec Spec => _spec;
+        /// <summary>The particles alive now (the capture's log).</summary>
+        public int Alive
+        {
+            get
+            {
+                int n = 0;
+                foreach (Fire f in _torches) n += Count(f);
+                foreach (Fire f in _blazes) n += Count(f);
+                return n;
+            }
+        }
+
+        private static int Count(Fire f) => (f.Flame != null ? f.Flame.particleCount : 0) + (f.Embers != null ? f.Embers.particleCount : 0) + (f.Smoke != null ? f.Smoke.particleCount : 0);
+
+        public void SetQualityIfChanged(LookQuality q)
+        {
+            if (q != _spec.Quality || !_rated) { _rated = true; SetQuality(q); }
+        }
+
+        private bool _rated;
+
+        public void SetQuality(LookQuality q)
+        {
+            _spec = FireRules.For(q);
+            foreach (Fire f in _torches) Rates(f);
+            foreach (Fire f in _blazes) Rates(f);
+        }
+
+        /// <summary>A bigger fire at <paramref name="at"/> (its foot), <paramref name="size"/> times a torch's (a burning house: 6 to 12).</summary>
+        public void AddBlaze(Vector3 at, float size)
+        {
+            Fire f = Make("Blaze " + _blazes.Count, size, false);
+            f.Root.position = at;
+            _blazes.Add(f);
+            _last = double.NaN;
+        }
+
+        public void ClearBlazes()
+        {
+            foreach (Fire f in _blazes) Object.DestroyImmediate(f.Root.gameObject);
+            _blazes.Clear();
+        }
+
+        private Fire Make(string name, float size, bool pole)
+        {
+            var f = new Fire { Size = size };
+            var o = new GameObject(name) { hideFlags = HideFlags.DontSave };
+            o.transform.SetParent(_root.transform, false);
+            f.Root = o.transform;
+            if (pole)
+            {
+                var p = new GameObject("Pole") { hideFlags = HideFlags.DontSave };
+                p.transform.SetParent(f.Root, false);
+                p.AddComponent<MeshFilter>().sharedMesh = _poleMesh;
+                var r = p.AddComponent<MeshRenderer>();
+                r.sharedMaterial = _wood;
+                f.Pole = p.transform;
+            }
+            f.Flame = FxParts.Make(f.Root, "Flame", _flame, 400, -0.05f);
+            Flame(f.Flame, size);
+            f.Embers = FxParts.Make(f.Root, "Embers", _ember, 200, -0.02f);
+            Embers(f.Embers, size);
+            f.Smoke = FxParts.Make(f.Root, "Smoke", _smoke, 120, -0.01f);
+            Smoke(f.Smoke, size);
+            Rates(f);
+            return f;
+        }
+
+        private void Rates(Fire f)
+        {
+            float s = Mathf.Sqrt(f.Size);
+            var e = f.Flame.emission; e.enabled = true; e.rateOverTime = _spec.Flames * s;
+            var m = f.Embers.emission; m.enabled = _spec.Embers > 0; m.rateOverTime = _spec.Embers * s;
+            var k = f.Smoke.emission; k.enabled = _spec.Smoke > 0; k.rateOverTime = _spec.Smoke * s;
+        }
+
+        private static void Flame(ParticleSystem s, float size)
+        {
+            var main = s.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f * size, 0.3f * size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            main.startColor = new Color(1f, 0.85f, 0.55f, 0.85f);
+            var shape = s.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.06f * size;
+            var v = s.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            v.y = new ParticleSystem.MinMaxCurve(0.7f * Mathf.Sqrt(size), 1.1f * Mathf.Sqrt(size));
+            v.z = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            var c = s.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.95f, 0.75f), 0f), new GradientColorKey(new Color(1f, 0.62f, 0.2f), 0.35f), new GradientColorKey(new Color(0.85f, 0.22f, 0.05f), 0.8f), new GradientColorKey(new Color(0.4f, 0.08f, 0.02f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.1f), new GradientAlphaKey(0.55f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            c.color = g;
+            var z = s.sizeOverLifetime;
+            z.enabled = true;
+            z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.35f)));
+            var n = s.noise;
+            n.enabled = true;
+            n.strength = 0.18f;
+            n.frequency = 2.2f;
+            n.scrollSpeed = 1.2f;
+            var r = s.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sortingFudge = -2f;
+        }
+
+        private static void Embers(ParticleSystem s, float size)
+        {
+            var main = s.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.028f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.7f, 0.3f, 1f), new Color(1f, 0.45f, 0.12f, 1f));
+            var shape = s.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.08f * size;
+            var v = s.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            v.y = new ParticleSystem.MinMaxCurve(0.9f, 1.8f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
+            var n = s.noise;
+            n.enabled = true;
+            n.strength = 0.6f;
+            n.frequency = 0.8f;
+            FxParts.FadeOut(s, 0.5f);
+        }
+
+        private static void Smoke(ParticleSystem s, float size)
+        {
+            var main = s.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.5f, 3.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.25f * size, 0.4f * size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            main.startColor = new Color(0.16f, 0.15f, 0.14f, 0.22f);
+            var shape = s.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.05f * size;
+            shape.position = new Vector3(0, 0.35f * size, 0);
+            var v = s.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.1f, 0.15f);
+            v.y = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            var z = s.sizeOverLifetime;
+            z.enabled = true;
+            z.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 3f));
+            var c = s.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0f, 1f) });
+            c.color = g;
+            s.GetComponent<ParticleSystemRenderer>().sortingFudge = 2f;
+        }
+
+        /// <summary>
+        /// Stand a fire under each enabled torch light (the head just under the light), step them to <paramref name="seconds"/> (the fight's time), flicker the
+        /// lights round <paramref name="intensity"/>, and give the nearest <see cref="FireSpec.ShadowedLights"/> their shadows.
+        /// </summary>
+        public void Update(IReadOnlyList<Light> lights, double seconds, Vector3 eye, float intensity = FireRules.TorchIntensity)
+        {
+            _root.SetActive(On);
+            if (!On) return;
+            int on = 0;
+            for (int i = 0; i < lights.Count; i++) if (lights[i] != null && lights[i].enabled) on++;
+            while (_torches.Count < on) _torches.Add(Make("Torch " + _torches.Count, 1f, true));
+            _rank.Clear();
+            int t = 0;
+            for (int i = 0; i < lights.Count; i++)
+            {
+                Light l = lights[i];
+                if (l == null || !l.enabled) continue;
+                Fire f = _torches[t++];
+                f.Root.gameObject.SetActive(true);
+                Vector3 head = l.transform.position - new Vector3(0, 0.12f, 0);
+                f.Root.position = head;
+                if (f.Pole != null)
+                {
+                    float h = Mathf.Max(0.3f, head.y - Ground(head));
+                    f.Pole.localScale = new Vector3(0.05f, h * 0.5f, 0.05f);
+                    f.Pole.localPosition = new Vector3(0, -h * 0.5f, 0);
+                }
+                l.intensity = intensity * FireRules.Flicker(seconds, i);
+                l.range = _spec.LightRange;
+                _rank.Add(((l.transform.position - eye).sqrMagnitude, i));
+            }
+            for (int k = t; k < _torches.Count; k++) _torches[k].Root.gameObject.SetActive(false);
+            _rank.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            for (int r = 0; r < _rank.Count; r++) lights[_rank[r].Item2].shadows = FireRules.Shadowed(_spec, r) ? _spec.Shadows : LightShadows.None;
+
+            double dt = double.IsNaN(_last) ? double.PositiveInfinity : seconds - _last;
+            bool seek = dt < 0 || dt > 0.5;
+            for (int k = 0; k < t; k++) Step(_torches[k], seek, (float)dt);
+            foreach (Fire f in _blazes) Step(f, seek, (float)dt);
+            _last = seconds;
+        }
+
+        /// <summary>The ground under a torch (the director's ground: 0 where it has none).</summary>
+        public System.Func<Vector3, float> GroundAt;
+        private float Ground(Vector3 at) => GroundAt != null ? GroundAt(at) : 0f;
+
+        private static void Step(Fire f, bool seek, float dt)
+        {
+            foreach (ParticleSystem s in new[] { f.Flame, f.Embers, f.Smoke })
+            {
+                // a seek or the first frame: the fire has been burning; fill it as if for a few seconds
+                if (seek) s.Simulate(3.5f, false, true, false);
+                else if (dt > 0f) s.Simulate(dt, false, false, false);
+            }
+        }
+
+        public void Hide()
+        {
+            foreach (Fire f in _torches) f.Root.gameObject.SetActive(false);
+        }
+
+        public void Destroy()
+        {
+            if (_root != null) Object.DestroyImmediate(_root);
+            Object.DestroyImmediate(_flame);
+            Object.DestroyImmediate(_ember);
+            Object.DestroyImmediate(_smoke);
+            Object.DestroyImmediate(_wood);
+        }
+    }
+}

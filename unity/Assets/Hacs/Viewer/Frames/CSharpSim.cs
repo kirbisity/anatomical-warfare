@@ -114,6 +114,8 @@ namespace Hacs.Viewer
             public int Collections;
             public string PortFailure;
             public LiveWarmUp WarmUp;
+            /// <summary>A start's answer: the bout's soft ground and fires (the worker read them from its world).</summary>
+            public Hacs.Sim.Engine.PlaceFxView PlaceFx;
             public double WarmUpMs;
         }
 
@@ -249,6 +251,7 @@ namespace Hacs.Viewer
                     try
                     {
                         host.Receive(input.Kind, input.Payload, input.Payload.Length);
+                        if (input.Kind == LivePackets.Start) making.PlaceFx = host.PlaceFx;
                         if (making.Tick)
                         {
                             making.Ms = clock.Elapsed.TotalMilliseconds - at;
@@ -345,6 +348,8 @@ namespace Hacs.Viewer
                     }
                     _statuses++;
                 }
+                // (the bout's own answer to its start: the place's soft ground and fires, on the frames that start made)
+                if (answer.PlaceFx != null && answer.Seq >= _boutSeq && Frames != null) Frames.PlaceFx = answer.PlaceFx;
                 if (answer.PortFailure != null)
                 {
                     _in.Fail(answer.PortFailure);
