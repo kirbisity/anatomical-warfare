@@ -10,8 +10,8 @@ per-place lighting is the flagship lane's (`mac/flagship`).
 | FX1 | ~~Settings keys~~ **Done (round 2)**: `QualityRules` reads `Hacs.Prefs.PrefKeys.Quality`, `.MotionBlur`, `.DynamicResolution` with the Settings screen's values (`auto`/`high`/`low`, `off`/`subtle`/`cinematic`, `on`/`off`; also `medium` and 0..2). `Hacs.Viewer.Showcase` now references `Hacs.Prefs` (the Viewer gate already lists it for `Hacs.Viewer`). | | `auto`: High on a PC, Low on an iPhone; `-lookQuality` overrides. |
 | FX2 | ~~Gunshot events~~ **Done (round 2, U-SHOTS)**: the smoke and flash read `IFrameSource.ShotsAt` (muzzle, weapon), their way toward the shooter's `LandingsAt` point; `sarhu60` re-recorded at v14 (`Fx/Tests/Sarhu60Record.cs`, explicit). | | Old (v12/v13) records: no smoke; the capture's demonstration volley is a fallback only. |
 | FX3 | (optional) **Cannon shots' impact point** (`to`) and a **ground-hit event** for balls and bullets. | Dirt kicked up where a ball lands. | Not drawn. |
-| FX4 | **Fords for the viewer.** The places' soft ground named `ford` (SoftPresets, BakedPlace floors' `soft` with `SoftNames`) lives in `Hacs.Content`, which the Viewer may not name. Wanted: the soft areas (name, x and z ranges, Unity axes) on `ArenaInfo` or `IFrameSource`, and the water's surface height where the place draws water. | Splashes (`Fx/Water/SplashFx`): `SplashFx.Fords.Add(new Ford(min, max, depth))` is the one call. | Only `SplashFx.Forced` (the capture's proof ford). |
-| FX5 | **Fire points** (place lane / flagship): where a place burns (the Last Night's smouldering town, `Smoulder` 1; a fort's braziers): positions and sizes. | `FireFx.AddBlaze(at, size)` draws flame, embers and smoke there. | Torches only (round the fight at a night look or a night place). |
+| FX4 | ~~Fords for the viewer~~ **Done (round 3, U-PLACEFX)**: `ShowcaseDirector` reads `IFrameSource.PlaceFx` when it changes; each `SoftGroundView` with `Ford` becomes a `Ford` (`SplashRules.FordsOf`: its box, the surface the ground at its middle plus `Water`; an ellipse patch splashes over its whole box). Was: The places' soft ground named `ford` (SoftPresets, BakedPlace floors' `soft` with `SoftNames`) lives in `Hacs.Content`, which the Viewer may not name. Wanted: the soft areas (name, x and z ranges, Unity axes) on `ArenaInfo` or `IFrameSource`, and the water's surface height where the place draws water. | Splashes (`Fx/Water/SplashFx`): `SplashFx.Fords.Add(new Ford(min, max, depth))` is the one call. | Only `SplashFx.Forced` (the capture's proof ford). A replay gets them only where `RecordedJsFrames.PlaceFx` is set. |
+| FX5 | ~~Fire points~~ **Done (round 3, U-PLACEFX)** for what C# has: each `FirePointView` burns as a blaze (`FireRules.BlazeOf`: a rest brazier 2 torches' fire, a brazier 1.4, a torch 0.8, dim 0.55; flame 0.9 m over a brazier's foot, 0.3 m over a torch's bracket). Only Dunnottar's stage props exist in C#; Pyongyang's burning houses, braziers and camp fires are still web-only, so its night torches stay. Was: (place lane / flagship): where a place burns (the Last Night's smouldering town, `Smoulder` 1; a fort's braziers): positions and sizes. | `FireFx.AddBlaze(at, size)` draws flame, embers and smoke there. | Torches only (round the fight at a night look or a night place). Night places keep the 4 stand-in torches. |
 | FX6 | **The ring duel's sun (flagship / place lane).** Root cause of the missing shadow: the ring's look puts the sun at **7 degrees** (intensity 1.75) under a custom ambient of about 2 (sky 0.94/1.10/1.51): the direct light on the floor is 1.75 x sin 7 = 0.21 against an ambient over 1, so a full shadow darkens the floor by about a tenth, in streaks 8x a man's height. Not the shadow settings: 70 m reach, 4 cascades, 4096 map, the camera 5 m from the men (`-diag` in FxCapture logs them). Proof 9: the same frame with the sun lifted to 45 degrees shows hard shadows. The ring is a planned Night-family place still drawn as the Field family; its own key spot (`PlaceView` "Place key", soft shadows) is turned off because the open air is on. | Give the ring a higher sun or its key spot (its family), or less ambient. | |
 | FX7 | **sarhu60's v14 record (hub decision).** Recorded again from the JS's createWorld call (jsbattle.mjs, then `Sarhu60Record`, the BattleRecorder at `BattleRun.Version = HrplRebuilt.Version`): 14 shots, 8 landings. Put over `Viewer/Replays/sarhu60.bytes` it fails ten hub goldens: five read the version (12 expected: CrowdBase, DressRecord, FaceLife, HorseTack, ...), and FaceDrive (frame 449), LoftBody (frame 420) and FaceTests (sarhu60/30's hair) differ: the C# record is no longer the JS's frame for frame. So it lives beside the pilot, `Showcase/Fx/Replays/sarhu60-shots.bytes` (the Showcase lists it). | To replace the pilot: rebaseline those goldens, or record the JS's v14 replay. | The showcase plays the v14 record; the viewer's pilots are unchanged. |
 
@@ -77,3 +77,104 @@ per-place lighting is the flagship lane's (`mac/flagship`).
   (replay) before | after, 12 Colosseum blow (replay), 13 linear colour before | after, 14 Sarhu: round 1's demonstration volley | the record's own volleys (v14), 15 night Low | High.
   Stills: `~/Documents/unix_workspace/aw-logs/fx/r2/{before,after,after-lin,after-low}` (FxCapture fx1-fx15; `-round1` is the before).
 - Tests: LaneFxTests 21 (round 2: fire steps, flicker, night torches, the fire system, fords, the splash system, the landed puff, landings, ash). The full Viewer EditMode run (-nographics) after merging pilot-next 7b3711af: **943 passed, 0 failed**, 35 skipped, 0 error CS.
+
+## Round 3 (blood pools, soft shadows, the Colosseum demo, the frame breakdown)
+
+All on this Mac's editor (Unity 6000.6.12f1, Metal, batch mode), `FxBench` (draw, render, a pixel read back, 150 frames counted after 10), Low step (the phone URP
+asset, 0.8 scale). Other agents' Unity runs share the machine: a run moves by about 1 ms from one session to the next, so differences under 1 ms are noise.
+
+- **Blood pools** (FX-B, `Fx/Blood`): **2.49 ms mean, 16.9 worst -> 0.18 mean** on sarhu60. The cause: a pool had two textures of its own (128 x 128,
+  colour and mask) and its own material and projector, made when it first showed, and each painting filled 16 384 texels with an atan2, a sqrt, a cos, a sin and
+  eight sines for the value noise apiece, then uploaded both maps whole. Now: one atlas (colour and mask) for all the pools, one material (instanced decals,
+  the projector's uvScale and uvBias pick the cell); the cap and the cell by step: **Low 16 pools of 64 texels, Medium 36 of 96, High 64 of 128** (a pool
+  past the cap is not drawn until a cell frees); the projectors (one a cell) and the marks' 48 made with the atlas, not when blood first pools; a painting is
+  staged in a small map and copied into its cell on the GPU (`Graphics.CopyTexture`; a device without it writes the cell); the angle, spoke and distance of
+  each texel are made once a size, the noise's lattice hashes once a painting (`BloodLook.PoolMaps`, the same picture: a test checks it texel for texel
+  against the old painting, within one step of 255); a seek back repaints at most 3 pools a frame. One painting a frame as before. A worst frame of about
+  10 ms is still seen once in a run in the blood laps (pools on sarhu60, marks on the Colosseum), the GC's or the editor's, not a painting.
+- **Soft shadows off slower (43.8 ms in round 2)**: **the editor compiling shader variants on first use, not a runtime cost.** In batch mode Unity compiles a
+  variant the first time it draws it, inside the frame. Turning soft shadows off (or every shadow off) switches every lit material to variants not yet drawn
+  (`_SHADOWS_SOFT` off, the shadow keywords off). Proof: the Colosseum's softshadows and noshadows variants ran at **68.5 and 57.7 ms** the first time
+  (none 12.2) and at **10.4 and 9.7 ms** in the next session (none 10.8), once the shader cache held them; sarhu60's softshadows 22.0 and 21.9 against none
+  21.3 to 22.2. A player build compiles its variants ahead, so nothing to fix in the look. For the iPhone lane: a variant the build strips is not drawn at
+  all, so the phone asset must keep the shadow variants the Low step uses (the sun soft at low quality: soft shadows on in `ShowcasePhoneURP`, or the sun falls
+  back to hard, which is fine).
+- **Colosseum duel (the demo), Low**: **1600 x 900: 10.8 to 12.2 ms (82 to 92 fps)**; **Phone (Low, `-placeTier phone`, 2532 x 1170, the phone asset's
+  0.8 scale): 14.2 ms (70 fps)**. Both under 16.6 ms; nothing of lane 5's had to go. What it costs at the phone's size (off, ms saved): post-processing 6.1
+  (8.1 without), shadows 1.5, the effects 1.1, the men 0.9; every profile switch off together (bloom, dof, motion blur, SSAO, flare, ...) only 0.8, so the post
+  cost is the post path itself (an intermediate target at 0.8 scale, the colour grading and the final scale-up), not an effect. The replay's first frame
+  builds the impact plan over the record (ImpactFx, 17 ms once on the Colosseum, 117 ms on sarhu60's 60 men): a hitch when a replay opens, not a frame cost.
+- **For the iPhone lane** (`mac/iphone`): post-processing is the largest single cost at the phone's size; on a device, try the Low step without the post path
+  (tonemapping in the shaders) before cutting effects. **For the flagship lane** (`mac/flagship`): the Colosseum's own place and dressing cost under 1 ms here
+  (`noarena`).
+
+**Frame breakdown, Low, sarhu60 (60 men, golden hour), 1600 x 900** (for 60 fps at 500 men). The whole frame 21.3 to 22.2 ms (round 2's 27.9 before the pools),
+draw 4.0 (the script and the draw calls' queueing) + render 17.8 (the editor's render thread and the GPU, waited on). Each row: that system alone off.
+
+| System | Frame with it off (ms) | Its cost (ms) | Note |
+|---|---|---|---|
+| (nothing off) | 21.3 to 22.2 | | |
+| Land (`noland`: the land's and mud's renderers) | 21.3 | about 0.5 | noise level |
+| Grass and plants (`nograss`: the place's plants, the showcase forest and leaves) | 17.9 | **3.9** | the largest render cost |
+| Bodies (skins, hands, feet) | 22.6 | under 0.5 | |
+| Armour (the armoured leads' own skins) | 23.2 | under 0.5 | |
+| Heads and hair | 21.6 | about 0.2 | |
+| Horses and tack | 22.3 | under 0.5 | |
+| Kit (weapons, helmets, shields, figures' parts: InstanceBatch; machines) | 18.8 | **3.0** | many small instanced calls |
+| All the men together (`nomen`) | 17.0 | **4.8** | more than the parts' sum: they share passes |
+| Place dressing and arena (`noarena`) | 22.6 | under 0.5 | |
+| Shadows (`noshadows`: no shadow maps rendered) | 20.3 | **1.5** | |
+| Post-processing (`nopost`) | 19.5 | **2.3** | |
+| Effects (`nofx`: dust, smoke, weather, fire, water, hits, sparks, blood, impacts) | 18.2 to 20.2 | **1.6 to 3.0** | of which script 1.8 to 2.1 |
+| Script (FrameCost laps, mean) | | **4.0 in all** | blood sim 1.4 to 1.5, bodies 0.7, impacts 0.4, blood pools 0.2, frames 0.1, the rest under 0.1 each |
+
+What is left with the men, grass, shadows and post all off is the sky, the land and the editor's own cost (about 10 ms here). The variants are in
+`FxBench` (`-variants "none;noshadows;nopost;noland;nograss;noarena;nobodies;noarmour;noheads;nohorses;nokit;nomen;nofx"`, `-benchSize WxH`, `-look -1` the
+fight's own look; the laps of the first 10 frames apart). The draw switches are `Viewer/Render/DrawParts` (all on; only a bench turns them off).
+- **U-PLACEFX** (w3l candidate a7626f7b merged): fords and fire points from `IFrameSource.PlaceFx` (FX4, FX5 above); the blazes carry no light of their own (the stage props' lights are the place's). The sarhu60 recorder now lives in `Assets/Hacs/Recorders` (hub).
+- Tests: LaneFxTests 26 (round 3: the pools' painting against the old one at 64, 96 and 128; fords and fire points from PlaceFx). The full Viewer EditMode run (-nographics) after merging the w3l candidate a7626f7b: **847 total, 829 passed, 0 failed**, 18 skipped, 0 error CS.
+
+
+## Round 4 (the blood's long frame, the replay's opening, the iPhone's post, the stand-in torches)
+
+Same bench as round 3 (FxBench, this Mac's editor, Low). New: `Fx/FxCost` laps the managed bytes each part of the showcase allocates (the Mono heap's used size;
+Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each long frame's laps, bytes and collections.
+
+- **The blood's once-a-run long frame is not the GC**: no collection ran in any long frame. It came from first uses inside the fight, now moved to when the
+  blood is made (`ShowcaseBlood.Warm`):
+  - The first pool painting made the texel grid: **200 KB, now 16 KB** in that frame. Warm paints a dummy pool and copies it into the atlas once.
+  - The first time a decal material's projector was turned on, URP made that material's decal batch. Now one keeper projector per material stays on far under
+    the ground, and every mark and pool projector is turned on and off once at load.
+  - What is left is one frame in a run: **pools 8.9 to 9.1 ms at the first pool on sarhu60** (16 to 20 KB; warming the first atlas copy did not move it) and **marks 8.6 ms at the first wound on the Colosseum** (45 KB),
+    still no collection in either. The profiler's deep view is the next step. I think it is first-use cost the editor's Mono JIT and Metal pay and an iPhone
+    (IL2CPP, compiled ahead) may not, but that is not measured.
+  - Steady blood laps: pools 0.12 ms, marks 0.01 to 0.06 ms; steady bytes a frame in blood under 100.
+- **Per-frame allocations removed** in fx code: the fire's and the splashes' per-frame step arrays, and the impact plan's sort delegates (a new delegate on
+  every sort, each frame a plan grows). Left: the probe lap's ~400 B a frame (the reflection probe's, not lane 5's fx), and while a replay's plan grows (its first ~150 frames) about 3 KB a frame, the plan's own new entries and its lists growing (kept, not garbage).
+- **The replay's opening hitch** (ImpactFx building its plan over the whole record on the first frame, 117 ms on sarhu60): the plan now takes the record's
+  events at once and its ground dust **8 record frames a frame** (`ImpactFx.GrowFrames`), all 1200 in about 150 frames, about 1 ms a frame while it grows.
+  - First frame: **impacts 117 ms -> 17.7 ms** on sarhu60 (13.2 on the Colosseum), the rest being the events and the systems' making.
+  - A test checks the grown plan against the whole one on sarhu60 and the Colosseum.
+  - Captures (FxCapture, ShowcaseCapture) still build it whole (`ImpactFx.Whole`), as a still is shot from a frame the growing plan may not have reached.
+- **The iPhone's post question** (Colosseum, Low, phone tier, 2532 x 1170, ms):
+
+  | Variant | Frame | Note |
+  |---|---|---|
+  | post as now (0.8 scale) | 13.6 to 14.8 | |
+  | no post (`nopost`) | **9.2 to 9.5** | the whole post path saved: about 4.5 ms |
+  | colour grading only (`cheappost`: bloom, vignette, grain, dof, motion blur off) | 13.8 | saves nothing |
+  | post, full scale (`scale1`) | 13.8 | the scale-up is not the cost |
+  | no post, full scale | 9.4 | |
+  | grading only, full scale | 15.2 | |
+  | post in 8 bits (`ldr`, no HDR target) | 14.0 | saves nothing |
+  | grading only, 8 bits | 13.8 | |
+
+  On this Mac **the cost is URP's post pass itself**, not its effects, its HDR target or the scale-up. **For the iPhone lane**: there, the cheap post is
+  no post at all, with the tonemapping and grading done in the shaders, or a LUT on the final blit. Measure on the device before choosing, as a phone GPU's
+  bandwidth may weigh the HDR target and the scale-up more than this Mac's does.
+- **Stand-in torches** (Pyongyang's fires stay stand-ins): every fire, torch and PlaceFx blaze alike, now has a hot core inside its tongues (`FireFx.Core`,
+  60% of the flame rate). A torch's pole has a dull ember pitch head (unlit: a lit one sat a hand from its own light and went white). Proof 16 (before |
+  after), 17 (torches and a blaze), 18 (4x close-up).
+- **w3l 6542dbe1 merged**: the PlaceFx views are doubles (cast in `SplashRules.FordsOf`, `FireRules.BlazeOf`). `PlaceFxView.None` is a new object each call,
+  so the director tells a change by `SplashRules.Signature` (the contents). It reads PlaceFx when the source changes, and twice a second while the source has
+  none yet (a live fight's arrive at its start).

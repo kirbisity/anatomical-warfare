@@ -319,7 +319,7 @@ namespace Hacs.Viewer
                 double px = (2 * man.Head.Radius * 1.06) / (2 * distance * tan) * camera.pixelHeight;
                 double edge = LodPixels * (1 + (man.Far ? LodBand : -LodBand));
                 man.Far = man.Head.HasFar && px < edge;
-                Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
+                if (DrawParts.Heads) Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
                 if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
@@ -333,7 +333,7 @@ namespace Hacs.Viewer
                 {
                     int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
                     list.CopyTo(from, _matrices, 0, count);
-                    Graphics.DrawMeshInstanced(pair.Key.Mesh, 0, _painted, _matrices, count, null, ShadowCastingMode.On, true);
+                    if (DrawParts.Heads) Graphics.DrawMeshInstanced(pair.Key.Mesh, 0, _painted, _matrices, count, null, ShadowCastingMode.On, true);
                     Instances += count;
                     Calls++;
                 }

@@ -75,6 +75,31 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             }
         }
 
+        [TestCase("duel-colosseum")]
+        [TestCase("sarhu60")]
+        public void A_replays_plan_grown_a_few_frames_a_tick_is_the_plan_built_whole(string name)
+        {
+            // (lane 5 round 4: a replay's plan takes in ImpactFx.GrowFrames of its record a frame instead of all of it when it opens)
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + name + ".bytes");
+            Assert.NotNull(asset, name);
+            IFrameSource all = RecordedJsFrames.FromBytes(asset.bytes);
+            var options = new ImpactPlan.Options { Loose = 0.45f };
+            ImpactPlan whole = ImpactPlan.Build(all, options);
+            ImpactPlan grown = ImpactPlan.Begin(all, options);
+            int ticks = 0;
+            while (grown.GroundFrames < all.FrameCount) { grown.Extend(all, options, grown.GroundFrames + ImpactFx.GrowFrames); ticks++; }
+            Assert.Greater(ticks, 1);
+            Assert.AreEqual(whole.Bursts.Count, grown.Bursts.Count, "bursts");
+            Assert.AreEqual(whole.Pulses.Count, grown.Pulses.Count, "pulses");
+            Assert.AreEqual(whole.Grounds.Count, grown.Grounds.Count, "ground events");
+            for (int i = 0; i < whole.Grounds.Count; i++)
+            {
+                Assert.AreEqual(whole.Grounds[i].Seconds, grown.Grounds[i].Seconds, 0f, "ground " + i);
+                Assert.AreEqual(whole.Grounds[i].Count, grown.Grounds[i].Count, "ground count " + i);
+                Assert.AreEqual(whole.Grounds[i].At.x, grown.Grounds[i].At.x, 0f);
+            }
+        }
+
         [Test]
         public void A_live_pulse_ages_in_real_seconds_whatever_the_pace()
         {

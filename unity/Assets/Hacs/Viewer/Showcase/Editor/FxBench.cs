@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Hacs.Viewer.Showcase.Fx;
 using Debug = UnityEngine.Debug;
@@ -17,6 +18,83 @@ namespace Hacs.Viewer.Showcase.Editor
     /// </summary>
     public static class FxBench
     {
+        private static readonly string[] Own = { "shadow1024", "noshadows", "nopost", "noland", "nograss", "nobodies", "noarmour", "noheads", "nohorses", "nokit", "nofx", "nomen", "noarena", "cheappost", "scale1", "ldr" };
+        private static bool? _hdrWas;
+        private static readonly List<VolumeComponent> _postOff = new List<VolumeComponent>();
+        private static float _scaleWas = -1f;
+
+        /// <summary>
+        /// Round 4, the iPhone's post question: "cheappost" leaves only the colour grading on (tonemapping, colour adjustments and the other grading
+        /// components of every volume; bloom, vignette, grain, depth of field, motion blur, the lens's effects off), "scale1" renders at full scale
+        /// (no intermediate target scaled up). Undone at the next variant.
+        /// </summary>
+        private static void Post(string variant, UniversalRenderPipelineAsset urp)
+        {
+            foreach (VolumeComponent c in _postOff) if (c != null) c.active = true;
+            _postOff.Clear();
+            if (urp != null && _scaleWas >= 0f) { urp.renderScale = _scaleWas; _scaleWas = -1f; }
+            if (variant.Contains("cheappost"))
+                foreach (Volume v in UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                {
+                    VolumeProfile profile = v.HasInstantiatedProfile() ? v.profile : v.sharedProfile;
+                    if (profile == null) continue;
+                    foreach (VolumeComponent c in profile.components)
+                        if (c.active && !(c is Tonemapping || c is ColorAdjustments || c is ColorLookup || c is WhiteBalance || c is ChannelMixer || c is LiftGammaGain
+                              || c is ShadowsMidtonesHighlights || c is SplitToning || c is ColorCurves)) { c.active = false; _postOff.Add(c); }
+                }
+            if (variant.Contains("scale1") && urp != null) { _scaleWas = urp.renderScale; urp.renderScale = 1f; }
+            // ("ldr": the frame kept in 8 bits, no HDR target for the post to read)
+            if (urp != null && _hdrWas.HasValue) { urp.supportsHDR = _hdrWas.Value; _hdrWas = null; }
+            if (variant.Contains("ldr") && urp != null) { _hdrWas = urp.supportsHDR; urp.supportsHDR = false; }
+        }
+        private static readonly List<Renderer> _off = new List<Renderer>();
+        private static bool? _plantsWere;
+        private static int _longAt = -1, _longGc;
+        private static double _longMs;
+        private static long _longBytes;
+
+        /// <summary>The scene's renderers under an object whose name starts with one of <paramref name="names"/>, turned off (and kept to turn back on).</summary>
+        private static void HideUnder(params string[] names)
+        {
+            foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled) continue;
+                for (Transform t = r.transform; t != null; t = t.parent)
+                {
+                    bool hit = false;
+                    foreach (string n in names) if (t.name.StartsWith(n, StringComparison.Ordinal)) { hit = true; break; }
+                    if (hit) { r.enabled = false; _off.Add(r); break; }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Round 3 (the per-system breakdown): the bench's own switches, the rest of the variant being the profile's. noshadows (the camera renders no shadow maps),
+        /// nopost (no post-processing), noland (the land's objects off), nograss (the place's plants and the showcase's forest and leaves), nobodies, noarmour,
+        /// noheads, nohorses, nokit, nomen (all five: DrawParts), nofx (every effect: ShowcaseDirector.FxOn).
+        /// </summary>
+        private static void Parts(ShowcaseDirector director, BattleViewer viewer, string variant, out string switches)
+        {
+            var words = new List<string>();
+            foreach (string w in variant.Split(',')) { string t = w.Trim().ToLowerInvariant(); if (t.Length > 0) words.Add(t); }
+            bool Has(string w) => words.Contains(w);
+            var data = viewer.ViewCamera.GetUniversalAdditionalCameraData();
+            data.renderShadows = !Has("noshadows");
+            data.renderPostProcessing = !Has("nopost");
+            foreach (Renderer r in _off) if (r != null) r.enabled = true;
+            _off.Clear();
+            if (Has("noland")) HideUnder("Land", "Mud ");
+            if (Has("noarena")) HideUnder("Arena", "Showcase colosseum", "Place dressing", "Placed", "Sekigahara camps");
+            bool men = !Has("nomen");
+            DrawParts.Bodies = men && !Has("nobodies"); DrawParts.Armour = men && !Has("noarmour"); DrawParts.Heads = men && !Has("noheads");
+            DrawParts.Horses = men && !Has("nohorses"); DrawParts.Kit = men && !Has("nokit");
+            director.FxOn(!Has("nofx"));
+            var rest = new List<string>();
+            foreach (string w in words) if (Array.IndexOf(Own, w) < 0) rest.Add(w);
+            if (Has("nograss")) { rest.Add("forest"); rest.Add("leaves"); }
+            switches = string.Join(",", rest);
+        }
+
         public static void Run()
         {
             string file = ShowcaseCapture.Argument("-replay") ?? throw new ArgumentException("-replay <file> is required");
@@ -26,11 +104,15 @@ namespace Hacs.Viewer.Showcase.Editor
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
             BattleViewer viewer = director.Viewer;
             int width = ShowcaseCapture.Width, height = ShowcaseCapture.Height;
+            // (round 3: "-benchSize 2532x1170", the frame of an iPhone held sideways, for the Phone bench)
+            string size = ShowcaseCapture.Argument("-benchSize");
+            if (size != null) { string[] wh = size.Split('x'); width = int.Parse(wh[0]); height = int.Parse(wh[1]); }
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = width / (float)height;
             var source = RecordedJsFrames.FromFile(file);
             viewer.Open(source);
+            if (look < 0) look = ShowcaseLooks.For(source); // (-look -1: the fight's own look, as the game shows it)
             director.SetLook(look);
             viewer.Playback.Playing = false;
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
@@ -44,36 +126,52 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (variants.Count == 0)
                     {
+                        Parts(director, viewer, "none", out _);
+                        Post("none", QualitySettings.renderPipeline as UniversalRenderPipelineAsset);
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         return false;
                     }
                     variant = variants.Dequeue().Trim();
                     var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
                     if (urp != null && shadowWas >= 0) urp.mainLightShadowmapResolution = shadowWas;
-                    string switches = variant.Replace("shadow1024", "").Replace(",,", ",").Trim(',');
+                    Parts(director, viewer, variant, out string switches);
                     director.Profile = ShowcaseProfile.Off(switches.Length == 0 ? "none" : switches);
                     director.ApplyProfile();
+                    // (the place's own plants, after the profile (whose look may hide them for the stage's own))
+                    if (_plantsWere.HasValue) { Hacs.Viewer.Env.Plants.PlantField.Hidden = _plantsWere.Value; _plantsWere = null; }
+                    if (variant.Contains("nograss")) { _plantsWere = Hacs.Viewer.Env.Plants.PlantField.Hidden; Hacs.Viewer.Env.Plants.PlantField.Hidden = true; }
+                    Post(variant, urp);
                     if (variant.Contains("shadow1024") && urp != null) { shadowWas = urp.mainLightShadowmapResolution; urp.mainLightShadowmapResolution = 1024; }
                     drawMs = renderMs = 0; i = counted = 0;
                     FrameCost.On = first;
                     FrameCost.Reset();
+                    FxCost.On = first; FxCost.Reset();
                 }
                 if (i >= frames)
                 {
                     Debug.Log(string.Format("[fxbench] {0} look {1} {2} variant '{3}': draw {4:0.00} ms + render {5:0.00} ms = {6:0.0} ms = {7:0} fps at {8}x{9}, scale {10:0.00}",
                         ShowcaseQuality.Choice.Quality, look, Path.GetFileName(file), variant, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), width, height,
                         director.Quality != null ? director.Quality.Scale : -1f));
-                    if (first) Debug.Log("[fxbench] laps " + FrameCost.Summary());
+                    if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
+                    if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
                     first = false;
-                    FrameCost.On = false;
+                    FrameCost.On = false; FxCost.On = false;
                     variant = null;
                     return true;
                 }
+                // (round 3: the laps of the first ten frames (the replay's opening: plans built, systems made) apart from the steady ones counted after)
+                if (i == 10 && first) { Debug.Log("[fxbench] laps of the first 10 frames " + FrameCost.Summary()); FrameCost.Reset(); Debug.Log("[fxbench] bytes of the first 10 frames " + FxCost.Summary()); FxCost.Reset(); }
                 viewer.Playback.SeekFrame((i * 2) % source.FrameCount);
                 var one = Stopwatch.StartNew();
                 FrameCost.Begin();
+                FxCost.Begin();
+                // (round 4: a long frame's laps, the bytes it allocated and whether a collection ran in it)
+                if (_longAt >= 0) { Debug.Log($"[fxbench] long frame {_longAt}: draw {_longMs:0.0} ms, {_longBytes} B allocated, {_longGc} collections; laps {FrameCost.Line()}"); _longAt = -1; }
+                int gcBefore = GC.CollectionCount(0);
+                long bytesBefore = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
                 viewer.DrawFrame();
                 double draw = one.Elapsed.TotalMilliseconds;
+                if (first && i >= 10 && draw > 6.0 + drawMs / Math.Max(1, counted) * 1.5) { _longAt = i; _longMs = draw; _longBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - bytesBefore; _longGc = GC.CollectionCount(0) - gcBefore; }
                 viewer.ViewCamera.Render();
                 RenderTexture.active = target;
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);

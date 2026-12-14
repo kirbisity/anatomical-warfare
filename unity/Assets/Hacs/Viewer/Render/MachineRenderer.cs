@@ -148,7 +148,7 @@ namespace Hacs.Viewer
             if (mesh == null) return;
             Instances++;
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || _material == null) return;
-            Graphics.DrawMesh(mesh, m, _material, 0, null, 0, _block, ShadowCastingMode.On, true);
+            if (DrawParts.Kit) Graphics.DrawMesh(mesh, m, _material, 0, null, 0, _block, ShadowCastingMode.On, true);
         }
 
         private static Vector3 At(float[] a, int i) => new Vector3(a[i], a[i + 1], a[i + 2]);
