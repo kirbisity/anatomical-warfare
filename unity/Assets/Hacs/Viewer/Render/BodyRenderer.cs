@@ -212,7 +212,12 @@ namespace Hacs.Viewer
                     }
                     else
                     {
-                        skins.Add(new Skin { Near = ape != null ? BodyMeshes.Of(full, info.Name + " (ape)", LookColor.Multiples(ape.Tint, new Color(Math.Max(8, (int)skinColour.r) / 255f, Math.Max(8, (int)skinColour.g) / 255f, Math.Max(8, (int)skinColour.b) / 255f))) : BodyMeshes.Of(full, info.Name) });
+                        // (v13: his face colour carried down his bare neck, faded out over two thirds of it: NeckTint; D61: a tint over the skin, made linear multiples)
+                        var skinBase = new Color(Math.Max(8, (int)skinColour.r) / 255f, Math.Max(8, (int)skinColour.g) / 255f, Math.Max(8, (int)skinColour.b) / 255f);
+                        float[] neckTint = ape == null && info.FaceColor != 0
+                            ? NeckTint.Tint(NeckTint.Fade(full.Positions, NeckPoints(body, baseRig, out D3 bareHead), bareHead, body.Lengths[BodyRecord.HeadRadius], null), skinColour, info.FaceColor)
+                            : null;
+                        skins.Add(new Skin { Near = ape != null ? BodyMeshes.Of(full, info.Name + " (ape)", LookColor.Multiples(ape.Tint, skinBase)) : neckTint != null ? BodyMeshes.Of(full, info.Name, LookColor.Multiples(neckTint, skinBase)) : BodyMeshes.Of(full, info.Name) });
                         Vertices += full.Vertices;
                     }
                     men.Add(new List<int>());
@@ -276,6 +281,13 @@ namespace Hacs.Viewer
                     note = "the Sim's tables are not loaded: " + DressTables.Error;
                     return null;
                 }
+                // (v13: his face colour carried down the bare skin of his neck, faded out at the collar: NeckTint)
+                if (info.FaceColor != 0)
+                {
+                    D3 neck = NeckPoints(info.Body, rig, out D3 head);
+                    float[] fade = NeckTint.Fade(paint.Final.Positions, neck, head, info.Body.Lengths[BodyRecord.HeadRadius], paint.SkinMask);
+                    NeckTint.Paint(paint.Colors, fade, paint.SkinMask, MachineLook.SkinOf(info), info.FaceColor);
+                }
                 return ArmourSkins.Make(paint, _armourShader, info.Name + " (armour)");
             }
             catch (NotSupportedException e)
@@ -283,6 +295,15 @@ namespace Hacs.Viewer
                 note = e.Message;
                 return null;
             }
+        }
+
+        /// <summary>His neck's and head's points in the bind pose his skin (and armour) is built in: the base body's where he has one, else the rig's.</summary>
+        public static D3 NeckPoints(BodyRecord body, BaseRig rig, out D3 head)
+        {
+            D3[] points = Rig.BindPoints(body);
+            if (rig != null && body.Base != null) points = BaseBody.BindJointsOf(rig, points, body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
+            head = points[P.Head];
+            return points[P.Neck];
         }
 
         /// <summary>Whether <see cref="Build"/> makes the men's armour on worker threads (the same arrays, a test compares; false: on this thread, as before).</summary>

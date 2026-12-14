@@ -394,10 +394,12 @@ namespace Hacs.Viewer.Tests
                     Assert.NotNull(Resources.Load<Texture2D>("Armour/tile-" + kind + "-" + map), kind + " " + map);
             Texture2D atlas = Resources.Load<Texture2D>("Armour/cloth-atlas");
             Assert.NotNull(atlas, "cloth atlas");
-            Assert.AreEqual(2048, atlas.width);
-            Assert.AreEqual(2048, atlas.height);
+            // (the source's size, capped by the active target's import: the iPhone takes the atlas at 1024)
+            int atlasSize = System.Math.Min(2048, TextureCap.Of("Assets/Hacs/Viewer/Resources/Armour/cloth-atlas.png"));
+            Assert.AreEqual(atlasSize, atlas.width);
+            Assert.AreEqual(atlasSize, atlas.height);
             Texture2D plate = Resources.Load<Texture2D>("Armour/tile-plate-albedo");
-            Assert.AreEqual(512, plate.width);
+            Assert.AreEqual(System.Math.Min(512, TextureCap.Of("Assets/Hacs/Viewer/Resources/Armour/tile-plate-albedo.png")), plate.width);
             Assert.AreEqual(TextureWrapMode.Repeat, plate.wrapMode, "the tiles repeat");
         }
 

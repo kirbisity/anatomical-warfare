@@ -116,18 +116,20 @@ namespace Hacs.Viewer
             _horses = new Horse[n];
             var looks = new List<Look>();
             var riders = new List<List<int>>();
-            var byModel = new Dictionary<TackModel, int>();
+            var byModel = new Dictionary<(TackModel, bool), int>();
             for (int i = 0; i < n; i++)
             {
                 if (!drawn[i]) continue;
                 HorseInfo info = source.Fighter(i).Horse;
                 TackModel model = ModelOf(info);
                 if (model == null) continue;
-                if (!byModel.TryGetValue(model, out int at))
+                // (v13, K-ERA: a rider of an age before the stirrup has none; his horse's look is made without the irons and leathers)
+                bool stirrups = info.Stirrups;
+                if (!byModel.TryGetValue((model, stirrups), out int at))
                 {
                     at = looks.Count;
-                    byModel.Add(model, at);
-                    looks.Add(MakeLook(model));
+                    byModel.Add((model, stirrups), at);
+                    looks.Add(MakeLook(model, stirrups));
                     looks[at].Lace = info.Finish != null ? info.Finish[1] : null;
                     riders.Add(new List<int>());
                 }
@@ -212,7 +214,10 @@ namespace Hacs.Viewer
 
         private static readonly Color Rein = new Color(0x2a / 255f, 0x1a / 255f, 0x10 / 255f, 1f);
 
-        private Look MakeLook(TackModel model)
+        /// <summary>Whether a tack part is drawn: the stirrup irons and leathers only where the rider has stirrups (HRPL v13 HorseInfo.Stirrups).</summary>
+        public static bool DrawsPart(int part, bool stirrups) => stirrups || (part != TackFile.StirrupRing && part != TackFile.StirrupTread && part != TackFile.StirrupLeather);
+
+        private Look MakeLook(TackModel model, bool stirrups)
         {
             // one submesh a (kind, tile): the soft, the steel, each tile
             var keys = new List<string>();
@@ -220,6 +225,7 @@ namespace Hacs.Viewer
             var tiles = new List<string>();
             foreach (TackPiece p in model.Pieces)
             {
+                if (!DrawsPart(p.Part, stirrups)) continue;
                 string key = p.Kind + ":" + p.Tile;
                 if (!keys.Contains(key)) { keys.Add(key); kinds.Add(p.Kind); tiles.Add(p.Tile); }
             }
@@ -233,6 +239,7 @@ namespace Hacs.Viewer
             for (int s = 0; s < keys.Count; s++) lists.Add(new List<int>());
             foreach (TackPiece piece in model.Pieces)
             {
+                if (!DrawsPart(piece.Part, stirrups)) continue;
                 // (the eye's catchlight, the bit's rings and the stirrups resized and darkened: TackLooks)
                 TackPiece p = TackLooks.Refine(model, piece);
                 int submesh = keys.IndexOf(p.Kind + ":" + p.Tile);
@@ -254,7 +261,7 @@ namespace Hacs.Viewer
                     foreach (int index in p.Indices) lists[submesh].Add(first + index);
                 }
             }
-            var mesh = new Mesh { name = "tack " + model.Key, indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            var mesh = new Mesh { name = "tack " + model.Key + (stirrups ? "" : " no-stirrups"), indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
             mesh.SetColors(colours);

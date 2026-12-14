@@ -147,6 +147,86 @@ in first.
 
 The armour noise and the additional-light shadows are already cut.
 
+## Round 3 (2026-12-13)
+
+- **Texture-size tests now pass on both targets.** `LoftPaintTests` (cloth atlas, plate tile) and `PlantsTests` (leaf atlas) compare
+  against the source size capped by the active target's import (`Viewer/Tests/TextureCap.cs`). On the iPhone the leaf atlas is 1024
+  and ASTC, so the byte-for-byte check against the page is made on the PC only.
+- **iOS audio** (`Showcase/Editor/IosAudioImport.cs`): iOS overrides only, so the PC's settings (GameAssetsPostprocessor's, from the
+  manifest) are unchanged. The 321 metas under GameAssets gain an `iPhone` section.
+
+  | Clips | iOS setting |
+  |---|---|
+  | Music | Vorbis quality 0.45, Streaming, no preload |
+  | Effects under 32 KB of source (about a second) | Decompress On Load, Vorbis 0.6 |
+  | Longer effects | Compressed In Memory, Vorbis 0.6 |
+
+  Result: AudioClips in the build went from 42.6 MB to **34.4 MB** (music 40.6 to 32.4), and the Data folder from 327.8 to **320.4 MB**
+  (build 6). If the hub's GameAssets manifest check compares metas, it will need to accept the iOS section.
+- **Poly Haven `.bytes` as mesh assets: not done, because it is not cheap.**
+  - The set holds 3.15 M vertices and 9.4 M indices in 113 MB of files. LZ4HC already compresses them in the app.
+  - Decoded, they come to about 189 MB per copy if every model is loaded. Each place loads only its own: the wood loads some, the
+    Colosseum duel loads none.
+  - On an iPhone a readable mesh is held twice in unified memory: once as its CPU copy and once for the GPU.
+  - The real gain would come from making the meshes non-readable (`UploadMeshData(true)`), which saves half their memory. But two
+    things read them on the CPU: `ShowcaseForest`'s thinned tufts read `mesh.vertices`, and Steam Audio does on the PC.
+  - A conversion at import also needs a new importer or a build-time bake, plus new table paths.
+  - Recommended next step: on the phone, mark the tree meshes non-readable. The tufts that get thinned stay readable. Also store
+    normals and tangents as half floats, which cuts a vertex from 48 to 36 bytes. Together these save about 55-60 % of the forest
+    mesh memory, and nothing for the Colosseum.
+- **The owner's checklist for the first device run:** `~/Documents/unix_workspace/aw-logs/ios/FIRST-RUN.md`. It covers the build
+  command, signing in Xcode, Developer Mode, and what to measure in Instruments for the Colosseum duel and how to send it back.
+
+## Touch pass 2 (2026-12-13, on the hub's U-ACTIONS)
+
+- `TouchControls` and `LiveTouch` now speak `Hacs.Game.Host.FightAction` and send it with `LiveKeys.PressAction` /
+  `ReleaseAction`; whether a control is held comes from `FightKeys.IsHeld`. No key names are left in the touch layer.
+- **Target:** the parts are `FightParts.All`, and the hint shows their HudWords `part.*` words (English or Chinese, from the
+  stored language). Until the pad takes an aimed part, a tap throws the strike that lands there:
+  - head: Jab
+  - body: Teep
+  - legs: Low kick
+- **Buttons:** Jab, Cross, Upper, Kick, Low kick, Teep, Knee and Elbow, plus Guard, Run, Lock, Jump and the stick.
+  - Dropped: Hook and Aim body (shadowed in a duel: `FightKeys.IsShadowed`), and Clinch and Collar tie (no key yet).
+  - A test checks that no offered action is shadowed and that each has a key.
+- Proof stills are re-shot in `Docs~/lead/proof/mac-iphone/`. The gate on the Mac target (Viewer, PlaceLookApplier, FightAction)
+  ran 854: 836 passed, 0 failed, 18 skipped, with 0 error CS.
+- Still needed from the hub: strike names in HudWords (the button labels are English only), and a pad input for an aimed part.
+
+## Round 4 (2026-12-13): phone memory, Phone Low, hint
+
+- **Target hint:** the parts are now separated by a middle dot, because UI Toolkit collapsed the runs of spaces between them.
+- **Poly Haven meshes on the phone** (`ShowcaseForest.MeshOf`, Phone tier only):
+  - Normals and tangents are stored as half floats (`PhoneLayout`). A vertex is now 36 bytes instead of 48; positions and UVs
+    stay full floats.
+  - Meshes are uploaded non-readable, so iOS's shared memory no longer holds a CPU copy beside the GPU one.
+  - The grass tufts stay readable (`KeepsCpuCopy`: paths with `/grass_`), because `Thin` reads them. `Thin` has been checked
+    on a half-float mesh.
+  - Gain, computed from the files: 3.11 M tree, sapling, fern, rock and root vertices and 9.33 M indices. The trees go from
+    373 MB to 149 MB; the grass from 4.0 MB to 3.2 MB. That is **377 MB down to 153 MB, -60 %** with every model loaded.
+    The wood's battle loads most of it; the Colosseum loads none.
+  - The wood was drawn at the Phone tier with the new layout and looks unchanged.
+- **Phone Low** (`QualityChoice.GradingOnly`, asked as `phonelow` in the quality pref or `-lookQuality phonelow`):
+  - Low with the post cut to the colour grade: no bloom, depth of field, motion blur, vignette, grain, chromatic aberration,
+    lens distortion or panini.
+  - No STP pass: the upscaling filter is Linear, restored afterwards.
+  - URP still needs its intermediate target whenever a colour grade is drawn, so "no intermediate target" is not possible
+    with a grade. The plain linear scale-up is URP's final blit, which it draws anyway.
+
+  The Colosseum duel at the Phone tier, 2045x943, M1 Pro (`LivePlay` replay with `"quality"` and `"post"`):
+
+  | | Frame p50 / p90 |
+  |---|---|
+  | Low | 14.5 / 16.4 ms |
+  | Low, post off | 7.9 / 10.7 ms (the post costs 6.6 ms) |
+  | **Phone Low** | **9.0 / 11.4 ms** (-5.5 ms, -38 %; the grade costs about 1 ms) |
+
+  The pref value `phonelow` needs a place on the hub's Settings screen (Quality: auto, high, low, phone low).
+- Gate on the Mac target (Viewer, PlaceLookApplier, FightAction): 856 run, 838 passed, 0 failed, 18 skipped, 0 error CS. Proof
+  stills: `proof/mac-iphone/colosseum-phone-low.jpg`, `wood-phone-half-float-meshes.jpg`, and `touch-target.jpg` re-shot.
+- **Touch labels:** still English. The HudWords `action.*` names are not on origin yet (neither `pilot-next` nor a w3m
+  candidate). They will switch when w3m lands.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
@@ -245,7 +325,7 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 | `#pragma dynamic_branch_fragment` is not needed: the phone's noise switch is a uniform. If the hub ever wants it as a keyword, it belongs in `Tools~/showcase-shaders.mjs`, not in the generated `.shader` files. | hub (Tools~) | For information only. |
 | `gen-armourtex.mjs` writes the armour metas without the trailing space Unity puts after an empty key (`userData: `, `spriteID: `, ...), so every Unity run rewrites the 22 armour metas (whitespace only; never staged here) | hub (Tools~) | Noise in every Mac checkout's `git status` after a Unity run. |
 | The CJK font (24 MB) | hub | Left alone here, as asked; the hub will subset it. |
-| Music import for iOS (quality, Streaming) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
+| Music import for iOS (quality, Streaming): done in round 3 (iOS overrides) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
 
 No hub-side C# failed to compile for iOS: IL2CPP built every assembly (Sim, Menu, Player, Viewer, Steam Audio's scripts) with no error.

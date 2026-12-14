@@ -288,6 +288,15 @@ namespace Hacs.Viewer.Editor
                     if (s.HairStyle != null && (only == null || Array.IndexOf(only, s.FaceId) >= 0)) Strip(s);
                 HeadRenderer.HairSwingOn = false;
             }
+            // (v13 proof: Guan Yu untinted and tinted, a bruise on his left and his right, knocked out and dead)
+            if (wanted.Contains("v13"))
+            {
+                FaceStudio.Pose Named(string n) => Array.Find(FaceStudio.Expressions(), p => p.Name == n);
+                Shoot(FaceStudio.GuanYu(0), calm, "v13", "guanyu-plain", FaceStudio.GuanYu(0).Label);
+                Shoot(FaceStudio.GuanYu(), calm, "v13", "guanyu-tinted", FaceStudio.GuanYu().Label);
+                foreach (string n in new[] { "bruised-left", "bruised-right", "knocked-out", "dead" })
+                    Shoot(FaceStudio.GuanYu(), Named(n), "v13", "guanyu-" + n, "Guan Yu: " + n + "\n" + Named(n).Why);
+            }
             File.WriteAllText(Path.Combine(outDir, "cells.tsv"), table.ToString());
             HeadRenderer.HairCardsOn = true;
             HeadRenderer.StudioBodyOn = false;

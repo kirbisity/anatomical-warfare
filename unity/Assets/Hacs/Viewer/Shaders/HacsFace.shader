@@ -54,6 +54,7 @@ Shader "Hacs/Face"
         _Gaze ("Gaze", Vector) = (0, 0, 0, 0)
         _Flush ("Flush (effort, 0..1)", Float) = 0
         _Bruise ("Bruise (head damage times the bruise share)", Float) = 0
+        _BruiseSide ("Bruise side (0 seeded, 1 u above 0.5, -1 below, 2 front)", Float) = 0
         _ScatterTint ("The colour light takes through the skin", Color) = (1, 0.62, 0.52, 1)
         _SkinEnv ("The sky's reflection on the skin (of the ambient)", Float) = 0.55
         _Catchlight ("The eyes' catchlight", Float) = 0.5
@@ -81,7 +82,7 @@ Shader "Hacs/Face"
         float _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _HairSeed, _Beard, _Mustache;
         float _Lid;
         float4 _Mouth, _MouthBare, _MouthBand, _Gaze;
-        float _Flush, _Bruise, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey, _Shaved;
+        float _Flush, _Bruise, _BruiseSide, _SkinEnv, _Catchlight, _Age, _Female, _Sheen, _HairGrey, _Shaved;
         float4 _GreyTint;
         float4 _ScatterTint;
 
@@ -244,7 +245,9 @@ Shader "Hacs/Face"
             float row = 1.0 - uv.y;
             float old = sstep(45.0, 75.0, _Age);
             // (lane 2) the struck side of a bruised head: one side, by his seed
-            float struckRight = step(0.5, faceHash(float2(_Seed, 2.0)));
+            // (v13: the last blow's side where the record has it, _BruiseSide 1 the u above the middle (his left), -1 below, 2 the front: both sides, centred)
+            float struckRight = abs(_BruiseSide) < 0.5 ? step(0.5, faceHash(float2(_Seed, 2.0))) : step(0.0, _BruiseSide);
+            float struckFront = step(1.5, _BruiseSide);
             float bruiseK = saturate(_Bruise / 0.6);
             // Where the eye is open (the face's own map says), and the upper lid's shade along its top.
             float faceEyeOpen = 1.0 - tex2D(_Fine, uv).b;
@@ -376,10 +379,10 @@ Shader "Hacs/Face"
             float bruiseShine = 0.0;
             if (bruiseK > 0.001)
             {
-                float sideK = lerp(0.3, 1.0, uv.x > 0.5 ? struckRight : 1.0 - struckRight);
+                float sideK = max(struckFront, lerp(0.3, 1.0, uv.x > 0.5 ? struckRight : 1.0 - struckRight));
                 float socket = exp(-pow((du - EyeU) / 0.048, 2.0) - pow((row - EyeRow - 0.01) / 0.032, 2.0));
                 float cheekbone = exp(-pow((du - 0.12) / 0.042, 2.0) - pow((row - 0.5) / 0.038, 2.0));
-                float browPatch = exp(-pow((uv.x - 0.5 - (struckRight * 2.0 - 1.0) * 0.075) / 0.035, 2.0) - pow((row - 0.33) / 0.03, 2.0));
+                float browPatch = exp(-pow((uv.x - 0.5 - (1.0 - struckFront) * (struckRight * 2.0 - 1.0) * 0.075) / 0.035, 2.0) - pow((row - 0.33) / 0.03, 2.0));
                 float shape = (socket + cheekbone * 0.75) * sideK + browPatch * 0.7;
                 float blot = saturate(shape * (0.6 + 0.8 * faceNoise(uv * float2(90.0, 45.0) + _Seed)));
                 float b = saturate(blot * bruiseK * 1.3) * (1.0 - scalp) * (1.0 - faceEyeOpen);

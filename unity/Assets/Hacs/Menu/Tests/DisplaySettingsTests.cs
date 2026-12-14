@@ -40,7 +40,7 @@ namespace Hacs.Menu.Tests
         [Test]
         public void TheValuesAreThePagesInItsOrder()
         {
-            Assert.That(DisplaySettings.Quality.Values, Is.EqualTo(new[] { "auto", "high", "low" }));
+            Assert.That(DisplaySettings.Quality.Values, Is.EqualTo(new[] { "auto", "high", "low", "phonelow" }));
             Assert.That(DisplaySettings.DynamicResolution.Values, Is.EqualTo(new[] { "on", "off" }));
             Assert.That(DisplaySettings.MotionBlur.Values, Is.EqualTo(new[] { "off", "subtle", "cinematic" }));
             Assert.That(DisplaySettings.CameraBreath.Values, Is.EqualTo(new[] { "on", "off" }));
@@ -59,7 +59,7 @@ namespace Hacs.Menu.Tests
                     Assert.That(DisplaySettings.Read(prefs, s), Is.EqualTo(v), s.Id + " " + v);
                 }
             Assert.That(DisplaySettings.Write(prefs, DisplaySettings.Quality, "ultra"), Is.False);
-            Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Quality), Is.EqualTo("low"), "the refused write kept nothing");
+            Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Quality), Is.EqualTo(DisplaySettings.Quality.Values[DisplaySettings.Quality.Values.Count - 1]), "the refused write kept nothing: the last value written stands");
             prefs.SetString(PrefKeys.Quality, "ultra");
             Assert.That(DisplaySettings.Read(prefs, DisplaySettings.Quality), Is.EqualTo("auto"));
             prefs.SetString(PrefKeys.FightControls, "");
