@@ -194,7 +194,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (!grid.Cells.TryGetValue(cx * 4096 + cz, out List<double> list) || list == null) continue;
                     int inCell = list.Count;
-                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, System.Math.Max(gathered.Length * 2, n + inCell));
+                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, (gathered.Length * 2 > n + inCell ? gathered.Length * 2 : n + inCell));
                     for (int k = 0; k < inCell; k += 1) gathered[n++] = list[k];
                 }
             }
@@ -229,7 +229,7 @@ namespace Hacs.Sim.Physics
                 {
                     if (!grid.Cells.TryGetValue((cx + dx) * 4096 + (cz + dz), out List<double> list) || list == null) continue;
                     int inCell = list.Count;
-                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, System.Math.Max(gathered.Length * 2, n + inCell));
+                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, (gathered.Length * 2 > n + inCell ? gathered.Length * 2 : n + inCell));
                     for (int k = 0; k < inCell; k += 1)
                     {
                         double other = list[k];
