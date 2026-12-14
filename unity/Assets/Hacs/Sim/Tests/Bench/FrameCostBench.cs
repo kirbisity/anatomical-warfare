@@ -45,6 +45,7 @@ namespace Hacs.Sim.Tests.Bench
             var ms = new double[parts.Length];
             var kb = new long[parts.Length];
             long frameBytes = 0;
+            uint sum = 2166136261u;
             var buffer = new HrplWriter();
             int frame = 0;
             long b = 0, t = 0;
@@ -68,6 +69,7 @@ namespace Hacs.Sim.Tests.Bench
                 byte[] packet = o.Done();
                 Lap(counted, 2, b, t, ms, kb);
                 if (counted) frameBytes += packet.Length;
+                for (int k = 0; k < packet.Length; k++) sum = (sum ^ packet[k]) * 16777619u;
                 Mark(ref b, ref t);
                 wounds.Frame();
                 Lap(counted, 3, b, t, ms, kb);
@@ -86,6 +88,7 @@ namespace Hacs.Sim.Tests.Bench
             var sb = new StringBuilder();
             sb.Append("### frame write, ").Append(world.Fighters.Count).Append(" fighters, HRPL ").Append(wire).Append(", ").Append(measured).Append(" steps after ").Append(warm)
                 .Append(" warm-up; frame packet ").Append(F(frameBytes * per / 1024)).Append(" KB/step\n");
+            sb.Append("frames checksum (FNV of every frame packet, warm-up too) ").Append(sum.ToString("x8")).Append("\n");
             sb.Append("| part | ms/step | KB allocated/step |\n|---|---:|---:|\n");
             double tot = 0;
             for (int i = 0; i < parts.Length; i++)
