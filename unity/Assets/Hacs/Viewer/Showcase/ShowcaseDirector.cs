@@ -366,7 +366,10 @@ namespace Hacs.Viewer.Showcase
         public bool StagePlaces = true;
 
         /// <summary>Stops added to the exposure while a PlaceStage stands (lane 4: the stage's lit ground against the viewer's drawn land the grades were set on).</summary>
-        public float StageExposure = -1.0f;
+        public float StageExposure = 0f;
+
+        /// <summary>Stops added in a hall (the subway, the arena: PlaceDress.Indoor): lit by lamps and the sky through the roof's openings, under a root graded for the open sun.</summary>
+        public float HallExposure = 1.0f;
 
         /// <summary>Stand the stage over the places the viewer draws itself (the field, Sarhu) too. Off: their drawn look still reads better (lane 4, 2026-12-13).</summary>
         public bool RestageDrawn = false;
@@ -870,8 +873,9 @@ namespace Hacs.Viewer.Showcase
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
-            // drawn land: measured on the field, the same light came out 1.2 EV brighter on the stage, the ground white and the men blown)
-            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage != null ? StageExposure : 0f));
+            // drawn land. Was -1: the white ground it answered was the layers' tint read sRGB over a linear mean (PlaceGround.Layers, fixed); 0 now. A hall (the subway,
+            // the arena) is lit by its own lamps under the root's grade, not the sky: it keeps the root's exposure)
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }

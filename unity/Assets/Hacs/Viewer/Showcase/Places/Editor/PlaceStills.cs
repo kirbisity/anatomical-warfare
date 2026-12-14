@@ -182,6 +182,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             string tier = PlaceLookApplier.Tier == PlaceTier.Phone ? "phone" : "pc";
             ShowcaseDirector director = Open();
             if (bare) director.StagePlaces = false;
+            if (pass.EndsWith("-ev0")) director.StageExposure = 0f;  // (a pass "after-ev0": the stood place at the root's exposure)
             BattleViewer viewer = director.Viewer;
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
