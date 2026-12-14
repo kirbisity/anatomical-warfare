@@ -882,13 +882,13 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- lamps
 
-        private struct LampAt { public Vector3 At; public Color Colour; public float Range; }
+        private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; }
         private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
 
         private void Lamp(float x, float z, Color colour, float range, float high = 2.2f)
         {
             if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
-            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range });
+            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f) });
             _lights++;
         }
 
@@ -901,7 +901,9 @@ namespace Hacs.Viewer.Showcase.Places
             light.type = LightType.Point;
             light.color = l.Colour;
             light.range = l.Range;
-            light.intensity = 2.2f;
+            // (a lamp's light falls off with the square of its height over the floor: a hall's high lamps (the arena's trusses at 8.5 m) given as much on the floor
+            // as a street lamp at 2.2 m)
+            light.intensity = l.Intensity;
             light.shadows = LightShadows.None;
             _lamps.Add(light);
         }

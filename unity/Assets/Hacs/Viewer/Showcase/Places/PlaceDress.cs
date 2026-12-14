@@ -140,7 +140,7 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });
             // halls: no cover; the floor's own
             Add(new PlaceDress { Key = "subway", Soil = 0x6c6a66, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
-            Add(new PlaceDress { Key = "stadium", Soil = 0x3a3a3e, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
+            Add(new PlaceDress { Key = "stadium", Soil = 0x6c6c72, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
             Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
             Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
             // the lands with their own colours and planting: only what they add (bare yards, water)

@@ -46,12 +46,25 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
 
 ## Open (look)
 
-- The stood ground reads blue-violet under the open air's sky (Maidstone, Jiangnan, the port): the stage ambient or the layers' tint
-  wants warming. `StageExposure` (-1 EV) fixed the white ground; the indoor places (stadium, subway) now read too dark and want it off
-  or lamps brighter.
+- Fixed 2026-12-13: the stood ground's blue-violet cast and white glare (the layer tint was sRGB over a linear mean; `PlaceGround.Layers`),
+  which was also the dust places' wall; the halls' darkness (`HallExposure` +1 EV, lamps by height). The -1 EV is gone (`StageExposure` 0).
+- Grey stone and paving still read cool under the open sky's ambient (Jiangnan): the Field family's sky ambient, not the ground.
 - The meadow's own look ("heavy" weather, warmth -0.27, saturation 1.25) renders almost without red: broken before this lane too.
-- Dust looks (carrhae, mobei, plain) are a wall of dust at the battle camera: the dressing is not seen.
 - Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
+
+## The Colosseum crowd (lane 4, round 2)
+
+The nearest spectators are the game's own body (`SeatedSpectator`): the fight's first man's record, lofted at the crowd's detail, clustered by
+`FarBody` (556 triangles), posed seated, standing or cheering on the CPU, dressed by a four-texel palette (tunic or toga, skin, hair, belt).
+Measured (`[colosseum] crowd` in the editor log; procedural instancing is not in UnityStats):
+
+| Tier | Bodies (radius) | Crowd triangles | Frame otherwise |
+|---|---|---|---|
+| PC | 1983 (24 m) | 1.23M | 52 draw calls, 0.30M triangles |
+| Phone | 982 (20 m) | 0.91M | 37 draw calls, 0.15M triangles |
+
+The plain figures before were about 0.3M for the whole crowd. The lever for the iPhone lane: `ColosseumLook.BodyNearPhone` (20 m; 17 m
+keeps the podium's rows only), or 0 for the plain figures. The crowd stirs by the Forest shader's flutter (not verified in motion).
 
 ## For mac/p-bake (no sim-read data changed)
 

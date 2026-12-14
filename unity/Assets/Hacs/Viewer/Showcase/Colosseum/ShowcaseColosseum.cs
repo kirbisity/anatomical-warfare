@@ -95,7 +95,11 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _viewer = viewer;
             _kit = new GladiatorKit(viewer != null ? viewer.Source : null, look.Kit);
             _dust = new ColosseumDust(viewer != null ? viewer.Source : null, look.Dust);
-            _crowd = new ColosseumCrowd(look, shader);
+            // (lane 4: the near spectators lofted from the fight's first man's body: the game's own skin, posed on the bench)
+            BodyRecord like = null;
+            try { if (viewer != null && viewer.Source != null && viewer.Source.FighterCount > 0) like = viewer.Source.Fighter(0).Body; } catch (System.Exception) { like = null; }
+            _crowd = new ColosseumCrowd(look, shader, like);
+            Debug.Log("[colosseum] crowd: " + _crowd.People + " people, " + _crowd.Triangles + " triangles, " + _crowd.BodyPeople + " in the game's body (" + _crowd.BodyTriangles + " triangles each)");
             Triangles += _crowd.Triangles;
 
             if (look.HdriSky && ShowcaseForest.Load != null && ShowcaseForest.Load(Root + look.SkyMap + "/" + look.SkyMap + "_4k.hdr", typeof(Texture)) is Texture hdri)
@@ -119,7 +123,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>Queue the crowd for this frame; the clock is the fight's (a frame of the clip is the same every time).</summary>
         public void Draw(float seconds, ColosseumLook look)
         {
-            Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 0f));
+            Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 1f));  // (w: the strength; only the crowd here asks the wind (lane 4): the stone, cloth and sand keep _Wind 0)
             // (the viewer's own floor and features for a place it does not know: not drawn while the amphitheatre stands)
             if (_arenaHidden == null)
             {

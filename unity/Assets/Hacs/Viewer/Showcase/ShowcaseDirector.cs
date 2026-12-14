@@ -369,7 +369,10 @@ namespace Hacs.Viewer.Showcase
         public bool StagePlaces = true;
 
         /// <summary>Stops added to the exposure while a PlaceStage stands (lane 4: the stage's lit ground against the viewer's drawn land the grades were set on).</summary>
-        public float StageExposure = -1.0f;
+        public float StageExposure = 0f;
+
+        /// <summary>Stops added in a hall (the subway, the arena: PlaceDress.Indoor): lit by lamps and the sky through the roof's openings, under a root graded for the open sun.</summary>
+        public float HallExposure = 1.0f;
 
         /// <summary>Stand the stage over the places the viewer draws itself (the field, Sarhu) too. Off: their drawn look still reads better (lane 4, 2026-12-13).</summary>
         public bool RestageDrawn = false;
@@ -399,6 +402,16 @@ namespace Hacs.Viewer.Showcase
             _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
             HideFloor(v, true);
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
+        }
+
+        /// <summary>How far from <paramref name="from"/> along the level <paramref name="way"/> (unit) the ellipse of half axes rx (x), rz (z) about the world's middle ends.</summary>
+        public static float WideInside(Vector3 from, Vector3 way, float rx, float rz)
+        {
+            float a = way.x * way.x / (rx * rx) + way.z * way.z / (rz * rz);
+            float b = 2f * (from.x * way.x / (rx * rx) + from.z * way.z / (rz * rz));
+            float c = from.x * from.x / (rx * rx) + from.z * from.z / (rz * rz) - 1f;
+            float disc = b * b - 4f * a * c;
+            return a < 1e-9f || disc < 0f ? float.MaxValue : (-b + Mathf.Sqrt(disc)) / (2f * a);
         }
 
         private void HideFloor(BattleViewer v, bool hide)
@@ -863,8 +876,9 @@ namespace Hacs.Viewer.Showcase
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
-            // drawn land: measured on the field, the same light came out 1.2 EV brighter on the stage, the ground white and the men blown)
-            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage != null ? StageExposure : 0f));
+            // drawn land. Was -1: the white ground it answered was the layers' tint read sRGB over a linear mean (PlaceGround.Layers, fixed); 0 now. A hall (the subway,
+            // the arena) is lit by its own lamps under the root's grade, not the sky: it keeps the root's exposure)
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -1238,8 +1252,22 @@ namespace Hacs.Viewer.Showcase
                     Vector3 view = new Vector3(across.z, 0, -across.x);
                     float d = Mathf.Max(22f, spread * 1.9f + 8f);
                     aim = centre;
-                    eye = centre + view * d + Vector3.up * Mathf.Max(4f, d * 0.13f);
-                    fov = 30f; aperture = 2.2f; focal = 85f; weight = 1f;
+                    float rise = Mathf.Max(4f, d * 0.13f);
+                    fov = 30f;
+                    if (_colosseum != null && ColosseumLook != null)
+                    {
+                        // (lane 4: the Colosseum's sand is 2 Rx by 2 Rz; 22 m off across its short axis stood the lens in the stands, the crowd's backs filling
+                        // the frame. Held inside the sand's edge, raised to the podium's top, the lens widened to keep the men as large)
+                        float inside = WideInside(centre, view, ColosseumLook.Plan.Rx, ColosseumLook.Plan.Rz) - 1.2f;
+                        if (inside < d && inside > 4f)
+                        {
+                            fov = Mathf.Min(52f, 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(15f * Mathf.Deg2Rad) * d / inside));
+                            rise = Mathf.Max(rise, ColosseumLook.Plan.Podium + 1.6f);
+                            d = inside;
+                        }
+                    }
+                    eye = centre + view * d + Vector3.up * rise;
+                    aperture = 2.2f; focal = 85f; weight = 1f;
                     break;
                 }
             }
