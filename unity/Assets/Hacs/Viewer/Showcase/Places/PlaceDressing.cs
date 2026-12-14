@@ -467,7 +467,8 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Box("concrete", new Vector3(0, -3.5f, _hz + (float)PlaceDress.Keep + 22f - 0.5f), new Vector3(400f, 3.6f, 1f), 0f);
             Kit.Begin("sea", low: true, cast: false);
             Kit.Flat("sea", new Vector3(0, -2.5f, _hz + 600f), 3000f, 1150f, 0f);
-            for (int k = 0; k < 4; k++) Mast((k - 1.5f) * 26f, (k % 2 == 0 ? 1 : -1) * (_hz + 6f));
+            // (round 6: the masts round the fight, near enough that their aimed pools fall in the tracking and wide frames: they stood 26 m apart, their pools off the frame)
+            for (int k = 0; k < 4; k++) Mast((k % 2 == 0 ? -1 : 1) * (_hx + 2f), (k < 2 ? 1 : -1) * (_hz + 6f));
         }
 
         private void Subway()
@@ -530,8 +531,10 @@ namespace Hacs.Viewer.Showcase.Places
             }
             Kit.Begin("truss");
             for (int k = -1; k <= 1; k += 2) { Kit.Pole("steel", new Vector3(-6, 9, k * 6), new Vector3(6, 9, k * 6), 0.15f, 0.15f, 4); Kit.Pole("steel", new Vector3(k * 6, 9, -6), new Vector3(k * 6, 9, 6), 0.15f, 0.15f, 4); }
+            // (round 6: the hall's floor a grey concrete a centimetre under the apron's canvas: a black sheet at 0.005 m lay over the canvas itself, so the
+            // ring drew black whatever the floods did)
             Kit.Begin("floor", low: true, cast: false);
-            Kit.Flat("dark", new Vector3(0, 0.005f, 0), 60f, 60f, 0f);
+            Kit.Flat("concrete", new Vector3(0, -0.01f, 0), 60f, 60f, 0f);
             for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f, spot: true);
         }
 
@@ -948,9 +951,11 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (a floodlight: a spot straight down from the truss, its cone a little wider than the ring)
                 light.type = LightType.Spot;
-                light.spotAngle = 70f;
-                light.innerSpotAngle = 40f;
-                go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                light.spotAngle = 80f;
+                light.innerSpotAngle = 45f;
+                // (aimed at the fight's middle, a metre up: the floods and the masts light the men, not the floor under the lamp)
+                Vector3 to = new Vector3(0f, 1f, 0f) - l.At;
+                go.transform.localRotation = to.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(to.normalized) : Quaternion.Euler(90f, 0f, 0f);
             }
             light.color = l.Colour;
             light.range = l.Range;
