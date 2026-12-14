@@ -31,6 +31,11 @@ namespace Hacs.Viewer.Showcase.Places
             { Map = map; Tint = tint; Tile = tile; Rough = rough; Normal = normal; TwoSided = twoSided; Water = false; Glow = 0f; }
         }
 
+        /// <summary>The lit paper screens' saved material (Places/Resources), its amber and how many times over it glows (the emission is the colour times it).</summary>
+        public const string ShojiResource = "PlaceShoji";
+        public static readonly Color ShojiColour = new Color(1f, 0.2f, 0.04f);
+        public const float ShojiGlow = 1.4f;
+
         /// <summary>The kit's surfaces by name. Tints are linear multipliers over the scan's own colours.</summary>
         public static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
         {
@@ -47,7 +52,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["stone"] = new Surface("large_sandstone_blocks_01", new Color(0.82f, 0.8f, 0.76f), 4f, 1f, 1f),
             ["greystone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.62f, 0.62f), 4f, 1f, 1f),
             ["incastone"] = new Surface("sandstone_blocks_05", new Color(0.72f, 0.66f, 0.6f), 3f, 1f, 1.2f),
-            ["limestone"] = new Surface("white_sandstone_blocks_02", new Color(1f, 0.96f, 0.88f), 4f, 1f, 1f),
+            // (round 10: honey globigerina limestone, as Birgu's walls are, and its weathered foot; it was a pale near-white that read as one bland block)
+            ["limestone"] = new Surface("white_sandstone_blocks_02", new Color(0.88f, 0.76f, 0.56f), 4f, 1f, 1f),
+            ["limestone-foot"] = new Surface("white_sandstone_blocks_02", new Color(0.6f, 0.52f, 0.4f), 4f, 1f, 1.2f),
             ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
             ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
@@ -67,7 +74,7 @@ namespace Hacs.Viewer.Showcase.Places
             ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
             ["dark"] = new Surface("Ground054", new Color(0.1f, 0.1f, 0.11f), 6f, 1f, 0.3f),
             ["edotiles"] = new Surface("Rock030", new Color(0.8f, 0.8f, 0.82f), 2f, 0.9f, 1.2f),
-            ["shoji"] = new Surface(null, new Color(1f, 0.56f, 0.22f), 1f, 1f, 0f) { Glow = 2.4f },
+            ["shoji"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow },
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
             ["sea"] = new Surface(null, new Color(0.05f, 0.12f, 0.14f), 8f, 0.06f, 0f) { Water = true },
             ["canal"] = new Surface(null, new Color(0.08f, 0.12f, 0.09f), 8f, 0.08f, 0f) { Water = true },
@@ -270,14 +277,14 @@ namespace Hacs.Viewer.Showcase.Places
             Material m;
             if (s.Glow > 0f)
             {
-                // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does)
+                // (a paper screen with a lamp behind it: its own warm light, whatever the night's sun does. Round 9: the saved material under Resources
+                // (PlaceLookBuilder.BuildShoji), URP Lit with _EMISSION on, so a player build keeps the variant; nothing is made at run time. Not owned: never destroyed)
+                Material saved = Resources.Load<Material>(ShojiResource);
+                if (saved != null) { _materials[surface] = saved; return saved; }
                 m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, name = "Place " + surface };
                 m.SetColor("_BaseColor", s.Tint);
-                m.SetFloat("_Smoothness", 0f);
-                m.SetFloat("_Metallic", 0f);
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", s.Tint * s.Glow);
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
             else if (s.Water || shader == null)
             {

@@ -13,6 +13,31 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         private static bool Staged(string key) => !PlaceSpec.Drawn(key) && key != PlaceSpec.Colosseum;
 
         [Test]
+        public void TheGroundKeepsItsAmbientWhereTheAmbientIsSampledPerVertex()
+        {
+            // (the iPhone: URP's terrain with normal-mapped layers and no per-pixel normal zeroes its vertex ambient; the per-pixel normal keeps it)
+            Material m = PlaceStage.TerrainMaterial();
+            Assume.That(m, Is.Not.Null, "URP's Terrain/Lit");
+            try
+            {
+                Assert.That(m.IsKeywordEnabled(PlaceStage.PerPixelNormal), PlaceStage.PerPixelNormal);
+                Assert.That(m.GetFloat("_EnableInstancedPerPixelNormal"), Is.EqualTo(1f));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(m); }
+        }
+
+        [Test]
+        public void TheTerrainMaterialIsASavedAssetWhoseVariantsTheIphoneKeeps()
+        {
+            Material m = Resources.Load<Material>(PlaceStage.TerrainResource);
+            Assert.IsNotNull(m, "Places/Resources/" + PlaceStage.TerrainResource + ".mat (PlaceLookBuilder.BuildTerrain)");
+            StringAssert.Contains("/Resources/", UnityEditor.AssetDatabase.GetAssetPath(m));
+            Assert.AreEqual("Universal Render Pipeline/Terrain/Lit", m.shader.name);
+            foreach (string k in PlaceStage.TerrainKeywords) Assert.That(m.IsKeywordEnabled(k), k);
+            Assert.IsFalse(Hacs.Viewer.Showcase.Editor.IosShaderStrip.Strips(PlaceStage.TerrainKeywords), "the iPhone's strip keeps them");
+        }
+
+        [Test]
         public void EveryStagedPlaceHasItsDressing()
         {
             foreach (string key in PlaceLevels.Keys)
