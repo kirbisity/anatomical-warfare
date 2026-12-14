@@ -79,7 +79,26 @@ namespace Hacs.Player
                 if (secs >= 0 && secs + 1 < args.Length) float.TryParse(args[secs + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._bigSeconds);
                 if (proof._bigSeconds <= 0f) proof._bigSeconds = 60f;
             }
+            // (slice P-MONO) -hacsSimBench <key> [-hacsSteps n]: the sim's step alone on the main thread, no viewer, simbench.txt (SimBench)
+            int simBench = Array.IndexOf(args, "-hacsSimBench");
+            if (modes < 0 && simBench >= 0 && simBench + 1 < args.Length)
+            {
+                proof._simBenchKey = args[simBench + 1];
+                int steps = Array.IndexOf(args, "-hacsSteps");
+                if (steps >= 0 && steps + 1 < args.Length) int.TryParse(args[steps + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out proof._simBenchSteps);
+            }
             proof.StartCoroutine(proof.Run(fight));
+        }
+
+        private string _simBenchKey;
+        private int _simBenchSteps;
+
+        private IEnumerator SimBenchBody()
+        {
+            Line("player " + Application.version + " unity " + Application.unityVersion + ", the sim bench of " + _simBenchKey + " (SimBench, main thread, no viewer)");
+            yield return null;
+            string text = SimBench.Execute(_dir, _simBenchKey, _simBenchSteps);
+            Line("simbench.txt written (" + text.Length + " characters)");
         }
 
         // ---- slice U-BIGPROOF: a large battle, run live and measured, written to battle.txt -------------------------------------------------
@@ -493,7 +512,7 @@ namespace Hacs.Player
         private IEnumerator Run(string fight)
         {
             bool ok = false;
-            IEnumerator body = _modes != null ? ModesBody() : _bigKey != null ? BattleBody() : Body(fight);
+            IEnumerator body = _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
             while (true)
             {
                 try { if (!body.MoveNext()) { ok = true; break; } }
