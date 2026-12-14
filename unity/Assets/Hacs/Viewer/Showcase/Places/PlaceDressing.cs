@@ -197,11 +197,28 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 case "edo":
                 {
-                    Kit.Box("timber", foot + down, new Vector3(width, 2.2f, depth), yaw);
-                    Kit.Box("whitewash", foot + Vector3.up * 1.2f, new Vector3(width - 0.02f, wall - 1.2f, depth - 0.02f), yaw);
-                    Windows(foot + Vector3.up * 1.2f, front, along, width, depth, yaw, wall - 1.2f, 1.0f, 0.5f, "timber");
-                    Kit.Hip("tiles", foot + Vector3.up * wall, depth, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
-                    Kit.Hip("snowroof", foot + Vector3.up * (wall + 0.06f), depth * 0.92f, width * 0.96f, 0, depth * 0.31f, 0.7f, yaw + 90f);
+                    // (round 8: the raid's night, 1702: the raised floor on a dark board base, white walls, the front opened in shoji lit from within (a few bays
+                    // shut by wooden doors) behind the verandah (engawa) and its posts, the roof carried over the verandah in a weathered grey tile laden with snow.
+                    // The old dark tile and the snow sunk inside it drew the roofs as one black mass)
+                    Kit.Box("timber", foot + down, new Vector3(width, 1.6f, depth), yaw);
+                    Kit.Box("whitewash", foot + Vector3.up * 0.6f, new Vector3(width - 0.02f, wall - 0.6f, depth - 0.02f), yaw);
+                    int bays = Mathf.Max(1, Mathf.RoundToInt(width / 2.4f));
+                    float bay = width / bays;
+                    for (int k = 0; k < bays; k++)
+                    {
+                        Vector3 at = foot + front * (depth / 2 + 0.03f) + along * (-width / 2 + bay * (k + 0.5f)) + Vector3.up * 0.7f;
+                        Kit.Box(k % 5 == 2 ? "timber" : "shoji", at, new Vector3(bay - 0.3f, 1.75f, 0.06f), yaw);
+                    }
+                    Kit.Box("timber", foot + front * (depth / 2 + 0.06f) + Vector3.up * 2.45f, new Vector3(width, 0.2f, 0.12f), yaw);
+                    Kit.Box("planks", foot + front * (depth / 2 + 0.75f) + Vector3.up * 0.42f, new Vector3(width, 0.12f, 1.5f), yaw);
+                    for (int k = 0; k <= bays; k++)
+                    {
+                        Vector3 post = foot + front * (depth / 2 + 1.4f) + along * (-width / 2 + bay * k);
+                        Kit.Pole("timber", post, post + Vector3.up * wall, 0.1f, 0.09f, 6);
+                    }
+                    Vector3 eaves = foot + front * 0.75f + Vector3.up * wall;
+                    Kit.Hip("edotiles", eaves, depth + 1.5f, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
+                    Kit.Hip("snowroof", eaves + Vector3.up * 0.14f, depth + 1.5f, width, 0, depth * 0.32f, 0.78f, yaw + 90f);
                     break;
                 }
                 case "inca":
@@ -369,18 +386,29 @@ namespace Hacs.Viewer.Showcase.Places
             float hx = _hx + 8f, hz = _hz + 8f;
             float back = _hz + (float)PlaceDress.Keep + 1f, end = _hx + (float)PlaceDress.Keep + 1f;
             // (its front 10 m past the floor's clearance: nearer, its roof filled the Tracking shot's sky)
-            House("edo", 0, back + 15.5f, 2 * hx, 11f, 1, 180f);
-            House("edo", end + 10.5f, -2f, 2 * hz, 9f, 1, 270f);
-            float wx = end + 19f, wz = back + 25f;
-            CompoundWall(wx, wz, "timber", "tiles", 2.4f, true);
-            // the gate in the wall's -x end (the residence fills the far side)
+            // (round 8: the residence narrower than the shots so the compound's far wall, white over a board skirt under its snowy tile cap, and its gate
+            // show past its -x end; the wing on the +x end inside the wall; two stone lanterns before the verandah, their lamps the warm pools on the snow)
+            House("edo", 0, back + 15.5f, 2 * _hx + 6f, 11f, 1, 180f);
+            House("edo", end + 4.5f, -2f, 2 * hz, 9f, 1, 270f);
+            float wx = end + 12f, wz = back + 22f, gateX = -25f;
+            CompoundWall(wx, wz, "whitewash", "edotiles", 2.4f, true, skirt: "timber", gateX: gateX);
+            // the gate in the far wall past the residence's -x end
             Kit.Begin("gate");
-            Vector3 g = On(-wx, 0);
-            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 90f);
-            Kit.Hip("tiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 90f);
-            Kit.Hip("snowroof", g + Vector3.up * 4.26f, 2.4f, 5.9f, 0, 0.95f, 0.6f, 90f);
-            Lamp(-hx + 2f, -hz + 2f, new Color(1f, 0.6f, 0.3f), 9f);
-            Lamp(hx - 2f, hz - 2f, new Color(1f, 0.6f, 0.3f), 9f);
+            Vector3 g = On(gateX, wz);
+            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 0f);
+            Kit.Hip("edotiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 90f);
+            Kit.Hip("snowroof", g + Vector3.up * 4.34f, 2.6f, 6.2f, 0, 1f, 0.7f, 90f);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                // a stone lantern (toro): pedestal, the lit fire box, its cap under snow
+                float lx = k * _hx * 0.55f, lz = back + 8f;
+                Kit.Begin("toro");
+                Vector3 t = On(lx, lz);
+                Kit.Pole("greystone", t, t + Vector3.up * 1.1f, 0.18f, 0.14f, 8);
+                Kit.Box("shoji", t + Vector3.up * 1.1f, new Vector3(0.42f, 0.42f, 0.42f), 0f);
+                Kit.Hip("snowroof", t + Vector3.up * 1.52f, 0.5f, 0.5f, 0, 0.3f, 0.2f, 0f);
+                Lamp(lx, lz, new Color(1f, 0.62f, 0.32f), 9f, 1.3f);
+            }
             Pines(6, wx + 1, wz + 1);
         }
 
@@ -903,7 +931,7 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        private void CompoundWall(float hx, float hz, string wall, string cap, float high, bool snow)
+        private void CompoundWall(float hx, float hz, string wall, string cap, float high, bool snow, string skirt = null, float gateX = 0f)
         {
             Kit.Begin("compound wall");
             for (int side = 0; side < 4; side++)
@@ -913,11 +941,12 @@ namespace Hacs.Viewer.Showcase.Places
                 for (float s = -half; s < half; s += 6f)
                 {
                     float m = s + 3f;
-                    if (alongX && side == 1 && Mathf.Abs(m) < 3.5f) continue;
+                    if (alongX && side == 1 && Mathf.Abs(m - gateX) < 3.5f) continue;
                     float x = alongX ? m : at, z = alongX ? at : m;
                     Vector3 p = On(x, z);
                     float yaw = alongX ? 0f : 90f;
                     Kit.Box(wall, p + Vector3.down, new Vector3(6.05f, high + 1f, 0.6f), yaw);
+                    if (skirt != null) Kit.Box(skirt, p + Vector3.down, new Vector3(6.05f, 2f, 0.66f), yaw);   // (a board skirt to a metre up)
                     Kit.Gable(cap, null, p + Vector3.up * high, 0.6f, 6.05f, 0, 0.3f, 0.25f, yaw + 90f, 0.08f);
                     if (snow) Kit.Gable("snowroof", null, p + Vector3.up * (high + 0.05f), 0.5f, 6.05f, 0, 0.28f, 0.2f, yaw + 90f, 0.05f);
                 }
