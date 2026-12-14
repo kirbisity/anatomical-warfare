@@ -550,3 +550,28 @@ Gate 905, 887 passed, 0 failed.
     3. For the rim: in HacsUrpForward, darken back faces of the Cloth part (`s.facing < 0`) by an occlusion term, only where the inside is deep (an opening narrower than about 20 cm). A plain back-face darkening would also darken capes seen from behind, so it needs that limit.
 
 Gate 906, 888 passed, 0 failed, 18 skipped.
+
+## Round 17: the inside of the Jaguar's pelt at the neck
+
+- **Cause.** Cloth is double-sided, and its back face was lit as brightly as its front. Seen through the neck opening, the inside of the pelt showed as a flat, bright gold rim and flap.
+- **Fix: back faces are darkened only inside narrow openings.**
+  - The new `ClothOpenings` (in Armour/Loft) finds the lofted armour's open edges: edges that only one triangle uses, with points welded by position so a coordinate seam doesn't count as an edge.
+  - It groups the open edges into connected runs. A run whose box is under 32 cm across counts as a narrow opening: a neck hole, an arm hole or a sleeve end.
+  - Each cloth point gets a share: 1 on such an edge, easing to 0 at 9 cm in. SplitMeshes writes it to uv1.y; uv1.x is still the bare-skin mark.
+  - HacsUrpForward (armour only) darkens back faces by the share: albedo to 0.3, occlusion to 0.45, gloss cut by 0.7, and sheen and coat removed.
+  - A coat's or robe's hem runs round the whole man, so it is never marked and its inside looks as before. The port has no cape garment; "Mail, red cloak" and "Mail, blue cloak" are only design labels. So the long-garment checks were Saladin's surcoat and the Shaolin monk's robe, seen from behind.
+- **Proof.** `proof/mac-fx/25-cloth-opening-inside-before-after.jpg`: the Jaguar by day and by night, and Saladin and the monk from behind.
+  - Before and after were taken with identical NeckCapture argument lists, each with a warm-up shot first. Without the warm-up, the first shot's light differs from run to run.
+  - Pixels that changed by more than 8 levels:
+    - the Jaguar: 4,372 by day and 4,360 at night, at the pelt's opening;
+    - Saladin from behind: 1,311, at the sleeve ends and the belt's edges; the hem didn't change;
+    - the monk from behind: 164;
+    - the 2v2 swordsman from behind: 589.
+- **Test.** ClothOpeningsTests checks four things:
+  - a 6 cm tube is marked at its edge, part way at 3 cm in, and not at 15 cm;
+  - a 30 cm hem is not marked at all;
+  - only the cloth is marked, and the seam between two parts is not an edge;
+  - the share is written to uv1.y.
+- **Left for after mac/neck lands:** the nape triangles (the collar flaps in Round 16), as the lead asked.
+
+Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them, unchanged).

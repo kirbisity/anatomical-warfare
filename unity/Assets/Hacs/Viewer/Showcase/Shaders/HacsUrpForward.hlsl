@@ -136,6 +136,20 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half3 b = half3(cross(n, t) * i.tangentWS.w);
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
     }
+#ifdef HACS_ARMOUR
+    if (s.facing < 0 && i.uv1.y > 0.001)
+    {
+        // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the
+        // light hardly reaches, lit as the outside was (the Jaguar's pelt showed a flat bright rim). Darkened and dulled by how far in it is; a
+        // cape's or a coat's wide hem is not marked, so its inside is as it was.
+        half inside = half(saturate(i.uv1.y));
+        s.albedo *= lerp(1.0h, 0.3h, inside);
+        s.occlusion *= lerp(1.0h, 0.45h, inside);
+        s.smoothness *= 1.0h - 0.7h * inside;
+        s.sheen *= 1.0h - inside;
+        s.coat *= 1.0h - inside;
+    }
+#endif
     if (_HeadFeather > 0.5 && i.uv1.x > 0.5)
     {
         // (round 16) down the head's skirt, its surface turns into the neck's it ends in, so no crease where the two meet. uv1.x is 2 + how far
