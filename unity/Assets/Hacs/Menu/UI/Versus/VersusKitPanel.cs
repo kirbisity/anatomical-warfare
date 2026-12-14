@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Hacs.Game.Host;
 using Hacs.Menu.Setup;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -90,7 +89,7 @@ namespace Hacs.Menu.UI
         }
 
         /// <summary>Puts him in the armour of that name (one of his choices); false where it is not.</summary>
-        public bool Wear(ArmourOption armour)
+        public bool Wear(KitArmour armour)
         {
             if (Pick == null || armour == null) return false;
             Pick = _kits.Wear(Pick, armour);
@@ -111,14 +110,14 @@ namespace Hacs.Menu.UI
         /// <summary>The words in the language in force; call again when it changes.</summary>
         public void Bind() => Refresh();
 
-        private FighterKitView Current => _kits.View(Pick);
+        private KitLook Current => _kits.Look(Pick);
 
         private string T(string key) => _strings.T(key);
 
         private void Refresh()
         {
             if (Pick == null) return;
-            FighterKitView view = Current;
+            KitLook view = Current;
             Root.style.display = DisplayStyle.Flex;
 
             // On foot or mounted: where he cannot ride the button says so and does nothing.
@@ -141,9 +140,9 @@ namespace Hacs.Menu.UI
 
             _armourTitle.text = T("menu.versus.armour");
             _armours.Clear();
-            foreach (ArmourOption option in view.Armours) // js-for-of
+            foreach (KitArmour option in view.Armours) // js-for-of
             {
-                ArmourOption each = option;
+                KitArmour each = option;
                 _armours.Add(Chip("armour-" + each.Key, _strings.Name(each.Name), each.Is(view.Worn.Kind, view.Worn.Key), () => Wear(each)));
             }
 
@@ -153,17 +152,17 @@ namespace Hacs.Menu.UI
             _second ??= view.Second;
             _firstTitle.text = T("wizard.first");
             _firsts.Clear();
-            foreach (KitWeapon weapon in view.Styles) // js-for-of
+            foreach (KitArm weapon in view.Styles) // js-for-of
             {
-                KitWeapon each = weapon;
+                KitArm each = weapon;
                 _firsts.Add(Chip("first-" + each.Key, _strings.Name(each.Name), each.Key == _style, () => { _style = each.Key; Refresh(); }));
             }
             _secondTitle.style.display = _seconds.style.display = view.Seconds.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _secondTitle.text = T("wizard.second");
             _seconds.Clear();
-            foreach (KitWeapon weapon in view.Seconds) // js-for-of
+            foreach (KitArm weapon in view.Seconds) // js-for-of
             {
-                KitWeapon each = weapon;
+                KitArm each = weapon;
                 string name = each.Key == "none" ? T("wizard.nothing") : _strings.Name(each.Name);
                 _seconds.Add(Chip("second-" + each.Key, name, each.Key == _second, () => { _second = each.Key; Refresh(); }));
             }
