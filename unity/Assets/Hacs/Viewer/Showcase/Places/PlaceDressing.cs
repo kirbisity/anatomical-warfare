@@ -424,10 +424,13 @@ namespace Hacs.Viewer.Showcase.Places
 
         private void FishingBeach()
         {
-            for (float x = -_hx - 30f; x < _hx + 30f; x += R(9f, 14f)) House("fisher", x, -_hz - 10f - R(0, 8), R(5f, 7f), 5f, 1, 0f);
+            // (round 7: the huts stood behind the near side, behind the cameras: now a row on the beach's crest on the far side, their fronts to the fight, the
+            // boats drawn up in front of them)
+            float crest = _hz + (float)PlaceDress.Keep + 20f;
+            for (float x = -_hx - 30f; x < _hx + 30f; x += R(9f, 14f)) House("fisher", x, crest + R(0, 5), R(5f, 7f), 5f, 1, 180f);
             for (int k = 0; k < 6; k++)
             {
-                float x = R(-_hx - 20, _hx + 20), z = _hz + R(12f, 30f);
+                float x = R(-_hx - 20, _hx + 20), z = _hz + R(8f, 18f);
                 if (Free(x, z, 3)) Boat(x, _ground(x, z) + 0.1f, z, R(60, 120), R(5f, 7f));
             }
             // net racks: posts with nets hung between
