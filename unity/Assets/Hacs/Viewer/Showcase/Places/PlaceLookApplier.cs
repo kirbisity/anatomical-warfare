@@ -160,6 +160,9 @@ namespace Hacs.Viewer.Showcase.Places
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
         }
 
+        /// <summary>The most a weather's warmth moves the grade's colour filter either way.</summary>
+        public const double WarmthHeld = 0.1;
+
         /// <summary>A colour times a tint per channel, scaled back to the colour's own lightness (Rec. 709 weights).</summary>
         public static Color TintKeepingLight(Color c, double[] tint)
         {
@@ -211,7 +214,10 @@ namespace Hacs.Viewer.Showcase.Places
                 exposure += (float)d.Ev;
                 contrast = Mathf.Clamp((contrast + 100f) * (float)d.ContrastGain - 100f, -100f, 100f);
                 saturation = Mathf.Clamp((saturation + 100f) * (float)d.SaturationGain - 100f, -100f, 100f);
-                double warm = 1 + r.Data.Warmth, cool = 1 - r.Data.Warmth, rootWarm = 1 + r.RootData.Warmth, rootCool = 1 - r.RootData.Warmth;
+                // (round 6: a weather's warmth held to +-0.1 against the family's look: the heavy weather's -0.27 (a storm's cold grade, over the page's own grey storm
+                // light) put over the Field's golden hour turned the meadow's grass teal. Every other weather's is within 0.04: unchanged)
+                double w = Math.Max(-WarmthHeld, Math.Min(WarmthHeld, r.Data.Warmth));
+                double warm = 1 + w, cool = 1 - w, rootWarm = 1 + r.RootData.Warmth, rootCool = 1 - r.RootData.Warmth;
                 filter = new Color(filter.r * (float)(warm / rootWarm), filter.g, filter.b * (float)(cool / rootCool), filter.a);
             }
             if (!r.Override.IsIdentity) exposure += r.Override.ExposureStops;
