@@ -227,6 +227,50 @@ The armour noise and the additional-light shadows are already cut.
 - **Touch labels:** still English. The HudWords `action.*` names are not on origin yet (neither `pilot-next` nor a w3m
   candidate). They will switch when w3m lands.
 
+## Round 4, continued: w3m merged
+
+- **Phone Low is now the iPhone's "auto".** Asking for Low keeps its post, and a PC's "auto" stays High. Our value `phonelow` is
+  the hub's Settings value (`DisplaySettings.Quality`), and a test checks that the two match.
+- **Touch labels come from HudWords** `action.` plus the `FightAction` name, in EN or ZH, for both the buttons and the target
+  hint. The capture can force the language (`"lang"` in `LivePlay`).
+  - Proofs: `touch-buttons.jpg` (EN), `touch-buttons-zh.jpg`, `touch-target-zh.jpg`.
+  - "Roundhouse" only just fits its button in EN.
+- The merge of `w3m-candidate` (w3l 6542dbe1, action words, the Phone Low setting) compiled as it stood: nothing in
+  `TouchControls` had to change for it.
+- Gate on the Mac target: 886 tests run, 868 passed, 0 failed, 18 skipped, 0 error CS.
+- The "Touch labels: still English" note under round 4 above is now out of date.
+
+## Round 5 (2026-12-13): label fit, icon and launch, memory, a white-out on the iPhone target
+
+- **Touch labels fit.** `TouchControls.FontSizeFor(label, width)` shrinks a button's text (13 px down to 8 px, half-pixel steps) from its width in ems
+  (CJK 1 em, capitals 0.66, others 0.56); `LiveTouch` buttons use it with no wrap. "Roundhouse" and every ZH action word fit; test
+  `EveryButtonLabelFitsItsButton`. Proof: `proof/mac-iphone/touch-buttons.jpg`, `touch-buttons-zh.jpg` (re-shot).
+- **App icon and launch screen, first pass**, from an in-game render (Colosseum duel, the murmillo against the retiarius, iPhone target, Phone
+  tier, frame 60): `Showcase/Ios/AppIcon.png` (1024 x 1024) and `Showcase/Ios/LaunchLandscape.png` (2360 x 1180; the iPhone import caps it, so the build's launch picture is 1024 x 512, soft on a 2556-wide screen: a second pass should keep it at full size). No text, no emoji.
+  `PlayerBuild.SetIconAndLaunch` puts them in the iOS Player Settings (every iOS icon kind, the 1024 App Store icon included: 20 icons in the Xcode asset catalogue; iPhone launch screen
+  *Image and background (relative)*, landscape image) **during the build only** and puts the old values back after, as with the bundle id, so
+  ProjectSettings.asset is not changed in the repo. If the hub wants them stored in ProjectSettings instead, that is a hub edit.
+  Proof: `proof/mac-iphone/app-icon.jpg`, `launch-screen.jpg` (taken from the built Xcode project's asset catalogue).
+- **A white-out on the iPhone target, found and contained.** On the iOS build target in the editor the Colosseum went white after about
+  1.5 s (proof `colosseum-ios-target-white-out-before.jpg`: no sky, sky, post off, quality Low). Cause, measured: the fight's reflection
+  probe's fourth take came back with every texel at the format's top (98304, B10G11R11), so the ambient from its nine harmonics went to 7.5 and
+  the steel's mirror went white. Not the sky's format (RGB9E5 instead of ASTC HDR did not change it) and not a NaN.
+  `ShowcaseDirector` now leaves out a take whose texels' mean passes `ProbeBlownMean` (64; a clear sky's mean is about 1): it keeps the last
+  sound ambient, the mirror falls back to the sky and the probe's own intensity goes to 0 until a sound take. NaN or infinite texels are
+  also left out. Proof `colosseum-ios-target-probe-guard.jpg`. **Still open:** some cloth (the murmillo's skirt and arm wrap, the
+  retiarius' loincloth) still draws white from about the same frame, so a shader on the iOS variants overflows (half precision is the
+  likely cause), and that same overflow is probably what blows out the probe. To look at on a device and in the next round: which shader draws the cloth,
+  and where its numbers pass half's range. The Mac target at the Phone tier does not show it.
+- **Memory, Colosseum duel, Phone tier, iPhone target, in the editor** (`LivePlay` ask `"memory": true`, `Profiler.GetRuntimeMemorySizeLong`
+  over the loaded assets): textures 132.6 MB (254), render targets 17.4 MB (2), meshes 53.8 MB (371), audio 0.0 MB (streamed, none resident
+  at the sample), text assets 57.9 MB (2669, editor's own included): **262 MB of assets**. The editor process (820 MB allocated, 196 MB
+  driver, 674 MB managed heap) is not a player's. Against the 400 to 550 MB estimate: assets about 260 MB plus code (about 60 to 80 MB
+  IL2CPP), the managed heap and the swapchain puts a player at about 400 to 480 MB, the low half of the estimate. Still to be measured on a device.
+- **Xcode project built** from this branch with the FIRST-RUN command (unchanged; FIRST-RUN.md now says the icon and launch picture go in by
+  themselves): `~/Documents/unix_workspace/aw-logs/ios/xcode/Unity-iPhone.xcodeproj`, 1.5 GB on disk (Data 325 MB; Unity's count 1477 MB:
+  textures 198 MB, text assets 165 MB, audio 34 MB, font 27 MB), 0 errors, 95 warnings; log `aw-logs/ios/build.log`, report `aw-logs/ios/build-report.md`.
+  Not compiled with xcodebuild this round.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |

@@ -777,12 +777,7 @@ namespace Hacs.Viewer.Showcase
             {
                 // (the men, their kit and the plants are drawn instanced, Graphics.DrawMeshInstanced, and an instanced draw is given no reflection probe of its own:
                 // it mirrored the scene's default, the bare sky, from every side and from below, which lit the plate flat white. The fight's probe is that default now.)
-                if (probe.realtimeTexture != null)
-                {
-                    RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-                    RenderSettings.customReflectionTexture = probe.realtimeTexture;
-                    RenderSettings.reflectionIntensity = Profile.Reflection;
-                }
+                // (the take becomes the steel's mirror once its picture is read and found sound, HarmonicsOf)
                 ReadProbe();
             }
             if (_ambientHave)
@@ -847,10 +842,22 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        /// <summary>A take whose texels' mean passes this is blown out (a clear noon sky's mean is near 1; the sun's disc is a few texels) and is left out.</summary>
+        public const float ProbeBlownMean = 64f;
+        /// <summary>The takes left out as blown out.</summary>
+        public int ProbeBlown { get; private set; }
+        /// <summary>The last take's texels: their mean and brightest (the largest channel), and the probe's format (the reports).</summary>
+        public (float mean, float brightest, string format) ProbeTexels { get; private set; }
+        private static bool Finite(float f) => !float.IsNaN(f) && !float.IsInfinity(f);
+        private int _probeBadTexels;
+        /// <summary>The texels the probe's takes have given as not a number or infinite (left out of the ambient).</summary>
+        public int ProbeBadTexels => _probeBadTexels;
+
         // the cube's light as nine harmonics: each texel a far light of its radiance x its solid angle (over pi: Unity's harmonics give irradiance over pi)
         private void HarmonicsOf(int side)
         {
             var sh = new SphericalHarmonicsL2();
+            float sum = 0f, brightest = 0f; int n = 0;
             for (int face = 0; face < 6; face++)
             {
                 Color[] texels = _probeFaces[face];
@@ -860,11 +867,31 @@ namespace Hacs.Viewer.Showcase
                         float u = (x + 0.5f) / side * 2f - 1f, v = (y + 0.5f) / side * 2f - 1f;
                         float solid = 4f / (side * side) / Mathf.Pow(1f + u * u + v * v, 1.5f);
                         Color c = texels[y * side + x];
+                        // (a texel the GPU gave as not a number, or infinite, is left out: one made the nine harmonics NaN and the ambient blew the whole picture out white,
+                        // round 5 on the iPhone target in the editor, its HDR sky in the probe)
+                        if (!Finite(c.r) || !Finite(c.g) || !Finite(c.b)) { _probeBadTexels++; continue; }
                         // (a texel of the sun's own disc would swamp the nine: the sun is the direct light's already)
                         float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                        sum += most; brightest = Mathf.Max(brightest, most); n++;
                         if (most > 4f) c *= 4f / most;
                         sh.AddDirectionalLight(CubeWay(face, u, v).normalized, new Color(c.r, c.g, c.b, 1f), solid / Mathf.PI);
                     }
+            }
+            ProbeTexels = (n > 0 ? sum / n : 0f, brightest, probe.realtimeTexture != null ? probe.realtimeTexture.graphicsFormat.ToString() : "none");
+            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304,
+            // the probe drawn while it was itself the scene's mirror): left out, and the mirror is the bare sky until a sound take comes, which breaks the loop)
+            if (n > 0 && sum / n > ProbeBlownMean)
+            {
+                ProbeBlown++;
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+                probe.intensity = 0f;   // (the renderers that blend the probe themselves see none of it; the next take sets it back)
+                return;
+            }
+            if (probe.realtimeTexture != null)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = probe.realtimeTexture;
+                RenderSettings.reflectionIntensity = Profile.Reflection;
             }
             // (round 4: a walled town's whitewash under the open sky's ambient: the sky's fill seen by the probe is about 2.7 times as blue as red (the field's 2), and the
             // paving's bounce under the warm sun adds red, so the walls drew lavender. On a Town place the fill keeps its light but only part of its colour; the field's

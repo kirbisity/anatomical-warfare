@@ -119,7 +119,9 @@ namespace Hacs.Viewer.Showcase.Fx
         public static QualityChoice Choose(Func<string, string> prefs, bool phone)
         {
             // (the Settings screen's defaults: quality auto (the tier's), dynamic resolution on, motion blur subtle)
-            var c = new QualityChoice { Quality = phone ? LookQuality.Low : LookQuality.High, MotionBlur = true, DynamicResolution = true, FromPrefs = false };
+            // (lane 6: the iPhone's "auto" is Phone Low, Low with the post cut to the grade: the Colosseum duel's 9 ms in place of 14.5 on the Mac's bench
+            // leaves room for the phone's slower GPU)
+            var c = new QualityChoice { Quality = phone ? LookQuality.Low : LookQuality.High, GradingOnly = phone, MotionBlur = true, DynamicResolution = true, FromPrefs = false };
             string q = prefs?.Invoke(QualityKey);
             if (Parse(q, out LookQuality parsed)) { c.Quality = parsed; c.FromPrefs = true; c.GradingOnly = IsPhoneLow(q); }
             string blur = prefs?.Invoke(MotionBlurKey);

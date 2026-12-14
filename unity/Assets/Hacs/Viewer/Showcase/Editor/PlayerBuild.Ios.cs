@@ -78,6 +78,10 @@ namespace Hacs.Viewer.Showcase.Editor
             ScriptableRendererFeature decals = null;
             int instancing = -1;
             string spatializer = AudioPlugin("m_SpatializerPlugin", null);
+            var iconsBefore = new Dictionary<PlatformIconKind, Texture2D[][]>();
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(target))
+                iconsBefore[kind] = PlayerSettings.GetPlatformIcons(target, kind).Select(i => i.GetTextures()).ToArray();
+            var launchBefore = LaunchScreen(null);
             BuildReport report;
             try
             {
@@ -101,6 +105,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.allowedAutorotateToLandscapeLeft = true;
                 PlayerSettings.allowedAutorotateToLandscapeRight = true;
                 PlayerSettings.statusBarHidden = true;
+                SetIconAndLaunch(target);
                 IosShaderStrip.Reset();
                 var options = new BuildPlayerOptions
                 {
@@ -134,6 +139,13 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.allowedAutorotateToLandscapeLeft = left;
                 PlayerSettings.allowedAutorotateToLandscapeRight = right;
                 PlayerSettings.statusBarHidden = statusBar;
+                foreach (var kept in iconsBefore)
+                {
+                    PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(target, kept.Key);
+                    for (int i = 0; i < icons.Length && i < kept.Value.Length; i++) icons[i].SetTextures(kept.Value[i]);
+                    PlayerSettings.SetPlatformIcons(target, kept.Key, icons);
+                }
+                LaunchScreen(launchBefore);
             }
 
             // (Application.dataPath on iOS is the bundle's Data folder: the Xcode project's Data, a folder reference, goes into the app as it is)
@@ -142,6 +154,51 @@ namespace Hacs.Viewer.Showcase.Editor
             IosShaderStrip.WriteStats(Path.Combine(logs, "shader-variants.tsv"));
             File.WriteAllText(Path.Combine(logs, "build-report.md"), ReportSummary(report, output, simulator));
             Debug.Log("[build] iOS done: " + output + "; report " + Path.Combine(logs, "build-report.md"));
+        }
+
+        /// <summary>The app's icon (an in-game render: the murmillo and the retiarius in the Colosseum, round 5's first pass) and its landscape launch picture.</summary>
+        public const string IconPath = "Assets/Hacs/Viewer/Showcase/Ios/AppIcon.png", LaunchPath = "Assets/Hacs/Viewer/Showcase/Ios/LaunchLandscape.png";
+
+        /// <summary>
+        /// Puts the icon in every iOS application slot and the launch picture on the iPhone's landscape launch screen, the picture filling it over black
+        /// (set for the build only and put back after, so ProjectSettings stays as the repo has it).
+        /// </summary>
+        public static void SetIconAndLaunch(NamedBuildTarget target)
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath) ?? throw new InvalidOperationException("the app icon is not found at " + IconPath);
+            var launch = AssetDatabase.LoadAssetAtPath<Texture2D>(LaunchPath) ?? throw new InvalidOperationException("the launch picture is not found at " + LaunchPath);
+            // (every kind the iPhone has, the App Store's 1024 marketing icon included: the old IconKind.Application call filled only the five home-screen slots)
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(target))
+            {
+                PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(target, kind);
+                foreach (PlatformIcon slot in icons) slot.SetTexture(icon);
+                PlayerSettings.SetPlatformIcons(target, kind, icons);
+            }
+            // (the launch screen through its stored fields: PlayerSettings.iOS.SetLaunchScreenImage left the build's pictures 1 x 1. The picture goes in both
+            // iPhone slots: Unity's iPhone storyboard draws the portrait one, and the game only turns landscape)
+            LaunchScreen(new LaunchFields { Type = (int)iOSLaunchScreenType.ImageAndBackgroundRelative, Portrait = launch, Landscape = launch });
+        }
+
+        /// <summary>The iPhone launch screen's stored fields in ProjectSettings/ProjectSettings.asset.</summary>
+        public sealed class LaunchFields { public int Type; public UnityEngine.Object Portrait, Landscape; }
+
+        /// <summary>Sets the launch screen's fields unless <paramref name="value"/> is null; gives back what they were (null if the settings are not found).</summary>
+        private static LaunchFields LaunchScreen(LaunchFields value)
+        {
+            UnityEngine.Object[] all = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (all.Length == 0) return null;
+            var settings = new SerializedObject(all[0]);
+            SerializedProperty type = settings.FindProperty("iOSLaunchScreenType"), portrait = settings.FindProperty("iOSLaunchScreenPortrait"), landscape = settings.FindProperty("iOSLaunchScreenLandscape");
+            if (type == null || portrait == null || landscape == null) return null;
+            var before = new LaunchFields { Type = type.intValue, Portrait = portrait.objectReferenceValue, Landscape = landscape.objectReferenceValue };
+            if (value != null)
+            {
+                type.intValue = value.Type;
+                portrait.objectReferenceValue = value.Portrait;
+                landscape.objectReferenceValue = value.Landscape;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return before;
         }
 
         /// <summary>An audio plugin's name in ProjectSettings/AudioManager.asset (<paramref name="property"/>): set to <paramref name="value"/> unless it is null; gives back what it was.</summary>

@@ -47,6 +47,10 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool script;
             /// <summary>(lane 6) "target" or "buttons": the touch controls of that scheme laid over the HUD in "keys" (the screenshots of each scheme).</summary>
             public string touch = "";
+            /// <summary>(lane 6) "en" or "zh": the touch controls' labels in that language (empty: the game's).</summary>
+            public string lang = "";
+            /// <summary>(lane 6) Report the game's memory at the run's end (textures, render targets, meshes, audio: the objects of the project's own assets and those made at run time).</summary>
+            public bool memory;
             /// <summary>(lane 6) Tuning laid over the place's own before the run, as look.json's values ("{\"colosseum\":{\"BodyNearPhone\":17}}"): the phone bench's levers.</summary>
             public string tune = "";
             /// <summary>(lane 6) The look's quality for the run ("low", "phonelow", "medium", "high"; empty: as chosen), and the post on or off (the bench's levers).</summary>
@@ -263,6 +267,7 @@ namespace Hacs.Viewer.Showcase.Editor
                         _director.Hud.RenderInto(_hud);
                         if (!string.IsNullOrEmpty(ask.touch))
                         {
+                            LiveTouch.LanguageOverride = ask.lang == "zh" ? Hacs.Menu.Lang.Zh : ask.lang == "en" ? Hacs.Menu.Lang.En : (Hacs.Menu.Lang?)null;
                             var holder = new GameObject("LiveTouch (capture)");
                             holder.transform.SetParent(_director.transform, false);
                             _touch = holder.AddComponent<LiveTouch>();
@@ -353,6 +358,11 @@ namespace Hacs.Viewer.Showcase.Editor
                     }
                     if (Array.IndexOf(_ask.stills, _k) >= 0)
                     {
+                        // (the ambient the fight's probe gave at the still, and its texels left out as not numbers: round 5's white-out on the iPhone target)
+                        var seen = _director.AmbientSeen;
+                        _report.Append("still ").Append(_k).Append(": ambient up ").Append(seen.up.ToString("F2")).Append(" down ").Append(seen.down.ToString("F2"))
+                            .Append(", probe texels left out ").Append(_director.ProbeBadTexels).Append(", ambient mode ").Append(RenderSettings.ambientMode)
+                            .Append(", probe takes ").Append(_director.ProbeTakes).Append(" (blown ").Append(_director.ProbeBlown).Append(')').Append(" last texels mean ").Append(_director.ProbeTexels.mean.ToString("F2")).Append(" brightest ").Append(_director.ProbeTexels.brightest.ToString("F2")).Append(' ').Append(_director.ProbeTexels.format).Append('\n');
                         if (_touch != null)
                         {
                             // (the target scheme's proof: the foe's head, chest and knee as drawn, each hit-tested as a tap would be)
@@ -394,6 +404,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 var inv = CultureInfo.InvariantCulture;
                 _encoder?.Dispose();
                 if (failure != null) _report.Append("FAILED: ").Append(failure).Append('\n');
+                if (_ask.memory) _report.Append(MemoryReport());
                 _report.Append(_ask.play).Append(": ").Append(Math.Max(0, _k)).Append(" frames at ").Append(_target.width).Append('x').Append(_target.height).Append(" in ").Append(_all.Elapsed.TotalSeconds.ToString("0.0", inv)).Append(" s");
                 if (_clipPath != null) _report.Append("; clip ").Append(_clipPath).Append(" (").Append(File.Exists(_clipPath) ? (new FileInfo(_clipPath).Length / 1048576.0).ToString("0.0", inv) + " MB" : "missing").Append(')');
                 _report.Append('\n');
@@ -448,7 +459,35 @@ namespace Hacs.Viewer.Showcase.Editor
                 catch (InvalidOperationException) { return true; }
             }
 
-            private static string Stats(List<double> values)
+            /// <summary>The run's memory by kind (lane 6): the project's assets and the objects made at run time, the editor's own left out.</summary>
+        private static string MemoryReport()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            string Mb(long b) => (b / 1048576.0).ToString("0.0", inv) + " MB";
+            bool Ours(UnityEngine.Object o)
+            {
+                if (o == null) return false;
+                string path = AssetDatabase.GetAssetPath(o);
+                if (string.IsNullOrEmpty(path)) return (o.hideFlags & HideFlags.HideAndDontSave) != HideFlags.HideAndDontSave || o.name.StartsWith("Hacs", StringComparison.Ordinal);
+                return path.StartsWith("Assets/", StringComparison.Ordinal) || path.StartsWith("Packages/com.unity.render-pipelines", StringComparison.Ordinal);
+            }
+            long Sum<T>(out int count, Func<T, bool> also = null) where T : UnityEngine.Object
+            {
+                long sum = 0; count = 0;
+                foreach (T o in Resources.FindObjectsOfTypeAll<T>())
+                    if (Ours(o) && (also == null || also(o))) { sum += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(o); count++; }
+                return sum;
+            }
+            long textures = Sum<Texture>(out int nt, t => !(t is RenderTexture));
+            long targets = Sum<RenderTexture>(out int nr);
+            long meshes = Sum<Mesh>(out int nm);
+            long audio = Sum<AudioClip>(out int na);
+            long text = Sum<TextAsset>(out int nx);
+            return "memory: textures " + Mb(textures) + " (" + nt + "), render targets " + Mb(targets) + " (" + nr + "), meshes " + Mb(meshes) + " (" + nm + "), audio " + Mb(audio) + " (" + na + "), text assets " + Mb(text) + " (" + nx + "); sum " + Mb(textures + targets + meshes + audio + text)
+                + "; the editor's process: allocated " + Mb(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()) + ", graphics driver " + Mb(UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver()) + ", managed heap used " + Mb(UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong()) + "\n";
+        }
+
+        private static string Stats(List<double> values)
             {
                 if (values.Count == 0) return "-";
                 var sorted = new List<double>(values);
