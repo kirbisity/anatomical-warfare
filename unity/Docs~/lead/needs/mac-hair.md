@@ -131,7 +131,8 @@ the only list and the Mac owns it. The sim gets no copy, the FACE flags stay, an
   - The murmillo's arenaHelm hides his hair, which is right.
   - The retiarius's pageboy showed grey tips on its black fringe. The cause was the warm-tip add in `HairAlbedo`, a gamma-era constant: in linear colour
     it is about ten times a black's albedo. It is cut to an eighth, and the tips now stay black.
-  - Still open: a pageboy for a retiarius is the roster's choice (sim data); a short crop would be more Roman. This is not changed here.
+  - Pass 5: the retiarius is drawn a Roman short crop ("caesar": close at the sides, a short fringe). The override is a viewer table,
+    `HairColours.Styles`, keyed on the fighter's name, the same way the bannermen's black is drawn; the sim roster and the world hash are untouched (proof 12).
 
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
