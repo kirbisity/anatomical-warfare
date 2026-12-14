@@ -184,9 +184,11 @@ namespace Hacs.Sim.Physics
                 Fighter other = fighters[index];
                 if (other == shooter) continue;
                 // Far off the line (his hips more than a body's reach from it, a shield's included): nothing of him is on it.
-                double[] hips = { other.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 1], other.X[P.Pelvis * 3 + 2] };
-                double along2 = Js.Max(0, Js.Min(length, V3.Dot(V3.Sub(hips, from), along)));
-                double offLine = V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, along2))));
+                // (His hips' offsets from the line, by number: V3.Dot(V3.Sub(hips, from), along) and V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, along2)))), each in its order.)
+                double hipX = other.X[P.Pelvis * 3], hipY = other.X[P.Pelvis * 3 + 1], hipZ = other.X[P.Pelvis * 3 + 2];
+                double along2 = Js.Max(0, Js.Min(length, (hipX - from[0]) * along[0] + (hipY - from[1]) * along[1] + (hipZ - from[2]) * along[2]));
+                double offX = hipX - (from[0] + along[0] * along2), offY = hipY - (from[1] + along[1] * along2), offZ = hipZ - (from[2] + along[2] * along2);
+                double offLine = JsMath.Sqrt(offX * offX + offY * offY + offZ * offZ);
                 if (passing != null && offLine < shot.NearOffLine && Suppression.NearMissable(shooter, other)) NotePass(passing, other, from, to);
                 if (offLine > shot.FarOffLine) continue;
                 if (other.Shield != null)
