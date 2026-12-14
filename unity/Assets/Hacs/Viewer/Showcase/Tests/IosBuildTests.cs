@@ -45,7 +45,7 @@ namespace Hacs.Viewer.Showcase.Tests
             Assert.That(phone, Is.GreaterThanOrEqualTo(0), "a Phone quality level");
             Assert.That(forIphone, Is.EqualTo(1), "only Phone is built for the iPhone");
             Assert.That(QualitySettings.GetQualityLevel() >= 0);
-            string text = File.ReadAllText("ProjectSettings/QualitySettings.asset");
+            string text = File.ReadAllText("ProjectSettings/QualitySettings.asset").Replace("\r", ""); // a Windows checkout has CRLF
             StringAssert.Contains("    iPhone: " + phone + "\n", text, "the iPhone's default level is Phone");
         }
 
