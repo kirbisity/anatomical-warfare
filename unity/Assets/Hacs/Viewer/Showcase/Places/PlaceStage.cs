@@ -198,16 +198,34 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public static Material TerrainMaterial()
         {
-            Shader lit = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (lit == null) return null;
-            var m = new Material(lit) { hideFlags = HideFlags.DontSave };
-            m.SetFloat("_EnableInstancedPerPixelNormal", 1f);
-            m.EnableKeyword(PerPixelNormal);
+            // (round 11: a copy of the saved asset under Places/Resources (PlaceLookBuilder.BuildTerrain), so a player build holds the shader_feature variants
+            // with the per-pixel normal and the normal maps on; the copy is the stage's own and is destroyed with it)
+            Material saved = Resources.Load<Material>(TerrainResource);
+            Material m;
+            if (saved != null) m = new Material(saved) { hideFlags = HideFlags.DontSave };
+            else
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                if (lit == null) return null;
+                m = new Material(lit) { hideFlags = HideFlags.DontSave };
+            }
+            Keywords(m);
             return m;
+        }
+
+        /// <summary>The terrain material's switches: the instanced per-pixel normal and the layers' normal maps.</summary>
+        public static void Keywords(Material m)
+        {
+            m.SetFloat("_EnableInstancedPerPixelNormal", 1f);
+            foreach (string k in TerrainKeywords) m.EnableKeyword(k);
         }
 
         /// <summary>URP Terrain/Lit's keyword for the instanced per-pixel normal (a shader_feature: set on the material, it is not on by default from code).</summary>
         public const string PerPixelNormal = "_TERRAIN_INSTANCED_PERPIXEL_NORMAL";
+        /// <summary>The saved terrain material's keywords (both shader_features a player build keeps only from a saved material).</summary>
+        public static readonly string[] TerrainKeywords = { PerPixelNormal, "_NORMALMAP" };
+        /// <summary>The saved terrain material under Places/Resources.</summary>
+        public const string TerrainResource = "PlaceTerrain";
 
         /// <summary>A Terrain of <paramref name="data"/> with its corner at <paramref name="at"/> (m from the floor's middle) under <paramref name="parent"/>.</summary>
         private Terrain Place(string name, TerrainData data, Vector3 at, float pixelError, bool shadows, Transform parent)

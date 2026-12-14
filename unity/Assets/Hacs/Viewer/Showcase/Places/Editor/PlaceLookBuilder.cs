@@ -49,6 +49,25 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Debug.Log("[places] shoji material " + (made ? "made" : "updated") + " at " + ShojiPath);
         }
 
+        public const string TerrainPath = Root + "/Resources/" + PlaceStage.TerrainResource + ".mat";
+
+        /// <summary>
+        /// The places' ground material (round 11): URP Terrain/Lit with the instanced per-pixel normal and the normal maps on, saved under Places/Resources so a
+        /// player build keeps those shader_feature variants (the iPhone's ground lost its ambient without the per-pixel normal). Batch:
+        /// -executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceLookBuilder.BuildTerrain -quit.
+        /// </summary>
+        public static void BuildTerrain()
+        {
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(TerrainPath);
+            bool made = m == null;
+            if (made) m = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit"));
+            PlaceStage.Keywords(m);
+            m.enableInstancing = true;
+            if (made) AssetDatabase.CreateAsset(m, TerrainPath); else EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[places] terrain material " + (made ? "made" : "updated") + " at " + TerrainPath);
+        }
+
         [MenuItem("Hacs/Viewer/Build Place Looks")]
         public static void Build()
         {

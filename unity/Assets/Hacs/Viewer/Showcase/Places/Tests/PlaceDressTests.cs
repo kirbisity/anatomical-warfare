@@ -27,6 +27,17 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheTerrainMaterialIsASavedAssetWhoseVariantsTheIphoneKeeps()
+        {
+            Material m = Resources.Load<Material>(PlaceStage.TerrainResource);
+            Assert.IsNotNull(m, "Places/Resources/" + PlaceStage.TerrainResource + ".mat (PlaceLookBuilder.BuildTerrain)");
+            StringAssert.Contains("/Resources/", UnityEditor.AssetDatabase.GetAssetPath(m));
+            Assert.AreEqual("Universal Render Pipeline/Terrain/Lit", m.shader.name);
+            foreach (string k in PlaceStage.TerrainKeywords) Assert.That(m.IsKeywordEnabled(k), k);
+            Assert.IsFalse(Hacs.Viewer.Showcase.Editor.IosShaderStrip.Strips(PlaceStage.TerrainKeywords), "the iPhone's strip keeps them");
+        }
+
+        [Test]
         public void EveryStagedPlaceHasItsDressing()
         {
             foreach (string key in PlaceLevels.Keys)
