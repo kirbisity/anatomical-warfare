@@ -5,6 +5,10 @@
 #ifndef HACS_HAIR_STRANDS_INCLUDED
 #define HACS_HAIR_STRANDS_INCLUDED
 
+// (lane hair 3) How wet the hair is (0 dry, 1 soaked): a pass sets it from the place's rain (uEnvWet.x) before it calls HairStrands. Wet hair lies
+// flatter, its strands stick together in clumps and it darkens and shines (HairWet).
+static float hhWet = 0.0;
+
 float hhHash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
 float hhNoise(float2 p)
@@ -90,7 +94,7 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
             float h = hhHash(float2(column * 1.37 + segment, segment * 0.71 + seed));
             // (lane hair 2: near the hairline the strands thin out and shorten, wisps over the painted scalp, not a hard edge)
             float edgeK = saturate(cover * 1.25);
-            float reach = lerp(0.3, 1.05, h) * edgeK;
+            float reach = lerp(0.3, 1.05, h) * edgeK * (1.0 - 0.15 * hhWet);
             float width = lerp(0.95, 0.35, layer) * lerp(0.55, 1.0, hhStep(0.0, 0.45, cover));
             float sparse = step(hhHash(float2(column * 0.37, seed + 4.1)), hhStep(0.0, 0.4, cover) * 1.1);
             alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width) * sparse;
@@ -116,6 +120,8 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         float ci = floor(cu);
         float ch = hhHash(float2(ci, seed + 5.3));
         float gather = lerp(1.0, lerp(0.4, 0.62, ch), pow(saturate(along), 1.4));
+        // (wet, pass 4: the clumps only a little tighter, so the gaps between them stay narrow and never show the light behind; wet reads darker)
+        gather = lerp(gather, gather * 0.85, hhWet * hhStep(0.05, 0.3, along));
         float f = 0.5 + (frac(cu) - 0.5) / gather;
         float inClump = step(abs(f - 0.5), 0.5);
         float strandsIn = 7.0;
@@ -139,7 +145,8 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         a *= hhStep(0.0, root * lerp(0.6, 1.4, h) * (1.0 - 0.6 * blur), uv.y);
         alpha = a;
         strand = lerp(h, 0.5, blur);
-        shade = col.r * lerp(lerp(0.82, 1.0, hhHash(float2(column, seed + 1.3))), 0.92, blur) * lerp(0.85, 1.0, inClump * (1.0 - abs(f - 0.5)));
+        shade = col.r * lerp(lerp(0.82, 1.0, hhHash(float2(column, seed + 1.3))), 0.92, blur) * lerp(0.85, 1.0, inClump * (1.0 - abs(f - 0.5)))
+            * lerp(1.0, lerp(0.6, 1.0, inClump * (1.0 - 2.0 * abs(f - 0.5))), hhWet);
     }
     else if (kind < 4.5)
     {
@@ -187,10 +194,16 @@ float3 HairAlbedo(float3 hair, float3 grey, float greyShare, float strand, float
     float card = step(1.5, kind) * step(kind, 3.5);
     float t = saturate(along);
     c *= lerp(lerp(0.8, 1.06, t), lerp(0.72, 1.22, t), card);
-    // (a near-black's tips go a little warm brown, which a product alone cannot give)
-    c += card * t * t * float3(0.035, 0.022, 0.012) * (1.0 - isGrey);
+    // (a near-black's tips go a little warm brown, which a product alone cannot give; pass 4: in linear colour, an eighth of the gamma-era add, which
+    // otherwise drew a black fringe's tips grey, the Colosseum retiarius's pageboy)
+    c += card * t * t * float3(0.0045, 0.0028, 0.0015) * (1.0 - isGrey);
     return c * shade;
 }
+
+// (lane hair 3) Wet hair: darker (water fills the gaps between the strands) and glossier.
+float3 HairWet(float3 albedo) { return albedo * lerp(1.0, 0.45, hhWet); }
+// (pass 4: wet, the highlights narrow (HairShade) rather than brighten: on dark hair the light is mostly highlight, and a brighter one read lighter, not wet)
+float HairWetShine() { return 1.0 + 0.25 * hhWet; }
 
 // Light on hair: a wrapped diffuse (light passes into a mass of hair) and two strand highlights along the hair's direction (Kajiya-Kay, as Scheuermann
 // split it): a white one shifted toward the tip and a broader one in the hair's own colour toward the root. N the mass's outward normal, T the strand.
@@ -202,8 +215,8 @@ float3 HairShade(float3 albedo, float3 N, float3 T, float3 L, float3 V, float3 l
     float3 t1 = normalize(T + N * (0.1 + shift));
     float3 t2 = normalize(T + N * (-0.12 + shift));
     float th1 = dot(t1, H), th2 = dot(t2, H);
-    float s1 = pow(sqrt(saturate(1.0 - th1 * th1)), 110.0) * hhStep(-1.0, 0.0, th1);
-    float s2 = pow(sqrt(saturate(1.0 - th2 * th2)), 36.0) * hhStep(-1.0, 0.0, th2);
+    float s1 = pow(sqrt(saturate(1.0 - th1 * th1)), lerp(110.0, 260.0, hhWet)) * hhStep(-1.0, 0.0, th1);
+    float s2 = pow(sqrt(saturate(1.0 - th2 * th2)), lerp(36.0, 110.0, hhWet)) * hhStep(-1.0, 0.0, th2);
     float3 spec = (s1 * spec1 + s2 * spec2 * saturate(albedo * 3.0 + 0.1)) * lightColour * saturate(nl * 0.6 + 0.5) * specMask;
     return (albedo * (lightColour * wrap + ambient) + spec) * occlusion;
 }

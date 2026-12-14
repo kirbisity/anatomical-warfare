@@ -75,8 +75,8 @@ namespace Hacs.Viewer
         /// (the lift, the widening, the mask drawn out), and a piece the fit laid over the head (a soft cloth) is drawn from its laid mesh. <paramref name="headOnly"/>: a crowd man on his
         /// template's pieces has no hips here.
         /// </summary>
-        public void Add(string man, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false)
-            => AddPieces(PiecesOf(man), man, head, hips, hidden, fit, headJs, headOnly);
+        public void Add(string man, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false, bool openTop = false)
+            => AddPieces(PiecesOf(man), man, head, hips, hidden, fit, headJs, headOnly, openTop: openTop);
 
         /// <summary>
         /// Add a man by the pieces he wears (<paramref name="pieces"/>: indices into the file; the fit's slots follow their order), as <see cref="Add(string, in Matrix4x4, in Matrix4x4, ulong, ManFit, double[], bool)"/>.
@@ -84,7 +84,7 @@ namespace Hacs.Viewer
         /// role colours (GV-UNITS N1: <see cref="HelmetLooks.Paint"/>), the meshes kept by <paramref name="paintKey"/> so men of the same colours share them.
         /// </summary>
         public void AddPieces(int[] pieces, string laidId, in Matrix4x4 head, in Matrix4x4 hips, ulong hidden, ManFit fit, double[] headJs, bool headOnly = false,
-            HelmetLooks looks = null, int[] colours = null, string paintKey = null)
+            HelmetLooks looks = null, int[] colours = null, string paintKey = null, bool openTop = false)
         {
             for (int k = 0; k < pieces.Length; k++)
             {
@@ -97,7 +97,7 @@ namespace Hacs.Viewer
                 if (onHead && fit?.Adjust != null && k < fit.Adjust.Length && fit.Adjust[k] != null) at = HelmetMeshes.ToUnity(HelmetFit.Multiply(headJs, fit.Adjust[k]));
                 bool painted = looks != null && colours != null && looks.Painted(piece);
                 InstanceBatch batch = fit?.Laid != null && k < fit.Laid.Length && fit.Laid[k] != null
-                    ? Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null)
+                    ? Laid(laidId, k, piece, fit, painted ? looks.Paint(piece, colours) : null, openTop)
                     : painted ? Painted(piece, looks, colours, paintKey) : Batch(piece);
                 batch.Add(at, White);
             }
@@ -122,16 +122,52 @@ namespace Hacs.Viewer
             _laidMeshes.Clear();
         }
 
-        private InstanceBatch Laid(string man, int k, int piece, ManFit fit, HelmetPiece painted = null)
+        private InstanceBatch Laid(string man, int k, int piece, ManFit fit, HelmetPiece painted = null, bool openTop = false)
         {
-            string key = man + "#" + k;
+            string key = man + "#" + k + (openTop ? "#open" : "");
             if (_laid.TryGetValue(key, out InstanceBatch batch)) return batch;
             Mesh mesh = HelmetMeshes.Make(painted ?? _meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
+            if (openTop) OpenCrown(mesh);
             batch = new InstanceBatch(mesh, painted != null ? _meshes.MaterialFor(painted) : _meshes.MaterialOf(piece), _shadows);
             _laid[key] = batch;
             _laidMeshes[key] = mesh;
             _used.Add(batch);
             return batch;
+        }
+
+        /// <summary>The crown's opening of a cloth wound below a topknot (lane hair 3; the Ming garrison's wrap, HairCards.BackHairHats), as a polar angle from the top.</summary>
+        public const float CrownOpening = 0.42f;
+
+        /// <summary>
+        /// (lane hair 3) Open a laid cloth's crown: every point within <see cref="CrownOpening"/> of the top (about the head's centre) is drawn out to the
+        /// opening's rim at its own azimuth, so the triangles there close to nothing and the topknot comes up through the hole. No index changes.
+        /// </summary>
+        public static void OpenCrown(Mesh mesh)
+        {
+            Vector3[] points = mesh.vertices;
+            float cos = Mathf.Cos(CrownOpening), sin = Mathf.Sin(CrownOpening);
+            // (the rim at the cloth's own radius just below the opening: a tall bulb over the knot, drawn out at its own radius, stood up as a wide cone)
+            float rim = 0, below = Mathf.Cos(CrownOpening + 0.15f);
+            for (int i = 0; i < points.Length; i++)
+            {
+                float m = points[i].magnitude;
+                if (m > 1e-6f && points[i].y / m < cos && points[i].y / m >= below) rim = Mathf.Max(rim, m);
+            }
+            bool moved = false;
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector3 p = points[i];
+                float m = p.magnitude;
+                if (m < 1e-6f || p.y / m < cos) continue;
+                if (rim > 0) m = rim;
+                Vector2 way = new Vector2(p.x, p.z);
+                way = way.sqrMagnitude > 1e-12f ? way.normalized : Vector2.right;
+                points[i] = new Vector3(way.x * sin * m, cos * m, way.y * sin * m);
+                moved = true;
+            }
+            if (!moved) return;
+            mesh.vertices = points;
+            mesh.RecalculateBounds();
         }
 
         public void End()
