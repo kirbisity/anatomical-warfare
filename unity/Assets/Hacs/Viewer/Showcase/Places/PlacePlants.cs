@@ -106,10 +106,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A stood place's grass reach (m) and the rings it sows (0 near, 1 mid; the wood's far rings left to the terrain's grass layer).</summary>
         public static float StoodReach = 16f, StoodPlantReach = 25f, NearFuller = 1.5f;
         public static int StoodRings = 2;
+        /// <summary>Round 13: how far from the floor's middle (m) a stood place's rocks cast shadows.</summary>
+        public static float StoodRockShadow = 16f;
 
         public int Tufts { get; private set; }
         public int Rocks { get; private set; }
         public long Triangles { get; private set; }
+        /// <summary>Round 13: the triangles by model and whether they cast, for the budget's log.</summary>
+        public readonly SortedDictionary<string, long> Cost = new SortedDictionary<string, long>();
 
         private sealed class Model { public Mesh Mesh; public Material[] Materials; public float Height, Radius; }
         private sealed class Batch { public Mesh Mesh; public int Sub; public Material Material; public int Count; public Bounds Bounds; public bool Cast; public MaterialPropertyBlock Block; }
@@ -163,7 +167,8 @@ namespace Hacs.Viewer.Showcase.Places
                 int pick = (int)(Math.Abs(s.X * 7.13 + s.Z * 3.71) * 10.0);
                 if (s.Form == Form.Rock)
                 {
-                    Put("rock", () => Models(shader, "rock_moss_set_01", m => Stone(m, colours[3])), s.Kind, at, (float)s.Turn, Vector3.one * (float)s.Height, far < look.ShadowYoung);
+                    // (round 13: a rock casts a shadow only near the floor: 65 rocks of 5-16 thousand triangles each, drawn again in every cascade, were the Last Gate's most)
+                    Put("rock", () => Models(shader, "rock_moss_set_01", m => Stone(m, colours[3])), s.Kind, at, (float)s.Turn, Vector3.one * (float)s.Height, far < StoodRockShadow);
                     Rocks++;
                     continue;
                 }
@@ -175,8 +180,13 @@ namespace Hacs.Viewer.Showcase.Places
                     case Form.Tree:
                     case Form.Young:
                     {
-                        bool tall = s.Form == Form.Tree, near = far <= look.NearTrees;
-                        string ids = tall ? (near ? "pine_tree_01|fir_tree_01" : "pine_tree_01@_far|fir_tree_01@_far") : (near ? "pine_sapling_medium|fir_sapling_medium" : "pine_sapling_medium@_far|fir_sapling_medium@_far");
+                        // (round 13: whole only within the wood's FullTrees of the floor's middle, then the far self, thinned past ThinFrom and harder past ThinFar
+                        // (ShowcaseForest.ThinParts): the Last Gate's fourteen trees were 4M triangles stood whole, 16M drawn with their depth and shadows)
+                        bool tall = s.Form == Form.Tree, near = far <= look.FullTrees;
+                        int thin = far < look.ThinFrom ? 1 : Mathf.Max(1, Mathf.RoundToInt(far < look.ThinFar ? look.ThinOne : look.ThinOneFar));
+                        string lighter = thin > 1 ? "~" + thin : "";
+                        string ids = tall ? (near ? "pine_tree_01|fir_tree_01" : "pine_tree_01@_far" + lighter + "|fir_tree_01@_far" + lighter)
+                            : (near ? "pine_sapling_medium|fir_sapling_medium" : "pine_sapling_medium@_far" + lighter + "|fir_sapling_medium@_far" + lighter);
                         string name = ids + "/" + tag;
                         if (!_models.TryGetValue(name, out Model[] set)) _models[name] = set = Models(shader, ids, m => Tree(m, look, leaf, leaf2, bark));
                         if (set.Length == 0) break;
@@ -262,8 +272,15 @@ namespace Hacs.Viewer.Showcase.Places
                     block.SetInt("_HacsTuftBase", all.Count);
                     _batches.Add(new Batch { Mesh = model.Mesh, Sub = sub, Material = model.Materials[sub], Count = at.Count, Bounds = bounds, Cast = cast, Block = block });
                     Triangles += model.Mesh.GetIndexCount(sub) / 3 * at.Count;
+                    string kind = pair.Key.Split('#')[0].Split('/')[0] + (cast ? " cast" : "");
+                    Cost.TryGetValue(kind, out long had); Cost[kind] = had + model.Mesh.GetIndexCount(sub) / 3 * at.Count;
                 }
                 all.AddRange(at);
+            }
+            {
+                var line = new System.Text.StringBuilder("[places] " + key + "'s plants by kind: ");
+                foreach (var kv in Cost) line.Append(kv.Key).Append(' ').Append((kv.Value / 1e6).ToString("0.00")).Append("M, ");
+                Debug.Log(line.ToString());
             }
             if (all.Count == 0) return;
             _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all.Count, 64);
@@ -343,6 +360,7 @@ namespace Hacs.Viewer.Showcase.Places
             foreach (string spec in specs.Split('|'))
             {
                 string[] parts = spec.Split(':');
+                int oneIn = ShowcaseForest.ThinOf(ref parts[0]);
                 string[] named = parts[0].Split('@');
                 string id = named[0];
                 string root = ShowcaseForest.Root + id + "/";
@@ -364,7 +382,7 @@ namespace Hacs.Viewer.Showcase.Places
                     else if (f.Length >= 3 && f[0] == "mesh")
                     {
                         if (parts.Length > 1 && !f[1].EndsWith("_" + parts[1] + ".bytes", StringComparison.Ordinal)) continue;
-                        Mesh mesh = ShowcaseForest.MeshOf(root + f[1]);
+                        Mesh mesh = ShowcaseForest.MeshOf(root + f[1], oneIn);
                         if (mesh == null) continue;
                         string[] names = f[2].Split(',');
                         var list = new Material[names.Length];

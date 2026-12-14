@@ -152,7 +152,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 var dof = UnityEngine.Rendering.VolumeManager.instance.stack.GetComponent<UnityEngine.Rendering.Universal.DepthOfField>();
                 var bloom = UnityEngine.Rendering.VolumeManager.instance.stack.GetComponent<UnityEngine.Rendering.Universal.Bloom>();
-                Debug.Log("[showcase] " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls) dof " + (dof != null && dof.IsActive()) + " focus " + (dof != null ? dof.focusDistance.value : -1) + " bloom " + (bloom != null && bloom.IsActive()) + " pipeline " + UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline);
+                Debug.Log("[showcase] " + path + " (" + viewer.Bodies.Instances + " bodies in " + viewer.Bodies.Calls + " calls) dof " + (dof != null && dof.IsActive()) + " focus " + (dof != null ? dof.focusDistance.value : -1) + " bloom " + (bloom != null && bloom.IsActive()) + " pipeline " + UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline
+                    + " draw calls " + UnityEditor.UnityStats.drawCalls + " triangles " + UnityEditor.UnityStats.triangles);
                 UnityEngine.Object.DestroyImmediate(shot);
                 have = false;
                 return true;

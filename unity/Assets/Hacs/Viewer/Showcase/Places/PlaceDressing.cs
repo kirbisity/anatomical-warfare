@@ -100,11 +100,12 @@ namespace Hacs.Viewer.Showcase.Places
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
                 case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
-                case "plain": Trunks(8); break;
+                case "plain": Trunks(8); Farmyard(); LoneTree(-52f, _hz + 75f, 1f); LoneTree(80f, _hz + 130f, 0.8f); break;
                 case "pearlRiver": Village("jiangnan", 30, 6, false, far: true); Paddies(); break;
                 case "lastgate": CastleGate(); break;
                 case "stage": Yard(); break;
-                case "dunnottar": Ruin(); break;
+                case "dunnottar": Dunnottar(); break;
+                case "ring": RingCrowd(); break;
             }
             Sea();
         }
@@ -886,14 +887,200 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < 4; k++) { var p = On(_hx * 0.3f + k * 2.6f, _hz + 5f); Kit.Begin("pell", low: true); Kit.Pole("timber", p, p + Vector3.up * 1.8f, 0.12f, 0.1f, 6); }
         }
 
-        private void Ruin()
+        /// <summary>
+        /// Round 13: Dunnottar as it stands (Canmore; the castle's own history): a flat-topped stack of red conglomerate with sheer cliffs about 50 m high, cut off
+        /// from the mainland's clifftop (where the fight is) by a deep cleft, its top grassed; on it the roofless ruins: the late 14th-century tower house (12 by 11 m,
+        /// 15 m to its gables) at the landward edge, the 16th-17th-century palace round its quadrangle (46 by 40 m) in the north-eastern quarter, the chapel, and
+        /// stretches of the curtain along the cliff's edge. All of it past the shore on the far side, the sea below.
+        /// </summary>
+        private void Dunnottar()
         {
-            float z0 = -_hz - 30f;
-            Kit.Begin("ruin keep");
-            Vector3 k = On(-_hx - 20f, z0);
-            Kit.Box("greystone", k + Vector3.down, new Vector3(12f, 14f, 10f), 15f);
-            Kit.Begin("ruin wall");
-            for (float x = -_hx - 10f; x < _hx + 20f; x += 6f) { var p = On(x, z0 + 4f); Kit.Box("greystone", p + Vector3.down, new Vector3(6.05f, R(2f, 5f), 1.4f), 0f); }
+            PlaceDress d = PlaceDress.For(Key);
+            float shore = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom;
+            float sea = (float)d.SeaLevel, top = -2f, foot = sea - 6f;
+            // the stack: a big block and lesser ones about it, so its outline is ragged; its top the turf
+            Vector3 c = new Vector3(18f, 0f, shore + 140f);
+            const float wide = 150f, deep = 110f, turn = -8f;
+            Kit.Begin("stack");
+            Kit.Box("cliff", new Vector3(c.x, foot, c.z), new Vector3(wide * 0.8f, top - foot, deep * 0.8f), turn);
+            // (the buttresses and bays of the cliff: blocks stood round the edge, out past it and down from its top by as much as a storey or two, so the face is broken)
+            for (int k = 0; k < 16; k++)
+            {
+                float a = k / 16f * Mathf.PI * 2f + R(-0.12f, 0.12f);
+                var at = c + Quaternion.Euler(0, turn, 0) * new Vector3(Mathf.Cos(a) * wide * 0.44f, 0, Mathf.Sin(a) * deep * 0.44f);
+                Kit.Box("cliff", new Vector3(at.x, foot, at.z), new Vector3(R(14f, 30f), top - foot - (k % 3 == 0 ? R(5f, 11f) : R(0f, 3f)), R(14f, 26f)), turn + R(-35f, 35f));
+            }
+            // (the cleft's saddle, lower than both clifftops, and a sea stack off the point)
+            Kit.Box("cliff", new Vector3(c.x - 40f, foot, shore + 50f), new Vector3(22f, top - foot - 20f, 60f), turn + 12f);
+            Kit.Box("cliff", new Vector3(c.x + 115f, foot, c.z - 30f), new Vector3(14f, top - foot - 14f, 12f), 30f);
+            Kit.Flat("turf", new Vector3(c.x, top + 0.02f, c.z), wide - 2f, deep - 2f, turn);
+
+            Vector3 On2(float x, float z) => c + Quaternion.Euler(0, turn, 0) * new Vector3(x, top, z);
+            // the tower house at the landward (near, left) edge: four walls, roofless, its two gables standing
+            Kit.Begin("tower house");
+            Roofless(On2(-48f, -38f), 12f, 11f, 15f, 1.8f, turn + 4f, 2, 4.2f, true);
+            // the palace: four ranges round the quadrangle, the north-eastern quarter (far right), its walls of two storeys and a garret, the roofs gone
+            Kit.Begin("palace");
+            Vector3 q = On2(30f, 18f);
+            float yaw = turn;
+            Roofless(q + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, -16f), 46f, 8f, 9.5f, 1.2f, yaw, 2, 4.2f, true);   // (the south range, facing the fight)
+            Roofless(q + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, 16f), 46f, 8f, 8.5f, 1.2f, yaw, 2, 4.2f, false);
+            Roofless(q + Quaternion.Euler(0, yaw, 0) * new Vector3(-19f, 0, 0), 8f, 24f, 9f, 1.2f, yaw, 2, 4.2f, false);
+            Roofless(q + Quaternion.Euler(0, yaw, 0) * new Vector3(19f, 0, 0), 8f, 24f, 10f, 1.2f, yaw, 2, 4.2f, false);
+            // the chapel, low and long, and the lodgings by the gate
+            Kit.Begin("chapel");
+            Roofless(On2(-6f, 26f), 8f, 20f, 5f, 1f, turn + 90f, 1, 3f, true);
+            Kit.Begin("lodging");
+            Roofless(On2(-62f, -10f), 9f, 7f, 12f, 1.2f, turn + 20f, 3, 3.6f, true);
+            // the curtain: stretches along the landward cliff's edge, broken
+            Kit.Begin("curtain");
+            for (float x = -70f; x < 70f; x += 9f)
+            {
+                if (R(0f, 1f) < 0.35f || (x > -56f && x < -38f)) continue;
+                Kit.Box("dunstone", On2(x + 4.5f, -deep / 2f + 3f) + Vector3.down * 0.5f, new Vector3(9.05f, R(1.5f, 4f), 1.4f), turn);
+            }
+        }
+
+        /// <summary>
+        /// A roofless ruin: four walls <paramref name="thick"/> m thick round <paramref name="w"/> by <paramref name="l"/> (x by z, turned <paramref name="yaw"/>), <paramref name="high"/> m
+        /// to the wall-head (each stretch a little broken), its windows dark in rows of <paramref name="floors"/> floors <paramref name="storey"/> m apart on the side toward
+        /// the fight (-z); <paramref name="gables"/>: the two short ends rise to their gables.
+        /// </summary>
+        private void Roofless(Vector3 at, float w, float l, float high, float thick, float yaw, int floors, float storey, bool gables)
+        {
+            Quaternion r = Quaternion.Euler(0, yaw, 0);
+            Vector3 P(float x, float z) => at + r * new Vector3(x, 0, z);
+            float sink = 1f;
+            // (the long walls in stretches, each broken down to its own height: a ruin's wall-head is never level)
+            int runs = Mathf.Max(1, Mathf.RoundToInt(w / 9f));
+            var front = new float[runs];
+            for (int k = 0; k < runs; k++)
+            {
+                float x = -w / 2 + (k + 0.5f) * w / runs, len = w / runs + 0.02f;
+                front[k] = high - (k % 2 == 1 ? R(1.5f, 4f) : R(0f, 1f));
+                Kit.Box("dunstone", P(x, -l / 2 + thick / 2) + Vector3.down * sink, new Vector3(len, front[k] + sink, thick), yaw);
+                Kit.Box("dunstone", P(x, l / 2 - thick / 2) + Vector3.down * sink, new Vector3(len, high + sink - R(0.5f, 4f), thick), yaw);
+            }
+            Kit.Box("dunstone", P(-w / 2 + thick / 2, 0) + Vector3.down * sink, new Vector3(thick, high + sink - R(0f, 1f), l - 2 * thick), yaw);
+            Kit.Box("dunstone", P(w / 2 - thick / 2, 0) + Vector3.down * sink, new Vector3(thick, high + sink - R(0f, 1.5f), l - 2 * thick), yaw);
+            if (gables)
+            {
+                // (the gables over the short ends: x is the long side when w > l, so the gables stand on the ends across x)
+                bool alongX = w >= l;
+                float span = alongX ? l : w, rise = span * 0.5f;
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    Vector3 a0 = alongX ? P(e * (w / 2 - thick / 2), -l / 2) : P(-w / 2, e * (l / 2 - thick / 2));
+                    Vector3 a1 = alongX ? P(e * (w / 2 - thick / 2), l / 2) : P(w / 2, e * (l / 2 - thick / 2));
+                    Vector3 tip = (a0 + a1) / 2f + Vector3.up * (high + rise);
+                    a0 += Vector3.up * high; a1 += Vector3.up * high;
+                    Kit.Slab("dunstone", a0, a1, tip, tip);
+                    Kit.Slab("dunstone", a1, a0, tip, tip);
+                }
+            }
+            // the windows on the face toward the fight: small, dark, set in the wall's face
+            int bays = Mathf.Max(1, Mathf.RoundToInt(w / 4.5f));
+            for (int f = 0; f < floors; f++)
+                for (int b = 0; b < bays; b++)
+                {
+                    if (R(0f, 1f) < 0.15f) continue;
+                    float x = -w / 2 + (b + 0.5f) * w / bays;
+                    float y = 2.2f + f * storey;
+                    if (y + 1.4f > front[Mathf.Min(runs - 1, (int)((x + w / 2) / (w / runs)))] - 0.6f) continue;
+                    Kit.Box("dark", P(x, -l / 2 - 0.02f) + Vector3.up * y, new Vector3(0.9f, 1.3f, 0.1f), yaw);
+                }
+        }
+
+        /// <summary>
+        /// Round 13: the ring's crowd. The viewer draws the ring (a daylight bout under the open sky); round it a floor, a rail, and tiered stands on three sides (none on the
+        /// cameras' side, -z), filled with seated people as plain shapes (a body in one of the crowd's colours, a head) and a few gaps.
+        /// </summary>
+        private void RingCrowd()
+        {
+            Kit.Begin("hall floor", low: true, cast: false);
+            // (the floor round the ring, not under it: the fought ground and its margin are the viewer's own)
+            float e = Mathf.Max(_hx, _hz) + (float)PlaceDress.Keep, span = 45f - e;
+            Kit.Flat("concrete", new Vector3(0, -1.2f, e + span / 2), 90f, span, 0f);
+            Kit.Flat("concrete", new Vector3(0, -1.2f, -e - span / 2), 90f, span, 0f);
+            Kit.Flat("concrete", new Vector3(e + span / 2, -1.2f, 0), span, 2 * e, 0f);
+            Kit.Flat("concrete", new Vector3(-e - span / 2, -1.2f, 0), span, 2 * e, 0f);
+            string[] cloth = { "linen", "redcloth", "bluecloth", "hessian", "felt", "dark", "bluecloth", "dark", "steel" };
+            for (int side = 0; side < 3; side++)
+            {
+                float yaw = side == 1 ? 180f : side * 90f - 90f;   // (the stands at +x, +z and -x: their backs away from the ring, none on the cameras' side)
+                Quaternion r = Quaternion.Euler(0, yaw, 0);
+                Vector3 back = r * Vector3.back, along = r * Vector3.right;
+                Kit.Begin("stand " + side);
+                Kit.Box("steel", back * 10.6f + Vector3.down * 1.2f, new Vector3(23f, 1.1f, 0.2f), yaw);
+                for (int t = 0; t < 10; t++)
+                {
+                    float d = 12f + t * 1.2f, y = -1.2f + t * 0.6f, half = d;
+                    Kit.Box("seats", back * d + Vector3.up * y, new Vector3(2 * half, 0.6f, 1.2f), yaw);
+                    Kit.Begin("crowd " + side + "." + t, low: true);
+                    for (float a = -half + 0.5f; a < half - 0.4f; a += 0.62f)
+                    {
+                        if (R(0f, 1f) < 0.12f) continue;
+                        Vector3 seat = back * (d + 0.15f) + along * (a + R(-0.08f, 0.08f)) + Vector3.up * (y + 0.6f);
+                        float tall = R(0.9f, 1.05f);
+                        Kit.Box(cloth[Pick(cloth.Length)], seat, new Vector3(0.44f, 0.58f * tall, 0.3f), yaw + R(-8f, 8f));
+                        Kit.Box("skin", seat + Vector3.up * (0.58f * tall + 0.02f), new Vector3(0.19f, 0.23f, 0.21f), yaw + R(-20f, 20f));
+                    }
+                    Kit.Begin("stand " + side);
+                }
+            }
+        }
+
+        /// <summary>Round 13: the plain's distant farmyard (far side): a dozen haystacks by a low stone byre, a fence's line, a track past it.</summary>
+        private void Farmyard()
+        {
+            float z0 = _hz + 60f, x0 = 22f;
+            Kit.Begin("byre", low: true);
+            Vector3 b = On(x0, z0 + 10f);
+            float ground = Low(b, 14f, 6f, -6f);
+            Kit.Box("stone", new Vector3(b.x, ground - 0.5f, b.z), new Vector3(14f, 3.4f, 6f), -6f);
+            Kit.Gable("thatch", "stone", new Vector3(b.x, ground, b.z), 6f, 14f, 2.9f, 2.6f, 0.5f, 84f);
+            Kit.Box("dark", new Vector3(b.x - 2f, ground, b.z - 3.02f), new Vector3(1.4f, 2.1f, 0.1f), -6f);
+            for (int k = 0; k < 9; k++)
+            {
+                Kit.Begin("haystack", low: true);
+                Vector3 p = On(x0 + R(-26f, 20f), z0 + R(-10f, 4f));
+                if (!Free(p.x, p.z, 3)) continue;
+                float h = R(0.85f, 1.15f);
+                Kit.Cylinder("hay", p + Vector3.down * 0.2f, 1.6f * h, 1.6f * h, 12);
+                Kit.Cone("hay", p + Vector3.up * (1.4f * h), 1.7f * h, 1.5f * h, 12);
+            }
+            Kit.Begin("fence", low: true);
+            for (float x = x0 - 40f; x < x0 + 30f; x += 3f)
+            {
+                Vector3 p = On(x, z0 - 14f + Mathf.Sin(x * 0.05f) * 2f), n = On(x + 3f, z0 - 14f + Mathf.Sin((x + 3f) * 0.05f) * 2f);
+                Kit.Pole("timber", p + Vector3.down * 0.2f, p + Vector3.up * 1.2f, 0.07f, 0.06f, 4);
+                Kit.Pole("timber", p + Vector3.up * 0.95f, n + Vector3.up * 0.95f, 0.04f, 0.04f, 4);
+            }
+        }
+
+        /// <summary>Round 13: a lone broadleaf tree (an oak's shape): a short trunk, its limbs, a crown of rounded masses; <paramref name="size"/> times 1 is some 11 m tall.</summary>
+        private void LoneTree(float x, float z, float size)
+        {
+            Kit.Begin("lone tree", low: true);
+            Vector3 p = On(x, z);
+            float trunk = 3.6f * size;
+            Kit.Pole("timber", p + Vector3.down * 0.3f, p + Vector3.up * trunk, 0.55f * size, 0.38f * size, 8);
+            for (int k = 0; k < 7; k++)
+            {
+                float a = k / 7f * Mathf.PI * 2f + R(-0.3f, 0.3f), out_ = R(1.5f, 3.8f) * size;
+                Vector3 m = p + new Vector3(Mathf.Cos(a) * out_, trunk + R(1.5f, 4.5f) * size, Mathf.Sin(a) * out_);
+                Kit.Pole("timber", p + Vector3.up * trunk * 0.9f, m, 0.25f * size, 0.1f * size, 5);
+                float rad = R(2.2f, 3.4f) * size, hi = rad * 1.1f;
+                Kit.Pole("leaves", m + Vector3.down * hi * 0.45f, m, rad * 0.55f, rad, 10);
+                Kit.Pole("leaves", m, m + Vector3.up * hi * 0.5f, rad, rad * 0.45f, 10);
+                Kit.Cone("leaves", m + Vector3.up * hi * 0.5f, rad * 0.45f, hi * 0.12f, 10);
+                Kit.Cone("leaves", m + Vector3.down * hi * 0.45f, rad * 0.55f, -0.01f, 10);
+            }
+            Vector3 crown = p + Vector3.up * (trunk + 5.5f * size);
+            float big = 4f * size;
+            Kit.Pole("leaves", crown + Vector3.down * big * 0.5f, crown, big * 0.6f, big, 12);
+            Kit.Pole("leaves", crown, crown + Vector3.up * big * 0.6f, big, big * 0.4f, 12);
+            Kit.Cone("leaves", crown + Vector3.up * big * 0.6f, big * 0.4f, big * 0.15f, 12);
         }
 
         // ---- props

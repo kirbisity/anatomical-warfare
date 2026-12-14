@@ -239,6 +239,7 @@ namespace Hacs.Viewer.Showcase
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
             _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
+            _ringCrowd?.Dispose(); _ringCrowd = null;
             _awning?.Destroy(); _awning = null;
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
@@ -424,6 +425,20 @@ namespace Hacs.Viewer.Showcase
             Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
         }
 
+        // (round 13: the ring, which the viewer draws itself and the stage leaves alone, has its crowd: the stands and the people in them round three sides, the hall's floor)
+        private Places.PlaceDressing _ringCrowd;
+        private void StandRingCrowd(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            bool want = StagePlaces && Places.PlaceDress.Enabled && arena != null && ShowcaseLooks.PlaceOf(v.Source) == "ring";
+            if ((_ringCrowd != null) == want) return;
+            _ringCrowd?.Dispose(); _ringCrowd = null;
+            if (!want) return;
+            _ringCrowd = new Places.PlaceDressing("ring", arena.HalfX, arena.HalfZ, null);
+            _ringCrowd.Stand(transform);
+            Debug.Log("[showcase] the ring's crowd: " + _ringCrowd.Summary);
+        }
+
         /// <summary>How far from <paramref name="from"/> along the level <paramref name="way"/> (unit) the ellipse of half axes rx (x), rz (z) about the world's middle ends.</summary>
         public static float WideInside(Vector3 from, Vector3 way, float rx, float rz)
         {
@@ -476,7 +491,7 @@ namespace Hacs.Viewer.Showcase
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
             if (!_begun) return;
-            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); StandStage(viewer); }
+            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); StandStage(viewer); StandRingCrowd(viewer); }
             ApplyLook();
         }
 
@@ -492,7 +507,7 @@ namespace Hacs.Viewer.Showcase
             if (!want) return;
             Vector4 way = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.SunDir);
             _forest = new ShowcaseForest(transform, v, ForestLook, GroundAt, _clear, new Vector3(way.x, way.y, -way.z));
-            Debug.Log("[showcase] the wood: " + _forest.Trees + " trees, " + _forest.Plants + " plants under them, " + _forest.Tufts + " tufts of grass, " + _forest.Triangles + " triangles");
+            Debug.Log("[showcase] the wood: " + _forest.Trees + " trees, " + _forest.Plants + " plants under them, " + _forest.Tufts + " tufts of grass, " + _forest.Triangles + " triangles (" + _forest.CostLine + ")");
         }
 
         // the live loop's grade.Component.parameter values: Volume overrides over every other volume of the showcase
@@ -596,6 +611,7 @@ namespace Hacs.Viewer.Showcase
             StandForest(v);
             StandColosseum(v);
             StandStage(v);
+            StandRingCrowd(v);
             ApplyLook();
             _snapShot = true;
             PrepareImpacts(v);
@@ -1107,12 +1123,12 @@ namespace Hacs.Viewer.Showcase
         private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
-            if (_begun && viewer != null && camera == viewer.ViewCamera && _stage?.Dressing != null)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)
             {
                 Vector3 eye = camera.transform.position;
                 Vector3 aim = _shot == ShotKind.Orbit ? eye + camera.transform.forward * Mathf.Max(2f, (eye.y - 1f) / Mathf.Max(0.05f, -camera.transform.forward.y)) : _aim;
                 if (_shot == ShotKind.Orbit && camera.transform.forward.y > -0.05f) aim = eye + camera.transform.forward * 20f;
-                _stage.Dressing.ClearView(eye, aim);
+                (_stage?.Dressing ?? _ringCrowd).ClearView(eye, aim);
             }
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere();

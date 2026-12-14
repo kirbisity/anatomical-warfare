@@ -91,6 +91,15 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   frame. Across the 29-place sheet the weakest were the Last Gate (its Wide shot a white veil), Dunnottar (bare grass, no castle on its headland) and
   the plain (empty grass in both shots). The Last Gate is fixed (proof 35): `PlaceDress.HazeGain` 0.35 thins its open-air mist so the curtain and the
   men read through it. Open: the Last Gate draws 16M triangles in Tracking (its wood's planting, before this round) and sengoku 89M, both over 5M.
+- Round 13 (2026-12-14): the triangle budget. Sengoku's wood 89.0M to 4.96M in PC Tracking (Wide 105.9M to 5.65M); the wood battle on its own
+  (ShowcaseCapture duel-sengoku, look 5) 83.6M to 4.82M Tracking, 104.7M to 5.66M Wide; the Last Gate 16.2M to 3.89M (proofs 36, 37). How: trees and
+  understorey by distance from the cameras (`ForestLook.FullTrees/ThinFrom/ThinFar`), lighter selves made at load by `ShowcaseForest.ThinParts` (one
+  needle card in N, grown to keep cover; "id~N" in a model spec), a lighter self casting each crown's shadow, the wood's grass a share by ring
+  (`ForestLook.GrassKeep`), roots only near a camera; stood places' trees thinned the same way and their rocks cast only within 16 m. Cost: the wood
+  reads thinner and brighter (crowns sparser, more floor showing); its numbers are all ForestLook values, so a look pass can buy density back.
+  Dunnottar dressed (proof 38): the red conglomerate stack across the cleft, the roofless tower house, palace quadrangle, chapel and curtain on it, the
+  sea below. The plain (proof 39): a farmyard (byre, haystacks, fence), two lone trees, a cart track. The ring (proof 40): stands and a seated
+  crowd on three sides and a floor round it, stood by the director for the viewer's own ring.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
