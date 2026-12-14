@@ -54,6 +54,7 @@ namespace Hacs.Menu.Setup
             return fighter == null ? null : FighterPick.Kept(fighter);
         }
 
-        private SavedFighter SavedOf(FighterPick pick) => pick.IsSaved ? pick.Saved : _fighters.Saved(pick.Index);
+        // (what was chosen for him, riding and armour, is part of the fighter kept or copied)
+        private SavedFighter SavedOf(FighterPick pick) => pick.Kit != null ? _fighters.Kits.Baked(pick) : pick.IsSaved ? pick.Saved : _fighters.Saved(pick.Index);
     }
 }

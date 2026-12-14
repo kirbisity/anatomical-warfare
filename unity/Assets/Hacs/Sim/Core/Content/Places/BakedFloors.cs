@@ -23,6 +23,7 @@ namespace Hacs.Content
         private readonly DataFolder _content;
         private readonly DataNode _levels;
         private readonly OrderedMap<string, BakedPlace> _places = new OrderedMap<string, BakedPlace>();
+        private readonly OrderedMap<string, Arena> _levelArenas = new OrderedMap<string, Arena>();
 
         private BakedFloors(DataFolder content, DataNode levels)
         {
@@ -69,13 +70,26 @@ namespace Hacs.Content
         /// <summary>
         /// The level's Arena from its baked floor (the same object every call), or null where the floor is not of the size <paramref name="halfX"/> x <paramref name="halfZ"/>, the
         /// level is fought at (Scenarios.FoughtSize): the level then keeps its generated tables (a mustered army's wider floor). A test holds each named level to its size.
+        /// <paramref name="own"/> is the level's own works (the hand-built level's Arena.Works, null where it has none): the level lays them on the baked
+        /// floor (BakedPlace.ArenaOf(floor, config, own), BAKED-PLACE.md section 9), so a walled level keeps its walls, stakes, ditches and breach; where it
+        /// has none to lay, the floor's own object is returned, as before. One Arena a level: made once, then the same object.
         /// </summary>
-        public Arena ArenaOf(string level, double halfX, double halfZ, Config config)
+        public Arena ArenaOf(string level, double halfX, double halfZ, Config config, Works own = null)
+        {
+            if (!FitsLevel(level, halfX, halfZ)) return null;
+            if (_levelArenas.TryGetValue(level, out Arena made)) return made;
+            Arena arena = PlaceOf(level).ArenaOf(FloorOf(level), config, own);
+            _levelArenas[level] = arena;
+            return arena;
+        }
+
+        /// <summary>Whether the level's baked floor is of the size <paramref name="halfX"/> x <paramref name="halfZ"/> the level is fought at (Scenarios.FoughtSize).</summary>
+        public bool FitsLevel(string level, double halfX, double halfZ)
         {
             BakedPlace place = PlaceOf(level);
             string floor = FloorOf(level);
             if (!place.Floors.ContainsKey(floor)) throw new FormatException(File + ": level " + level + " names the floor " + floor + ", which " + place.Place + " does not offer");
-            return Fits(place, floor, halfX, halfZ) ? place.ArenaOf(floor, config) : null;
+            return Fits(place, floor, halfX, halfZ);
         }
 
         /// <summary>Whether the baked floor is of the size given (a floor serves the size it was baked for: the armies are laid for it).</summary>

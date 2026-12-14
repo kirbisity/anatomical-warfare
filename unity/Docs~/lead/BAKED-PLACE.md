@@ -158,8 +158,8 @@ Arena is made once, the same object every call after, as the source makes a plac
 - `BakedPlace.Text()` is the one canonical text: the keys in the order of section 4, absent ones left out, the pack's layout
   (`DataWrite.Pretty`). `ChunkTexts()` the chunk files; `Write(folder)` writes both. Read, write, read is the same text and data.
 - `BakedPlaceExport.Of(config, place, floor, worldArena, floorAt, placeSolids, surface)` bakes a place from the sim's own data: a world's
-  fought floor (world 0's `world.arena`) and the place's solids as createTerrain took them. It refuses a floor holding what v1 does not
-  hold, and it checks that the baked floor, read back, is the fought one by value (`SameFloor`: every number by its bits, the compiled
+  fought floor (world 0's `world.arena`) and the place's solids as createTerrain took them. It bakes the ground and soft ground (a level's
+  other fieldworks are the level's, section 9), and it checks that the baked floor, read back, is the fought one by value (`SameFloor`: every number by its bits, the compiled
   solids and the grid) before it returns.
 - The proof places (needs/p-bake-r.md): `field` (Battle Mode `thirty`: the lie's land, 49 x 22 cells under a floor of 22.25 x 9),
   `pyongyangtown` (`pyongyang`: 931 solids, the floor's middle at PY_TOWN_FIGHT.at, the wings' floor 26 x 15), `sarhu`
@@ -208,9 +208,26 @@ What it must never decide:
 
 ## 9. Not in v1 (gaps, named)
 
-- **Fieldworks other than ground and soft**: `works.walls`, `stakes`, `ditches`, `breach`, `ladders`, `gatehouse`, `placeDraws`. They
-  are the levels' (agincourt's stakes, rhodes' and malta's walls and breach) and stay in scenarios.json; the exporter refuses a floor that
-  holds them. Whether a fortress's walls are the place's or the battle's is the lead's call; v2 adds them if they are the place's.
+- **Fieldworks other than ground and soft** (decided: the level's; the seam below): `works.walls`, `stakes`, `ditches`, `breach`,
+  `ladders`, `gatehouse`, `placeDraws` are the levels' (agincourt's stakes, rhodes' and malta's walls and breach, nagashino's palisade,
+  pavia's stockade) and stay in scenarios.json. The format holds none of them and gets none; a baker never writes them.
+  **The seam** (P-WORKS): a level named in `tables/bakedfloors.json` gets its floor from the baked place **and its own works laid on
+  it**, built as on the hand-built path:
+  - `Scenarios.ArenaOf(level)` reads the level's own `Works` (the object the hand-built level holds, by reference: the same lists of walls,
+    stakes, ditches, the same breach) and calls `BakedFloors.ArenaOf(level, halfX, halfZ, config, ownWorks)` (size rule as before:
+    `FitsLevel`), which calls `BakedPlace.ArenaOf(floor, config, ownWorks)`.
+  - The Arena is **new** (one a level, made once; the place's own floor object stays whole for the levels that lay nothing, as they get it
+    today): the floor's halves, flags, drop, ride and compiled terrain (shared with the floor's own object, not compiled again), and a new
+    `Works` of the floor's `ground` and `soft` where the floor holds any, else the level's own, and the level's other fieldworks.
+    `BakedPlace.LaysOn(floor, ownWorks)` says whether a level lays anything (any fieldwork, or ground/soft the floor lacks); where it
+    does not, the floor's own object is handed over as before (a wired level with no such works is unchanged).
+  - Both a floor's soft preset (`ford`, `ploughed-mud`, equal to the level's own soft by a test) and a floor with no soft ground (the level's
+    own ford stays) are the same world as the hand-built level: `BakedWiringTests.AWalledLevelKeepsItsWorksOnItsBakedFloor`, world hash at
+    world 0 and after 60 steps, for rhodes, malta (floor of `hospitallerFort`), nagashino (of `sengoku`), pavia (of `field`) and agincourt.
+  - The exporter (`BakedPlaceExport.Of`) bakes a walled level's floor of its ground and soft ground alone (it no longer refuses the
+    fieldworks: they are the level's), so the floor a baker bakes for a walled level is the open floor of its fought size.
+  - A baker needs no new key: a place file holds, per walled level, a floor of the level's fought size (`Scenarios.FoughtSize`) and the
+    level is named in `bakedfloors.json`; the walls come from scenarios.json.
 - **Spawn and start areas**: today a level's formation and a custom battle's placement put the men; no place data is read for it. A v2
   key when a mode asks the place for its start areas.
 - **The production seam** (wired by P-WIRE, section 11): a level named in `tables/bakedfloors.json` reads its floor from the baked place.
@@ -252,7 +269,8 @@ place file with `Data.ParseJson` (the pack's `Data.Parse` is version 1 only); ch
   `byeokjegwan` (sarhu). A new baked place is wired by one line there.
 - **The seam**: `Scenarios` (its optional `BakedFloors` argument; the game's three constructions pass `BakedFloors.Load()`) answers
   `ArenaOf(level)` with the baked floor's own Arena (made once, the same object every call) for a named level whose fought size is the
-  floor's, and from its generated tables otherwise (a level not named; a mustered or custom army's wider floor). A floor with land is not
+  floor's, and from its generated tables otherwise (a level not named; a mustered or custom army's wider floor). A level with fieldworks
+  (walls, stakes, breach ...) gets them laid on the baked floor (section 9, "The seam"). A floor with land is not
   given the lie; a floor without land (Sarhu's) still lets the place's lie in, as before (the lie lays nothing there).
 - **The proof**: `BakedWiringTests`: each of the three levels made with its baked floor has the hand-built floor by value and the same
   worldHash at world 0 and after each of 60 steps. Nothing moved.

@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Viewer.Land;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// What a staged place is dressed with (lane 4, flagship places): its ground's colours and grain where it has no land of its own, how much ground cover grows and where
+    /// the ground is bare (a square, a street, a yard), where the sea or a canal lies, and whether it is indoors or a tournament ground (no cover). Pure data and
+    /// arithmetic, in Unity's frame about the floor's middle (x, z; the source's z turned over). Nothing here touches the fought floor or its margin: the bare mask,
+    /// the carving and every piece keep out of <see cref="Keep"/>.
+    /// </summary>
+    public sealed class PlaceDress
+    {
+        public string Key;
+        /// <summary>Lane 4's dressing on (the game) or off (the captures' "before": the stage as slice L0 left it).</summary>
+        public static bool Enabled = true;
+        /// <summary>The ground's four colours (sRGB hex: grass, straw, bare soil, rock) over the land the place takes; 0 keeps the land's own.</summary>
+        public int Grass, Dry, Soil, Rock;
+        /// <summary>The soil role's scan (a PlaceKit-style id: Poly Haven or ambientCG), null for the family's; and the grass role's (snow, sand), null for the family's.</summary>
+        public string SoilMap, GrassMap;
+        public float SoilTile = 5f, GrassTile = 6f;
+        /// <summary>The ground cover's blades (m, low and high) and its straw share where the place has no land of its own; NaN keeps the land's.</summary>
+        public double BladeLow = double.NaN, BladeHigh = double.NaN, DryShare = double.NaN;
+        /// <summary>The share of the wood's tufts sown (0: none: a tournament ground, a hall, a paved port).</summary>
+        public float Cover = 1f;
+        /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
+        public bool Indoor;
+        /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
+        public Func<double, double, double> Bare;
+        /// <summary>The sea (or a river, a lake): the side it lies on (+1 the +z side, -1 the -z side, 0 none), how far past the floor's edge its shore is (m), and its level (m).</summary>
+        public int SeaSide;
+        public double SeaFrom = 30, SeaLevel = -0.8;
+        /// <summary>A band of water (a canal, a river) this many metres wide past the shore; 0: the sea, all the way out.</summary>
+        public double SeaWidth;
+        public string SeaSurface = "sea";
+
+        /// <summary>The fought floor and the margin the sim reads, plus a clearance: nothing is dressed or carved inside (|x| &lt;= halfX + Keep, |z| &lt;= halfZ + Keep).</summary>
+        public const double Keep = EnvLie.Margin + 1.0;
+
+        /// <summary>Whether (x, z) is inside the kept rectangle round a floor of half sizes.</summary>
+        public static bool Kept(double x, double z, double halfX, double halfZ, double extra = 0) =>
+            Math.Abs(x) <= halfX + Keep + extra && Math.Abs(z) <= halfZ + Keep + extra;
+
+        /// <summary>The distance (m) from (x, z) out to the kept rectangle (0 inside).</summary>
+        public static double Out(double x, double z, double halfX, double halfZ)
+        {
+            double dx = Math.Max(0, Math.Abs(x) - (halfX + Keep)), dz = Math.Max(0, Math.Abs(z) - (halfZ + Keep));
+            return Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        private static double Smooth(double a, double b, double t) { t = Math.Min(1, Math.Max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+        /// <summary>A rectangle's bare mask: 1 inside half sizes (hx, hz) about the middle, fading over <paramref name="soft"/> m, broken by the noise picture.</summary>
+        public static Func<double, double, double> Square(double hx, double hz, double soft, double share = 1)
+        {
+            return (x, z) =>
+            {
+                double dx = Math.Abs(x) - hx, dz = Math.Abs(z) - hz;
+                double d = Math.Max(dx, dz);
+                double n = EnvNoise.At(x / 9.0 + 3.1, z / 9.0 + 1.7, 2) - 0.5;
+                return share * (1 - Smooth(-soft, soft, d + n * soft * 1.2));
+            };
+        }
+
+        /// <summary>A street's bare mask along x at z = <paramref name="z"/>, <paramref name="width"/> m wide.</summary>
+        public static Func<double, double, double> StreetX(double z0, double width, double soft = 1.5) =>
+            (x, z) => 1 - Smooth(width / 2 - soft, width / 2 + soft, Math.Abs(z - z0) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * soft);
+
+        public static Func<double, double, double> StreetZ(double x0, double width, double soft = 1.5) =>
+            (x, z) => 1 - Smooth(width / 2 - soft, width / 2 + soft, Math.Abs(x - x0) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * soft);
+
+        /// <summary>The larger of several masks.</summary>
+        public static Func<double, double, double> Any(params Func<double, double, double>[] masks) =>
+            (x, z) => { double most = 0; foreach (var m in masks) most = Math.Max(most, m(x, z)); return most; };
+
+        /// <summary>
+        /// The sea's depth below the land at (x, z) for a floor of half sizes (m, 0 on land): past the shore (SeaFrom m beyond the kept rectangle's edge on SeaSide) the land
+        /// is pulled down toward SeaLevel - 3 over a 25 m beach; never inside the kept rectangle (the shore starts past it by SeaFrom &gt;= 0).
+        /// </summary>
+        public double SeaPull(double x, double z, double halfX, double halfZ)
+        {
+            if (SeaSide == 0) return 0;
+            double shore = halfZ + Keep + Math.Max(0, SeaFrom);
+            double wobble = Math.Min(10, SeaFrom) * (SeaWidth > 0 ? 0.2 : 1);
+            double past = SeaSide * z - shore + (EnvNoise.At(x / 60.0 + 0.3, 0.7, 2) - 0.5) * wobble;
+            if (SeaWidth > 0) return Smooth(-1, 2, past) * (1 - Smooth(SeaWidth - 2, SeaWidth + 1, past));
+            return Smooth(0, 25, past);
+        }
+
+        /// <summary>The height <paramref name="h"/> at (x, z) with the sea carved in (outside the kept rectangle only).</summary>
+        public double Carve(double h, double x, double z, double halfX, double halfZ)
+        {
+            if (Kept(x, z, halfX, halfZ)) return h;
+            double t = SeaPull(x, z, halfX, halfZ);
+            return t <= 0 ? h : h + (Math.Min(h, SeaLevel - 3) - h) * t;
+        }
+
+        // ---- the table
+
+        private static readonly Dictionary<string, PlaceDress> Table = Build();
+
+        /// <summary>The place's dressing data (a place not in the table: an empty one, its land's own cover).</summary>
+        public static PlaceDress For(string key) => Enabled && key != null && Table.TryGetValue(key, out PlaceDress d) ? d : new PlaceDress { Key = key };
+
+        /// <summary>The keys the table dresses by name.</summary>
+        public static IEnumerable<string> Keys => Table.Keys;
+
+        /// <summary>Tournament grounds and halls: no ground cover through the fight (the owner's rule's exception).</summary>
+        public static bool Tournament(string key) => key == "ring" || key == "stadium" || key == "colosseum" || key == "subway" || key == "port";
+
+        private static Dictionary<string, PlaceDress> Build()
+        {
+            var t = new Dictionary<string, PlaceDress>();
+            void Add(PlaceDress d) => t[d.Key] = d;
+            // the towns: trodden earth or paving in the square and the streets, weeds at the edges
+            Add(new PlaceDress { Key = "town", Grass = 0x56703a, Dry = 0x8d8452, Soil = 0x7a6a52, SoilMap = "Ground054", Cover = 0.55f, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.3,
+                Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
+            Add(new PlaceDress { Key = "jiangnan", Grass = 0x4f6a36, Dry = 0x7f7a4c, Soil = 0x8a8a86, SoilMap = "sandstone_blocks_05", SoilTile = 3f, Cover = 0.35f, BladeLow = 0.06, BladeHigh = 0.25, DryShare = 0.15,
+                Bare = Any(Square(16, 11, 2, 0.95), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -1.2, SeaSurface = "canal" });
+            Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x7f7a4c, Soil = 0x8a8a86, SoilMap = "sandstone_blocks_05", SoilTile = 3f, Cover = 0.35f, BladeLow = 0.06, BladeHigh = 0.25, DryShare = 0.15,
+                Bare = Any(Square(20, 11, 2, 0.95), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -1.2, SeaSurface = "canal" });
+            Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
+                Bare = Square(22, 16, 4, 0.7) });
+            // snow: the grass role laid in white, the soil a trodden slush
+            Add(new PlaceDress { Key = "edoMansion", Grass = 0xe4e8ee, Dry = 0xcfd3d8, Soil = 0x8c8a86, Rock = 0x7a7a7c, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.12f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 1,
+                Bare = Square(19, 11, 3, 0.35) });
+            Add(new PlaceDress { Key = "pyongyang", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+                Bare = StreetX(0, 12, 3), SeaSide = 1, SeaFrom = 45, SeaLevel = -2, SeaSurface = "ice" });
+            Add(new PlaceDress { Key = "pyongyangtown", Grass = 0xdde2e8, Dry = 0xc8ccd0, Soil = 0x7e7a74, Rock = 0x77777a, GrassMap = "painted_plaster_wall", GrassTile = 8f, Cover = 0.15f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 1,
+                Bare = Any(StreetX(0, 8, 2), StreetZ(0, 6, 2), Square(27, 16, 2, 0.4)) });
+            // the coasts
+            Add(new PlaceDress { Key = "coastFort", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.45f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
+                Bare = (x, z) => Smooth(-30, 10, z), SeaSide = 1, SeaFrom = 34 });
+            Add(new PlaceDress { Key = "coastVillage", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
+                Bare = (x, z) => Smooth(-25, 12, z), SeaSide = 1, SeaFrom = 30 });
+            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6f7444, Dry = 0xb4a26c, Soil = 0xc2b08c, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
+                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 70 });
+            Add(new PlaceDress { Key = "port", Grass = 0x50583a, Dry = 0x6a684e, Soil = 0x5a5a58, SoilMap = "Ground054", Rock = 0x606060, Cover = 0f,
+                Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });
+            // halls: no cover; the floor's own
+            Add(new PlaceDress { Key = "subway", Soil = 0x6c6a66, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
+            Add(new PlaceDress { Key = "stadium", Soil = 0x3a3a3e, SoilMap = "Ground054", Cover = 0f, Indoor = true, Bare = (x, z) => 1 });
+            Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
+            Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
+            // the lands with their own colours and planting: only what they add (bare yards, water)
+            Add(new PlaceDress { Key = "pearlRiver", SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
+            Add(new PlaceDress { Key = "meadow" });
+            Add(new PlaceDress { Key = "plain" });
+            Add(new PlaceDress { Key = "mobei" });
+            Add(new PlaceDress { Key = "carrhae" });
+            Add(new PlaceDress { Key = "catalaunian" });
+            Add(new PlaceDress { Key = "agincourt" });
+            Add(new PlaceDress { Key = "cerignola" });
+            Add(new PlaceDress { Key = "lastgate" });
+            return t;
+        }
+    }
+}

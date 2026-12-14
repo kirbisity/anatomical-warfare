@@ -37,7 +37,7 @@ namespace Hacs.Viewer
         {
             if (_count == MaxPerCall) Flush();
             _matrices[_count] = matrix;
-            _colours[_count] = new Vector4(colour.r / 255f, colour.g / 255f, colour.b / 255f, 1f);
+            _colours[_count] = LookColor.ToLinear(new Vector4(colour.r / 255f, colour.g / 255f, colour.b / 255f, 1f));
             _count++;
         }
 
