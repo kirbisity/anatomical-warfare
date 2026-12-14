@@ -103,6 +103,10 @@ namespace Hacs.Viewer.Showcase.Places
 
         public int Trees { get; private set; }
         public int Plants { get; private set; }
+        /// <summary>A stood place's grass reach (m) and the rings it sows (0 near, 1 mid; the wood's far rings left to the terrain's grass layer).</summary>
+        public static float StoodReach = 16f, StoodPlantReach = 25f, NearFuller = 1.5f;
+        public static int StoodRings = 2;
+
         public int Tufts { get; private set; }
         public int Rocks { get; private set; }
         public long Triangles { get; private set; }
@@ -131,6 +135,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (the family recipe: the flagship wood's numbers as its kept look tunes them)
             var look = new ForestLook();
             ShowcaseTuning.Apply("forest", look);
+            // (round 5: a stood place's plants and rocks to StoodPlantReach m each way, not the wood's 70, and their shadows in every cascade: they were most of the plain's 13.7M triangles after its grass was cut)
+            look.TreeReach = Mathf.Min(look.TreeReach, StoodPlantReach);
             float Ground(double x, double z)
             {
                 var p = new Vector3((float)x, 0f, -(float)z);
@@ -199,7 +205,11 @@ namespace Hacs.Viewer.Showcase.Places
             }
 
             // ---- the ground's grass
-            int count = (int)(look.Grass * Mathf.Clamp01(grassShare));
+            // (round 5: a stood place's grass is the fight's near ground, not the wood's floor: sown to StoodReach m (the count scaled with the area, so the
+            // density near the fight is the share's), and nothing past the mid ring: the terrain's own grass layer carries the far ground)
+            float reachWas = look.GrassReach;
+            look.GrassReach = Mathf.Min(look.GrassReach, StoodReach);
+            int count = (int)(look.Grass * Mathf.Clamp01(grassShare) * (look.GrassReach * look.GrassReach) / Mathf.Max(1f, reachWas * reachWas));
             var green = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[0]));
             var straw = Models(shader, "grass_medium_02:a|grass_medium_01:d|grass_medium_02:a|grass_medium_01:e|grass_medium_02:b", m => Blade(m, look, colours[1]));
             if (green.Length > 0 && straw.Length > 0)
@@ -224,8 +234,11 @@ namespace Hacs.Viewer.Showcase.Places
                     int pick = random.Next(green.Length);
                     float r = at.magnitude, spread = (float)random.NextDouble();
                     int ring = r < look.GrassNear ? 0 : r < look.GrassMid ? 1 : r < look.GrassFar ? 2 : 3;
+                    if (ring >= StoodRings) continue;
                     if (ring == 3 && random.NextDouble() > look.GrassFarShare) continue;
                     float tall = (float)s.Height / Mathf.Max(0.05f, green[pick].Height), wide = tall * across * (0.8f + 0.5f * spread) * (ring == 3 ? 1.35f : 1f);
+                    // (round 6: the near and mid tufts fuller (wider, a little taller) to win back the sward the budget thinned, at no cost in triangles)
+                    if (ring == 0) { wide *= NearFuller; tall *= 1.12f; } else if (ring == 1) wide *= 1.25f;
                     Model[] set = s.Form == Form.Dry ? straw : green;
                     Put((s.Form == Form.Dry ? "dry" : "grass") + ring, () => Ringed(set, ring), pick, at, (float)s.Turn, new Vector3(wide, tall, wide), false);
                     Tufts++;

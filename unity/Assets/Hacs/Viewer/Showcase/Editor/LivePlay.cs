@@ -47,8 +47,19 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool script;
             /// <summary>(lane 6) "target" or "buttons": the touch controls of that scheme laid over the HUD in "keys" (the screenshots of each scheme).</summary>
             public string touch = "";
+            /// <summary>(lane 6) "en" or "zh": the touch controls' labels in that language (empty: the game's).</summary>
+            public string lang = "";
+            /// <summary>(lane 6) Report the game's memory at the run's end (textures, render targets, meshes, audio: the objects of the project's own assets and those made at run time).</summary>
+            public bool memory;
             /// <summary>(lane 6) Tuning laid over the place's own before the run, as look.json's values ("{\"colosseum\":{\"BodyNearPhone\":17}}"): the phone bench's levers.</summary>
             public string tune = "";
+            /// <summary>(lane 6) The look's quality for the run ("low", "phonelow", "medium", "high"; empty: as chosen), and the post on or off (the bench's levers).</summary>
+            public string quality = "";
+            public bool post = true;
+            /// <summary>(lane 6) The look's switches turned off for the run, by ShowcaseProfile's field names ("Sweat,ClearCoat"): the bench's way to find which draws wrong.</summary>
+            public string off = "";
+            /// <summary>(lane 6) Shader globals set each frame, "name=value,..." ("_HacsPhone=0"): the bench's way to switch a shader's branch.</summary>
+            public string globals = "";
         }
 
         private static Session _session;
@@ -260,6 +271,7 @@ namespace Hacs.Viewer.Showcase.Editor
                         _director.Hud.RenderInto(_hud);
                         if (!string.IsNullOrEmpty(ask.touch))
                         {
+                            LiveTouch.LanguageOverride = ask.lang == "zh" ? Hacs.Menu.Lang.Zh : ask.lang == "en" ? Hacs.Menu.Lang.En : (Hacs.Menu.Lang?)null;
                             var holder = new GameObject("LiveTouch (capture)");
                             holder.transform.SetParent(_director.transform, false);
                             _touch = holder.AddComponent<LiveTouch>();
@@ -274,7 +286,20 @@ namespace Hacs.Viewer.Showcase.Editor
                     var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + _ask.duel + ".bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
                     _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
                     _director.SetLook(ShowcaseLooks.For(_viewer.Source));
-                    if (!string.IsNullOrEmpty(_ask.tune)) _director.Retune(_ask.tune);
+                    if (!string.IsNullOrEmpty(_ask.quality) && Fx.QualityRules.Parse(_ask.quality, out Fx.LookQuality look))
+                    {
+                        Fx.QualityChoice choice = Fx.ShowcaseQuality.Choice;
+                        choice.Quality = look; choice.GradingOnly = Fx.QualityRules.IsPhoneLow(_ask.quality); choice.DynamicResolution = false;
+                        Fx.ShowcaseQuality.Choice = choice;
+                    }
+                    if (!string.IsNullOrEmpty(_ask.tune) || !string.IsNullOrEmpty(_ask.quality)) _director.Retune(_ask.tune);
+                    if (!_ask.post) _director.SetPost(false);
+                    foreach (string name in (_ask.off ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var field = typeof(ShowcaseProfile).GetField(name.Trim(), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+                        if (field == null || field.FieldType != typeof(bool)) throw new ArgumentException("no showcase switch " + name);
+                        field.SetValue(_director.Profile, false);
+                    }
                     // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
                     _director.SetShot(ShowcaseDirector.LiveShots[0]);
                 }
@@ -292,7 +317,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 FrameClock.Started += Started;
                 FrameClock.Drawn += Drawn;
                 Debug.Log("[liveplay] " + ask.play + ": " + _total + " frames at " + width + "x" + height + (_clipPath != null ? " to " + _clipPath : ""));
-                _report.Append("tier ").Append(Places.PlaceLookApplier.Tier).Append(", tune ").Append(string.IsNullOrEmpty(ask.tune) ? "none" : ask.tune).Append('\n');
+                _report.Append("tier ").Append(Places.PlaceLookApplier.Tier).Append(", tune ").Append(string.IsNullOrEmpty(ask.tune) ? "none" : ask.tune)
+                    .Append(", quality ").Append(Fx.ShowcaseQuality.Choice.Quality).Append(Fx.ShowcaseQuality.Choice.GradingOnly ? " (grading only)" : "").Append(", post ").Append(ask.post ? "on" : "off").Append('\n');
             }
 
             private void OnStatus(LiveJsFrames bout)
@@ -320,6 +346,12 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (_live != null && _live.Failure != null) { End("the live watch failed: " + _live.Failure); return; }
                 if (_viewer.Source == null || (_live != null && _live.Shown == null)) return;
                 _director.Tick();
+                // (the ask's shader globals, laid over each frame after the director's own: "name=value,..." (the bench's way to switch a shader's branch))
+                foreach (string pair in (_ask.globals ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] kv = pair.Split('=');
+                    if (kv.Length == 2 && float.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) Shader.SetGlobalFloat(kv[0].Trim(), value);
+                }
                 double before = _clock.Elapsed.TotalMilliseconds;
                 _viewer.ViewCamera.Render();
                 RenderTexture.active = _target;
@@ -342,6 +374,11 @@ namespace Hacs.Viewer.Showcase.Editor
                     }
                     if (Array.IndexOf(_ask.stills, _k) >= 0)
                     {
+                        // (the ambient the fight's probe gave at the still, and its texels left out as not numbers: round 5's white-out on the iPhone target)
+                        var seen = _director.AmbientSeen;
+                        _report.Append("still ").Append(_k).Append(": ambient up ").Append(seen.up.ToString("F2")).Append(" down ").Append(seen.down.ToString("F2"))
+                            .Append(", probe texels left out ").Append(_director.ProbeBadTexels).Append(", ambient mode ").Append(RenderSettings.ambientMode)
+                            .Append(", probe takes ").Append(_director.ProbeTakes).Append(" (blown ").Append(_director.ProbeBlown).Append(')').Append(" last texels mean ").Append(_director.ProbeTexels.mean.ToString("F2")).Append(" brightest ").Append(_director.ProbeTexels.brightest.ToString("F2")).Append(' ').Append(_director.ProbeTexels.format).Append(", sky ").Append(RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "none").Append('\n');
                         if (_touch != null)
                         {
                             // (the target scheme's proof: the foe's head, chest and knee as drawn, each hit-tested as a tap would be)
@@ -383,6 +420,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 var inv = CultureInfo.InvariantCulture;
                 _encoder?.Dispose();
                 if (failure != null) _report.Append("FAILED: ").Append(failure).Append('\n');
+                if (_ask.memory) _report.Append(MemoryReport());
                 _report.Append(_ask.play).Append(": ").Append(Math.Max(0, _k)).Append(" frames at ").Append(_target.width).Append('x').Append(_target.height).Append(" in ").Append(_all.Elapsed.TotalSeconds.ToString("0.0", inv)).Append(" s");
                 if (_clipPath != null) _report.Append("; clip ").Append(_clipPath).Append(" (").Append(File.Exists(_clipPath) ? (new FileInfo(_clipPath).Length / 1048576.0).ToString("0.0", inv) + " MB" : "missing").Append(')');
                 _report.Append('\n');
@@ -437,7 +475,35 @@ namespace Hacs.Viewer.Showcase.Editor
                 catch (InvalidOperationException) { return true; }
             }
 
-            private static string Stats(List<double> values)
+            /// <summary>The run's memory by kind (lane 6): the project's assets and the objects made at run time, the editor's own left out.</summary>
+        private static string MemoryReport()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            string Mb(long b) => (b / 1048576.0).ToString("0.0", inv) + " MB";
+            bool Ours(UnityEngine.Object o)
+            {
+                if (o == null) return false;
+                string path = AssetDatabase.GetAssetPath(o);
+                if (string.IsNullOrEmpty(path)) return (o.hideFlags & HideFlags.HideAndDontSave) != HideFlags.HideAndDontSave || o.name.StartsWith("Hacs", StringComparison.Ordinal);
+                return path.StartsWith("Assets/", StringComparison.Ordinal) || path.StartsWith("Packages/com.unity.render-pipelines", StringComparison.Ordinal);
+            }
+            long Sum<T>(out int count, Func<T, bool> also = null) where T : UnityEngine.Object
+            {
+                long sum = 0; count = 0;
+                foreach (T o in Resources.FindObjectsOfTypeAll<T>())
+                    if (Ours(o) && (also == null || also(o))) { sum += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(o); count++; }
+                return sum;
+            }
+            long textures = Sum<Texture>(out int nt, t => !(t is RenderTexture));
+            long targets = Sum<RenderTexture>(out int nr);
+            long meshes = Sum<Mesh>(out int nm);
+            long audio = Sum<AudioClip>(out int na);
+            long text = Sum<TextAsset>(out int nx);
+            return "memory: textures " + Mb(textures) + " (" + nt + "), render targets " + Mb(targets) + " (" + nr + "), meshes " + Mb(meshes) + " (" + nm + "), audio " + Mb(audio) + " (" + na + "), text assets " + Mb(text) + " (" + nx + "); sum " + Mb(textures + targets + meshes + audio + text)
+                + "; the editor's process: allocated " + Mb(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()) + ", graphics driver " + Mb(UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver()) + ", managed heap used " + Mb(UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong()) + "\n";
+        }
+
+        private static string Stats(List<double> values)
             {
                 if (values.Count == 0) return "-";
                 var sorted = new List<double>(values);

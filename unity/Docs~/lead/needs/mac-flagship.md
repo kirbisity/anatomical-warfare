@@ -57,24 +57,40 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   with the higher sun (the air's sky follows the sun), so the ring reads less golden. Lower ambient was not needed.
 - The plain: its own colours (`PlaceDress` plain row) barely move it: the land's near map draws its yellow; wants a look at its map, not its tint.
 - Jiangnan: no change this round (both sides already dressed); the cool walls are the sky ambient above.
-- Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
-
-## The Colosseum crowd (lane 4, round 2)
-
-The nearest spectators are the game's own body (`SeatedSpectator`): the fight's first man's record, lofted at the crowd's detail, clustered by
-`FarBody` (556 triangles), posed seated, standing or cheering on the CPU, dressed by a four-texel palette (tunic or toga, skin, hair, belt).
-Measured (`[colosseum] crowd` in the editor log; procedural instancing is not in UnityStats):
-
-| Tier | Bodies (radius) | Crowd triangles | Frame otherwise |
-|---|---|---|---|
-| PC | 1983 (24 m) | 1.23M | 52 draw calls, 0.30M triangles |
-| Phone | 982 (20 m) | 0.91M | 37 draw calls, 0.15M triangles |
-
-The plain figures before were about 0.3M for the whole crowd. The lever for the iPhone lane: `ColosseumLook.BodyNearPhone` (20 m; 17 m
-keeps the podium's rows only), or 0 for the plain figures. The crowd stirs by the Forest shader's flutter (not verified in motion).
-
-## For mac/p-bake (no sim-read data changed)
-
+- Round 4 (2026-12-13): the plain moved to the Field family (plan-table change, proof 10); Town places' ambient keeps 45% of its colour (jiangnan's lavender
+  walls; field and pyongyangtown pixel-identical, proofs 11, 11b); everything off the fight's ends moved behind its far side (proofs 12, 12b); the
+  men's fog moves half the sun's way from the root's (the plain's orange far ridges, proof 13; the field root unchanged).
+- Rounds 5 and 6 (2026-12-13/14): the Night family is built (port the root; subway, stadium, port; proof 15); the stadium's floods aim at the ring
+  floor over a concrete floor, the port's sodium masts stand at the fought area's corners (proofs 17, 17b); the stood grass is budgeted (16 m reach,
+  fuller near tufts, PC share 0.06: plain 4.79M triangles a frame, pearlRiver 4.24M, meadow 4.56M; proof 16); a weather's warmth is held to +-0.1
+  (the meadow's heavy grade no longer teal) and the fog keeps no magenta (the far ridges; proof 18).
+- Round 7 (2026-12-14): the stadium's floods at half over a darker floor (proof 19). A second pass (the places whose first pass stood behind the
+  cameras): Cajamarca's halls front the square (proof 20), the fishing beach's huts on the far crest (proof 21), Kira's mansion fronts the fight (proof 22).
+- Round 8 (2026-12-14): Kira's mansion under snow-laden roofs with lit shoji, verandah and stone lanterns, the far wall and gate in view
+  (proof 23); Pyongyang's gate passage open on the hanok street beyond (proof 24; pyongyangtown's pavilion opens too); Zeelandia's town on the far
+  side's -x half (proof 25). Left: the shoji read cream rather than amber under the snow weather's cool grade; the lit-panel material is URP Lit with
+  _EMISSION, so a player build must keep that variant (it is made at run time). Story places on hold.
+- Round 9 (2026-12-14): the shoji amber (proof 26): a saved material, `Places/Resources/PlaceShoji.mat` (`PlaceLookBuilder.BuildShoji`), URP Lit with
+  _EMISSION kept (RealtimeEmissive), so a player build holds the variant; `PlaceShojiTests`. Catalaunian: the laager drawn in to 6 m past the far side
+  with Attila's camp of tents inside (proof 27). Agincourt: the archers' stakes in two rows along the far side (proof 28).
+- Round 10 (2026-12-14): the Hospitaller fort's wall in honey limestone with a weathered foot, cordon, merlons and gardjolas, the town and its
+  domed church inside the walls on the far side (proof 29; the church shows over the parapet in the tracking shot's left, the houses only from higher
+  up); Pearl River's soil a paddy-bank brown in place of the laterite maroon (proof 30). PC Tracking: hospitallerFort 0.50M triangles, pearlRiver 4.24M.
+- iPhone target darker than the Mac (2026-12-14, the iPhone lane's report): the cause was URP Terrain/Lit, not the textures, the sky cap or the probe
+  guard. With normal-mapped layers (_NORMALMAP) and no instanced per-pixel normal, URP builds the ground's frame per vertex and sets its vertex ambient to
+  zero; on mobile the URP asset's SH evaluation (Auto) is per vertex, so the ground got no ambient (Kira's night snow near-black, the town's square
+  dark). Measured on the iPhone target: the layers' means equal the Mac's; dropping the layers' normal maps, or the fix, brings edoMansion and town to
+  the Mac's frame; DXT5nm-style normal encoding did not. Fix: `PlaceStage.TerrainMaterial()` turns on `_TERRAIN_INSTANCED_PERPIXEL_NORMAL` (proof 31; the
+  PC frames unchanged). Round 11 closed the build risk: the stage draws a copy of `Places/Resources/PlaceTerrain.mat` (`PlaceLookBuilder.BuildTerrain`,
+  per-pixel normal and _NORMALMAP on), tested with the iPhone strip.
+- Round 11 (2026-12-14): Pearl River's walls white and soil warm (proof 32): the lavender was the open sky's blue fill, which only Town places desaturated;
+  `PlaceDress.PaleWalls` now gives a whitewashed village the Town places' 45%. The Hospitaller fort's town and church belfries over the parapet in the
+  Tracking shot (proof 33): the wall 16 m further back over a glacis, the town on terraces; the ground a touch warmer.
+- Round 12 (2026-12-14): the Hospitaller fort's houses have Maltese fronts (deep-set windows, stone sills, green or brown shutters, a gallarija on
+  some) and the curtain stands at 9 m to the bastion's 12, so the town shows over it in both shots (proof 34); the dome is still above the Tracking
+  frame. Across the 29-place sheet the weakest were the Last Gate (its Wide shot a white veil), Dunnottar (bare grass, no castle on its headland) and
+  the plain (empty grass in both shots). The Last Gate is fixed (proof 35): `PlaceDress.HazeGain` 0.35 thins its open-air mist so the curtain and the
+  men read through it. Open: the Last Gate draws 16M triangles in Tracking (its wood's planting, before this round) and sengoku 89M, both over 5M.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

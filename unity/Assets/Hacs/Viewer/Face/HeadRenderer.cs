@@ -95,6 +95,7 @@ namespace Hacs.Viewer
                 BodyRecord body = info.Body;
                 FaceRecord face = body?.Face;
                 if (face == null || face.Cast == null || !bodies.Lofted(i)) continue;
+                FaceTint.Apply(info, face);
                 var man = new Man { Draws = true, Closed = face.Closed, Radius = body.Lengths[BodyRecord.HeadRadius] };
                 _men[i] = man;
                 if (man.Closed) continue;
@@ -106,6 +107,7 @@ namespace Hacs.Viewer
                     HairColours.Apply(of);
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
+                    FaceTint.Apply(of, theirs);
                     if (!_templates.TryGetValue(template, out HeadMesh shared))
                     {
                         bool theirFemale = of.Body.Has(BodyRecord.Female);
@@ -210,7 +212,9 @@ namespace Hacs.Viewer
             block.SetTexture("_Wrinkle", Texture("wrinkles"));
             block.SetTexture("_Pores", Texture("pores"));
             float neutral = (float)_data.Neutral;
-            float[] skin = { cast.Skin.r / 255f, cast.Skin.g / 255f, cast.Skin.b / 255f };
+            // (v13: a face colour tints the tone, and the hair's tint is worked against it so black hair stays black)
+            Color32 tone = cast.Tone;
+            float[] skin = { tone.r / 255f, tone.g / 255f, tone.b / 255f };
             Color drawnHair = DrawnHair(cast.Paint);
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));

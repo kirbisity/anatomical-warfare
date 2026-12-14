@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using Hacs.Menu;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// The large battles the player's proof (<c>-hacsProof &lt;dir&gt; -hacsBattle &lt;key&gt;</c>, PlayerProof's battle mode) can start, as game requests
+    /// through the menu's own path (MenuRouter.StartGame): a battle card by its key (the levels' own armies, 2 to 80 men), or a battle made large here:
+    /// <c>customN</c> is a custom battle (the game's own battle file, GameRequest.Custom) of N men, half to a side, on the open field, England against
+    /// Japan with the units of the first visit's battle in rows; <c>sandboxN</c> is the sandbox's own request (GameRequest.Sandbox) of N gladiators, half
+    /// to a side, in the Colosseum (the sandbox has no cap on its sides; the custom battle's is 500 in all). Plain data and strings: no Unity here.
+    /// </summary>
+    public static class BigBattle
+    {
+        /// <summary>The custom battle's cap in all (custombattle.json CUSTOM_BATTLE.caps.total).</summary>
+        public const int CustomCap = 500;
+
+        private static readonly string[] RedUnits = { "commons.rebel.pitchfork", "lords.foot.spear", "england.archer.longbow", "commons.rebel.spear", "commons.rebel.bow", "england.archer.shortSword" };
+        private static readonly string[] BlueUnits = { "west.ashigaru.yari", "east.ashigaru.yari", "west.ashigaru.matchlock", "west.ashigaru.archerYumi", "west.ashigaru.naginata", "east.ashigaru.matchlock" };
+        private static readonly string[] Gladiators = { "murmillo", "secutor", "retiarius" };
+
+        /// <summary>The request for a key, or null where the key is not one made here (a battle card's key: the caller asks for that).</summary>
+        public static GameRequest Made(string key)
+        {
+            if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2), seed: 1, playAs: -1);
+            if (TryCount(key, "sandbox", out int fighters))
+            {
+                var red = new List<string>();
+                var blue = new List<string>();
+                for (int i = 0; i < fighters / 2; i++) { red.Add(Gladiators[i % Gladiators.Length]); blue.Add(Gladiators[(i + 1) % Gladiators.Length]); }
+                return GameRequest.Sandbox(red, blue, place: "colosseum", seed: 1, playAs: -1);
+            }
+            return null;
+        }
+
+        /// <summary>The request for any key the proof can start: a made one, else the battle card of that name.</summary>
+        public static GameRequest Of(string key) => Made(key) ?? GameRequest.Battle(key, playAs: -1);
+
+        private static bool TryCount(string key, string prefix, out int count)
+        {
+            count = 0;
+            return key != null && key.StartsWith(prefix, StringComparison.Ordinal) && key.Length > prefix.Length
+                && int.TryParse(key.Substring(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out count) && count >= 2;
+        }
+
+        /// <summary>
+        /// A custom battle's file (the saved-setup format the game reads, CustomBattles.SettleBattle) with <paramref name="perSide"/> men on each side, laid
+        /// in rows facing each other across the open field (90 by 60), the first man of each side its general.
+        /// </summary>
+        public static string CustomFile(int perSide)
+        {
+            var o = new StringBuilder("{\"version\":1,\"map\":\"field\",\"weather\":null,\"factions\":{\"red\":\"england\",\"blue\":\"japanese\"},\"allies\":{\"red\":[],\"blue\":[]},\"sides\":{");
+            Side(o, "red", perSide, -1, RedUnits, "plate@england");
+            o.Append(',');
+            Side(o, "blue", perSide, 1, BlueUnits, "nanban");
+            return o.Append("},\"lead\":{\"corner\":\"red\",\"index\":0},\"rolls\":0,\"tier\":0.5,\"budgetScale\":1}").ToString();
+        }
+
+        private static void Side(StringBuilder o, string corner, int men, int dir, string[] units, string general)
+        {
+            const int perRow = 37;
+            const double columnStep = 1.5, rowStep = 1.8, nearest = 4;
+            o.Append('"').Append(corner).Append("\":{\"men\":[");
+            for (int i = 0; i < men; i++)
+            {
+                int row = i / perRow, col = i % perRow;
+                double x = dir * (nearest + row * rowStep), z = (col - (perRow - 1) / 2.0) * columnStep;
+                if (i > 0) o.Append(',');
+                o.Append("{\"unit\":\"").Append(i == 0 ? general : units[i % units.Length]).Append("\",\"at\":[")
+                    .Append(x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',').Append(z.ToString("0.###", CultureInfo.InvariantCulture)).Append(']');
+                if (i == 0) o.Append(",\"leads\":true");
+                o.Append('}');
+            }
+            o.Append("],\"formation\":\"hand\",\"generated\":true}");
+        }
+    }
+}

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Hacs.Game.Host;
+using Hacs.Menu;
 
 namespace Hacs.Viewer.Showcase
 {
@@ -30,10 +32,9 @@ namespace Hacs.Viewer.Showcase
             ;
 
         private static LiveTouch _active;
-        private readonly List<string> _taps = new List<string>();
-        private readonly HashSet<string> _held = new HashSet<string>(), _sent = new HashSet<string>();
-        private readonly List<string> _stick = new List<string>();
-        private bool _aimBody;
+        private readonly List<FightAction> _taps = new List<FightAction>();
+        private readonly HashSet<FightAction> _held = new HashSet<FightAction>(), _sent = new HashSet<FightAction>();
+        private readonly List<FightAction> _stick = new List<FightAction>();
         private object _bout;
         private UIDocument _doc;
         private VisualElement _host;
@@ -134,7 +135,7 @@ namespace Hacs.Viewer.Showcase
             _surface.RegisterCallback<PointerDownEvent>(OnSurfaceDown);
             _root.Add(_surface);
 
-            _hint = new Label(Scheme == TouchControls.Target ? "Tap his head, body or legs to strike there" : "");
+            _hint = new Label(Scheme == TouchControls.Target ? Hint(Language()) : "");
             _hint.pickingMode = PickingMode.Ignore;
             _hint.style.position = Position.Absolute;
             _hint.style.top = 80; _hint.style.left = 0; _hint.style.right = 0;
@@ -159,7 +160,8 @@ namespace Hacs.Viewer.Showcase
             // Guard, Run, Lock, Jump: bottom right
             var common = Column("touch-common");
             common.style.right = 16; common.style.bottom = Bottom;
-            foreach ((string label, string key, bool held) in TouchControls.CommonButtons) common.Add(MakeButton(label, key, held, CommonWidth));
+            Lang lang = Language();
+            foreach (FightAction action in TouchControls.CommonButtons) common.Add(MakeButton(TouchControls.Label(action, lang), action, CommonWidth));
             _root.Add(common);
 
             // the strikes (buttons): two rows above the right cluster
@@ -171,7 +173,7 @@ namespace Hacs.Viewer.Showcase
             _attacks.style.flexDirection = FlexDirection.Row;
             _attacks.style.flexWrap = Wrap.Wrap;
             if (Scheme == TouchControls.Buttons)
-                foreach ((string label, string key) in TouchControls.AttackButtons) _attacks.Add(MakeButton(label, key, false, AttackWidth));
+                foreach (FightAction action in TouchControls.AttackButtons) _attacks.Add(MakeButton(TouchControls.Label(action, lang), action, AttackWidth));
             _root.Add(_attacks);
         }
 
@@ -198,13 +200,31 @@ namespace Hacs.Viewer.Showcase
             return e;
         }
 
-        private VisualElement MakeButton(string label, string key, bool held, float width)
+        /// <summary>The target scheme's line: each part's word (HudWords "part.*") and the strike a tap there throws.</summary>
+        public static string Hint(Lang lang)
         {
-            var b = new Label(label) { name = "touch-" + (key == " " ? "space" : key) };
+            var parts = new List<string>();
+            foreach (TouchZone zone in new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs })
+                parts.Add(TouchControls.Word(zone, lang) + ": " + TouchControls.Label(TouchControls.StrikeFor(zone), lang));
+            // (a middle dot between the parts: the label's runs of spaces collapse to one)
+            return string.Join("  \u00B7  ", parts);
+        }
+
+        /// <summary>The language the controls are labelled in, set by a capture (null: the game's).</summary>
+        public static Lang? LanguageOverride;
+
+        /// <summary>The game's language as the menu keeps it (PrefKeys.Lang), else the system's.</summary>
+        public static Lang Language() => LanguageOverride ?? LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
+
+        private VisualElement MakeButton(string label, FightAction action, float width)
+        {
+            bool held = FightKeys.IsHeld(action);
+            var b = new Label(label) { name = "touch-" + action };
             b.style.width = width; b.style.height = ButtonHeight;
             b.style.marginTop = b.style.marginBottom = b.style.marginLeft = b.style.marginRight = 4;
             b.style.unityTextAlign = TextAnchor.MiddleCenter;
-            b.style.fontSize = 13;
+            b.style.fontSize = TouchControls.FontSizeFor(label, width);   // (shrunk to fit: "Roundhouse", a long ZH word)
+            b.style.whiteSpace = WhiteSpace.NoWrap;
             b.style.color = Color.white;
             b.style.backgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.55f);
             b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = 12;
@@ -213,29 +233,26 @@ namespace Hacs.Viewer.Showcase
             b.RegisterCallback<PointerDownEvent>(e =>
             {
                 e.StopPropagation();
-                if (held) { _held.Add(key); b.CapturePointer(e.pointerId); }
-                else Tap(key);
+                if (held) { _held.Add(action); b.CapturePointer(e.pointerId); }
+                else Tap(action);
                 b.style.backgroundColor = new Color(0.85f, 0.7f, 0.37f, 0.6f);
             });
-            b.RegisterCallback<PointerUpEvent>(e => { if (held) _held.Remove(key); b.style.backgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.55f); });
-            b.RegisterCallback<PointerCaptureOutEvent>(e => { if (held) _held.Remove(key); });
+            b.RegisterCallback<PointerUpEvent>(e => { if (held) _held.Remove(action); b.style.backgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.55f); });
+            b.RegisterCallback<PointerCaptureOutEvent>(e => { if (held) _held.Remove(action); });
             return b;
         }
 
-        /// <summary>A key pressed and let go at the next poll (an attack, Lock, Jump; the aim's toggle is followed).</summary>
-        public void Tap(string key)
+        /// <summary>An action pressed and let go at the next poll (a strike, Lock, Jump).</summary>
+        public void Tap(FightAction action)
         {
-            if (key == TouchControls.AimToggleKey) _aimBody = !_aimBody;
-            _taps.Add(key);
+            if (action != FightAction.None) _taps.Add(action);
         }
 
-        /// <summary>A tap on the opponent's part (target): the aim set and the strike thrown (<see cref="TouchControls.KeysForTap"/>).</summary>
+        /// <summary>A tap on the opponent's part (target): the strike that goes there (<see cref="TouchControls.StrikeFor"/>).</summary>
         public void TapZone(TouchZone zone)
         {
             LastZone = zone;
-            string[] keys = TouchControls.KeysForTap(zone, _aimBody, out bool after);
-            _taps.AddRange(keys);
-            _aimBody = after;
+            Tap(TouchControls.StrikeFor(zone));
         }
 
         private void OnSurfaceDown(PointerDownEvent e)
@@ -298,19 +315,19 @@ namespace Hacs.Viewer.Showcase
             if (_root == null || Watch == null) return;
             bool played = Watch.Played && Watch.Shown != null;
             _root.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!ReferenceEquals(_bout, Watch.Shown)) { _bout = Watch.Shown; _aimBody = false; }
+            if (!ReferenceEquals(_bout, Watch.Shown)) _bout = Watch.Shown;
             if (!played) { _taps.Clear(); _held.Clear(); EndStick(); }
         }
 
-        /// <summary>This frame's touches into <paramref name="keys"/>: the taps pressed and let go, the held buttons and the stick pressed or let go as they changed.</summary>
+        /// <summary>This frame's touches into <paramref name="keys"/> as named actions: the taps pressed and let go, the held buttons and the stick pressed or let go as they changed.</summary>
         public void Poll(LiveKeys keys, double now)
         {
-            foreach (string key in _taps) { keys.Press(key, now); keys.Release(key, now); }
+            foreach (FightAction action in _taps) { keys.PressAction(action, now); keys.ReleaseAction(action, now); }
             _taps.Clear();
-            var want = new HashSet<string>(_held);
-            foreach (string key in _stick) want.Add(key);
-            foreach (string key in new List<string>(_sent)) if (!want.Contains(key)) { keys.Release(key, now); _sent.Remove(key); }
-            foreach (string key in want) if (_sent.Add(key)) keys.Press(key, now);
+            var want = new HashSet<FightAction>(_held);
+            foreach (FightAction action in _stick) want.Add(action);
+            foreach (FightAction action in new List<FightAction>(_sent)) if (!want.Contains(action)) { keys.ReleaseAction(action, now); _sent.Remove(action); }
+            foreach (FightAction action in want) if (_sent.Add(action)) keys.PressAction(action, now);
         }
     }
 }

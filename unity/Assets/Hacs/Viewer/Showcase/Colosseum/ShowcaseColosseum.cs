@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
 
             if (look.HdriSky && ShowcaseForest.Load != null && ShowcaseForest.Load(Root + look.SkyMap + "/" + look.SkyMap + "_4k.hdr", typeof(Texture)) is Texture hdri)
             {
-                _sky = new Material(Shader.Find("Skybox/Panoramic")) { hideFlags = HideFlags.DontSave };
+                _sky = new Material(ShowcaseForest.SkyShader()) { hideFlags = HideFlags.DontSave };
                 _owned.Add(_sky);
                 _sky.SetTexture("_MainTex", hdri);
                 Retune(look);

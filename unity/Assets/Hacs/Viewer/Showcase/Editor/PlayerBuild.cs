@@ -308,7 +308,7 @@ namespace Hacs.Viewer.Showcase.Editor
         private static readonly string[] FoundByName =
         {
             "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Simple Lit",
-            "Skybox/Panoramic", "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
+            "Skybox/Panoramic", ShowcaseForest.SkyShaderName, "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
         };
 
         private static List<UnityEngine.Object> AlwaysIncluded()
@@ -371,10 +371,20 @@ namespace Hacs.Viewer.Showcase.Editor
                     count++;
                 }
             }
-            // (slice B4: the C# live host, CSharpSim, reads the face manifest from the game's pack, as the sidecar reads assets/faces/manifest.json)
-            Copy(Path.Combine(repo, "assets", "faces", "manifest.json"), Path.Combine(data, "Hacs", "Pack", "faces", "manifest.json"));
+            // (slice B4: the C# live host, CSharpSim, reads the face manifest from the game's pack. The pack's own copy is the one the port keeps
+            // current (v13: Guan Yu's photo cast, face colours); the web's assets/faces/manifest.json is only a fallback for a branch without it.)
+            Copy(FaceManifest(repo), Path.Combine(data, "Hacs", "Pack", "faces", "manifest.json"));
             count++;
             Debug.Log("[build] data files: " + count + " in " + data);
+        }
+
+        /// <summary>The face manifest a build ships: the pack's (unity/Assets/Hacs/Pack/faces), or the web's if the pack has none.</summary>
+        public static string FaceManifest(string repo)
+        {
+            string pack = Path.Combine(repo, "unity", "Assets", "Hacs", "Pack", "faces", "manifest.json");
+            if (File.Exists(pack)) return pack;
+            Debug.LogWarning("[build] no " + pack + "; shipping the web's assets/faces/manifest.json");
+            return Path.Combine(repo, "assets", "faces", "manifest.json");
         }
 
         private static void Copy(string from, string to)

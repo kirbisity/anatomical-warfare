@@ -489,9 +489,12 @@ namespace Hacs.Viewer.Tests
             Assert.IsTrue(Hacs.Assets.GameAssets.Has(PlantField.LeafAtlasKey), "the manifest has the leaf atlas");
             Texture2D atlas = PlantField.LeafAtlas(out bool placeholder);
             Assert.IsFalse(placeholder, "the page's atlas, not the stand-in");
-            Assert.AreEqual(1536, atlas.width);
-            Assert.AreEqual(1536, atlas.height);
+            // (the page's 1536, unless the active target's import caps it: the iPhone takes it at 1024, compressed, so its bytes are not the page's)
+            int cap = TextureCap.Of("Assets/Hacs/GameAssets/env/leaf-atlas.png");
+            Assert.AreEqual(System.Math.Min(1536, cap), atlas.width);
+            Assert.AreEqual(System.Math.Min(1536, cap), atlas.height);
             Assert.Greater(atlas.mipmapCount, 1, "mipmapped as trees.js's is");
+            if (cap < 1536) Assert.Pass("capped to " + cap + " on " + UnityEditor.EditorUserBuildSettings.activeBuildTarget + ": the page's bytes are checked on the PC");
             Color32[] pixels = atlas.GetPixels32();
             var bytes = new byte[pixels.Length * 4];
             for (int i = 0; i < pixels.Length; i++) { bytes[i * 4] = pixels[i].r; bytes[i * 4 + 1] = pixels[i].g; bytes[i * 4 + 2] = pixels[i].b; bytes[i * 4 + 3] = pixels[i].a; }

@@ -251,7 +251,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             var planned = new Dictionary<string, string>
             {
                 ["pyongyangtown"] = PlaceFamilies.Snow, ["edoMansion"] = PlaceFamilies.Snow, ["town"] = PlaceFamilies.Town, ["canaltown"] = PlaceFamilies.Town,
-                ["coastFort"] = PlaceFamilies.Coast, ["hospitallerFort"] = PlaceFamilies.Coast, ["port"] = PlaceFamilies.Night, ["ring"] = PlaceFamilies.Night,
+                ["coastFort"] = PlaceFamilies.Coast, ["hospitallerFort"] = PlaceFamilies.Coast,
             };
             foreach (KeyValuePair<string, string> kv in planned)
             {
@@ -260,8 +260,18 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Field), kv.Key);
                 Assert.That(r.Interim, Is.True, kv.Key);
             }
-            foreach (string key in new[] { "carrhae", "mobei", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
-            foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
+            foreach (string key in new[] { "carrhae", "mobei" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Dust), key);
+            foreach (string key in new[] { "meadow", "agincourt", "sarhu", "pearlRiver", "cerignola", "catalaunian", "plain" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
+            // (round 5: the electric night places are the Night family's, rooted on the port; the daylight ones once planned Night are the Field's)
+            foreach (string key in new[] { "port", "subway", "stadium" })
+            {
+                ResolvedLook r = PlaceLookResolver.Resolve(key);
+                Assert.That(r.Family, Is.EqualTo(PlaceFamilies.Night), key);
+                Assert.That(r.Interim, Is.False, key);
+                Assert.That(r.RootLook, Is.EqualTo(PlaceFamilies.LookNight), key);
+            }
+            Assert.That(PlaceLookResolver.Resolve("port").IsRoot, Is.True, "the port is the Night family's root");
+            foreach (string key in new[] { "ring", "stage", "dunnottar" }) Assert.That(PlaceLookResolver.Resolve(key).Family, Is.EqualTo(PlaceFamilies.Field), key);
         }
 
         [Test]

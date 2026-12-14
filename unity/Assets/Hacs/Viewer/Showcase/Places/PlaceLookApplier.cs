@@ -153,7 +153,35 @@ namespace Hacs.Viewer.Showcase.Places
             spec.SunAzimuth = (float)yaw;
             spec.SunColour = new Color(spec.SunColour.r * (float)d.SunTint[0], spec.SunColour.g * (float)d.SunTint[1], spec.SunColour.b * (float)d.SunTint[2], spec.SunColour.a);
             spec.SunIntensity *= (float)d.SunGain;
+            // (round 4: the men's fog is the air lit by the same sun, so its colour moves with the sun's: the field's 7-degree fog is orange, and on a place whose
+            // sun stands at 38 degrees (the plain) the far ridges, wholly in that fog, drew orange under a blue sky. Its lightness is kept)
+            // (half the sun's move, its square root: the whole move drew the ridges lavender, the air's own blue and the grade's magenta on top of it)
+            spec.FogColour = TintKeepingLight(spec.FogColour, new[] { Math.Sqrt(d.SunTint[0]), Math.Sqrt(d.SunTint[1]), Math.Sqrt(d.SunTint[2]) });
+            // (round 6: and no magenta in it: where red and blue both stand over green (a high sun's fog under the grade's tint, the ridges mauve) green is lifted to
+            // their mean, its lightness kept. A low sun's orange fog (green over the mean of red and blue) is as it was)
+            spec.FogColour = NoMagenta(spec.FogColour);
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
+        }
+
+        /// <summary>A colour with its green lifted to the mean of its red and blue where it is under it (no magenta cast), its lightness kept.</summary>
+        public static Color NoMagenta(Color c)
+        {
+            float mean = (c.r + c.b) * 0.5f;
+            if (c.g >= mean) return c;
+            var t = new Color(c.r, mean, c.b, c.a);
+            float was = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, now = 0.2126f * t.r + 0.7152f * t.g + 0.0722f * t.b;
+            return now > 1e-5f ? new Color(t.r * was / now, t.g * was / now, t.b * was / now, c.a) : c;
+        }
+
+        /// <summary>The most a weather's warmth moves the grade's colour filter either way.</summary>
+        public const double WarmthHeld = 0.1;
+
+        /// <summary>A colour times a tint per channel, scaled back to the colour's own lightness (Rec. 709 weights).</summary>
+        public static Color TintKeepingLight(Color c, double[] tint)
+        {
+            var t = new Color(c.r * (float)tint[0], c.g * (float)tint[1], c.b * (float)tint[2], c.a);
+            float was = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, now = 0.2126f * t.r + 0.7152f * t.g + 0.0722f * t.b;
+            return now > 1e-5f ? new Color(t.r * was / now, t.g * was / now, t.b * was / now, c.a) : c;
         }
 
         /// <summary>
@@ -170,6 +198,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (_bypass || !look.SunFromAir || !PlaceSpec.Drawn(PlaceFamilies.RootOf(Resolve(place).Family))) return air;
             PlaceData data = Resolve(place).Data;
             air.Extinction *= (float)(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / data.Visibility);
+            air.Extinction *= PlaceDress.For(place).HazeGain;   // (round 12: a place's own haze gain, PlaceDress.HazeGain)
             air.Height = (float)data.HazeHeight;
             return air;
         }
@@ -199,7 +228,10 @@ namespace Hacs.Viewer.Showcase.Places
                 exposure += (float)d.Ev;
                 contrast = Mathf.Clamp((contrast + 100f) * (float)d.ContrastGain - 100f, -100f, 100f);
                 saturation = Mathf.Clamp((saturation + 100f) * (float)d.SaturationGain - 100f, -100f, 100f);
-                double warm = 1 + r.Data.Warmth, cool = 1 - r.Data.Warmth, rootWarm = 1 + r.RootData.Warmth, rootCool = 1 - r.RootData.Warmth;
+                // (round 6: a weather's warmth held to +-0.1 against the family's look: the heavy weather's -0.27 (a storm's cold grade, over the page's own grey storm
+                // light) put over the Field's golden hour turned the meadow's grass teal. Every other weather's is within 0.04: unchanged)
+                double w = Math.Max(-WarmthHeld, Math.Min(WarmthHeld, r.Data.Warmth));
+                double warm = 1 + w, cool = 1 - w, rootWarm = 1 + r.RootData.Warmth, rootCool = 1 - r.RootData.Warmth;
                 filter = new Color(filter.r * (float)(warm / rootWarm), filter.g, filter.b * (float)(cool / rootCool), filter.a);
             }
             if (!r.Override.IsIdentity) exposure += r.Override.ExposureStops;
@@ -267,7 +299,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (look != r.RootLook) return null;
             if (sky.Kind == PlaceSkyKind.Hdri && !string.IsNullOrEmpty(sky.Hdri) && ShowcaseForest.Load != null)
             {
-                Shader panoramic = Shader.Find("Skybox/Panoramic");
+                Shader panoramic = ShowcaseForest.SkyShader();
                 if (panoramic != null && (_skyMade == sky.Hdri && _panoramic != null || ShowcaseForest.Load(ShowcaseForest.Root + sky.Hdri + "/" + sky.Hdri + "_4k.hdr", typeof(Texture)) is Texture))
                 {
                     if (_panoramic == null) _panoramic = new Material(panoramic) { hideFlags = HideFlags.DontSave };

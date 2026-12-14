@@ -147,6 +147,177 @@ in first.
 
 The armour noise and the additional-light shadows are already cut.
 
+## Round 3 (2026-12-13)
+
+- **Texture-size tests now pass on both targets.** `LoftPaintTests` (cloth atlas, plate tile) and `PlantsTests` (leaf atlas) compare
+  against the source size capped by the active target's import (`Viewer/Tests/TextureCap.cs`). On the iPhone the leaf atlas is 1024
+  and ASTC, so the byte-for-byte check against the page is made on the PC only.
+- **iOS audio** (`Showcase/Editor/IosAudioImport.cs`): iOS overrides only, so the PC's settings (GameAssetsPostprocessor's, from the
+  manifest) are unchanged. The 321 metas under GameAssets gain an `iPhone` section.
+
+  | Clips | iOS setting |
+  |---|---|
+  | Music | Vorbis quality 0.45, Streaming, no preload |
+  | Effects under 32 KB of source (about a second) | Decompress On Load, Vorbis 0.6 |
+  | Longer effects | Compressed In Memory, Vorbis 0.6 |
+
+  Result: AudioClips in the build went from 42.6 MB to **34.4 MB** (music 40.6 to 32.4), and the Data folder from 327.8 to **320.4 MB**
+  (build 6). If the hub's GameAssets manifest check compares metas, it will need to accept the iOS section.
+- **Poly Haven `.bytes` as mesh assets: not done, because it is not cheap.**
+  - The set holds 3.15 M vertices and 9.4 M indices in 113 MB of files. LZ4HC already compresses them in the app.
+  - Decoded, they come to about 189 MB per copy if every model is loaded. Each place loads only its own: the wood loads some, the
+    Colosseum duel loads none.
+  - On an iPhone a readable mesh is held twice in unified memory: once as its CPU copy and once for the GPU.
+  - The real gain would come from making the meshes non-readable (`UploadMeshData(true)`), which saves half their memory. But two
+    things read them on the CPU: `ShowcaseForest`'s thinned tufts read `mesh.vertices`, and Steam Audio does on the PC.
+  - A conversion at import also needs a new importer or a build-time bake, plus new table paths.
+  - Recommended next step: on the phone, mark the tree meshes non-readable. The tufts that get thinned stay readable. Also store
+    normals and tangents as half floats, which cuts a vertex from 48 to 36 bytes. Together these save about 55-60 % of the forest
+    mesh memory, and nothing for the Colosseum.
+- **The owner's checklist for the first device run:** `~/Documents/unix_workspace/aw-logs/ios/FIRST-RUN.md`. It covers the build
+  command, signing in Xcode, Developer Mode, and what to measure in Instruments for the Colosseum duel and how to send it back.
+
+## Touch pass 2 (2026-12-13, on the hub's U-ACTIONS)
+
+- `TouchControls` and `LiveTouch` now speak `Hacs.Game.Host.FightAction` and send it with `LiveKeys.PressAction` /
+  `ReleaseAction`; whether a control is held comes from `FightKeys.IsHeld`. No key names are left in the touch layer.
+- **Target:** the parts are `FightParts.All`, and the hint shows their HudWords `part.*` words (English or Chinese, from the
+  stored language). Until the pad takes an aimed part, a tap throws the strike that lands there:
+  - head: Jab
+  - body: Teep
+  - legs: Low kick
+- **Buttons:** Jab, Cross, Upper, Kick, Low kick, Teep, Knee and Elbow, plus Guard, Run, Lock, Jump and the stick.
+  - Dropped: Hook and Aim body (shadowed in a duel: `FightKeys.IsShadowed`), and Clinch and Collar tie (no key yet).
+  - A test checks that no offered action is shadowed and that each has a key.
+- Proof stills are re-shot in `Docs~/lead/proof/mac-iphone/`. The gate on the Mac target (Viewer, PlaceLookApplier, FightAction)
+  ran 854: 836 passed, 0 failed, 18 skipped, with 0 error CS.
+- Still needed from the hub: strike names in HudWords (the button labels are English only), and a pad input for an aimed part.
+
+## Round 4 (2026-12-13): phone memory, Phone Low, hint
+
+- **Target hint:** the parts are now separated by a middle dot, because UI Toolkit collapsed the runs of spaces between them.
+- **Poly Haven meshes on the phone** (`ShowcaseForest.MeshOf`, Phone tier only):
+  - Normals and tangents are stored as half floats (`PhoneLayout`). A vertex is now 36 bytes instead of 48; positions and UVs
+    stay full floats.
+  - Meshes are uploaded non-readable, so iOS's shared memory no longer holds a CPU copy beside the GPU one.
+  - The grass tufts stay readable (`KeepsCpuCopy`: paths with `/grass_`), because `Thin` reads them. `Thin` has been checked
+    on a half-float mesh.
+  - Gain, computed from the files: 3.11 M tree, sapling, fern, rock and root vertices and 9.33 M indices. The trees go from
+    373 MB to 149 MB; the grass from 4.0 MB to 3.2 MB. That is **377 MB down to 153 MB, -60 %** with every model loaded.
+    The wood's battle loads most of it; the Colosseum loads none.
+  - The wood was drawn at the Phone tier with the new layout and looks unchanged.
+- **Phone Low** (`QualityChoice.GradingOnly`, asked as `phonelow` in the quality pref or `-lookQuality phonelow`):
+  - Low with the post cut to the colour grade: no bloom, depth of field, motion blur, vignette, grain, chromatic aberration,
+    lens distortion or panini.
+  - No STP pass: the upscaling filter is Linear, restored afterwards.
+  - URP still needs its intermediate target whenever a colour grade is drawn, so "no intermediate target" is not possible
+    with a grade. The plain linear scale-up is URP's final blit, which it draws anyway.
+
+  The Colosseum duel at the Phone tier, 2045x943, M1 Pro (`LivePlay` replay with `"quality"` and `"post"`):
+
+  | | Frame p50 / p90 |
+  |---|---|
+  | Low | 14.5 / 16.4 ms |
+  | Low, post off | 7.9 / 10.7 ms (the post costs 6.6 ms) |
+  | **Phone Low** | **9.0 / 11.4 ms** (-5.5 ms, -38 %; the grade costs about 1 ms) |
+
+  The pref value `phonelow` needs a place on the hub's Settings screen (Quality: auto, high, low, phone low).
+- Gate on the Mac target (Viewer, PlaceLookApplier, FightAction): 856 run, 838 passed, 0 failed, 18 skipped, 0 error CS. Proof
+  stills: `proof/mac-iphone/colosseum-phone-low.jpg`, `wood-phone-half-float-meshes.jpg`, and `touch-target.jpg` re-shot.
+- **Touch labels:** still English. The HudWords `action.*` names are not on origin yet (neither `pilot-next` nor a w3m
+  candidate). They will switch when w3m lands.
+
+## Round 4, continued: w3m merged
+
+- **Phone Low is now the iPhone's "auto".** Asking for Low keeps its post, and a PC's "auto" stays High. Our value `phonelow` is
+  the hub's Settings value (`DisplaySettings.Quality`), and a test checks that the two match.
+- **Touch labels come from HudWords** `action.` plus the `FightAction` name, in EN or ZH, for both the buttons and the target
+  hint. The capture can force the language (`"lang"` in `LivePlay`).
+  - Proofs: `touch-buttons.jpg` (EN), `touch-buttons-zh.jpg`, `touch-target-zh.jpg`.
+  - "Roundhouse" only just fits its button in EN.
+- The merge of `w3m-candidate` (w3l 6542dbe1, action words, the Phone Low setting) compiled as it stood: nothing in
+  `TouchControls` had to change for it.
+- Gate on the Mac target: 886 tests run, 868 passed, 0 failed, 18 skipped, 0 error CS.
+- The "Touch labels: still English" note under round 4 above is now out of date.
+
+## Round 5 (2026-12-13): label fit, icon and launch, memory, a white-out on the iPhone target
+
+- **Touch labels fit.** `TouchControls.FontSizeFor(label, width)` shrinks a button's text (13 px down to 8 px, half-pixel steps) from its width in ems
+  (CJK 1 em, capitals 0.66, others 0.56); `LiveTouch` buttons use it with no wrap. "Roundhouse" and every ZH action word fit; test
+  `EveryButtonLabelFitsItsButton`. Proof: `proof/mac-iphone/touch-buttons.jpg`, `touch-buttons-zh.jpg` (re-shot).
+- **App icon and launch screen, first pass**, from an in-game render (Colosseum duel, the murmillo against the retiarius, iPhone target, Phone
+  tier, frame 60): `Showcase/Ios/AppIcon.png` (1024 x 1024) and `Showcase/Ios/LaunchLandscape.png` (2360 x 1180; the iPhone import caps it, so the build's launch picture is 1024 x 512, soft on a 2556-wide screen: a second pass should keep it at full size). No text, no emoji.
+  `PlayerBuild.SetIconAndLaunch` puts them in the iOS Player Settings (every iOS icon kind, the 1024 App Store icon included: 20 icons in the Xcode asset catalogue; iPhone launch screen
+  *Image and background (relative)*, landscape image) **during the build only** and puts the old values back after, as with the bundle id, so
+  ProjectSettings.asset is not changed in the repo. If the hub wants them stored in ProjectSettings instead, that is a hub edit.
+  Proof: `proof/mac-iphone/app-icon.jpg`, `launch-screen.jpg` (taken from the built Xcode project's asset catalogue).
+- **A white-out on the iPhone target, found and contained.** On the iOS build target in the editor the Colosseum went white after about
+  1.5 s (proof `colosseum-ios-target-white-out-before.jpg`: no sky, sky, post off, quality Low). Cause, measured: the fight's reflection
+  probe's fourth take came back with every texel at the format's top (98304, B10G11R11), so the ambient from its nine harmonics went to 7.5 and
+  the steel's mirror went white. Not the sky's format (RGB9E5 instead of ASTC HDR did not change it) and not a NaN.
+  `ShowcaseDirector` now leaves out a take whose texels' mean passes `ProbeBlownMean` (64; a clear sky's mean is about 1): it keeps the last
+  sound ambient, the mirror falls back to the sky and the probe's own intensity goes to 0 until a sound take. NaN or infinite texels are
+  also left out. Proof `colosseum-ios-target-probe-guard.jpg`. **Still open:** some cloth (the murmillo's skirt and arm wrap, the
+  retiarius' loincloth) still draws white from about the same frame, so a shader on the iOS variants overflows (half precision is the
+  likely cause), and that same overflow is probably what blows out the probe. To look at on a device and in the next round: which shader draws the cloth,
+  and where its numbers pass half's range. The Mac target at the Phone tier does not show it.
+- **Memory, Colosseum duel, Phone tier, iPhone target, in the editor** (`LivePlay` ask `"memory": true`, `Profiler.GetRuntimeMemorySizeLong`
+  over the loaded assets): textures 132.6 MB (254), render targets 17.4 MB (2), meshes 53.8 MB (371), audio 0.0 MB (streamed, none resident
+  at the sample), text assets 57.9 MB (2669, editor's own included): **262 MB of assets**. The editor process (820 MB allocated, 196 MB
+  driver, 674 MB managed heap) is not a player's. Against the 400 to 550 MB estimate: assets about 260 MB plus code (about 60 to 80 MB
+  IL2CPP), the managed heap and the swapchain puts a player at about 400 to 480 MB, the low half of the estimate. Still to be measured on a device.
+- **Xcode project built** from this branch with the FIRST-RUN command (unchanged; FIRST-RUN.md now says the icon and launch picture go in by
+  themselves): `~/Documents/unix_workspace/aw-logs/ios/xcode/Unity-iPhone.xcodeproj`, 1.5 GB on disk (Data 325 MB; Unity's count 1477 MB:
+  textures 198 MB, text assets 165 MB, audio 34 MB, font 27 MB), 0 errors, 95 warnings; log `aw-logs/ios/build.log`, report `aw-logs/ios/build-report.md`.
+  Not compiled with xcodebuild this round.
+
+## Round 6 (2026-12-14): the white kit's cause, the launch picture whole, Xcode compiled
+
+- **The white kit, root cause.** Not a cloth shader and not a generated `.g` shader: the kit that drew white (skirt, arm wrap, greave, loincloth,
+  the scutum's face, the crest) is `GladiatorKit`'s **URP Lit** materials, which read the fight's reflection probe for every pixel. The probe
+  blew out because of the **HDRI sky**: the Poly Haven sky's sun reaches **117248** (31 texels past half's 65504). Unity's `Skybox/Panoramic`
+  works in half, and on the iPhone half is real, so the disc came out infinite. The probe (B10G11R11) took it and its prefilter spread it over
+  the whole cube. URP Lit then read infinity times the guard's intensity of 0 as NaN, which drew white.
+  - **How it was found.** A debug output in the forward pass did not change the white pixels, so they came from another shader. With the
+    probe switched off the white went away. With the kit off the probe still blew out. With the sky off it stayed sound.
+  - **Fix:** `Shaders/SkyPanorama.shader` (`Hacs/Showcase/SkyPanorama`, hand-written, not from `Tools~/showcase-shaders.mjs`). It is
+    Skybox/Panoramic with the radiance held at 60000 on the PC (just under half's top; the picture and the bloom's 65472 clamp saturate there
+    already, so the PC draws as before) and at **512 at the iPhone tier** (`_HacsPhone`). At 60000 the phone's probe still blew out (its
+    prefilter sums in half). `ShowcaseForest`, `ShowcaseColosseum` and `PlaceLookApplier.SkyFor` use it, and the iOS build always includes it.
+    Test `TheHdriSkyHoldsItsRadianceUnderHalfPrecisionsTop`.
+  - **The probe guard no longer fires:** seven takes, 0 blown (it was 4 of 7). It stays as a safety net. A blown take now switches the probe
+    off until the next take, since intensity 0 did not help. In the merge of pilot-next 3d1b395e it runs before the walled town's desaturated ambient.
+  - Proof: `colosseum-ios-target-sky-held.jpg` (frames 60, 100, 140, 220 on the iPhone target at the Phone tier).
+- **Launch picture whole.** `IosTextureImport` gives the app art (`Showcase/Ios/`) its own rule: its own size up to 4096, no power-of-two
+  scaling, no mips, uncompressed (RGBA32 on the iPhone). The build's launch picture is now 2360 x 1180 (it was 1024 x 512), and the icon stays
+  1024. Test `TheAppArtIsImportedWholeForTheIphone`. Both are still set at build time only.
+- **Xcode compiled and linked:** `xcodebuild -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`
+  gave BUILD SUCCEEDED (0 errors, 558 warnings, all from IL2CPP's generated C++ and Unity's run-script phase). `AnatomicalWarfare.app` is 453 MB;
+  the Xcode project is 1.5 GB (Unity counts 1481 MB). Logs: `aw-logs/ios/build.log` and `aw-logs/ios/xcodebuild.log`.
+- `LivePlay` gains two bench asks: `"off"` turns the look's switches off by name, and `"globals"` sets shader globals each frame. Each still
+  reports the probe's takes, how many were blown, its texels, and the sky's shader.
+
+## Round 7 (2026-12-14): a sweep for half-precision traps, the device checklist
+
+- **Sweep.** Every place's still (29 places, frames 60 and 200, `PlaceStills.ContactSheet -placeTier phone`) on the iPhone target in the editor,
+  plus the Colosseum and sengoku replays through `LivePlay`. Output is in `aw-logs/ios/sweep/`.
+  - **White (NaN) pixels: none.** No still has a flat white pixel (each scanned for pure white).
+  - **Probe:** one blown take in the whole sweep, sengoku's 8th in the contact sheet. The guard left it out and the still is clean. Sengoku's own
+    replay gave no blown take (6 takes), and the Colosseum none (7 takes). Not found again, so it is not fixed; the device's `[probe]` log will show
+    whether it happens there. `ShowcaseDirector` now writes each blown take (up to 5 a bout) and the first non-finite texel to the log as
+    `[probe] ...`, which Xcode's console shows on the device.
+  - **Black:** 0 to 5.6 % pure black a still. Compared with the Mac target at the same Phone tier (proof
+    `places-ios-vs-mac-target-phone-tier.jpg`): the black is dark windows, night silhouettes and the grade's crushed shadow speckle, not NaN.
+    **But two places light darker on the iPhone target:** edoMansion (the snow under the night sky is near black where the Mac's is blue-lit)
+    and town (the square's ground darker). lastgate and sengoku match. It is not a broken pixel. More likely the iPhone's texture formats
+    (ASTC against the Mac's BC) or the night sky's light; it is for lane 4 or 5 to look at with the device's picture.
+- **FIRST-RUN.md** (`aw-logs/ios/`) now has a "Check the picture and the probe log" step: white or black patches, the `[probe]` lines in
+  Xcode's console, Phone Low's frame time against the no-post frame (+0.6 ms), and the `-fxWarmTrace` shader-state recording. The report
+  template asks for each.
+- **The app art's metas** carry the WebGL platform block that the Windows editor adds (it has WebGL installed), in the same form as the armour
+  metas, so a Windows run leaves the tree clean.
+- Merged pilot-next 15b2154c (w3n).
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
@@ -245,7 +416,7 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 | `#pragma dynamic_branch_fragment` is not needed: the phone's noise switch is a uniform. If the hub ever wants it as a keyword, it belongs in `Tools~/showcase-shaders.mjs`, not in the generated `.shader` files. | hub (Tools~) | For information only. |
 | `gen-armourtex.mjs` writes the armour metas without the trailing space Unity puts after an empty key (`userData: `, `spriteID: `, ...), so every Unity run rewrites the 22 armour metas (whitespace only; never staged here) | hub (Tools~) | Noise in every Mac checkout's `git status` after a Unity run. |
 | The CJK font (24 MB) | hub | Left alone here, as asked; the hub will subset it. |
-| Music import for iOS (quality, Streaming) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
+| Music import for iOS (quality, Streaming): done in round 3 (iOS overrides) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
 
 No hub-side C# failed to compile for iOS: IL2CPP built every assembly (Sim, Menu, Player, Viewer, Steam Audio's scripts) with no error.

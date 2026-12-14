@@ -81,7 +81,7 @@ namespace Hacs.Viewer.Showcase.Places
         public PlacePlant[] Plants = Array.Empty<PlacePlant>();
 
         /// <summary>The kept look file of a built family (by its id): the Colosseum's for the dust, the wood's for the mist and for the field (every place but the Colosseum read it before L0).</summary>
-        public static string KeptLookOf(string id) => id == PlaceFamilies.Dust ? "colosseum-look.json" : "mist-look.json";
+        public static string KeptLookOf(string id) => id == PlaceFamilies.Dust ? "colosseum-look.json" : id == PlaceFamilies.Night ? "night-look.json" : "mist-look.json";
 
         /// <summary>The sky a built family's root draws: the wood's HDRI (ShowcaseForest: misty_pines) for the mist, the Colosseum's for the dust, Skybox/Procedural for the field;
         /// the HDRIs' turn, exposure and tint as the stands' code has them (the kept file's are put over them at run time).</summary>
