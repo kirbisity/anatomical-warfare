@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Hacs.Sim.Foundation
 {
@@ -297,23 +298,49 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Max(double a, double b)
         {
-            if (a > b) return a; // (neither NaN, not equal: the answers below, ahead of the calls Mono does not inline)
+            if (a > b) return a; // (neither NaN, not equal: the answers below; small enough to inline, which Mono does only when told)
             if (b > a) return b;
+            return MaxOfTies(a, b);
+        }
+
+        private static double MaxOfTies(double a, double b)
+        {
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? b : a;
             return a > b ? a : b;
         }
 
         /// <summary>Math.min(a, b): NaN if either is NaN; min(-0, 0) is -0.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Min(double a, double b)
         {
             if (a < b) return a; // (as Max)
             if (b < a) return b;
+            return MinOfTies(a, b);
+        }
+
+        private static double MinOfTies(double a, double b)
+        {
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? a : b;
             return a < b ? a : b;
+        }
+
+        /// <summary>
+        /// `a === b` on strings (the same characters), for the short names the hot loops compare (a corner, a state, an event's kind). string.Equals
+        /// reaches SpanHelpers.SequenceEqual for two equal-length strings that are not the same object, a call Mono does not make cheap; this
+        /// compares the characters in place.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool SameText(string a, string b)
+        {
+            if ((object)a == (object)b) return true;
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         /// <summary>Math.sign: NaN for NaN, the zero itself (-0 stays -0) for zero, else -1 or 1 (System.Math.Sign throws on NaN and returns an int).</summary>
@@ -334,6 +361,10 @@ namespace Hacs.Sim.Foundation
 
         /// <summary><c>x || fallback</c> on a number: 0, -0, NaN and absent (null) all fall through.</summary>
         public static double Or(double? x, double fallback) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value) ? x.Value : fallback;
+
+        /// <summary><c>x || fallback</c> on a number that is there: Or(double?, double) without the Nullable (a call on Mono) for the many calls that pass a double.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double Or(double x, double fallback) => x != 0 && x == x ? x : fallback;
 
         /// <summary><c>x || fallback</c> on a string: "" and absent (null) fall through.</summary>
         public static string Or(string x, string fallback) => string.IsNullOrEmpty(x) ? fallback : x;
@@ -375,6 +406,39 @@ namespace Hacs.Sim.Foundation
                 }
                 for (int i = 0; i < n; i++) list[i] = from[i];
                 return;
+            }
+            if (!notANumber)
+            {
+                // Longer, none NaN: the data are often a few ascending runs (the grid's cells, each in index order): merge the runs, left into right, as the
+                // bottom-up merge does (the same strict weak order, the same stable result), when there are not many.
+                Span<int> bounds = stackalloc int[66];
+                int runs = 1;
+                bounds[0] = 0;
+                for (int i = 1; i < n && runs <= 64; i++) if (from[i] - from[i - 1] < 0) bounds[runs++] = i;
+                if (runs <= 64)
+                {
+                    bounds[runs] = n;
+                    while (runs > 1)
+                    {
+                        int merged = 0;
+                        for (int r = 0; r < runs; r += 2)
+                        {
+                            int start = bounds[r], mid = bounds[r + 1], end = r + 1 < runs ? bounds[r + 2] : mid;
+                            int a = start, b = mid, k = start;
+                            while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                            while (a < mid) to[k++] = from[a++];
+                            while (b < end) to[k++] = from[b++];
+                            bounds[merged++] = start;
+                        }
+                        bounds[merged] = n;
+                        runs = merged;
+                        double[] swapped = from;
+                        from = to;
+                        to = swapped;
+                    }
+                    for (int i = 0; i < n; i++) list[i] = from[i];
+                    return;
+                }
             }
             for (int width = 1; width < n; width *= 2)
             {

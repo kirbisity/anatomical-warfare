@@ -125,6 +125,32 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        [Test]
+        public void StableSortAscendingOrdersRunsAndLongListsAsTheMergeDid()
+        {
+            double[] from = null, to = null;
+            for (int round = 0; round < 600; round++)
+            {
+                // a grid query's shape: a few cells' lists, each ascending, joined; and long ones with many runs (more than the run merge takes)
+                var list = new List<double>();
+                int cells = 1 + (int)(Next() % (round % 4 == 0 ? 120UL : 12UL));
+                for (int c = 0; c < cells; c++)
+                {
+                    double at = Math.Floor(Unit() * 500);
+                    int count = (int)(Next() % 14);
+                    for (int i = 0; i < count; i++) { list.Add(at); at += Math.Floor(Unit() * 7); }
+                }
+                if (round % 7 == 0) list.Add(-0.0);
+                if (round % 11 == 0) list.Add(0.0);
+                var want = new List<double>(list);
+                MergeReference(want);
+                var got = new List<double>(list);
+                Js.StableSortAscending(got, ref from, ref to);
+                Assert.That(got.Count, Is.EqualTo(want.Count));
+                for (int i = 0; i < got.Count; i++) Assert.That(Bits(got[i]), Is.EqualTo(Bits(want[i])), "round " + round + " place " + i);
+            }
+        }
+
         private static void MergeReference(List<double> list)
         {
             int n = list.Count;

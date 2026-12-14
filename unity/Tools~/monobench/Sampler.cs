@@ -161,7 +161,7 @@ namespace Hacs.MonoBench
                         long ip = _ips[s * Depth + d];
                         if (ip == 0) break;
                         string nm = Name(ip);
-                        if (!nm.StartsWith("Hacs.", StringComparison.Ordinal)) continue;
+                        if (!nm.StartsWith("Hacs.", StringComparison.Ordinal) || nm.StartsWith("Hacs.Sim.Foundation.", StringComparison.Ordinal)) continue;
                         if (!callers.TryGetValue(leaf, out var by)) callers[leaf] = by = new Dictionary<string, int>();
                         by[nm] = (by.TryGetValue(nm, out int cc) ? cc : 0) + 1;
                         break;

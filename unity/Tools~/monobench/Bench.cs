@@ -9,6 +9,7 @@ using Hacs.Game.Control;
 using Hacs.Game.Frames;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
 using Hacs.Sim.Physics;
 
 namespace Hacs.MonoBench
@@ -124,6 +125,7 @@ namespace Hacs.MonoBench
             var data = new LiveHostData(name => File.ReadAllText(Path.Combine(simRoot, "Data", name)), path => File.ReadAllText(Path.Combine(repo, "assets", path)));
             Console.WriteLine("### custom" + n + " camera=" + (camera ? 1 : 0) + " mode=" + mode + " " + (Type.GetType("Mono.Runtime") != null ? "Mono" : "CoreCLR"));
             if (mode == "hash") return Hash(data, n, steps, view);
+            if (mode == "micro") return Micro(steps);
 
             // The probe run: the host's step (ThinkStep then Stepping.Step) with the probe, no frame written.
             Run run = Start(data, n, false);
@@ -176,6 +178,80 @@ namespace Hacs.MonoBench
             Console.WriteLine("live host ms/step " + F(sw.Elapsed.TotalMilliseconds / (live.Host.Host.Steps - steps1)));
             if (sampler != null) Console.Write(sampler.Report(prof));
             return 0;
+        }
+
+        /// <summary>ns per call of the JsMath functions on typical arguments (steps = repetitions of 4096 calls), with a checksum of the results' bits.</summary>
+        private static unsafe int Micro(int reps)
+        {
+            double[] a = new double[4096], b = new double[4096];
+            ulong s = 88172645463325252UL;
+            for (int i = 0; i < a.Length; i++)
+            {
+                s ^= s << 13; s ^= s >> 7; s ^= s << 17; a[i] = ((s >> 11) / 9007199254740992.0 - 0.5) * 8;
+                s ^= s << 13; s ^= s >> 7; s ^= s << 17; b[i] = ((s >> 11) / 9007199254740992.0) * 6 + 0.1;
+            }
+            // the cost of getting a double's bits, four ways (a sum of the high words over the array, reps times)
+            for (int way = 0; way < 4; way++)
+            {
+                long acc = 0;
+                var sw0 = Stopwatch.StartNew();
+                for (int r = 0; r < reps; r++)
+                {
+                    for (int i = 0; i < a.Length; i++)
+                    {
+                        double d = a[i];
+                        switch (way)
+                        {
+                            case 0: acc += (int)(BitConverter.DoubleToInt64Bits(d) >> 32); break;
+                            case 1: { var u = new DoubleBits { D = d }; acc += (int)(u.L >> 32); break; }
+                            case 2: acc += (int)(*(long*)&d >> 32); break;
+                            default: acc += (int)d; break;
+                        }
+                    }
+                }
+                Console.WriteLine(("bits way " + way).PadRight(12) + (sw0.Elapsed.TotalMilliseconds * 1e6 / ((double)reps * a.Length)).ToString("0.00") + " ns   (" + acc + ")");
+            }
+            string[] names = { "Sin", "Cos", "Atan", "Atan2", "Exp", "Pow", "Log", "Hypot2", "Sqrt", "Acos" };
+            for (int f = 0; f < names.Length; f++)
+            {
+                long sum = 0;
+                for (int warm = 0; warm < 3; warm++) sum += MathLoop(f, a, b);
+                var sw = Stopwatch.StartNew();
+                for (int r = 0; r < reps; r++) sum += MathLoop(f, a, b);
+                Console.WriteLine(names[f].PadRight(8) + (sw.Elapsed.TotalMilliseconds * 1e6 / ((double)reps * a.Length)).ToString("0.0") + " ns/call   (check " + sum + ")");
+            }
+            return 0;
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)]
+        private struct DoubleBits
+        {
+            [System.Runtime.InteropServices.FieldOffset(0)] public double D;
+            [System.Runtime.InteropServices.FieldOffset(0)] public long L;
+        }
+
+        private static long MathLoop(int f, double[] a, double[] b)
+        {
+            long sum = 0;
+            for (int i = 0; i < a.Length; i++)
+            {
+                double x = a[i], y = b[i], r;
+                switch (f)
+                {
+                    case 0: r = JsMath.Sin(x); break;
+                    case 1: r = JsMath.Cos(x); break;
+                    case 2: r = JsMath.Atan(x); break;
+                    case 3: r = JsMath.Atan2(x, y); break;
+                    case 4: r = JsMath.Exp(x / 4); break;
+                    case 5: r = JsMath.Pow(y, x / 3); break;
+                    case 6: r = JsMath.Log(y); break;
+                    case 7: r = JsMath.Hypot(x, y); break;
+                    case 8: r = JsMath.Sqrt(y); break;
+                    default: r = JsMath.Acos(x / 5); break;
+                }
+                sum += BitConverter.DoubleToInt64Bits(r);
+            }
+            return sum;
         }
 
         private static int Hash(LiveHostData data, int n, int steps, string view)

@@ -14,6 +14,7 @@
 // a value without logging it, in the census' order (as a loaded object's were before E4b), so a round trip is byte-equal to before.
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
@@ -51,7 +52,12 @@ namespace Hacs.Sim.Engine
             for (int i = 0; i < count; i++) if ((object)keys[i] == (object)key) return i; // (the literal that logged a key is the one that sets it again)
             int hash = HashOf(key);
             int[] hashes = _hashes;
-            for (int i = 0; i < count; i++) if (hashes[i] == hash && string.Equals(keys[i], key)) return i;
+            for (int i = 0; i < count; i++)
+            {
+                if (hashes[i] != hash || !Js.SameText(keys[i], key)) continue;
+                keys[i] = key; // (the same text: a log loaded from a row holds the row's string and the porting code sets by literal; keep the literal, so the next lookup finds it by reference)
+                return i;
+            }
             return -1;
         }
 
