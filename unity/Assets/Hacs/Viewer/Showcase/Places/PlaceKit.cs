@@ -313,7 +313,8 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 if (piece.Renderers.Count == 0) continue;
                 bool block = false;
-                if (!piece.Low)
+                // (a piece wholly above the lens and the fight (a hall's ceiling, a truss) never stands between them: the 4-metre rule hid the subway's ceiling)
+                if (!piece.Low && piece.Bounds.min.y <= Mathf.Max(eye.y, aim.y))
                 {
                     Bounds fat = piece.Bounds;
                     fat.Expand(radius * 2f);

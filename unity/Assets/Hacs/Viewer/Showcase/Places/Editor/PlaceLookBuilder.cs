@@ -87,10 +87,13 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             PlaceLookTable table = At<PlaceLookTable>(TablePath);
             table.Families = families.ToArray();
             var rows = new List<PlaceLookTable.Row>();
+            // (a place's own override asset (the ring's sun lift) is the family slices' work: kept as the table had it)
+            var kept = new Dictionary<string, PlaceLookOverride>();
+            foreach (PlaceLookTable.Row old in table.Rows ?? Array.Empty<PlaceLookTable.Row>()) if (old != null && old.Override != null) kept[old.Key] = old.Override;
             foreach (string key in PlaceLevels.Keys)
             {
                 PlaceTableRow plan = PlaceTableData.Default().Row(key);
-                rows.Add(new PlaceLookTable.Row { Key = key, Planned = plan.Planned, Family = families.Find(f => f.Id == plan.Family), Override = null });
+                rows.Add(new PlaceLookTable.Row { Key = key, Planned = plan.Planned, Family = families.Find(f => f.Id == plan.Family), Override = kept.TryGetValue(key, out PlaceLookOverride o) ? o : null });
             }
             table.Rows = rows.ToArray();
             table.PhonePipeline = phone;

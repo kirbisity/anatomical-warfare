@@ -607,11 +607,13 @@ namespace Hacs.Viewer.Showcase
             if (viewer == null) return;
             ShowcaseLook l = LookHere();
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
-            _stage?.Dressing?.LampsOn();
+            // (round 5: in the Night family the lamps are the key light and the moon a faint fill: the night look's moon is tuned for the open field's torches)
+            bool electric = Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Family == Places.PlaceFamilies.Night;
+            _stage?.Dressing?.LampsOn(electric ? NightLampGain : 1f);
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
-            sun.intensity = l.SunIntensity;
+            sun.intensity = l.SunIntensity * (electric ? NightMoonShare : 1f);
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = Mathf.Clamp01(l.ShadowStrength * Profile.ShadowDensity);
             sun.shadowBias = 0.02f;
@@ -643,7 +645,7 @@ namespace Hacs.Viewer.Showcase
                 _awning?.Destroy(); _awning = null;
                 _gobo.Apply(sun, cookie == Places.PlaceGoboKind.Canopy ? l.GoboSize : 0f, l.GoboLit, l.GoboShade, l.GoboSoft, l.GoboSeed, Vector2.zero, l.GoboHero);
             }
-            _sunIntensity = l.SunIntensity;
+            _sunIntensity = sun.intensity;
             _sunThrough = cookie == Places.PlaceGoboKind.Canopy ? (float)Places.PlaceLookResolver.CanopyMean(l.GoboLit, l.GoboShade) : 1f;
             RenderSettings.sun = sun;
 
@@ -879,6 +881,9 @@ namespace Hacs.Viewer.Showcase
             AmbientSeen = (seen[0], seen[1], seen[2]);
         }
 
+        /// <summary>The Night family's lamps times this (its key light), and its moon's share of the night look's (a faint fill).</summary>
+        public float NightLampGain = 4f, NightMoonShare = 0.3f;
+
         /// <summary>The share of the probe's colour a walled town's ambient keeps (1 the probe's own, 0 grey of the same light).</summary>
         public float WalledAmbientColour = 0.45f;
 
@@ -975,6 +980,8 @@ namespace Hacs.Viewer.Showcase
             // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
             bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
             _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
+            // (round 5: the Night family's places are electric (the subway, the arena, the port): their key light is their own lamps, no flames stand round the fight)
+            if (Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Family == Places.PlaceFamilies.Night) _torchesWanted = 0;
             while (_torches.Count < _torchesWanted)
             {
                 var o = new GameObject("Showcase torch " + _torches.Count) { hideFlags = HideFlags.DontSave };

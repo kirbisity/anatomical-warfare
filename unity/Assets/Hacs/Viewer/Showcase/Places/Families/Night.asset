@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84cabfabd055b7aca22db1072c61b973, type: 3}
+  m_Name: Night
+  m_EditorClassIdentifier: Hacs.Viewer.Showcase::Hacs.Viewer.Showcase.Places.PlaceFamily
+  Id: Night
+  Root: port
+  RootLook: 3
+  Look:
+    Name: Night
+    SunColour: {r: 0.55, g: 0.65, b: 1, a: 1}
+    SunIntensity: 0.28
+    SunElevation: 32
+    SunAzimuth: 210
+    ShadowStrength: 0.85
+    AmbientSky: {r: 0.1, g: 0.14, b: 0.28, a: 1}
+    AmbientEquator: {r: 0.07, g: 0.09, b: 0.16, a: 1}
+    AmbientGround: {r: 0.04, g: 0.04, b: 0.07, a: 1}
+    FogColour: {r: 0.05, g: 0.07, b: 0.13, a: 1}
+    FogDensity: 0.012
+    SkyTint: {r: 0.18, g: 0.24, b: 0.45, a: 1}
+    SkyGround: {r: 0.05, g: 0.06, b: 0.1, a: 1}
+    Atmosphere: 0.35
+    SunSize: 0.012
+    Exposure: 0.34
+    Torches: 4
+    SunFromAir: 0
+    Air:
+      Extinction: 0
+      Height: 0
+      Forward: 0
+      Sun: 0
+      Sky: 0
+      Dims: 0
+      Reach: 0
+      Steps: 0
+      SkyShare: 0
+      Shade: 0
+      Even: 0
+      Wisp: 0
+      WispScale: 0
+    MistSky: 0
+    AirTone: {r: 0, g: 0, b: 0, a: 0}
+    SkyZenith: {r: 0, g: 0, b: 0, a: 0}
+    SkyHorizon: {r: 0, g: 0, b: 0, a: 0}
+    SkyGlow: {r: 0, g: 0, b: 0, a: 0}
+    SkyGlowTight: 0
+    SkyCloud: 0
+    GoboSize: 0
+    GoboLit: 0.3
+    GoboShade: 0.15
+    GoboSoft: 0.04
+    GoboSway: 0.25
+    GoboSeed: 3
+    GoboHero: 0
+    SunLift: 0
+  Post:
+    BloomThreshold: 0.7
+    BloomIntensity: 0.7
+    BloomScatter: 0.82
+    BloomTint: {r: 1, g: 0.78, b: 0.55, a: 1}
+    BloomTinted: 1
+    Exposure: 0.9
+    Contrast: 14
+    Saturation: -6
+    Filter: {r: 0, g: 0, b: 0, a: 0}
+    Filtered: 0
+    Temperature: -12
+    Tint: 4
+    Vignette: 0.5
+    VignetteColour: {r: 0.01, g: 0.01, b: 0.03, a: 1}
+    VignetteColoured: 1
+    Grain: 0.28
+    Shadows: {x: 0.85, y: 0.92, z: 1.2, w: 0}
+    Midtones: {x: 1, y: 1, z: 1, w: 0}
+    Highlights: {x: 1.2, y: 1, z: 0.82, w: 0}
+  Sky:
+    Kind: 0
+    Hdri: 
+    Exposure: 1
+    Turn: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  Gobo: 0
+  KeptLook: night-look.json
+  HazeFollow: 1
+  RootLight: 0
+  PhoneCaps:
+    GrassShare: 0.25
+    MarchSteps: 24
+    MarchHalf: 1
+    Cascades: 2
+    ShadowResolution: 2048
+    Msaa: 1
+    TerrainResolution: 513
+    NoSsao: 1
+    RenderScale: 0.8
+  Effects: []
+  Ground: []
+  Plants: []

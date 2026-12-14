@@ -43,13 +43,15 @@ namespace Hacs.Viewer.Showcase.Places
             Root.transform.SetParent(parent, false);
             Pieces = Kit.Build(Root.transform);
             foreach (LampAt l in _planLamps) MakeLamp(l);
+            ShadowNearest();
         }
 
         /// <summary>Keep the fight in view (PlaceKit.ClearView).</summary>
         public int ClearView(Vector3 eye, Vector3 aim) => Kit.ClearView(eye, aim);
 
         /// <summary>The place's lamps lit again after the director's look has put out every light but the sun.</summary>
-        public void LampsOn() { foreach (Light l in _lamps) if (l != null) l.enabled = true; }
+        public void LampsOn(float gain = 1f) { foreach (Light l in _lamps) if (l != null) { l.enabled = true; l.intensity = l.range > 0 ? _lampIntensity[l] * gain : l.intensity; } }
+        private readonly System.Collections.Generic.Dictionary<Light, float> _lampIntensity = new System.Collections.Generic.Dictionary<Light, float>();
 
         private static int Hash(string s) { int h = 17; foreach (char c in s ?? "") h = h * 31 + c; return h; }
         private float R(float a, float b) => a + (float)_random.NextDouble() * (b - a);
@@ -485,7 +487,7 @@ namespace Hacs.Viewer.Showcase.Places
             Kit.Begin("far wall");
             Kit.Box("tilewall", new Vector3(0, -1.5f, hz + 6.4f), new Vector3(2 * hx, 6f, 0.6f), 0f);
             Kit.Begin("ceiling");
-            Kit.Box("concrete", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f);
+            Kit.Box("concrete", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f, bottom: true);  // (round 5: its underside drawn: seen from below, a box without one was open sky)
             for (float x = -hx + 3; x < hx; x += 6f)
             {
                 Kit.Begin("column", low: false);
@@ -530,7 +532,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = -1; k <= 1; k += 2) { Kit.Pole("steel", new Vector3(-6, 9, k * 6), new Vector3(6, 9, k * 6), 0.15f, 0.15f, 4); Kit.Pole("steel", new Vector3(k * 6, 9, -6), new Vector3(k * 6, 9, 6), 0.15f, 0.15f, 4); }
             Kit.Begin("floor", low: true, cast: false);
             Kit.Flat("dark", new Vector3(0, 0.005f, 0), 60f, 60f, 0f);
-            for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f);
+            for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f, spot: true);
         }
 
         // ---- the open places' additions
@@ -829,7 +831,7 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 p = On(x, z);
             Kit.Pole("steel", p, p + Vector3.up * 14f, 0.18f, 0.12f, 6);
             Kit.Box("steel", p + Vector3.up * 14f, new Vector3(2.2f, 0.4f, 0.6f), 0f);
-            Lamp(x, z, new Color(1f, 0.78f, 0.5f), 26f, 13.8f);
+            Lamp(x, z, new Color(1f, 0.72f, 0.4f), 40f, 13.8f, spot: true);  // (a sodium floodlight: a spot down from the mast head, its pool reaching the fight)
         }
 
         private void Fences(float from)
@@ -925,13 +927,13 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- lamps
 
-        private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; }
+        private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; public bool Spot; }
         private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
 
-        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f)
+        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false)
         {
             if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
-            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f) });
+            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot });
             _lights++;
         }
 
@@ -942,6 +944,14 @@ namespace Hacs.Viewer.Showcase.Places
             go.transform.localPosition = l.At;
             Light light = go.AddComponent<Light>();
             light.type = LightType.Point;
+            if (l.Spot)
+            {
+                // (a floodlight: a spot straight down from the truss, its cone a little wider than the ring)
+                light.type = LightType.Spot;
+                light.spotAngle = 70f;
+                light.innerSpotAngle = 40f;
+                go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
             light.color = l.Colour;
             light.range = l.Range;
             // (a lamp's light falls off with the square of its height over the floor: a hall's high lamps (the arena's trusses at 8.5 m) given as much on the floor
@@ -949,6 +959,25 @@ namespace Hacs.Viewer.Showcase.Places
             light.intensity = l.Intensity;
             light.shadows = LightShadows.None;
             _lamps.Add(light);
+            _lampIntensity[light] = l.Intensity;
+        }
+
+        /// <summary>
+        /// The electric lamps' shadows (round 5): only the lamps nearest the fight cast them, as many as the fire's quality gives its shadowed lights but at most two
+        /// (none at Low, two at Medium and High), so a hall's floodlights and a port's masts cost two shadow maps at most.
+        /// </summary>
+        private void ShadowNearest()
+        {
+            Hacs.Viewer.Showcase.Fx.FireSpec spec = Hacs.Viewer.Showcase.Fx.FireRules.For(Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality);
+            int shadowed = Mathf.Min(2, spec.ShadowedLights);
+            var ranked = new System.Collections.Generic.List<Light>(_lamps);
+            ranked.Sort((a, b) => (a.transform.position - Root.transform.position).sqrMagnitude.CompareTo((b.transform.position - Root.transform.position).sqrMagnitude));
+            for (int i = 0; i < ranked.Count; i++)
+            {
+                bool cast = i < shadowed;
+                ranked[i].shadows = cast ? spec.Shadows : LightShadows.None;
+                if (cast) { ranked[i].shadowStrength = 0.9f; ranked[i].shadowBias = 0.03f; ranked[i].shadowNormalBias = 0.3f; }
+            }
         }
 
         /// <summary>Every planned piece's corners (for the tests): the builders' vertices.</summary>
