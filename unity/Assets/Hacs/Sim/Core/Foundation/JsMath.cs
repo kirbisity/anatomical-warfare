@@ -28,7 +28,8 @@ namespace Hacs.Sim.Foundation
         /// constant folding give the same bits). Its special cases are ECMAScript's, not C99's: a NaN exponent gives NaN, (+-1) ** +-Infinity is NaN,
         /// and a zero exponent gives 1 even for a NaN base.
         /// </summary>
-        public static double Pow(double x, double y) => V8Ieee754.Pow(x, y);
+        // (y is 2: V8's pow answers x * x there, after the NaN tests that x * x answers the same; the many squares are not worth the full routine's setup)
+        public static double Pow(double x, double y) => y == 2 ? x * x : V8Ieee754.Pow(x, y);
         public static double Sqrt(double x) => Math.Sqrt(x);
 
         /// <summary>
@@ -44,9 +45,15 @@ namespace Hacs.Sim.Foundation
             // Hypot(a, b, 0, 0, 2) written out: its loop's first step leaves sum = n0 * n0 and compensation +0 (n0 * n0 - 0 = n0 * n0, 0 + s = s,
             // (s - 0) - s = +0), and the second step's compensation is not read. Equal-bit results; the tests below the loop's special cases are unchanged.
             double x0 = Math.Abs(a), x1 = Math.Abs(b);
+            double max = x0 > x1 ? x0 : x1;
+            // (Both finite and not NaN, which is where x0 + x1 is below infinity, and not both zero: the general case, the two tests below not made.)
+            if (x0 + x1 < double.PositiveInfinity && max > 0)
+            {
+                double f0 = x0 / max, f1 = x1 / max;
+                return Math.Sqrt(f0 * f0 + f1 * f1) * max;
+            }
             if (x0 == double.PositiveInfinity || x1 == double.PositiveInfinity) return double.PositiveInfinity;
             if (x0 != x0 || x1 != x1) return double.NaN;
-            double max = x0 > x1 ? x0 : x1;
             if (max == 0) return 0;
             double n0 = x0 / max, n1 = x1 / max;
             double sum = n0 * n0 + n1 * n1;

@@ -106,11 +106,12 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>The share of his head, chest and hips (COVER.marks) a missile has a clear way to, loosed by a man whose hips stand at `from` ([x, z]) with his head at `head`.</summary>
-        private static double CoverSeenFrom(World world, Fighter fighter, double[] from, double[] head, ScreenMissile missile)
+        private static double CoverSeenFrom(World world, Fighter fighter, double[] from, double[] head, ScreenMissile missile, double known = double.NaN)
         {
             CoverTable spec = world.Tables.Shot.Cover;
             double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
-            double apart = JsMath.Hypot(from[0] - atX, from[1] - atZ);
+            // (`known`: that very Hypot, already made by the caller, whose `from` is the shooter's own hips; NaN: not given.)
+            double apart = known == known ? known : JsMath.Hypot(from[0] - atX, from[1] - atZ);
             double @out = spec.ShooterOut / Js.Max(spec.ShooterOut, apart);
             double[] muzzle = { head[0] + (atX - from[0]) * @out, head[1] - spec.ShooterUp, head[2] + (atZ - from[1]) * @out };
             double seen = 0;
@@ -148,10 +149,10 @@ namespace Hacs.Sim.Physics
             double[] headOf = new double[3];
             double Strength(Fighter enemy) => strength == null ? 1 : strength(enemy);
             // How much of him one of them can get at from `from` ([x, z], his hips; his head `head`), `apart` m off.
-            double ReachFrom(Fighter enemy, double[] from, double[] head, double apart)
+            double ReachFrom(Fighter enemy, double[] from, double[] head, double apart, bool fromHips)
             {
                 ScreenMissile missile = CoverMissileOfMan(world.Tables, enemy);
-                return missile != null ? CoverSeenFrom(world, fighter, from, head, missile) : Js.Min(1, Js.Max(0.05, apart) / Js.Max(0.05, ShotPending.WalkingDistance(world, from, at)));
+                return missile != null ? CoverSeenFrom(world, fighter, from, head, missile, fromHips ? apart : double.NaN) : Js.Min(1, Js.Max(0.05, apart) / Js.Max(0.05, ShotPending.WalkingDistance(world, from, at)));
             }
             // Those within sight, by how near (`near` false), or, none yet within sight, what the works will leave open of him when they come, each as
             // if come on along his line to `near` m of him (true).
@@ -194,7 +195,7 @@ namespace Hacs.Sim.Physics
                     }
                     if (look.Weight <= 0) continue;
                     weighed += look.Weight;
-                    open += look.Weight * ReachFrom(enemy, look.From, look.Head, look.Apart);
+                    open += look.Weight * ReachFrom(enemy, look.From, look.Head, look.Apart, !coming);
                 }
                 return weighed > 0 ? open / weighed : (double?)null;
             }

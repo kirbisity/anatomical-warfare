@@ -10,6 +10,8 @@ Nothing needs Unity running. `Tools~` is ignored by Unity and the dotnet-sim pro
     bash unity/Tools~/monobench/run.sh run n=510 camera=1 steps=100 prof=40             # the same with a sampling profile (self, inclusive, callers)
     bash unity/Tools~/monobench/run.sh run n=510 camera=0 steps=600 mode=hash          # live host ticks: world hash and an FNV of every non-status packet, every 100 steps
     MONO32=1 bash unity/Tools~/monobench/run.sh run ...                                 # the editor's 32-bit mono-bdwgc.exe instead (comparison only)
+    cp -r unity/Tools~/monobench/out unity/Tools~/monobench/out_base                    # keep a build of the base (out_base is untracked: do not git add it) ...
+    OUT=out_base bash unity/Tools~/monobench/run.sh run n=510 camera=1 steps=120        # ... and run it against the change, alternating, for a base against a change
 
     bash unity/Tools~/monobench/run.sh run mode=micro steps=3000                       # ns per call of JsMath's functions (checksums of the result bits: equal on every runtime)
     cd unity/Tools~/monobench/cli && dotnet build -c Release -o ../cliout               # the same harness on .NET (CoreCLR): cliout/MonoBenchCli.exe <repo root> n=510 camera=1 steps=120
