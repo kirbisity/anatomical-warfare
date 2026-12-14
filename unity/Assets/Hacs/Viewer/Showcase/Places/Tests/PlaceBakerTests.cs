@@ -101,7 +101,95 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Arena hand = PlaceBakeScenes.HandBuilt(place);
             Assert.That(BakedPlaceExport.SameFloor(hand, Floor(read, read.DefaultFloor)), Is.Null, place + ": the committed file's floor is the hand-built duel floor by value");
             Assert.That(BakedPlaceExport.SameFloor(hand, Floor(baked, baked.DefaultFloor)), Is.Null, place + ": the scene's bake, by value");
+            // (each level fought here: its floor, by value, the level's own at its fought size)
+            foreach (var f in PlaceBakeScenes.FloorsOf(place))
+            {
+                if (f.Level == null) continue;
+                Assert.That(read.Floors.ContainsKey(f.Floor), Is.True, place + " offers the floor " + f.Floor + " (" + f.Level + ")");
+                Assert.That(BakedPlaceExport.SameFloor(f.Arena, Floor(read, f.Floor)), Is.Null, place + " floor " + f.Floor + ": " + f.Level + "'s hand-built floor by value");
+            }
             TestContext.Progress.WriteLine("[place bake] " + report);
+        }
+
+        private static readonly string[] HubWired = { "thirty", "pyongyang", "byeokjegwan" };
+
+        private static IEnumerable<string> Wired()
+        {
+            foreach (string level in BakedFloors.Load().Levels()) if (Array.IndexOf(HubWired, level) < 0) yield return level;
+        }
+
+        /// <summary>Every level the bake scenes' places offer a floor for is named in tables/bakedfloors.json, at that place and floor.</summary>
+        [Test]
+        public void EveryLevelFoughtAtABakedDuelPlaceIsWired()
+        {
+            BakedFloors floors = BakedFloors.Load();
+            foreach (var w in PlaceBakeScenes.Wiring())
+            {
+                Assert.That(floors.Has(w.Level), Is.True, w.Level + " is named in " + BakedFloors.File);
+                Assert.That(floors.PlaceOf(w.Level).Place, Is.EqualTo(w.Place), w.Level);
+                Assert.That(floors.FloorOf(w.Level), Is.EqualTo(w.Floor), w.Level);
+            }
+        }
+
+        /// <summary>One man list of a level, made afresh (seed 1): its cast's sides, or a duel's fighters.</summary>
+        private static List<WorldEntry> Men(ScenarioLevel level)
+        {
+            var entries = new List<WorldEntry>();
+            if (level.Cast != null)
+            {
+                CastSides sides = level.Cast(Rng.Seeded(1));
+                foreach (string corner in sides.Corners)
+                    foreach (var man in sides[corner]) entries.Add(new WorldEntry { Inputs = man, Corner = corner });
+            }
+            else
+                foreach (var f in PlaceBakeScenes.Levels.ScenarioFighters(level)) entries.Add(new WorldEntry { Inputs = f.Inputs, Corner = f.Corner });
+            return entries;
+        }
+
+        private const int WiredSteps = 10;
+
+        private static List<string> Hashes(Hacs.Sim.Engine.World world)
+        {
+            var ai = CSharpSim.Data.Ai;
+            var none = new OrderedSet<double>();
+            var hashes = new List<string> { Hacs.Game.WorldHash.Of(world) };
+            for (int k = 1; k <= WiredSteps; k++)
+            {
+                Hacs.Game.SimStep.ThinkAll(ai, world, 1.0 / 60, none);
+                Stepping.Step(world, 1.0 / 60);
+                hashes.Add(Hacs.Game.WorldHash.Of(world));
+            }
+            return hashes;
+        }
+
+        /// <summary>
+        /// A level wired to a bake scene's floor (BAKED-PLACE.md section 11): the floor is the level's fought size; the game's seam (Scenarios with the pack's
+        /// BakedFloors) answers the baked floor's own object; it is the hand-built floor by value; and the level's men on it have the hand-built world's worldHash at
+        /// world 0 and after each of ten think-then-step steps. (The three proof levels are the hub's BakedWiringTests'.)
+        /// </summary>
+        [TestCaseSource(nameof(Wired))]
+        public void AWiredLevelFightsAsOnItsHandBuiltFloor(string level)
+        {
+            BakedFloors floors = BakedFloors.Load();
+            BakedPlace place = floors.PlaceOf(level);
+            ScenarioLevel l = PlaceBakeScenes.Levels.BattleOf(level);
+            Assert.That(place.Place, Is.EqualTo(l.Scene), level + " is fought at the place it is wired to");
+            var t = CSharpSim.Data.T;
+            Arena floor = place.ArenaOf(floors.FloorOf(level), t.Config);
+            (double halfX, double halfZ) = PlaceBakeScenes.Levels.FoughtSize(level);
+            Assert.That(new[] { floor.HalfX, floor.HalfZ }, Is.EqualTo(new[] { halfX, halfZ }), level + ": the floor is the fought size");
+            var game = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()), floors);
+            Assert.That(game.ArenaOf(game.BattleOf(level)), Is.SameAs(floor), level + ": the game's floor is the baked place's, one object");
+            Arena hand = PlaceBakeScenes.LevelFloor(level);
+            Assert.That(BakedPlaceExport.SameFloor(hand, floor), Is.Null, level + ": the baked floor is the hand-built one by value");
+
+            var content = WorldContent.Load(t);
+            var handWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = PlaceBakeScenes.Levels.ArenaOf(l), Place = l.Scene }));
+            var bakedWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = floor, Place = l.Scene }));
+            Assert.That(BakedPlaceExport.SameFloor(handWorld.Arena, bakedWorld.Arena), Is.Null, level + ": the worlds' floors by value");
+            List<string> want = Hashes(handWorld), got = Hashes(bakedWorld);
+            TestContext.Progress.WriteLine("[place bake] wired " + level + " (" + place.Place + " floor " + floors.FloorOf(level) + ", " + handWorld.Fighters.Count + " men): world 0 " + got[0] + ", step " + WiredSteps + " " + got[WiredSteps]);
+            for (int k = 0; k <= WiredSteps; k++) Assert.That(got[k], Is.EqualTo(want[k]), level + ": worldHash after step " + k + " (0: world 0)");
         }
 
         /// <summary>Where the viewer has the place's land (Land/LandPlaces), its own lie (golden to the source) is the sim's hand-built ground to the bit.</summary>
@@ -350,17 +438,6 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(place.Soft, Is.Null);
         }
 
-        // A format v2 bake (a soft preset, a capsule), or Ignore where the reader is still v1 only (P-WIRE not merged).
-        private static BakedPlace BakeV2(GameObject root)
-        {
-            try { return PlaceBaker.Bake(root); }
-            catch (FormatException e) when (e.Message.Contains("version"))
-            {
-                Assert.Ignore("the v2 reader (P-WIRE) is not on this branch yet: " + e.Message);
-                return null;
-            }
-        }
-
         [Test]
         public void ASoftPresetIsWrittenByItsNameAsVersion2()
         {
@@ -371,9 +448,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             soft.HalfZ = 1;
             soft.Preset = "mud";
             soft.Depth = 99; // (not written: the preset's numbers are the sim's)
-            string text = BakeV2(root).Text();
+            string text = PlaceBaker.Bake(root).Text();
             Assert.That(text, Does.Contain("\"version\": 2").And.Contain("\"preset\": \"mud\"").And.Not.Contain("99"));
             Assert.That(text, Does.Contain("\"x\": [-2, 4]").And.Contain("\"z\": [1, 3]"));
+            BakedPlace place = PlaceBaker.Bake(root);
+            Soft want = SoftPresets.Load().Of("mud", new double[] { -2, 4 }, new double[] { 1, 3 });
+            Soft got = place.Floors["main"].Soft[0];
+            Assert.That(place.Floors["main"].SoftNames[0], Is.EqualTo("mud"));
+            Assert.That(new[] { got.Depth, got.Firm, got.Viscosity, got.Footing }, Is.EqualTo(new[] { want.Depth, want.Firm, want.Viscosity, want.Footing }), "the preset's numbers are the sim's");
         }
 
         [Test]
@@ -386,7 +468,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             c.radius = 0.5f;
             c.height = 3;
             c.direction = 1;
-            string text = BakeV2(root).Text();
+            string text = PlaceBaker.Bake(root).Text();
             Assert.That(text, Does.Contain("\"version\": 2").And.Contain("\"kind\": \"capsule\"").And.Contain("\"radius\": 0.5"));
             Assert.That(text, Does.Contain("\"at\": [2, 3]").And.Contain("\"top\": 3").And.Contain("\"bottom\": 0"));
             post.transform.localRotation = Quaternion.Euler(90, 0, 0);

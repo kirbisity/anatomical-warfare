@@ -53,6 +53,11 @@ namespace Hacs.Menu
         /// fights with those men and its roster keys are not read. Versus and sandbox only; the host reads it (GameEntry.Fighters).
         /// </summary>
         public string FightersJson;
+        /// <summary>
+        /// What each versus side's fighter brings (its JSON object: `{ red?: { mounted?: bool, armour?: { kind, key } }, blue?: { ... } }`, a choice per side
+        /// on foot or mounted and in what armour), or null (each as he is). Versus only; the host reads it (GameEntry.Kits).
+        /// </summary>
+        public string KitsJson;
         /// The player's own made face (its JSON object: the face customiser's hand-back, CustomFace.ToJson), worn by the man played, or null (every face as
         /// the casting deals it). The router sets it from the face kept when the player has chosen to wear it; the host reads it (GameEntry.Face).
         /// </summary>
@@ -119,6 +124,11 @@ namespace Hacs.Menu
                 Json.Object(Json.Parse(FightersJson), "the fighters");
                 o.Append(",\"fighters\":").Append(FightersJson);
             }
+            if (KitsJson != null)
+            {
+                Json.Object(Json.Parse(KitsJson), "the fighters' kits");
+                o.Append(",\"kits\":").Append(KitsJson);
+            }
             if (FaceJson != null)
             {
                 Json.Object(Json.Parse(FaceJson), "the player's face");
@@ -143,6 +153,7 @@ namespace Hacs.Menu
             if (MusterJson != null) o.Append(",\"muster\":").Append(MusterJson);
             if (SandboxJson != null) o.Append(",\"sandbox\":").Append(SandboxJson);
             if (FightersJson != null) o.Append(",\"fighters\":").Append(FightersJson);
+            if (KitsJson != null) o.Append(",\"kits\":").Append(KitsJson);
             if (FaceJson != null) o.Append(",\"face\":").Append(FaceJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
@@ -164,11 +175,23 @@ namespace Hacs.Menu
             if (o.TryGetValue("muster", out object muster) && muster != null) r.MusterJson = Write(muster);
             if (o.TryGetValue("sandbox", out object sandbox) && sandbox != null) r.SandboxJson = Write(sandbox);
             if (o.TryGetValue("fighters", out object fighters) && fighters != null) r.FightersJson = Write(fighters);
+            if (o.TryGetValue("kits", out object kits) && kits != null) r.KitsJson = Write(kits);
             if (o.TryGetValue("face", out object face) && face != null) r.FaceJson = Write(face);
             return r;
         }
 
         public static GameRequest FromJson(string json) => Read(Json.Object(Json.Parse(json), "a game request"));
+
+        /// <summary>
+        /// The same fight again with a new seed (a rematch): every pick, place, side and choice as this request has them, only the dice differ. A
+        /// copy; this request is not changed.
+        /// </summary>
+        public GameRequest Rematch(int seed)
+        {
+            GameRequest again = FromJson(ToJson());
+            again.Seed = seed;
+            return again;
+        }
 
         private static string Text(Dictionary<string, object> o, string key) => o.TryGetValue(key, out object v) ? v as string : null;
 

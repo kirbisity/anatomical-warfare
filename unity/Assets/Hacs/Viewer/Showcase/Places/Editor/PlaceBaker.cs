@@ -162,7 +162,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             bake.Walk(rt, null);
             string json = bake.Json();
             string path = BakedPlace.PathOf(BakedPlace.KeyOf(bake.PlaceName));
-            BakedPlace place = BakedPlace.Parse(Data.Parse(json, path), null);
+            // (the pack folder: a soft-ground preset reads its numbers from tables/softground.json there; chunks are cut after)
+            BakedPlace place = BakedPlace.Parse(Data.ParseJson(json, path), DataFolder.Content());
             Chunk(place.Ground, options);
             foreach (KeyValuePair<string, BakedFloor> floor in place.Floors) Chunk(floor.Value.Ground, options);
             var config = CSharpSim.Data.T.Config;

@@ -18,15 +18,20 @@ float HacsFinishNoise(float3 x)
     return lerp(lerp(lerp(HacsFinishHash(c), HacsFinishHash(c + float3(1, 0, 0)), f.x), lerp(HacsFinishHash(c + float3(0, 1, 0)), HacsFinishHash(c + float3(1, 1, 0)), f.x), f.y),
                 lerp(lerp(HacsFinishHash(c + float3(0, 0, 1)), HacsFinishHash(c + float3(1, 0, 1)), f.x), lerp(HacsFinishHash(c + float3(0, 1, 1)), HacsFinishHash(c + float3(1, 1, 1)), f.x), f.y), f.z);
 }
-void HacsFinish(Varyings i, inout HacsSurf s, half lace)
+// (lane 6, iPhone) Its locals are float, not half: on Metal half is real min precision, and FXC turned the step()s and comparisons of min16 values
+// into integer masks it then rejected ("Incompatible min precision type ... Expected int or uint": every Armour and Helm forward variant with the
+// additional lights' shadows failed to build for iOS). On the PC half was float already: nothing drawn changes.
+void HacsFinish(Varyings i, inout HacsSurf s, float lace)
 {
     if (_HacsGilt.a <= 0) return;
-    half top = max(s.albedo.r, max(s.albedo.g, s.albedo.b)), low = min(s.albedo.r, min(s.albedo.g, s.albedo.b));
-    half vivid = (top - low) / max(top, 1e-3);
-    half metal = saturate((s.metallic - 0.3) * 5.0);
+    float3 c = s.albedo;
+    float coat = s.coat, metallic = s.metallic;
+    float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
+    float vivid = (top - low) / max(top, 1e-3);
+    float metal = saturate((metallic - 0.3) * 5.0);
     // yellow metal is gilt brass; grey metal is steel; what is not metal and is dark or deep-coloured, and is not the lacing, is lacquer
-    half gilt = metal * saturate(vivid * 3.0 - 0.75) * step(s.albedo.b * 1.3, s.albedo.r) * step(s.albedo.g, s.albedo.r * 1.05) * step(s.albedo.r * 0.45, s.albedo.g);
-    half steel = metal * (1.0 - saturate(vivid * 4.0 - 0.4));
+    float gilt = metal * saturate(vivid * 3.0 - 0.75) * step(c.b * 1.3, c.r) * step(c.g, c.r * 1.05) * step(c.r * 0.45, c.g);
+    float steel = metal * (1.0 - saturate(vivid * 4.0 - 0.4));
     float3 at = i.restOS;
     if (steel > 0)
     {
@@ -37,10 +42,10 @@ void HacsFinish(Varyings i, inout HacsSurf s, half lace)
         // slow clouds of duller and brighter polish, and the edges of a plate rubbed bright (where the surface turns fast)
         float cloud = HacsFinishNoise(at * 9.0 + 11.0) * 0.6 + HacsFinishNoise(at * 31.0) * 0.4;
         float turn = length(fwidth(i.normalWS)) / max(length(fwidth(i.positionWS)), 1e-5);
-        half rubbed = smoothstep(25.0, 90.0, turn) * _HacsSteel.z;
+        float rubbed = smoothstep(25.0, 90.0, turn) * _HacsSteel.z;
         // (bright white harness, not chrome: the mirror a little blurred, _HacsSteel.w its smoothness; the steel's own neutral, slightly warm colour; a broad soft lobe of the sun)
         s.smoothness = lerp(s.smoothness, saturate(_HacsSteel.w * (0.9 + 0.1 * cloud) - scratch * 0.2 + rubbed * 0.12), steel);
-        half3 white = half3(0.76, 0.79, 0.83) * (0.84 + 0.2 * cloud + rubbed * 0.3);
+        float3 white = half3(0.76, 0.79, 0.83) * (0.84 + 0.2 * cloud + rubbed * 0.3);
         s.albedo = lerp(s.albedo, white, steel * 0.85);
         s.metallic = lerp(s.metallic, 0.94, steel);
         s.coat *= 1.0 - 0.7 * steel;
@@ -53,11 +58,11 @@ void HacsFinish(Varyings i, inout HacsSurf s, half lace)
         s.coat = lerp(s.coat, 0.25, gilt);
         s.gilt = gilt * _HacsGilt.a;
     }
-    half lacquer = (1.0 - metal) * (1.0 - lace) * saturate(1.6 - top * 2.0 + vivid) * step(0.5, _HacsLacquer.x + 0.5 * step(s.coat, 0.01) * 0 + 0.0);
+    float lacquer = (1.0 - metal) * (1.0 - lace) * saturate(1.6 - top * 2.0 + vivid) * step(0.5, _HacsLacquer.x + 0.5 * step(coat, 0.01) * 0 + 0.0);
     #ifdef HACS_ARMOUR
     lacquer *= (_Mode > 1.5 && _Mode < 2.5) ? 1.0 : 0.0;
     #else
-    lacquer *= s.coat > 0.9 ? 1.0 : 0.0;
+    lacquer *= (float)s.coat > 0.9 ? 1.0 : 0.0;
     #endif
     if (lacquer > 0)
     {
@@ -69,7 +74,7 @@ void HacsFinish(Varyings i, inout HacsSurf s, half lace)
     if (lace > 0)
     {
         // silk braid: its dye richer, a soft sheen at grazing angles, no mirror
-        half grey = dot(s.albedo, half3(0.3, 0.6, 0.1));
+        float grey = dot(s.albedo, half3(0.3, 0.6, 0.1));
         s.albedo = lerp(s.albedo, saturate(grey + (s.albedo - grey) * 1.35), lace);
         s.sheen = max(s.sheen, lace * _HacsLacquer.w);
         s.coat *= 1.0 - lace;
@@ -89,7 +94,7 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.facing = IS_FRONT_VFACE(face, 1, -1);
     HacsSurface(i, s);
 #ifdef HACS_FINISH
-    half lace = 0;
+    float lace = 0;
     #ifdef HACS_ARMOUR
     if (_Mode > 1.5 && _Mode < 2.5 && _Plates.x > 0.0) lace = saturate(max(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv.xy).a, SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv.xy).a));
     #endif

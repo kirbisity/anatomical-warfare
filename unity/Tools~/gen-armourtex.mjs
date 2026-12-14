@@ -53,6 +53,21 @@ if (existsSync(tilesPath)) {
 }
 
 const guid = (path) => createHash('md5').update(`hacs-armourtex/${path}`).digest('hex');
+// The iPhone's override (mac/iphone, IosTextureImport): ASTC (format 48) at most 1024, as every armour texture on the phone.
+const IOS = `  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: 48
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+`;
 const meta = (name) => {
   const linear = LINEAR.has(name.split('-').at(-1)) ? 0 : 1;
   const sizeLimit = 2048;
@@ -154,7 +169,7 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-${platform('Standalone')}  spriteSheet:
+${platform('Standalone')}${IOS}${platform('WebGL')}  spriteSheet:
     serializedVersion: 2
     sprites: []
     outline: []

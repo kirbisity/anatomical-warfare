@@ -8,6 +8,11 @@
       "at": [0, 0],
       "halfX": 12,
       "halfZ": 8
+    },
+    "zeelandia": {
+      "at": [0, 0],
+      "halfX": 21,
+      "halfZ": 10
     }
   }
 }
