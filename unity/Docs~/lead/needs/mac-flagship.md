@@ -76,6 +76,13 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
 - Round 10 (2026-12-14): the Hospitaller fort's wall in honey limestone with a weathered foot, cordon, merlons and gardjolas, the town and its
   domed church inside the walls on the far side (proof 29; the church shows over the parapet in the tracking shot's left, the houses only from higher
   up); Pearl River's soil a paddy-bank brown in place of the laterite maroon (proof 30). PC Tracking: hospitallerFort 0.50M triangles, pearlRiver 4.24M.
+- iPhone target darker than the Mac (2026-12-14, the iPhone lane's report): the cause was URP Terrain/Lit, not the textures, the sky cap or the probe
+  guard. With normal-mapped layers (_NORMALMAP) and no instanced per-pixel normal, URP builds the ground's frame per vertex and sets its vertex ambient to
+  zero; on mobile the URP asset's SH evaluation (Auto) is per vertex, so the ground got no ambient (Kira's night snow near-black, the town's square
+  dark). Measured on the iPhone target: the layers' means equal the Mac's; dropping the layers' normal maps, or the fix, brings edoMansion and town to
+  the Mac's frame; DXT5nm-style normal encoding did not. Fix: `PlaceStage.TerrainMaterial()` turns on `_TERRAIN_INSTANCED_PERPIXEL_NORMAL` (proof 31; the
+  PC frames unchanged). Build note: it is a shader_feature on a material made at run time, so the player build must keep that Terrain/Lit variant
+  (a saved terrain material or a variant collection), as with _NORMALMAP today.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

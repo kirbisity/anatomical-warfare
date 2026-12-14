@@ -189,6 +189,26 @@ namespace Hacs.Viewer.Showcase.Places
             return Place(name, data, new Vector3((float)(-size / 2), (float)low, (float)(-size / 2)), pixelError, shadows, parent);
         }
 
+        /// <summary>
+        /// The ground's URP Terrain/Lit material, with the instanced per-pixel normal on (iPhone round, 2026-12-14). Without it, a terrain whose layers carry normal
+        /// maps (_NORMALMAP) builds its frame from the vertex and URP sets its vertex ambient to nothing; where the ambient is sampled per vertex (the phone: SH
+        /// evaluation Auto means per vertex on mobile), the ground got no ambient at all: Kira's snow at night drew near-black and the town's square dark on the
+        /// iPhone target, the same frames full-lit on the Mac. With it, the vertex ambient is kept and the layers' normals ride the heightmap's per-pixel frame.
+        /// Null without URP's terrain shader.
+        /// </summary>
+        public static Material TerrainMaterial()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+            if (lit == null) return null;
+            var m = new Material(lit) { hideFlags = HideFlags.DontSave };
+            m.SetFloat("_EnableInstancedPerPixelNormal", 1f);
+            m.EnableKeyword(PerPixelNormal);
+            return m;
+        }
+
+        /// <summary>URP Terrain/Lit's keyword for the instanced per-pixel normal (a shader_feature: set on the material, it is not on by default from code).</summary>
+        public const string PerPixelNormal = "_TERRAIN_INSTANCED_PERPIXEL_NORMAL";
+
         /// <summary>A Terrain of <paramref name="data"/> with its corner at <paramref name="at"/> (m from the floor's middle) under <paramref name="parent"/>.</summary>
         private Terrain Place(string name, TerrainData data, Vector3 at, float pixelError, bool shadows, Transform parent)
         {
@@ -197,11 +217,7 @@ namespace Hacs.Viewer.Showcase.Places
             go.transform.localPosition = at;
             Terrain terrain = go.AddComponent<Terrain>();
             terrain.terrainData = data;
-            if (_material == null)
-            {
-                Shader lit = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-                if (lit != null) _material = new Material(lit) { hideFlags = HideFlags.DontSave };
-            }
+            if (_material == null) _material = TerrainMaterial();
             if (_material != null) terrain.materialTemplate = _material;
             terrain.drawInstanced = true;
             terrain.heightmapPixelError = pixelError;
