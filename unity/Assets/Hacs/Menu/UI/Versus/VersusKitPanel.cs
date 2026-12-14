@@ -92,7 +92,7 @@ namespace Hacs.Menu.UI
         public bool Wear(KitArmour armour)
         {
             if (Pick == null || armour == null) return false;
-            Pick = _kits.Wear(Pick, armour);
+            Pick = _kits.WearArmour(Pick, armour);
             _style = _second = null; // (his weapons are his kit's)
             Refresh();
             return Current.Worn.Is(armour.Kind, armour.Key);

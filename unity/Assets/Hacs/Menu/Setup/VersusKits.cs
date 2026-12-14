@@ -50,7 +50,7 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary><see cref="Wear(FighterPick, ArmourOption)"/> by the armour's kind and key (one of <see cref="KitLook.Armours"/>).</summary>
-        public FighterPick Wear(FighterPick pick, KitArmour armour)
+        public FighterPick WearArmour(FighterPick pick, KitArmour armour)
         {
             if (armour == null) throw new ArgumentNullException(nameof(armour));
             return Wear(pick, new ArmourOption(armour.Kind, armour.Key, armour.Name));
