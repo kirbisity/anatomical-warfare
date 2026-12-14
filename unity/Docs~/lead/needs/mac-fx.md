@@ -76,4 +76,4 @@ per-place lighting is the flagship lane's (`mac/flagship`).
 - Proof 7-15 (`proof/mac-fx/`): 7 ring sun 7 vs 45 degrees, 8 night torches before | after, 9 night with ash and torches, 10 ford blow, 11 Colosseum close hit
   (replay) before | after, 12 Colosseum blow (replay), 13 linear colour before | after, 14 Sarhu: round 1's demonstration volley | the record's own volleys (v14), 15 night Low | High.
   Stills: `~/Documents/unix_workspace/aw-logs/fx/r2/{before,after,after-lin,after-low}` (FxCapture fx1-fx15; `-round1` is the before).
-- Tests: LaneFxTests 22 (round 2: fire steps, flicker, night torches, the fire system, fords, the splash system, the landed puff, landings, ash). The full Viewer EditMode run (-nographics) after merging pilot-next 7b3711af: **943 passed, 0 failed**, 35 skipped, 0 error CS.
+- Tests: LaneFxTests 21 (round 2: fire steps, flicker, night torches, the fire system, fords, the splash system, the landed puff, landings, ash). The full Viewer EditMode run (-nographics) after merging pilot-next 7b3711af: **943 passed, 0 failed**, 35 skipped, 0 error CS.
