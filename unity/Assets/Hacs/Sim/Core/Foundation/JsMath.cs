@@ -39,7 +39,19 @@ namespace Hacs.Sim.Foundation
         public static double Cbrt(double x) => V8Ieee754.Cbrt(x);
 
         /// <summary>Math.hypot(a, b) as V8 computes it (builtins/math.tq MathHypot), not Sqrt(a*a + b*b).</summary>
-        public static double Hypot(double a, double b) => Hypot(a, b, 0, 0, 2);
+        public static double Hypot(double a, double b)
+        {
+            // Hypot(a, b, 0, 0, 2) written out: its loop's first step leaves sum = n0 * n0 and compensation +0 (n0 * n0 - 0 = n0 * n0, 0 + s = s,
+            // (s - 0) - s = +0), and the second step's compensation is not read. Equal-bit results; the tests below the loop's special cases are unchanged.
+            double x0 = Math.Abs(a), x1 = Math.Abs(b);
+            if (x0 == double.PositiveInfinity || x1 == double.PositiveInfinity) return double.PositiveInfinity;
+            if (x0 != x0 || x1 != x1) return double.NaN;
+            double max = x0 > x1 ? x0 : x1;
+            if (max == 0) return 0;
+            double n0 = x0 / max, n1 = x1 / max;
+            double sum = n0 * n0 + n1 * n1;
+            return Math.Sqrt(sum) * max;
+        }
 
         /// <summary>Math.hypot(a, b, c).</summary>
         public static double Hypot(double a, double b, double c) => Hypot(a, b, c, 0, 3);

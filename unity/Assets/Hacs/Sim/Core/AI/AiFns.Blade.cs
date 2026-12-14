@@ -43,16 +43,18 @@ namespace Hacs.Sim.AI
             {
                 SimEvent e = events[(int)index];
                 Surge(d, t, fighter, e);
-                if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && e.Off != true)
+                string kind = e.Kind; // (read once; Js.SameText for the string.Equals Mono does not make cheap: this loop is every new event for every man)
+                bool guarded = Js.SameText(kind, "parry") || Js.SameText(kind, "deflect");
+                if (guarded && e.Fighter == fighter.Id && e.Off != true)
                 {
                     fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Attacker, "ai.js:1899 aiBind.man (event.attacker undefined)"), Weighed = false };
                 }
-                if ((e.Kind == "parry" || e.Kind == "deflect") && e.Fighter == fighter.Id && fighter.Player != true)
+                if (guarded && e.Fighter == fighter.Id && fighter.Player != true)
                 {
                     fighter.Cooldown = Js.Min(fighter.Cooldown, ByReading(d, world.Tables, fighter, ai.GuardIntent.Counter));
                     fighter.JsSet("cooldown");
                 }
-                if (e.Kind == "clash" && e.Struck == true)
+                if (Js.SameText(kind, "clash") && e.Struck == true)
                 {
                     double? strong = ClashStrength(e, fighter.Id);
                     if (strong != null && strong.Value >= ai.HalfSword.Clash.Strong)
@@ -60,7 +62,8 @@ namespace Hacs.Sim.AI
                         fighter.AiBind = new AiBind { Time = e.Time, Man = Defined(e.Fighter == fighter.Id ? e.Other : e.Fighter, "ai.js:1905 aiBind.man (undefined)"), Weighed = false, Clash = true };
                     }
                 }
-                if (e.Kind != "landed" && e.Kind != "blocked" && e.Kind != "shot" && e.Kind != "arrow") continue;
+                bool shooting = Js.SameText(kind, "shot") || Js.SameText(kind, "arrow");
+                if (!Js.SameText(kind, "landed") && !Js.SameText(kind, "blocked") && !shooting) continue;
                 Feel(world, fighter, e);
                 Fighter shooter = e.Attacker.HasValue ? JsObj.At(world.Fighters, e.Attacker.Value) : null;
                 bool far = (e.Kind == "shot" || e.Kind == "arrow") && shooter != null
@@ -112,7 +115,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {
                 Fighter mate = world.Fighters[i];
-                if (mate != fighter && mate.Corner == fighter.Corner && mate.State == "up" && mate.Focus != null)
+                if (mate != fighter && Js.SameText(mate.Corner, fighter.Corner) && Js.SameText(mate.State, "up") && mate.Focus != null)
                     crowds[mate.Focus.Value] = (crowds.TryGetValue(mate.Focus.Value, out double on) ? on : 0) + 1;
             }
             Func<Fighter, bool> chased = (other) => !PursuedByOthers(d, world, fighter, other, crowds);
@@ -122,7 +125,7 @@ namespace Hacs.Sim.AI
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
-                if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !PastFighting(other)) standing.Add(other);
+                if (FoeOf(d, world.Tables, fighter, other) && Js.SameText(other.State, "up") && !PastFighting(other)) standing.Add(other);
             }
             List<Fighter> worth = scratch.Worth;
             worth.Clear();

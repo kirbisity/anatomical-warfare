@@ -16,6 +16,7 @@
 // the edge leadingEdge turned last and when (`arms.edge`, `arms.edgeAt`). Every transcendental is V8's (JsMath); the trig is Node's own, as the
 // recorder runs updateArms (hrpl.mjs restores Node's sin and cos after threelite installs the page's).
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
@@ -100,6 +101,7 @@ namespace Hacs.Game.Frames
     {
         public readonly double X, Y, Z;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv(double x, double y, double z)
         {
             X = x;
@@ -107,20 +109,29 @@ namespace Hacs.Game.Frames
             Z = z;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static HrplHv Of(double[] a) => new HrplHv(a[0], a[1], a[2]);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Add(HrplHv b) => new HrplHv(X + b.X, Y + b.Y, Z + b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Sub(HrplHv b) => new HrplHv(X - b.X, Y - b.Y, Z - b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Scale(double s) => new HrplHv(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Dot(HrplHv b) => X * b.X + Y * b.Y + Z * b.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Cross(HrplHv b) => new HrplHv(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Length() => JsMath.Sqrt(X * X + Y * Y + Z * Z);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Normalize()
         {
             double length = Js.Or(JsMath.Sqrt(X * X + Y * Y + Z * Z), 1);
             return new HrplHv(X / length, Y / length, Z / length);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void To(double[] a)
         {
             a[0] = X;
@@ -140,6 +151,7 @@ namespace Hacs.Game.Frames
     {
         public double X, Y, Z;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3(double x, double y, double z)
         {
             X = x;
@@ -148,23 +160,34 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>weaponview.js toVector.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static HrplV3 Of(IReadOnlyList<double> a) => new HrplV3(a[0], a[1], a[2]);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Sub(HrplV3 v) => new HrplV3(X - v.X, Y - v.Y, Z - v.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 MultiplyScalar(double s) => new HrplV3(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 AddScaledVector(HrplV3 v, double s) => new HrplV3(X + v.X * s, Y + v.Y * s, Z + v.Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Dot(HrplV3 v) => X * v.X + Y * v.Y + Z * v.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double LengthSq() => X * X + Y * Y + Z * Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Length() => JsMath.Sqrt(LengthSq());
 
         /// <summary>divideScalar(length() || 1): multiplyScalar(1 / s).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Normalize() => MultiplyScalar(1 / Js.Or(Length(), 1));
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Negate() => new HrplV3(-X, -Y, -Z);
 
         /// <summary>crossVectors(this, v).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Cross(HrplV3 b) => new HrplV3(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Lerp(HrplV3 v, double a) => new HrplV3(X + (v.X - X) * a, Y + (v.Y - Y) * a, Z + (v.Z - Z) * a);
     }
 
