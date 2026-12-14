@@ -146,11 +146,12 @@ namespace Hacs.Viewer.Showcase.Places
                 read.Apply(false);
                 RenderTexture.active = was;
                 RenderTexture.ReleaseTemporary(target);
-                double r = 0, g = 0, b = 0;
+                double r = 0, g = 0, b = 0, weight = 0;
                 Color32[] pixels = read.GetPixels32();
-                foreach (Color32 p in pixels) { r += p.r; g += p.g; b += p.b; }
+                // (weighted by alpha: a cut-out map's clear texels (a grass card's, black or anything) are not its colour; an opaque map's mean as before)
+                foreach (Color32 p in pixels) { r += p.r * (double)p.a; g += p.g * (double)p.a; b += p.b * (double)p.a; weight += p.a; }
                 UnityEngine.Object.DestroyImmediate(read);
-                double count = pixels.Length * 255.0;
+                double count = Math.Max(1.0, weight) * 255.0;
                 mean = new Color((float)(r / count), (float)(g / count), (float)(b / count), 1f);
             }
             Means[path] = mean;

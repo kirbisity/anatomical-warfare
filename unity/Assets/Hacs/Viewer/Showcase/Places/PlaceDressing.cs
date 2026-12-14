@@ -96,8 +96,8 @@ namespace Hacs.Viewer.Showcase.Places
                 case "agincourt": Village("tudor", 70, 5, false); Baggage(60); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(70); break;
-                case "mobei": Gers(80, 12); break;
-                case "carrhae": MudVillage(110); Trunks(10); break;
+                case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
+                case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(30, true); Trunks(10); break;
                 case "plain": Trunks(8); break;
                 case "pearlRiver": Village("jiangnan", 60, 6, false); Paddies(); break;
                 case "lastgate": CastleGate(); break;
@@ -567,8 +567,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             for (int k = 0; k < count; k++)
             {
-                float a = R(-0.6f, 0.6f) + (k % 2 == 0 ? 0 : Mathf.PI);
-                float r = from + R(0, 50);
+                // (behind the duel from either side: the cameras look across the fight's axis (x), so the far side is +z or -z)
+                float a = R(-0.7f, 0.7f) + (k % 2 == 0 ? Mathf.PI / 2 : -Mathf.PI / 2);
+                float r = _hz + from + R(0, 40);
                 float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
                 Kit.Begin("ger");
                 Vector3 p = On(x, z);
@@ -579,23 +580,54 @@ namespace Hacs.Viewer.Showcase.Places
             Carts(4, _hx + from * 0.7f, _hz + 10f);
         }
 
-        private void MudVillage(float from)
+        private void MudVillage(float from, bool behind = false)
         {
-            for (int k = 0; k < 9; k++) House("mud", _hx + from + R(0, 40), R(-40, 40), R(5, 8), R(5, 8), 1, R(80, 100));
+            // (behind: on the far side of the fight's axis, where the cameras look, the fronts turned to the fight; else off its end)
+            if (!behind) { for (int k = 0; k < 9; k++) House("mud", _hx + from + R(0, 40), R(-40, 40), R(5, 8), R(5, 8), 1, R(80, 100)); return; }
+            for (int k = 0; k < 9; k++)
+            {
+                bool far = k % 2 == 0;
+                float z = (_hz + from * 0.45f + R(0, 30)) * (far ? 1f : -1f);
+                House("mud", R(-55, 55), z, R(5, 8), R(5, 8), 1, (far ? 180f : 0f) + R(-10, 10));
+            }
         }
 
-        private void WagonLaager(float from)
+        private void Beehives(float from, int count)
         {
+            // the beehive houses of the Harran plain by Carrhae: corbelled mud-brick domes in a cluster, behind the fight on either side
+            for (int k = 0; k < count; k++)
+            {
+                bool far = k % 2 == 0;
+                float x = R(-35, 35) + (k / 2 % 3 - 1) * 6f, z = (_hz + from + R(0, 18)) * (far ? 1f : -1f);
+                if (!Free(x, z, 3)) continue;
+                Kit.Begin("beehive house");
+                Vector3 p = On(x, z);
+                float rad = R(2.0f, 2.6f);
+                Kit.Cylinder("mud", p + Vector3.down * 0.3f, rad, 1.6f, 12);
+                Kit.Cone("mud", p + Vector3.up * 1.25f, rad, R(2.4f, 3.0f), 12);
+            }
+        }
+
+        private void WagonLaager(float from, bool behind = false)
+        {
+            // (behind: the ring of wagons stood off the fight's side, where the cameras see it (Wei Qing's wu-gang wagons at Mobei); else off its end)
             for (int k = 0; k < 18; k++)
             {
                 float a = k / 18f * Mathf.PI * 2f;
-                float x = -_hx - from + Mathf.Cos(a) * 26f, z = Mathf.Sin(a) * 26f;
+                float x = behind ? Mathf.Cos(a) * 26f : -_hx - from + Mathf.Cos(a) * 26f, z = behind ? -_hz - from - 26f + Mathf.Sin(a) * 26f : Mathf.Sin(a) * 26f;
                 Cart(x, z, -a * Mathf.Rad2Deg);
             }
         }
 
-        private void Baggage(float from)
+        private void Baggage(float from, bool behind = false)
         {
+            // (behind: the baggage on the near side of the fight's axis, where the far cameras see it; else off its end)
+            if (behind)
+            {
+                for (int k = 0; k < 6; k++) Cart(R(-25, 25), -_hz - from + R(-6, 6), R(0, 360));
+                for (int k = 0; k < 5; k++) Tent(R(-30, 30), -_hz - from - R(10, 22));
+                return;
+            }
             for (int k = 0; k < 6; k++) Cart(-_hx - from + R(-10, 10), R(-20, 20), R(0, 360));
             for (int k = 0; k < 5; k++) Tent(-_hx - from - R(10, 25), R(-25, 25));
         }

@@ -146,9 +146,12 @@ namespace Hacs.Viewer.Showcase.Places
             // the lands with their own colours and planting: only what they add (bare yards, water)
             Add(new PlaceDress { Key = "pearlRiver", SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
-            Add(new PlaceDress { Key = "plain" });
-            Add(new PlaceDress { Key = "mobei" });
-            Add(new PlaceDress { Key = "carrhae" });
+            // the open plain: temperate grassland, green going to straw (it drew as a saturated yellow)
+            Add(new PlaceDress { Key = "plain", Grass = 0x66703f, Dry = 0x958a5a, Soil = 0x7a6850, Rock = 0x6a645a, BladeLow = 0.12, BladeHigh = 0.45, DryShare = 0.45 });
+            // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)
+            Add(new PlaceDress { Key = "mobei", Grass = 0x7a7548, Dry = 0x9c8a5a, Soil = 0x86745a, Rock = 0x6a6156, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.7 });
+            // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)
+            Add(new PlaceDress { Key = "carrhae", Grass = 0x8a8452, Dry = 0xa89466, Soil = 0x9c8462, Rock = 0x7a6c5a, BladeLow = 0.06, BladeHigh = 0.22, DryShare = 0.85 });
             Add(new PlaceDress { Key = "catalaunian" });
             Add(new PlaceDress { Key = "agincourt" });
             Add(new PlaceDress { Key = "cerignola" });

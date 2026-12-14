@@ -307,8 +307,12 @@ namespace Hacs.Viewer.Showcase.Places
         private static Color Over(Material m, Color want)
         {
             var map = m.GetTexture("_BaseMap") as Texture2D;
-            Vector4 t = map != null ? PlaceGround.Tint(want, PlaceGround.MeanOf("plant:" + map.name, map)) : new Vector4(1f, 1f, 1f, 1f);
-            return new Color(t.x, t.y, t.z, 1f);
+            // (lane 4: the mean is read back linear and SetColor linearises what it is given: the wanted colour made linear, the linear ratio handed over in
+            // gamma so SetColor's conversion gives it back. Divided as sRGB and linearised again, a ratio of 2 drew as 4.6: the grass came out white)
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            Vector4 t = map != null ? PlaceGround.Tint(linear ? want.linear : want, PlaceGround.MeanOf("plant:" + map.name, map)) : new Vector4(1f, 1f, 1f, 1f);
+            var ratio = new Color(t.x, t.y, t.z, 1f);
+            return linear ? ratio.gamma : ratio;
         }
 
         // the models of the named assets ("id" every mesh of it, "id:letter" one, "id@suffix" its other manifest; '|' between them), their materials made and dressed
