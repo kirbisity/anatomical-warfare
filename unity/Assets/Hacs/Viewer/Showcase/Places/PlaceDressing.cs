@@ -243,6 +243,7 @@ namespace Hacs.Viewer.Showcase.Places
                     Kit.Box(w, foot + down, new Vector3(width, wall + 1.3f, depth), yaw);
                     Kit.Box(w, foot + Vector3.up * (wall + 0.3f), new Vector3(width + 0.15f, 0.12f, depth + 0.15f), yaw);
                     Door(foot, front, along, width, depth, yaw, R(-width / 4, width / 4), 1.1f, 2.0f, "timber");
+                    if (style == "malta") MaltaFront(foot, front, along, width, depth, yaw, storey, storeys);
                     if (style == "masseria") Kit.Gable("redtiles", null, foot + Vector3.up * (wall + 0.3f), depth, width, 0, depth * 0.2f, 0.3f, yaw + 90f, 0.12f);
                     break;
                 }
@@ -267,6 +268,37 @@ namespace Hacs.Viewer.Showcase.Places
         private void Door(Vector3 foot, Vector3 front, Vector3 along, float width, float depth, float yaw, float u, float w, float h, string surface)
         {
             Kit.Box(surface, foot + front * (depth / 2) + along * u, new Vector3(w, h, 0.12f), yaw);
+        }
+
+        /// <summary>
+        /// A Maltese house front (round 12): small deep-set windows with timber shutters (green or brown, a house's own) on every upper floor, and on some houses a
+        /// gallarija, the closed wooden balcony, painted, glazed along its front, on stone corbels. From the Birgu reference: without them the town read as blocks.
+        /// </summary>
+        private void MaltaFront(Vector3 foot, Vector3 front, Vector3 along, float width, float depth, float yaw, float storey, int storeys)
+        {
+            string shutter = Pick(2) == 0 ? "shutter-green" : "shutter-brown";
+            int bays = Mathf.Max(1, Mathf.FloorToInt(width / 2.4f));
+            int gallarija = storeys > 1 && Pick(3) == 0 ? 1 + Pick(storeys - 1) : -1;
+            int gBay = Pick(bays);
+            for (int f = 1; f < storeys; f++)
+                for (int k = 0; k < bays; k++)
+                {
+                    float u = -width / 2 + width * (k + 0.5f) / bays;
+                    Vector3 sill = foot + front * (depth / 2) + along * u + Vector3.up * (f * storey + 0.7f);
+                    if (f == gallarija && k == gBay)
+                    {
+                        string paint = Pick(3) == 0 ? "gallarija-red" : "gallarija-green";
+                        Kit.Box("limestone", sill + front * 0.35f + Vector3.down * 0.45f, new Vector3(1.9f, 0.3f, 0.7f), yaw);
+                        Kit.Box(paint, sill + front * 0.4f + Vector3.down * 0.15f, new Vector3(1.8f, 2.1f, 0.75f), yaw);
+                        Kit.Box("dark", sill + front * 0.79f + Vector3.up * 0.55f, new Vector3(1.5f, 0.9f, 0.04f), yaw);
+                        Kit.Box(paint, sill + front * 0.45f + Vector3.up * 1.95f, new Vector3(1.95f, 0.15f, 0.85f), yaw);
+                        continue;
+                    }
+                    Kit.Box("dark", sill + front * 0.02f, new Vector3(0.75f, 1.15f, 0.06f), yaw);
+                    Kit.Box("limestone", sill + front * 0.08f + Vector3.down * 0.08f, new Vector3(0.95f, 0.08f, 0.16f), yaw);
+                    for (int sd = -1; sd <= 1; sd += 2)
+                        Kit.Box(shutter, sill + front * 0.05f + along * (sd * 0.6f), new Vector3(0.38f, 1.15f, 0.05f), yaw);
+                }
         }
 
         private void Windows(Vector3 floor, Vector3 front, Vector3 along, float width, float depth, float yaw, float storey, float w, float h, string surface = "dark")
@@ -493,8 +525,9 @@ namespace Hacs.Viewer.Showcase.Places
             // below the parapet, merlons on the curtain (Rhodes), a gardjola (the stone sentry box) on the bastion's point and shoulders, and the town inside
             // the walls on the far side, its church dome and belfries over the parapet; the town had stood behind the cameras. From the Birgu and Rhodes photos)
             float z0 = _hz + (float)PlaceDress.Keep + 24f;   // (round 11: 16 m further back over an open glacis, so the town shows over the parapet in the Tracking frame)
-            const float high = 12f;
-            Bastion(0, z0, "limestone", high, turn: 270f);
+            // (round 12: the curtain 9 m to the bastion's 12, as the Knights' curtains stood lower than their bastions, so the town shows over it in both shots)
+            const float high = 12f, curtain = 9f;
+            Bastion(0, z0, "limestone", high, turn: 270f, curtainHigh: curtain);
             Vector3 p = On(0, z0), tip = p + new Vector3(0, 0, -2f), shoulderL = p + new Vector3(-16f, 0, 14f), shoulderR = p + new Vector3(16f, 0, 14f);
             // the faces' weathered foot and cordon (the faces lean back 1.6 m over their height: the cordon follows the batter); left to right, as the faces wind
             Kit.Begin("bastion foot");
@@ -514,9 +547,9 @@ namespace Hacs.Viewer.Showcase.Places
                     Vector3 c = On(wx, z0 + 14f);
                     float face = z0 + 14f - 2.5f;
                     Kit.Box("limestone-foot", new Vector3(wx, c.y - 2f, face + 0.4f), new Vector3(10.05f, 4.6f, 1f), 0f);
-                    Kit.Pole("limestone", new Vector3(wx - 5.02f, c.y + high - 3.2f, face - 0.1f), new Vector3(wx + 5.02f, c.y + high - 3.2f, face - 0.1f), 0.32f, 0.32f, 8);
+                    Kit.Pole("limestone", new Vector3(wx - 5.02f, c.y + curtain - 3.2f, face - 0.1f), new Vector3(wx + 5.02f, c.y + curtain - 3.2f, face - 0.1f), 0.32f, 0.32f, 8);
                     for (float m = -3.75f; m < 5f; m += 2.5f)
-                        Kit.Box("limestone", new Vector3(wx + m, c.y + high + 0.6f, face + 0.3f), new Vector3(1.4f, 1.1f, 0.9f), 0f);
+                        Kit.Box("limestone", new Vector3(wx + m, c.y + curtain + 0.6f, face + 0.3f), new Vector3(1.4f, 1.1f, 0.9f), 0f);
                 }
             Gardjola(new Vector3(0, p.y + high - 0.4f, z0 + 0.6f));
             Gardjola(new Vector3(-15.2f, p.y + high - 0.4f, z0 + 13.6f));
@@ -948,8 +981,9 @@ namespace Hacs.Viewer.Showcase.Places
             if (length > 7f) { Kit.Pole("timber", p + Vector3.up * 0.7f, p + Vector3.up * (length * 0.9f), 0.12f, 0.08f, 6); Kit.Slab("linen", p + Vector3.up * (length * 0.85f) - fwd * 0.2f, p + Vector3.up * (length * 0.85f) - fwd * (length * 0.35f), p + Vector3.up * 1.6f - fwd * (length * 0.35f), p + Vector3.up * 1.6f - fwd * 0.2f); }
         }
 
-        private void Bastion(float x0, float z0, string stone, float high, string top = null, float turn = 0f)
+        private void Bastion(float x0, float z0, string stone, float high, string top = null, float turn = 0f, float curtainHigh = -1f)
         {
+            float wallHigh = curtainHigh > 0f ? curtainHigh : high;
             // an angled bastion (two faces to a point toward the field), its flanks, and the curtain wall either side; a batter (the walls lean back).
             // Its frame: the point toward local -x, the curtain along local z; turn 270 points it to -z (behind the far side), 90 to +z (behind the near side)
             Kit.Begin("bastion");
@@ -967,8 +1001,8 @@ namespace Hacs.Viewer.Showcase.Places
                 for (float z = 16f; z < 110f; z += 10f)
                 {
                     var c = At(14f, s * (z + 5f));
-                    Kit.Box(stone, c + Vector3.down * 2f, new Vector3(5f, high + 1f, 10.05f), turn);
-                    Kit.Box(top, c + q * new Vector3(-2.2f, high - 1f, 0), new Vector3(0.9f, 1.6f, 10.05f), turn);
+                    Kit.Box(stone, c + Vector3.down * 2f, new Vector3(5f, wallHigh + 1f, 10.05f), turn);
+                    Kit.Box(top, c + q * new Vector3(-2.2f, wallHigh - 1f, 0), new Vector3(0.9f, 1.6f, 10.05f), turn);
                 }
         }
 

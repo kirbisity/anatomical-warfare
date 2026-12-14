@@ -198,6 +198,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (_bypass || !look.SunFromAir || !PlaceSpec.Drawn(PlaceFamilies.RootOf(Resolve(place).Family))) return air;
             PlaceData data = Resolve(place).Data;
             air.Extinction *= (float)(Hacs.Viewer.Env.EnvConfig.Air.Koschmieder / data.Visibility);
+            air.Extinction *= PlaceDress.For(place).HazeGain;   // (round 12: a place's own haze gain, PlaceDress.HazeGain)
             air.Height = (float)data.HazeHeight;
             return air;
         }

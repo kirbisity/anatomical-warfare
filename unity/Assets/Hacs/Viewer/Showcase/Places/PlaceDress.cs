@@ -29,6 +29,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// colour, as on a Town place, or the walls and the soil read lavender under the blue fill.
         /// </summary>
         public bool PaleWalls;
+        /// <summary>
+        /// The open air's haze over the place's own (its extinction times this; 1 as its data has it). Round 12: the Last Gate's 150 m mist lit by a 9-degree sun drew
+        /// the Wide shot one white veil, the gate and the men lost in it; at 0.35 the mist still closes the distance and the gate stands in it.
+        /// </summary>
+        public float HazeGain = 1f;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
         public bool Indoor;
         /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
@@ -161,7 +166,7 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "catalaunian" });
             Add(new PlaceDress { Key = "agincourt" });
             Add(new PlaceDress { Key = "cerignola" });
-            Add(new PlaceDress { Key = "lastgate" });
+            Add(new PlaceDress { Key = "lastgate", HazeGain = 0.35f });
             return t;
         }
     }

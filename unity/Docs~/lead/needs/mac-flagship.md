@@ -86,6 +86,11 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
 - Round 11 (2026-12-14): Pearl River's walls white and soil warm (proof 32): the lavender was the open sky's blue fill, which only Town places desaturated;
   `PlaceDress.PaleWalls` now gives a whitewashed village the Town places' 45%. The Hospitaller fort's town and church belfries over the parapet in the
   Tracking shot (proof 33): the wall 16 m further back over a glacis, the town on terraces; the ground a touch warmer.
+- Round 12 (2026-12-14): the Hospitaller fort's houses have Maltese fronts (deep-set windows, stone sills, green or brown shutters, a gallarija on
+  some) and the curtain stands at 9 m to the bastion's 12, so the town shows over it in both shots (proof 34); the dome is still above the Tracking
+  frame. Across the 29-place sheet the weakest were the Last Gate (its Wide shot a white veil), Dunnottar (bare grass, no castle on its headland) and
+  the plain (empty grass in both shots). The Last Gate is fixed (proof 35): `PlaceDress.HazeGain` 0.35 thins its open-air mist so the curtain and the
+  men read through it. Open: the Last Gate draws 16M triangles in Tracking (its wood's planting, before this round) and sengoku 89M, both over 5M.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
