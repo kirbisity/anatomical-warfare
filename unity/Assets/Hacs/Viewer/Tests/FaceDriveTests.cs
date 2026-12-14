@@ -162,6 +162,67 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(-0.2f, HeadFace.Slide(-0.5), 1e-6);
         }
 
+        /// <summary>(round 10) The face's blend by the head's height on screen: every frame from 40 px (every duel close-up), less often down to 12, never under.</summary>
+        [Test]
+        public void AHeadFortyPixelsTallOrMoreBlendsItsFaceEveryFrame_ASmallerOneLessOften_ATinyOneNot()
+        {
+            foreach (double px in new[] { HeadRenderer.FaceFullPixels, 41, 150, 900, double.PositiveInfinity })
+            {
+                Assert.AreEqual(1, HeadRenderer.FaceBlendEvery(px), px + " px");
+                for (int i = 0; i < 8; i++) for (int f = 0; f < 60; f++) Assert.IsTrue(HeadRenderer.FaceBlendsOn(px, f, i), px + " px, man " + i + ", frame " + f);
+            }
+            foreach (double px in new[] { 12, 15, 25, 35, 39.9 })
+            {
+                int every = HeadRenderer.FaceBlendEvery(px);
+                Assert.IsTrue(every >= 2 && every <= 4, px + " px blends every " + every);
+                int blends = 0;
+                for (int f = 0; f < 120; f++) if (HeadRenderer.FaceBlendsOn(px, f, 3)) blends++;
+                Assert.AreEqual(120 / every, blends, px + " px");
+            }
+            Assert.GreaterOrEqual(HeadRenderer.FaceBlendEvery(35), HeadRenderer.FaceBlendEvery(39.9));
+            Assert.LessOrEqual(HeadRenderer.FaceBlendEvery(35), HeadRenderer.FaceBlendEvery(15), "the smaller head blends no more often");
+            foreach (double px in new[] { 0, 5, 11.9 })
+                for (int f = 0; f < 60; f++) Assert.IsFalse(HeadRenderer.FaceBlendsOn(px, f, 0), px + " px is frozen");
+        }
+
+        /// <summary>
+        /// (round 10) A face whose blends are skipped keeps its rig in step with one blended every frame (the lids, mouth and brow eased the same), keeps its
+        /// points as last blended on the frames it skips, and where both blend the two are the same face to the last offset.
+        /// </summary>
+        [Test]
+        public void AFaceThatSkipsBlendsKeepsItsRigInStepAndBlendsTheSameFaceWhenItDoes()
+        {
+            Golden golden = Load();
+            GMan g = golden.men[1];
+            Run every = Build(g);
+            var some = new HeadFace(every.Geometry, _data.Skull, g.index, blinks: false);
+            var frame = new FaceExprFrame();
+            int both = 0;
+            for (int n = 0; n <= 420; n++)
+            {
+                every.Replay.ReadExpr(n, g.index, frame);
+                double dt = n == 0 ? 0 : F64(g.dt);
+                bool movedEvery = every.Face.Step(dt, frame);
+                float[] was = (float[])some.Expressions.Offsets.Clone();
+                bool blend = n % 3 == 0;
+                bool movedSome = some.Step(dt, frame, blend);
+                Assert.AreEqual(every.Face.Rig.Lid, some.Rig.Lid, "lid, frame " + n);
+                Assert.AreEqual(every.Face.Rig.Mouth, some.Rig.Mouth, "mouth, frame " + n);
+                Assert.AreEqual(every.Face.Rig.Brow, some.Rig.Brow, "brow, frame " + n);
+                if (!blend)
+                {
+                    Assert.IsFalse(movedSome, "a skipped frame moves nothing, frame " + n);
+                    CollectionAssert.AreEqual(was, some.Expressions.Offsets, "the points stay as last blended, frame " + n);
+                }
+                else if (movedEvery && movedSome)
+                {
+                    both++;
+                    CollectionAssert.AreEqual(every.Face.Expressions.Offsets, some.Expressions.Offsets, "the same face where both blend, frame " + n);
+                }
+            }
+            Assert.Greater(both, 20, "frames where both blended");
+        }
+
         [Test]
         public void ASeekSettlesTheFaceOverTheFramesBeforeIt()
         {

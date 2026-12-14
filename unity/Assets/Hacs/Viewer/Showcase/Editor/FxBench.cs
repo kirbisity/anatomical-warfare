@@ -24,6 +24,7 @@ namespace Hacs.Viewer.Showcase.Editor
         private static readonly string[] Markers = { "Shader.CreateGPUProgram", "Shader.Parse", "CreateGPUProgram", "Gfx.CreatePipelineState", "WarmupShaderFromCollection" };
         private static Unity.Profiling.ProfilerRecorder[] _markers;
         private static int _gcAtStart, _builtAtStart;
+        private static long _blendedAtStart, _skippedAtStart;
         // (the parts' names with their prefix, made once: the hook allocates nothing in the frames it counts)
         private static readonly Dictionary<string, string> PartNames = new Dictionary<string, string>();
         private static void ViewerPart(string name)
@@ -192,6 +193,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     BattleViewer.Lapped = ViewerPart;
                     _gcAtStart = GC.CollectionCount(0);
                     _builtAtStart = viewer.Figures?.HandsFeet?.Built ?? 0;
+                    _blendedAtStart = viewer.Heads?.FacesBlended ?? 0; _skippedAtStart = viewer.Heads?.FacesSkipped ?? 0;
                 }
                 if (i >= frames)
                 {
@@ -208,6 +210,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (first) Debug.Log("[fxbench] the viewer's parts after the fx (ms a frame mean/worst, KB mean/worst) " + FxCost.Parts("viewer: "));
                     var hands = viewer.Figures?.HandsFeet;
                     if (first) Debug.Log("[fxbench] the editor's code is compiled for " + UnityEditor.Compilation.CompilationPipeline.codeOptimization + " (Debug runs C# well slower than a player)");
+                    if (viewer.Heads != null) Debug.Log($"[fxbench] faces '{variant}': {viewer.Heads.FacesBlended - _blendedAtStart} blends, {viewer.Heads.FacesSkipped - _skippedAtStart} skipped by the head's size");
                     if (hands != null) Debug.Log($"[fxbench] hand and foot meshes '{variant}': {hands.Built - _builtAtStart} built in the run, {hands.Cached} kept, {hands.Late} late");
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());

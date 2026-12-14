@@ -13,6 +13,28 @@ namespace Hacs.Viewer
             MouthBandId = Shader.PropertyToID("_MouthBand"), GazeId = Shader.PropertyToID("_Gaze"),
             BruiseId = Shader.PropertyToID("_Bruise"), FlushId = Shader.PropertyToID("_Flush");
 
+        /// <summary>
+        /// (perception-based detail, round 10) A face is blended every frame while his head stands at least <see cref="FaceFullPixels"/> tall on screen (every
+        /// duel close-up: those are drawn as ever), every 2nd to 4th frame between <see cref="FaceFrozenPixels"/> and that, and not at all under it (his last
+        /// blend kept; the lids, gaze and skin still move). The rig steps every frame whatever the size, so a face that grows picks up where it is now.
+        /// </summary>
+        public const double FaceFullPixels = 40, FaceFrozenPixels = 12;
+
+        /// <summary>Every how many frames a head <paramref name="pixels"/> tall blends its face: 1, 2 to 4 (the smaller the rarer), or 0 (frozen).</summary>
+        public static int FaceBlendEvery(double pixels) =>
+            pixels >= FaceFullPixels ? 1 : pixels < FaceFrozenPixels ? 0 : pixels >= 30 ? 2 : pixels >= 20 ? 3 : 4;
+
+        /// <summary>Whether man <paramref name="i"/>'s face, <paramref name="pixels"/> tall, blends on <paramref name="frame"/> (the men's turns spread over the frames).</summary>
+        public static bool FaceBlendsOn(double pixels, int frame, int i)
+        {
+            int every = FaceBlendEvery(pixels);
+            return every == 1 || (every > 1 && (frame + i) % every == 0);
+        }
+
+        /// <summary>Faces blended and faces whose blend was skipped by their size, since the renderer was made.</summary>
+        public long FacesBlended { get; private set; }
+        public long FacesSkipped { get; private set; }
+
         /// <summary>A seek of more than this many frames settles the faces over the frames before it, <see cref="LeadIn"/> of them, rather than step them.</summary>
         public const int Jump = 30, LeadIn = 60;
 
@@ -81,7 +103,13 @@ namespace Hacs.Viewer
             {
                 double dt = seek && at == from ? 0 : each;
                 for (int i = 0; i < _men.Length; i++)
-                    if (_men[i]?.Face != null && source.ReadExpr(at, i, _expr)) _men[i].Face.Step(dt, _expr);
+                    if (_men[i]?.Face != null && source.ReadExpr(at, i, _expr))
+                    {
+                        // (a seek's last frame blends every face, so none is left at the lead-in's)
+                        bool blend = (seek && at == frame) || FaceBlendsOn(_men[i].Pixels, at, i);
+                        _men[i].Face.Step(dt, _expr, blend);
+                        if (blend) FacesBlended++; else FacesSkipped++;
+                    }
             }
             _drivenTo = frame;
             Apply(bodies);
