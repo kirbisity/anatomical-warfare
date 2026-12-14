@@ -538,7 +538,9 @@ namespace Hacs.Game.Frames
         public void BoneFramesInto(IReadOnlyList<double> x, HrplBone[] bones)
         {
             HrplHv[] p = _points;
-            for (int i = 0; i < 15; i++) p[i] = new HrplHv(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
+            // (the world's own X is a double[]: read straight, not through the interface, which Mono does not inline)
+            if (x is double[] xs) for (int i = 0; i < 15; i++) p[i] = new HrplHv(xs[i * 3], xs[i * 3 + 1], xs[i * 3 + 2]);
+            else for (int i = 0; i < 15; i++) p[i] = new HrplHv(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
             HrplHf[] f = _made;
             HrplHv pelvis = p[P.Pelvis];
             HrplHv trunk = p[P.Neck].Sub(pelvis);
@@ -603,18 +605,15 @@ namespace Hacs.Game.Frames
                 if (before == null) continue;
                 double? quick = TwistAngle(before, frame);
                 if (quick.HasValue && Math.Abs(quick.Value) <= maxTurn) continue;
-                double[] carried = HrplVec.Normalize(Swing(before.X, before.Y, frame.Y));
-                double angle = JsMath.Atan2(HrplVec.Dot(HrplVec.Cross(carried, frame.X), frame.Y), HrplVec.Dot(carried, frame.X));
+                // (by value: the same operations in the same order as the arrays' path, which CoherentFrames keeps)
+                HrplHv frameY = HrplHv.Of(frame.Y), frameX = HrplHv.Of(frame.X);
+                HrplHv carried = SwingF(HrplHv.Of(before.X), HrplHv.Of(before.Y), frameY).Normalize();
+                double angle = JsMath.Atan2(carried.Cross(frameX).Dot(frameY), carried.Dot(frameX));
                 if (Math.Abs(angle) <= maxTurn) continue;
                 double turn = Js.Sign(angle) * maxTurn;
-                double[] axis = frame.Y;
-                double[] x = HrplVec.Normalize(HrplVec.Add(HrplVec.Add(HrplVec.Scale(carried, JsMath.Cos(turn)), HrplVec.Scale(HrplVec.Cross(axis, carried), JsMath.Sin(turn))), HrplVec.Scale(axis, HrplVec.Dot(axis, carried) * (1 - JsMath.Cos(turn)))));
-                double[] z = HrplVec.Cross(x, frame.Y);
-                for (int k = 0; k < 3; k++)
-                {
-                    frame.X[k] = x[k];
-                    frame.Z[k] = z[k];
-                }
+                HrplHv x = TurnF(carried, frameY, turn).Normalize();
+                x.To(frame.X);
+                x.Cross(frameY).To(frame.Z);
             }
         }
 

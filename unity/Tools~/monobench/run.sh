@@ -3,6 +3,7 @@
 # unityjit-win32 class libraries) through hostout/MonoHost.exe.
 #   run.sh build                       builds the harness, the launcher and the host into out/ and hostout/
 #   run.sh run [n=510 camera=1 steps=120 warm=10 mode=probe|hash prof=30]
+#   OUT=dir run.sh run ...             another build of the harness (a copy of out/, for a base against a change)
 #   MONO32=1 run.sh run ...            the editor's 32-bit mono-bdwgc.exe instead (for comparison only)
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../.." && pwd -W)"
@@ -23,6 +24,6 @@ case "$cmd" in
       "$M/bin/mono-bdwgc.exe" "$here/out/launcher.exe" "$repo" "$@"
     else
       "$here/hostout/MonoHost.exe" "$UW\\PlaybackEngines\\windowsstandalonesupport\\Variations\\win64_player_nondevelopment_mono\\MonoBleedingEdge\\EmbedRuntime\\mono-2.0-bdwgc.dll" \
-        "$UW\\MonoBleedingEdge" "$UW\\MonoBleedingEdge\\lib\\mono\\unityjit-win32" "$(cd "$here" && pwd -W)/out/launcher.exe" "$repo" "$@"
+        "$UW\\MonoBleedingEdge" "$UW\\MonoBleedingEdge\\lib\\mono\\unityjit-win32" "$(cd "$here" && pwd -W)/${OUT:-out}/launcher.exe" "$repo" "$@"
     fi ;;
 esac

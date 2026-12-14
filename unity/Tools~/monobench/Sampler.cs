@@ -176,9 +176,29 @@ namespace Hacs.MonoBench
                     }
                 }
                 if (total == 0) continue;
+                // Allocation samples (the allocator's lock in ntdll) by the chain of the first three Hacs frames above them.
+                var chains = new Dictionary<string, int>(); int allocTotal = 0;
+                for (int s = 0; s < _count; s++)
+                {
+                    if (tag >= 0 && _tags[s] != tag) continue;
+                    if (!Name(_ips[s * Depth]).StartsWith("[native ntdll", StringComparison.Ordinal)) continue;
+                    string chain = ""; int got = 0;
+                    for (int d = 1; d < Depth && got < 3; d++)
+                    {
+                        long ip = _ips[s * Depth + d];
+                        if (ip == 0) break;
+                        string nm = Name(ip);
+                        if (!nm.StartsWith("Hacs.", StringComparison.Ordinal)) continue;
+                        int sp = nm.IndexOf(" (", StringComparison.Ordinal); if (sp > 0) nm = nm.Substring(0, sp);
+                        chain += (got == 0 ? "" : " <- ") + nm.Replace("Hacs.", ""); got++;
+                    }
+                    allocTotal++;
+                    chains[chain] = (chains.TryGetValue(chain, out int cx) ? cx : 0) + 1;
+                }
                 o.Append("\n## tag ").Append(tag < 0 ? "ALL" : TagNames[tag]).Append(": ").Append(total).Append(" samples\n");
                 Table(o, "self", self, total, top);
                 Table(o, "inclusive", incl, total, top);
+                Table(o, "allocator-lock samples by chain (" + allocTotal + ")", chains, total, top);
                 o.Append("-- callers (nearest Hacs frame) of the top self entries\n");
                 var tops = new List<KeyValuePair<string, int>>(self);
                 tops.Sort((a, b) => b.Value.CompareTo(a.Value));
