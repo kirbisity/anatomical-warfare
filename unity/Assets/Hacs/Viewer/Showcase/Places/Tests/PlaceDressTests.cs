@@ -38,6 +38,90 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void ThinningKeepsOneLeafPieceInNAndTheOtherPartsWhole()
+        {
+            // (round 13: a leaf part of 1200 cards (two triangles each) and a bark part of 100 triangles; one in four of the cards kept, each grown about its middle)
+            var positions = new System.Collections.Generic.List<Vector3>(); var normals = new System.Collections.Generic.List<Vector3>(); var uvs = new System.Collections.Generic.List<Vector2>();
+            var leaf = new System.Collections.Generic.List<int>(); var bark = new System.Collections.Generic.List<int>();
+            for (int c = 0; c < 1200; c++)
+            {
+                int b = positions.Count; var o = new Vector3(c % 40, c / 40, 0);
+                positions.AddRange(new[] { o, o + Vector3.right * 0.2f, o + new Vector3(0.2f, 0.2f, 0), o + Vector3.up * 0.2f });
+                leaf.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            for (int k = 0; k < 100; k++)
+            {
+                int b = positions.Count; var o = new Vector3(k, -5, 0);
+                positions.AddRange(new[] { o, o + Vector3.right, o + Vector3.up });
+                bark.AddRange(new[] { b, b + 1, b + 2 });
+            }
+            for (int i = 0; i < positions.Count; i++) { normals.Add(Vector3.back); uvs.Add(Vector2.zero); }
+            var parts = new System.Collections.Generic.List<int[]> { leaf.ToArray(), bark.ToArray() };
+            ShowcaseForest.ThinParts(positions, normals, uvs, parts, 4);
+            Assert.That(parts[0].Length / 3, Is.EqualTo(600), "one card in four");
+            Assert.That(parts[1].Length / 3, Is.EqualTo(100), "the bark whole");
+            Assert.That(positions.Count, Is.EqualTo(300 * 4 + 300));
+            float side = Vector3.Distance(positions[parts[0][0]], positions[parts[0][1]]);
+            Assert.That(side, Is.EqualTo(0.2f * 0.8f * 2f).Within(1e-4f), "a kept card grown by 0.8 times the root of four");
+            string spec = "pine_tree_01@_far~6";
+            Assert.That(ShowcaseForest.ThinOf(ref spec), Is.EqualTo(6));
+            Assert.That(spec, Is.EqualTo("pine_tree_01@_far"));
+            string plain = "fern_02";
+            Assert.That(ShowcaseForest.ThinOf(ref plain), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheWoodsFarTreesAreImpostorsBakedFromItsOwnModels()
+        {
+            // (round 14: the impostor's shader, and the wood's shader's bake pass it is baked with; the PC's impostors past the whole trees' reach; the phone as round 13)
+            Shader impostor = Shader.Find("Hacs/Showcase/ForestImpostor"), forest = Shader.Find("Hacs/Showcase/Forest");
+            Assert.That(impostor, Is.Not.Null);
+            Assert.That(forest, Is.Not.Null);
+            var m = new Material(forest);
+            Assert.That(m.FindPass("HacsBake"), Is.GreaterThanOrEqualTo(0), "the bake pass");
+            UnityEngine.Object.DestroyImmediate(m);
+            var look = new ForestLook();
+            Assert.That(look.ImpostorFrom, Is.GreaterThan(look.FullTrees));
+            Assert.That(look.FullTreesPhone, Is.LessThanOrEqualTo(look.FullTrees));
+            Assert.That(look.GrassKeepPhone.x, Is.LessThanOrEqualTo(look.GrassKeep.x));
+        }
+
+        [Test]
+        public void DunnottarsRuinStandsOnItsRockPastTheShore()
+        {
+            PlaceArenaEntry a = PlaceLevels.Arena("dunnottar");
+            var dressing = new PlaceDressing("dunnottar", a.HalfX, a.HalfZ, (x, z) => 0f);
+            double shore = a.HalfZ + PlaceDress.Keep + PlaceDress.For("dunnottar").SeaFrom;
+            int points = 0;
+            double sea = PlaceDress.For("dunnottar").SeaLevel;
+            foreach (Vector3 p in dressing.Points())
+            {
+                if (Math.Abs(p.y - sea) < 1e-3) continue;   // (the sea's own sheet starts under the cliff)
+                points++;
+                Assert.That(p.z, Is.GreaterThan(shore), "beyond the cliff's edge, across the sea");
+            }
+            Assert.That(points, Is.GreaterThan(100));
+            dressing.Dispose();
+        }
+
+        [Test]
+        public void TheRingsCrowdSitsOnThreeSidesAndNoneOnTheCameras()
+        {
+            PlaceArenaEntry a = PlaceLevels.Arena("ring");
+            var dressing = new PlaceDressing("ring", a.HalfX, a.HalfZ, null);
+            double edge = Math.Max(a.HalfX, a.HalfZ) + PlaceDress.Keep;
+            bool far = false, left = false, right = false;
+            foreach (Vector3 p in dressing.Points())
+            {
+                if (p.y <= -1.19f) continue;   // (the floor)
+                Assert.That(p.z > -edge - 1e-3 || Math.Abs(p.x) > 10f, Is.True, "nothing stands across the cameras' side: " + p);
+                far |= p.z > 12f; left |= p.x < -12f; right |= p.x > 12f;
+            }
+            Assert.That(far && left && right, Is.True, "stands at +z, -x and +x");
+            dressing.Dispose();
+        }
+
+        [Test]
         public void OnlyTheLastGateThinsItsHazeAndItKeepsAMist()
         {
             foreach (string key in PlaceDress.Keys)

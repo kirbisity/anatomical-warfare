@@ -46,6 +46,29 @@ namespace Hacs.Sim.Physics
             return new HandDir(V3.Lerp(guard.Hand, raised.Hand, share), Weapons.SlerpDir(guard.Dir, raised.Dir, share));
         }
 
+        /// <summary>OverGround's three numbers, no array made (a horse's velocity, else his own root's).</summary>
+        private static void OverGroundNumbers(Fighter fighter, out double x, out double y, out double z)
+        {
+            if (fighter.Mount != null)
+            {
+                double[] velocity = fighter.Mount.Velocity;
+                if (velocity != null)
+                {
+                    x = velocity[0];
+                    y = velocity[1];
+                    z = velocity[2];
+                    return;
+                }
+                x = 0;
+                y = 0;
+                z = 0;
+                return;
+            }
+            x = fighter.RootVelocity != null ? fighter.RootVelocity[0] : 0;
+            y = 0;
+            z = fighter.RootVelocity != null ? fighter.RootVelocity[1] : 0;
+        }
+
         /// <summary>How fast a man goes over the ground (m/s, world): his horse's pace under him, or his own steps.</summary>
         public static double[] OverGround(Fighter fighter)
         {
@@ -550,13 +573,13 @@ namespace Hacs.Sim.Physics
             {
                 Fighter mate = world.Fighters[index];
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out" || mate.Mount != null) continue;
-                double[] head = ShotPending.Point(mate.X, P.Head);
-                double[] offset = { head[0] - shoulder[0], head[2] - shoulder[2] };
-                double along = offset[0] * way[0] + offset[1] * way[1];
+                double headX = mate.X[P.Head * 3], headY = mate.X[P.Head * 3 + 1], headZ = mate.X[P.Head * 3 + 2];
+                double offsetX = headX - shoulder[0], offsetZ = headZ - shoulder[2];
+                double along = offsetX * way[0] + offsetZ * way[1];
                 if (along <= 0 || along >= range - 0.5) continue;
-                double across = offset[0] * way[1] - offset[1] * way[0];
+                double across = offsetX * way[1] - offsetZ * way[0];
                 double radius = HeadCapsule(Capsules.Of(world.Tables, mate)).Radius;
-                if (Room(radius, across, along + reach) > double.NegativeInfinity) heads.Add(new HeadInWay { Mate = mate, Along = along, Across = across, Radius = radius, Above = head[1] - shoulder[1] });
+                if (Room(radius, across, along + reach) > double.NegativeInfinity) heads.Add(new HeadInWay { Mate = mate, Along = along, Across = across, Radius = radius, Above = headY - shoulder[1] });
             }
             // Whether the arc at elevation `angle`, from the bow hand raised to it, cast at `cast` m/s, passes each head by its room.
             bool Clears(double angle, double cast)
@@ -1016,11 +1039,22 @@ namespace Hacs.Sim.Physics
                 Fighter mate = world.Fighters[index];
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") continue;
                 // Where he will be when it gets there (`after` s, on his way over the ground now): the lane taken back by as much against him.
-                double[] from = after > 0 ? V3.Sub(lineFrom, V3.Scale(OverGround(mate), after)) : lineFrom;
+                // (The test below is V3's own arithmetic term by term, in numbers: no array is made for a man the lane misses.)
+                double fromX = lineFrom[0], fromY = lineFrom[1], fromZ = lineFrom[2];
+                if (after > 0)
+                {
+                    OverGroundNumbers(mate, out double groundX, out double groundY, out double groundZ);
+                    fromX = lineFrom[0] - groundX * after;
+                    fromY = lineFrom[1] - groundY * after;
+                    fromZ = lineFrom[2] - groundZ * after;
+                }
+                double hipsX = mate.X[P.Pelvis * 3], hipsY = mate.X[P.Pelvis * 3 + 1], hipsZ = mate.X[P.Pelvis * 3 + 2];
+                double s = Js.Max(0, Js.Min(length, (hipsX - fromX) * along[0] + (hipsY - fromY) * along[1] + (hipsZ - fromZ) * along[2]));
+                double offX = hipsX - (fromX + along[0] * s), offY = hipsY - (fromY + along[1] * s), offZ = hipsZ - (fromZ + along[2] * s);
+                if (JsMath.Sqrt(offX * offX + offY * offY + offZ * offZ) > shot.FarOffLine + Room(length)) continue;
+                double[] from = after > 0 ? new[] { fromX, fromY, fromZ } : lineFrom;
                 double[] end = V3.Add(from, V3.Scale(along, length));
-                double[] hips = ShotPending.Point(mate.X, P.Pelvis);
-                double s = Js.Max(0, Js.Min(length, V3.Dot(V3.Sub(hips, from), along)));
-                if (V3.Length(V3.Sub(hips, V3.Add(from, V3.Scale(along, s)))) > shot.FarOffLine + Room(length)) continue;
+                double[] hips = { hipsX, hipsY, hipsZ };
                 double nearest = double.PositiveInfinity;
                 List<CapsuleCacheList> parts = Capsules.Of(world.Tables, mate);
                 for (int c = 0; c < parts.Count; c += 1)

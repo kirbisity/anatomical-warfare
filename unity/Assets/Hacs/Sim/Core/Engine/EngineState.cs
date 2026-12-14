@@ -152,6 +152,11 @@ namespace Hacs.Sim.Engine
         };
 
         // ---- scratch ----
+        /// <summary>Perf lane: the body and physics hot paths' vector temporaries (V3's arithmetic over reused slots), not the source's: no state.</summary>
+        [Lives(Lifetime.Scratch)] public V3Pool Vec = new V3Pool();
+        [Lives(Lifetime.Scratch)] public GlovedFistsCache FistsSeen = new GlovedFistsCache();
+        /// <summary>Perf lane: strikers()'s list, refilled per attacker (the source's is a fresh array each call).</summary>
+        [Lives(Lifetime.Scratch)] public List<Hacs.Sim.Physics.Striker> StrikerList = new List<Hacs.Sim.Physics.Striker>();
         [Lives(Lifetime.Scratch)] public double[] MotorAim = new double[3];           // :6592
         [Lives(Lifetime.Scratch)] public double[] MotorVelocity = new double[3];      // :6593
         [Lives(Lifetime.Scratch)] public double[] Want = new double[3];               // :6695
@@ -188,6 +193,27 @@ namespace Hacs.Sim.Engine
         [Lives(Lifetime.Step)] public Headcount Headcount;         // :932
         /// <summary>:975 this think's map of the sides (fearmap.js), the world's own `fearMap.map`, or null.</summary>
         [Lives(Lifetime.Step)] public FearMap FieldMap;
+        private AiScratch _scratch;
+        /// <summary>The think's pooled scratch (perf lane): not state, not dumped, not saved.</summary>
+        internal AiScratch Scratch => _scratch ??= new AiScratch();
+    }
+
+    /// <summary>
+    /// The think's scratch lists and maps (perf lane P-AI): kept on the engine's AiState, cleared and refilled by each user instead of a fresh one a
+    /// call. Never read after the call that filled it returns, and never shared by two calls that can be live together; internal and reached by a
+    /// property, so no codec or probe sees it (a restored state makes its own, lazily).
+    /// </summary>
+    internal sealed class AiScratch
+    {
+        /// <summary>chooseFocus's `crowds`: the others of his side on each man, by id.</summary>
+        public readonly OrderedMap<double, double> Crowds = new OrderedMap<double, double>();
+        /// <summary>chooseFocus's `standing`, `worth` and `facing`.</summary>
+        public readonly List<Fighter> Standing = new List<Fighter>();
+        public readonly List<Fighter> Worth = new List<Fighter>();
+        public readonly List<Fighter> Facing = new List<Fighter>();
+        /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
+        public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
+        public readonly List<Fighter> NearMen = new List<Fighter>();
     }
 
     /// <summary>

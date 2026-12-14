@@ -158,7 +158,8 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 10: the land's laterite red read as maroon patches through the grass: a wet paddy-bank brown with a trace of the red)
             Add(new PlaceDress { Key = "pearlRiver", Soil = 0x7a6040, PaleWalls = true, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
-            Add(new PlaceDress { Key = "plain" });
+            // (round 13: a cart track across the plain behind the fight, bending, to the farmyard)
+            Add(new PlaceDress { Key = "plain", Bare = (x, z) => 1 - Smooth(1.2, 3.2, Math.Abs(z - (34 + 9 * Math.Sin(x / 38.0))) + (EnvNoise.At(x / 7.0, z / 7.0, 2) - 0.5) * 1.5) });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)
             Add(new PlaceDress { Key = "mobei", Grass = 0x7a7548, Dry = 0x9c8a5a, Soil = 0x86745a, Rock = 0x6a6156, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.7 });
             // Carrhae, 53 BC: the Harran plain in early summer, a dry steppe of short burnt grass on tan loess (not a salt flat)

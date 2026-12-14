@@ -15,6 +15,29 @@ namespace Hacs.Viewer.Showcase
         public float TreeReach = 85f, TreeScale = 1f;
         /// <summary>Trees nearer the floor's middle than this (m) are stood whole; farther, as their thinned far selves (a sixth of the triangles).</summary>
         public float NearTrees = 30f;
+        /// <summary>
+        /// Round 13 (the PC's triangle budget, 5M in the Tracking shot): how far from a camera's place (m) a plant stands whole, then as its far self, then thinned
+        /// (<see cref="ShowcaseForest.ThinParts"/>), then thinned harder. The wood sets its own thinning by kind; a stood place's trees (PlacePlants) take one needle card in
+        /// <see cref="ThinOne"/> past <see cref="ThinFrom"/>, one in <see cref="ThinOneFar"/> past <see cref="ThinFar"/>. The wood's 89M triangles were its whole trees, the
+        /// understorey's saplings and the grass, each drawn again in the depth pass and the shadows' cascades.
+        /// </summary>
+        public float FullTrees = 14f, ThinFrom = 18f, ThinFar = 36f, ThinOne = 8f, ThinOneFar = 24f;
+        /// <summary>
+        /// Round 14 (the PC): past this far from a camera's place (m) a tree, a young one or a small fir stands as its impostor (<see cref="ShowcaseForest"/>'s crossed
+        /// cards, baked from the whole model at load); nearer, the whole model within <see cref="FullTrees"/> and the asset's own far self beyond, all their needles kept.
+        /// The phone keeps round 13's thinned selves.
+        /// </summary>
+        public float ImpostorFrom = 22f;
+        /// <summary>The phone's <see cref="FullTrees"/> (round 13's).</summary>
+        public float FullTreesPhone = 8f;
+        /// <summary>
+        /// Round 13: the share of the look's tufts the PC sows in each ring (near, mid, far, farthest: <see cref="GrassNear"/> and on), each kept tuft widened by its share
+        /// to the power of minus <see cref="GrassFuller"/>: the near ground keeps most, where the cameras look down on it.
+        /// </summary>
+        public Vector4 GrassKeep = new Vector4(0.6f, 0.3f, 0.1f, 0.1f);
+        /// <summary>The phone's shares (round 13's, which the PC had then).</summary>
+        public Vector4 GrassKeepPhone = new Vector4(0.35f, 0.12f, 0.045f, 0.045f);
+        public float GrassFuller = 0.3f;
         /// <summary>F5: trees farther from the floor's middle than this (m) cast no shadow (theirs falls short of anything a camera sees), nor do young ones past the second.</summary>
         public float ShadowTrees = 58f, ShadowYoung = 30f;
         /// <summary>More tall trees sown among the place's own (Sekigahara's cedars stand close: straight dark trunks in receding layers), no nearer the floor than the margin (m), their height times from..to, and every tall trunk's girth times this.</summary>
@@ -86,6 +109,9 @@ namespace Hacs.Viewer.Showcase
         public int Plants { get; private set; }
         public int Tufts { get; private set; }
         public long Triangles { get; private set; }
+        /// <summary>Round 13: the triangles stood by kind (tall trees, young, small, ferns, shrubs, stumps, rocks, roots, grass), for the budget's log.</summary>
+        public readonly SortedDictionary<string, long> Cost = new SortedDictionary<string, long>();
+        public string CostLine { get { var b = new System.Text.StringBuilder(); foreach (var kv in Cost) b.Append(kv.Key).Append(' ').Append((kv.Value / 1e6).ToString("0.00")).Append("M, "); return b.ToString(); } }
         public Material Sky => _sky;
 
         private sealed class Batch { public Mesh Mesh; public Material Material; public int Count; public Bounds Bounds; public MaterialPropertyBlock Block; }
@@ -126,6 +152,28 @@ namespace Hacs.Viewer.Showcase
                 foreach (Vector3 eye in cameras) if (eye.y > 2.5f && (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z) < radius * radius) return true;
                 return false;
             }
+            // how far a point is from the nearest camera's place (m, on the ground); from the floor's middle when there are none
+            float Near(Vector3 p)
+            {
+                if (cameras == null || cameras.Count == 0) return new Vector2(p.x, p.z).magnitude;
+                float least = float.MaxValue;
+                foreach (Vector3 eye in cameras) least = Mathf.Min(least, (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z));
+                return Mathf.Sqrt(least);
+            }
+            // (round 13: a plant's self by its distance from the cameras: whole, its far self, thinned, thinned harder; a level the asset lacks falls back to the one before.
+            // Round 14: on the PC, past ImpostorFrom, its impostor)
+            bool pc = Places.PlaceLookApplier.Tier != Places.PlaceTier.Phone;
+            Model Level(Model[][] levels, int pick, Vector3 at)
+            {
+                float d = Near(at);
+                if (levels.Length > 5 && levels[5].Length == levels[0].Length && d >= look.ImpostorFrom) return levels[5][pick];
+                int lv = d < (pc ? look.FullTrees : look.FullTreesPhone) ? 0 : d < look.ThinFrom ? 1 : d < look.ThinFar ? 2 : 3;
+                while (lv > 0 && levels[lv].Length != levels[0].Length) lv--;
+                return levels[lv][pick];
+            }
+            Model Caster(Model[][] levels, int pick) => levels.Length > 4 && levels[4].Length == levels[0].Length ? levels[4][pick] : null;
+            // (an impostor casts its own cut shadow: no lighter self in its place)
+            Model CasterOf(Model[][] levels, int pick, Model stood) => levels.Length > 5 && levels[5].Length == levels[0].Length && levels[5][pick] == stood ? null : Caster(levels, pick);
             Shader plant = Shader.Find("Hacs/Showcase/Forest");
             var needles = new Action<Material>(m =>
             {
@@ -143,7 +191,31 @@ namespace Hacs.Viewer.Showcase
             Model[] tall = Models(plant, Dress, "pine_tree_01", "fir_tree_01");
             Model[] young = Models(plant, Dress, "pine_sapling_medium", "fir_sapling_medium");
             Model[] small = Models(plant, Dress, "fir_sapling");
-            Model[] tallFar = Models(plant, Dress, "pine_tree_01@_far", "fir_tree_01@_far"), youngFar = Models(plant, Dress, "pine_sapling_medium@_far", "fir_sapling_medium@_far");
+            // (round 13: each kind's selves by distance from the cameras (whole, then lighter: ShowcaseForest.ThinParts), and a fifth, lighter still, that casts its
+            // shadow in its place: the cascades draw every caster again, so the crowns' shadows come from a self of one needle card in 32, each grown to keep the shade)
+            Model[] Set(string ids) => Models(plant, Dress, ids.Split('|'));
+            Shader impostor = pc ? Shader.Find("Hacs/Showcase/ForestImpostor") : null;
+            Model[] Impostors(Model[] set)
+            {
+                if (impostor == null) return new Model[0];
+                var made = new Model[set.Length];
+                for (int k = 0; k < set.Length; k++) made[k] = Impostor(set[k], impostor, look);
+                return made;
+            }
+            Model[][] tallLevels = { tall, Set("pine_tree_01@_far~3|fir_tree_01@_far~3"), Set("pine_tree_01@_far~6|fir_tree_01@_far~6"), Set("pine_tree_01@_far~24|fir_tree_01@_far~24"), Set("pine_tree_01@_far~32|fir_tree_01@_far~32") };
+            // (the young pines and firs are 130 thousand triangles whole: their far selves stand even near, half their needles)
+            Model[][] youngLevels = { Set("pine_sapling_medium@_far~2|fir_sapling_medium@_far~2"), Set("pine_sapling_medium@_far~4|fir_sapling_medium@_far~4"), Set("pine_sapling_medium@_far~12|fir_sapling_medium@_far~12"), Set("pine_sapling_medium@_far~32|fir_sapling_medium@_far~32"), Set("pine_sapling_medium@_far~32|fir_sapling_medium@_far~32") };
+            // (the small firs have no far self: their needles one in six near, to one in 48 far)
+            Model[][] smallLevels = { Set("fir_sapling~6"), Set("fir_sapling~12"), Set("fir_sapling~24"), Set("fir_sapling~48"), Set("fir_sapling~48") };
+            if (pc)
+            {
+                // (round 14, the PC: every needle kept to the impostors' reach, the whole model near and the asset's far self past FullTrees; the far self casts the
+                // whole one's shadow; past ImpostorFrom the crossed cards, baked from the whole model)
+                Model[] tallFar = Set("pine_tree_01@_far|fir_tree_01@_far"), youngFar = Set("pine_sapling_medium@_far|fir_sapling_medium@_far"), smallHalf = Set("fir_sapling~2");
+                tallLevels = new[] { tall, tallFar, tallFar, tallFar, tallFar, Impostors(tall) };
+                youngLevels = new[] { young, youngFar, youngFar, youngFar, youngFar, Impostors(young) };
+                smallLevels = new[] { small, small, smallHalf, smallHalf, smallHalf, Impostors(small) };
+            }
             var trunks = new List<Vector3>();
             var planted = viewer.Plants?.Trees;
             if (planted != null && tall.Length > 0)
@@ -154,12 +226,12 @@ namespace Hacs.Viewer.Showcase
                     at.y = ground(at);
                     float height = (float)tree.Height * look.TreeScale;
                     bool high = height >= look.TallFrom || young.Length == 0;
-                    Model[] set = high ? tall : young, far = high ? tallFar : youngFar;
+                    Model[] set = high ? tall : young;
                     int pick = random.Next(set.Length);
-                    Model model = at.magnitude > look.NearTrees && far.Length == set.Length ? far[pick] : set[pick];
+                    Model model = Level(high ? tallLevels : youngLevels, pick, at), caster = CasterOf(high ? tallLevels : youngLevels, pick, model);
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
                     if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
-                    Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f);
+                    Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f, caster);
                     trunks.Add(new Vector3(at.x, scale, at.z));
                     Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * model.Radius * scale), at.y, at.y + model.Height * scale });
                     Trees++;
@@ -176,7 +248,8 @@ namespace Hacs.Viewer.Showcase
                 foreach (Vector3 t in trunks) if ((t.x - at.x) * (t.x - at.x) + (t.z - at.z) * (t.z - at.z) < 5f) { close = true; break; }
                 if (close) continue;
                 at.y = ground(at);
-                Stand(at.magnitude > look.NearTrees && tallFar.Length == tall.Length ? tallFar[pick] : tall[pick], at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth);
+                Model stood = Level(tallLevels, pick, at);
+                Stand(stood, at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth, CasterOf(tallLevels, pick, stood));
                 trunks.Add(new Vector3(at.x, scale, at.z));
                 Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * tall[pick].Radius * scale), at.y, at.y + tall[pick].Height * scale });
                 Trees++;
@@ -197,7 +270,7 @@ namespace Hacs.Viewer.Showcase
                 }
                 return new Vector3(reach * 2f, 0, 0);
             }
-            void Sow(Model[] set, float count, float margin, float clump, float scaleFrom, float scaleTo, bool cast)
+            void Sow(Model[] set, float count, float margin, float clump, float scaleFrom, float scaleTo, bool cast, Model[][] levels = null)
             {
                 if (set.Length == 0) return;
                 for (int i = 0; i < (int)count; i++)
@@ -205,10 +278,10 @@ namespace Hacs.Viewer.Showcase
                     Vector3 p = Spot(look.UnderReach, margin, clump);
                     if (p.x > look.UnderReach * 1.5f) continue;
                     int pick = random.Next(set.Length);
-                    Model model = set == young && p.magnitude > look.NearTrees && youngFar.Length == young.Length ? youngFar[pick] : set[pick];
+                    Model model = levels != null ? Level(levels, pick, p) : set[pick];
                     float scale = Mathf.Lerp(scaleFrom, scaleTo, Next());
                     if (model.Height * scale > 0.7f && Sight(p) < model.Radius * scale + 1.2f) continue;
-                    Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung);
+                    Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung, 1f, levels != null ? CasterOf(levels, pick, model) : null);
                     Plants++;
                 }
             }
@@ -218,10 +291,16 @@ namespace Hacs.Viewer.Showcase
                 m.SetColor("_Translucency", look.GrassThrough); m.SetVector("_Wind", new Vector4(0.03f, 0.012f, 0.6f, 0)); m.SetFloat("_Rough", look.LeafRough);
             });
             var stone = new Action<Material>(m => { m.SetColor("_Tint", new Color(0.8f, 0.8f, 0.8f)); m.SetColor("_Tint2", new Color(0.7f, 0.7f, 0.7f)); });
-            Sow(young, look.Young, 6f, 0.3f, 0.6f, 1.15f, true);
-            Sow(small, look.Small, 3f, 0.45f, 0.8f, 2.2f, true);
-            Sow(Models(plant, _ => leafy, "fern_02"), look.Ferns, 1.5f, 0.5f, 0.8f, 1.9f, true);
-            Sow(Models(plant, _ => leafy, "shrub_02"), look.Shrubs, 2.5f, 0.5f, 0.7f, 1.5f, true);
+            Sow(young, look.Young, 6f, 0.3f, 0.6f, 1.15f, true, youngLevels);
+            Sow(small, look.Small, 3f, 0.45f, 0.8f, 2.2f, true, smallLevels);
+            // (round 13: the ferns and shrubs thinned by distance as the trees are, their fronds and twigs: the PC's whole to 18 m, then one in two and four;
+            // the phone's one in three near, then six, twelve and 24)
+            Model[][] Leafy(string id) => pc
+                ? new[] { Models(plant, _ => leafy, id), Models(plant, _ => leafy, id), Models(plant, _ => leafy, id + "~2"), Models(plant, _ => leafy, id + "~4"), Models(plant, _ => leafy, id + "~4") }
+                : new[] { Models(plant, _ => leafy, id + "~3"), Models(plant, _ => leafy, id + "~6"), Models(plant, _ => leafy, id + "~12"), Models(plant, _ => leafy, id + "~24"), Models(plant, _ => leafy, id + "~24") };
+            Model[][] ferns = Leafy("fern_02"), shrubs = Leafy("shrub_02");
+            Sow(ferns[0], look.Ferns, 1.5f, 0.5f, 0.8f, 1.9f, true, ferns);
+            Sow(shrubs[0], look.Shrubs, 2.5f, 0.5f, 0.7f, 1.5f, true, shrubs);
             Sow(Models(plant, _ => bark, "tree_stump_01", "root_cluster_01", "dead_tree_trunk"), look.Stumps, 3f, 0f, 0.8f, 1.3f, true);
             Sow(Models(plant, _ => stone, "rock_moss_set_01"), look.Rocks, 2.5f, 0f, 0.35f, 1.1f, true);
             // (roots at the feet of the nearer trees)
@@ -229,7 +308,7 @@ namespace Hacs.Viewer.Showcase
             if (roots.Length > 0)
                 foreach (Vector3 t in trunks)
                 {
-                    if (new Vector2(t.x, t.z).magnitude > 45f) continue;
+                    if (Near(new Vector3(t.x, 0, t.z)) > look.FullTrees * 1.5f) continue;   // (round 13: roots only where a camera is near enough to see them: 45 m from the middle was 1.4M triangles)
                     var p = new Vector3(t.x, 0, t.z); p.y = ground(p) - 0.02f;
                     Stand(roots[random.Next(roots.Length)], p, Next() * 360f, 1.1f * t.y, 0f, false);
                 }
@@ -255,13 +334,7 @@ namespace Hacs.Viewer.Showcase
                     levels[k, 0] = tufts[k].Mesh;
                     levels[k, 1] = Thin(tufts[k].Mesh, 2, 1.4f); levels[k, 2] = Thin(tufts[k].Mesh, 4, 1.9f); levels[k, 3] = Thin(tufts[k].Mesh, 6, 2.3f);
                 }
-                float Near(Vector3 p)
-                {
-                    if (cameras == null || cameras.Count == 0) return p.magnitude;
-                    float least = float.MaxValue;
-                    foreach (Vector3 eye in cameras) least = Mathf.Min(least, (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z));
-                    return Mathf.Sqrt(least);
-                }
+                // (round 13: the PC sows a share of the look's tufts by ring, each the fuller for it)
                 for (int i = 0; i < (int)look.Grass; i++)
                 {
                     // (denser near the floor, where the cameras are)
@@ -283,6 +356,9 @@ namespace Hacs.Viewer.Showcase
                     float near = Near(p) / Mathf.Lerp(1f, look.FloorDetail, mud);
                     int ring = near < look.GrassNear ? 0 : near < look.GrassMid ? 1 : near < look.GrassFar ? 2 : 3;
                     if (ring == 3) { if (Next() > look.GrassFarShare) continue; wide *= 1.35f; }
+                    float keep = Mathf.Clamp((pc ? look.GrassKeep : look.GrassKeepPhone)[ring], 0.01f, 1f);
+                    if (Next() > keep) continue;
+                    wide *= Mathf.Pow(keep, -look.GrassFuller);
                     kind = kind * rings + ring;
                     long key = ((long)Mathf.FloorToInt(p.x / cell) << 32) ^ (uint)Mathf.FloorToInt(p.z / cell);
                     if (!cells.TryGetValue(key, out var lists)) { lists = new List<Matrix4x4>[tufts.Length * rings]; cells[key] = lists; }
@@ -306,6 +382,7 @@ namespace Hacs.Viewer.Showcase
                         _grass.Add(new Batch { Mesh = level, Material = tufts[k].Materials[0], Count = list.Count, Bounds = bounds, Block = block });
                         all.AddRange(list);
                         Triangles += level.GetIndexCount(0) / 3 * list.Count;
+                        Cost.TryGetValue("grass" + j % rings, out long had); Cost["grass" + j % rings] = had + level.GetIndexCount(0) / 3 * list.Count;
                     }
                 if (all.Count > 0)
                 {
@@ -480,7 +557,104 @@ namespace Hacs.Viewer.Showcase
             Triangles += indices.Length / 3;
         }
 
-        private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast, float girth = 1f)
+        /// <summary>Round 14: the impostor's bake: each view's tile width (px; its height the model's to its width).</summary>
+        public static int ImpostorTile = 256;
+        /// <summary>The impostors' cards: three, at 0, 60 and 120 degrees about the trunk.</summary>
+        public const int ImpostorViews = 3;
+        /// <summary>Where the editor writes each bake's colour (a check of the bake), or null.</summary>
+        public static string ImpostorDump;
+
+        /// <summary>
+        /// Round 14: <paramref name="model"/> as an impostor: its colour and its normals baked (Hacs/Showcase/Forest's HacsBake pass, the model's own materials) from
+        /// <see cref="ImpostorViews"/> sides, each looking level at the trunk, into one atlas; drawn on as many crossed cards, each its view's tile, on
+        /// Hacs/Showcase/ForestImpostor. Its height and reach are the model's, so it stands and scales as the model would.
+        /// </summary>
+        private Model Impostor(Model model, Shader shader, ForestLook look)
+        {
+            Mesh mesh = model.Mesh;
+            Bounds b = mesh.bounds;
+            float r = Mathf.Max(Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z))) * 1.02f;
+            float y0 = Mathf.Min(0f, b.min.y), y1 = b.max.y * 1.01f;
+            int w = ImpostorTile, h = Mathf.Clamp(Mathf.RoundToInt(w * (y1 - y0) / (2f * r) / 4f) * 4, 64, 4 * w);
+            RenderTexture Target(string kind)
+            {
+                var t = new RenderTexture(w * ImpostorViews, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                    { name = mesh.name + " impostor " + kind, hideFlags = HideFlags.DontSave, useMipMap = true, autoGenerateMips = false, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                t.Create();
+                _owned.Add(t);
+                return t;
+            }
+            RenderTexture colour = Target("colour"), normal = Target("normal");
+            var cmd = new CommandBuffer { name = "Forest impostor bake" };
+            for (int pass = 0; pass < 2; pass++)
+            {
+                cmd.SetRenderTarget(pass == 0 ? colour : normal);
+                // (the empty texels take the crown's own dark green and a facing normal, so the mips' edges do not fringe)
+                cmd.ClearRenderTarget(true, true, pass == 0 ? new Color(0.12f, 0.16f, 0.1f, 0f) : new Color(0.5f, 0.5f, 1f, 0f));
+                cmd.SetGlobalFloat("_HacsBakeNormal", pass);
+                for (int k = 0; k < ImpostorViews; k++)
+                {
+                    float a = k * Mathf.PI / ImpostorViews;
+                    var toEye = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    Matrix4x4 eye = Matrix4x4.TRS(toEye * (r + 10f), Quaternion.LookRotation(-toEye, Vector3.up), Vector3.one);
+                    Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * eye.inverse;
+                    cmd.SetViewport(new Rect(k * w, 0, w, h));
+                    cmd.SetViewProjectionMatrices(view, Matrix4x4.Ortho(-r, r, y0, y1, 0.1f, 2f * r + 20f));
+                    for (int s = 0; s < mesh.subMeshCount && s < model.Materials.Length; s++)
+                    {
+                        Material m = model.Materials[s];
+                        int bake = m != null ? m.FindPass("HacsBake") : -1;
+                        if (bake >= 0) cmd.DrawMesh(mesh, Matrix4x4.identity, m, s, bake);
+                    }
+                }
+            }
+            Graphics.ExecuteCommandBuffer(cmd);
+            cmd.Release();
+            colour.GenerateMips();
+            normal.GenerateMips();
+#if UNITY_EDITOR
+            if (ImpostorDump != null)
+            {
+                Directory.CreateDirectory(ImpostorDump);
+                var read = new Texture2D(colour.width, colour.height, TextureFormat.RGBA32, false);
+                RenderTexture.active = colour; read.ReadPixels(new Rect(0, 0, colour.width, colour.height), 0, 0); RenderTexture.active = null;
+                File.WriteAllBytes(Path.Combine(ImpostorDump, mesh.name + ".png"), read.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(read);
+            }
+#endif
+            // the cards: one a view, its tangent the view's right, its normal toward the view's eye, its uv the view's tile
+            var positions = new List<Vector3>(); var normals = new List<Vector3>(); var tangents = new List<Vector4>(); var uvs = new List<Vector2>(); var triangles = new List<int>();
+            for (int k = 0; k < ImpostorViews; k++)
+            {
+                float a = k * Mathf.PI / ImpostorViews;
+                var toEye = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                Vector3 right = Quaternion.LookRotation(-toEye, Vector3.up) * Vector3.right;
+                int first = positions.Count;
+                for (int c = 0; c < 4; c++)
+                {
+                    float x = c == 0 || c == 3 ? -r : r, y = c < 2 ? y0 : y1;
+                    positions.Add(right * x + Vector3.up * y);
+                    normals.Add(toEye);
+                    tangents.Add(new Vector4(right.x, right.y, right.z, 1f));
+                    uvs.Add(new Vector2((k + (x + r) / (2f * r)) / ImpostorViews, (y - y0) / (y1 - y0)));
+                }
+                triangles.AddRange(new[] { first, first + 2, first + 1, first, first + 3, first + 2 });
+            }
+            var cards = new Mesh { name = mesh.name + " impostor", hideFlags = HideFlags.DontSave };
+            cards.SetVertices(positions); cards.SetNormals(normals); cards.SetTangents(tangents); cards.SetUVs(0, uvs); cards.SetTriangles(triangles, 0);
+            cards.bounds = b;
+            _owned.Add(cards);
+            var material = new Material(shader) { name = mesh.name + " impostor", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            material.SetTexture("_BaseMap", colour);
+            material.SetTexture("_NormalMap", normal);
+            material.SetColor("_Translucency", look.NeedleThrough);
+            material.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
+            material.SetFloat("_Rough", look.LeafRough);
+            _owned.Add(material);
+            return new Model { Mesh = cards, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
+        }
+
+        private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast, float girth = 1f, Model caster = null)
         {
             var o = new GameObject(model.Mesh.name) { hideFlags = HideFlags.DontSave };
             o.transform.SetParent(_root.transform, false);
@@ -489,9 +663,28 @@ namespace Hacs.Viewer.Showcase
             o.AddComponent<MeshFilter>().sharedMesh = model.Mesh;
             var renderer = o.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = model.Materials;
-            renderer.shadowCastingMode = cast ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            renderer.shadowCastingMode = cast && (caster == null || caster == model) ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (cast && caster != null && caster != model)
+            {
+                // (round 13: the lighter self that casts the shadow in this one's place, drawn only into the shadows)
+                var c = new GameObject(caster.Mesh.name + " (shadow)") { hideFlags = HideFlags.DontSave };
+                c.transform.SetParent(o.transform, false);
+                c.AddComponent<MeshFilter>().sharedMesh = caster.Mesh;
+                var shadow = c.AddComponent<MeshRenderer>();
+                shadow.sharedMaterials = caster.Materials;
+                shadow.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                shadow.lightProbeUsage = LightProbeUsage.Off;
+                long st = 0;
+                for (int sub = 0; sub < caster.Mesh.subMeshCount; sub++) st += caster.Mesh.GetIndexCount(sub) / 3;
+                Cost.TryGetValue("shadow", out long hadShadow); Cost["shadow"] = hadShadow + st;
+            }
             renderer.lightProbeUsage = LightProbeUsage.Off;
-            for (int s = 0; s < model.Mesh.subMeshCount; s++) Triangles += model.Mesh.GetIndexCount(s) / 3;
+            long t = 0;
+            for (int s = 0; s < model.Mesh.subMeshCount; s++) t += model.Mesh.GetIndexCount(s) / 3;
+            Triangles += t;
+            string kind = model.Mesh.name.Split('~')[0];
+            kind = kind.Length > 2 && kind[kind.Length - 2] == '_' ? kind.Substring(0, kind.Length - 2) : kind.Replace("_far", "").TrimEnd('_', 'a', 'b', 'c');
+            Cost.TryGetValue(kind, out long had); Cost[kind] = had + t;
         }
 
         // the models of the named assets ("id" every mesh of it, "id:letter" one), their materials made and dressed
@@ -502,6 +695,7 @@ namespace Hacs.Viewer.Showcase
             foreach (string spec in ids)
             {
                 string[] parts = spec.Split(':');
+                int oneIn = ThinOf(ref parts[0]);
                 string[] named = parts[0].Split('@');
                 string id = named[0];
                 var manifest = Load(Root + id + "/" + id + (named.Length > 1 ? named[1] : "") + ".txt", typeof(TextAsset)) as TextAsset;
@@ -523,7 +717,7 @@ namespace Hacs.Viewer.Showcase
                     else if (f.Length >= 3 && f[0] == "mesh")
                     {
                         if (parts.Length > 1 && !f[1].EndsWith("_" + parts[1] + ".bytes", StringComparison.Ordinal)) continue;
-                        Mesh mesh = MeshOf(Root + id + "/" + f[1]);
+                        Mesh mesh = MeshOf(Root + id + "/" + f[1], oneIn);
                         if (mesh == null) continue;
                         string[] names = f[2].Split(',');
                         var list = new Material[names.Length];
@@ -577,9 +771,25 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>A mesh of Tools~/polyhaven-prep.mjs ("HFM1": parts of position, normal and uv with uint32 indices), read once and kept.</summary>
-        public static Mesh MeshOf(string path)
+        public static Mesh MeshOf(string path) => MeshOf(path, 1);
+
+        /// <summary>
+        /// A model spec's thinning: "id@suffix~N" is the mesh with its needles (or blades) one in N (<see cref="ThinParts"/>); the "~N" is taken off the spec.
+        /// </summary>
+        public static int ThinOf(ref string spec)
         {
-            if (Meshes.TryGetValue(path, out Mesh kept) && kept != null) return kept;
+            int at = spec.IndexOf('~');
+            if (at < 0) return 1;
+            int.TryParse(spec.Substring(at + 1), out int n);
+            spec = spec.Substring(0, at);
+            return Mathf.Max(1, n);
+        }
+
+        /// <summary>The mesh at <paramref name="path"/> with its leaf parts thinned to one piece in <paramref name="oneIn"/> (1: as it is); read once and kept.</summary>
+        public static Mesh MeshOf(string path, int oneIn)
+        {
+            string keyOf = oneIn > 1 ? path + "~" + oneIn : path;
+            if (Meshes.TryGetValue(keyOf, out Mesh kept) && kept != null) return kept;
             var asset = Load?.Invoke(path, typeof(TextAsset)) as TextAsset;
             if (asset == null) return null;
             byte[] bytes = asset.bytes;
@@ -604,19 +814,90 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < count; i++) part[i] = first + (int)reader.ReadUInt32();
                 indices.Add(part);
             }
-            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path), hideFlags = HideFlags.DontSave, indexFormat = IndexFormat.UInt32 };
+            Bounds whole = default;
+            if (oneIn > 1)
+            {
+                whole = GeometryUtility.CalculateBounds(positions.ToArray(), Matrix4x4.identity);
+                ThinParts(positions, normals, uvs, indices, oneIn);
+            }
+            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path) + (oneIn > 1 ? "~" + oneIn : ""), hideFlags = HideFlags.DontSave, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(positions); mesh.SetNormals(normals); mesh.SetUVs(0, uvs);
             mesh.subMeshCount = parts;
             for (int p = 0; p < parts; p++) mesh.SetTriangles(indices[p], p, false);
             mesh.RecalculateBounds();
+            // (a thinned mesh keeps its whole self's bounds: its height and reach scale the tree as the whole one would be)
+            if (oneIn > 1) mesh.bounds = whole;
             mesh.RecalculateTangents();
             bool phone = Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
             if (phone) PhoneLayout(mesh, indices);
             // (lane 6: on the phone a mesh nothing reads on the CPU keeps no CPU copy: on an iPhone's shared memory a readable mesh is held twice.
             // The grass tufts stay readable: Thin reads them)
             mesh.UploadMeshData(phone && !KeepsCpuCopy(path));
-            Meshes[path] = mesh;
+            Meshes[keyOf] = mesh;
             return mesh;
+        }
+
+        /// <summary>
+        /// Round 13: a model's leaf parts (a part holding at least 40% of its triangles and over 2000 of them: the needles' cards, a sapling's twigs) thinned to one
+        /// piece in <paramref name="oneIn"/> (a piece: triangles that share vertices), each kept piece grown about its own middle by 0.8 times the root of
+        /// <paramref name="oneIn"/>, so the crown keeps its cover and outline at a share of the triangles. Bark, trunks and branches are kept as they are.
+        /// </summary>
+        public static void ThinParts(List<Vector3> positions, List<Vector3> normals, List<Vector2> uvs, List<int[]> parts, int oneIn)
+        {
+            long total = 0;
+            foreach (int[] p in parts) total += p.Length;
+            float widen = Mathf.Max(1f, 0.8f * Mathf.Sqrt(oneIn));
+            int n = positions.Count;
+            var parent = new int[n];
+            for (int i = 0; i < n; i++) parent[i] = i;
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            var map = new int[n];
+            for (int i = 0; i < n; i++) map[i] = -1;
+            var outPositions = new List<Vector3>(); var outNormals = new List<Vector3>(); var outUvs = new List<Vector2>();
+            for (int p = 0; p < parts.Count; p++)
+            {
+                int[] tri = parts[p];
+                var kept = new List<int>(tri.Length);
+                bool thin = tri.Length >= 0.4 * total && tri.Length / 3 > 2000;
+                // (from one in eight, a large second part (a far tree's bark and branches) is thinned too, by a quarter as much and not widened)
+                int partOne = thin ? oneIn : oneIn >= 8 && tri.Length / 3 > 2000 ? oneIn / 4 : 1;
+                float partWiden = thin ? widen : 1f;
+                if (partOne <= 1)
+                {
+                    foreach (int v in tri)
+                    {
+                        if (map[v] < 0) { map[v] = outPositions.Count; outPositions.Add(positions[v]); outNormals.Add(normals[v]); outUvs.Add(uvs[v]); }
+                        kept.Add(map[v]);
+                    }
+                    parts[p] = kept.ToArray();
+                    continue;
+                }
+                for (int t = 0; t < tri.Length; t += 3) { int a = Find(tri[t]); parent[Find(tri[t + 1])] = a; parent[Find(tri[t + 2])] = a; }
+                var order = new Dictionary<int, int>(); var sum = new Dictionary<int, Vector3>(); var count = new Dictionary<int, int>();
+                var seen = new HashSet<int>();
+                foreach (int v in tri)
+                {
+                    int root = Find(v);
+                    if (!order.ContainsKey(root)) { order[root] = order.Count; sum[root] = Vector3.zero; count[root] = 0; }
+                    if (seen.Add(v)) { sum[root] += positions[v]; count[root]++; }
+                }
+                for (int t = 0; t < tri.Length; t += 3)
+                {
+                    int root = Find(tri[t]);
+                    if (order[root] % partOne != 0) continue;
+                    Vector3 middle = sum[root] / count[root];
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int v = tri[t + k];
+                        if (map[v] < 0) { map[v] = outPositions.Count; outPositions.Add(middle + (positions[v] - middle) * partWiden); outNormals.Add(normals[v]); outUvs.Add(uvs[v]); }
+                        kept.Add(map[v]);
+                    }
+                }
+                parts[p] = kept.ToArray();
+            }
+            positions.Clear(); positions.AddRange(outPositions);
+            normals.Clear(); normals.AddRange(outNormals);
+            uvs.Clear(); uvs.AddRange(outUvs);
         }
 
         /// <summary>A mesh the CPU reads after it is made (<see cref="Thin"/>'s grass tufts): kept readable on the phone.</summary>

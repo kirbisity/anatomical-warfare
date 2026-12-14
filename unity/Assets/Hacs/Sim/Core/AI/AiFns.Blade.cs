@@ -106,7 +106,9 @@ namespace Hacs.Sim.AI
                 if (current != null && current.State == "up" && !PastFighting(current) && world.Time < (fighter.FocusKeptUntil ?? double.NegativeInfinity)) return current;
                 fighter.FocusKeptUntil = world.Time + t.Config.TableDuel.FocusEvery;
             }
-            var crowds = new OrderedMap<double, double>();
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            OrderedMap<double, double> crowds = scratch.Crowds;
+            crowds.Clear();
             for (int i = 0; i < world.Fighters.Count; i++) // js-for-of
             {
                 Fighter mate = world.Fighters[i];
@@ -115,13 +117,15 @@ namespace Hacs.Sim.AI
             }
             Func<Fighter, bool> chased = (other) => !PursuedByOthers(d, world, fighter, other, crowds);
             if (current != null && current.State == "up" && !PastFighting(current) && chased(current) && !CloserAtHand(d, world, fighter, current) && !LeavesHeld(d, world, fighter, current)) return current;
-            var standing = new List<Fighter>();
+            List<Fighter> standing = scratch.Standing;
+            standing.Clear();
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter other = world.Fighters[i];
                 if (FoeOf(d, world.Tables, fighter, other) && other.State == "up" && !PastFighting(other)) standing.Add(other);
             }
-            var worth = new List<Fighter>();
+            List<Fighter> worth = scratch.Worth;
+            worth.Clear();
             for (int i = 0; i < standing.Count; i++) if (chased(standing[i])) worth.Add(standing[i]);
             bool leftToOthers = worth.Count < standing.Count;
             if (standing.Count > 0 && worth.Count == 0)
@@ -150,7 +154,8 @@ namespace Hacs.Sim.AI
             Func<Fighter, double> score = (other) =>
                 V3.Length(V3.Sub(Fighters.Point(other.X, P.Pelvis), at)) + crowding(other) + ai.Cohesion.Focus * FromMyLeader(world, fighter, other)
                 - (Truthy(shooters) && other.Mount == null && StyleRanged(t, other.Style) ? shooters : 0);
-            var facing = new List<Fighter>();
+            List<Fighter> facing = scratch.Facing;
+            facing.Clear();
             for (int i = 0; i < standing.Count; i++) if (!LeavesHeld(d, world, fighter, standing[i])) facing.Add(standing[i]);
             if (facing.Count == 0 && leftToOthers)
             {

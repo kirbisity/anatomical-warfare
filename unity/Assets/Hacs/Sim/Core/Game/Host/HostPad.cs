@@ -464,17 +464,22 @@ namespace Hacs.Game.Host
             _hasView = true;
         }
 
+        /// <summary>The camera's view as the command carries it (null: none placed yet); a watched battle's too.</summary>
+        public View ViewNow() =>
+            !_hasView ? null : new View { Eye = (double[])_viewEye.Clone(), Ahead = (double[])_viewAhead.Clone(), Half = _viewHalf, At = (double[])_viewAt.Clone() };
+
         /// <summary>The command's fields from the keys (main.js boutCommand 1066-1091, with a man played); null with no view or nobody played.</summary>
         public PadCommand CommandNow(double realNow)
         {
             if (!_hasView || Me() == null) return null;
+            View view = ViewNow();
             var keys = new List<string>();
             foreach (string key in _fightKeys) keys.Add(key); // js-for-of ([...fightKeys]: a copy)
             var walk = new List<string>();
             foreach (string key in _walkHeld) walk.Add(key); // js-for-of
             return new PadCommand
             {
-                View = new View { Eye = (double[])_viewEye.Clone(), Ahead = (double[])_viewAhead.Clone(), Half = _viewHalf, At = (double[])_viewAt.Clone() },
+                View = view,
                 Stick = new SimStick { Keys = keys, Ahead = (double[])_viewAhead.Clone(), Right = (double[])_viewRight.Clone(), Running = _walkRunning, Throttle = ControlFns.KeyThrottle(_k.C, realNow - (_runHeldSince ?? realNow)) },
                 Walk = new SimWalk { Keys = walk, Look = (double[])_viewLook.Clone(), Running = _walkRunning },
             };

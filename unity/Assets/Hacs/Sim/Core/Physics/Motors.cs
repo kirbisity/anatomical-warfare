@@ -42,7 +42,7 @@ namespace Hacs.Sim.Physics
                 Copy3(scratch.MotorVelocity, risen.Velocity);
                 return;
             }
-            StandingTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity);
+            StandingTargetInto(world.Tables, fighter, index, scratch.MotorAim, scratch.MotorVelocity, scratch);
         }
 
         private static void Copy3(double[] into, double[] from)
@@ -72,11 +72,12 @@ namespace Hacs.Sim.Physics
         {
             var target = new double[] { 0, 0, 0 };
             var velocity = new double[] { 0, 0, 0 };
-            StandingTargetInto(t, fighter, index, target, velocity);
+            StandingTargetInto(t, fighter, index, target, velocity, null);
             return new PartTarget { Target = target, Velocity = velocity };
         }
 
-        private static void StandingTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity)
+        // (`scratch` null: fresh arrays, for a caller that has no world; else the world's pool, no new array.)
+        private static void StandingTargetInto(Tables t, Fighter fighter, int index, double[] target, double[] velocity, PhysicsState scratch)
         {
             ParticleInfo info = t.ParticleInfo[index];
             double[] desired = fighter.Desired[index];
@@ -90,6 +91,15 @@ namespace Hacs.Sim.Physics
             // (In a jump's flight the feet go with the hips, under them.)
             if (info.Foot)
             {
+                if (scratch != null)
+                {
+                    int footMark = scratch.Vec.Mark();
+                    Feet.FootTargetInto(scratch.Vec, t.Config, fighter, Side(fighter.Feet, info.Side), target);
+                    scratch.Vec.Release(footMark);
+                    if (SolverPending.InJumpFlight(fighter)) SolverPending.PointInto(velocity, fighter.V, P.Pelvis);
+                    else Feet.SwingVelocityInto(t.Config, fighter, Side(fighter.Feet, info.Side), velocity);
+                    return;
+                }
                 Copy3(target, Feet.FootTarget(t.Config, fighter, Side(fighter.Feet, info.Side)));
                 if (SolverPending.InJumpFlight(fighter)) SolverPending.PointInto(velocity, fighter.V, P.Pelvis);
                 else Copy3(velocity, Feet.SwingVelocity(t.Config, fighter, Side(fighter.Feet, info.Side)));
@@ -101,6 +111,12 @@ namespace Hacs.Sim.Physics
                 if (Side(fighter.Feet, side).Lifted == true)
                 {
                     ToWorldInto(fighter, desired, target);
+                    SolverPending.PointInto(velocity, fighter.V, info.Hip.Value);
+                    return;
+                }
+                if (scratch != null)
+                {
+                    StandingKneeInto(t, fighter, info, scratch, target);
                     SolverPending.PointInto(velocity, fighter.V, info.Hip.Value);
                     return;
                 }
@@ -134,6 +150,31 @@ namespace Hacs.Sim.Physics
             double dz = desired[2] - from[2];
             Set3(target, x[at] + (dx * cos + dz * sin), x[at + 1] + (desired[1] - from[1]), x[at + 2] + (-dx * sin + dz * cos));
             SolverPending.PointInto(velocity, fighter.V, anchor);
+        }
+
+        // standingTarget's knee, the same sums over the pool (no new array while the knee is in its range; out of it, joints.js's swivel as it was).
+        private static void StandingKneeInto(Tables t, Fighter fighter, ParticleInfo info, PhysicsState scratch, double[] target)
+        {
+            V3Pool v = scratch.Vec;
+            int mark = v.Mark();
+            string side = info.Side;
+            double[] hip = v.Point(fighter.X, info.Hip.Value);
+            double[] foot = v.Take();
+            Feet.FootTargetInto(v, t.Config, fighter, Side(fighter.Feet, side), foot);
+            double kneeOut = t.Pose.Pose.KneeOut;
+            double @out = fighter.RunPose > 0 ? kneeOut + (t.Config.World.RunMode.KneeOut - kneeOut) * fighter.RunPose.Value : kneeOut;
+            double[] pole = v.YawRotate(1, 0, side == "l" ? @out : -@out, fighter.Yaw);
+            Lengths L = fighter.Body.Lengths;
+            double[] knee = Pose.TwoBoneIK(v, hip, foot, L.Thigh, L.Shank, pole);
+            // Where the hips have turned the knee further than they can, it comes round.
+            TrunkAxes axes = Joints.TrunkAxesInto(scratch.Vec.AxesA, v.Point(fighter.X, P.Pelvis), v.Point(fighter.X, P.Neck), v.Point(fighter.X, P.LHip), v.Point(fighter.X, P.RHip));
+            double margin = t.Config.World.LimbTwist.SoftBand;
+            // (SwivelIntoRange gives the knee itself where its range holds: only when it does not does it build anything.)
+            double excess = 0;
+            if (axes != null) excess += System.Math.Abs(Joints.TwistExcessFast(t, "leg", Joints.LimbTwistInto(scratch.Vec.TurnA, t, axes, "leg", side, hip, knee, foot), margin));
+            double[] swivelled = axes == null || excess == 0 ? knee : Joints.SwivelIntoRange(t, axes, "leg", side, hip, knee, foot, margin: margin);
+            Copy3(target, swivelled);
+            v.Release(mark);
         }
 
         /// <summary>
