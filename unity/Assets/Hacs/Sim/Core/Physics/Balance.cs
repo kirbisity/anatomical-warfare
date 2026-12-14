@@ -62,9 +62,13 @@ namespace Hacs.Sim.Physics
             bool planted = fighter.Feet.L.Lifted != true && fighter.Feet.R.Lifted != true;
             // (A runner's hips are never over a base; an animal running on all fours, or a body on its knuckles, has its base to its hands.)
             bool fours = (fighter.Rush != null && RootsFeetPlaceholders.StyleChargeFours(world.Tables, fighter.Style)) || RootsFeetPlaceholders.QuadBearing(fighter);
+            // (The three points are slots of the world's vector pool, read at once by OutsideBase, which keeps none, and given back.)
+            V3Pool vec = world.Engine.Physics.Vec;
+            int mark = vec.Mark();
             double outside = fours
-                ? OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), Between(fighter, P.LFoot, P.RFoot), RootsFeetPlaceholders.HandsBase(fighter))
-                : planted && !Feet.Striding(config, fighter) ? OutsideBase(RootsFeetPlaceholders.Point(fighter.X, P.Pelvis), RootsFeetPlaceholders.Point(fighter.X, P.LFoot), RootsFeetPlaceholders.Point(fighter.X, P.RFoot)) : 0;
+                ? OutsideBase(vec.Point(fighter.X, P.Pelvis), Between(fighter, P.LFoot, P.RFoot), RootsFeetPlaceholders.HandsBase(fighter))
+                : planted && !Feet.Striding(config, fighter) ? OutsideBase(vec.Point(fighter.X, P.Pelvis), vec.Point(fighter.X, P.LFoot), vec.Point(fighter.X, P.RFoot)) : 0;
+            vec.Release(mark);
             double legLength = body.Lengths.Thigh + body.Lengths.Shank;
             // Heels make it easy to go over; riot gear's wide stance and weight, hard. (Wet clay, a ladder's rails, spent legs.)
             double tired = 1 - w.Rise.LegFatigue * (1 - Overdraft.FatigueScale(config, fighter.Stamina) * HeatFns.HeatStrength(config, fighter));

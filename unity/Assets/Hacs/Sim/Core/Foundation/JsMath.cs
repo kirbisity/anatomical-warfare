@@ -28,7 +28,8 @@ namespace Hacs.Sim.Foundation
         /// constant folding give the same bits). Its special cases are ECMAScript's, not C99's: a NaN exponent gives NaN, (+-1) ** +-Infinity is NaN,
         /// and a zero exponent gives 1 even for a NaN base.
         /// </summary>
-        public static double Pow(double x, double y) => V8Ieee754.Pow(x, y);
+        // (y is 2: V8's pow answers x * x there, after the NaN tests that x * x answers the same; the many squares are not worth the full routine's setup)
+        public static double Pow(double x, double y) => y == 2 ? x * x : V8Ieee754.Pow(x, y);
         public static double Sqrt(double x) => Math.Sqrt(x);
 
         /// <summary>

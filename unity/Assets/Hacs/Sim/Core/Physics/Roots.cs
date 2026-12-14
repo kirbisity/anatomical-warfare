@@ -73,6 +73,15 @@ namespace Hacs.Sim.Physics
         /// <summary>moveRoot(world, fighter, dt) (:5429): the stance turned to face, driven and carried, and kept on the floor.</summary>
         public static void MoveRoot(World world, Fighter fighter, double dt)
         {
+            // (His pelvis, his forward and his left are slots of the world's vector pool, given back when he is done: none is kept.)
+            V3Pool vec = world.Engine.Physics.Vec;
+            int mark = vec.Mark();
+            MoveRootWith(world, fighter, dt, vec);
+            vec.Release(mark);
+        }
+
+        private static void MoveRootWith(World world, Fighter fighter, double dt, V3Pool vec)
+        {
             Config config = world.Tables.Config;
             CfgWorld w = config.World;
             Fighter opponent = Arms.OpponentFor(world, fighter);
@@ -100,7 +109,7 @@ namespace Hacs.Sim.Physics
             double toTurn = 0;
             if (facePoint != null)
             {
-                double[] from = RootsFeetPlaceholders.Point(fighter.X, P.Pelvis);
+                double[] from = vec.Point(fighter.X, P.Pelvis);
                 double[] to = facePoint;
                 // (A weapon art that turns the whole body away and back through the blow, `turn`: physics/arts.js artTurn.)
                 double desiredYaw = JsMath.Atan2(-(to[2] - from[2]), to[0] - from[0]) + RootsFeetPlaceholders.ArtTurn(fighter.Punch);
@@ -135,7 +144,7 @@ namespace Hacs.Sim.Physics
             }
             // Footwork has inertia: the stance accelerates and brakes at what the legs can push (in the fight's footwork as quick as his leg muscle is).
             double legs = LegsOf(w, fighter) * (RootsFeetPlaceholders.Walking(fighter) ? 1 : GaitFns.FootworkQuickness(config, fighter));
-            double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
+            double[] forward = vec.YawRotate(1, 0, 0, fighter.Yaw);
             double drive = fighter.Move;
             // A lunge: the legs drive the body in behind the point while it travels.
             Punch punch = fighter.Punch;
@@ -196,7 +205,7 @@ namespace Hacs.Sim.Physics
                 if (fighter.Rush.T >= fighter.Rush.Duration) { fighter.Rush = null; fighter.JsSet("rush"); }
             }
             // A sidestep (+ to the left), slower than stepping in or out.
-            double[] left = Yaw.Rotate(new double[] { 0, 0, 1 }, fighter.Yaw);
+            double[] left = vec.YawRotate(0, 0, 1, fighter.Yaw);
             double side = fighter.Rush != null ? 0 : (fighter.Strafe ?? 0) * w.SidestepShare * (fighter.Crawling == true ? w.Crawl.Speed : 1) * (netted ? world.Tables.Weapons.Net.Step : 1);
             // Off the line (a sidestep defence): one quick step to the side, as fast as his legs and gear let him.
             if (fighter.Defence?.Name == "sidestep" && fighter.Rush == null && fighter.Crawling != true) side = fighter.Defence.Side * RootsFeetPlaceholders.SidestepStep(world.Tables) * (netted ? world.Tables.Weapons.Net.Step : 1);
