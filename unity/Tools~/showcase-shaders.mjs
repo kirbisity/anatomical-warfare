@@ -222,7 +222,13 @@ const generated = {}; // the files this writes: name -> text
 {
   const p = parityText('Face');
   let surf = surfaceOf(p, ['void hacsFinal', 'void vert(inout appdata_full v)', 'half4 LightingHacsSkin(', 'void LightingHacsSkin_GI(']);
-  generated['HacsFaceSurf.g.hlsl'] = header('Hacs/Showcase/Face: the parity face shader\'s uniforms, helpers and surface function (slice G5a, G5c).') + surf + '\n' + SHIM + `    s.skin = 1;
+  // (the parity face's surf writes a SurfaceOutputSkin, with the oily lobe and the thin ears' rim)
+  const skinShim = SHIM.replace('SurfaceOutputStandard o = (SurfaceOutputStandard)0;', 'SurfaceOutputSkin o = (SurfaceOutputSkin)0;');
+  generated['HacsFaceSurf.g.hlsl'] = header('Hacs/Showcase/Face: the parity face shader\'s uniforms, helpers and surface function (slice G5a, G5c).') + surf + '\n' + skinShim + `    s.skin = 1;
+    // (the skin's second, sharper lobe and the ears' rim lit through: LightingHacsSkin's, in HacsUrpForward.hlsl)
+    s.oily = o.Oily * _Sheen;
+    s.thin = o.Thin;
+    s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;
 #ifndef _PAINTED
     // (the sun let a way through the skin: LightingHacsSkin's wrap, the look's own wrap in HacsUrpForward.hlsl)
     s.wrap = _Scatter;
