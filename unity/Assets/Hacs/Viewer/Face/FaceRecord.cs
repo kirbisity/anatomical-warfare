@@ -18,6 +18,29 @@ namespace Hacs.Viewer
         public string HairStyle, FacialHair, HairLength, HairScalp;
         /// <summary>The hair style's stubble (hairmass.js HAIR_SHAPES), -1 where it has none.</summary>
         public double HairStubble;
+        /// <summary>(v13, K-ERA) His own face colour as an opaque ARGB (Guan Yu's red-brown 0xffb06c48), 0 for none: the head's skin is tinted to it (<see cref="FaceTint"/>).</summary>
+        public uint FaceColor;
+        /// <summary>The tone the head's skin is drawn in: <see cref="Skin"/>, or his face colour where he has one.</summary>
+        public Color32 Tone => FaceTint.Tone(Skin, FaceColor);
+    }
+
+    /// <summary>
+    /// (v13, K-ERA) A face colour on the photo head: the cast's skin tone (which the shader multiplies the photo's albedo by, over the atlas's neutral) taken to the
+    /// face colour, so the photo's own shading, pores and features stay and only the tone changes. 0: none, the cast's skin as it was.
+    /// </summary>
+    public static class FaceTint
+    {
+        public static Color32 Tone(Color32 skin, uint faceColor)
+        {
+            if (faceColor == 0) return skin;
+            return new Color32((byte)(faceColor >> 16), (byte)(faceColor >> 8), (byte)faceColor, 255);
+        }
+
+        /// <summary>The adapter from the hub's reader: his <see cref="FighterInfo.FaceColor"/> onto his cast (no cast: nothing).</summary>
+        public static void Apply(FighterInfo info, FaceRecord face)
+        {
+            if (face?.Cast != null && info != null) face.Cast.FaceColor = info.FaceColor;
+        }
     }
 
     /// <summary>What a man's head needs of him that the C# cannot derive (HRPL v7's FACE block): his headgear's flags, the morph's inputs, and his cast.</summary>

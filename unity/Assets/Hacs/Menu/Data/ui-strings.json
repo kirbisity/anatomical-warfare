@@ -139,6 +139,10 @@
     "en": "Low",
     "zh": "低"
   },
+  "settings.quality.phonelow": {
+    "en": "Phone Low",
+    "zh": "手机低"
+  },
   "settings.quality.auto.text": {
     "en": "The frame rate picks the pixels and the detail. A phone starts a step down.",
     "zh": "按帧率决定分辨率和细节。手机会从低一档开始。"
@@ -150,6 +154,10 @@
   "settings.quality.low.text": {
     "en": "The cheapest picture and the fewest pixels.",
     "zh": "最省的画面，最少的像素。"
+  },
+  "settings.quality.phonelow.text": {
+    "en": "Low with the after-effects cut to the colour grade and a plain upscale: the lightest picture, for a phone that runs warm.",
+    "zh": "在低画质基础上只保留调色，并用普通放大：最轻的画面，适合发热的手机。"
   },
   "settings.dynres": {
     "en": "Dynamic resolution",

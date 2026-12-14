@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Editor
     /// Contact sheets of every unit the custom battle offers (GV-UNITS), drawn by the viewer as a battle draws them, so a unit that draws wrong is seen
     /// before the placement screen is built on it:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.UnitSheets.Render -captureOut DIR [-ffmpeg EXE]
-    ///       [-only england,ming,themes] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
+    ///       [-only england,ming,themes,riot (factions, groups, unit ids)] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
     /// The units are custombattle.js customUnitsOf's (Content/Setups CustomBattles: each faction's period-army ranks in each style, then its roster cards
     /// on foot and on horse where they ride), each man made as the battle makes the unit's first man (MakeAt(0)) and dressed in his faction's colours as
     /// the red side (armythemes.js factionThemes, themedMan). After them, every ARMY_THEMES theme on a unit of a kit it dresses ("themes"). Up to 8 men
@@ -150,7 +150,7 @@ namespace Hacs.Viewer.Editor
                         catch (Exception e) { s.Inputs = raw; s.Note = "unthemed: " + e.GetType().Name + " " + e.Message; }
                     }
                     catch (Exception e) { s.Note = "not made: " + e.GetType().Name + " " + e.Message; }
-                    if (Wanted(group, faction.Key)) subjects.Add(s);
+                    if (Wanted(group, faction.Key) || (only != null && Array.IndexOf(only, unit.Id) >= 0)) subjects.Add(s);
                 }
             }
             // every ARMY_THEMES theme on the first man on foot of each of (up to two of) the kits it dresses, as its side's leader would wear it (a standard)

@@ -29,7 +29,10 @@ Shader "Hacs/Props"
         {
             if (uHacsLook < 0.5 || metal < 0.35) return albedo;
             float top = max(albedo.r, max(albedo.g, albedo.b));
-            return top > HACS_STEEL_ALBEDO ? albedo * (HACS_STEEL_ALBEDO / top) : albedo;
+            // (a gilt or brass metal, strongly coloured, keeps its brightness: gold reflects far more than iron; the cap is for the greys of steel)
+            float saturation = top > 0.0 ? (top - min(albedo.r, min(albedo.g, albedo.b))) / top : 0.0;
+            float cap = lerp(HACS_STEEL_ALBEDO, 0.75, smoothstep(0.55, 0.8, saturation));
+            return top > cap ? albedo * (cap / top) : albedo;
         }
 
 
