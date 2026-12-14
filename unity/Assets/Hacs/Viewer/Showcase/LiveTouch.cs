@@ -76,6 +76,14 @@ namespace Hacs.Viewer.Showcase
             _root = null;
         }
 
+        /// <summary>Draw the controls into <paramref name="target"/> over what the HUD's panel drew there (no clear): the capture lays that texture over its frames.</summary>
+        public void RenderInto(RenderTexture target)
+        {
+            if (_doc == null) return;
+            _doc.panelSettings.targetTexture = target;
+            _doc.panelSettings.clearColor = false;
+        }
+
         /// <summary>Draw the controls inside <paramref name="host"/> (the HUD's root) instead of on their own panel: the capture, whose frames take the HUD's panel only.</summary>
         public void HostIn(VisualElement host)
         {
@@ -113,12 +121,10 @@ namespace Hacs.Viewer.Showcase
                 // (the document's root is laid out by its content: a panel with nothing in the flow gave it no height, and the stick and buttons,
                 // set from the bottom, were drawn above the screen. The root and ours fill the panel)
                 top.style.flexGrow = 1;
-                top.style.width = Length.Percent(100); top.style.height = Length.Percent(100);
             }
             _root = new VisualElement { name = "touch-root", pickingMode = PickingMode.Ignore };
             _root.style.position = Position.Absolute;
-            _root.style.left = 0; _root.style.top = 0;
-            _root.style.width = Length.Percent(100); _root.style.height = Length.Percent(100);
+            _root.style.left = 0; _root.style.right = 0; _root.style.top = 0; _root.style.bottom = 0;
             top.Add(_root);
 
             // the tap surface (target): the whole screen under the buttons
@@ -131,18 +137,18 @@ namespace Hacs.Viewer.Showcase
             _hint = new Label(Scheme == TouchControls.Target ? "Tap his head, body or legs to strike there" : "");
             _hint.pickingMode = PickingMode.Ignore;
             _hint.style.position = Position.Absolute;
-            _hint.style.top = 96; _hint.style.left = 0; _hint.style.right = 0;
+            _hint.style.top = 80; _hint.style.left = 0; _hint.style.right = 0;
             _hint.style.unityTextAlign = TextAnchor.MiddleCenter;
             _hint.style.color = new Color(1f, 1f, 1f, 0.75f);
-            _hint.style.fontSize = 18;
+            _hint.style.fontSize = 13;
             _root.Add(_hint);
 
             // the stick, bottom left
-            _stickBase = Disc("touch-stick", 180, new Color(1f, 1f, 1f, 0.12f));
-            _stickBase.style.left = 40; _stickBase.style.bottom = 40;
-            _stickKnob = Disc("touch-knob", 76, new Color(1f, 1f, 1f, 0.35f));
+            _stickBase = Disc("touch-stick", StickSize, new Color(1f, 1f, 1f, 0.12f));
+            _stickBase.style.left = 24; _stickBase.style.bottom = Bottom;
+            _stickKnob = Disc("touch-knob", KnobSize, new Color(1f, 1f, 1f, 0.35f));
             _stickKnob.pickingMode = PickingMode.Ignore;
-            _stickKnob.style.left = 52; _stickKnob.style.top = 52;
+            _stickKnob.style.left = KnobRest; _stickKnob.style.top = KnobRest;
             _stickBase.Add(_stickKnob);
             _stickBase.RegisterCallback<PointerDownEvent>(e => { _stickPointer = e.pointerId; _stickBase.CapturePointer(e.pointerId); MoveStick(e.localPosition); });
             _stickBase.RegisterCallback<PointerMoveEvent>(e => { if (e.pointerId == _stickPointer) MoveStick(e.localPosition); });
@@ -152,16 +158,16 @@ namespace Hacs.Viewer.Showcase
 
             // Guard, Run, Lock, Jump: bottom right
             var common = Column("touch-common");
-            common.style.right = 32; common.style.bottom = 40;
-            foreach ((string label, string key, bool held) in TouchControls.CommonButtons) common.Add(MakeButton(label, key, held, 110));
+            common.style.right = 16; common.style.bottom = Bottom;
+            foreach ((string label, string key, bool held) in TouchControls.CommonButtons) common.Add(MakeButton(label, key, held, CommonWidth));
             _root.Add(common);
 
             // the strikes (buttons): two rows above the right cluster
             _attacks = new VisualElement { name = "touch-attacks", pickingMode = PickingMode.Ignore };
             _attacks.style.position = Position.Absolute;
             // (five a row, left of the right cluster, clear of the stick)
-            _attacks.style.right = 32 + 110 + 8 + 24; _attacks.style.bottom = 40;
-            _attacks.style.width = 5 * (AttackWidth + 8) + 24;
+            _attacks.style.right = 16 + CommonWidth + 8 + 12; _attacks.style.bottom = Bottom;
+            _attacks.style.width = 5 * (AttackWidth + 8) + 4;
             _attacks.style.flexDirection = FlexDirection.Row;
             _attacks.style.flexWrap = Wrap.Wrap;
             if (Scheme == TouchControls.Buttons)
@@ -169,7 +175,8 @@ namespace Hacs.Viewer.Showcase
             _root.Add(_attacks);
         }
 
-        private const float AttackWidth = 100;
+        // (in the HUD panel's units: about 740 x 415 on a 16:9 screen, the panel scaled up to the screen; the bottom clear of the HUD's speed bar)
+        private const float AttackWidth = 76, CommonWidth = 84, ButtonHeight = 48, Bottom = 52, StickSize = 140, KnobSize = 60, KnobRest = (StickSize - KnobSize) / 2;
 
         private static VisualElement Disc(string name, float size, Color colour)
         {
@@ -194,10 +201,10 @@ namespace Hacs.Viewer.Showcase
         private VisualElement MakeButton(string label, string key, bool held, float width)
         {
             var b = new Label(label) { name = "touch-" + (key == " " ? "space" : key) };
-            b.style.width = width; b.style.height = 64;
+            b.style.width = width; b.style.height = ButtonHeight;
             b.style.marginTop = b.style.marginBottom = b.style.marginLeft = b.style.marginRight = 4;
             b.style.unityTextAlign = TextAnchor.MiddleCenter;
-            b.style.fontSize = 17;
+            b.style.fontSize = 13;
             b.style.color = Color.white;
             b.style.backgroundColor = new Color(0.08f, 0.08f, 0.1f, 0.55f);
             b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = 12;
@@ -269,10 +276,10 @@ namespace Hacs.Viewer.Showcase
 
         private void MoveStick(Vector2 local)
         {
-            float half = _stickBase.layout.width > 0 ? _stickBase.layout.width / 2 : 90;
+            float half = _stickBase.layout.width > 0 ? _stickBase.layout.width / 2 : StickSize / 2;
             Vector2 d = local - new Vector2(half, half);
             if (d.magnitude > half) d = d.normalized * half;
-            _stickKnob.style.left = half + d.x - 38; _stickKnob.style.top = half + d.y - 38;
+            _stickKnob.style.left = half + d.x - KnobSize / 2; _stickKnob.style.top = half + d.y - KnobSize / 2;
             _stickAt = new Vector2(d.x, -d.y);   // (y up)
             _stick.Clear();
             _stick.AddRange(TouchControls.StickHeld(_stickAt, half * 0.25f));
@@ -283,7 +290,7 @@ namespace Hacs.Viewer.Showcase
             _stickPointer = -1;
             _stickAt = Vector2.zero;
             _stick.Clear();
-            if (_stickKnob != null) { _stickKnob.style.left = 52; _stickKnob.style.top = 52; }
+            if (_stickKnob != null) { _stickKnob.style.left = KnobRest; _stickKnob.style.top = KnobRest; }
         }
 
         private void LateUpdate()

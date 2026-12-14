@@ -72,7 +72,9 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>Spectators nearer the sand's middle than this (m) are drawn whole; farther, as their plainer selves.</summary>
         public float CrowdNear = 30f;
         /// <summary>Lane 4: inside this (m from the sand's middle) the spectators are the game's own body (SeatedSpectator, about 560 triangles each); the phone's nearer.</summary>
-        public float BodyNear = 24f, BodyNearPhone = 20f;
+        // (Lane 6, the phone bench of 2026-12-13 at 2045x943, Phone tier, M1 Pro: 20 m 1.01M triangles 13.4 ms a frame, 17 m 0.79M 12.6 ms, 0 m 0.65M
+        // 12.3 ms. 17 keeps the podium rows whole for about two thirds of the bodies' cost saved.)
+        public float BodyNear = 24f, BodyNearPhone = 17f;
 
         // ---- the sand's wear (the forest's Wear on sand: where the record's men stand and plant their feet the raked sand is churned)
         public float Tread = 0.5f, Scuff = 2.6f, TreadWide = 1.2f, ScuffWide = 0.36f, Path = 0.25f, Patches = 0.5f, BareSpots = 0.3f;

@@ -47,6 +47,8 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool script;
             /// <summary>(lane 6) "target" or "buttons": the touch controls of that scheme laid over the HUD in "keys" (the screenshots of each scheme).</summary>
             public string touch = "";
+            /// <summary>(lane 6) Tuning laid over the place's own before the run, as look.json's values ("{\"colosseum\":{\"BodyNearPhone\":17}}"): the phone bench's levers.</summary>
+            public string tune = "";
         }
 
         private static Session _session;
@@ -263,7 +265,7 @@ namespace Hacs.Viewer.Showcase.Editor
                             _touch = holder.AddComponent<LiveTouch>();
                             _touch.Watch = _live;
                             _touch.Build(ask.touch);
-                            _touch.HostIn(_director.Hud.Root);
+                            _touch.RenderInto(_hud);
                         }
                     }
                 }
@@ -272,6 +274,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + _ask.duel + ".bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
                     _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
                     _director.SetLook(ShowcaseLooks.For(_viewer.Source));
+                    if (!string.IsNullOrEmpty(_ask.tune)) _director.Retune(_ask.tune);
                     // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
                     _director.SetShot(ShowcaseDirector.LiveShots[0]);
                 }
@@ -289,6 +292,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 FrameClock.Started += Started;
                 FrameClock.Drawn += Drawn;
                 Debug.Log("[liveplay] " + ask.play + ": " + _total + " frames at " + width + "x" + height + (_clipPath != null ? " to " + _clipPath : ""));
+                _report.Append("tier ").Append(Places.PlaceLookApplier.Tier).Append(", tune ").Append(string.IsNullOrEmpty(ask.tune) ? "none" : ask.tune).Append('\n');
             }
 
             private void OnStatus(LiveJsFrames bout)
