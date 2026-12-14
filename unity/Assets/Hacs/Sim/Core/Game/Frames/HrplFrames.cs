@@ -243,6 +243,62 @@ namespace Hacs.Game.Frames
             }
         }
 
+        /// <summary>
+        /// <see cref="Channels"/> written into <paramref name="dest"/> from <paramref name="at"/> (the same numbers, made the same way, no array a section);
+        /// returns how many were written.
+        /// </summary>
+        public static int ChannelsInto(IBoutView bout, HrplFrameState state, int index, HrplSection section, double[] dest, int at)
+        {
+            IFighterView man = bout.Men[index];
+            IReadOnlyList<double> x = man.Joints;
+            switch (section)
+            {
+                case HrplSection.Particles:
+                    for (int i = 0; i < 45; i++) dest[at + i] = Quantise(x[i]);
+                    return 45;
+                case HrplSection.Held:
+                    HeldInto(dest, at, x, man.MainHeld);
+                    HeldInto(dest, at + 6, x, man.OffHeld);
+                    return 12;
+                case HrplSection.Shield:
+                {
+                    ShieldFace disc = man.ShieldWorn != null ? bout.ShieldFaceOf(man) : null;
+                    for (int axis = 0; axis < 3; axis++) dest[at + axis] = Quantise(disc != null ? disc.Centre[axis] : x[P.LHand * 3 + axis]);
+                    return 3;
+                }
+                case HrplSection.Horse:
+                {
+                    double[] horse = HorseChannels(MountOf(bout, state, index));
+                    for (int i = 0; i < horse.Length; i++) dest[at + i] = horse[i];
+                    return horse.Length;
+                }
+                case HrplSection.Arms:
+                    return HrplArms.ChannelsInto(bout, state, index, HrplArms.Update(bout, man, state.ArmsOf(index, bout.Men.Count)), dest, at);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(section));
+            }
+        }
+
+        /// <summary><see cref="HeldChannels"/> into six places of <paramref name="dest"/>.</summary>
+        private static void HeldInto(double[] dest, int at, IReadOnlyList<double> x, IHeldView weapon)
+        {
+            if (!Held(weapon))
+            {
+                for (int i = 0; i < 6; i++) dest[at + i] = Quantise(x[P.RHand * 3 + (i % 3)]);
+                return;
+            }
+            int hand = HandOf(weapon.Hand);
+            IReadOnlyList<double> dir = weapon.Along;
+            double length = weapon.Length ?? double.NaN;
+            double handle = weapon.Handle ?? 0.12;
+            double sx = x[hand * 3] + dir[0] * length, sy = x[hand * 3 + 1] + dir[1] * length, sz = x[hand * 3 + 2] + dir[2] * length;
+            bool physics = weapon.Tip != null && JsMath.Hypot(weapon.Tip[0] - sx, weapon.Tip[1] - sy, weapon.Tip[2] - sz) < length;
+            for (int axis = 0; axis < 3; axis++) dest[at + axis] = Quantise(x[hand * 3 + axis] - dir[axis] * handle);
+            dest[at + 3] = Quantise(physics ? weapon.Tip[0] : sx);
+            dest[at + 4] = Quantise(physics ? weapon.Tip[1] : sy);
+            dest[at + 5] = Quantise(physics ? weapon.Tip[2] : sz);
+        }
+
         /// <summary>hrpl.mjs:382-394: a held weapon's tail and tip, or the right hand twice while it is not held.</summary>
         private static void HeldChannels(List<double> channel, IReadOnlyList<double> x, IHeldView weapon)
         {

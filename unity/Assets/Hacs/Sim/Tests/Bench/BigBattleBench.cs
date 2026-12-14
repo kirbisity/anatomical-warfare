@@ -31,7 +31,7 @@ namespace Hacs.Sim.Tests.Bench
         private static int Env(string name, int fallback) => int.TryParse(Environment.GetEnvironmentVariable(name), out int v) && v > 0 ? v : fallback;
 
         private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));
-        private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
+        internal static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
             new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
 
         // ---- the world: BigBattle.cs's custom file (copied: the Menu/Player code is not in this project), through the host's start ----
@@ -66,19 +66,19 @@ namespace Hacs.Sim.Tests.Bench
             o.Append("],\"formation\":\"hand\",\"generated\":true}");
         }
 
-        private sealed class Run
+        internal sealed class Run
         {
             public LiveHost Host;
             public readonly List<string> Errors = new List<string>();
         }
 
-        private static Run Start(int n)
+        internal static Run Start(int n, int wire = HrplHeaderRecords.Version)
         {
             var run = new Run();
             run.Host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
             {
                 if (kind == LivePackets.Error) run.Errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]);
-            });
+            }, wire);
             byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + CustomFile(n / 2) + "},\"seed\":1,\"playAs\":-1}");
             run.Host.Receive(LivePackets.Start, start, start.Length);
             Assert.That(run.Errors, Is.Empty, "the start");
@@ -86,7 +86,7 @@ namespace Hacs.Sim.Tests.Bench
         }
 
         /// <summary>One tick of the live host's most steps, as GameEntriesTests ticks it.</summary>
-        private static void Tick(Run run, int i)
+        internal static void Tick(Run run, int i)
         {
             var o = new HrplWriter(128);
             double dt = HostSpec.MostSteps * SimStep.Step;
