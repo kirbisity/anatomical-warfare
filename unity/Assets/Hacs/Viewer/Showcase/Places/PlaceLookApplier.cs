@@ -298,7 +298,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (look != r.RootLook) return null;
             if (sky.Kind == PlaceSkyKind.Hdri && !string.IsNullOrEmpty(sky.Hdri) && ShowcaseForest.Load != null)
             {
-                Shader panoramic = Shader.Find("Skybox/Panoramic");
+                Shader panoramic = ShowcaseForest.SkyShader();
                 if (panoramic != null && (_skyMade == sky.Hdri && _panoramic != null || ShowcaseForest.Load(ShowcaseForest.Root + sky.Hdri + "/" + sky.Hdri + "_4k.hdr", typeof(Texture)) is Texture))
                 {
                     if (_panoramic == null) _panoramic = new Material(panoramic) { hideFlags = HideFlags.DontSave };

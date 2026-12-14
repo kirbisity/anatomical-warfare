@@ -319,7 +319,7 @@ namespace Hacs.Viewer.Showcase
             Hide(true);
             if (look.HdriSky && Load != null && Load(Root + SkyMap + "/" + SkyMap + "_4k.hdr", typeof(Texture)) is Texture hdri)
             {
-                _sky = new Material(Shader.Find("Skybox/Panoramic")) { hideFlags = HideFlags.DontSave };
+                _sky = new Material(SkyShader()) { hideFlags = HideFlags.DontSave };
                 _owned.Add(_sky);
                 _sky.SetTexture("_MainTex", hdri);
                 Retune(look);
@@ -620,6 +620,15 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>A mesh the CPU reads after it is made (<see cref="Thin"/>'s grass tufts): kept readable on the phone.</summary>
+        /// <summary>
+        /// The HDRI sky's shader (lane 6, round 6): Skybox/Panoramic with its radiance held under half precision's top (Shaders/SkyPanorama.shader: the
+        /// HDRIs' sun reaches 117248, infinity in the iPhone's half, which blew the fight's reflection probe out and the kit that mirrors it white).
+        /// </summary>
+        public const string SkyShaderName = "Hacs/Showcase/SkyPanorama";
+
+        /// <summary>The HDRI sky's shader: <see cref="SkyShaderName"/>, else Unity's Skybox/Panoramic.</summary>
+        public static Shader SkyShader() => Shader.Find(SkyShaderName) ?? Shader.Find("Skybox/Panoramic");
+
         public static bool KeepsCpuCopy(string path) => path != null && path.Replace('\\', '/').Contains("/grass_");
 
         /// <summary>The bytes a vertex takes on the phone (position float3, normal and tangent half4, uv float2) and on the PC (all float).</summary>

@@ -763,6 +763,7 @@ namespace Hacs.Viewer.Showcase
                 : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
             if (due)
             {
+                probe.enabled = true;   // (a blown take switched it off: HarmonicsOf)
                 probe.transform.position = want;
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
@@ -880,13 +881,15 @@ namespace Hacs.Viewer.Showcase
                     }
             }
             ProbeTexels = (n > 0 ? sum / n : 0f, brightest, probe.realtimeTexture != null ? probe.realtimeTexture.graphicsFormat.ToString() : "none");
-            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304,
-            // the probe drawn while it was itself the scene's mirror): left out, and the mirror is the bare sky until a sound take comes, which breaks the loop)
+            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304;
+            // round 6 found the cause, the HDRI's sun past half's top, now held by Hacs/Showcase/SkyPanorama): left out, kept as a safety net. The mirror is the bare
+            // sky until a sound take comes, and the probe is switched off meanwhile: the renderers that blend it themselves (URP Lit, the gladiators' kit) read
+            // its infinite texels times an intensity of 0 as not a number, and drew white)
             if (n > 0 && sum / n > ProbeBlownMean)
             {
                 ProbeBlown++;
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-                probe.intensity = 0f;   // (the renderers that blend the probe themselves see none of it; the next take sets it back)
+                probe.enabled = false;   // (the next take switches it back on)
                 return;
             }
             if (probe.realtimeTexture != null)

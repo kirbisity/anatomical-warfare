@@ -34,9 +34,33 @@ namespace Hacs.Viewer.Showcase.Editor
         public override uint GetVersion() => Version;
         public override int GetPostprocessOrder() => 1000;
 
+        /// <summary>
+        /// The app's icon and launch picture (PlayerBuild.IconPath, LaunchPath): kept whole on every platform, at their own size (no power-of-two scaling,
+        /// up to <see cref="AppArtMax"/>), uncompressed and without mips. Xcode's icons and launch screen are made from the imported picture, so round 5's
+        /// 1024 cap left a 2360-wide launch picture at 1024 x 512, soft on a phone's screen.
+        /// </summary>
+        public const string AppArtFolder = "Assets/Hacs/Viewer/Showcase/Ios/";
+        public const int AppArtMax = 4096;
+
+        public static bool IsAppArt(string path) => path != null && path.Replace('\\', '/').StartsWith(AppArtFolder, StringComparison.Ordinal);
+
         private void OnPreprocessTexture()
         {
             var importer = (TextureImporter)assetImporter;
+            if (IsAppArt(assetPath))
+            {
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.maxTextureSize = AppArtMax;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                TextureImporterPlatformSettings art = importer.GetPlatformTextureSettings(Platform);
+                art.overridden = true;
+                art.maxTextureSize = AppArtMax;
+                art.format = TextureImporterFormat.RGBA32;
+                art.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SetPlatformTextureSettings(art);
+                return;
+            }
             bool hdr = assetPath.EndsWith(".hdr", StringComparison.OrdinalIgnoreCase) || assetPath.EndsWith(".exr", StringComparison.OrdinalIgnoreCase);
             if (!Rule(assetPath, importer.textureType, importer.textureShape, importer.textureCompression == TextureImporterCompression.Uncompressed, hdr, importer.maxTextureSize, out IosTexture rule)) return;
             if (importer.npotScale == TextureImporterNPOTScale.None && assetPath != CardSheet)
