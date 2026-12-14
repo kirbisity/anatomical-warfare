@@ -169,7 +169,7 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
   | post in 8 bits (`ldr`, no HDR target) | 14.0 | saves nothing |
   | grading only, 8 bits | 13.8 | |
 
-  On this Mac **the cost is URP's post pass itself**, not its effects, its HDR target or the scale-up. **For the iPhone lane**: there, the cheap post is
+  On this Mac the cost is not the post effects, the HDR target or the scale-up. (Corrected in round 5: it is **STP**, the upscaler, which `nopost` also turned off; see below.) **For the iPhone lane**: there, the cheap post is
   no post at all, with the tonemapping and grading done in the shaders, or a LUT on the final blit. Measure on the device before choosing, as a phone GPU's
   bandwidth may weigh the HDR target and the scale-up more than this Mac's does.
 - **Stand-in torches** (Pyongyang's fires stay stand-ins): every fire, torch and PlaceFx blaze alike, now has a hot core inside its tongues (`FireFx.Core`,
@@ -178,3 +178,40 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
 - **w3l 6542dbe1 merged**: the PlaceFx views are doubles (cast in `SplashRules.FordsOf`, `FireRules.BlazeOf`). `PlaceFxView.None` is a new object each call,
   so the director tells a change by `SplashRules.Signature` (the contents). It reads PlaceFx when the source changes, and twice a second while the source has
   none yet (a live fight's arrive at its start).
+
+## Round 5 (shader warm-up, the first frames, one phone number)
+
+Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
+
+- **Shader and pipeline-state warm-up** (`Fx/Quality/FxWarm`, recorded by the editor's `FxWarmRecord.Record` from a Colosseum and a sarhu60 run, 240 frames
+  each): `Resources/FxWarm/fx-variants.shadervariants` (8 variants of 8 shaders) and `fx-states-Metal.graphicsstate` (a GraphicsStateCollection, 88 pipeline
+  states; tracing works in the batch editor on Metal). The director warms both when the showcase is built (`FxWarm.Begin`); FxBench waits for them
+  (`-nowarm` for the before). **They did not move the once-a-run frames**: pools 9.7 -> 9.6 ms (sarhu60), marks 8.6 -> 8.7 ms (Colosseum). So that spike was
+  not Metal pipeline creation. Kept, as a device pays pipeline creation the Mac may hide; a phone needs its own trace (`fx-states-Metal` is the Mac's GPU's;
+  `FxWarm` loads only the file for the running device type, so re-run `FxWarmRecord` on an iPhone build to make the device's).
+- **What the ~9 ms frame was**: timed inside the frame, it was **turning a decal projector's GameObject on** (9.7 ms the first pool, 3 ms the next; 8.4 ms
+  the first wound mark), and the same for **changing a projector's material** (7.8 ms, a stain going from soaked to dry). URP takes the projector up again
+  each time. Fix: every projector is on from when it is made (behind the loading screen); one not shown is parked far under the ground, where the decal system
+  culls it (`ShowcaseBlood.Park`); a stain has a projector for each soak, the other parked. No projector is turned on or off, or changes material, in the fight.
+  - **Result: no long frame left** in either run (FxBench logs none): worst blood lap after the first frames 0.4 ms (was 9.7 and 8.6).
+  - The Colosseum's mean frame also fell, 12.3 -> 9.1 ms (render 10.9 -> 7.7); sarhu60 22.7 -> 20.9 to 22.4 (noise). The on/off toggling of marks each frame
+    seems to have cost render time too; I have not split that further.
+  - Captures of the Colosseum before and after differ only as two captures of the same code do (its dust is not frame-exact), and URP re-reads a moved
+    projector's transform each frame (`DecalUpdateCachedSystem`), the path the marks always used. No shot in the set shows a wound close enough to compare.
+- **The replay's first frames**: the director makes a replay's impact effects when it opens (`PrepareImpacts`, behind the loading screen, 11 to 16 ms
+  there) and steps each particle system once. The Colosseum's look-file path returned before it; fixed. **First-frame impacts: Colosseum 14 -> 3.1 ms,
+  sarhu60 6.7 -> 4.1 ms** (round 4's 13.2 and 17.7).
+- **One phone number** (Colosseum, Low, phone tier, **2532 x 1170**, render scale 0.8, warm-up on):
+
+  | Variant | Frame (ms) | |
+  |---|---|---|
+  | post as now (STP on) | 14.1 to 14.8 | |
+  | `cheappost` (grading only, STP still on) | 13.8 | round 4's "grading only" |
+  | `nostp` (full post, linear upscale) | 10.0 | |
+  | **`phonelow`** (grading only, linear upscale: the iPhone lane's Phone Low) | **9.4** | |
+  | `nopost` (no post, so no STP either) | 8.8 | |
+
+  Reconciled: round 4's 13.8 kept STP on; the iPhone lane's 9.0 ms has it off, at 2045 x 943 (35% fewer pixels). On this Mac **STP costs about 4 ms**;
+  the grading pass itself about 0.6 ms. **For the device run: Phone Low should cost about what `nopost` does plus 0.6 ms**, and on this Mac at 2532 x 1170
+  it is **9.4 ms**. If the device's Phone Low is far above its own no-post frame, STP is still on somewhere.
+
