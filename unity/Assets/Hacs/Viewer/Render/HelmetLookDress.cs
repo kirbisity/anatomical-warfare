@@ -56,7 +56,7 @@ namespace Hacs.Viewer
             }
             // (the load split: each finish is its own piece's, so the pieces are finished on worker threads (5.6 s on one: the Ming cones' and the kabutos'
             // decals), the same pieces made; the log under a lock)
-            System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, p => Finish(looks, p));
+            System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, ViewerWorkers.Parallel, p => Finish(looks, p));
         }
 
         /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>

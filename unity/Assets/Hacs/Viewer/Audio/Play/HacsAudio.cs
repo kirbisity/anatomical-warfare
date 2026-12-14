@@ -102,13 +102,51 @@ namespace Hacs.Viewer.Audio
         {
             HacsAudio audio = Current;
             if (audio == null || audio.Director == null) return;
-            try
+            string text = Encoding.UTF8.GetString(payload, 0, length);
+            if (!ParseAside || ViewerWorkers.AsBefore)
             {
-                audio.HearPacket(Encoding.UTF8.GetString(payload, 0, length));
+                try { audio.HearPacket(AudioJson.Parse(text)); }
+                catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
+                return;
             }
-            catch (Exception e)
+            // (round 26, the live frame's tail: a packet's JSON (500 men's heads and states) read on a viewer worker, not in the sim's Pump on the main
+            // thread; heard in arrival order at the next frames' start, once read)
+            var heard = new Heard { Text = text };
+            audio._heard.Enqueue(heard);
+            ViewerWorkers.Queue(Parse, heard);
+        }
+
+        /// <summary>(round 26) True: a sound packet's JSON is read on a viewer worker and heard at the next frame's start (false: at once, as before).</summary>
+        public static bool ParseAside = true;
+
+        private sealed class Heard
+        {
+            public string Text;
+            public AudioJson Packet;
+            public string Error;
+            public volatile bool Done;
+        }
+
+        private readonly Queue<Heard> _heard = new Queue<Heard>();
+
+        private static void Parse(object state)
+        {
+            var heard = (Heard)state;
+            try { heard.Packet = AudioJson.Parse(heard.Text); }
+            catch (Exception e) { heard.Error = e.Message; }
+            heard.Text = null;
+            heard.Done = true;
+        }
+
+        /// <summary>The packets read aside, heard in their order (a packet not yet read holds back those after it).</summary>
+        private void HearRead()
+        {
+            while (_heard.Count > 0 && _heard.Peek().Done)
             {
-                Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message);
+                Heard heard = _heard.Dequeue();
+                if (heard.Error != null) { Debug.LogWarning("[audio] a sound packet could not be read: " + heard.Error); continue; }
+                try { HearPacket(heard.Packet); }
+                catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
             }
         }
 
@@ -146,6 +184,7 @@ namespace Hacs.Viewer.Audio
         {
             Viewer = viewer;
             Player = player;
+            _heard.Clear();
             Director = new HacsAudioDirector(new Mulberry32Dice(unchecked((uint)seed)), Takes) { Budget = Ear.Budget };
             Takes.MatchBeds(Director);
             _mixSet = false;
@@ -160,10 +199,9 @@ namespace Hacs.Viewer.Audio
             _winner = null;
         }
 
-        private void HearPacket(string text)
+        private void HearPacket(AudioJson packet)
         {
             Packets++;
-            AudioJson packet = AudioJson.Parse(text);
             AudioJson voices = packet["voices"];
             if (voices?.Items != null)
             {
@@ -253,6 +291,7 @@ namespace Hacs.Viewer.Audio
         private void Update()
         {
             if (Director == null) return;
+            if (_heard.Count > 0) HearRead();
             double now = AudioSettings.dspTime;
             float dt = Time.unscaledDeltaTime;
             Mix();

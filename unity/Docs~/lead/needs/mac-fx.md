@@ -793,3 +793,58 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - Elsewhere: a new weapon batch made once (`InstanceBatch`, 1.4 KB), blood stains on sarhu (3.6 KB a frame in decal bursts), and URP's own.
 - **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
 - **Bench note.** On this Mac, an FxBench editor sometimes never started its `-executeMethod` (it stopped at "TrimDiskCacheJob"). That happened when the previous run had left the SteamAudio plugin metas deleted. Restoring the churn before each run, with a retry, fixed it.
+
+## Round 26: the live frame's tail at custom500 (pilot-next 84def7a9 merged)
+
+- **Tool.** `Showcase/Editor/SlowFrameProbe.cs` profiles the LIVE path: BigBattleProof, `-hacsBattle custom500`, with `-slowProbe N [-slowProbeDepth D] [-slowProbeWait s] [-slowProbeDeep -slowProbeRoots a,b]`.
+  - Unity's profiler records the battle's frames once it is showing. Each frame's main-thread time is charged to its marker paths, and the frames over 16.7 ms are kept apart.
+  - Each frame is put in a bucket by the sim frames that arrived in it. `BattleViewer` emits an empty marker for this, `Hacs.SimFramesArrived.0/1/2/3+`.
+  - Other threads' busy time is summed by thread name.
+  - `-slowProbeDeep` turns on deep profiling. `-slowProbeRoots` keeps only the subtrees named, which gives call sites (times inflated, shares kept).
+- **What spikes (before, Mac editor, 1988 frames profiled).** The frames that take in sim frames are the slow ones:
+
+  | sim frames arrived in the frame | frames | mean ms | p95 ms |
+  |---|---|---|---|
+  | 0 | 1745 | 8.2 | 11.6 |
+  | 1 | 23 | 23.4 | 31.3 |
+  | 2 | 220 | 31.3 | 44.0 |
+
+  - The sim delivers its frames two at a time, about one draw in eight. Two costs were paid in that draw, once per sim frame:
+  - **The blood** (`ShowcaseBlood` → `BloodPlayer.RunTo` → `Step`, about 5 ms a step). Every step remade all 510 men's bone frames (`Rig.BoneFrames`, `Rig.CoherentFrames`), and two steps ran in the same draw.
+  - **The live watch's packets** (`LiveWatch.Update` → `CSharpSim.Pump` → `LiveReceiver.Apply` → `LiveJsFrames.Apply`). By the deep profile's call sites:
+    - 93% is `HacsAudio.Hear` → `HearPacket`: `AudioJson.Parse` of the sound packet (70%) and `AudioFighter.Read` (25%);
+    - 4% is `LiveStatus.Read`;
+    - 2% is `LivePad.Tick`.
+  - The skinning upload, the crowd rebuild and the hand builds landing do not show (under 0.1 ms; `HandsFeet.Collect` has a marker now).
+- **Cuts** (viewer side; no hub file touched):
+  - `ViewerWorkers` (Render):
+    - the viewer's own long-lived workers, `Count` = processor count − 2 (the main thread and the sim's worker each keep a core), from 1 to 4, at BelowNormal priority;
+    - the hand jobs go there, not to the thread pool, so a build's scratch also stays warm (round 25's remainder);
+    - the in-play `Parallel` calls (`HelmetLookDress.Apply`, `HelmetLooks.Warm`) are capped to `Count`.
+  - **The blood.**
+    - Live, `RunTo` runs one frame of the record a draw (`most` = 1; a seek of 30 or more runs whole). The second frame goes to the next draw, so the same frames run in the same order.
+    - Each step's men run on the main thread and one more (`ViewerWorkers.InFrame`, 32 men a batch), each man by his own calls. Four threads took a few per cent off the sim's steps; two do not.
+    - Under 64 men (the goldens' duels) it runs as before.
+  - **The sound packet.** `HacsAudio.Hear` reads its JSON on a viewer worker. `HacsAudio.Update` hears the read packets in arrival order at the next frame's start; a packet not yet read holds back those after it.
+  - `-hacsFrameAsBefore` on the command line (`ViewerWorkers.AsBefore`) restores all three. It is used for before-and-after runs on one build.
+- **Measured** (BigBattleProof, live custom500, 30 s, Mac editor M1 Pro, uncapped; before and after interleaved on one build):
+  - This Mac has two states. When quiet, p50 is about 7 ms. When busy, another lane's Unity is drawing and p50 is about 14 ms. So the runs are paired.
+
+  | run | p50 | p95 | p99 | over 16.7 ms | over 33 ms | sim real-time factor | sim tick mean |
+  |---|---|---|---|---|---|---|---|
+  | quiet, as before (off2) | 7.52 | 27.93 | 33.04 | 361 of 2986 (12%) | 30 | 0.37x | 76.3 ms |
+  | quiet, round 26, 4 threads (on2) | 7.02 | **12.92** | **16.16** | 30 of 3823 (0.8%) | 2 | 0.33x | 83.7 ms |
+  | busy, as before (off4, off5) | 14.8, 13.8 | 47.4, 50.3 | 59.0, 61.6 | 39%, 33% | 316, 326 | 0.33x, 0.29x | 79.3, 86.9 ms |
+  | busy, round 26, 2 threads (on4, on5) | 14.2, 13.8 | 39.7, 41.6 | 46.7, 48.2 | 37%, 36% | 169, 197 | 0.33x, 0.29x | 82.9, 84.4 ms |
+
+  - The live watch went from 0.77–1.38 to 0.07–0.17 ms a frame mean, and the blood from 1.3–2.6 to 0.3–1.2 ms.
+  - The profile run (profiler on, after) put the arrival frames at 12.3 to 12.7 ms mean, against 23 to 31 before.
+  - With 4 blood threads, the sim's tick mean rose 3 to 9% (0.37x to 0.33x in the quiet pair). With 2 threads it matched in both busy pairs, at the same real-time factors.
+- **What is left.**
+  - On the busy Mac the floor is the GPU and other processes, not this frame's script.
+  - GC: 52 to 65 full collections in 30 s, with an 860 MB Mono heap. Most of the garbage is the sim's own and the packet decoding's.
+  - `GarbageCollector.CollectIncremental` and `MemoryFrameMaintenance` are the top slow-frame items after the cuts.
+  - For the hub (Viewer/Live, Frames):
+    - `LiveJsFrames.Apply` calls `HacsAudio.Hear` with a fresh UTF-8 string per packet;
+    - the sound packet's whole fighters list (510 men) is JSON, about 1 ms to read even on a worker. A binary form would cost the main thread nothing.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.

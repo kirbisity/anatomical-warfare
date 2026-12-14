@@ -22,7 +22,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         static BigBattleProof()
         {
-            if (SessionState.GetBool(Flag, false)) EditorApplication.update += Tick;
+            if (SessionState.GetBool(Flag, false)) { SlowFrameProbe.Configure(); EditorApplication.update += Tick; }
         }
 
         public static void Run()
@@ -32,6 +32,8 @@ namespace Hacs.Viewer.Showcase.Editor
             Directory.CreateDirectory(dir);
             foreach (string old in new[] { "proof.ok", "proof.failed", "battle.txt" }) File.Delete(Path.Combine(dir, old));
             ShaderUtil.allowAsyncCompilation = false;
+            // (round 26: -slowProbeDeep, the profiler's deep profile for the call sites under the live watch: times inflated, shares kept)
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-slowProbeDeep") >= 0) UnityEditorInternal.ProfilerDriver.deepProfiling = true;
             EditorSceneManager.OpenScene(MenuScene);
             SessionState.SetBool(Flag, true);
             SessionState.SetFloat(StartedKey, (float)EditorApplication.timeSinceStartup);
@@ -47,6 +49,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (EditorApplication.timeSinceStartup - SessionState.GetFloat(StartedKey, 0f) > timeout) { Debug.LogError("[bigproof] timed out"); Finish(1); return; }
                 if (!Application.isPlaying) return;
                 Aim();
+                SlowFrameProbe.Tick();
                 if (File.Exists(Path.Combine(dir, "proof.ok"))) Finish(0);
                 else if (File.Exists(Path.Combine(dir, "proof.failed"))) Finish(1);
                 // (the proof's last still waits for the end of a frame a batch editor never draws to a screen: battle.txt written 10 s ago is the end)
@@ -77,6 +80,7 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             EditorApplication.update -= Tick;
             SessionState.EraseBool(Flag);
+            SlowFrameProbe.Finish();
             if (_target != null) { _target.Release(); _target = null; }
             EditorApplication.Exit(code);
         }

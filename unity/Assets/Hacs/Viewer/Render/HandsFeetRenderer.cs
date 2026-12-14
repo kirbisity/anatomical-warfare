@@ -110,6 +110,7 @@ namespace Hacs.Viewer
         private readonly System.Collections.Concurrent.ConcurrentQueue<Job> _made = new System.Collections.Concurrent.ConcurrentQueue<Job>();
         private int _generation;
         private const int MostPending = 8;
+        private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
         private Color _skinTint = Color.white;
@@ -279,7 +280,7 @@ namespace Hacs.Viewer
         public void Begin()
         {
             Instances = 0;
-            if (!_made.IsEmpty) Collect();
+            if (!_made.IsEmpty) using (MarkCollect.Auto()) Collect();
         }
 
         // ---- what the hand holds (handview.js heldIn, from what the replay records of the man)
@@ -353,7 +354,8 @@ namespace Hacs.Viewer
                         job.Owner = this; job.Key = key; job.Generation = _generation; job.Pose = made; job.Side = hand.Side; job.Fit = hand.Fit; job.Dress = d; job.Turn = turnStep;
                         job.Name = hand.MeshName ??= hand.Side + " hand " + d.Cover;
                         _pending.Add(key);
-                        System.Threading.ThreadPool.QueueUserWorkItem(Run, job);
+                        // (round 26: on the viewer's own few workers, not the pool: the sim's worker keeps its core)
+                        ViewerWorkers.Queue(Run, job);
                     }
                     return hand.Mesh;
                 }

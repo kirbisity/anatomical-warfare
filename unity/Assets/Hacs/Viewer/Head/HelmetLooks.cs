@@ -148,7 +148,7 @@ namespace Hacs.Viewer
             var unread = new List<int>();
             foreach (int p in pieces) if (File.Pieces[p].Unread) unread.Add(p);
             if (unread.Count == 0) return;
-            System.Threading.Tasks.Parallel.ForEach(unread, p => File.Pieces[p].Read());
+            System.Threading.Tasks.Parallel.ForEach(unread, ViewerWorkers.Parallel, p => File.Pieces[p].Read());
         }
 
         /// <summary>The looks baked (each has pieces), in the file's order.</summary>
