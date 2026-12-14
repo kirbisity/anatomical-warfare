@@ -81,8 +81,11 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   zero; on mobile the URP asset's SH evaluation (Auto) is per vertex, so the ground got no ambient (Kira's night snow near-black, the town's square
   dark). Measured on the iPhone target: the layers' means equal the Mac's; dropping the layers' normal maps, or the fix, brings edoMansion and town to
   the Mac's frame; DXT5nm-style normal encoding did not. Fix: `PlaceStage.TerrainMaterial()` turns on `_TERRAIN_INSTANCED_PERPIXEL_NORMAL` (proof 31; the
-  PC frames unchanged). Build note: it is a shader_feature on a material made at run time, so the player build must keep that Terrain/Lit variant
-  (a saved terrain material or a variant collection), as with _NORMALMAP today.
+  PC frames unchanged). Round 11 closed the build risk: the stage draws a copy of `Places/Resources/PlaceTerrain.mat` (`PlaceLookBuilder.BuildTerrain`,
+  per-pixel normal and _NORMALMAP on), tested with the iPhone strip.
+- Round 11 (2026-12-14): Pearl River's walls white and soil warm (proof 32): the lavender was the open sky's blue fill, which only Town places desaturated;
+  `PlaceDress.PaleWalls` now gives a whitewashed village the Town places' 45%. The Hospitaller fort's town and church belfries over the parapet in the
+  Tracking shot (proof 33): the wall 16 m further back over a glacis, the town on terraces; the ground a touch warmer.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
