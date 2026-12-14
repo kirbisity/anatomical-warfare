@@ -147,12 +147,12 @@ namespace Hacs.Sim.Tests.Places
                 Assert.That(BakedPlaceExport.SameFloor(first.ArenaOf(floor.Key, config), second.ArenaOf(floor.Key, config)), Is.Null, key + " floor " + floor.Key);
         }
 
-        /// <summary>The field's land cut into chunks of 16 cells (its file as chunk files in memory), and the folder that holds them.</summary>
+        /// <summary>The field's land, every floor's, cut into chunks of 16 cells (its file as chunk files in memory), and the folder that holds them.</summary>
         private static BakedPlace Chunked(out DataFolder folder)
         {
             BakedPlace place = BakedPlace.Read(DataFolder.Content(), "field");
-            BakedField land = place.Floors[Floor].Ground[0];
-            land.Chunks = new[] { 16, 16 };
+            foreach (KeyValuePair<string, BakedFloor> floor in place.Floors) // js-for-of
+                for (int i = 0; i < floor.Value.Ground.Count; i++) floor.Value.Ground[i].Chunks = new[] { 16, 16 };
             folder = DataFolder.OfTexts(new OrderedMap<string, string>());
             place.Write(folder);
             return place;
