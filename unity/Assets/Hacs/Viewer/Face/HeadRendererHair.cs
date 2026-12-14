@@ -58,7 +58,7 @@ namespace Hacs.Viewer
         }
 
         private static readonly int HairColourId = Shader.PropertyToID("_HairColor"), GreyColourId = Shader.PropertyToID("_GreyColor"), HairGreyId = Shader.PropertyToID("_HairGrey"),
-            HairSeedId = Shader.PropertyToID("_HairSeed");
+            HairSeedId = Shader.PropertyToID("_HairSeed"), VolumeId = Shader.PropertyToID("_Volume");
 
         /// <summary>His hair for his head (<paramref name="head"/>, built from <paramref name="g"/>): null when he has none to draw.</summary>
         private HairDraw MakeHair(HeadGeometry g, FaceRecord record, HeadMesh head, string name) => MakeHair(HairCardsOf(g, record), g, record, head, name);
@@ -115,6 +115,11 @@ namespace Hacs.Viewer
             draw.Offsets = new Vector3[n];
             for (int v = 0; v < n; v++) draw.Offsets[v] = draw.Anchors[v] >= 0 && draw.Anchors[v] < rest.Length ? points[v] - rest[draw.Anchors[v]] : Vector3.zero;
             draw.Block = HairBlock(cast, g.Scalp);
+            // (round 20, the showcase look's URP pass only) a bare head's cap stands fuller (Hacs/Hair's _Volume); under any headgear it stays as it is,
+            // so nothing pokes through a band, a brim or a helmet
+            // (a short cut's a little, a long one's most: _Volume x 2 cm at the outer layer)
+            float volume = cast.HairLength == "long" ? 1.2f : cast.HairLength == "medium" ? 0.9f : cast.HairLength == "short" ? 0.5f : 0f;
+            draw.Block.SetFloat(VolumeId, HairCards.HelmOf(record) == HairCards.Helm.None ? volume : 0f);
             return draw;
         }
 

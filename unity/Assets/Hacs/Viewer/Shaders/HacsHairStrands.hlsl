@@ -8,6 +8,9 @@
 // (lane hair 3) How wet the hair is (0 dry, 1 soaked): a pass sets it from the place's rain (uEnvWet.x) before it calls HairStrands. Wet hair lies
 // flatter, its strands stick together in clumps and it darkens and shines (HairWet).
 static float hhWet = 0.0;
+// (round 20, the Fable review's beards and hair volume) 1 in the showcase look's URP pass only: a beard's shell is drawn as strands with skin between
+// them at its edges and in its outer layers, not one solid slab; the built-in pass (the parity looks) leaves it 0, so they are as they were.
+static float hhShowcase = 0.0;
 
 float hhHash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
 
@@ -69,6 +72,9 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
         float2 comb = col.gb * 2.0 - 1.0;
         comb = dot(comb, comb) > 1e-4 ? normalize(comb) : float2(0, -1);
         float2 p = uv * float2(1400.0, 700.0) * lerp(0.55, 1.0, beard);
+        // (round 20, showcase: a beard's hairs coarser, a third of the cap's cells: at a close view its 0.55 put several hairs in a pixel, so the shell
+        // was drawn as their mean, solid, one slab; a beard's hairs are thicker and wirier than the scalp's)
+        if (hhShowcase > 0.5 && beard > 0.5) p *= 0.32 / 0.55;
         float across = dot(p, float2(-comb.y, comb.x));
         float run = dot(p, comb);
         along = layer;
@@ -100,9 +106,20 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
             alpha = saturate((reach - layer) * 8.0) * hhStrand(x, width) * sparse;
             // far: the strands' mean coverage, a little fuller (the eye sums the strands into a mass)
             float mean = saturate((0.95 * edgeK - layer) * 3.5) * hhStep(0.0, 0.5, cover);
+            if (hhShowcase > 0.5 && beard > 0.5)
+            {
+                // finer strands with gaps (the painted beard's skin shows between them), fewer in the outer layers, shorter and sparser toward the
+                // beard's edge, so its outline is a fringe of hairs and not a cut-out; the far mean likewise thinner outside
+                float fine = hhStrand(x, lerp(0.7, 0.28, layer) * lerp(0.6, 1.0, hhStep(0.0, 0.6, cover)));
+                float few = step(hhHash(float2(column * 0.53, segment + seed + 2.7)), lerp(1.0, 0.5, layer) * hhStep(0.0, 0.8, cover));
+                alpha = saturate((reach * lerp(0.75, 1.0, hhStep(0.2, 0.9, cover)) - layer) * 8.0) * fine * few;
+                mean *= lerp(1.0, 0.6, layer) * hhStep(0.05, 0.8, cover);
+            }
             alpha = lerp(alpha, mean, blur);
             strand = lerp(h, 0.5, blur);
             shade = lerp(lerp(0.8, 1.0, h), 0.9, blur);
+            // (showcase) a beard's inner layers lie in the shadow of the outer ones: the depth, not one flat tone
+            if (hhShowcase > 0.5 && beard > 0.5) shade *= lerp(0.55, 1.0, layer) * lerp(lerp(0.7, 1.15, h), 1.0, blur);
         }
         // the innermost layer closes over the scalp only where the hair stands thick (lane hair 2: well inside the hairline, so the line is feathered)
         if (layer < 0.2) alpha = max(alpha, hhStep(0.3, 0.65, cover));

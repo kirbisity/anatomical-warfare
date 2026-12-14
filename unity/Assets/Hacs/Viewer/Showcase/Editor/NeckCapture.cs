@@ -33,15 +33,18 @@ namespace Hacs.Viewer.Showcase.Editor
             bool roles = Environment.GetCommandLineArgs().Contains("-roles");
             var looks = new List<int>();
             foreach (string l in (ShowcaseCapture.Argument("-looks") ?? "-1,3").Split(',')) looks.Add(int.Parse(l));
-            var shots = new Queue<(string Fight, int Man, int Frame, int Look)>();
+            var shots = new Queue<(string Fight, int Man, int Frame, int Look, bool Bare)>();
             foreach (string spec in (ShowcaseCapture.Argument("-necks") ?? Defaults).Split(','))
             {
                 string[] p = spec.Split(':');
-                foreach (int look in looks) shots.Enqueue((p[0], int.Parse(p[1]), int.Parse(p[2]), look));
+                foreach (int look in looks) shots.Enqueue((p[0], int.Parse(p[1]), int.Parse(p[2]), look, p.Length > 3 && p[3] == "bare"));
             }
             string open = null;
             IFrameSource source = null;
-            (string Fight, int Man, int Frame, int Look) shot = default;
+            (string Fight, int Man, int Frame, int Look, bool Bare) shot = default;
+            // (round 20: fight:man:frame:bare, the man's headgear taken off, as HairCapture's bare shots: his hair and beard seen whole)
+            string keptKind = null;
+            int keptFlags = 0;
             int stage = -1;
             // (-roles: per shot, the lofted armour left out (-4), the bodies (-3: the bare skins, hands and feet), the kit (-2), the heads left out (-1), then each armour part as chrome (0 ...))
             var variants = new Queue<(string Name, ArmourSkin Armour, int Part)>();
@@ -93,6 +96,14 @@ namespace Hacs.Viewer.Showcase.Editor
                         open = shot.Fight;
                     }
                     director.SetLook(shot.Look < 0 ? ShowcaseLooks.For(source) : shot.Look);
+                    FaceRecord record = source.Fighter(shot.Man).Body?.Face;
+                    if (shot.Bare && record != null)
+                    {
+                        keptKind = record.HelmKind; keptFlags = record.HelmFlags;
+                        record.HelmKind = ""; record.HelmFlags = 0;
+                        viewer.Heads.Build(viewer.Source, viewer.Bodies);
+                        if (viewer.Helmets != null) viewer.Helmets.Hidden = true;
+                    }
                     viewer.Playback.SeekFrame(shot.Frame < 0 ? source.FrameCount - 1 : shot.Frame); // (-1: the last)
                     viewer.Rig.Follow = true;
                     viewer.SnapCamera();
@@ -118,7 +129,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 RenderTexture.active = null;
-                string name = "neck-" + Path.GetFileNameWithoutExtension(shot.Fight) + "-m" + shot.Man + "-look" + shot.Look + ".png";
+                string name = "neck-" + Path.GetFileNameWithoutExtension(shot.Fight) + "-m" + shot.Man + (shot.Bare ? "-bare" : "") + "-look" + shot.Look + ".png";
                 File.WriteAllBytes(Path.Combine(outDir, name), image.EncodeToPNG());
                 if (roles)
                 {
@@ -132,6 +143,12 @@ namespace Hacs.Viewer.Showcase.Editor
                 FaceCast cast = info.Body?.Face?.Cast;
                 Color32 body = Hacs.Viewer.MachineLook.SkinOf(info);
                 Debug.Log($"[neck] {name}: {info.Name}, cast skin {(cast != null ? Hex(cast.Tone) : "none")}, body skin {Hex(body)}, info skin {Hex(info.Skin)}, face colour {info.FaceColor:x}, crowd {viewer.Bodies.CrowdMan(shot.Man)}, armour {viewer.Bodies.ArmourOf(shot.Man) != null}, helm '{info.Body?.Face?.HelmKind}'");
+                if (shot.Bare && info.Body?.Face != null)
+                {
+                    info.Body.Face.HelmKind = keptKind; info.Body.Face.HelmFlags = keptFlags;
+                    viewer.Heads.Build(viewer.Source, viewer.Bodies);
+                    if (viewer.Helmets != null) viewer.Helmets.Hidden = false;
+                }
                 stage = -1;
                 return true;
             });
