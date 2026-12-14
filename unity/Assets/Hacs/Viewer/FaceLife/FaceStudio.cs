@@ -25,6 +25,8 @@ namespace Hacs.Viewer
             public Color32 Skin = new Color32(0xb3, 0x86, 0x76, 255), Hair = new Color32(0x32, 0x1a, 0x14, 255);
             /// <summary>His look's hair colour (the roster's hairColor, which the game paints the scalp in over the face's own), or null: the face's.</summary>
             public Color32? LookHair;
+            /// <summary>(v13) His own face colour (ARGB, 0 none): Guan Yu's red-brown.</summary>
+            public uint FaceColor;
         }
 
         /// <summary>The seven builds' morph inputs (facemorph.js faceMorphWeights: bmi, smi, bodyFat, exercise, frame), E emaciated to F4 the fattest.</summary>
@@ -79,6 +81,7 @@ namespace Hacs.Viewer
             cast.Hair = hair;
             // (the scalp's paint is his look's colour, else the cast's: not greyed, as the recorder writes it; the drawn head greys it by age, HeadRenderer.HairAt)
             cast.Paint = s.LookHair ?? s.Hair;
+            cast.FaceColor = s.FaceColor;
             double[] build = BuildInputs(s.Build, s.Female);
             int seed = 17;
             foreach (char c in s.FaceId) seed = unchecked(seed * 31 + c);
@@ -102,10 +105,12 @@ namespace Hacs.Viewer
             public double Lid, Mouth, Brow, Flush, Damage;
             /// <summary>The man is out (dead or knocked out): his lids and jaw hang (face.js `out`).</summary>
             public bool Out;
+            /// <summary>(v13) The record's side of the last blow (0 none, 1 his left, 2 his right, 3 the front) and how he is out (1 knocked out, 2 dead).</summary>
+            public int HeadSide, OutKind;
 
             public FaceExprFrame Frame()
             {
-                var f = new FaceExprFrame { Lid = Lid, Mouth = Mouth, Brow = Brow, Flush = Flush, Damage = Damage };
+                var f = new FaceExprFrame { Lid = Lid, Mouth = Mouth, Brow = Brow, Flush = Flush, Damage = Damage, HeadSide = HeadSide, Out = OutKind };
                 Array.Copy(Weights, f.Weights, 10);
                 return f;
             }
@@ -137,7 +142,10 @@ namespace Hacs.Viewer
                 P("press", "idle micro-expression: lips pressed 0.5", 0, 0, 0, 0, 0, (6, 0.5), (4, 0.5)),
                 P("smirk", "idle micro-expression: half smile 0.5", 0, 0, 0, 0, 0, (7, 0.5), (4, 0.5)),
                 P("bruised", "head damage 1 (bruise share 0.6)", damage: 1, weights: (4, 1.0)),
-                new Pose { Name = "dead", Why = "out: lids shut, jaw hanging (mouth 0.6), no expression", Lid = 1, Mouth = 0.6, Damage = 0.6, Out = true },
+                new Pose { Name = "bruised-left", Why = "head damage 1, the last blow on his left (v13 headSide 1)", Damage = 1, HeadSide = 1 },
+                new Pose { Name = "bruised-right", Why = "head damage 1, the last blow on his right (v13 headSide 2)", Damage = 1, HeadSide = 2 },
+                new Pose { Name = "knocked-out", Why = "v13 out 1: knocked out, lids shut, no expression", Lid = 1, Mouth = 0.15, Damage = 0.6, HeadSide = 2, Out = true, OutKind = 1 },
+                new Pose { Name = "dead", Why = "v13 out 2: dead, eyes half open, the jaw slack, no expression", Lid = 1, Mouth = 0.6, Damage = 0.6, HeadSide = 2, Out = true, OutKind = 2 },
             };
         }
 
@@ -161,6 +169,16 @@ namespace Hacs.Viewer
                 H(S("japanese-m2", false, 30, "N"), "sakayaki"), H(Jurchen(S("jurchen-m2", false, 25, "N")), "queue"), H(S("german-w2", true, 45, "N"), "hime"), H(S("mongolian-w2", true, 25, "N"), "nativeBraids"),
                 H(S("british-m2", false, 30, "N"), "long"), H(S("british-w3", true, 30, "N"), "pageboy"), H(S("irish-m2", false, 60, "N", "handlebar"), "dreads"), H(S("korean-w1", true, 30, "N"), "bun"),
             };
+        }
+
+        /// <summary>(v13) Guan Yu as the roster has him: a Chinese face of 45 with a long beard and black hair, and his red-brown face colour (0 for the untinted control).</summary>
+        public static Subject GuanYu(uint faceColor = 0xffb06c48)
+        {
+            Subject s = S("chinese-m2", false, 45, "M", "longBeard");
+            s.LookHair = new Color32(0x12, 0x0d, 0x0a, 255);
+            s.FaceColor = faceColor;
+            s.Label = "Guan Yu (chinese-m2 45 longBeard)" + (faceColor != 0 ? " face colour #" + (faceColor & 0xffffff).ToString("x6") : " untinted");
+            return s;
         }
 
         private static Subject H(Subject s, string style)

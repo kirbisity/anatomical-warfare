@@ -96,7 +96,8 @@ namespace Hacs.Viewer
             int count = uvs.Length / 2;
             int width = data.ThumbWidth, height = data.ThumbHeight;
             double scale = 1 / (255 * data.Neutral);
-            double[] skin = { cast.Skin.r / 255.0, cast.Skin.g / 255.0, cast.Skin.b / 255.0 };
+            Color32 tone = cast.Tone;
+            double[] skin = { tone.r / 255.0, tone.g / 255.0, tone.b / 255.0 };
             byte[] thumb = data.Thumbs[cast.Face];
             var colours = new float[count * 3];
             for (int index = 0; index < count; index++)
