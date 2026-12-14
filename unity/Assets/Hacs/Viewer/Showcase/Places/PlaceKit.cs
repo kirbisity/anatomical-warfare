@@ -58,6 +58,12 @@ namespace Hacs.Viewer.Showcase.Places
             ["shutter-brown"] = new Surface("weathered_planks", new Color(0.4f, 0.24f, 0.14f), 1f, 0.9f, 0.6f),
             ["gallarija-green"] = new Surface("weathered_planks", new Color(0.16f, 0.38f, 0.26f), 1.2f, 0.8f, 0.5f),
             ["gallarija-red"] = new Surface("weathered_planks", new Color(0.55f, 0.16f, 0.12f), 1.2f, 0.8f, 0.5f),
+            // (round 13: Dunnottar's stack is red conglomerate, the "pudding stone"; its ruins a brown-grey sandstone; the plateau's turf; a lone tree's crown)
+            ["cliff"] = new Surface("sandstone_cracks", new Color(0.46f, 0.36f, 0.31f), 6f, 1f, 1.4f),
+            ["dunstone"] = new Surface("large_sandstone_blocks_01", new Color(0.62f, 0.54f, 0.5f), 3.5f, 1f, 1f),
+            ["turf"] = new Surface("Grass004", new Color(0.36f, 0.46f, 0.26f), 3f, 1f, 1f),
+            ["skin"] = new Surface("painted_plaster_wall", new Color(0.78f, 0.6f, 0.48f), 3f, 1f, 0.3f),
+            ["leaves"] = new Surface("Grass004", new Color(0.62f, 0.8f, 0.4f), 2f, 1f, 1.2f),
             ["limestone-foot"] = new Surface("white_sandstone_blocks_02", new Color(0.6f, 0.52f, 0.4f), 4f, 1f, 1.2f),
             ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
             ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
