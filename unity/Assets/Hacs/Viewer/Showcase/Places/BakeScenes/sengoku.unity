@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &294696401
+--- !u!1 &25439523
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,48 +127,48 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 294696402}
-  - component: {fileID: 294696403}
+  - component: {fileID: 25439524}
+  - component: {fileID: 25439525}
   m_Layer: 0
-  m_Name: Floor main
+  m_Name: Floor shiroyama
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &294696402
+--- !u!4 &25439524
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 294696401}
+  m_GameObject: {fileID: 25439523}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2042234386}
-  m_Father: {fileID: 1247038528}
+  - {fileID: 678490506}
+  m_Father: {fileID: 1994034003}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &294696403
+--- !u!114 &25439525
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 294696401}
+  m_GameObject: {fileID: 25439523}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
-  Name: main
-  HalfX: 11
-  HalfZ: 7
+  Name: shiroyama
+  HalfX: 41.5
+  HalfZ: 12
   Ring: 0
-  Camps: 0
+  Camps: 1
   Forts: 0
   Paddies: 0
   Storm: 0
@@ -182,7 +182,7 @@ MonoBehaviour:
   RideX: []
   RideZ: []
   RideEdge: 0
---- !u!1 &619507314
+--- !u!1 &678490505
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -190,71 +190,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 619507315}
-  - component: {fileID: 619507316}
-  m_Layer: 0
-  m_Name: Floor sekigahara
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &619507315
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 619507314}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1278312055}
-  m_Father: {fileID: 1247038528}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &619507316
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 619507314}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
-  Name: sekigahara
-  HalfX: 37.5
-  HalfZ: 16
-  Ring: 0
-  Camps: 0
-  Forts: 0
-  Paddies: 0
-  Storm: 0
-  Open: 0
-  HasDrop: 0
-  DropAt: 0
-  DropFloor: 0
-  DropTo: 0
-  DropReason: 
-  HasRide: 0
-  RideX: []
-  RideZ: []
-  RideEdge: 0
---- !u!1 &1148399385
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1148399386}
-  - component: {fileID: 1148399387}
+  - component: {fileID: 678490506}
+  - component: {fileID: 678490507}
   m_Layer: 0
   m_Name: Land (the lie)
   m_TagString: Untagged
@@ -262,28 +199,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1148399386
+--- !u!4 &678490506
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1148399385}
+  m_GameObject: {fileID: 678490505}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2113058314}
+  m_Father: {fileID: 25439524}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1148399387
+--- !u!114 &678490507
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1148399385}
+  m_GameObject: {fileID: 678490505}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec4eaeceaa85943da991b11f1e813ef0, type: 3}
@@ -2851,7 +2788,7 @@ MonoBehaviour:
   HasSourceAt: 1
   SourceAtX: 0
   SourceAtZ: 0
---- !u!1 &1247038526
+--- !u!1 &1165472587
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2859,59 +2796,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1247038528}
-  - component: {fileID: 1247038527}
-  m_Layer: 0
-  m_Name: Place sengoku
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1247038527
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1247038526}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 62f86c6293a414b3f96692e0edad3281, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakePlace
-  Place: sengoku
-  Surface: earth
-  HasSea: 0
-  Sea: 0
---- !u!4 &1247038528
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1247038526}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 294696402}
-  - {fileID: 619507315}
-  - {fileID: 2113058314}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1278312054
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1278312055}
-  - component: {fileID: 1278312056}
+  - component: {fileID: 1165472588}
+  - component: {fileID: 1165472589}
   m_Layer: 0
   m_Name: Land (the lie)
   m_TagString: Untagged
@@ -2919,28 +2805,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1278312055
+--- !u!4 &1165472588
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1278312054}
+  m_GameObject: {fileID: 1165472587}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 619507315}
+  m_Father: {fileID: 1881607149}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1278312056
+--- !u!114 &1165472589
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1278312054}
+  m_GameObject: {fileID: 1165472587}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec4eaeceaa85943da991b11f1e813ef0, type: 3}
@@ -5916,7 +5802,7 @@ MonoBehaviour:
   HasSourceAt: 1
   SourceAtX: 0
   SourceAtZ: 0
---- !u!1 &2042234385
+--- !u!1 &1168285523
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5924,8 +5810,192 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2042234386}
-  - component: {fileID: 2042234387}
+  - component: {fileID: 1168285524}
+  - component: {fileID: 1168285525}
+  m_Layer: 0
+  m_Name: Floor main
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1168285524
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1168285523}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1938928621}
+  m_Father: {fileID: 1994034003}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1168285525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1168285523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
+  Name: main
+  HalfX: 11
+  HalfZ: 7
+  Ring: 0
+  Camps: 0
+  Forts: 0
+  Paddies: 0
+  Storm: 0
+  Open: 0
+  HasDrop: 0
+  DropAt: 0
+  DropFloor: 0
+  DropTo: 0
+  DropReason: 
+  HasRide: 0
+  RideX: []
+  RideZ: []
+  RideEdge: 0
+--- !u!1 &1248406423
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1248406424}
+  - component: {fileID: 1248406425}
+  m_Layer: 0
+  m_Name: Soft 0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1248406424
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1248406423}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1706719211}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1248406425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1248406423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bddb268fb34f74be881bcdb7da35f603, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeSoft
+  HalfX: 1.5
+  HalfZ: 13
+  Preset: ford
+  Depth: 0.12
+  Firm: 0.2
+  Viscosity: 1
+  Footing: 0.65
+  Edge: 0.5
+  Water: 0.25
+  Surface: water
+  Shape: 
+  Murk: 
+  Bare: 0
+--- !u!1 &1706719210
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1706719211}
+  - component: {fileID: 1706719212}
+  m_Layer: 0
+  m_Name: Floor nagashino
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1706719211
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1706719210}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1248406424}
+  - {fileID: 1749788109}
+  m_Father: {fileID: 1994034003}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1706719212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1706719210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
+  Name: nagashino
+  HalfX: 34
+  HalfZ: 12
+  Ring: 0
+  Camps: 1
+  Forts: 0
+  Paddies: 0
+  Storm: 0
+  Open: 0
+  HasDrop: 0
+  DropAt: 0
+  DropFloor: 0
+  DropTo: 0
+  DropReason: 
+  HasRide: 0
+  RideX: []
+  RideZ: []
+  RideEdge: 0
+--- !u!1 &1749788108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1749788109}
+  - component: {fileID: 1749788110}
   m_Layer: 0
   m_Name: Land (the lie)
   m_TagString: Untagged
@@ -5933,28 +6003,2262 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2042234386
+--- !u!4 &1749788109
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042234385}
+  m_GameObject: {fileID: 1749788108}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 294696402}
+  m_Father: {fileID: 1706719211}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2042234387
+--- !u!114 &1749788110
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042234385}
+  m_GameObject: {fileID: 1749788108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec4eaeceaa85943da991b11f1e813ef0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeHeightField
+  SizeX: 72
+  SizeZ: 28
+  CellsX: 72
+  CellsZ: 28
+  Heights:
+  - -0.19776703952158425
+  - -0.21182557469559074
+  - -0.21924626815331
+  - -0.22598991427018134
+  - -0.22393022959749273
+  - -0.22090329947752813
+  - -0.23269520184260756
+  - -0.23945524482822333
+  - -0.2428942408118346
+  - -0.246691117767029
+  - -0.24778463825623645
+  - -0.25266236250397095
+  - -0.23754401415232357
+  - -0.2185601635462241
+  - -0.20035316126657943
+  - -0.18499276518383453
+  - -0.16940169800388055
+  - -0.15289271568815732
+  - -0.14819845182977393
+  - -0.1439672435662393
+  - -0.14027660168809067
+  - -0.13063286749422903
+  - -0.12013436751616646
+  - -0.11402095514265242
+  - -0.10968764462606959
+  - -0.11780485723499155
+  - -0.13736339016273108
+  - -0.15631885919703348
+  - -0.17560738990300845
+  - -0.17470340871788284
+  - -0.17776604410980557
+  - -0.1777491330017546
+  - -0.16851914726729128
+  - -0.17066625992492254
+  - -0.173940495342842
+  - -0.16946050788633188
+  - -0.15405435008649523
+  - -0.12915415696055782
+  - -0.11096964316646958
+  - -0.10331901338954028
+  - -0.09657974557383231
+  - -0.08826893392975527
+  - -0.09225534025752244
+  - -0.09890396892939599
+  - -0.09442321746773791
+  - -0.0674100116036304
+  - -0.038841015248628354
+  - -0.03510015280225706
+  - -0.027695908354772023
+  - -0.04010678852540053
+  - -0.060441653057753765
+  - -0.05796318184025463
+  - -0.04811045641084001
+  - -0.034008689244958826
+  - -0.024625304435121842
+  - -0.005270238490384382
+  - 0.0158383226000757
+  - 0.030937887965608646
+  - 0.03811545175980344
+  - 0.04535198654860714
+  - 0.05995198422850312
+  - 0.07571156864289155
+  - 0.09165834150399602
+  - 0.0838720485610143
+  - 0.08019200137395738
+  - 0.08537766944922437
+  - 0.09003473011717161
+  - 0.09060996070615349
+  - 0.10005440545102581
+  - 0.12137167783818886
+  - 0.13483988704817101
+  - 0.13977694605902896
+  - 0.15052601111794062
+  - -0.19749363673785672
+  - -0.10492926374975953
+  - -0.10413520022222687
+  - -0.1071765783128696
+  - -0.10229559309603035
+  - -0.096202357889271
+  - -0.10326299938929677
+  - -0.11053541795404846
+  - -0.11483895266190974
+  - -0.11810875388704506
+  - -0.11608421700640029
+  - -0.11225838911765101
+  - -0.11130034422087193
+  - -0.11168342139324014
+  - -0.10337535510632805
+  - -0.09468794654863139
+  - -0.08522028015705535
+  - -0.0742420342012649
+  - -0.07027550928148932
+  - -0.061516563920760964
+  - -0.05335569805171786
+  - -0.055479597749050306
+  - -0.053925503078210216
+  - -0.04821819094683163
+  - -0.051856872319001435
+  - -0.05709600886557838
+  - -0.06491785471130973
+  - -0.07218125440429837
+  - -0.07924185394663166
+  - -0.07633265871859661
+  - -0.07690640891684201
+  - -0.0767333303127989
+  - -0.07389999043984335
+  - -0.07139118812724746
+  - -0.07014662597034661
+  - -0.06902910147515141
+  - -0.06477885072814656
+  - -0.05915115367537274
+  - -0.05337945969276594
+  - -0.04527643290708348
+  - -0.03774210353037059
+  - -0.03496736421215818
+  - -0.03359661478025422
+  - -0.03301789701602305
+  - -0.031725555581416647
+  - -0.014661864241365355
+  - -0.0018410698244904142
+  - -0.003677776706181801
+  - 0.000024006603308528163
+  - -0.002989943542895293
+  - -0.007611009619706233
+  - -0.00667108987948159
+  - -0.0009415968151328946
+  - 0.003783221470590417
+  - 0.006404875576023462
+  - 0.010661972624403888
+  - 0.014546985068945792
+  - 0.014873240969202547
+  - 0.01165572706324692
+  - 0.019581018257150987
+  - 0.023341755654039578
+  - 0.030176310327791403
+  - 0.039119933456443906
+  - 0.037396144742702364
+  - 0.043707900107288616
+  - 0.05511228736050042
+  - 0.06205685277982037
+  - 0.06805827340856099
+  - 0.07688337576778148
+  - 0.08620414017521674
+  - 0.08840304720022185
+  - 0.09290693043922743
+  - 0.19397550859796425
+  - -0.1996627186911469
+  - -0.10618035951395684
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.11385530582380332
+  - 0.2256672484373749
+  - -0.2082780838220837
+  - -0.11016218017959112
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.13035302348353706
+  - 0.25756235794384164
+  - -0.21152998082371804
+  - -0.10969433870742054
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1462408590233639
+  - 0.285686752068268
+  - -0.20745314523607078
+  - -0.10842108569538036
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.15503438105898756
+  - 0.30007023509854636
+  - -0.2057598171558455
+  - -0.10329245334660056
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.15221271154441698
+  - 0.29621792546392506
+  - -0.21500819761014256
+  - -0.09800917355330871
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.15453352556774314
+  - 0.3038453487246135
+  - -0.2175459554025918
+  - -0.09603719856141829
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1697387023745602
+  - 0.3165321511116524
+  - -0.21478257520559366
+  - -0.0944666107821864
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1697551865438629
+  - 0.3211127010736633
+  - -0.2092293678806784
+  - -0.09304847216704262
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.16009124834489535
+  - 0.31322570764105934
+  - -0.19242073157068051
+  - -0.0869391100841139
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - -0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.15319711838756733
+  - 0.3140780248150849
+  - -0.1793214638943288
+  - -0.0797201396689535
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1564782573189166
+  - 0.31828218762452787
+  - -0.16465727443028344
+  - -0.07202899570808322
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1578356524684551
+  - 0.3152208037048011
+  - -0.1504438128747004
+  - -0.06528988229758602
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.16150668582870212
+  - 0.3201262595111667
+  - -0.1558714562536636
+  - -0.06703697013512931
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.164158641791513
+  - 0.32436029596624105
+  - -0.16453542714920763
+  - -0.07091139614728183
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.17039883541593834
+  - 0.33432792854695925
+  - -0.16364333665953307
+  - -0.07260269593899495
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.16763091754660955
+  - 0.3227294423362996
+  - -0.16437227276569216
+  - -0.0729124690130662
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.15422236566161954
+  - 0.2958478586805138
+  - -0.16747055653222376
+  - -0.0745845120492589
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.13745983546688018
+  - 0.2628287773334683
+  - -0.17816975110078492
+  - -0.07685294250772376
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.12271678824647791
+  - 0.24546859022312062
+  - -0.19076463869414687
+  - -0.08435624768404743
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.11607945663172678
+  - 0.2262764907780172
+  - -0.21043166373193767
+  - -0.09298909946731639
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.1137372713619009
+  - 0.21422197042433583
+  - -0.19865231082491658
+  - -0.08672866269449657
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.10370971922177627
+  - 0.21701284070565824
+  - -0.1975544197486941
+  - -0.08778506980722267
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.10522254528679625
+  - 0.21660758314562173
+  - -0.1889110410370392
+  - -0.0904091385883136
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.10375837216736189
+  - 0.2070776460356457
+  - -0.19192426993023626
+  - -0.10004833864244612
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - -0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0
+  - 0.10288557580109714
+  - 0.20114982267680942
+  - -0.2061927335944364
+  - -0.10794742416843751
+  - -0.10706194242104974
+  - -0.10372719969916983
+  - -0.09305424855536282
+  - -0.08341067365816086
+  - -0.07689265134143072
+  - -0.07220038853791638
+  - -0.06712886977536853
+  - -0.061932828816382915
+  - -0.06290195374329277
+  - -0.057970746515581144
+  - -0.05044689890925806
+  - -0.03286286317386626
+  - -0.021665051206161152
+  - -0.0232359920796437
+  - -0.02480850931062547
+  - -0.023396875847232247
+  - -0.01430395368809502
+  - -0.0030540553923062846
+  - 0.01109393238903341
+  - 0.021446089640323338
+  - 0.02162191435665259
+  - 0.021085260878844436
+  - 0.01811469023165313
+  - 0.016493052190718532
+  - 0.007279598768020264
+  - -0.0023405877474105274
+  - -0.012614776412052948
+  - -0.020881823756119196
+  - -0.022368443173841644
+  - -0.024604593088659553
+  - -0.02734257401822401
+  - -0.031981107029120714
+  - -0.03668727307507945
+  - -0.04083330885463603
+  - -0.03621731814263948
+  - -0.028599782451525668
+  - -0.02055919836689547
+  - -0.008696458167880443
+  - 0.002699023010759319
+  - 0.015892071675128572
+  - 0.019133102736414997
+  - 0.02790738725379796
+  - 0.03766422230136732
+  - 0.04146805179735294
+  - 0.03978251014286403
+  - 0.04694744564318562
+  - 0.04970367852515711
+  - 0.05824837824499621
+  - 0.05788212991700184
+  - 0.05020140544042709
+  - 0.043007296600251946
+  - 0.04023531482623638
+  - 0.037780648195454306
+  - 0.03300750017710423
+  - 0.03527261345550506
+  - 0.03292466705220161
+  - 0.029613917666042752
+  - 0.02983726865272654
+  - 0.03306617822327841
+  - 0.0412092812859744
+  - 0.04849782626587398
+  - 0.05169202161869184
+  - 0.05279334461891534
+  - 0.05840331139623088
+  - 0.0648503924525873
+  - 0.07629007778013269
+  - 0.09027169123640705
+  - 0.09329164217735672
+  - 0.0937239777847918
+  - 0.09653379504794785
+  - 0.19111882441784117
+  - -0.24112296570792452
+  - -0.24536346437910023
+  - -0.24902339162926385
+  - -0.24382080050088048
+  - -0.23031252792646864
+  - -0.2084283058013065
+  - -0.18986520132751375
+  - -0.17031096819000202
+  - -0.15481262332436302
+  - -0.1478773328714474
+  - -0.14324283153980338
+  - -0.12175929811237549
+  - -0.10906498388150351
+  - -0.07896524578235005
+  - -0.07078710315066988
+  - -0.061612076476055135
+  - -0.06912405355530188
+  - -0.07403767509816461
+  - -0.055744879430841776
+  - -0.03254601517148806
+  - -0.013079212946422683
+  - 0.02520570523929372
+  - 0.041751997382573625
+  - 0.044689957228942145
+  - 0.03646237954103246
+  - 0.022963616571839818
+  - 0.000845254898076922
+  - -0.015479141430515209
+  - -0.023226572926480213
+  - -0.024775035669736434
+  - -0.028766515550121774
+  - -0.02767541182987146
+  - -0.024558450107654256
+  - -0.047408751423148744
+  - -0.06319737303718853
+  - -0.06556200358983269
+  - -0.054645746438037955
+  - -0.03801843642180258
+  - -0.01326064666589337
+  - -0.0022385246451602503
+  - 0.009022691959573254
+  - 0.033647621252546916
+  - 0.04190192628786393
+  - 0.053119657008637244
+  - 0.07636060383121257
+  - 0.07738294410973642
+  - 0.07851390752430676
+  - 0.09470615741686084
+  - 0.08703118209304148
+  - 0.08863683031060432
+  - 0.09754594367309197
+  - 0.0850532024328737
+  - 0.08403871813725111
+  - 0.08524767339836353
+  - 0.0746996942573579
+  - 0.06486435333735976
+  - 0.07260619335293184
+  - 0.07309739034985685
+  - 0.08146676123747404
+  - 0.10148031578216762
+  - 0.09180946355906461
+  - 0.08395819312413169
+  - 0.08666925504150166
+  - 0.09291664745435682
+  - 0.10005710231227799
+  - 0.1111340876368323
+  - 0.1203621477704378
+  - 0.14255321053227502
+  - 0.17044531711307598
+  - 0.17460551975796806
+  - 0.1800723884643225
+  - 0.19398647097946203
+  - 0.19383114981829663
+  HasBase: 1
+  Base: 0.10133592361973848
+  HasSourceAt: 1
+  SourceAtX: 0
+  SourceAtZ: 0
+--- !u!1 &1881607148
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1881607149}
+  - component: {fileID: 1881607150}
+  m_Layer: 0
+  m_Name: Floor sekigahara
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1881607149
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1881607148}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1165472588}
+  m_Father: {fileID: 1994034003}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1881607150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1881607148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
+  Name: sekigahara
+  HalfX: 37.5
+  HalfZ: 16
+  Ring: 0
+  Camps: 0
+  Forts: 0
+  Paddies: 0
+  Storm: 0
+  Open: 0
+  HasDrop: 0
+  DropAt: 0
+  DropFloor: 0
+  DropTo: 0
+  DropReason: 
+  HasRide: 0
+  RideX: []
+  RideZ: []
+  RideEdge: 0
+--- !u!1 &1938928620
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1938928621}
+  - component: {fileID: 1938928622}
+  m_Layer: 0
+  m_Name: Land (the lie)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1938928621
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1938928620}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1168285524}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1938928622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1938928620}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec4eaeceaa85943da991b11f1e813ef0, type: 3}
@@ -6483,7 +8787,7 @@ MonoBehaviour:
   HasSourceAt: 1
   SourceAtX: 0
   SourceAtZ: 0
---- !u!1 &2113058313
+--- !u!1 &1994034001
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -6491,63 +8795,52 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2113058314}
-  - component: {fileID: 2113058315}
+  - component: {fileID: 1994034003}
+  - component: {fileID: 1994034002}
   m_Layer: 0
-  m_Name: Floor shiroyama
+  m_Name: Place sengoku
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2113058314
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2113058313}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1148399386}
-  m_Father: {fileID: 1247038528}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2113058315
+--- !u!114 &1994034002
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2113058313}
+  m_GameObject: {fileID: 1994034001}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8c2050301d7f241ebbcc2e1a02546910, type: 3}
+  m_Script: {fileID: 11500000, guid: 62f86c6293a414b3f96692e0edad3281, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakeFloor
-  Name: shiroyama
-  HalfX: 41.5
-  HalfZ: 12
-  Ring: 0
-  Camps: 1
-  Forts: 0
-  Paddies: 0
-  Storm: 0
-  Open: 0
-  HasDrop: 0
-  DropAt: 0
-  DropFloor: 0
-  DropTo: 0
-  DropReason: 
-  HasRide: 0
-  RideX: []
-  RideZ: []
-  RideEdge: 0
+  m_EditorClassIdentifier: Hacs.Viewer::Hacs.Viewer.BakePlace
+  Place: sengoku
+  Surface: earth
+  HasSea: 0
+  Sea: 0
+--- !u!4 &1994034003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1994034001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1168285524}
+  - {fileID: 1881607149}
+  - {fileID: 1706719211}
+  - {fileID: 25439524}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1247038528}
+  - {fileID: 1994034003}
