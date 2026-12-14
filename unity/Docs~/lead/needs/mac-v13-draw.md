@@ -13,12 +13,12 @@ Branch `mac/v13-draw` (mac/faces @0e52c272 + mac/units-looks @97aeebb3), with th
 | `EraExpr.HeadSide` | `FaceLife/FaceExpression.cs` (`FaceExprFrame.HeadSide`, `SetEra`), `FaceRig.BruiseSide`, `HeadRendererFace.ReadExpr`, `Shaders/HacsFace.shader` `_BruiseSide` | Read with `IFrameSource.ReadEraExpr` beside each EXPR record. The rig keeps the last nonzero side. The shader gets 0 (the seeded side, as before), +1 (atlas u > 0.5), -1 (u < 0.5) or 2 (front: both sides full, the brow patch centred). |
 | `EraExpr.Out` | `FaceRig` (`Out`, `KnockedOutLid` 1, `KnockedOutMouth` 0.15, `DeadLid` 0.5, `DeadMouth` 0.55), `FaceRig.Mix` | Out 1 (knocked out): lids shut, no blink and no gaze wander. Out 2 (dead): eyes half open, jaw slack. Either way the ten expression weights are zeroed, so an unconscious or dead face has no snarl. |
 
-**The side mirroring.** This was measured on the real lattice head, not assumed. His anatomical left is the head atlas's u < 0.5
-(`FaceRig.HisLeftU = -1`), because the head's atlas is laid out as a mirror of the photo image. The Unity mesh is the JS's with z negated (the
-head's matrix is S M S), which turns the right-handed JS frame into Unity's left-handed one without a mirror, so the same half stays his left
-after the flip. headSide 1 therefore maps to `_BruiseSide` -1, and headSide 2 to +1.
-`V13DrawTests.HisLeftIsTheAtlasHalfTheShaderIsGiven_BeforeAndAfterTheZFlip` checks both frames. This assumes the hub's "his left" is
-anatomical in the sim's own right-handed frame (please confirm).
+**The side, settled with the hub (2026-12-13).** HeadSide is his own side in the sim's frame: the side his l-segments are on. Facing +x, his
+left is +z (`Yaw.Rotate`). In a right-handed frame that is the geometric right, and the z flip mirrors only the world.
+`V13DrawTests.TheStruckHalfLiesBesideHisLeftArm` puts the head on his bone the way the renderer does, and finds the atlas's u > 0.5 half
+toward his left shoulder. So `FaceRig.HisLeftU` is **+1**, and headSide 1 maps to `_BruiseSide` +1.
+The first round used -1: I had read "his left" as the right-handed geometric left. The hub's "keep it" answered that first-round claim. The
+measurement against his own left arm overrides it. Proof 5 shows the bruise on the near cheek, beside the marked left arm.
 
 **PlayerBuild.** `Showcase/Editor/PlayerBuild.cs` now ships `unity/Assets/Hacs/Pack/faces/manifest.json` (`PlayerBuild.FaceManifest`). The file is on
 this branch (K-ERA 5, d24f7a1d). If it were missing, the build would log a warning and fall back to the web's `assets/faces/manifest.json`.
@@ -32,10 +32,11 @@ out 2 (half-open eyes) where it used to shut the lids. `FaceStudio.GuanYu(faceCo
 ## Needs (hub)
 
 - None blocking.
-- The **neck and body** stay in the cast's skin (`info.Skin = cast.Skin` in the hub's reader), so a red face meets a tan neck. The web did
-  the same: its body used skinTone and its head used faceColor. If the owner wants the neck blended, the reader (or a v13 field) would need
-  to say how far down the colour goes. The Mac could also feather it in the head shader.
-- `HisLeftU` assumes `EraExpr.HeadSide` is anatomical in the sim's own right-handed frame. Please confirm.
+- **Neck colour (done, `Body/NeckTint.cs`).** The face colour runs down the bare skin of the neck. It is full at the jaw, 0.8 head radii below
+  the head's centre. It fades out at the collar, meaning the highest garment vertex within 0.12 m of the neck's line, or over the top two
+  thirds of a bare neck. Cloth is never tinted, and the hands and body keep his skin. It reaches the GPU through `LookColor`:
+  - On armour, through `SplitMeshes`' `ToLinear` of the painted colours.
+  - On a bare body, through `LookColor.Multiples` over the skin.
 - LiveTwinTests failed 4 on u-v13 alone: the hello packets first differed at byte 2, the version byte. They are green after w3h.
 
 ## HRPL v14 REBUILT (a man remade mid-bout): the Mac seam
@@ -58,13 +59,29 @@ out 2 (half-open eyes) where it used to shut the lids. `FaceStudio.GuanYu(faceCo
 All face shots use the studio (`FaceCapture.Sheets -sheets v13`, duel place, night look) on chinese-m2, age 45.
 1. `1-guanyu-untinted-tinted-34.jpg`: untinted, tinted #b06c48 and tinted three-quarter. The tone moves to the red-brown, and the photo's
    shading, brows, eyes and stubble stay.
-2. `2-bruise-his-left-vs-his-right.jpg`: headSide 1 against 2. He faces the camera, so his left is on the viewer's right.
+2. `2-bruise-his-left-vs-his-right.jpg`: headSide 1 against 2 in the studio, re-shot with HisLeftU +1. The studio head has no body, so 5 is the check against his arm.
 3. `3-knocked-out-vs-dead.jpg`: out 1 has shut lids and a closed mouth. Out 2 has the eyes half open and the jaw slack (teeth show).
 4. `4-stirrups-with-vs-remade-without.jpg` (`V13Proof.Stirrups`): the mounted pilot rider (Mace Sipahi), then remade through
    `FighterRebuilder.RebuildFighter` with `Stirrups = false`. The iron under the boot and the leather are gone. From this side the near
    leg hides most of the iron, so the difference is small. The test (`ARiderWithoutStirrupsHasAHorseLookWithoutThem`) counts the vertices.
+5. `5-guanyu-struck-left-beside-left-arm.jpg` (`V13Proof.GuanYu`):
+   - The setup: Guan Yu is recorded by the C# sim from the roster, on foot against a knight, with his face read as struck on his left
+     (headSide 1, damage 1).
+   - The two shots: the camera stands 45 degrees to either side of his face. His left elbow and left hand are ringed in yellow, from their
+     particles projected through the camera.
+   - Bottom: the faces enlarged. In the left shot the bruise is on the near cheek, on the same side as the left arm. In the right shot only
+     the far side's lighter third shows.
+6. `6-guanyu-neck-plain-vs-tinted-34.jpg`: the same Guan Yu at three-quarter, untinted against #b06c48.
+   - His robe's high collar covers most of the neck.
+   - The skin under the ear down to the collar takes the red-brown with the face, with no line at the jaw.
+   - Both shots are after the linear-colour merge.
+   - The face colour is set on the read record: the C# recorder writes v12, so the v13 reader would carry the colour the same way.
 
 ## Gate
 
-After merging w3h (pilot-next c11ad869), the full Viewer EditMode run (`-testFilter Hacs.Viewer`, -nographics) was **707 / 707 passed**, with 0 error CS.
-The hub's V13EraReadTests passed 6 / 6.
+The last run came after merging linear-colour (1c35d013) and pilot-next w3i (e5287ef0, merged as 386df072). It was the full Viewer EditMode run (`-testFilter Hacs.Viewer`, -nographics).
+- 781 tests: **761 passed, 0 failed**, 0 error CS.
+- 20 skipped: these are the hub's own `Assert.Ignore` in `PlaceBakerTests`, which waits for the P-WIRE v2 reader ("not on this branch yet").
+- The hub's V13EraReadTests passed 6 / 6.
+
+Earlier runs on this branch: 707 / 707 after w3h, and 718 / 718 after linear-colour.
