@@ -73,6 +73,9 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
 - Round 9 (2026-12-14): the shoji amber (proof 26): a saved material, `Places/Resources/PlaceShoji.mat` (`PlaceLookBuilder.BuildShoji`), URP Lit with
   _EMISSION kept (RealtimeEmissive), so a player build holds the variant; `PlaceShojiTests`. Catalaunian: the laager drawn in to 6 m past the far side
   with Attila's camp of tents inside (proof 27). Agincourt: the archers' stakes in two rows along the far side (proof 28).
+- Round 10 (2026-12-14): the Hospitaller fort's wall in honey limestone with a weathered foot, cordon, merlons and gardjolas, the town and its
+  domed church inside the walls on the far side (proof 29; the church shows over the parapet in the tracking shot's left, the houses only from higher
+  up); Pearl River's soil a paddy-bank brown in place of the laterite maroon (proof 30). PC Tracking: hospitallerFort 0.50M triangles, pearlRiver 4.24M.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
