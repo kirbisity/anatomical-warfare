@@ -169,7 +169,7 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-${platform('Standalone')}${IOS}  spriteSheet:
+${platform('Standalone')}${IOS}${platform('WebGL')}  spriteSheet:
     serializedVersion: 2
     sprites: []
     outline: []
