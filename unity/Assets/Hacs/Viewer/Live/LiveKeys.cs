@@ -42,6 +42,23 @@ namespace Hacs.Viewer
             if (_held.Remove(key)) _pending.Add(new KeyEvent { Key = key, Down = false, T = t });
         }
 
+        /// <summary>
+        /// A named action asked (touch): sent as the key the pad answers it under (<see cref="Hacs.Game.Host.FightKeys.KeyOf"/>). The keyboard presses
+        /// its own key names through <see cref="Press"/>, which go out unchanged; <see cref="Hacs.Game.Host.FightKeys.ActionOf"/> says what each means.
+        /// </summary>
+        public void PressAction(Hacs.Game.Host.FightAction action, double t)
+        {
+            string key = Hacs.Game.Host.FightKeys.KeyOf(action);
+            if (key != null) Press(key, t);
+        }
+
+        /// <summary>A held action let go at <paramref name="t"/>.</summary>
+        public void ReleaseAction(Hacs.Game.Host.FightAction action, double t)
+        {
+            string key = Hacs.Game.Host.FightKeys.KeyOf(action);
+            if (key != null) Release(key, t);
+        }
+
         /// <summary>The window lost the focus: every key let go as the page's blur lets them go (the sidecar's pad does it, from <c>blur</c>).</summary>
         public void Blur()
         {
