@@ -96,7 +96,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "agincourt": Village("tudor", 70, 5, false); Baggage(60); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(70); break;
-                case "mobei": Gers(80, 12); break;
+                case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
                 case "carrhae": MudVillage(110); Trunks(10); break;
                 case "plain": Trunks(8); break;
                 case "pearlRiver": Village("jiangnan", 60, 6, false); Paddies(); break;
@@ -567,8 +567,9 @@ namespace Hacs.Viewer.Showcase.Places
         {
             for (int k = 0; k < count; k++)
             {
-                float a = R(-0.6f, 0.6f) + (k % 2 == 0 ? 0 : Mathf.PI);
-                float r = from + R(0, 50);
+                // (behind the duel from either side: the cameras look across the fight's axis (x), so the far side is +z or -z)
+                float a = R(-0.7f, 0.7f) + (k % 2 == 0 ? Mathf.PI / 2 : -Mathf.PI / 2);
+                float r = _hz + from + R(0, 40);
                 float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
                 Kit.Begin("ger");
                 Vector3 p = On(x, z);
@@ -584,12 +585,13 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < 9; k++) House("mud", _hx + from + R(0, 40), R(-40, 40), R(5, 8), R(5, 8), 1, R(80, 100));
         }
 
-        private void WagonLaager(float from)
+        private void WagonLaager(float from, bool behind = false)
         {
+            // (behind: the ring of wagons stood off the fight's side, where the cameras see it (Wei Qing's wu-gang wagons at Mobei); else off its end)
             for (int k = 0; k < 18; k++)
             {
                 float a = k / 18f * Mathf.PI * 2f;
-                float x = -_hx - from + Mathf.Cos(a) * 26f, z = Mathf.Sin(a) * 26f;
+                float x = behind ? Mathf.Cos(a) * 26f : -_hx - from + Mathf.Cos(a) * 26f, z = behind ? -_hz - from - 26f + Mathf.Sin(a) * 26f : Mathf.Sin(a) * 26f;
                 Cart(x, z, -a * Mathf.Rad2Deg);
             }
         }

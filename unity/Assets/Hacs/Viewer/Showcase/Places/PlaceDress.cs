@@ -147,7 +147,8 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "pearlRiver", SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
             Add(new PlaceDress { Key = "plain" });
-            Add(new PlaceDress { Key = "mobei" });
+            // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)
+            Add(new PlaceDress { Key = "mobei", Grass = 0x7a7548, Dry = 0x9c8a5a, Soil = 0x86745a, Rock = 0x6a6156, BladeLow = 0.08, BladeHigh = 0.3, DryShare = 0.7 });
             Add(new PlaceDress { Key = "carrhae" });
             Add(new PlaceDress { Key = "catalaunian" });
             Add(new PlaceDress { Key = "agincourt" });
