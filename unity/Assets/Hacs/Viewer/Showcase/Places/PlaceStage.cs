@@ -54,7 +54,7 @@ namespace Hacs.Viewer.Showcase.Places
         /// The share of the wood's tufts a stood place sows on the PC tier (round 5): the whole wood's count put 54M triangles of grass in the plain's tracking frame
         /// (169k tufts, 110M with the shadows' passes); a stood place's grass is a backdrop to the fight, not the wood's floor, so a twentieth of its density, out to PlacePlants.StoodReach.
         /// </summary>
-        public static float PcGrassShare = 0.04f;
+        public static float PcGrassShare = 0.06f;
 
         public static PlaceStage Stand(string key, double halfX, double halfZ, Camera camera, Light sun, Transform parent, GameObject viewerFloor = null, bool live = true)
         {

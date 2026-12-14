@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Places
         public int Trees { get; private set; }
         public int Plants { get; private set; }
         /// <summary>A stood place's grass reach (m) and the rings it sows (0 near, 1 mid; the wood's far rings left to the terrain's grass layer).</summary>
-        public static float StoodReach = 16f, StoodPlantReach = 25f;
+        public static float StoodReach = 16f, StoodPlantReach = 25f, NearFuller = 1.5f;
         public static int StoodRings = 2;
 
         public int Tufts { get; private set; }
@@ -237,6 +237,8 @@ namespace Hacs.Viewer.Showcase.Places
                     if (ring >= StoodRings) continue;
                     if (ring == 3 && random.NextDouble() > look.GrassFarShare) continue;
                     float tall = (float)s.Height / Mathf.Max(0.05f, green[pick].Height), wide = tall * across * (0.8f + 0.5f * spread) * (ring == 3 ? 1.35f : 1f);
+                    // (round 6: the near and mid tufts fuller (wider, a little taller) to win back the sward the budget thinned, at no cost in triangles)
+                    if (ring == 0) { wide *= NearFuller; tall *= 1.12f; } else if (ring == 1) wide *= 1.25f;
                     Model[] set = s.Form == Form.Dry ? straw : green;
                     Put((s.Form == Form.Dry ? "dry" : "grass") + ring, () => Ringed(set, ring), pick, at, (float)s.Turn, new Vector3(wide, tall, wide), false);
                     Tufts++;
