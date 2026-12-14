@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hacs.Viewer.Showcase::Hacs.Viewer.Showcase.Places.PlaceLookOverride
   Key: ring
   Data:
-    SunLift: 33
+    SunLift: 25
     SunTurn: 0
     SunStops: 0
     FogStops: 0

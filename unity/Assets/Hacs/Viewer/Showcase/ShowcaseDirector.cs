@@ -761,6 +761,7 @@ namespace Hacs.Viewer.Showcase
                 : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
             if (due)
             {
+                probe.enabled = true;   // (a blown take switched it off: HarmonicsOf)
                 probe.transform.position = want;
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
@@ -878,13 +879,15 @@ namespace Hacs.Viewer.Showcase
                     }
             }
             ProbeTexels = (n > 0 ? sum / n : 0f, brightest, probe.realtimeTexture != null ? probe.realtimeTexture.graphicsFormat.ToString() : "none");
-            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304,
-            // the probe drawn while it was itself the scene's mirror): left out, and the mirror is the bare sky until a sound take comes, which breaks the loop)
+            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304;
+            // round 6 found the cause, the HDRI's sun past half's top, now held by Hacs/Showcase/SkyPanorama): left out, kept as a safety net. The mirror is the bare
+            // sky until a sound take comes, and the probe is switched off meanwhile: the renderers that blend it themselves (URP Lit, the gladiators' kit) read
+            // its infinite texels times an intensity of 0 as not a number, and drew white)
             if (n > 0 && sum / n > ProbeBlownMean)
             {
                 ProbeBlown++;
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-                probe.intensity = 0f;   // (the renderers that blend the probe themselves see none of it; the next take sets it back)
+                probe.enabled = false;   // (the next take switches it back on)
                 return;
             }
             if (probe.realtimeTexture != null)
@@ -893,12 +896,32 @@ namespace Hacs.Viewer.Showcase
                 RenderSettings.customReflectionTexture = probe.realtimeTexture;
                 RenderSettings.reflectionIntensity = Profile.Reflection;
             }
+            // (round 4: a walled town's whitewash under the open sky's ambient: the sky's fill seen by the probe is about 2.7 times as blue as red (the field's 2), and the
+            // paving's bounce under the warm sun adds red, so the walls drew lavender. On a Town place the fill keeps its light but only part of its colour; the field's
+            // grass and every other family keep the probe's fill as it is)
+            // (the ring's white canvas the same under its lifted sun: it read cold lavender)
+            if ((_stage != null && Places.PlaceLookApplier.Resolve(_stage.Key).Planned == Places.PlaceFamilies.Town) || Shown == "ring") sh = Desaturated(sh, WalledAmbientColour);
             _ambientWant = sh;
             if (!_ambientHave) { _ambient = sh; _ambientHave = true; }
             var ways = new[] { Vector3.up, Vector3.down, sun != null ? -sun.transform.forward : Vector3.forward };
             var seen = new Color[3];
             sh.Evaluate(ways, seen);
             AmbientSeen = (seen[0], seen[1], seen[2]);
+        }
+
+        /// <summary>The share of the probe's colour a walled town's ambient keeps (1 the probe's own, 0 grey of the same light).</summary>
+        public float WalledAmbientColour = 0.45f;
+
+        /// <summary>Nine harmonics with their colour drawn toward its own grey by 1 - <paramref name="keep"/>, coefficient by coefficient (a linear map, so every way's light is
+        /// its grey plus <paramref name="keep"/> of its colour).</summary>
+        public static SphericalHarmonicsL2 Desaturated(SphericalHarmonicsL2 sh, float keep)
+        {
+            for (int k = 0; k < 9; k++)
+            {
+                float grey = 0.2126f * sh[0, k] + 0.7152f * sh[1, k] + 0.0722f * sh[2, k];
+                for (int c = 0; c < 3; c++) sh[c, k] = grey + (sh[c, k] - grey) * keep;
+            }
+            return sh;
         }
 
         /// <summary>An open-air place is standing (the field, Sarhu: the official air's rig is on, uEnvOn).</summary>
