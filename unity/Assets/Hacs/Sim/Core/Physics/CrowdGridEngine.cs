@@ -56,7 +56,10 @@ namespace Hacs.Sim.Engine
         public int FoundAt(int i) => (int)Grid.Found[i];
         public void FoundClear() => Grid.Found.Clear();
         public void FoundAdd(int index) => Grid.Found.Add(index);
-        public void FoundSort() => Js.StableSort(Grid.Found, (a, b) => a - b);
+        private double[] _sortFrom, _sortTo;
+        public void FoundSort() => Js.StableSortAscending(Grid.Found, ref _sortFrom, ref _sortTo);
+        public int[] VisitMarks { get; set; }
+        public int VisitStamp { get; set; }
     }
 
     /// <summary>`engine.crowdgrid` (crowdgrid.js:25-26) as ICrowdGridState. Makes the two grids (newCrowdGrid) if the state has none yet; one object per world.</summary>

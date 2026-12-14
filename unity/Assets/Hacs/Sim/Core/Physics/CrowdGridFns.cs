@@ -77,6 +77,12 @@ namespace Hacs.Sim.Physics
         void FoundAdd(int index);
         /// <summary>`found.sort((a, b) => a - b)`, in place.</summary>
         void FoundSort();
+        /// <summary>
+        /// A look's visited-cells scratch (perf lane): `VisitMarks[k] == VisitStamp` is cell k visited in the look now running. A look takes a new
+        /// stamp (`++VisitStamp`) instead of a fresh set; the marks are grown (zeroed) when too short. Not the source's state: kept by the adapter.
+        /// </summary>
+        int[] VisitMarks { get; set; }
+        int VisitStamp { get; set; }
     }
 
     /// <summary>newCrowdGrid(): an empty grid.</summary>
@@ -104,11 +110,10 @@ namespace Hacs.Sim.Physics
         public int FoundAt(int i) => _found[i];
         public void FoundClear() => _found.Clear();
         public void FoundAdd(int index) => _found.Add(index);
-        public void FoundSort()
-        {
-            Comparison<int> byIndex = (a, b) => a - b;
-            Js.StableSort(_found, byIndex);
-        }
+        private int[] _sortFrom, _sortTo;
+        public void FoundSort() => Js.StableSortAscending(_found, ref _sortFrom, ref _sortTo);
+        public int[] VisitMarks { get; set; }
+        public int VisitStamp { get; set; }
     }
 
     /// <summary>A fresh module state: `crowdGrids = { think: newCrowdGrid(), step: newCrowdGrid() }`, `liveCrowdGrid = null`.</summary>
@@ -279,6 +284,14 @@ namespace Hacs.Sim.Physics
 
         private static List<ICrowdFighter> FinishCrowdLook(ICrowdGridCells grid, ICrowdWorld world)
         {
+            var men = new List<ICrowdFighter>(grid.FoundCount);
+            return FinishCrowdLookInto(grid, world, men);
+        }
+
+        /// <summary>FinishCrowdLook's work with the men put into `men` (cleared first), which the caller keeps and reuses.</summary>
+        private static List<ICrowdFighter> FinishCrowdLookInto(ICrowdGridCells grid, ICrowdWorld world, List<ICrowdFighter> men)
+        {
+            men.Clear();
             for (int i = 0; i < grid.LooseCount; i += 1)
             {
                 int index = grid.LooseAt(i);
@@ -287,9 +300,26 @@ namespace Hacs.Sim.Physics
             for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) grid.FoundAdd(index);
             for (int k = 0; k < grid.FoundCount; k += 1) if (grid.FoundAt(k) < grid.Count) grid.Seen[grid.FoundAt(k)] = 0;
             grid.FoundSort();
-            var men = new List<ICrowdFighter>(grid.FoundCount);
             for (int k = 0; k < grid.FoundCount; k += 1) men.Add(world.Fighters[grid.FoundAt(k)]);
             return men;
+        }
+
+        /// <summary>
+        /// CrowdNear(world, [[x, z, radius]]) for the one point, the men put into `into` (cleared first; the caller's, kept and reused) instead of a new
+        /// list and a new point array: the same men in the same order. False, `into` untouched, with no grid live.
+        /// </summary>
+        public static bool CrowdNearPointInto(ICrowdWorld world, double x, double z, double radius, List<ICrowdFighter> into)
+        {
+            ICrowdGridCells grid = CrowdGridFor(world);
+            if (grid == null) return false;
+            grid.FoundClear();
+            double cell = grid.Cell;
+            double minX = grid.MinX;
+            double minZ = grid.MinZ;
+            double reach = radius + world.CrowdGridTable.Slack;
+            AddCrowdCells(grid, Math.Floor((x - reach - minX) / cell), Math.Floor((x + reach - minX) / cell), Math.Floor((z - reach - minZ) / cell), Math.Floor((z + reach - minZ) / cell), null);
+            FinishCrowdLookInto(grid, world, into);
+            return true;
         }
 
         /// <summary>
@@ -386,7 +416,10 @@ namespace Hacs.Sim.Physics
             double around = Math.Ceiling((reach + cell * 0.25) / cell);
             double length = JsMath.Hypot(bx - ax, bz - az);
             double samples = Js.Max(1, Math.Ceiling(length / (cell * 0.5)));
-            var visited = new OrderedSet<int>();
+            // (The cells visited: marks stamped with this look's number, in place of a new set a look.)
+            if (grid.VisitMarks == null || grid.VisitMarks.Length < grid.Start.Length) grid.VisitMarks = new int[grid.Start.Length];
+            int[] marks = grid.VisitMarks;
+            int stamp = ++grid.VisitStamp;
             for (double s = 0; s <= samples; s += 1)
             {
                 double t = s / samples;
@@ -403,8 +436,8 @@ namespace Hacs.Sim.Physics
                         // (A cell that is not a number holds no men: the source's `start[NaN]` is undefined and its loop does not run.)
                         if (double.IsNaN(kd)) continue;
                         int k = (int)kd;
-                        if (visited.Contains(k)) continue;
-                        visited.Add(k);
+                        if (marks[k] == stamp) continue;
+                        marks[k] = stamp;
                         for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) if (test(world.Fighters[grid.Order[at]])) return true;
                     }
                 }

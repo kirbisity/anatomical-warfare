@@ -179,13 +179,17 @@ namespace Hacs.Sim.AI
         /// <summary>keepWithHisMen's `nearestFoe`: the nearest of `foes` to `man` (the first of equals) and how far.</summary>
         private static double NearestFoeOf(List<Fighter> foes, Fighter man, out Fighter foe)
         {
-            double[] at = WhereOf(man);
+            // (WhereOf's two numbers of each, read in place: a man and a foe each in turn, no array made.)
+            double atX = man.Mount != null ? man.Mount.At[0] : HipX(man);
+            double atZ = man.Mount != null ? man.Mount.At[1] : HipZ(man);
             foe = null;
             double best = double.PositiveInfinity;
             for (int i = 0; i < foes.Count; i++)
             {
-                double[] there = WhereOf(foes[i]);
-                double distance = JsMath.Hypot(there[0] - at[0], there[1] - at[1]);
+                Fighter other = foes[i];
+                double thereX = other.Mount != null ? other.Mount.At[0] : HipX(other);
+                double thereZ = other.Mount != null ? other.Mount.At[1] : HipZ(other);
+                double distance = JsMath.Hypot(thereX - atX, thereZ - atZ);
                 if (distance < best)
                 {
                     foe = foes[i];

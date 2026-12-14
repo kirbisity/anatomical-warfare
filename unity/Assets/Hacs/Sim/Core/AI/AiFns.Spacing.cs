@@ -216,23 +216,23 @@ namespace Hacs.Sim.AI
         public static bool LineBlocked(AiData d, World world, Fighter fighter, Fighter opponent, double lineOfFire)
         {
             AiTable ai = d.Ai.Ai;
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            double[] to = Fighters.Point(opponent.X, P.Pelvis);
-            double[] line = V3.Sub(to, at);
-            double length = V3.Length(line);
+            // (V3's Sub, Length, Scale and Dot term by term, in numbers: no array made.)
+            double atX = fighter.X[P.Pelvis * 3], atY = fighter.X[P.Pelvis * 3 + 1], atZ = fighter.X[P.Pelvis * 3 + 2];
+            double lineX = opponent.X[P.Pelvis * 3] - atX, lineY = opponent.X[P.Pelvis * 3 + 1] - atY, lineZ = opponent.X[P.Pelvis * 3 + 2] - atZ;
+            double length = JsMath.Sqrt(lineX * lineX + lineY * lineY + lineZ * lineZ);
             if (Falsy(length)) length = 1e-6;   // (`|| 1e-6`)
-            double[] ahead = V3.Scale(line, 1 / length);
-            double[] left = { -ahead[2], 0, ahead[0] };
+            double aheadX = lineX * (1 / length), aheadY = lineY * (1 / length), aheadZ = lineZ * (1 / length);
+            double leftX = -aheadZ, leftZ = aheadX;
             double reach = length + ai.PastTarget;
             bool InWay(ICrowdFighter crowd)
             {
                 var mate = (Fighter)crowd;
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") return false;
-                double[] offset = V3.Sub(Fighters.Point(mate.X, P.Pelvis), at);
-                double along = V3.Dot(offset, ahead);
-                return along > 0.1 && along < reach && Math.Abs(V3.Dot(offset, left)) < lineOfFire;
+                double ox = mate.X[P.Pelvis * 3] - atX, oy = mate.X[P.Pelvis * 3 + 1] - atY, oz = mate.X[P.Pelvis * 3 + 2] - atZ;
+                double along = ox * aheadX + oy * aheadY + oz * aheadZ;
+                return along > 0.1 && along < reach && Math.Abs(ox * leftX + oy * 0 + oz * leftZ) < lineOfFire;
             }
-            bool? gridded = CrowdGridFns.CrowdAnyAlong(world, at[0], at[2], at[0] + ahead[0] * reach, at[2] + ahead[2] * reach, lineOfFire, InWay);
+            bool? gridded = CrowdGridFns.CrowdAnyAlong(world, atX, atZ, atX + aheadX * reach, atZ + aheadZ * reach, lineOfFire, InWay);
             return gridded ?? TeamSpacingOf(d, world, fighter, opponent, lineOfFire).Blocked;
         }
 

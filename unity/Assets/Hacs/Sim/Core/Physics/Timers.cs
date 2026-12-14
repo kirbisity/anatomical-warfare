@@ -181,7 +181,7 @@ namespace Hacs.Sim.Physics
                     for (int k = 0; k < list.Count; k += 1) found.Add(list[k]);
                 }
             }
-            if (sorted) Js.StableSort(found, ByIndex);
+            if (sorted) Js.StableSortAscending(found, ref grid.SortFrom, ref grid.SortTo);
             return found;
         }
 
@@ -207,7 +207,7 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            Js.StableSort(found, ByIndex);
+            Js.StableSortAscending(found, ref grid.SortFrom, ref grid.SortTo);
             return found;
         }
 

@@ -302,6 +302,67 @@ namespace Hacs.Sim.Foundation
         public static void StableSort<T>(List<T> list, Comparison<T> compare) => StableSort(list, (a, b) => (double)compare(a, b));
 
         /// <summary>
+        /// `list.sort((a, b) => a - b)` for numbers that are not NaN or infinite: the same bottom-up stable merge as <see cref="StableSort{T}(List{T}, Func{T, T, double})"/>
+        /// (b goes before a only where b - a is negative), over two scratch arrays the caller keeps (grown here) instead of two fresh ones and a delegate a call.
+        /// </summary>
+        public static void StableSortAscending(List<double> list, ref double[] fromBuf, ref double[] toBuf)
+        {
+            int n = list.Count;
+            if (fromBuf == null || fromBuf.Length < n)
+            {
+                fromBuf = new double[n * 2];
+                toBuf = new double[n * 2];
+            }
+            double[] from = fromBuf;
+            double[] to = toBuf;
+            for (int i = 0; i < n; i++) from[i] = list[i];
+            for (int width = 1; width < n; width *= 2)
+            {
+                for (int start = 0; start < n; start += 2 * width)
+                {
+                    int mid = start + width < n ? start + width : n, end = start + 2 * width < n ? start + 2 * width : n;
+                    int a = start, b = mid, k = start;
+                    while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                    while (a < mid) to[k++] = from[a++];
+                    while (b < end) to[k++] = from[b++];
+                }
+                double[] swap = from;
+                from = to;
+                to = swap;
+            }
+            for (int i = 0; i < n; i++) list[i] = from[i];
+        }
+
+        /// <summary>The same for ints (indices): `(a, b) => a - b`.</summary>
+        public static void StableSortAscending(List<int> list, ref int[] fromBuf, ref int[] toBuf)
+        {
+            int n = list.Count;
+            if (fromBuf == null || fromBuf.Length < n)
+            {
+                fromBuf = new int[n * 2];
+                toBuf = new int[n * 2];
+            }
+            int[] from = fromBuf;
+            int[] to = toBuf;
+            for (int i = 0; i < n; i++) from[i] = list[i];
+            for (int width = 1; width < n; width *= 2)
+            {
+                for (int start = 0; start < n; start += 2 * width)
+                {
+                    int mid = start + width < n ? start + width : n, end = start + 2 * width < n ? start + 2 * width : n;
+                    int a = start, b = mid, k = start;
+                    while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                    while (a < mid) to[k++] = from[a++];
+                    while (b < end) to[k++] = from[b++];
+                }
+                int[] swap = from;
+                from = to;
+                to = swap;
+            }
+            for (int i = 0; i < n; i++) list[i] = from[i];
+        }
+
+        /// <summary>
         /// The same with a comparator that returns a number as JS comparators do (a - b): only a negative result puts b before a, so
         /// NaN (Infinity - Infinity) and 0 are ties, as V8 reads them. Merge sort: a comparator that is not a consistent order
         /// (not transitive, or not antisymmetric) may order differently from V8's TimSort.

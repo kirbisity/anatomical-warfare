@@ -45,6 +45,8 @@ namespace Hacs.Sim.Engine
         [F64] public double[] Z;
         public OrderedMap<double, List<double>> Cells;
         public List<double> Found;
+        /// <summary>The index sort's two scratch arrays (internal, so no codec or probe sees them): grown once, kept with the grid.</summary>
+        internal double[] SortFrom, SortTo;
     }
 
     /// <summary>engine.audiolog.swings&lt;&gt;: 4 keys.</summary>
