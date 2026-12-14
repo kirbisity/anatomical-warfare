@@ -67,7 +67,7 @@ namespace Hacs.Viewer
             }
         }
 
-        public static HelmetLooks FromBytes(byte[] meshes, byte[] paint) => new HelmetLooks(HelmetMeshFile.FromBytes(meshes), paint);
+        public static HelmetLooks FromBytes(byte[] meshes, byte[] paint, bool keepRaw = true) => new HelmetLooks(HelmetMeshFile.FromBytes(meshes, keepRaw), paint);
 
         /// <summary>The looks baked (each has pieces), in the file's order.</summary>
         public IEnumerable<string> Keys => _radius.Keys;

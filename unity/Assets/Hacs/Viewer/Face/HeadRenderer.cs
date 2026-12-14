@@ -202,7 +202,8 @@ namespace Hacs.Viewer
                 FighterInfo of = pending.Of;
                 HeadMesh shared = Make(geometries[k], pending.Theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
                 t = LoadLap.Add("heads: crowd meshes", t);
-                shared.Hair = MakeHair(cards[k], geometries[k], pending.Theirs, shared, "crowd " + of.Name);
+                shared.Hair = MakeHair(cards[k], geometries[k], pending.Theirs, shared, "crowd " + of.Name, crowd: true);
+                cards[k] = null;
                 t = LoadLap.Add("heads: crowd hair meshes", t);
                 _templates[templates[k]] = shared;
                 _owned.Add(shared);

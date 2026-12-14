@@ -138,6 +138,15 @@ namespace Hacs.Viewer.Showcase.Editor
             throw new FileNotFoundException("no replay '" + file + "' (a path, or a name in Viewer/Replays, Fx/Replays or Fx/Replays/Bench~)");
         }
 
+        private static void Census(string when, ShowcaseDirector director, BattleViewer viewer, IFrameSource source)
+        {
+            long live = GC.GetTotalMemory(true);
+            var watch = Stopwatch.StartNew();
+            HeapCensus.Result r = HeapCensus.Take(int.Parse(ShowcaseCapture.Argument("-censusDepth") ?? "2"), ("viewer", viewer), ("director", director), ("replay", source));
+            Debug.Log($"[census] {when}: mono used {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:0} MB, live {live / 1048576.0:0} MB (the editor's own in it); " +
+                $"reached from the viewer, the director, the replay and the Hacs statics ({watch.ElapsedMilliseconds} ms to walk): {r.Report(int.Parse(ShowcaseCapture.Argument("-censusTop") ?? "40"))}");
+        }
+
         public static void Run()
         {
             string file = ShowcaseCapture.Argument("-replay") ?? throw new ArgumentException("-replay <file> is required");
@@ -147,6 +156,10 @@ namespace Hacs.Viewer.Showcase.Editor
             var variants = new Queue<string>((ShowcaseCapture.Argument("-variants") ?? "none").Split(';'));
             // (round 5: "-nowarm" opens the showcase without FxWarm's recorded shaders and states: the before)
             FxWarm.On = Array.IndexOf(Environment.GetCommandLineArgs(), "-nowarm") < 0;
+            // (round 22: -census, the managed heap: each load lap's growth, and HeapCensus's owners after the open and after the first frames)
+            bool census = Array.IndexOf(Environment.GetCommandLineArgs(), "-census") >= 0;
+            LoadLap.MemoryOn = census;
+            if (census) Debug.Log($"[census] before the scene: mono used {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:0} MB, live {GC.GetTotalMemory(true) / 1048576.0:0} MB");
             long sceneAt = LoadLap.Now;
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
             double sceneMs = (LoadLap.Now - sceneAt) * 1000.0 / Stopwatch.Frequency;
@@ -181,6 +194,7 @@ namespace Hacs.Viewer.Showcase.Editor
             if (look < 0) look = ShowcaseLooks.For(source); // (-look -1: the fight's own look, as the game shows it)
             using (LoadLap.Time("bench: the look set")) director.SetLook(look);
             viewer.Playback.Playing = false;
+            if (census) Census("after the open", director, viewer, source);
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             string variant = null;
             double drawMs = 0, renderMs = 0;
@@ -262,6 +276,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     return true;
                 }
                 // (round 3: the laps of the first ten frames (the replay's opening: plans built, systems made) apart from the steady ones counted after)
+                if ((i == 30 || i == frames - 5) && first && census) Census("after " + i + " frames", director, viewer, source);
                 if (i == 10 && first) { Debug.Log("[fxbench] laps of the first 10 frames " + FrameCost.Summary()); FrameCost.Reset(); Debug.Log("[fxbench] bytes of the first 10 frames " + FxCost.Summary()); FxCost.Reset(); }
                 viewer.Playback.SeekFrame((i * 2) % source.FrameCount);
                 var one = Stopwatch.StartNew();

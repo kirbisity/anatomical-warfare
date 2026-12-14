@@ -71,7 +71,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>His hair from its cards (<see cref="HairCardsOf"/>): null when he has none to draw.</summary>
-        private HairDraw MakeHair(HairMesh built, HeadGeometry g, FaceRecord record, HeadMesh head, string name)
+        private HairDraw MakeHair(HairMesh built, HeadGeometry g, FaceRecord record, HeadMesh head, string name, bool crowd = false)
         {
             FaceCast cast = record.Cast;
             if (built.Empty) return null;
@@ -115,6 +115,16 @@ namespace Hacs.Viewer
             draw.Offsets = new Vector3[n];
             for (int v = 0; v < n; v++) draw.Offsets[v] = draw.Anchors[v] >= 0 && draw.Anchors[v] < rest.Length ? points[v] - rest[draw.Anchors[v]] : Vector3.zero;
             draw.Block = HairBlock(cast, g.Scalp);
+            if (crowd)
+            {
+                // (round 22, the Mono heap) a crowd template's hair is drawn instanced as it was built: no face moves it (FollowFace is a full head's) and
+                // it does not swing (SwingHair is a full head's), so its points, their anchors and offsets and the cards' build are let go (90 MB at 510 men)
+                draw.Points = draw.Base = draw.Offsets = null;
+                draw.Anchors = null;
+                draw.Weights = null;
+                draw.Swing = null;
+                draw.Built = null;
+            }
             // (round 20, the showcase look's URP pass only) a bare head's cap stands fuller (Hacs/Hair's _Volume); under any headgear it stays as it is,
             // so nothing pokes through a band, a brim or a helmet
             // (a short cut's a little, a long one's most: _Volume x 2 cm at the outer layer)
@@ -145,7 +155,7 @@ namespace Hacs.Viewer
         /// <summary>The hair's points moved with the face's (<paramref name="headPoints"/>: the head's points as the face last wrote them).</summary>
         private static void FollowFace(HairDraw hair, Vector3[] headPoints)
         {
-            if (hair == null || headPoints == null) return;
+            if (hair == null || headPoints == null || hair.Points == null) return;
             for (int v = 0; v < hair.Points.Length; v++)
             {
                 int a = hair.Anchors[v];
