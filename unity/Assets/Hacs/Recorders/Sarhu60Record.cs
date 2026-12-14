@@ -2,12 +2,14 @@ using System.IO;
 using Hacs.Game.Frames;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Viewer;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Hacs.Viewer.Showcase.Fx.Tests
+namespace Hacs.Recorders
 {
     /// <summary>
+    /// (Under Recorders, its own editor-only assembly, not the presentation: a recorder fights the battle through the engine and its test helpers.)
     /// Lane 5, round 2: sarhu60 recorded again by the C# from the JS's createWorld call, in the newest wire version (v14: the shots and their
     /// landings in EVENTS), so the gun smoke and the ground kicks are the real volleys'. Explicit: run by name with <c>-world0 DIR</c> (jsbattle.mjs
     /// --fight sarhu60 --steps 1200 --no-judge writes DIR/world0); writes Viewer/Showcase/Fx/Replays/sarhu60-shots.bytes (the Showcase lists it).
