@@ -24,17 +24,9 @@ namespace Hacs.Content
         {
             if (fought == null) throw new ArgumentNullException(nameof(fought));
             floorAt ??= new double[] { 0, 0 };
+            // The level's other fieldworks (walls, stakes, ditches, placeDraws, breach, ladders, gatehouse) are not the place's: the level keeps them and lays
+            // them on the baked floor (BakedFloors.ArenaOf, BAKED-PLACE.md section 9). The floor is baked of the ground and soft ground alone.
             Works works = fought.Works;
-            if (works != null)
-            {
-                if (works.Walls != null) throw Unheld(place, "works.walls");
-                if (works.Stakes != null) throw Unheld(place, "works.stakes");
-                if (works.Ditches != null) throw Unheld(place, "works.ditches");
-                if (works.PlaceDraws != null) throw Unheld(place, "works.placeDraws");
-                if (works.Breach != null) throw Unheld(place, "works.breach");
-                if (works.Ladders != null) throw Unheld(place, "works.ladders");
-                if (works.Gatehouse != null) throw Unheld(place, "works.gatehouse");
-            }
             var f = new BakedFloor
             {
                 Name = floor, At = new[] { floorAt[0], floorAt[1] }, HalfX = fought.HalfX, HalfZ = fought.HalfZ, Ring = fought.Ring, Camps = fought.Camps,
@@ -67,9 +59,6 @@ namespace Hacs.Content
             if (why != null) throw new InvalidOperationException(place + ": the baked floor is not the fought one: " + why);
             return baked;
         }
-
-        private static NotPortedException Unheld(string place, string key) =>
-            new NotPortedException(place + ": the fought floor holds arena." + key + ", which baked place format v1 does not hold (BAKED-PLACE.md section 9)");
 
         /// <summary>
         /// Null where <paramref name="a"/> and <paramref name="b"/> are the same floor by value (every number by its bits): half sizes, flags,

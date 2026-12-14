@@ -173,13 +173,20 @@ namespace Hacs.Content
             if (plain.IsUndefined) return null;
             // P-WIRE: a level fought on a baked floor (BakedFloors) takes its floor from the baked place, where the floor is of the size the level is
             // fought at; a level of another size (a mustered army's wider floor) keeps its generated tables.
-            if (_baked != null && _baked.Has(level.Key))
-            {
-                Arena baked = _baked.ArenaOf(level.Key, plain["halfX"].Number(), plain["halfZ"].Number(), _t.Config);
-                if (baked != null) return baked;
-            }
+            // The level's own works (walls, stakes, ditches, breach, placeDraws) it lays on the baked floor (BakedFloors.ArenaOf, BAKED-PLACE.md section 9).
             LevelPlain source = level.Source["arena"];
             object own = _own.TryGetValue(level.Key, out ScenarioObjects objects) ? objects.Arena : null;
+            if (_baked != null && _baked.Has(level.Key) && _baked.FitsLevel(level.Key, plain["halfX"].Number(), plain["halfZ"].Number()))
+            {
+                Works laid = null;
+                if (plain.Has("works"))
+                {
+                    if (!ReferenceEquals(plain["works"], source["works"]) || !(own is Arena owned) || owned.Works == null)
+                        throw new NotPortedException("scenarios.js SCENARIOS." + level.Key + ": a floor's works that are not the level's own arena's (a wings' floor's; the pack holds no wings)");
+                    laid = owned.Works;
+                }
+                return _baked.ArenaOf(level.Key, plain["halfX"].Number(), plain["halfZ"].Number(), _t.Config, laid);
+            }
             if (ReferenceEquals(plain, source) && own is Arena same) return same;
             Works works = null;
             if (plain.Has("works"))

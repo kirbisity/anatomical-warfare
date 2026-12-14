@@ -99,7 +99,7 @@ namespace Hacs.Viewer
             if (n > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = vertices;
             mesh.normals = normals;
-            mesh.colors32 = colours;
+            mesh.colors = LookColor.ToLinear(colours);
             mesh.uv = uv;
             mesh.uv2 = pbr;
             mesh.triangles = triangles;
