@@ -297,6 +297,27 @@ The armour noise and the additional-light shadows are already cut.
 - `LivePlay` gains two bench asks: `"off"` turns the look's switches off by name, and `"globals"` sets shader globals each frame. Each still
   reports the probe's takes, how many were blown, its texels, and the sky's shader.
 
+## Round 7 (2026-12-14): a sweep for half-precision traps, the device checklist
+
+- **Sweep.** Every place's still (29 places, frames 60 and 200, `PlaceStills.ContactSheet -placeTier phone`) on the iPhone target in the editor,
+  plus the Colosseum and sengoku replays through `LivePlay`. Output is in `aw-logs/ios/sweep/`.
+  - **White (NaN) pixels: none.** No still has a flat white pixel (each scanned for pure white).
+  - **Probe:** one blown take in the whole sweep, sengoku's 8th in the contact sheet. The guard left it out and the still is clean. Sengoku's own
+    replay gave no blown take (6 takes), and the Colosseum none (7 takes). Not found again, so it is not fixed; the device's `[probe]` log will show
+    whether it happens there. `ShowcaseDirector` now writes each blown take (up to 5 a bout) and the first non-finite texel to the log as
+    `[probe] ...`, which Xcode's console shows on the device.
+  - **Black:** 0 to 5.6 % pure black a still. Compared with the Mac target at the same Phone tier (proof
+    `places-ios-vs-mac-target-phone-tier.jpg`): the black is dark windows, night silhouettes and the grade's crushed shadow speckle, not NaN.
+    **But two places light darker on the iPhone target:** edoMansion (the snow under the night sky is near black where the Mac's is blue-lit)
+    and town (the square's ground darker). lastgate and sengoku match. It is not a broken pixel. More likely the iPhone's texture formats
+    (ASTC against the Mac's BC) or the night sky's light; it is for lane 4 or 5 to look at with the device's picture.
+- **FIRST-RUN.md** (`aw-logs/ios/`) now has a "Check the picture and the probe log" step: white or black patches, the `[probe]` lines in
+  Xcode's console, Phone Low's frame time against the no-post frame (+0.6 ms), and the `-fxWarmTrace` shader-state recording. The report
+  template asks for each.
+- **The app art's metas** carry the WebGL platform block that the Windows editor adds (it has WebGL installed), in the same form as the armour
+  metas, so a Windows run leaves the tree clean.
+- Merged pilot-next 15b2154c (w3n).
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
