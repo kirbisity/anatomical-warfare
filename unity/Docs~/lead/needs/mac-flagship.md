@@ -60,11 +60,11 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
 - Round 4 (2026-12-13): the plain moved to the Field family (plan-table change, proof 10); Town places' ambient keeps 45% of its colour (jiangnan's lavender
   walls; field and pyongyangtown pixel-identical, proofs 11, 11b); everything off the fight's ends moved behind its far side (proofs 12, 12b); the
   men's fog moves half the sun's way from the root's (the plain's orange far ridges, proof 13; the field root unchanged).
-- The Night places (subway, stadium, port, the ring) are drawn by the Field's golden-hour daylight (no Night family yet): the subway reads as a sunlit
-  sand yard, the port at 2:15 a.m. under a yellow sky (proof 14). Their dressing is in place; what they need is the Night family (look 3 as its root:
-  dark sky, the lamps as the key, the hall exposure). Not started: a family slice, the hub's call.
-- The far ridges still read a dusty mauve on high-sun Field places (the grade's magenta tint over the haze).
-- The plain's tracking frame is 61M triangles (92k grass tufts, 30M) on pc: the phone tier caps it, the pc tier wants a look.
+- Rounds 5 and 6 (2026-12-13/14): the Night family is built (port the root; subway, stadium, port; proof 15); the stadium's floods aim at the ring
+  floor over a concrete floor, the port's sodium masts stand at the fought area's corners (proofs 17, 17b); the stood grass is budgeted (16 m reach,
+  fuller near tufts, PC share 0.06: plain 4.79M triangles a frame, pearlRiver 4.24M, meadow 4.56M; proof 16); a weather's warmth is held to +-0.1
+  (the meadow's heavy grade no longer teal) and the fog keeps no magenta (the far ridges; proof 18).
+- Open: the stadium's floor clips white under the floods in the Tracking frame (the men read, the floor is hot): a darker floor or the floods' gain down.
 - Kira's mansion and the coast places are thin at the camera; Cajamarca's halls want their plaza wider than the floor.
 
 ## The Colosseum crowd (lane 4, round 2)

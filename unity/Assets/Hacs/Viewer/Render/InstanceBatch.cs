@@ -45,7 +45,7 @@ namespace Hacs.Viewer
         {
             if (_count == 0) return;
             _block.SetVectorArray(ColourId, _colours);
-            Graphics.DrawMeshInstanced(_mesh, 0, _material, _matrices, _count, _block, _shadows, true);
+            if (DrawParts.Kit) Graphics.DrawMeshInstanced(_mesh, 0, _material, _matrices, _count, _block, _shadows, true);
             Drawn += _count;
             Calls++;
             _count = 0;

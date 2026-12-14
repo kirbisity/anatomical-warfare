@@ -118,25 +118,87 @@ namespace Hacs.Viewer.Showcase.Blood
         /// One pool's maps (the pool material's fragment, per texel): its ragged edge at two sizes, the deep wet middle, a hard floor's darker
         /// rim, the soaked edge thinning into the ground. <paramref name="half"/>: the half width (m) the maps cover round its middle; JS axes.
         /// </summary>
-        public static void PoolMaps(BloodSim.Pool pool, double clock, double half, double slopeX, double slopeZ, Color32[] colour, Color32[] mask, int size)
+        // (lane 5, round 3: the per-texel angle, spoke and unit distance of a map of `size`, the same for every pool, made once; and the value noise's lattice
+        // hashes over the pool's span, made once a painting: the texels' sums are the same numbers as before, without an atan2, a sqrt, a cos, a sin and
+        // eight sines a texel)
+        private sealed class Grid
         {
-            double soak = pool.Soak, wetFed = 1 - Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
+            public int Size;
+            public double[] Unit, Cos, Sin, Frac;
+            public int[] S0, S1;
+        }
+
+        [ThreadStatic] private static Grid _grid;
+        [ThreadStatic] private static double[] _lattice;
+
+        private static Grid GridOf(int size)
+        {
+            if (_grid != null && _grid.Size == size) return _grid;
+            var g = new Grid { Size = size, Unit = new double[size * size], Cos = new double[size * size], Sin = new double[size * size], Frac = new double[size * size], S0 = new int[size * size], S1 = new int[size * size] };
             for (int j = 0; j < size; j++)
                 for (int i = 0; i < size; i++)
                 {
                     int at = j * size + i;
-                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = -((j + 0.5) / size - 0.5) * 2 * half;
-                    double dist = Math.Sqrt(dx * dx + dz * dz);
-                    double angle = Math.Atan2(dz, dx);
+                    double ux = ((i + 0.5) / size - 0.5) * 2, uz = -((j + 0.5) / size - 0.5) * 2;
+                    g.Unit[at] = Math.Sqrt(ux * ux + uz * uz);
+                    double angle = Math.Atan2(uz, ux);
                     if (angle < 0) angle += Math.PI * 2;
-                    double s = angle / (Math.PI * 2) * BloodSim.Spokes;
-                    int s0 = (int)Math.Floor(s) % BloodSim.Spokes, s1 = (s0 + 1) % BloodSim.Spokes;
-                    double weight = Mix(pool.Weights[s0], pool.Weights[s1], s - Math.Floor(s));
-                    double reach = pool.Radius * weight * (1 + 2.5 * (Math.Cos(angle) * slopeX + Math.Sin(angle) * slopeZ));
+                    double sp = angle / (Math.PI * 2) * BloodSim.Spokes;
+                    int s0 = (int)Math.Floor(sp) % BloodSim.Spokes;
+                    g.S0[at] = s0; g.S1[at] = (s0 + 1) % BloodSim.Spokes; g.Frac[at] = sp - Math.Floor(sp);
+                    g.Cos[at] = Math.Cos(angle); g.Sin[at] = Math.Sin(angle);
+                }
+            return _grid = g;
+        }
+
+        /// <summary>A value noise read through a lattice of hashes cached over [x0, x1] x [y0, y1] (the same numbers as <see cref="Value"/>).</summary>
+        private struct Lattice
+        {
+            public double X0, Y0; public int W, H, Offset;
+            public static Lattice Make(double x0, double x1, double y0, double y1, ref double[] store, int offset, int most, out int used)
+            {
+                var l = new Lattice { X0 = Math.Floor(x0), Y0 = Math.Floor(y0), Offset = offset };
+                l.W = (int)(Math.Floor(x1) - l.X0) + 2; l.H = (int)(Math.Floor(y1) - l.Y0) + 2;
+                used = l.W * l.H;
+                // (a lattice with more points than the texels would read four times: not worth making; every read hashes as before)
+                if (used > most) { l.W = l.H = 0; used = 0; return l; }
+                if (store == null || store.Length < offset + used) Array.Resize(ref store, Math.Max(offset + used, store == null ? 0 : store.Length * 2));
+                for (int b = 0; b < l.H; b++)
+                    for (int a = 0; a < l.W; a++) store[offset + b * l.W + a] = Hash(l.X0 + a, l.Y0 + b);
+                return l;
+            }
+
+            public double Value(double[] store, double x, double y)
+            {
+                double ix = Math.Floor(x), iy = Math.Floor(y), fx = x - ix, fy = y - iy;
+                int a = (int)(ix - X0), b = (int)(iy - Y0);
+                if (a < 0 || b < 0 || a + 1 >= W || b + 1 >= H) return BloodLook.Value(x, y);
+                int at = Offset + b * W + a;
+                fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+                return Mix(Mix(store[at], store[at + 1], fx), Mix(store[at + W], store[at + W + 1], fx), fy);
+            }
+        }
+
+        public static void PoolMaps(BloodSim.Pool pool, double clock, double half, double slopeX, double slopeZ, Color32[] colour, Color32[] mask, int size)
+        {
+            double soak = pool.Soak, wetFed = 1 - Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
+            Grid g = GridOf(size);
+            double x0 = pool.X - half, x1 = pool.X + half, z0 = pool.Z - half, z1 = pool.Z + half;
+            Lattice broadL = Lattice.Make(x0 * 7 + seed, x1 * 7 + seed, z0 * 7 + seed, z1 * 7 + seed, ref _lattice, 0, 2 * size * size, out int usedB);
+            Lattice fineL = Lattice.Make(x0 * 46 + seed * 3, x1 * 46 + seed * 3, z0 * 46 + seed * 3, z1 * 46 + seed * 3, ref _lattice, usedB, 2 * size * size, out _);
+            double[] store = _lattice;
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    int at = j * size + i;
+                    double dist = g.Unit[at] * half;
+                    double weight = Mix(pool.Weights[g.S0[at]], pool.Weights[g.S1[at]], g.Frac[at]);
+                    double reach = pool.Radius * weight * (1 + 2.5 * (g.Cos[at] * slopeX + g.Sin[at] * slopeZ));
                     double r = reach > 1e-6 ? dist / reach : 2;
                     if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }
+                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = -((j + 0.5) / size - 0.5) * 2 * half;
                     double px = pool.X + dx, pz = pool.Z + dz;
-                    double broad = Value(px * 7 + seed, pz * 7 + seed), fine = Value(px * 46 + seed * 3, pz * 46 + seed * 3);
+                    double broad = broadL.Value(store, px * 7 + seed, pz * 7 + seed), fine = fineL.Value(store, px * 46 + seed * 3, pz * 46 + seed * 3);
                     double edge = 0.86 + 0.13 * broad - 0.07 * fine * soak;
                     double inside = 1 - Smooth(edge - Mix(0.015, 0.09, soak), edge, r);
                     double core = 1 - Smooth(0.35 + 0.25 * broad, 0.72 + 0.2 * broad, r);

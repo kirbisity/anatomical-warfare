@@ -97,15 +97,22 @@ namespace Hacs.Viewer.Showcase.Fx
         private Vector3[] _before;
         private FrameBuffer _buffer;
 
-        /// <summary>Take in the events and the frames the source has gained since the last call (all of them, the first time).</summary>
-        public void Extend(IFrameSource source, Options options)
+        /// <summary>The frames of the record whose ground dust the plan holds (round 4: a replay's plan is grown a few frames at a time).</summary>
+        public int GroundFrames => _groundFrame;
+
+        /// <summary>
+        /// Take in the events and the frames the source has gained since the last call (all of them, the first time); the ground's frames at most up to
+        /// <paramref name="frames"/> (round 4: a replay's plan grown over its first frames instead of all at once; grown to the end it equals the whole one).
+        /// </summary>
+        public void Extend(IFrameSource source, Options options, int frames = int.MaxValue)
         {
             int bursts = Bursts.Count, pulses = Pulses.Count, grounds = Grounds.Count;
             Events(source, options);
-            RunGround(source, options);
-            if (Bursts.Count != bursts) Bursts.Sort(BurstOrder);
-            if (Pulses.Count != pulses) Pulses.Sort(PulseOrder2);
-            if (Grounds.Count != grounds) Grounds.Sort(GroundOrder);
+            RunGround(source, options, frames);
+            // (round 4: the comparisons made once; a method group passed to Sort was a new delegate each call, every frame a replay's plan grows)
+            if (Bursts.Count != bursts) Bursts.Sort(BurstSort);
+            if (Pulses.Count != pulses) Pulses.Sort(PulseSort);
+            if (Grounds.Count != grounds) Grounds.Sort(GroundSort);
         }
 
         // (a total order: the sort is not stable, and the plan of a whole record must equal the plan grown frame by frame)
@@ -118,6 +125,10 @@ namespace Hacs.Viewer.Showcase.Fx
             c = x.Part.CompareTo(y.Part);
             return c != 0 ? c : x.Trail.CompareTo(y.Trail);
         }
+
+        private static readonly Comparison<Burst> BurstSort = BurstOrder;
+        private static readonly Comparison<Pulse> PulseSort = PulseOrder2;
+        private static readonly Comparison<Ground> GroundSort = GroundOrder;
 
         private static int BurstOrder(Burst x, Burst y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);
         private static int PulseOrder2(Pulse x, Pulse y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);
@@ -274,9 +285,9 @@ namespace Hacs.Viewer.Showcase.Fx
 
         // ---- the ground's dust: src/grounddust.js updateGroundDust over the record's frames
 
-        private void RunGround(IFrameSource source, Options options)
+        private void RunGround(IFrameSource source, Options options, int frames = int.MaxValue)
         {
-            int n = source.FrameCount, count = source.FighterCount;
+            int n = Math.Min(source.FrameCount, frames), count = source.FighterCount;
             if (n < 2 || count == 0) return;
             float fs = source.FrameSeconds;
             if (!_groundStarted)

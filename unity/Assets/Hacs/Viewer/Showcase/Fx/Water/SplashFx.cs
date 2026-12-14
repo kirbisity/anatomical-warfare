@@ -160,7 +160,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Step(float dt)
         {
-            foreach (ParticleSystem s in new[] { _drops, _rings, _foam }) s.Simulate(dt, false, false, false);
+            // (round 4: no array a frame)
+            _drops.Simulate(dt, false, false, false); _rings.Simulate(dt, false, false, false); _foam.Simulate(dt, false, false, false);
         }
 
         private void Remember(FrameBuffer drawn)
