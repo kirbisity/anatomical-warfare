@@ -13,13 +13,13 @@ namespace Hacs.Viewer.Showcase.Fx
     {
         private sealed class Fire
         {
-            public Transform Root, Pole;
-            public ParticleSystem Flame, Embers, Smoke;
+            public Transform Root, Pole, Head;
+            public ParticleSystem Flame, Core, Embers, Smoke;
             public float Size = 1f;
         }
 
         private readonly GameObject _root;
-        private readonly Material _flame, _ember, _smoke, _wood;
+        private readonly Material _flame, _ember, _smoke, _wood, _pitch;
         private readonly Mesh _poleMesh;
         private readonly List<Fire> _torches = new List<Fire>(), _blazes = new List<Fire>();
         private FireSpec _spec = FireRules.For(LookQuality.High);
@@ -36,6 +36,9 @@ namespace Hacs.Viewer.Showcase.Fx
             _wood = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave };
             _wood.SetColor("_BaseColor", new Color(0.16f, 0.11f, 0.07f));
             _wood.SetFloat("_Smoothness", 0.2f);
+            // (round 4: the torch's head, pitch-soaked rag round the pole's top, a dull ember red: unlit, as its own light a hand away would blow a lit one white)
+            _pitch = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { hideFlags = HideFlags.DontSave };
+            _pitch.SetColor("_BaseColor", new Color(0.16f, 0.05f, 0.02f));
             var cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _poleMesh = cylinder.GetComponent<MeshFilter>().sharedMesh;
             Object.DestroyImmediate(cylinder);
@@ -58,7 +61,7 @@ namespace Hacs.Viewer.Showcase.Fx
             }
         }
 
-        private static int Count(Fire f) => (f.Flame != null ? f.Flame.particleCount : 0) + (f.Embers != null ? f.Embers.particleCount : 0) + (f.Smoke != null ? f.Smoke.particleCount : 0);
+        private static int Count(Fire f) => (f.Flame != null ? f.Flame.particleCount : 0) + (f.Core != null ? f.Core.particleCount : 0) + (f.Embers != null ? f.Embers.particleCount : 0) + (f.Smoke != null ? f.Smoke.particleCount : 0);
 
         public void SetQualityIfChanged(LookQuality q)
         {
@@ -103,9 +106,19 @@ namespace Hacs.Viewer.Showcase.Fx
                 var r = p.AddComponent<MeshRenderer>();
                 r.sharedMaterial = _wood;
                 f.Pole = p.transform;
+                var head = new GameObject("Head") { hideFlags = HideFlags.DontSave };
+                head.transform.SetParent(f.Root, false);
+                head.AddComponent<MeshFilter>().sharedMesh = _poleMesh;
+                head.AddComponent<MeshRenderer>().sharedMaterial = _pitch;
+                head.transform.localScale = new Vector3(0.085f, 0.09f, 0.085f);
+                head.transform.localPosition = new Vector3(0f, -0.06f, 0f);
+                f.Head = head.transform;
             }
             f.Flame = FxParts.Make(f.Root, "Flame", _flame, 400, -0.05f);
             Flame(f.Flame, size);
+            // (round 4: a bright core inside the tongues, so a torch reads as hot as a brazier: the stand-ins as the place's own fires)
+            f.Core = FxParts.Make(f.Root, "Core", _flame, 200, -0.04f);
+            Core(f.Core, size);
             f.Embers = FxParts.Make(f.Root, "Embers", _ember, 200, -0.02f);
             Embers(f.Embers, size);
             f.Smoke = FxParts.Make(f.Root, "Smoke", _smoke, 120, -0.01f);
@@ -118,6 +131,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             float s = Mathf.Sqrt(f.Size);
             var e = f.Flame.emission; e.enabled = true; e.rateOverTime = _spec.Flames * s;
+            var c = f.Core.emission; c.enabled = true; c.rateOverTime = _spec.Flames * 0.6f * s;
             var m = f.Embers.emission; m.enabled = _spec.Embers > 0; m.rateOverTime = _spec.Embers * s;
             var k = f.Smoke.emission; k.enabled = _spec.Smoke > 0; k.rateOverTime = _spec.Smoke * s;
         }
@@ -156,6 +170,42 @@ namespace Hacs.Viewer.Showcase.Fx
             var r = s.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Billboard;
             r.sortingFudge = -2f;
+        }
+
+        private static void Core(ParticleSystem s, float size)
+        {
+            var main = s.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.28f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f * size, 0.14f * size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            main.startColor = new Color(1f, 0.93f, 0.7f, 1f);
+            var shape = s.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.035f * size;
+            var v = s.velocityOverLifetime;
+            v.enabled = true;
+            v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(-0.03f, 0.03f);
+            v.y = new ParticleSystem.MinMaxCurve(0.45f * Mathf.Sqrt(size), 0.75f * Mathf.Sqrt(size));
+            v.z = new ParticleSystem.MinMaxCurve(-0.03f, 0.03f);
+            var c = s.colorOverLifetime;
+            c.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 1f, 0.9f), 0f), new GradientColorKey(new Color(1f, 0.8f, 0.4f), 0.6f), new GradientColorKey(new Color(1f, 0.5f, 0.15f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            c.color = g;
+            var z = s.sizeOverLifetime;
+            z.enabled = true;
+            z.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.4f)));
+            var n = s.noise;
+            n.enabled = true;
+            n.strength = 0.08f;
+            n.frequency = 3f;
+            n.scrollSpeed = 1.5f;
+            var r = s.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sortingFudge = -3f;
         }
 
         private static void Embers(ParticleSystem s, float size)
@@ -259,12 +309,16 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private static void Step(Fire f, bool seek, float dt)
         {
-            foreach (ParticleSystem s in new[] { f.Flame, f.Embers, f.Smoke })
-            {
-                // a seek or the first frame: the fire has been burning; fill it as if for a few seconds
-                if (seek) s.Simulate(3.5f, false, true, false);
-                else if (dt > 0f) s.Simulate(dt, false, false, false);
-            }
+            // (round 4: no array a frame)
+            Step(f.Flame, seek, dt); Step(f.Core, seek, dt); Step(f.Embers, seek, dt); Step(f.Smoke, seek, dt);
+        }
+
+        private static void Step(ParticleSystem s, bool seek, float dt)
+        {
+            if (s == null) return;
+            // a seek or the first frame: the fire has been burning; fill it as if for a few seconds
+            if (seek) s.Simulate(3.5f, false, true, false);
+            else if (dt > 0f) s.Simulate(dt, false, false, false);
         }
 
         public void Hide()
@@ -279,6 +333,7 @@ namespace Hacs.Viewer.Showcase.Fx
             Object.DestroyImmediate(_ember);
             Object.DestroyImmediate(_smoke);
             Object.DestroyImmediate(_wood);
+            Object.DestroyImmediate(_pitch);
         }
     }
 }

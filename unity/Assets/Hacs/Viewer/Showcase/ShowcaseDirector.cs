@@ -1147,16 +1147,16 @@ namespace Hacs.Viewer.Showcase
                 // (F2: wet ground raises no dust: the env's wetness, uEnvWet.x, the mist's 0.35 in Sekigahara's wood)
                 _dust.On = Profile.Dust && !(open && Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Wet).x > 0.2f);
             }
-            FrameCost.Skip();
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
             _dust?.Update(v);
-            FrameCost.Lap("dust");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
             _leaves?.Update(v, v.ViewCamera, GroundAt);
-            FrameCost.Lap("leaves");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
-            FrameCost.Lap("forest");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");
             _colosseum?.Draw(v.Playback.Time, ColosseumLook);
             _sparks?.Update(v.Playback.Time, v.Drawn);
-            FrameCost.Lap("sparks");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("sparks");
             if (_campWind != null) _campWind.Step(v.Playback.Time);
             if (v.Drawn != null)
             {
@@ -1165,15 +1165,15 @@ namespace Hacs.Viewer.Showcase
                 for (int i = 0; i < v.Drawn.FighterCount; i++) if (Live != null || FrameFlags.State(v.Drawn.Flags[i]) != FrameFlags.Out) { among += v.Drawn.Particle(i, P.Pelvis); men++; }
                 if (men > 0) FollowProbe(among / men);
             }
-            FrameCost.Lap("probe");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("probe");
             // (FX-B: the blood and the marks of harm, from the record and its wounds file)
             (BloodFx ??= new global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood(transform)).Update(v.Source, v.Playback.Time, v.ViewCamera);
-            FrameCost.Lap("blood");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood");
             // (lane 5: the gun smoke and the weather, by the fight's time; the sun's shadow reach for the battle camera)
             _smoke?.Update(v.Source, v.Playback.Time, v.Drawn);
             _weather?.Update(v.Playback.Time, v.ViewCamera);
             _quality?.Frame(v.ViewCamera, v.Drawn);
-            FrameCost.Lap("smoke+weather");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("smoke+weather");
             if (_torches.Count > 0 && v.Drawn != null)
             {
                 Vector3 c = Vector3.zero; int n = 0;
@@ -1189,7 +1189,7 @@ namespace Hacs.Viewer.Showcase
                 ImpactFx.Update(v.Playback.Time, v.Drawn);
             }
             // (round 3: a lap each, so a bench tells them apart; the impacts' worst is a replay's first frame, its plan built over the whole record)
-            FrameCost.Lap("impacts");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("impacts");
             // (lane 5, round 3: the place's fords and fire points (U-PLACEFX: IFrameSource.PlaceFx, None for a replay that was not given them), read when it changes)
             PlaceFx(v.Source);
             // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
@@ -1199,11 +1199,11 @@ namespace Hacs.Viewer.Showcase
                 _fire.GroundAt = GroundAt;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
             }
-            FrameCost.Lap("fire");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
-            FrameCost.Lap("water");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
-            FrameCost.Lap("hits");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
             if (Live != null && _motionBlur != null)
             {
@@ -1211,13 +1211,13 @@ namespace Hacs.Viewer.Showcase
                 float frameSeconds = Live.FixedDt > 0 ? Live.FixedDt : Mathf.Max(1e-3f, Time.unscaledDeltaTime);
                 _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
             }
-            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); FrameCost.Lap("camera+fx"); return; }
+            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             PlaceShot(v);
             LiveFx(v);
             Breathe(v.ViewCamera);
-            FrameCost.Lap("camera+fx");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx");
         }
 
         /// <summary>Slice LS3: the live fight's sparks, dust and camera feel, after the camera is placed (the plan grows with the fight's frames).</summary>
@@ -1400,14 +1400,24 @@ namespace Hacs.Viewer.Showcase
         /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
         public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
 
-        private object _placeFxSeen;
+        private IFrameSource _placeFxSource;
+        private int _placeFxSign = -1, _placeFxPoll;
 
-        /// <summary>The fords and fire points of the source's place, put on the splashes and the fire when the source's PlaceFx changes (a live fight sets it at its start).</summary>
+        /// <summary>
+        /// The fords and fire points of the source's place, put on the splashes and the fire when they change: read when the source changes, and twice a second
+        /// while the source has none yet (a live fight sets them at its start); a place's fx are static for its fight. Told apart by their contents
+        /// (SplashRules.Signature), as PlaceFxView.None is a new object on each call.
+        /// </summary>
         private void PlaceFx(IFrameSource source)
         {
-            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : Hacs.Sim.Engine.PlaceFxView.None;
-            if (ReferenceEquals(fx, _placeFxSeen)) return;
-            _placeFxSeen = fx;
+            bool newSource = !ReferenceEquals(source, _placeFxSource);
+            if (!newSource && (_placeFxSign != 0 || ++_placeFxPoll % 30 != 0)) return;
+            _placeFxSource = source;
+            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : null;
+            int sign = global::Hacs.Viewer.Showcase.Fx.SplashRules.Signature(fx);
+            if (sign == _placeFxSign) return;
+            _placeFxSign = sign;
+            if (fx == null) fx = Hacs.Sim.Engine.PlaceFxView.None;
             if (_splash != null)
             {
                 _splash.Fords.Clear();

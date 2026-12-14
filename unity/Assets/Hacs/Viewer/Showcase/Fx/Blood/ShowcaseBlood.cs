@@ -95,18 +95,18 @@ namespace Hacs.Viewer.Showcase.Blood
             Player.Blood.CameraX = eye.x;
             Player.Blood.CameraZ = -eye.z;
             int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
-            FrameCost.Skip();
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
             Player.RunTo(frame);
-            FrameCost.Lap("blood sim");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood sim");
             float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
             DrawDrops(ahead);
-            FrameCost.Lap("blood drops");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood drops");
             DrawStains();
-            FrameCost.Lap("blood stains");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood stains");
             DrawPools();
-            FrameCost.Lap("blood pools");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood pools");
             DrawMarks(eye);
-            FrameCost.Lap("blood marks");
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood marks");
             if (_log && frame != _logged)
             {
                 _logged = frame;
@@ -164,6 +164,37 @@ namespace Hacs.Viewer.Showcase.Blood
             _stainLevel = new int[StainsReady];
             for (int i = 0; i < StainsReady; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); _stainLevel[i] = -1; }
             PoolAtlas();
+            // (round 4: the blood's once-a-run 10 to 14 ms frame was the first projector of each decal material turned on mid-fight (URP setting up that
+            // material's decal batch), not the GC (no collection ran in it). A keeper of each material stays on from here, far under the ground, so the batch
+            // is made when the blood is, and kept)
+            foreach (Material m in new[] { _poolMaterial, _markMaterial, _stainMaterials[0], _stainMaterials[1] })
+            {
+                DecalProjector keeper = Projector("keeper " + m.name, m);
+                keeper.transform.position = new Vector3(0f, -10000f, 0f);
+                keeper.size = new Vector3(0.01f, 0.01f, 0.01f);
+                keeper.fadeFactor = 0f;
+            }
+            Warm();
+        }
+
+        /// <summary>
+        /// Round 4, the rest of the once-a-run frame (no collection in it; 200 KB and 40 KB allocated): the first painting made the pools' texel grid and
+        /// lattice, and the first time many marks turned on, URP grew the marks' decal batch to hold them. Both done here, when the blood is made: a painting of
+        /// a dummy pool, and every mark and pool projector turned on and off at once, far under the ground (the batch keeps its size).
+        /// </summary>
+        private void Warm()
+        {
+            var dummy = new BloodSim.Pool { Radius = 0.3, Seed = 1 };
+            for (int k = 0; k < dummy.Weights.Length; k++) dummy.Weights[k] = 1f;
+            BloodLook.PoolMaps(dummy, 0, 0.32, 0, 0, _poolColour, _poolMaskPixels, PoolMap);
+            // (and its first copy into the atlas: the cell is painted again when a pool takes it)
+            PaintCell(0);
+            var far = new Vector3(0f, -10000f, 0f);
+            foreach (DecalProjector[] set in new[] { _marks, _pools })
+            {
+                foreach (DecalProjector p in set) if (p != null) { p.transform.position = far; p.gameObject.SetActive(true); }
+                foreach (DecalProjector p in set) if (p != null) p.gameObject.SetActive(false);
+            }
         }
 
         /// <summary>

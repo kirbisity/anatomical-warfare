@@ -33,6 +33,24 @@ namespace Hacs.Viewer.Showcase.Fx
         /// The place's fords (U-PLACEFX, FX4): each soft patch whose surface is water, its box (an ellipse's box: the splash test is the box), its water's surface
         /// the ground at its middle plus the water standing over it (<paramref name="ground"/>: the ground's height at a point), its depth the water's.
         /// </summary>
+        /// <summary>
+        /// What a place's fx are, as one number (0: none): its patches' and fires' kinds and places. PlaceFxView.None is made fresh on each call (w3l), so
+        /// the director tells a change by this, never by the view's reference.
+        /// </summary>
+        public static int Signature(Hacs.Sim.Engine.PlaceFxView fx)
+        {
+            if (fx == null || (Count(fx.Soft) == 0 && Count(fx.Fires) == 0)) return 0;
+            unchecked
+            {
+                int h = 17 + Count(fx.Soft) * 31 + Count(fx.Fires) * 7919;
+                foreach (Hacs.Sim.Engine.SoftGroundView s in fx.Soft) if (s != null) h = h * 31 + (s.Surface ?? "").GetHashCode() + s.MinX.GetHashCode() * 3 + s.MaxZ.GetHashCode() * 5 + s.Water.GetHashCode() * 7;
+                foreach (Hacs.Sim.Engine.FirePointView f in fx.Fires) if (f != null) h = h * 31 + (f.Kind ?? "").GetHashCode() + f.X.GetHashCode() * 3 + f.Z.GetHashCode() * 5 + (f.Rest ? 11 : 0);
+                return h == 0 ? 1 : h;
+            }
+        }
+
+        private static int Count<T>(IReadOnlyList<T> list) => list == null ? 0 : list.Count;
+
         public static List<Ford> FordsOf(Hacs.Sim.Engine.PlaceFxView fx, System.Func<Vector3, float> ground)
         {
             var fords = new List<Ford>();
@@ -40,10 +58,12 @@ namespace Hacs.Viewer.Showcase.Fx
             foreach (Hacs.Sim.Engine.SoftGroundView s in fx.Soft)
             {
                 if (s == null || !s.Ford) continue;
-                var middle = new Vector3((float)(s.MinX + s.MaxX) * 0.5f, 0f, (float)(s.MinZ + s.MaxZ) * 0.5f);
-                float depth = Mathf.Max(0.05f, (float)(s.Water > 0 ? s.Water : s.Depth));
-                float surface = (ground != null ? ground(middle) : 0f) + (s.Water > 0 ? (float)s.Water : 0f);
-                fords.Add(new Ford(new Vector3((float)s.MinX, surface, (float)s.MinZ), new Vector3((float)s.MaxX, surface, (float)s.MaxZ), depth));
+                // (the views are the sim's doubles: w3l 6542dbe1)
+                float minX = (float)s.MinX, maxX = (float)s.MaxX, minZ = (float)s.MinZ, maxZ = (float)s.MaxZ, water = (float)s.Water;
+                var middle = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
+                float depth = Mathf.Max(0.05f, water > 0f ? water : (float)s.Depth);
+                float surface = (ground != null ? ground(middle) : 0f) + (water > 0f ? water : 0f);
+                fords.Add(new Ford(new Vector3(minX, surface, minZ), new Vector3(maxX, surface, maxZ), depth));
             }
             return fords;
         }

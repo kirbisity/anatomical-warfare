@@ -327,6 +327,11 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
                 fire.SetQuality(LookQuality.Medium);
                 fire.Update(lights, 1.0, Vector3.zero);
                 Assert.AreEqual(2, fire.Torches, "one fire a lit torch");
+                // (round 4: a stand-in torch burns as the place's fires do: a hot core in its flame, a pitch head on its pole)
+                int cores = 0, heads = 0;
+                foreach (Transform t in parent.GetComponentsInChildren<Transform>(true)) { if (t.name == "Core") cores++; if (t.name == "Head") heads++; }
+                Assert.AreEqual(2, cores, "a core a torch");
+                Assert.AreEqual(2, heads, "a head a torch");
                 Assert.Greater(fire.Alive, 10, "a seek fills the fire as if it had been burning");
                 Assert.AreEqual(FireRules.TorchIntensity * FireRules.Flicker(1.0, 0), lights[0].intensity, 1e-4f);
                 Assert.AreEqual(LightShadows.Hard, lights[0].shadows, "the nearest casts at Medium");
@@ -491,6 +496,14 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.That(fords[0].Holds(new Vector3(0, 0, 2)), Is.True);
             Assert.That(fords[0].Holds(new Vector3(5.5f, 0, 5.5f)), Is.False);
             Assert.That(SplashRules.FordsOf(Hacs.Sim.Engine.PlaceFxView.None, null).Count, Is.EqualTo(0));
+            // (w3l 6542dbe1: None is a new object each call; a change is told by the contents)
+            Assert.That(SplashRules.Signature(Hacs.Sim.Engine.PlaceFxView.None), Is.EqualTo(0));
+            Assert.That(SplashRules.Signature(Hacs.Sim.Engine.PlaceFxView.None), Is.EqualTo(SplashRules.Signature(null)));
+            int sign = SplashRules.Signature(fx);
+            Assert.That(sign, Is.Not.EqualTo(0));
+            Assert.That(SplashRules.Signature(new Hacs.Sim.Engine.PlaceFxView(soft, new System.Collections.Generic.List<Hacs.Sim.Engine.FirePointView>())), Is.EqualTo(sign), "the same contents, another object");
+            soft[0].Water = 0.5;
+            Assert.That(SplashRules.Signature(fx), Is.Not.EqualTo(sign), "a deeper ford is a change");
         }
 
         [Test]

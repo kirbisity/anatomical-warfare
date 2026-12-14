@@ -56,7 +56,11 @@ namespace Hacs.Viewer.Showcase.Fx
             };
             ShowcaseSparks.Superseded = true;
             ShowcaseDust.Superseded = true;
-            return new ImpactFx(director, cut, source, ImpactPlan.Build(source, options));
+            // (round 4: the plan's events at once, its ground dust grown over the first frames (GrowFrames a frame): a replay opened at once, not after the
+            // whole record was read (117 ms on sarhu60's 60 men))
+            var plan = ImpactPlan.Begin(source, options);
+            plan.Extend(source, options, Whole ? int.MaxValue : GrowFrames);
+            return new ImpactFx(director, cut, source, plan) { _growOptions = options };
         }
 
         /// <summary>
@@ -82,7 +86,20 @@ namespace Hacs.Viewer.Showcase.Fx
             return fx;
         }
 
-        private ImpactPlan.Options _liveOptions;
+        private ImpactPlan.Options _liveOptions, _growOptions;
+        /// <summary>How many of a record's frames a replay's plan takes in a frame until it holds them all (about 1.3 ms a frame on sarhu60's 60 men: 1200 frames in 150).</summary>
+        public const int GrowFrames = 8;
+        /// <summary>The plan built whole when attached, as before round 4 (the captures: a still is shot from a frame the growing plan may not have reached).</summary>
+        public static bool Whole;
+        /// <summary>The plan holds the whole record (a replay's, grown; a live fight's always as far as it has come).</summary>
+        public bool PlanWhole => _growOptions == null || Plan.GroundFrames >= _source.FrameCount;
+
+        /// <summary>Take in the rest of the record at once (a still is shot from a frame the plan may not have reached).</summary>
+        public void PlanAll()
+        {
+            if (_growOptions == null || PlanWhole) return;
+            Plan.Extend(_source, _growOptions);
+        }
         public bool IsLive => _liveOptions != null;
         /// <summary>Whether this plays <paramref name="source"/>'s record (not a live fight's).</summary>
         public bool Plays(IFrameSource source) => ReferenceEquals(_source, source) && _liveOptions == null;
@@ -290,6 +307,7 @@ namespace Hacs.Viewer.Showcase.Fx
             _root.SetActive(On);
             if (!On) return;
             if (_liveOptions != null) Plan.Extend(_source, _liveOptions);
+            else if (_growOptions != null && !PlanWhole) Plan.Extend(_source, _growOptions, Plan.GroundFrames + GrowFrames);
             float dt = float.IsNaN(_last) ? float.PositiveInfinity : fightSeconds - _last;
             if (dt < 0f || dt > 0.5f)
             {
