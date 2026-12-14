@@ -56,6 +56,10 @@ namespace Hacs.Viewer.Showcase.Editor
             /// <summary>(lane 6) The look's quality for the run ("low", "phonelow", "medium", "high"; empty: as chosen), and the post on or off (the bench's levers).</summary>
             public string quality = "";
             public bool post = true;
+            /// <summary>(lane 6) The look's switches turned off for the run, by ShowcaseProfile's field names ("Sweat,ClearCoat"): the bench's way to find which draws wrong.</summary>
+            public string off = "";
+            /// <summary>(lane 6) Shader globals set each frame, "name=value,..." ("_HacsPhone=0"): the bench's way to switch a shader's branch.</summary>
+            public string globals = "";
         }
 
         private static Session _session;
@@ -290,6 +294,12 @@ namespace Hacs.Viewer.Showcase.Editor
                     }
                     if (!string.IsNullOrEmpty(_ask.tune) || !string.IsNullOrEmpty(_ask.quality)) _director.Retune(_ask.tune);
                     if (!_ask.post) _director.SetPost(false);
+                    foreach (string name in (_ask.off ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var field = typeof(ShowcaseProfile).GetField(name.Trim(), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+                        if (field == null || field.FieldType != typeof(bool)) throw new ArgumentException("no showcase switch " + name);
+                        field.SetValue(_director.Profile, false);
+                    }
                     // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
                     _director.SetShot(ShowcaseDirector.LiveShots[0]);
                 }
@@ -336,6 +346,12 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (_live != null && _live.Failure != null) { End("the live watch failed: " + _live.Failure); return; }
                 if (_viewer.Source == null || (_live != null && _live.Shown == null)) return;
                 _director.Tick();
+                // (the ask's shader globals, laid over each frame after the director's own: "name=value,..." (the bench's way to switch a shader's branch))
+                foreach (string pair in (_ask.globals ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] kv = pair.Split('=');
+                    if (kv.Length == 2 && float.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) Shader.SetGlobalFloat(kv[0].Trim(), value);
+                }
                 double before = _clock.Elapsed.TotalMilliseconds;
                 _viewer.ViewCamera.Render();
                 RenderTexture.active = _target;

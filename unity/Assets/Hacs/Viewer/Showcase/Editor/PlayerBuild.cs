@@ -308,7 +308,7 @@ namespace Hacs.Viewer.Showcase.Editor
         private static readonly string[] FoundByName =
         {
             "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Particles/Unlit", "Universal Render Pipeline/Simple Lit",
-            "Skybox/Panoramic", "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
+            "Skybox/Panoramic", ShowcaseForest.SkyShaderName, "Skybox/Procedural", "Shader Graphs/BloodDecal", "Hidden/Universal Render Pipeline/Blit", "Sprites/Default", "UI/Default",
         };
 
         private static List<UnityEngine.Object> AlwaysIncluded()
