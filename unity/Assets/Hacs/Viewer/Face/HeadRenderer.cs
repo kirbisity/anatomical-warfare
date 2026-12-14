@@ -27,6 +27,8 @@ namespace Hacs.Viewer
         {
             public bool Draws, Closed, Crowd;
             public HeadMesh Head;
+            /// <summary>(round 14) A crowd man's template, whose head is made when he is first drawn.</summary>
+            public int Template = -1;
             public double Radius, Ratio = 1;
             public bool Far;
             public HeadFace Face;
@@ -50,6 +52,36 @@ namespace Hacs.Viewer
         private readonly Material _full, _painted;
         private Man[] _men = Array.Empty<Man>();
         private readonly Dictionary<int, HeadMesh> _templates = new Dictionary<int, HeadMesh>();
+
+        /// <summary>A crowd template's head not made yet: whose it is, and the men who wear it.</summary>
+        private sealed class Pending
+        {
+            public FighterInfo Of;
+            public FaceRecord Theirs;
+            public readonly List<Man> Men = new List<Man>();
+        }
+
+        private readonly Dictionary<int, Pending> _pending = new Dictionary<int, Pending>();
+        private readonly List<int> _needed = new List<int>();
+        private readonly HashSet<int> _neededSet = new HashSet<int>();
+
+        /// <summary>
+        /// (round 14) A crowd template's head (its shape, mesh and hair) is made at the first draw that shows one of its men, not at the open; every man
+        /// drawn has his head that same frame, so none is drawn without it, and a head is the same mesh whenever it is made. False: all at the open.
+        /// </summary>
+        public bool LazyCrowd = true;
+
+        /// <summary>Whether fighter <paramref name="i"/>'s head is made (a test: a crowd man's is made when he is first drawn).</summary>
+        public bool HeadMade(int i) => i < _men.Length && _men[i]?.Head != null;
+
+        /// <summary>Fighter <paramref name="i"/>'s head mesh, or null when it is not made (a test).</summary>
+        public Mesh HeadMeshOf(int i) => i < _men.Length ? _men[i]?.Head?.Mesh : null;
+
+        /// <summary>Whether fighter <paramref name="i"/> wears a crowd template's head.</summary>
+        public bool CrowdHead(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd;
+
+        /// <summary>The crowd templates whose heads are not made yet.</summary>
+        public int CrowdHeadsPending => _pending.Count;
         private readonly List<HeadMesh> _owned = new List<HeadMesh>();
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
         /// <summary>(lane 6) The last fight's face maps: taken back if this fight's faces use them, unloaded at the next build (a phone holds only its battle's faces).</summary>
@@ -94,10 +126,8 @@ namespace Hacs.Viewer
             int n = source.FighterCount;
             _men = new Man[n];
             if (_data == null || _full == null) return;
-            // (the load split: the crowd's heads, each template's once, are shaped on worker threads after this loop (a custom battle's 500 men are 500
-            // templates: 6.5 s on one thread), their meshes made on this thread in the order first met; the same pure build as before, so the same heads)
-            var queued = new List<(int Template, FighterInfo Of, FaceRecord Theirs)>();
-            var waiting = new List<(Man Man, int Template)>();
+            // (the load split: the crowd's heads, each template's once, are made after this loop, at the first draw that shows them (LazyCrowd))
+            var queued = new List<int>();
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -119,13 +149,16 @@ namespace Hacs.Viewer
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     FaceTint.Apply(of, theirs);
-                    if (!_templates.ContainsKey(template))
+                    if (!_pending.TryGetValue(template, out Pending pending))
                     {
-                        _templates.Add(template, null);
-                        queued.Add((template, of, theirs));
+                        _pending.Add(template, pending = new Pending { Of = of, Theirs = theirs });
+                        queued.Add(template);
                     }
                     man.Crowd = true;
-                    waiting.Add((man, template));
+                    man.Template = template;
+                    // (his head's radius over the template's, as its made head would give it: the helmets read it before it is made)
+                    man.Ratio = man.Radius / of.Body.Lengths[BodyRecord.HeadRadius];
+                    pending.Men.Add(man);
                 }
                 else
                 {
@@ -138,28 +171,41 @@ namespace Hacs.Viewer
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
                 }
             }
+            if (!LazyCrowd) MakeCrowd(queued);
+        }
+
+        /// <summary>
+        /// Make the crowd templates' heads: each one's shape and hair cards on worker threads (pure builds, each into its own slot), then its meshes on
+        /// this thread in the order given; every man wearing it gets it.
+        /// </summary>
+        private void MakeCrowd(List<int> templates)
+        {
+            if (templates.Count == 0) return;
             long t = LoadLap.Now;
-            var geometries = new HeadGeometry[queued.Count];
-            System.Threading.Tasks.Parallel.For(0, queued.Count, k =>
+            var geometries = new HeadGeometry[templates.Count];
+            var cards = new HairMesh[templates.Count];
+            var pendings = new Pending[templates.Count];
+            for (int k = 0; k < templates.Count; k++) pendings[k] = _pending[templates[k]];
+            _ = HairStyles.Keys; // (the styles' table made here, before the workers read it)
+            System.Threading.Tasks.Parallel.For(0, templates.Count, k =>
             {
-                FighterInfo of = queued[k].Of;
-                geometries[k] = HeadGeometries.Build(_data, queued[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
+                FighterInfo of = pendings[k].Of;
+                geometries[k] = HeadGeometries.Build(_data, pendings[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
+                cards[k] = HairCardsOf(geometries[k], pendings[k].Theirs);
             });
-            t = LoadLap.Add("heads: crowd shaped (worker threads)", t);
-            for (int k = 0; k < queued.Count; k++)
+            t = LoadLap.Add("heads: crowd shaped and their hair cards (worker threads)", t);
+            for (int k = 0; k < templates.Count; k++)
             {
-                (int template, FighterInfo of, FaceRecord theirs) = queued[k];
-                HeadMesh shared = Make(geometries[k], theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
+                Pending pending = pendings[k];
+                FighterInfo of = pending.Of;
+                HeadMesh shared = Make(geometries[k], pending.Theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
                 t = LoadLap.Add("heads: crowd meshes", t);
-                shared.Hair = MakeHair(geometries[k], theirs, shared, "crowd " + of.Name);
-                t = LoadLap.Add("heads: crowd hair", t);
-                _templates[template] = shared;
+                shared.Hair = MakeHair(cards[k], geometries[k], pending.Theirs, shared, "crowd " + of.Name);
+                t = LoadLap.Add("heads: crowd hair meshes", t);
+                _templates[templates[k]] = shared;
                 _owned.Add(shared);
-            }
-            foreach ((Man man, int template) in waiting)
-            {
-                man.Head = _templates[template];
-                man.Ratio = man.Radius / man.Head.Radius;
+                foreach (Man man in pending.Men) man.Head = shared;
+                _pending.Remove(templates[k]);
             }
         }
 
@@ -326,6 +372,19 @@ namespace Hacs.Viewer
             if (_data == null) return;
             double scale = HeadSize * (1 - HeadSmaller);
             float tan = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
+            if (_pending.Count > 0)
+            {
+                // (round 14: the heads of the crowd men drawn this frame and not made yet, made now, before any is drawn)
+                _needed.Clear();
+                _neededSet.Clear();
+                for (int i = 0; i < _men.Length; i++)
+                {
+                    Man man = _men[i];
+                    if (man == null || man.Head != null || man.Template < 0 || bodies.Culled(i) || !bodies.HeadFrame(i, out _)) continue;
+                    if (_pending.ContainsKey(man.Template) && _neededSet.Add(man.Template)) _needed.Add(man.Template);
+                }
+                MakeCrowd(_needed);
+            }
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
@@ -379,6 +438,7 @@ namespace Hacs.Viewer
             foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
+            _pending.Clear();
             foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
             _stale = new Dictionary<string, Texture2D>(_textures);
             _textures.Clear();

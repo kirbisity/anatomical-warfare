@@ -201,6 +201,12 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (variants.Count == 0)
                     {
+                        // (round 14: a next battle's helmet dresser, the looks kept from this one's (HelmetDresser.KeepLooks))
+                        long dresserAt = LoadLap.Now;
+                        HelmetMeshes helmetMeshes = HelmetMeshes.FromResources();
+                        if (helmetMeshes != null) new HelmetDresser(helmetMeshes);
+                        Debug.Log($"[fxbench] a next battle's helmet dresser (looks kept: {HelmetDresser.KeepLooks}): {(LoadLap.Now - dresserAt) * 1000.0 / Stopwatch.Frequency:0} ms");
+                        LoadLap.Reset();
                         BattleViewer.Lapped = null;
                         Parts(director, viewer, "none", out _);
                         Post("none", QualitySettings.renderPipeline as UniversalRenderPipelineAsset);
