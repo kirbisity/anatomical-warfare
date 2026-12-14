@@ -755,3 +755,41 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - main thread: 6.2 → 2.1 KB, of which 1.8 KB is a new weapon batch made once (`InstanceBatch`), not every frame.
   - The worker's top sites now: `DigitRings.AddRing` (the ring's point list), `BuildParts`' output arrays, `Ring.Section`, `PalmPoint`/`KnuckleLine`.
 - **Gate:** 921 total, 903 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 25: the HandForm rewrite (the hands' per-build garbage)
+
+- **What changed** (`Kit/HandForm.cs`; the JS-exact hand goldens are bit-identical, with the same operations in the same order):
+  - **A build's scratch.** While `HandParts` builds a hand, each worker thread keeps and reuses its own scratch, cleared by a generation number at each build's open:
+    - the small vectors (`Add`, `Sub`, `Cross`, `Scaled`, `Unit`, `Turn`, `Between`, `PalmPoint`, `Ring.At`, the frames);
+    - the rings (`Ring.Section`, the apex ring), their point lists and the `Digit`s;
+    - the segments and segment arrays (`Chain`);
+    - the rows (`int[]` by length) and the row and ring lists of `DigitRings`, `DigitSkin`, `Lames`, `Scales`, `MittenLames`, `BackPlate`, `CuffPiece` and `BuildParts`;
+    - the `Context`, `Section` and `WristRing` objects.
+    - With the scratch closed (`HandPose`, `Reach`, `HandBlend`, a test's own calls) everything is new, as before.
+  - **The parts' arrays** (positions, normals, uvs, indices, and `Join`/`Cat`'s copies) come from a shared pool, kept by exact length. `HandsFeetRenderer` gives them back (`HandForm.Recycle`) once its accumulator has copied them, and `Join` gives back the two parts it joins.
+  - **Other cuts:**
+    - `KnuckleLine` reads the roots in place, with no array per call;
+    - `SizesOf` is made once per girth;
+    - `DigitAt` and the part search use a loop instead of a lambda;
+    - the constant arrays (web shares, mitten turns, digit orders) are static.
+  - **Two non-hand sites on sarhu60:**
+    - `Three.BaseFrame` (horse legs) uses three thread-kept axes instead of three new arrays per leg per frame;
+    - `PlaceLookApplier.Move` uses a kept tint array.
+- **Test.** `HandScratchTests.AHandFromTheScratchIsTheHandMadeNew` builds every cover with seven holds, both sides, low and full detail, with everything new (`HandForm.ScratchOn = false`). It then builds them twice more on four threads with pooled arrays given back between builds, and checks every array is equal bit for bit.
+- **Measured** (editor bench; the probe covers frames 100 to 220):
+
+  | | custom500 before | custom500 after | sarhu60 before | sarhu60 after |
+  |---|---|---|---|---|
+  | profiler "GC Allocated In Frame", mean | 22.8 KB | 5.1 KB | 35.5 KB | 4.9 KB |
+  | frames over 1 KB (of 780) | 99 | 99 | 780 | 182 |
+  | collections | 29 | 25 | 9 | 10 |
+  | AllocProbe, all threads, a frame | 13.4 KB | 10.7 KB | 28.7 KB | 0.9 KB |
+  | of which the workers (hand builds) | 11.2 KB | 8.6 KB | 26.7 KB | 0.36 KB |
+  | hand meshes built | 81 | 81 | 141 | 141 |
+  | draw + render ms | 7.51 + 30.80 | 7.32 + 31.92 | 4.67 + 26.30 | 4.56 + 25.85 |
+
+- **What is left.**
+  - custom500's probe window holds the first hand builds of each new thread-pool thread. Each thread grows its own scratch once (`Normals`' arrays, the kept vectors), and that is the 8.6 KB. Over the whole run the counter reads 5.1 KB a frame. Round 26's fixed viewer workers keep the scratch warm on a few long-lived threads.
+  - Elsewhere: a new weapon batch made once (`InstanceBatch`, 1.4 KB), blood stains on sarhu (3.6 KB a frame in decal bursts), and URP's own.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+- **Bench note.** On this Mac, an FxBench editor sometimes never started its `-executeMethod` (it stopped at "TrimDiskCacheJob"). That happened when the previous run had left the SteamAudio plugin metas deleted. Restoring the churn before each run, with a retry, fixed it.

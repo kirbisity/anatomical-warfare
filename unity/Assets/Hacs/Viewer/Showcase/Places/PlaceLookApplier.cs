@@ -159,6 +159,8 @@ namespace Hacs.Viewer.Showcase.Places
         /// (ShowcaseDirector.OnBeginCamera): not moved here. The sun keeps its strength: a place lit more or less than its root (no canopy over it, a brighter sky) is
         /// exposed for its own light (<see cref="KeyFor"/>), as a camera is.
         /// </summary>
+        private static readonly double[] _rootTint = new double[3];
+
         public static void Move(ShowcaseLook spec, ResolvedLook r, float hazeFollow = 1f)
         {
             PlaceDeltas d = r.Deltas;
@@ -170,7 +172,10 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 4: the men's fog is the air lit by the same sun, so its colour moves with the sun's: the field's 7-degree fog is orange, and on a place whose
             // sun stands at 38 degrees (the plain) the far ridges, wholly in that fog, drew orange under a blue sky. Its lightness is kept)
             // (half the sun's move, its square root: the whole move drew the ridges lavender, the air's own blue and the grade's magenta on top of it)
-            spec.FogColour = TintKeepingLight(spec.FogColour, new[] { Math.Sqrt(d.SunTint[0]), Math.Sqrt(d.SunTint[1]), Math.Sqrt(d.SunTint[2]) });
+            // (round 25: the tint's square roots into a kept array, not a new one each frame; main thread only)
+            double[] root = _rootTint;
+            root[0] = Math.Sqrt(d.SunTint[0]); root[1] = Math.Sqrt(d.SunTint[1]); root[2] = Math.Sqrt(d.SunTint[2]);
+            spec.FogColour = TintKeepingLight(spec.FogColour, root);
             // (round 6: and no magenta in it: where red and blue both stand over green (a high sun's fog under the grade's tint, the ridges mauve) green is lifted to
             // their mean, its lightness kept. A low sun's orange fog (green over the mean of red and blue) is as it was)
             spec.FogColour = NoMagenta(spec.FogColour);

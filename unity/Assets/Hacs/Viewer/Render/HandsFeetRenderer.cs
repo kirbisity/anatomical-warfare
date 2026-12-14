@@ -359,7 +359,9 @@ namespace Hacs.Viewer
                 }
                 HandForm.Pose pose = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
                 HandForm.Parts parts = HandForm.HandParts(pose, hand.Side, hand.Fit, false, d.Girth, d.Cover, (double)turnStep / TurnSteps * 2 * Math.PI);
-                mesh = AccumulateHand(parts, d).Make(hand.MeshName ??= hand.Side + " hand " + d.Cover);
+                Accumulator gathered = AccumulateHand(parts, d);
+                HandForm.Recycle(parts); // (round 25: the parts' arrays copied: back to HandForm's pool)
+                mesh = gathered.Make(hand.MeshName ??= hand.Side + " hand " + d.Cover);
                 Keep(key, mesh);
             }
             hand.Mesh = mesh;
@@ -419,6 +421,7 @@ namespace Hacs.Viewer
                 HandsFeetDress d = job.Dress;
                 HandForm.Parts parts = HandForm.HandParts(job.Pose, job.Side, job.Fit, false, d.Girth, d.Cover, (double)job.Turn / TurnSteps * 2 * Math.PI);
                 job.Made = AccumulateHand(parts, d);
+                HandForm.Recycle(parts); // (round 25: the parts' arrays copied: back to HandForm's pool)
             }
             catch (Exception e) { job.Error = e; }
             job.Owner._made.Enqueue(job);
