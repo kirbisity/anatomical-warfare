@@ -76,6 +76,8 @@ namespace Hacs.Viewer
 
         /// <summary>Fighter <paramref name="i"/>'s head mesh, or null when it is not made (a test).</summary>
         public Mesh HeadMeshOf(int i) => i < _men.Length ? _men[i]?.Head?.Mesh : null;
+        /// <summary>(round 16) Whether man i's head, once made, is a painted one (no photo).</summary>
+        public bool HeadPainted(int i) => i < _men.Length && _men[i]?.Head != null && _men[i].Head.Painted;
 
         /// <summary>Whether fighter <paramref name="i"/> wears a crowd template's head.</summary>
         public bool CrowdHead(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd;
@@ -236,6 +238,16 @@ namespace Hacs.Viewer
             mesh.tangents = tangents;
             mesh.uv = uvs;
             mesh.colors = colours;
+            // (round 16) uv1: on a photo head's skull, 2 + how far down the skirt the vertex is (LatticeHead.SkirtShares) and the neck's normal its
+            // column lands on (Unity axes), for the showcase's feather of the head into the neck (HacsUrpForward: _HeadFeather); zeros on the ears,
+            // the closing ring and every painted head
+            var skirt = new Vector4[n];
+            LatticeHead lattice = g.Skull;
+            if (!g.Painted && lattice?.SkirtShares != null)
+                for (int v = 0; v < g.SkullVertices; v++)
+                    if (lattice.SkirtNeckNormals[v * 3 + 1] != 0f || lattice.SkirtNeckNormals[v * 3] != 0f || lattice.SkirtNeckNormals[v * 3 + 2] != 0f)
+                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], -lattice.SkirtNeckNormals[v * 3 + 2]);
+            mesh.SetUVs(1, skirt);
             bool far = g.Far != null;
             mesh.subMeshCount = far ? 2 : 1;
             // submesh 0: the near triangles and the ears; submesh 1: the coarse triangles and the ears
@@ -277,6 +289,7 @@ namespace Hacs.Viewer
         {
             FaceCast cast = record.Cast;
             var block = new MaterialPropertyBlock();
+            block.SetFloat("_HeadFeather", 1f);  // (round 16: the showcase feathers the skirt into the neck; the parity face has no such uniform)
             HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], cast.FaceId ?? _data.FaceIds[cast.Face], female);
             string id = cast.FaceId ?? _data.FaceIds[cast.Face];
             block.SetTexture("_MainTex", Texture(id + "-albedo"));
@@ -293,6 +306,8 @@ namespace Hacs.Viewer
             Color drawnHair = DrawnHair(cast.Paint);
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
+            // (round 16: the skin the body's neck is painted in, which the skirt turns to where it meets it; made linear by Unity, as the body's is)
+            block.SetColor("_HeadSkin", new Color(skin[0], skin[1], skin[2], 1f));
             // (D61: _Color is a SetColor, made linear by Unity; the hair's tints over it and the neutral they are drawn at are made linear here)
             // (the shader paints hair at tint x _Neutral x _Color: each tint made so that comes to the hair's linear value)
             float Lin(float over, float s) => LookColor.Over(over * Mathf.Max(0.05f, s), s / neutral) / LookColor.ToLinear(neutral);

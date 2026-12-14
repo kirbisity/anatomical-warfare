@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace Hacs.Viewer.Showcase.Editor
@@ -9,6 +10,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// (round 15, review B#9) Close-ups of where a man's head meets his neck, in the showcase's looks (day and night), from his right front:
     ///   Unity -batchmode -projectPath unity -executeMethod Hacs.Viewer.Showcase.Editor.NeckCapture.Capture -captureOut DIR
     ///       [-necks duel:0:150,2v2:1:300 (fight:man:frame, a replay's name or path)] [-looks -1,3 (-1: the fight's own)] [-distance 0.55] [-yaw 35] [-drop 0.14 (m under the head's origin)]
+    ///       [-roles (round 16: the lofted armour, the bodies, the kit and the heads left out in turn, and each armour part drawn as chrome, to tell what a piece on the screen is)]
     /// Writes neck-FIGHT-mMAN-lookL.png and logs each man's cast skin, the skin his body is drawn in and how he is drawn. Needs graphics.
     /// </summary>
     public static class NeckCapture
@@ -28,6 +30,7 @@ namespace Hacs.Viewer.Showcase.Editor
             float distance = float.Parse(ShowcaseCapture.Argument("-distance") ?? "0.55", System.Globalization.CultureInfo.InvariantCulture);
             float drop = float.Parse(ShowcaseCapture.Argument("-drop") ?? "0.14", System.Globalization.CultureInfo.InvariantCulture);
             float yaw = float.Parse(ShowcaseCapture.Argument("-yaw") ?? "35", System.Globalization.CultureInfo.InvariantCulture);
+            bool roles = Environment.GetCommandLineArgs().Contains("-roles");
             var looks = new List<int>();
             foreach (string l in (ShowcaseCapture.Argument("-looks") ?? "-1,3").Split(',')) looks.Add(int.Parse(l));
             var shots = new Queue<(string Fight, int Man, int Frame, int Look)>();
@@ -40,8 +43,44 @@ namespace Hacs.Viewer.Showcase.Editor
             IFrameSource source = null;
             (string Fight, int Man, int Frame, int Look) shot = default;
             int stage = -1;
+            // (-roles: per shot, the lofted armour left out (-4), the bodies (-3: the bare skins, hands and feet), the kit (-2), the heads left out (-1), then each armour part as chrome (0 ...))
+            var variants = new Queue<(string Name, ArmourSkin Armour, int Part)>();
             ShowcaseCapture.RunPerTick(() =>
             {
+                if (variants.Count > 0)
+                {
+                    var (baseName, armour, part) = variants.Dequeue();
+                    Material kept = null, chrome = null;
+                    string suffix;
+                    if (part == -4) { DrawParts.Armour = false; suffix = "-noarmour"; }
+                    else if (part == -3) { DrawParts.Bodies = false; suffix = "-nobodies"; }
+                    else if (part == -2) { DrawParts.Kit = false; suffix = "-nokit"; }
+                    else if (part == -1) { DrawParts.Heads = false; suffix = "-noheads"; }
+                    else
+                    {
+                        kept = armour.Materials[part];
+                        chrome = new Material(kept);
+                        chrome.SetFloat("_Mode", 1f);
+                        chrome.SetFloat("_Metallic", 1f);
+                        chrome.SetFloat("_Roughness", 0.1f);
+                        chrome.SetFloat("_SkinInUv1", 0f);
+                        armour.Materials[part] = chrome;
+                        SplitPart sp = armour.Split.Parts[part];
+                        suffix = "-part" + part + "-" + sp.Role + (sp.Kind != null ? "-" + sp.Kind : "");
+                        Debug.Log($"[neck] {baseName}{suffix}: cull {kept.GetFloat("_Cull")}, mode {kept.GetFloat("_Mode")}, metallic {kept.GetFloat("_Metallic")}, roughness {kept.GetFloat("_Roughness")}, skin-lit {kept.GetFloat("_SkinInUv1")}");
+                    }
+                    viewer.DrawFrame();
+                    viewer.ViewCamera.Render();
+                    var shotImage = new Texture2D(width, height, TextureFormat.RGB24, false);
+                    RenderTexture.active = target;
+                    shotImage.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    RenderTexture.active = null;
+                    File.WriteAllBytes(Path.Combine(outDir, baseName + suffix + ".png"), shotImage.EncodeToPNG());
+                    UnityEngine.Object.DestroyImmediate(shotImage);
+                    DrawParts.All(true);
+                    if (kept != null) { armour.Materials[part] = kept; UnityEngine.Object.DestroyImmediate(chrome); }
+                    return true;
+                }
                 if (stage < 0)
                 {
                     if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); director.End(); return false; }
@@ -81,6 +120,13 @@ namespace Hacs.Viewer.Showcase.Editor
                 RenderTexture.active = null;
                 string name = "neck-" + Path.GetFileNameWithoutExtension(shot.Fight) + "-m" + shot.Man + "-look" + shot.Look + ".png";
                 File.WriteAllBytes(Path.Combine(outDir, name), image.EncodeToPNG());
+                if (roles)
+                {
+                    // (each variant drawn and rendered in a tick of its own: draws queued twice in one tick would all be rendered)
+                    ArmourSkin armour = viewer.Bodies.ArmourOf(shot.Man);
+                    int parts = armour != null ? armour.Materials.Length : 0;
+                    for (int k = 0; k < parts + 4; k++) variants.Enqueue((Path.GetFileNameWithoutExtension(name), armour, k - 4));
+                }
                 UnityEngine.Object.DestroyImmediate(image);
                 FighterInfo info = source.Fighter(shot.Man);
                 FaceCast cast = info.Body?.Face?.Cast;
