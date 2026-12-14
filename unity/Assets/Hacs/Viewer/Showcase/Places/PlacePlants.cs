@@ -182,7 +182,7 @@ namespace Hacs.Viewer.Showcase.Places
                     {
                         // (round 13: whole only within the wood's FullTrees of the floor's middle, then the far self, thinned past ThinFrom and harder past ThinFar
                         // (ShowcaseForest.ThinParts): the Last Gate's fourteen trees were 4M triangles stood whole, 16M drawn with their depth and shadows)
-                        bool tall = s.Form == Form.Tree, near = far <= look.FullTrees;
+                        bool tall = s.Form == Form.Tree, near = far <= (PlaceLookApplier.Tier == PlaceTier.Phone ? look.FullTreesPhone : look.FullTrees);
                         int thin = far < look.ThinFrom ? 1 : Mathf.Max(1, Mathf.RoundToInt(far < look.ThinFar ? look.ThinOne : look.ThinOneFar));
                         string lighter = thin > 1 ? "~" + thin : "";
                         string ids = tall ? (near ? "pine_tree_01|fir_tree_01" : "pine_tree_01@_far" + lighter + "|fir_tree_01@_far" + lighter)

@@ -21,12 +21,22 @@ namespace Hacs.Viewer.Showcase
         /// <see cref="ThinOne"/> past <see cref="ThinFrom"/>, one in <see cref="ThinOneFar"/> past <see cref="ThinFar"/>. The wood's 89M triangles were its whole trees, the
         /// understorey's saplings and the grass, each drawn again in the depth pass and the shadows' cascades.
         /// </summary>
-        public float FullTrees = 8f, ThinFrom = 18f, ThinFar = 36f, ThinOne = 8f, ThinOneFar = 24f;
+        public float FullTrees = 14f, ThinFrom = 18f, ThinFar = 36f, ThinOne = 8f, ThinOneFar = 24f;
+        /// <summary>
+        /// Round 14 (the PC): past this far from a camera's place (m) a tree, a young one or a small fir stands as its impostor (<see cref="ShowcaseForest"/>'s crossed
+        /// cards, baked from the whole model at load); nearer, the whole model within <see cref="FullTrees"/> and the asset's own far self beyond, all their needles kept.
+        /// The phone keeps round 13's thinned selves.
+        /// </summary>
+        public float ImpostorFrom = 22f;
+        /// <summary>The phone's <see cref="FullTrees"/> (round 13's).</summary>
+        public float FullTreesPhone = 8f;
         /// <summary>
         /// Round 13: the share of the look's tufts the PC sows in each ring (near, mid, far, farthest: <see cref="GrassNear"/> and on), each kept tuft widened by its share
         /// to the power of minus <see cref="GrassFuller"/>: the near ground keeps most, where the cameras look down on it.
         /// </summary>
-        public Vector4 GrassKeep = new Vector4(0.35f, 0.12f, 0.045f, 0.045f);
+        public Vector4 GrassKeep = new Vector4(0.6f, 0.3f, 0.1f, 0.1f);
+        /// <summary>The phone's shares (round 13's, which the PC had then).</summary>
+        public Vector4 GrassKeepPhone = new Vector4(0.35f, 0.12f, 0.045f, 0.045f);
         public float GrassFuller = 0.3f;
         /// <summary>F5: trees farther from the floor's middle than this (m) cast no shadow (theirs falls short of anything a camera sees), nor do young ones past the second.</summary>
         public float ShadowTrees = 58f, ShadowYoung = 30f;
@@ -150,15 +160,20 @@ namespace Hacs.Viewer.Showcase
                 foreach (Vector3 eye in cameras) least = Mathf.Min(least, (eye.x - p.x) * (eye.x - p.x) + (eye.z - p.z) * (eye.z - p.z));
                 return Mathf.Sqrt(least);
             }
-            // (round 13: a plant's self by its distance from the cameras: whole, its far self, thinned, thinned harder; a level the asset lacks falls back to the one before)
+            // (round 13: a plant's self by its distance from the cameras: whole, its far self, thinned, thinned harder; a level the asset lacks falls back to the one before.
+            // Round 14: on the PC, past ImpostorFrom, its impostor)
+            bool pc = Places.PlaceLookApplier.Tier != Places.PlaceTier.Phone;
             Model Level(Model[][] levels, int pick, Vector3 at)
             {
                 float d = Near(at);
-                int lv = d < look.FullTrees ? 0 : d < look.ThinFrom ? 1 : d < look.ThinFar ? 2 : 3;
+                if (levels.Length > 5 && levels[5].Length == levels[0].Length && d >= look.ImpostorFrom) return levels[5][pick];
+                int lv = d < (pc ? look.FullTrees : look.FullTreesPhone) ? 0 : d < look.ThinFrom ? 1 : d < look.ThinFar ? 2 : 3;
                 while (lv > 0 && levels[lv].Length != levels[0].Length) lv--;
                 return levels[lv][pick];
             }
             Model Caster(Model[][] levels, int pick) => levels.Length > 4 && levels[4].Length == levels[0].Length ? levels[4][pick] : null;
+            // (an impostor casts its own cut shadow: no lighter self in its place)
+            Model CasterOf(Model[][] levels, int pick, Model stood) => levels.Length > 5 && levels[5].Length == levels[0].Length && levels[5][pick] == stood ? null : Caster(levels, pick);
             Shader plant = Shader.Find("Hacs/Showcase/Forest");
             var needles = new Action<Material>(m =>
             {
@@ -179,11 +194,28 @@ namespace Hacs.Viewer.Showcase
             // (round 13: each kind's selves by distance from the cameras (whole, then lighter: ShowcaseForest.ThinParts), and a fifth, lighter still, that casts its
             // shadow in its place: the cascades draw every caster again, so the crowns' shadows come from a self of one needle card in 32, each grown to keep the shade)
             Model[] Set(string ids) => Models(plant, Dress, ids.Split('|'));
+            Shader impostor = pc ? Shader.Find("Hacs/Showcase/ForestImpostor") : null;
+            Model[] Impostors(Model[] set)
+            {
+                if (impostor == null) return new Model[0];
+                var made = new Model[set.Length];
+                for (int k = 0; k < set.Length; k++) made[k] = Impostor(set[k], impostor, look);
+                return made;
+            }
             Model[][] tallLevels = { tall, Set("pine_tree_01@_far~3|fir_tree_01@_far~3"), Set("pine_tree_01@_far~6|fir_tree_01@_far~6"), Set("pine_tree_01@_far~24|fir_tree_01@_far~24"), Set("pine_tree_01@_far~32|fir_tree_01@_far~32") };
             // (the young pines and firs are 130 thousand triangles whole: their far selves stand even near, half their needles)
             Model[][] youngLevels = { Set("pine_sapling_medium@_far~2|fir_sapling_medium@_far~2"), Set("pine_sapling_medium@_far~4|fir_sapling_medium@_far~4"), Set("pine_sapling_medium@_far~12|fir_sapling_medium@_far~12"), Set("pine_sapling_medium@_far~32|fir_sapling_medium@_far~32"), Set("pine_sapling_medium@_far~32|fir_sapling_medium@_far~32") };
             // (the small firs have no far self: their needles one in six near, to one in 48 far)
             Model[][] smallLevels = { Set("fir_sapling~6"), Set("fir_sapling~12"), Set("fir_sapling~24"), Set("fir_sapling~48"), Set("fir_sapling~48") };
+            if (pc)
+            {
+                // (round 14, the PC: every needle kept to the impostors' reach, the whole model near and the asset's far self past FullTrees; the far self casts the
+                // whole one's shadow; past ImpostorFrom the crossed cards, baked from the whole model)
+                Model[] tallFar = Set("pine_tree_01@_far|fir_tree_01@_far"), youngFar = Set("pine_sapling_medium@_far|fir_sapling_medium@_far"), smallHalf = Set("fir_sapling~2");
+                tallLevels = new[] { tall, tallFar, tallFar, tallFar, tallFar, Impostors(tall) };
+                youngLevels = new[] { young, youngFar, youngFar, youngFar, youngFar, Impostors(young) };
+                smallLevels = new[] { small, small, smallHalf, smallHalf, smallHalf, Impostors(small) };
+            }
             var trunks = new List<Vector3>();
             var planted = viewer.Plants?.Trees;
             if (planted != null && tall.Length > 0)
@@ -196,7 +228,7 @@ namespace Hacs.Viewer.Showcase
                     bool high = height >= look.TallFrom || young.Length == 0;
                     Model[] set = high ? tall : young;
                     int pick = random.Next(set.Length);
-                    Model model = Level(high ? tallLevels : youngLevels, pick, at), caster = Caster(high ? tallLevels : youngLevels, pick);
+                    Model model = Level(high ? tallLevels : youngLevels, pick, at), caster = CasterOf(high ? tallLevels : youngLevels, pick, model);
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
                     if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
                     Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f, caster);
@@ -216,7 +248,8 @@ namespace Hacs.Viewer.Showcase
                 foreach (Vector3 t in trunks) if ((t.x - at.x) * (t.x - at.x) + (t.z - at.z) * (t.z - at.z) < 5f) { close = true; break; }
                 if (close) continue;
                 at.y = ground(at);
-                Stand(Level(tallLevels, pick, at), at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth, Caster(tallLevels, pick));
+                Model stood = Level(tallLevels, pick, at);
+                Stand(stood, at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth, CasterOf(tallLevels, pick, stood));
                 trunks.Add(new Vector3(at.x, scale, at.z));
                 Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * tall[pick].Radius * scale), at.y, at.y + tall[pick].Height * scale });
                 Trees++;
@@ -248,7 +281,7 @@ namespace Hacs.Viewer.Showcase
                     Model model = levels != null ? Level(levels, pick, p) : set[pick];
                     float scale = Mathf.Lerp(scaleFrom, scaleTo, Next());
                     if (model.Height * scale > 0.7f && Sight(p) < model.Radius * scale + 1.2f) continue;
-                    Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung, 1f, levels != null ? Caster(levels, pick) : null);
+                    Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung, 1f, levels != null ? CasterOf(levels, pick, model) : null);
                     Plants++;
                 }
             }
@@ -260,8 +293,11 @@ namespace Hacs.Viewer.Showcase
             var stone = new Action<Material>(m => { m.SetColor("_Tint", new Color(0.8f, 0.8f, 0.8f)); m.SetColor("_Tint2", new Color(0.7f, 0.7f, 0.7f)); });
             Sow(young, look.Young, 6f, 0.3f, 0.6f, 1.15f, true, youngLevels);
             Sow(small, look.Small, 3f, 0.45f, 0.8f, 2.2f, true, smallLevels);
-            // (round 13: the ferns and shrubs thinned by distance as the trees are, their fronds and twigs one in three near, then six, twelve and 24)
-            Model[][] Leafy(string id) => new[] { Models(plant, _ => leafy, id + "~3"), Models(plant, _ => leafy, id + "~6"), Models(plant, _ => leafy, id + "~12"), Models(plant, _ => leafy, id + "~24"), Models(plant, _ => leafy, id + "~24") };
+            // (round 13: the ferns and shrubs thinned by distance as the trees are, their fronds and twigs: the PC's whole to 18 m, then one in two and four;
+            // the phone's one in three near, then six, twelve and 24)
+            Model[][] Leafy(string id) => pc
+                ? new[] { Models(plant, _ => leafy, id), Models(plant, _ => leafy, id), Models(plant, _ => leafy, id + "~2"), Models(plant, _ => leafy, id + "~4"), Models(plant, _ => leafy, id + "~4") }
+                : new[] { Models(plant, _ => leafy, id + "~3"), Models(plant, _ => leafy, id + "~6"), Models(plant, _ => leafy, id + "~12"), Models(plant, _ => leafy, id + "~24"), Models(plant, _ => leafy, id + "~24") };
             Model[][] ferns = Leafy("fern_02"), shrubs = Leafy("shrub_02");
             Sow(ferns[0], look.Ferns, 1.5f, 0.5f, 0.8f, 1.9f, true, ferns);
             Sow(shrubs[0], look.Shrubs, 2.5f, 0.5f, 0.7f, 1.5f, true, shrubs);
@@ -320,7 +356,7 @@ namespace Hacs.Viewer.Showcase
                     float near = Near(p) / Mathf.Lerp(1f, look.FloorDetail, mud);
                     int ring = near < look.GrassNear ? 0 : near < look.GrassMid ? 1 : near < look.GrassFar ? 2 : 3;
                     if (ring == 3) { if (Next() > look.GrassFarShare) continue; wide *= 1.35f; }
-                    float keep = Mathf.Clamp(look.GrassKeep[ring], 0.01f, 1f);
+                    float keep = Mathf.Clamp((pc ? look.GrassKeep : look.GrassKeepPhone)[ring], 0.01f, 1f);
                     if (Next() > keep) continue;
                     wide *= Mathf.Pow(keep, -look.GrassFuller);
                     kind = kind * rings + ring;
@@ -519,6 +555,103 @@ namespace Hacs.Viewer.Showcase
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.lightProbeUsage = LightProbeUsage.Off;
             Triangles += indices.Length / 3;
+        }
+
+        /// <summary>Round 14: the impostor's bake: each view's tile width (px; its height the model's to its width).</summary>
+        public static int ImpostorTile = 256;
+        /// <summary>The impostors' cards: three, at 0, 60 and 120 degrees about the trunk.</summary>
+        public const int ImpostorViews = 3;
+        /// <summary>Where the editor writes each bake's colour (a check of the bake), or null.</summary>
+        public static string ImpostorDump;
+
+        /// <summary>
+        /// Round 14: <paramref name="model"/> as an impostor: its colour and its normals baked (Hacs/Showcase/Forest's HacsBake pass, the model's own materials) from
+        /// <see cref="ImpostorViews"/> sides, each looking level at the trunk, into one atlas; drawn on as many crossed cards, each its view's tile, on
+        /// Hacs/Showcase/ForestImpostor. Its height and reach are the model's, so it stands and scales as the model would.
+        /// </summary>
+        private Model Impostor(Model model, Shader shader, ForestLook look)
+        {
+            Mesh mesh = model.Mesh;
+            Bounds b = mesh.bounds;
+            float r = Mathf.Max(Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z))) * 1.02f;
+            float y0 = Mathf.Min(0f, b.min.y), y1 = b.max.y * 1.01f;
+            int w = ImpostorTile, h = Mathf.Clamp(Mathf.RoundToInt(w * (y1 - y0) / (2f * r) / 4f) * 4, 64, 4 * w);
+            RenderTexture Target(string kind)
+            {
+                var t = new RenderTexture(w * ImpostorViews, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                    { name = mesh.name + " impostor " + kind, hideFlags = HideFlags.DontSave, useMipMap = true, autoGenerateMips = false, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+                t.Create();
+                _owned.Add(t);
+                return t;
+            }
+            RenderTexture colour = Target("colour"), normal = Target("normal");
+            var cmd = new CommandBuffer { name = "Forest impostor bake" };
+            for (int pass = 0; pass < 2; pass++)
+            {
+                cmd.SetRenderTarget(pass == 0 ? colour : normal);
+                // (the empty texels take the crown's own dark green and a facing normal, so the mips' edges do not fringe)
+                cmd.ClearRenderTarget(true, true, pass == 0 ? new Color(0.12f, 0.16f, 0.1f, 0f) : new Color(0.5f, 0.5f, 1f, 0f));
+                cmd.SetGlobalFloat("_HacsBakeNormal", pass);
+                for (int k = 0; k < ImpostorViews; k++)
+                {
+                    float a = k * Mathf.PI / ImpostorViews;
+                    var toEye = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    Matrix4x4 eye = Matrix4x4.TRS(toEye * (r + 10f), Quaternion.LookRotation(-toEye, Vector3.up), Vector3.one);
+                    Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * eye.inverse;
+                    cmd.SetViewport(new Rect(k * w, 0, w, h));
+                    cmd.SetViewProjectionMatrices(view, Matrix4x4.Ortho(-r, r, y0, y1, 0.1f, 2f * r + 20f));
+                    for (int s = 0; s < mesh.subMeshCount && s < model.Materials.Length; s++)
+                    {
+                        Material m = model.Materials[s];
+                        int bake = m != null ? m.FindPass("HacsBake") : -1;
+                        if (bake >= 0) cmd.DrawMesh(mesh, Matrix4x4.identity, m, s, bake);
+                    }
+                }
+            }
+            Graphics.ExecuteCommandBuffer(cmd);
+            cmd.Release();
+            colour.GenerateMips();
+            normal.GenerateMips();
+#if UNITY_EDITOR
+            if (ImpostorDump != null)
+            {
+                Directory.CreateDirectory(ImpostorDump);
+                var read = new Texture2D(colour.width, colour.height, TextureFormat.RGBA32, false);
+                RenderTexture.active = colour; read.ReadPixels(new Rect(0, 0, colour.width, colour.height), 0, 0); RenderTexture.active = null;
+                File.WriteAllBytes(Path.Combine(ImpostorDump, mesh.name + ".png"), read.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(read);
+            }
+#endif
+            // the cards: one a view, its tangent the view's right, its normal toward the view's eye, its uv the view's tile
+            var positions = new List<Vector3>(); var normals = new List<Vector3>(); var tangents = new List<Vector4>(); var uvs = new List<Vector2>(); var triangles = new List<int>();
+            for (int k = 0; k < ImpostorViews; k++)
+            {
+                float a = k * Mathf.PI / ImpostorViews;
+                var toEye = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                Vector3 right = Quaternion.LookRotation(-toEye, Vector3.up) * Vector3.right;
+                int first = positions.Count;
+                for (int c = 0; c < 4; c++)
+                {
+                    float x = c == 0 || c == 3 ? -r : r, y = c < 2 ? y0 : y1;
+                    positions.Add(right * x + Vector3.up * y);
+                    normals.Add(toEye);
+                    tangents.Add(new Vector4(right.x, right.y, right.z, 1f));
+                    uvs.Add(new Vector2((k + (x + r) / (2f * r)) / ImpostorViews, (y - y0) / (y1 - y0)));
+                }
+                triangles.AddRange(new[] { first, first + 2, first + 1, first, first + 3, first + 2 });
+            }
+            var cards = new Mesh { name = mesh.name + " impostor", hideFlags = HideFlags.DontSave };
+            cards.SetVertices(positions); cards.SetNormals(normals); cards.SetTangents(tangents); cards.SetUVs(0, uvs); cards.SetTriangles(triangles, 0);
+            cards.bounds = b;
+            _owned.Add(cards);
+            var material = new Material(shader) { name = mesh.name + " impostor", hideFlags = HideFlags.DontSave, enableInstancing = true };
+            material.SetTexture("_BaseMap", colour);
+            material.SetTexture("_NormalMap", normal);
+            material.SetColor("_Translucency", look.NeedleThrough);
+            material.SetVector("_Wind", new Vector4(look.CrownSway, 0, 14f, 0));
+            material.SetFloat("_Rough", look.LeafRough);
+            _owned.Add(material);
+            return new Model { Mesh = cards, Materials = new[] { material }, Height = model.Height, Radius = model.Radius };
         }
 
         private void Stand(Model model, Vector3 at, float turn, float scale, float sink, bool cast, float girth = 1f, Model caster = null)

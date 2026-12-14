@@ -71,6 +71,22 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheWoodsFarTreesAreImpostorsBakedFromItsOwnModels()
+        {
+            // (round 14: the impostor's shader, and the wood's shader's bake pass it is baked with; the PC's impostors past the whole trees' reach; the phone as round 13)
+            Shader impostor = Shader.Find("Hacs/Showcase/ForestImpostor"), forest = Shader.Find("Hacs/Showcase/Forest");
+            Assert.That(impostor, Is.Not.Null);
+            Assert.That(forest, Is.Not.Null);
+            var m = new Material(forest);
+            Assert.That(m.FindPass("HacsBake"), Is.GreaterThanOrEqualTo(0), "the bake pass");
+            UnityEngine.Object.DestroyImmediate(m);
+            var look = new ForestLook();
+            Assert.That(look.ImpostorFrom, Is.GreaterThan(look.FullTrees));
+            Assert.That(look.FullTreesPhone, Is.LessThanOrEqualTo(look.FullTrees));
+            Assert.That(look.GrassKeepPhone.x, Is.LessThanOrEqualTo(look.GrassKeep.x));
+        }
+
+        [Test]
         public void DunnottarsRuinStandsOnItsRockPastTheShore()
         {
             PlaceArenaEntry a = PlaceLevels.Arena("dunnottar");

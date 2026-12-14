@@ -260,6 +260,44 @@ Shader "Hacs/Showcase/Forest"
             }
             ENDHLSL
         }
+
+        // (round 14) the plant's own colour or its normal, unlit, for ShowcaseForest's impostor bake (drawn only by its command buffer: no pipeline draws this pass).
+        // _HacsBakeNormal 0: the albedo (the base map times the mean of the two tints); 1: the normal in the bake's view space, packed 0..1. Alpha 1 where drawn.
+        Pass
+        {
+            Name "HacsBake"
+            Tags { "LightMode" = "HacsBake" }
+            ZWrite On ZTest LEqual Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            float _HacsBakeNormal;
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalVS : TEXCOORD1; };
+            Varyings Vert(Attributes input)
+            {
+                Varyings o;
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(positionWS);
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                o.normalVS = mul((float3x3)UNITY_MATRIX_V, TransformObjectToWorldNormal(input.normalOS));
+                return o;
+            }
+            half4 Frag(Varyings input, bool front : SV_IsFrontFace) : SV_Target
+            {
+                if (_HacsBakeNormal > 0.5)
+                {
+                    float3 n = normalize(front ? input.normalVS : -input.normalVS);
+                    // (view space looks down -z: a face toward the bake's eye has +z)
+                    if (_Foliage > 0.0) n = normalize(lerp(n, mul((float3x3)UNITY_MATRIX_V, float3(0, 1, 0)), _Foliage));
+                    return half4(n * 0.5 + 0.5, 1);
+                }
+                half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                return half4(base.rgb * (_Tint.rgb + _Tint2.rgb) * 0.5, 1);
+            }
+            ENDHLSL
+        }
     }
     Fallback Off
 }
