@@ -76,7 +76,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>A source opened: its serials are the ones its models were built from.</summary>
-        public void Opened(IFrameSource source) => _watch.Reset(source);
+        public void Opened(IFrameSource source) { using (LoadLap.Time("rebuilder")) _watch.Reset(source); }
 
         /// <summary>Once a frame: remake the men whose serial changed (all of them in one build). True when any was.</summary>
         public bool Watch(IFrameSource source)

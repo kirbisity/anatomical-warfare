@@ -64,8 +64,10 @@ namespace Hacs.Viewer
 
         public HeadRenderer(Material full, Material painted)
         {
+            long lap = LoadLap.Now;
             _full = full;
             _painted = painted;
+            LoadLap.Add("prepare: heads renderer", lap);
         }
 
         /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
@@ -82,11 +84,20 @@ namespace Hacs.Viewer
 
         public void Build(IFrameSource source, BodyRenderer bodies)
         {
+            using (LoadLap.Time("heads")) BuildHeads(source, bodies);
+        }
+
+        private void BuildHeads(IFrameSource source, BodyRenderer bodies)
+        {
             Release();
             _data = FaceData.Shared();
             int n = source.FighterCount;
             _men = new Man[n];
             if (_data == null || _full == null) return;
+            // (the load split: the crowd's heads, each template's once, are shaped on worker threads after this loop (a custom battle's 500 men are 500
+            // templates: 6.5 s on one thread), their meshes made on this thread in the order first met; the same pure build as before, so the same heads)
+            var queued = new List<(int Template, FighterInfo Of, FaceRecord Theirs)>();
+            var waiting = new List<(Man Man, int Template)>();
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -108,22 +119,17 @@ namespace Hacs.Viewer
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     FaceTint.Apply(of, theirs);
-                    if (!_templates.TryGetValue(template, out HeadMesh shared))
+                    if (!_templates.ContainsKey(template))
                     {
-                        bool theirFemale = of.Body.Has(BodyRecord.Female);
-                        double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
-                        HeadGeometry theirGeometry = HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true);
-                        shared = Make(theirGeometry, theirs, theirFemale, "crowd " + of.Name);
-                        shared.Hair = MakeHair(theirGeometry, theirs, shared, "crowd " + of.Name);
-                        _templates.Add(template, shared);
-                        _owned.Add(shared);
+                        _templates.Add(template, null);
+                        queued.Add((template, of, theirs));
                     }
                     man.Crowd = true;
-                    man.Head = shared;
-                    man.Ratio = man.Radius / shared.Radius;
+                    waiting.Add((man, template));
                 }
                 else
                 {
+                    using var lead = LoadLap.Time("heads: leads");
                     HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     mine.Hair = MakeHair(geometry, face, mine, info.Name);
@@ -131,6 +137,29 @@ namespace Hacs.Viewer
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
                 }
+            }
+            long t = LoadLap.Now;
+            var geometries = new HeadGeometry[queued.Count];
+            System.Threading.Tasks.Parallel.For(0, queued.Count, k =>
+            {
+                FighterInfo of = queued[k].Of;
+                geometries[k] = HeadGeometries.Build(_data, queued[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
+            });
+            t = LoadLap.Add("heads: crowd shaped (worker threads)", t);
+            for (int k = 0; k < queued.Count; k++)
+            {
+                (int template, FighterInfo of, FaceRecord theirs) = queued[k];
+                HeadMesh shared = Make(geometries[k], theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
+                t = LoadLap.Add("heads: crowd meshes", t);
+                shared.Hair = MakeHair(geometries[k], theirs, shared, "crowd " + of.Name);
+                t = LoadLap.Add("heads: crowd hair", t);
+                _templates[template] = shared;
+                _owned.Add(shared);
+            }
+            foreach ((Man man, int template) in waiting)
+            {
+                man.Head = _templates[template];
+                man.Ratio = man.Radius / man.Head.Radius;
             }
         }
 

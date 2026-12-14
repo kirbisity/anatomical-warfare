@@ -41,17 +41,24 @@ namespace Hacs.Viewer
         /// <param name="looks">The looks' meshes and paint (null: loaded from Resources, hacs-helmlooks and hacs-helmlooks-paint, where they are there).</param>
         public HelmetDresser(HelmetMeshes meshes, HelmetLooks looks = null)
         {
+            long lap = LoadLap.Now, t = lap;
             _renderer = new HelmetRenderer(meshes);
+            t = LoadLap.Add("prepare: helmet dresser: the replays' helmets' renderer", t);
             _looks = looks ?? LooksFromResources();
+            t = LoadLap.Add("prepare: helmet dresser: the looks read", t);
             // (the Unity look's finish on the looks: HelmetLookDress, once a looks file)
             HelmetLookDress.Apply(_looks);
+            t = LoadLap.Add("prepare: helmet dresser: the looks dressed (HelmetLookDress)", t);
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
                 byte[] own = ResourceBytes.Take("hacs-helmlooks-sheets");
                 HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own);
+                t = LoadLap.Add("prepare: helmet dresser: the looks' sheets read", t);
                 _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
+                LoadLap.Add("prepare: helmet dresser: the looks' renderer", t);
             }
+            LoadLap.Add("prepare: helmet dresser", lap);
         }
 
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>

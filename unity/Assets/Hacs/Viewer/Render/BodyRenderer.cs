@@ -127,9 +127,11 @@ namespace Hacs.Viewer
         /// <summary><paramref name="armour"/>: <c>Hacs/Armour</c>, for the leads' lofted armour (null: every man in his bare skin, as before slice G4-W1).</summary>
         public BodyRenderer(Material material, Shader armour = null)
         {
+            long lap = LoadLap.Now;
             _material = material;
             _armourShader = armour;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+            LoadLap.Add("prepare: bodies renderer", lap);
         }
 
         /// <summary>Fighter <paramref name="i"/>'s lofted armour as drawn (null: his bare skin), and why a lead drawn in full has none (null where he has it, or is not a lead).</summary>
@@ -176,8 +178,10 @@ namespace Hacs.Viewer
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
         public void Build(IFrameSource source)
         {
+            long began = LoadLap.Now;
             Release();
             int n = source.FighterCount;
+            LoadLap.Men = n;
             _men = new Man[n];
             _culled = new bool[n];
             _posed = source.CreateBuffer();
@@ -195,7 +199,11 @@ namespace Hacs.Viewer
             var templateMeshes = new Dictionary<int, LoftMesh>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
+            long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
+            t = LoadLap.Add("bodies: armour started ahead", t);
+            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = LoftCrowd(source, crowded, redLead, blueLead);
+            t = LoadLap.Add("bodies: crowd lofted and far bodies made (worker threads)", t);
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -212,6 +220,7 @@ namespace Hacs.Viewer
                     Machine = MachineOf(info),
                 };
                 int skin;
+                t = LoadLap.Add("bodies: rigs", t);
                 if (!man.Crowd)
                 {
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
@@ -246,6 +255,7 @@ namespace Hacs.Viewer
                         Vertices += full.Vertices;
                     }
                     men.Add(new List<int>());
+                    t = LoadLap.Add("bodies: leads (skin, armour, neck)", t);
                 }
                 else
                 {
@@ -253,20 +263,19 @@ namespace Hacs.Viewer
                     if (!templates.TryGetValue(template, out skin))
                     {
                         FighterInfo of = source.Fighter(template);
-                        LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
-                        Color32 ofSkin = MachineLook.SkinOf(of);
-                        var colour = new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) };
-                        FarMesh far = FarBody.Build(crowdSkin, colour);
+                        (LoftMesh crowdSkin, FarMesh far) = lofted[template];
                         skin = skins.Count;
                         templates.Add(template, skin);
                         templateMeshes.Add(template, crowdSkin);
                         skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                        t = LoadLap.Add("bodies: crowd meshes", t);
                         men.Add(new List<int>());
                         Vertices += crowdSkin.Vertices + far.Vertices;
                     }
                     LoftMesh shared = templateMeshes[template];
                     man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
                     man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
+                    t = LoadLap.Add("bodies: crowd bones", t);
                 }
                 men[skin].Add(i);
                 _men[i] = man;
@@ -277,18 +286,57 @@ namespace Hacs.Viewer
                 skins[s].Men = men[s].ToArray();
                 _skins[s] = skins[s];
             }
+            t = LoadLap.Add("bodies: rigs", t);
             ShareTinySkins(source, templates, templateMeshes);
-            if (_skins.Length == 0) return;
+            t = LoadLap.Add("bodies: shared far bodies", t);
+            if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
             _boneRows = new float[n * RowsPerMan * 4];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.Add("bodies", began); return; }
             _bones = new ComputeBuffer(n * RowsPerMan, 16);
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
+            LoadLap.Add("bodies", began);
         }
 
         /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
+        /// <summary>
+        /// (the load split) Each crowd template's low skin and far body, made on worker threads (a custom battle's 500 men are 500 templates: 2.3 s on one
+        /// thread). The same pure builds as before, so the same meshes; the meshes themselves are made on this thread after.
+        /// </summary>
+        private static Dictionary<int, (LoftMesh Skin, FarMesh Far)> LoftCrowd(IFrameSource source, bool crowded, int redLead, int blueLead)
+        {
+            int n = source.FighterCount;
+            var made = new Dictionary<int, (LoftMesh, FarMesh)>();
+            if (!crowded) return made;
+            var templates = new List<int>();
+            var bodies = new List<BodyRecord>();
+            var colours = new List<float[]>();
+            var seen = new HashSet<int>();
+            for (int i = 0; i < n; i++)
+            {
+                if (i == redLead || i == blueLead || source.Fighter(i).Body == null) continue;
+                FighterInfo info = source.Fighter(i);
+                int template = info.Template >= 0 && info.Template < n && source.Fighter(info.Template).Body != null ? info.Template : i;
+                if (!seen.Add(template)) continue;
+                FighterInfo of = source.Fighter(template);
+                Color32 ofSkin = MachineLook.SkinOf(of);
+                templates.Add(template);
+                bodies.Add(of.Body);
+                colours.Add(new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) });
+            }
+            var skins = new LoftMesh[templates.Count];
+            var fars = new FarMesh[templates.Count];
+            Parallel.For(0, templates.Count, k =>
+            {
+                skins[k] = LoftBody.Build(bodies[k], lowDetail: true);
+                fars[k] = FarBody.Build(skins[k], colours[k]);
+            });
+            for (int k = 0; k < templates.Count; k++) made.Add(templates[k], (skins[k], fars[k]));
+            return made;
+        }
+
         /// <summary>(round 12) Each crowd man's shared far body for when he is small: the first template of his sex, his bones stretched to it.</summary>
         private void ShareTinySkins(IFrameSource source, Dictionary<int, int> templates, Dictionary<int, LoftMesh> templateMeshes)
         {

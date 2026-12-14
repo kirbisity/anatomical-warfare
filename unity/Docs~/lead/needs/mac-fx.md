@@ -426,3 +426,44 @@ already the 1/2/3/4 rule the round asked for. At this bench's 1600x900 view ever
 - Proof 22 (`22-custom500-shared-far-bodies-off-on.jpg`): the 500-man battle's last bench frame with every man on his own skin and with the shared bodies;
   no difference to see at that size. FxBench: variant `notiny`, and `-benchStill DIR` saves each variant's last frame.
 - Gate 902, 884 passed, 0 failed.
+
+## The load split at 510 men (after round 12)
+
+**How it is timed.** `LoadLap` (Viewer/Render) sums stopwatch laps by part on the viewer's load path: BattleViewer's Prepare (the renderers'
+constructors and the files they read), each Build in Open (place, bodies, heads, hands and feet, machines, horses), the place's light (its air,
+plants and land), the showcase's begin and Opened, and the first three frames' parts (hooked ahead of BattleViewer.Lapped). The showcase logs
+`[load] the viewer's load split` after the third frame, both in play (the proof, the game) and in FxBench, which adds its own laps (scene open,
+replay read, Prepare called apart, Open as a whole). There are a few dozen laps per open, about 2,500 in the body loop, and none per frame.
+
+**custom500 on the Mac (FxBench, Low, editor, Release C#).**
+
+| part | before | after | per man, after |
+|---|---|---|---|
+| Prepare (the viewer's Awake): helmet looks dressed | 5.6 s | 2.2 s (pieces on worker threads) | fixed |
+| Prepare, the rest (helmet and weapon files) | 0.5 s | 0.5 s | fixed |
+| bodies: the 2 leads' skins and lofted armour | 3.1 s | 3.1 s | fixed (per lead) |
+| bodies: 508 crowd lofts and far bodies | 2.3 s | 0.4 s (worker threads) | 0.8 ms |
+| bodies: the rest (armour started, meshes, bones, shared far bodies) | 0.5 s | 0.5 s | 1 ms |
+| heads: 503 crowd heads shaped | 6.5 s | 1.2 s (worker threads) | 2.3 ms |
+| heads: crowd meshes and hair (main thread) | 1.3 s | 1.4 s | 2.7 ms |
+| place lit: land disc | 5.6 s | 1.2 s (rings on worker threads) | fixed (place) |
+| place lit: land near map | 4.0 s | 1.2 s (rows on worker threads) | fixed (place) |
+| place lit: plants, air | 1.3 s | 1.9 s (noise) | fixed (place) |
+| hands, feet, machines, horses, rebuilder, showcase begin and open | 0.2 s | 0.2 s | |
+| first 3 frames (helmets bound, figures, render) | 0.9 s | 0.9 s | |
+| **the viewer's whole load** | **about 32 s** | **about 15 s** | |
+
+Every fix runs the same pure build as before, on worker threads, with each result written to its own slot: each crowd template's loft and far
+body, each crowd template's head shape (the meshes are still made on the main thread, in the order they were first met), each helmet-look piece's
+finish (the log and the visors under a lock), each land ring, and each near-map row. The same meshes and maps come out.
+
+**What is left, and whose it is.** The viewer's part of custom500's 130 to 220 s load here is about 15 s now (about 32 s before). The rest is
+outside the viewer: scene loads, the sim's start and the producer. Of the viewer's 15 s:
+- about 6 s does not depend on the men: the place's land, plants and air, the helmet looks, and the files.
+- about 3 s is the two leads' lofted armour, which already runs on worker threads, one per lead.
+- about 5 ms a man is the crowd: 2.3 ms shaping the head (threaded), 2.7 ms making head meshes and hair on the main thread, and 1.6 ms for the body.
+
+Next cheap steps, not done:
+- Make the crowd's hair cards on worker threads too (1.1 s).
+- Keep the dressed helmet looks for the whole run, so only the first battle pays the 2.2 s.
+- Make a far crowd man's head mesh lazily, when he is first drawn large (most of 500 men never are).

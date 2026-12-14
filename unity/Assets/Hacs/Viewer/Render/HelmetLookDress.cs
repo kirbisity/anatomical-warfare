@@ -45,14 +45,16 @@ namespace Hacs.Viewer
             lock (Done) { if (!Done.Add(looks)) return; }
             var visors = new Dictionary<string, ShellDecal.Mesh>();
             Visors[looks] = visors;
-            for (int p = 0; p < looks.File.Pieces.Length; p++)
+            // (the load split: each finish is its own piece's, so the pieces are finished on worker threads (5.6 s on one: the Ming cones' and the kabutos'
+            // decals), the same pieces made; the log and the visors under a lock)
+            System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, p =>
             {
                 HelmetPiece piece = looks.File.Pieces[p];
                 string look = LookOf(piece.Key, piece.Group);
                 bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
                 try
                 {
-                    if (Riot(look) && first) { RiotShell(looks, p); visors[look] = Visor(looks.RadiusOf(look)); }
+                    if (Riot(look) && first) { RiotShell(looks, p); ShellDecal.Mesh visor = Visor(looks.RadiusOf(look)); lock (visors) visors[look] = visor; }
                     else if (MingElite(look) && first) MingCone(looks, p);
                     else if (YongHelmet(look) && first) Yong(looks, p);
                     else if (Galea(look) && first) CheekGuards(looks, p);
@@ -61,7 +63,7 @@ namespace Hacs.Viewer
                     else if (KabutoCrest(look)) Gild(looks, p);
                 }
                 catch (Exception e) { Debug.LogWarning("[helmets] the finish of " + piece.Key + " failed: " + e.Message); }
-            }
+            });
         }
 
         /// <summary>The clear visor of a look (null: none), in the bake's axes.</summary>
@@ -188,7 +190,7 @@ namespace Hacs.Viewer
                 }
             }
             p.Exact = null;
-            Log[p.Key] = "riot shell: " + dropped + " guard triangles cut from the face, the flare drawn in, the brow lifted";
+            lock (Log) Log[p.Key] = "riot shell: " + dropped + " guard triangles cut from the face, the flare drawn in, the brow lifted";
         }
 
         private static float Horizontal(HelmetPiece p, int v) => (float)Math.Sqrt(X(p, v) * X(p, v) + Z(p, v) * Z(p, v));
@@ -260,7 +262,7 @@ namespace Hacs.Viewer
             // the brim: a narrow steel lip round the foot, a little down-turned
             Brim(mesh, shell, foot + 0.004f, 0.02f, 0.006f, new Color32(150, 154, 160, 0));
             Append(looks, index, mesh);
-            Log[p.Key] = "ming cone: lowered 30% over y " + pivot.ToString("F3") + ", " + mesh.Count + " decal points (seams, rivets, brim)";
+            lock (Log) Log[p.Key] = "ming cone: lowered 30% over y " + pivot.ToString("F3") + ", " + mesh.Count + " decal points (seams, rivets, brim)";
         }
 
         /// <summary>A brim round a bowl at height <paramref name="y"/>: <paramref name="reach"/> out from the bowl, <paramref name="fall"/> down at its edge; both faces.</summary>
@@ -328,7 +330,7 @@ namespace Hacs.Viewer
                 ShellDecal.Stroke(mesh, front, Dense(line, 0.004f), 0.75f * cell, 0.0007f, glyph, 35, 230);
             }
             Append(looks, index, mesh);
-            Log[p.Key] = "勇: " + mesh.Count + " decal points";
+            lock (Log) Log[p.Key] = "勇: " + mesh.Count + " decal points";
         }
 
         /// <summary>A polyline with points put in so no step is over <paramref name="step"/> (each point then lands on the curved shell).</summary>
@@ -360,7 +362,7 @@ namespace Hacs.Viewer
                 moved++;
             }
             p.Exact = null;
-            Log[p.Key] = "cheek guards: " + moved + " points drawn in";
+            lock (Log) Log[p.Key] = "cheek guards: " + moved + " points drawn in";
         }
 
         // ---- Japanese ----------------------------------------------------------------------------------------------------------------------------------
@@ -386,7 +388,7 @@ namespace Hacs.Viewer
                 ShellDecal.Fill(mesh, front, lozenge, 0.0008f, Gilt, 30, 230);
             }
             Append(looks, index, mesh);
-            Log[p.Key] = "mon: " + mesh.Count + " decal points";
+            lock (Log) Log[p.Key] = "mon: " + mesh.Count + " decal points";
         }
 
         /// <summary>A kabuto's crest (maedate, kuwagata) gilt whatever the kit's gold (B #6: gilt rivets and crest): no colour role, gold, smooth.</summary>
@@ -399,7 +401,7 @@ namespace Hacs.Viewer
                 p.Rgba[v * 4] = Gilt.r; p.Rgba[v * 4 + 1] = Gilt.g; p.Rgba[v * 4 + 2] = Gilt.b;
                 p.Rough[v] = 30; p.Metal[v] = 240;
             }
-            Log[p.Key] = "crest gilt";
+            lock (Log) Log[p.Key] = "crest gilt";
         }
 
         /// <summary>The kabuto: its lacquer at smoothness 0.7, its gilt at 0.65, and a row of gilt rivets round the bowl over the brim.</summary>
@@ -422,7 +424,7 @@ namespace Hacs.Viewer
                 for (int k = 0; k < 32; k++)
                     ShellDecal.Boss(mesh, round, (k + row * 0.5f) * Mathf.PI / 16 * 0.1f, bowlTop - 0.07f + row * 0.022f, 0.0026f, 0.0016f, 0.0004f, Gilt, 30, 235, 6);
             Append(looks, index, mesh);
-            Log[p.Key] = "kabuto: lacquer 0.7, gilt 0.65, " + mesh.Count + " rivet points";
+            lock (Log) Log[p.Key] = "kabuto: lacquer 0.7, gilt 0.65, " + mesh.Count + " rivet points";
         }
     }
 }

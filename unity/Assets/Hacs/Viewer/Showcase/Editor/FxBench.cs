@@ -147,7 +147,9 @@ namespace Hacs.Viewer.Showcase.Editor
             var variants = new Queue<string>((ShowcaseCapture.Argument("-variants") ?? "none").Split(';'));
             // (round 5: "-nowarm" opens the showcase without FxWarm's recorded shaders and states: the before)
             FxWarm.On = Array.IndexOf(Environment.GetCommandLineArgs(), "-nowarm") < 0;
+            long sceneAt = LoadLap.Now;
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
+            double sceneMs = (LoadLap.Now - sceneAt) * 1000.0 / Stopwatch.Frequency;
             Debug.Log($"[fxbench] warm-up {(FxWarm.On ? "on" : "off")}: {FxWarm.Variants} variants, {FxWarm.States} pipeline states");
             _markers = new Unity.Profiling.ProfilerRecorder[Markers.Length];
             for (int m = 0; m < Markers.Length; m++) _markers[m] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, Markers[m], 1);
@@ -159,10 +161,25 @@ namespace Hacs.Viewer.Showcase.Editor
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = width / (float)height;
+            // (the viewer's own setup, at its Awake in play; in the editor its first Open makes it: timed apart here)
+            long prepareAt = LoadLap.Now;
+            typeof(BattleViewer).GetMethod("Prepare", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(viewer, null);
+            LoadLap.Add("bench: BattleViewer.Prepare (its Awake in play: materials, weapons, helmets, tack, the renderers made)", prepareAt);
+            long bufferAt = LoadLap.Now;
+            long readAt = LoadLap.Now;
             var source = RecordedJsFrames.FromFile(file);
+            double readMs = (LoadLap.Now - readAt) * 1000.0 / Stopwatch.Frequency;
+            long openAt = LoadLap.Now;
             viewer.Open(source);
+            // (the load split: what the bench did before the viewer's open, and the open's whole, with the viewer's own laps (LoadLap))
+            LoadLap.AddMs("bench: the showcase scene opened (the editor's scene load and the showcase's begin)", sceneMs);
+            LoadLap.AddMs("bench: the replay read (hub: RecordedJsFrames)", readMs);
+            LoadLap.Add("bench: BattleViewer.Open, all", openAt);
+            bufferAt = LoadLap.Now;
+            source.CreateBuffer();
+            LoadLap.Add("bench: one more frame buffer made (hub: the open makes three)", bufferAt);
             if (look < 0) look = ShowcaseLooks.For(source); // (-look -1: the fight's own look, as the game shows it)
-            director.SetLook(look);
+            using (LoadLap.Time("bench: the look set")) director.SetLook(look);
             viewer.Playback.Playing = false;
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             string variant = null;
@@ -253,7 +270,9 @@ namespace Hacs.Viewer.Showcase.Editor
                 FxCost.Lap("viewer after fx");
                 double draw = one.Elapsed.TotalMilliseconds;
                 if (first && i >= 10 && draw > 6.0 + drawMs / Math.Max(1, counted) * 1.5) { _longAt = i; _longMs = draw; _longBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - bytesBefore; _longGc = GC.CollectionCount(0) - gcBefore; _longMarks = Marks(); }
+                long renderAt = LoadLap.Now;
                 viewer.ViewCamera.Render();
+                if (LoadLap.FramesLeft > 0 || i < 3 && first) LoadLap.Add("first frames: bench render (URP; meshes and shaders first used)", renderAt);
                 RenderTexture.active = target;
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);
                 // (round 12: -benchStill DIR, each variant's last frame saved, to see what a switch changes)

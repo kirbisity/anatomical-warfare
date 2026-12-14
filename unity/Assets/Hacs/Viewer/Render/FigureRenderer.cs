@@ -36,11 +36,13 @@ namespace Hacs.Viewer
 
         public FigureRenderer(Material material, bool castShadows = true, WeaponRenderer arms = null)
         {
+            long lap = LoadLap.Now;
             _arms = arms;
             _limbs = new InstanceBatch(ViewerMeshes.Limb(), material, castShadows);
             _balls = new InstanceBatch(ViewerMeshes.Ball(), material, castShadows);
             _discs = new InstanceBatch(ViewerMeshes.Disc(), material, castShadows);
             _boxes = new InstanceBatch(ViewerMeshes.Box(), material, castShadows);
+            LoadLap.Add("prepare: figures renderer", lap);
         }
 
         /// <summary>

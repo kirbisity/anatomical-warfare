@@ -71,10 +71,12 @@ namespace Hacs.Viewer
 
         public HorseTackRenderer(TackFile file, Shader shader, TackFile roster)
         {
+            long lap = LoadLap.Now;
             _file = file;
             _roster = roster;
             _shader = shader;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+            LoadLap.Add("prepare: horse tack renderer", lap);
         }
 
         /// <summary>The roster's templates (Bake~/horsetack-roster.mjs), or null where the file is not there.</summary>

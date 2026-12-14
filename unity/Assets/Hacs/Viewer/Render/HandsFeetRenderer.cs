@@ -147,10 +147,12 @@ namespace Hacs.Viewer
 
         public HandsFeetRenderer(Material propMaterial, Material lambertMaterial, bool castShadows = true)
         {
+            long lap = LoadLap.Now;
             _material = propMaterial;
             _lambert = lambertMaterial;
             _shadows = castShadows;
             _block.SetVector(ColourId, new Vector4(1, 1, 1, 1));
+            LoadLap.Add("prepare: hands and feet renderer", lap);
         }
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
@@ -166,6 +168,11 @@ namespace Hacs.Viewer
 
         /// <summary>Resolve the dress of the men <paramref name="bodies"/> draws in full and fit their wrists and ankles to their skins (once a fight).</summary>
         public void Build(IFrameSource source, BodyRenderer bodies)
+        {
+            using (LoadLap.Time("hands and feet")) BuildMen(source, bodies);
+        }
+
+        private void BuildMen(IFrameSource source, BodyRenderer bodies)
         {
             Release();
             _men = new Man[source.FighterCount];
