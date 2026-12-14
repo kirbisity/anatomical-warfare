@@ -53,15 +53,19 @@ namespace Hacs.Viewer
         }
 
         /// <summary>horseview.js baseHorseFrame: y from <paramref name="from"/> to <paramref name="to"/>, x towards <paramref name="forward"/> square to it, the origin at from.</summary>
+        [ThreadStatic] private static double[] _y, _x, _z;
+
         public static void BaseFrame(double[] from, double[] to, double[] forward, double[] into)
         {
-            var y = new[] { to[0] - from[0], to[1] - from[1], to[2] - from[2] };
+            // (round 25, the per-frame garbage: the three axes in this thread's kept arrays, not three new ones a leg a frame; the same sums)
+            double[] y = _y ??= new double[3], x = _x ??= new double[3], z = _z ??= new double[3];
+            y[0] = to[0] - from[0]; y[1] = to[1] - from[1]; y[2] = to[2] - from[2];
             Normalize(y);
-            var x = new[] { forward[0], forward[1], forward[2] };
+            x[0] = forward[0]; x[1] = forward[1]; x[2] = forward[2];
             double d = -(x[0] * y[0] + x[1] * y[1] + x[2] * y[2]);
             x[0] += y[0] * d; x[1] += y[1] * d; x[2] += y[2] * d;
             Normalize(x);
-            var z = new double[3];
+            z[0] = 0; z[1] = 0; z[2] = 0;
             Cross(x, y, z);
             Basis(into, 0, x, y, z);
             into[12] = from[0]; into[13] = from[1]; into[14] = from[2];

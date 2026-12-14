@@ -99,7 +99,8 @@ namespace Hacs.Viewer.Showcase.Blood
             Player.Blood.CameraZ = -eye.z;
             int frame = Mathf.Max(0, Mathf.FloorToInt(seconds / (float)BloodPlayer.Dt + 1e-4f));
             global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
-            Player.RunTo(frame);
+            // (round 26: live, one frame of the record a draw: the sim's frames come two at a time, and the draw that took both was slow)
+            Player.RunTo(frame, source.Live && frame - Player.Frame < 30 && !ViewerWorkers.AsBefore ? 1 : 0);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood sim");
             float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
             DrawDrops(ahead);

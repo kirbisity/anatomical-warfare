@@ -304,6 +304,12 @@ namespace Hacs.Viewer
             if (_source == null) return;
             if (_source.Live)
             {
+                // (round 26: an empty profiler marker names the sim frames that arrived since the last frame, for SlowFrameProbe's buckets)
+                int count = _source.FrameCount, arrived = _seenFrames < 0 ? 0 : Math.Max(0, count - _seenFrames);
+                _seenFrames = count;
+                Unity.Profiling.ProfilerMarker mark = MarkArrived[Math.Min(arrived, MarkArrived.Length - 1)];
+                mark.Begin();
+                mark.End();
                 _playback.Extend(_source.FrameCount);
                 // (slice LS2: a live source pins the playhead where it says, newest − 1 + since; the speed and pause go to the sidecar's ticks)
                 double at = _source.DrawAt;
@@ -366,6 +372,15 @@ namespace Hacs.Viewer
         public static Action<string> Lapped;
 
         private static void Section(string name) => Lapped?.Invoke(name);
+
+        /// <summary>(round 26) The empty markers' names (this, then 0, 1, 2 or 3+): the sim frames that arrived in a live frame.</summary>
+        public const string ArrivedMarker = "Hacs.SimFramesArrived.";
+        private static readonly Unity.Profiling.ProfilerMarker[] MarkArrived =
+        {
+            new Unity.Profiling.ProfilerMarker(ArrivedMarker + "0"), new Unity.Profiling.ProfilerMarker(ArrivedMarker + "1"),
+            new Unity.Profiling.ProfilerMarker(ArrivedMarker + "2"), new Unity.Profiling.ProfilerMarker(ArrivedMarker + "3+"),
+        };
+        private int _seenFrames = -1;
 
         private static readonly Unity.Profiling.ProfilerMarker MarkArenaFollow = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaFollow"),
             MarkArenaAir = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaAir"),
