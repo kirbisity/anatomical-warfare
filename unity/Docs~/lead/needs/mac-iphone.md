@@ -318,6 +318,20 @@ The armour noise and the additional-light shadows are already cut.
   metas, so a Windows run leaves the tree clean.
 - Merged pilot-next 15b2154c (w3n).
 
+## Round 8 (2026-12-14): w3p merged, the sweep again, Xcode rebuilt
+
+- Merged pilot-next e4ad8b92 (w3p: the flagship lane's PlaceTerrain per-pixel normals, the fx decal fix).
+- **Sweep, all 29 places, Phone tier, frame 200, iPhone target against the Mac target** (`aw-logs/ios/sweep8-ios`, `sweep8-mac`):
+  no white (NaN) pixel in any still. **28 places match**: mean luma within 1 to 3 %, mean pixel difference 0.2 to 2.4 of 255, and pure black the
+  same on both. **town now matches** (luma 57.2 against 57.8; it was much darker in round 7).
+  **edoMansion still differs, now the other way:** the iPhone target is 32 % brighter (luma 88.0 against 66.5), its snow grey-white where the
+  Mac's is blue. It also has the sweep's one blown probe take (take 19, edoMansion, iPhone target only; the guard left it out). With the probes
+  off both targets are brighter and closer, but the iPhone is still 9 % over (190.9 against 175.6). So most of the gap comes from the probe at
+  night there, and a little from elsewhere (the snow's texture formats, perhaps). Proof: `w3p-edo-town-ios-vs-mac.jpg` (edoMansion on top,
+  town below; iPhone left, Mac right). For lane 4 (edoMansion is theirs), with the device's picture.
+- **Xcode rebuilt and compiled:** the FIRST-RUN command (1483 MB by Unity's count, 121 s), then `xcodebuild` (generic iOS device, Release,
+  no signing): **BUILD SUCCEEDED**, 0 errors; `AnatomicalWarfare.app` is **454 MB**; the project is 1.5 GB.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
