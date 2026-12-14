@@ -104,7 +104,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     continue;
                 }
                 string laid = LaidOver(a.Works);
-                if (laid != null) waiting?.Add(key + " (its own " + laid + " laid over the baked floor)");
+                if (laid != null) waiting?.Add(key + " (its own " + laid + " laid over the baked floor)" + (Array.IndexOf(Unwired, key) >= 0 ? ", held unwired" : ""));
                 levels.Add(key);
             }
             return levels;
@@ -240,7 +240,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Debug.Log("[place bake] wired in " + BakedFloors.File + ": " + string.Join(", ", WriteWiring()));
             var waiting = new List<string>();
             foreach (string key in DuelKeys) LevelsAt(key, waiting);
-            Debug.Log("[place bake] levels not wired: " + string.Join("; ", waiting));
+            Debug.Log("[place bake] levels with works of their own: " + string.Join("; ", waiting));
         }
 
         /// <summary>Stands <paramref name="key"/>'s scene and saves it: its path, or null where it exists and <paramref name="force"/> is false.</summary>
@@ -483,11 +483,12 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         }
 
         /// <summary>
-        /// A soft area as typed numbers (format v1: the level's own numbers, which its SoftPresets preset copies; the preset name is written once the pack's
-        /// ReadWriteRead test reads version 2).
+        /// A soft area: by its preset's name where a SoftPresets preset over the same extent is the area by value (Agincourt's ploughed mud, Nagashino's ford:
+        /// format v2), else as typed numbers.
         /// </summary>
         private static void SoftOf(Transform floor, string name, Soft n)
         {
+            string preset = PresetOf(n);
             var go = new GameObject(name);
             go.transform.SetParent(floor, false);
             go.transform.localPosition = new Vector3((float)((n.X[0] + n.X[1]) / 2), 0, -(float)((n.Z[0] + n.Z[1]) / 2));
@@ -504,6 +505,21 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             if (n.Shape != null) s.Shape = n.Shape;
             if (n.Murk != null) s.Murk = n.Murk;
             if (n.Bare != null) s.Bare = n.Bare.Value ? BakeFlag.True : BakeFlag.False;
+            if (preset != null) s.Preset = preset;
+        }
+
+        /// <summary>The preset that is <paramref name="n"/> by value over its own extent, or null.</summary>
+        private static string PresetOf(Soft n)
+        {
+            SoftPresets presets = SoftPresets.Load();
+            foreach (string key in presets.Names())
+            {
+                Soft p = presets.Of(key, n.X, n.Z);
+                if (p.Depth.Equals(n.Depth) && p.Firm.Equals(n.Firm) && p.Viscosity.Equals(n.Viscosity) && p.Footing.Equals(n.Footing) && p.Surface == n.Surface
+                    && p.Edge.Equals(n.Edge) && p.Water.Equals(n.Water) && p.Shape == n.Shape && p.Murk == n.Murk && p.Bare == n.Bare)
+                    return key;
+            }
+            return null;
         }
 
         private static BakeSolidKind KindOf(string kind)

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "place",
   "place": "sengoku",
   "surface": "earth",
@@ -48,15 +48,9 @@
       ],
       "soft": [
         {
+          "preset": "ford",
           "x": [-1.5, 1.5],
-          "z": [-13, 13],
-          "depth": 0.12,
-          "firm": 0.2,
-          "viscosity": 1,
-          "footing": 0.65,
-          "surface": "water",
-          "edge": 0.5,
-          "water": 0.25
+          "z": [-13, 13]
         }
       ]
     },

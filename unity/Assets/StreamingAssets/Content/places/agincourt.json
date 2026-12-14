@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "kind": "place",
   "place": "agincourt",
   "surface": "mud",
@@ -15,15 +15,9 @@
       "halfZ": 11.5,
       "soft": [
         {
+          "preset": "ploughed-mud",
           "x": [-50, 50],
-          "z": [-11.5, 11.5],
-          "depth": 0.26,
-          "firm": 0.5,
-          "viscosity": 2,
-          "footing": 0.7,
-          "surface": "mud",
-          "edge": 0.1,
-          "water": 0.04
+          "z": [-11.5, 11.5]
         }
       ]
     }
