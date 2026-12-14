@@ -95,7 +95,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "subway": Subway(); break;
                 case "stadium": Arena(); break;
                 case "meadow": Village("tudor", 30, 7, true); Fences(28); Haystacks(6, 30); break;
-                case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
+                case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); Stakes(); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
                 case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
@@ -679,6 +679,24 @@ namespace Hacs.Viewer.Showcase.Places
                 float x = behind ? Mathf.Cos(a) * 26f : -_hx - from + Mathf.Cos(a) * 26f, z = behind ? _hz + from + 26f + Mathf.Sin(a) * 26f : Mathf.Sin(a) * 26f;
                 Cart(x, z, -a * Mathf.Rad2Deg);
             }
+        }
+
+        /// <summary>
+        /// Agincourt, 1415 (round 9): the English archers' sharpened stakes, two staggered rows along the far side, driven in slanting toward the fight (the French came
+        /// at them across the field). The field had nothing but far houses and the baggage, and read as an empty grey plain.
+        /// </summary>
+        private void Stakes()
+        {
+            float z0 = _hz + (float)PlaceDress.Keep + 3f;
+            Kit.Begin("stakes", low: true);
+            for (int row = 0; row < 2; row++)
+                for (float x = -_hx - 10f; x < _hx + 10f; x += 1.3f)
+                {
+                    float px = x + (row == 1 ? 0.65f : 0f) + R(-0.15f, 0.15f), pz = z0 + row * 1.6f + R(-0.2f, 0.2f);
+                    Vector3 foot = On(px, pz);
+                    Vector3 tip = foot + new Vector3(R(-0.15f, 0.15f), 1.25f, -1.25f);
+                    Kit.Pole("timber", foot + Vector3.down * 0.3f, tip, 0.07f, 0.015f, 5);
+                }
         }
 
         /// <summary>
