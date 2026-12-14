@@ -160,7 +160,7 @@ namespace Hacs.Sim.Tests.Bench
                 if (s == Warm)
                 {
                     probe.Reset();
-                    r.Gen0 = GC.CollectionCount(0); r.Gen1 = GC.CollectionCount(1); r.Gen2 = GC.CollectionCount(2); r.PauseMs = GC.GetTotalPauseDuration().TotalMilliseconds;
+                    r.Gen0 = GC.CollectionCount(0); r.Gen1 = GC.CollectionCount(1); r.Gen2 = GC.CollectionCount(2); r.PauseMs = PauseMsSoFar();
                 }
                 long b0 = GC.GetAllocatedBytesForCurrentThread();
                 long t0 = Stopwatch.GetTimestamp();
@@ -177,7 +177,7 @@ namespace Hacs.Sim.Tests.Bench
                     r.PerStep.Add((t2 - t0) * 1000.0 / Stopwatch.Frequency);
                 }
             }
-            r.PauseMs = GC.GetTotalPauseDuration().TotalMilliseconds - r.PauseMs;
+            r.PauseMs = PauseMsSoFar() - r.PauseMs;
             r.Gen0 = GC.CollectionCount(0) - r.Gen0; r.Gen1 = GC.CollectionCount(1) - r.Gen1; r.Gen2 = GC.CollectionCount(2) - r.Gen2;
             r.Census = Census(world);
             r.PerStep.Sort();
@@ -240,6 +240,16 @@ namespace Hacs.Sim.Tests.Bench
                 if (r.Probe.SubMs[i] * per >= 0.005 || r.Probe.SubBytes[i] * per >= 64)
                     o.Append("| &nbsp;&nbsp;substeps: ").Append((SubstepPhase)i).Append(" | ").Append(F(r.Probe.SubMs[i] * per)).Append(" | ").Append(F(r.Probe.SubBytes[i] * per / 1024)).Append(" |\n");
             Emit(o.ToString());
+        }
+
+        // (the GC's total pause is a .NET Core counter; Unity's Mono has none, so it reads 0 there)
+        private static double PauseMsSoFar()
+        {
+#if NET5_0_OR_GREATER
+            return GC.GetTotalPauseDuration().TotalMilliseconds;
+#else
+            return 0;
+#endif
         }
     }
 }
