@@ -29,12 +29,18 @@ namespace Hacs.Menu.Setup
     {
         public readonly int Index;
         public readonly SavedFighter Saved;
+        /// <summary>What was chosen for him on this side (mounted, armour: VersusKits), or null: he is as he is.</summary>
+        public readonly KitChoice Kit;
 
-        private FighterPick(int index, SavedFighter saved)
+        private FighterPick(int index, SavedFighter saved, KitChoice kit = null)
         {
             Index = index;
             Saved = saved;
+            Kit = kit == null || kit.IsEmpty ? null : kit;
         }
+
+        /// <summary>The same fighter with <paramref name="kit"/> chosen for him (null or empty: none).</summary>
+        public FighterPick WithKit(KitChoice kit) => new FighterPick(Index, Saved, kit);
 
         public static FighterPick Roster(int index) => new FighterPick(index, null);
 
@@ -80,6 +86,11 @@ namespace Hacs.Menu.Setup
             return Of(_made);
         }
 
+        /// <summary>The rating, cost and Random fight of these fighters (<see cref="VersusMatch"/>).</summary>
+        public VersusMatch Match => _match ??= new VersusMatch(_content, this);
+
+        private VersusMatch _match;
+
         /// <summary>The index of a fighter by his key, -1 if none.</summary>
         public int IndexOf(string key)
         {
@@ -123,29 +134,60 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>The request for two picks (roster or saved), fought in the Colosseum with the dice <paramref name="seed"/>; a saved fighter rides in the request as his own inputs.</summary>
-        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1)
+        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1, string place = Place, int playAs = 0)
         {
             if (red == null) throw new ArgumentNullException(nameof(red));
             if (blue == null) throw new ArgumentNullException(nameof(blue));
-            if (!red.IsSaved && !blue.IsSaved) return Request(red.Index, blue.Index, seed);
+            if (!red.IsSaved && !blue.IsSaved && red.Kit == null && blue.Kit == null) return Request(red.Index, blue.Index, seed, place, playAs);
             string redName = red.IsSaved ? red.Saved.Title : Fighters[red.Index].Name;
             string blueName = blue.IsSaved ? blue.Saved.Title : Fighters[blue.Index].Name;
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = Place, Seed = seed, PlayAs = 0, Title = redName + " against " + blueName };
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place ?? Place, Seed = seed, PlayAs = playAs, Title = redName + " against " + blueName };
             var fighters = new System.Text.StringBuilder("{");
             if (red.IsSaved) fighters.Append("\"red\":[").Append(SavedFighters.JsonOf(red.Saved)).Append(']');
             else request.Red.Add(Fighters[red.Index].Key);
             if (blue.IsSaved) fighters.Append(red.IsSaved ? "," : "").Append("\"blue\":[").Append(SavedFighters.JsonOf(blue.Saved)).Append(']');
             else request.Blue.Add(Fighters[blue.Index].Key);
-            request.FightersJson = fighters.Append('}').ToString();
+            if (fighters.Length > 1) request.FightersJson = fighters.Append('}').ToString();
+            SayKits(request, red, blue);
             return request;
         }
 
+        /// <summary>What each fighter brings (ride or not, armour, adjusting his weapons) over these fighters.</summary>
+        public VersusKits Kits => VersusKits.Of(this, _content);
+
+        /// <summary>The place horsemen fight in (the open field, with room to charge and wheel round).</summary>
+        public const string RidersPlace = "field";
+
+        // The picks' chosen kits (VersusKits) as the request's `kits`; the field in place of the default Colosseum where either rides.
+        private void SayKits(GameRequest request, FighterPick red, FighterPick blue)
+        {
+            if (red.Kit != null || blue.Kit != null)
+            {
+                var kits = new System.Text.StringBuilder("{");
+                if (red.Kit != null) kits.Append("\"red\":").Append(red.Kit.Json());
+                if (blue.Kit != null) kits.Append(red.Kit != null ? "," : "").Append("\"blue\":").Append(blue.Kit.Json());
+                request.KitsJson = kits.Append('}').ToString();
+            }
+            // (a place the player chose stands; only the default Colosseum gives way to the field when either rides)
+            if ((Rides(red) || Rides(blue)) && request.Place == Place) request.Place = RidersPlace;
+        }
+
+        /// <summary>Whether the pick rides, with what was chosen for him.</summary>
+        public bool Rides(FighterPick pick) => _content.Kits.Rides(SavedOf(pick), pick.Kit);
+
+        /// <summary>The pick as a saved fighter (a roster fighter made from the roster's own man).</summary>
+        public SavedFighter SavedOf(FighterPick pick)
+        {
+            if (pick == null) throw new ArgumentNullException(nameof(pick));
+            return pick.IsSaved ? pick.Saved : Saved(pick.Index);
+        }
+
         /// <summary>The versus request for the two fighters picked (by index), fought in the Colosseum with the dice <paramref name="seed"/>.</summary>
-        public GameRequest Request(int red, int blue, int seed = 1)
+        public GameRequest Request(int red, int blue, int seed = 1, string place = Place, int playAs = 0)
         {
             if (red < 0 || red >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(red));
             if (blue < 0 || blue >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(blue));
-            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, Place, seed);
+            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, place ?? Place, seed, playAs);
             request.Title = Fighters[red].Name + " against " + Fighters[blue].Name;
             return request;
         }

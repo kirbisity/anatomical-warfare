@@ -64,11 +64,97 @@ namespace Hacs.Sim.Tests.Places
         [Test]
         public void ALevelNotNamedKeepsItsTables()
         {
+            // (cerignola, whose ditches no baked floor holds yet, stays unnamed: its floor is its tables'.)
             Scenarios scenarios = Baked(out BakedFloors floors);
-            Assert.That(floors.Has("agincourt"), Is.False);
+            Assert.That(floors.Has("cerignola"), Is.False);
             Scenarios plain = new Scenarios(FactionsTests.T, new CastMakers(FactionsTests.T, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(FactionsTests.T, ArmyThemesTables.Load()));
-            ScenarioLevel level = scenarios.BattleOf("agincourt");
-            Assert.That(BakedPlaceExport.SameFloor(scenarios.ArenaOf(level), plain.ArenaOf(plain.BattleOf("agincourt"))), Is.Null, "the same floor, from the tables");
+            ScenarioLevel level = scenarios.BattleOf("cerignola");
+            Assert.That(BakedPlaceExport.SameFloor(scenarios.ArenaOf(level), plain.ArenaOf(plain.BattleOf("cerignola"))), Is.Null, "the same floor, from the tables");
+        }
+
+        // ---- a level's own works on its baked floor (BAKED-PLACE.md section 9) ---------------------------------------------------------------------
+
+        /// <summary>
+        /// A pack that is the game's with one more floor: the place's file gains a floor `level`, of the level's fought size (Scenarios.FoughtSize), with
+        /// the soft preset <paramref name="preset"/> over <paramref name="z"/> and <paramref name="x"/> where one is given, and a bakedfloors.json that names
+        /// it for the level alone. The real packs' places hold no floor of these levels yet (the Mac bakes them); this is the floor they would bake.
+        /// </summary>
+        private static Scenarios OnAFloorOfItsOwn(string level, string place, string preset, double[] x, double[] z, out BakedFloors floors)
+        {
+            Tables t = FactionsTests.T;
+            var plain = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()));
+            (double halfX, double halfZ) = plain.FoughtSize(level);
+            DataFolder real = DataFolder.Content();
+            BakedPlace baked = BakedPlace.Of(real, place);
+            Assert.That(baked, Is.Not.Null, place + " is in the pack");
+            // (The floor carries the level's flags, as a baker types them: nagashino's `camps: false`.)
+            Arena fought = plain.ArenaOf(plain.BattleOf(level));
+            var floor = new BakedFloor
+            {
+                Name = level, HalfX = halfX, HalfZ = halfZ, Ring = fought.Ring, Camps = fought.Camps, Forts = fought.Forts, Paddies = fought.Paddies,
+                Storm = fought.Storm, Open = fought.Open,
+            };
+            Assert.That(fought.Drop, Is.Null, level + ": no drop to carry");
+            Assert.That(fought.Ride, Is.Null, level + ": no ride to carry");
+            if (preset != null)
+            {
+                floor.Soft = new List<Soft> { SoftPresets.Load().Of(preset, x, z) };
+                floor.SoftNames = new List<string> { preset };
+            }
+            baked.Floors[level] = floor;
+            DataFolder folder = DataFolder.OfTexts(new OrderedMap<string, string>());
+            baked.Write(folder);
+            folder.Write("tables/softground.json", real.Read("tables/softground.json"));
+            folder.Write(BakedFloors.File, "{\"version\":1,\"kind\":\"baked-floors\",\"levels\":{\"" + level + "\":{\"place\":\"" + baked.Place + "\",\"floor\":\"" + level + "\"}}}");
+            floors = BakedFloors.From(folder);
+            return new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()), floors);
+        }
+
+        // (level, place, soft preset, its x, its z): the walled levels; where the level has soft ground the floor holds it as the preset (the floor's own),
+        // else the floor holds none (the level's own works are all it has).
+        private static readonly object[] Walled =
+        {
+            new object[] { "rhodes", "hospitallerFort", null, null, null },
+            new object[] { "malta", "hospitallerFort", null, null, null },
+            new object[] { "nagashino", "sengoku", "ford", new[] { -1.5, 1.5 }, new[] { -13.0, 13.0 } },
+            new object[] { "pavia", "field", null, null, null },
+            new object[] { "agincourt", "agincourt", "ploughed-mud", new[] { -50.0, 50.0 }, new[] { -11.5, 11.5 } },
+        };
+
+        [TestCaseSource(nameof(Walled))]
+        public void AWalledLevelKeepsItsWorksOnItsBakedFloor(string level, string place, string preset, double[] x, double[] z)
+        {
+            Scenarios scenarios = OnAFloorOfItsOwn(level, place, preset, x, z, out BakedFloors floors);
+            LevelWorld0Tests.LevelRun hand = LevelWorld0Tests.Run(level, 1);
+            LevelWorld0Tests.LevelRun baked = LevelWorld0Tests.Run(level, 1, scenarios);
+            Works own = hand.Call.Arena.Works;
+            Works laid = baked.Call.Arena.Works;
+            Assert.That(own, Is.Not.Null, level + " has works");
+            Assert.That(laid, Is.Not.SameAs(own), "the baked floor's works are made of the floor and the level's, not the level's object");
+            // (Each Scenarios reads its own tables, so the level's works are equal, not the same objects, between the two scenarios; the hashes below hold the rest.)
+            Assert.That(laid.Walls?.Count, Is.EqualTo(own.Walls?.Count), level + ": the level's own walls");
+            Assert.That(laid.Stakes?.Count, Is.EqualTo(own.Stakes?.Count));
+            Assert.That(laid.Ditches?.Count, Is.EqualTo(own.Ditches?.Count));
+            Assert.That(laid.Breach == null, Is.EqualTo(own.Breach == null));
+            Assert.That(laid.PlaceDraws, Is.EqualTo(own.PlaceDraws));
+            Assert.That(baked.Call.Arena, Is.SameAs(scenarios.ArenaOf(scenarios.BattleOf(level))), level + ": one Arena a level");
+            Assert.That(floors.PlaceOf(level).ArenaOf(floors.FloorOf(level), baked.World.Tables.Config).Works, Is.Not.SameAs(laid), "the place's floor object is left whole");
+            Assert.That(BakedPlaceExport.SameFloor(hand.World.Arena, baked.World.Arena), Is.Null, level + ": the world's floor is the hand-built one by value");
+            List<string> want = Hashes(hand.World);
+            List<string> got = Hashes(baked.World);
+            TestContext.Progress.WriteLine("walled " + level + " on " + place + ": world 0 " + got[0] + ", step " + Steps + " " + got[Steps] + "; hand-built " + want[0] + ", " + want[Steps]);
+            for (int k = 0; k <= Steps; k++) Assert.That(got[k], Is.EqualTo(want[k]), level + ": worldHash after step " + k + " (0: world 0)");
+        }
+
+        [Test]
+        public void AFloorWithNoSoftGroundTakesTheLevelsOwn()
+        {
+            // nagashino on a floor of the sengoku place that holds no soft ground: the ford is the level's own, and still laid.
+            Scenarios scenarios = OnAFloorOfItsOwn("nagashino", "sengoku", null, null, null, out BakedFloors floors);
+            Arena arena = scenarios.ArenaOf(scenarios.BattleOf("nagashino"));
+            Assert.That(arena.Works.Soft, Has.Count.EqualTo(1));
+            Assert.That(arena.Works.Soft[0].Surface, Is.EqualTo("water"));
+            Assert.That(arena.Works.Walls, Has.Count.EqualTo(1));
         }
 
         [Test]

@@ -24,14 +24,20 @@ namespace Hacs.Menu.UI
         private readonly Corner[] _corners = new Corner[2];
         private readonly Button _back, _fight;
         private readonly System.Random _dice;
+        private readonly VersusStagePanel _panel;
+        private readonly VersusMatchPanel.RandomFightButton _randomFight;
 
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
+        private readonly VersusKits _kits;
 
+        /// <param name="kits">What each fighter brings (riding, armour, adjusting his weapons: a <see cref="VersusKitPanel"/> in each corner), or null for a screen without.</param>
         /// <param name="mine">The saved fighters (My fighters), or null for a screen without them.</param>
         /// <param name="portraits">The portrait sheets (each pick's picture, as the rosters show it), or null for a screen without pictures.</param>
-        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null)
+        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null, VersusKits kits = null)
         {
+            Stage = stage ?? new VersusStage();
+            _kits = kits;
             _mine = mine;
             _portraits = portraits;
             _strings = strings;
@@ -62,6 +68,9 @@ namespace Hacs.Menu.UI
             }
             Root.Add(row);
 
+            _panel = new VersusStagePanel(strings, Stage);
+            Root.Add(_panel.Root);
+
             _fight = Flat("fight");
             _fight.style.alignSelf = Align.Center;
             _fight.style.marginTop = 14;
@@ -71,16 +80,28 @@ namespace Hacs.Menu.UI
             _fight.style.color = Gold;
             _fight.style.borderTopColor = _fight.style.borderBottomColor = _fight.style.borderLeftColor = _fight.style.borderRightColor = Gold;
             _fight.clicked += () => Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
+            _randomFight = new VersusMatchPanel.RandomFightButton(strings, () => RandomFight());
+            _randomFight.style.alignSelf = Align.Center;
+            _randomFight.style.marginTop = 8;
             Root.Add(_fight);
+            Root.Add(_randomFight);
 
             // the corners start with the home's old default (the plate knight against the Tosei samurai), else the list's first two
             _corners[0].Pick(AtLeastZero(_fighters.IndexOf("plate")));
             _corners[1].Pick(AtLeastZero(_fighters.IndexOf("tosei")));
+            Keep(0, Stage.Red);   // a return from a fight finds the last picks kept
+            Keep(1, Stage.Blue);
             _strings.LangChanged += Bind;
             Bind();
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>How the bout is played (side and place) and the last picks; the router hands it to <see cref="VersusStage.Request"/>.</summary>
+        public VersusStage Stage { get; }
+
+        /// <summary>The panel's own pressing (tests): the side played, the place.</summary>
+        public VersusStagePanel StagePanel => _panel;
 
         public event Action Back;
 
@@ -96,6 +117,20 @@ namespace Hacs.Menu.UI
         /// <summary>Random: draws a fighter for the corner.</summary>
         public void Randomise(int corner) => _corners[corner].Pick(_fighters.Draw(_dice.Next()));
 
+        /// <summary>
+        /// Random fight: two fighters of about the same cost and period are drawn (the same two for the same seed), put in the corners, and the bout starts
+        /// at once. False where the roster has no fair pair.
+        /// </summary>
+        public bool RandomFight(int? seed = null)
+        {
+            int[] pair = _fighters.Match.RandomPair(seed ?? _dice.Next());
+            if (pair == null) return false;
+            _corners[0].Pick(pair[0]);
+            _corners[1].Pick(pair[1]);
+            Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
+            return true;
+        }
+
         /// <summary>Puts a saved or pasted fighter in a corner (what pressing him in My fighters, or Use code, does).</summary>
         public void PickKept(int corner, FighterPick fighter) => _corners[corner].PickKept(fighter);
 
@@ -108,7 +143,16 @@ namespace Hacs.Menu.UI
         {
             _back.text = _strings.T("common.back");
             _fight.text = _strings.T("menu.versus.fight");
+            _panel.Bind();
+            _randomFight.Refresh();
             foreach (Corner corner in _corners) corner.Bind();
+        }
+
+        private void Keep(int corner, FighterPick pick)
+        {
+            if (pick == null) return;
+            if (pick.IsSaved) _corners[corner].PickKept(pick);
+            else _corners[corner].Pick(pick.Index);
         }
 
         private static int AtLeastZero(int index) => index < 0 ? 0 : index;
@@ -151,8 +195,10 @@ namespace Hacs.Menu.UI
             private FighterPick _custom;
             private string _keptName;
             private readonly Label _note;
+            private readonly VersusMatchPanel.RatingLine _rating;
             private readonly VisualElement _kept;
             private readonly TextField _code;
+            private readonly VersusKitPanel _kitPanel;
 
             public Corner(VersusScreen owner, int side)
             {
@@ -202,7 +248,16 @@ namespace Hacs.Menu.UI
                 head.Add(words);
                 Root.Add(_title);
                 Root.Add(head);
+                _rating = new VersusMatchPanel.RatingLine(owner._strings, owner._fighters.Match);
+                Root.Add(_rating);
                 Root.Add(_random);
+
+                if (owner._kits != null)
+                {
+                    _kitPanel = new VersusKitPanel(owner._strings, owner._kits);
+                    _kitPanel.Adjusted += fighter => { PickKept(fighter); if (owner._mine != null) SaveThis(); };
+                    Root.Add(_kitPanel.Root);
+                }
 
                 if (owner._mine != null)
                 {
@@ -256,7 +311,7 @@ namespace Hacs.Menu.UI
             public int Index { get; private set; } = -1;
 
             /// <summary>What the corner fights with: a saved or pasted fighter, else the roster's one picked.</summary>
-            public FighterPick Choice => _custom ?? FighterPick.Roster(Index);
+            public FighterPick Choice => _kitPanel?.Pick ?? _custom ?? FighterPick.Roster(Index);
 
             private static Button Small(string name, Action pressed)
             {
@@ -277,6 +332,7 @@ namespace Hacs.Menu.UI
             public void PickKept(FighterPick fighter)
             {
                 _custom = fighter;
+                _kitPanel?.Set(fighter);
                 Show();
             }
 
@@ -337,7 +393,7 @@ namespace Hacs.Menu.UI
             public void Bind()
             {
                 _title.text = _owner._strings.T(_side == 0 ? "menu.versus.red" : "menu.versus.blue");
-                _random.text = _owner._strings.T("menu.versus.random");
+                _random.text = W("randomFighter");
                 if (_kept != null)
                 {
                     Root.Q<Label>("my-fighters-title").text = W("myFighters");
@@ -348,6 +404,7 @@ namespace Hacs.Menu.UI
                     ShowKept();
                 }
                 for (int i = 0; i < _rows.Length; i++) _rows[i].text = _owner._strings.Name(_owner._fighters.Fighters[i].Name);
+                _kitPanel?.Bind();
                 Show();
             }
 
@@ -356,6 +413,7 @@ namespace Hacs.Menu.UI
                 if (index < 0 || index >= _rows.Length) return;
                 Index = index;
                 _custom = null;
+                _kitPanel?.Set(FighterPick.Roster(index));
                 Show();
                 if (_list.panel != null) _list.ScrollTo(_rows[index]);
             }
@@ -368,6 +426,7 @@ namespace Hacs.Menu.UI
                     _name.text = _owner._strings.Name(_owner._mine.TitleOf(_custom));
                     _line.text = W("myFighter");
                     ShowPortrait(null);
+                    _rating.Show(-1);
                     return;
                 }
                 if (Index < 0) return;
@@ -375,6 +434,7 @@ namespace Hacs.Menu.UI
                 _name.text = _owner._strings.Name(fighter.Name);
                 _line.text = fighter.Line;
                 ShowPortrait(fighter.PortraitKey);
+                _rating.Show(Index);
             }
 
             // A roster fighter's picture; a saved or pasted man has none (he is drawn from his own inputs, which the sheets do not hold): the frame is emptied.

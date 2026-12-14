@@ -1,0 +1,925 @@
+using System;
+using UnityEngine;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    /// <summary>
+    /// A staged place's set dressing (lane 4, flagship places): what stands round the fought floor that is true to the place and its period (houses round a square,
+    /// a city wall and its gate, a fort's bastion, a water town's canal and bridge, a fishing beach, a container quay, a hall), from PlaceKit's shapes in the project's
+    /// scanned surfaces. Every piece stands outside the floor and the margin the sim reads (PlaceDress.Keep); a tall piece that comes between the camera and the fight
+    /// draws its shadow only (<see cref="ClearView"/>). Decoration only: no colliders, no solids, the sim is never asked. Judged against reference-images/architecture
+    /// and battlefields (photo-index.md): Maidstone's timber-framed square, the Zhejiang canal towns, the Daedongmun gate, the Zeelandia brick bastion, the Rhodes and
+    /// Malta limestone, the Edo samurai residences' white walls and gates.
+    /// </summary>
+    public sealed class PlaceDressing : IDisposable
+    {
+        public readonly string Key;
+        public GameObject Root { get; private set; }
+        public readonly PlaceKit Kit = new PlaceKit();
+        public int Pieces { get; private set; }
+        public long Triangles => Kit.Triangles;
+        public int Renderers => Kit.Renderers;
+        public string Summary => Pieces + " pieces, " + Renderers + " renderers, " + Triangles + " triangles" + (_lights > 0 ? ", " + _lights + " lamps" : "");
+        private readonly float _hx, _hz;
+        private readonly Func<float, float, float> _ground;
+        private readonly System.Random _random;
+        private int _lights;
+        private readonly System.Collections.Generic.List<Light> _lamps = new System.Collections.Generic.List<Light>();
+
+        /// <summary>Plan (no Unity objects yet) the dressing of <paramref name="key"/> round a floor of half sizes on <paramref name="ground"/> (the height at Unity x, z).</summary>
+        public PlaceDressing(string key, double halfX, double halfZ, Func<float, float, float> ground)
+        {
+            Key = key;
+            _hx = (float)halfX; _hz = (float)halfZ;
+            _ground = ground ?? ((x, z) => 0f);
+            _random = new System.Random(Hash(key));
+            Plan();
+        }
+
+        /// <summary>Stand the planned pieces under <paramref name="parent"/>.</summary>
+        public void Stand(Transform parent)
+        {
+            Root = new GameObject("Place dressing " + Key) { hideFlags = HideFlags.DontSave };
+            Root.transform.SetParent(parent, false);
+            Pieces = Kit.Build(Root.transform);
+            foreach (LampAt l in _planLamps) MakeLamp(l);
+        }
+
+        /// <summary>Keep the fight in view (PlaceKit.ClearView).</summary>
+        public int ClearView(Vector3 eye, Vector3 aim) => Kit.ClearView(eye, aim);
+
+        /// <summary>The place's lamps lit again after the director's look has put out every light but the sun.</summary>
+        public void LampsOn() { foreach (Light l in _lamps) if (l != null) l.enabled = true; }
+
+        private static int Hash(string s) { int h = 17; foreach (char c in s ?? "") h = h * 31 + c; return h; }
+        private float R(float a, float b) => a + (float)_random.NextDouble() * (b - a);
+        private int Pick(int n) => _random.Next(n);
+
+        // ---- the ground under a piece
+
+        private float Low(Vector3 at, float w, float d, float yaw)
+        {
+            float low = float.MaxValue;
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                {
+                    Vector3 p = at + Quaternion.Euler(0, yaw, 0) * new Vector3(i * w / 2, 0, j * d / 2);
+                    low = Mathf.Min(low, _ground(p.x, p.z));
+                }
+            return low;
+        }
+
+        private Vector3 On(float x, float z) => new Vector3(x, _ground(x, z), z);
+
+        /// <summary>Whether a footprint of radius r at (x, z) keeps out of the floor's rectangle.</summary>
+        private bool Free(float x, float z, float r) => !PlaceDress.Kept(x, z, _hx, _hz, r);
+
+        // ---- the plan, by place
+
+        private void Plan()
+        {
+            switch (Key)
+            {
+                case "town": Town(); break;
+                case "jiangnan": case "canaltown": WaterTown(); break;
+                case "cajamarca": Cajamarca(); break;
+                case "edoMansion": Edo(); break;
+                case "pyongyang": Pyongyang(true); break;
+                case "pyongyangtown": Pyongyang(false); break;
+                case "coastFort": Zeelandia(); break;
+                case "coastVillage": FishingBeach(); break;
+                case "hospitallerFort": Bastion(); break;
+                case "port": Port(); break;
+                case "subway": Subway(); break;
+                case "stadium": Arena(); break;
+                case "meadow": Village("tudor", 34, 7, true); Fences(28); Haystacks(6, 30); break;
+                case "agincourt": Village("tudor", 70, 5, false); Baggage(60); break;
+                case "cerignola": Masserie(); Vines(); break;
+                case "catalaunian": WagonLaager(70); break;
+                case "mobei": Gers(80, 12); break;
+                case "carrhae": MudVillage(110); Trunks(10); break;
+                case "plain": Trunks(8); break;
+                case "pearlRiver": Village("jiangnan", 60, 6, false); Paddies(); break;
+                case "lastgate": CastleGate(); break;
+                case "stage": Yard(); break;
+                case "dunnottar": Ruin(); break;
+            }
+            Sea();
+        }
+
+        /// <summary>The water the stage carved the land down for (PlaceDress.SeaSide): one level sheet past the shore, out to the far land's reach.</summary>
+        private void Sea()
+        {
+            PlaceDress d = PlaceDress.For(Key);
+            if (d.SeaSide == 0 || Key == "port" || Key == "jiangnan" || Key == "canaltown") return;
+            float shore = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom;
+            float width = d.SeaWidth > 0 ? (float)d.SeaWidth + 6f : 3000f;
+            Kit.Begin("water", low: true, cast: false);
+            Kit.Flat(d.SeaSurface, new Vector3(0, (float)d.SeaLevel, d.SeaSide * (shore - 6f + width / 2)), 4000f, width, 0f);
+        }
+
+        // ---- buildings
+
+        /// <summary>
+        /// A house in a style, its front (local +z) facing <paramref name="yaw"/>'s way out of the street: <paramref name="width"/> along the street, <paramref name="depth"/> back
+        /// from it, <paramref name="storeys"/> high. Its foot sits on the lowest ground under it, its walls going a metre below.
+        /// </summary>
+        public void House(string style, float x, float z, float width, float depth, int storeys, float yaw)
+        {
+            var foot = new Vector3(x, 0, z);
+            foot.y = Low(foot, width, depth, yaw) - 0.05f;
+            Kit.Begin(style + " house");
+            float storey = style == "hut" || style == "fisher" ? 2.4f : style == "hanok" || style == "edo" ? 2.9f : 3.0f;
+            float wall = storey * storeys;
+            Vector3 down = Vector3.down * 1f;
+            Vector3 front = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+            switch (style)
+            {
+                case "tudor":
+                {
+                    string limewash = Pick(3) == 0 ? "ochre" : "plaster";
+                    Kit.Box(limewash, foot + down, new Vector3(width, wall * 0.5f + 1f, depth), yaw);
+                    // the jettied upper storey
+                    float jetty = storeys > 1 ? 0.45f : 0f;
+                    Kit.Box(limewash, foot + Vector3.up * (wall * 0.5f) + front * (jetty / 2), new Vector3(width, wall * 0.5f, depth + jetty), yaw);
+                    // the frame: sill beams, posts and braces on the front
+                    Vector3 face = foot + front * (depth / 2 + 0.04f);
+                    for (int f = 0; f <= 1; f++)
+                    {
+                        Vector3 at = face + front * (f * jetty) + Vector3.up * (f * wall * 0.5f);
+                        Kit.Pole("timber", at - along * (width / 2), at + along * (width / 2), 0.12f, 0.12f, 4);
+                        Kit.Pole("timber", at - along * (width / 2) + Vector3.up * wall * 0.5f, at + along * (width / 2) + Vector3.up * wall * 0.5f, 0.11f, 0.11f, 4);
+                        int studs = Mathf.Max(2, Mathf.RoundToInt(width / 1.2f));
+                        for (int s = 0; s <= studs; s++)
+                        {
+                            Vector3 p = at + along * (-width / 2 + width * s / studs);
+                            Kit.Pole("timber", p, p + Vector3.up * wall * 0.5f, 0.09f, 0.09f, 4);
+                        }
+                        Kit.Pole("timber", at - along * (width / 2), at - along * (width / 2 - wall * 0.45f) + Vector3.up * wall * 0.5f, 0.08f, 0.08f, 4);
+                    }
+                    Door(foot, front, along, width, depth, yaw, 0f, 1.0f, 2.1f, "timber");
+                    Windows(foot + Vector3.up * (wall * 0.5f) + front * jetty, front, along, width, depth + jetty, yaw, wall * 0.5f, 0.7f, 0.9f);
+                    Kit.Gable(Pick(3) == 0 ? "redtiles" : "thatch", limewash, foot + Vector3.up * wall + front * (jetty / 2), depth + jetty, width, 0, depth * 0.55f, 0.5f, yaw + 90f, 0.3f);
+                    if (Pick(3) == 0) Kit.Box("stone", foot + along * (width * 0.3f) + Vector3.up * (wall + depth * 0.3f) - front * (depth * 0.15f), new Vector3(0.7f, 2.2f, 0.7f), yaw);
+                    break;
+                }
+                case "jiangnan":
+                {
+                    Kit.Box("greyplanks", foot + down, new Vector3(width, 1.9f, depth), yaw);
+                    Kit.Box("whitewash", foot + Vector3.up * 0.9f, new Vector3(width - 0.02f, wall - 0.9f, depth - 0.02f), yaw);
+                    Door(foot, front, along, width, depth, yaw, 0f, 1.6f, 2.2f, "greyplanks");
+                    Windows(foot + Vector3.up * storey, front, along, width, depth, yaw, storey, 0.9f, 0.8f, "greyplanks");
+                    Kit.Gable("tiles", "whitewash", foot + Vector3.up * wall, depth, width, 0, depth * 0.38f, 0.7f, yaw + 90f, 0.18f);
+                    // the stepped horse-head gables standing above the roof at each end
+                    for (int e = -1; e <= 1; e += 2)
+                    {
+                        Vector3 end = foot + along * (e * (width / 2 + 0.12f));
+                        Kit.Box("whitewash", end + Vector3.up * wall, new Vector3(0.25f, depth * 0.38f + 0.9f, depth * 0.7f), yaw);
+                        Kit.Box("tiles", end + Vector3.up * (wall + depth * 0.38f + 0.9f), new Vector3(0.45f, 0.18f, depth * 0.72f), yaw);
+                    }
+                    break;
+                }
+                case "hanok":
+                {
+                    Kit.Box("greystone", foot + down, new Vector3(width + 0.6f, 1.6f, depth + 0.6f), yaw);
+                    Kit.Box("plaster", foot + Vector3.up * 0.6f, new Vector3(width, wall - 0.6f, depth), yaw);
+                    for (int s = 0; s <= 4; s++)
+                    {
+                        Vector3 p = foot + front * (depth / 2 + 0.05f) + along * (-width / 2 + width * s / 4f) + Vector3.up * 0.6f;
+                        Kit.Pole("timber", p, p + Vector3.up * (wall - 0.6f), 0.13f, 0.12f, 6);
+                    }
+                    Door(foot + Vector3.up * 0.6f, front, along, width, depth, yaw, 0f, 1.4f, 1.9f, "timber");
+                    Kit.Hip("tiles", foot + Vector3.up * wall, depth, width, 0, depth * 0.35f, 1.2f, yaw + 90f);
+                    break;
+                }
+                case "edo":
+                {
+                    Kit.Box("timber", foot + down, new Vector3(width, 2.2f, depth), yaw);
+                    Kit.Box("whitewash", foot + Vector3.up * 1.2f, new Vector3(width - 0.02f, wall - 1.2f, depth - 0.02f), yaw);
+                    Windows(foot + Vector3.up * 1.2f, front, along, width, depth, yaw, wall - 1.2f, 1.0f, 0.5f, "timber");
+                    Kit.Hip("tiles", foot + Vector3.up * wall, depth, width, 0, depth * 0.32f, 0.9f, yaw + 90f);
+                    Kit.Hip("snowroof", foot + Vector3.up * (wall + 0.06f), depth * 0.92f, width * 0.96f, 0, depth * 0.31f, 0.7f, yaw + 90f);
+                    break;
+                }
+                case "inca":
+                {
+                    Kit.Box("incastone", foot + down, new Vector3(width, wall + 1f, depth), yaw);
+                    // trapezoid doorways (dark, narrower at the top), many along the hall's front as the kallanka has
+                    int doors = Mathf.Max(1, Mathf.RoundToInt(width / 5f));
+                    for (int d = 0; d < doors; d++)
+                    {
+                        float u = -width / 2 + width * (d + 0.5f) / doors;
+                        Vector3 b = foot + front * (depth / 2 + 0.02f) + along * u;
+                        Kit.Slab("dark", b - along * 0.75f, b + along * 0.75f, b + along * 0.55f + Vector3.up * 2.6f, b - along * 0.55f + Vector3.up * 2.6f);
+                    }
+                    Kit.Hip("thatch", foot + Vector3.up * wall, depth, width, 0, depth * 0.6f, 0.8f, yaw + 90f);
+                    break;
+                }
+                case "masseria":
+                case "mud":
+                case "malta":
+                {
+                    string w = style == "mud" ? "mud" : style == "malta" ? "limestone" : "plaster";
+                    Kit.Box(w, foot + down, new Vector3(width, wall + 1.3f, depth), yaw);
+                    Kit.Box(w, foot + Vector3.up * (wall + 0.3f), new Vector3(width + 0.15f, 0.12f, depth + 0.15f), yaw);
+                    Door(foot, front, along, width, depth, yaw, R(-width / 4, width / 4), 1.1f, 2.0f, "timber");
+                    if (style == "masseria") Kit.Gable("redtiles", null, foot + Vector3.up * (wall + 0.3f), depth, width, 0, depth * 0.2f, 0.3f, yaw + 90f, 0.12f);
+                    break;
+                }
+                case "brick":
+                {
+                    Kit.Box("brick", foot + down, new Vector3(width, wall + 1f, depth), yaw);
+                    Windows(foot, front, along, width, depth, yaw, wall, 0.8f, 1.1f, "timber");
+                    Kit.Gable("redtiles", "brick", foot + Vector3.up * wall, depth, width, 0, depth * 0.7f, 0.3f, yaw + 90f, 0.15f);
+                    break;
+                }
+                default: // hut, fisher
+                {
+                    string w = style == "fisher" ? "greyplanks" : "mud";
+                    Kit.Box(w, foot + down, new Vector3(width, wall + 1f, depth), yaw);
+                    Door(foot, front, along, width, depth, yaw, 0f, 0.9f, 1.8f, "timber");
+                    Kit.Gable("thatch", w, foot + Vector3.up * wall, depth, width, 0, depth * 0.6f, 0.6f, yaw + 90f, 0.35f);
+                    break;
+                }
+            }
+        }
+
+        private void Door(Vector3 foot, Vector3 front, Vector3 along, float width, float depth, float yaw, float u, float w, float h, string surface)
+        {
+            Kit.Box(surface, foot + front * (depth / 2) + along * u, new Vector3(w, h, 0.12f), yaw);
+        }
+
+        private void Windows(Vector3 floor, Vector3 front, Vector3 along, float width, float depth, float yaw, float storey, float w, float h, string surface = "dark")
+        {
+            int n = Mathf.Max(1, Mathf.FloorToInt(width / 2.6f));
+            for (int k = 0; k < n; k++)
+            {
+                float u = -width / 2 + width * (k + 0.5f) / n;
+                Kit.Box(surface, floor + front * (depth / 2) + along * u + Vector3.up * (storey * 0.45f), new Vector3(w, h, 0.1f), yaw);
+            }
+        }
+
+        /// <summary>
+        /// A row of houses round a rectangle (half sizes hx, hz about the middle) facing in, with lanes between them; a side's houses are skipped where a gap is wanted
+        /// (<paramref name="openZ"/>: the +z and -z sides left open past the floor's ends, so the cameras alongside the fight see the square's far side).
+        /// </summary>
+        private void Around(string style, float hx, float hz, int storeys, float laneEvery = 3, bool skipNear = false)
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                float half = alongX ? hx : hz, at = alongX ? (side == 0 ? -hz : hz) : (side == 2 ? -hx : hx);
+                float s = -half;
+                int count = 0;
+                while (s < half - 4f)
+                {
+                    float w = R(6f, 10f), d = R(7f, 10f);
+                    if (s + w > half) w = half - s;
+                    if (w < 4f) break;
+                    float mid = s + w / 2;
+                    float yaw = alongX ? (side == 0 ? 0f : 180f) : (side == 2 ? 90f : 270f);  // (the front, local +z turned by yaw, toward the middle)
+                    Vector3 back = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+                    float x = alongX ? mid : at, z = alongX ? at : mid;
+                    x += back.x * d / 2; z += back.z * d / 2;
+                    if (Free(x, z, Mathf.Max(w, d) / 2)) House(style, x, z, w, d, storeys + (Pick(4) == 0 ? 1 : 0), yaw);
+                    s += w + (++count % Mathf.Max(1, (int)laneEvery) == 0 ? R(2.5f, 4f) : 0.05f);
+                }
+            }
+        }
+
+        // ---- the places
+
+        private void Town()
+        {
+            // Maidstone's market square, 1381: timber-framed houses round it, stalls and carts at its edges, the parish church's tower over the roofs
+            float hx = _hx + 14f, hz = _hz + 12f;
+            Around("tudor", hx, hz, 2);
+            for (int k = 0; k < 6; k++)
+            {
+                float x = R(-hx + 4, hx - 4), z = (k % 2 == 0 ? -1 : 1) * (hz - R(3f, 5f));
+                if (Free(x, z, 2.5f)) Stall(x, z, z > 0 ? 180f : 0f);
+            }
+            for (int k = 0; k < 4; k++) { float x = (k % 2 == 0 ? -1 : 1) * (hx - R(4, 7)), z = R(-hz + 4, hz - 4); if (Free(x, z, 2)) Cart(x, z, R(0, 360)); }
+            Barrels(10, hx - 2, hz - 2);
+            Well(-hx + 6f, hz - 6f);
+            Church(hx + 26f, -hz - 18f, 90f);
+        }
+
+        private void WaterTown()
+        {
+            // the Zhejiang water town: whitewashed houses with dark tile roofs, the canal on one side with its stone embankment and a hump bridge, houses over the water
+            float hx = _hx + 10f, hz = _hz + 7f;
+            float canal = _hz + (float)PlaceDress.Keep + (float)PlaceDress.For(Key).SeaFrom, wide = (float)PlaceDress.For(Key).SeaWidth;
+            // the embankment's stone face and the far bank's houses
+            Kit.Begin("canal embankment", low: true);
+            Kit.Box("paving", new Vector3(0, -2.5f, canal - 0.4f), new Vector3(240f, 2.6f, 0.8f), 0f);
+            Kit.Box("paving", new Vector3(0, -2.5f, canal + wide + 0.4f), new Vector3(240f, 2.6f, 0.8f), 0f);
+            Kit.Begin("canal water", low: true, cast: false);
+            Kit.Flat("canal", new Vector3(0, -1.2f, canal + wide / 2), 260f, wide, 0f);
+            for (float x = -110f; x < 110f; x += R(7f, 10f))
+                House("jiangnan", x, canal + wide + 0.8f + 4.5f, R(6f, 8.5f), 9f, 2, 180f);
+            // the hump bridge across, at one end
+            float bx = _hx * 0.6f + 4f;
+            Kit.Begin("bridge");
+            for (int k = 0; k < 8; k++)
+            {
+                float t0 = k / 8f, t1 = (k + 1) / 8f;
+                float z0 = canal - 1.5f + (wide + 3f) * t0, z1 = canal - 1.5f + (wide + 3f) * t1;
+                float y0 = Mathf.Sin(t0 * Mathf.PI) * 2.4f + 0.05f, y1 = Mathf.Sin(t1 * Mathf.PI) * 2.4f + 0.05f;
+                Kit.Slab("paving", new Vector3(bx - 1.6f, y0, z0), new Vector3(bx + 1.6f, y0, z0), new Vector3(bx + 1.6f, y1, z1), new Vector3(bx - 1.6f, y1, z1));
+                Kit.Box("paving", new Vector3(bx - 1.7f, y0 - 0.1f, (z0 + z1) / 2), new Vector3(0.25f, 0.8f, z1 - z0 + 0.05f), 0f);
+                Kit.Box("paving", new Vector3(bx + 1.7f, y0 - 0.1f, (z0 + z1) / 2), new Vector3(0.25f, 0.8f, z1 - z0 + 0.05f), 0f);
+            }
+            Kit.Cylinder("paving", new Vector3(bx, -2.5f, canal + wide / 2), 2.2f, 2.6f, 10);
+            // the near side's houses round the lane, and the far ends
+            for (float x = -hx; x < hx; x += R(7f, 10f)) if (Free(x, -hz - 5f, 4f)) House("jiangnan", x, -hz - 5f, R(6f, 8.5f), 9f, 2, 0f);
+            for (float z = -hz; z < canal - 3f; z += R(7f, 9f)) { House("jiangnan", -hx - 5f, z, R(6f, 8f), 9f, 2, 270f); House("jiangnan", hx + 5f, z, R(6f, 8f), 9f, 2, 90f); }
+            // boats on the canal: sampans
+            for (int k = 0; k < 3; k++) Boat(R(-60, 60), -1.15f, canal + R(2.5f, wide - 2.5f), 90f + R(-8, 8), 6f);
+            Barrels(6, hx - 3, hz - 2);
+        }
+
+        private void Cajamarca()
+        {
+            // the square of Cajamarca, 1532: long stone halls (kallanka) with many trapezoid doorways on three sides, a low wall on the fourth, thatched hip roofs
+            float hx = _hx + 12f, hz = _hz + 10f;
+            float hall = 2.2f * hx;
+            House("inca", 0, -hz - 6f, Mathf.Min(hall, 60f), 10f, 2, 0f);
+            House("inca", -hx - 6f, 0, 2 * hz, 10f, 2, 270f);
+            House("inca", hx + 6f, 0, 2 * hz, 10f, 2, 90f);
+            Kit.Begin("plaza wall", low: true);
+            for (float x = -hx; x < hx; x += 6f) { var p = On(x + 3f, hz + 4f); Kit.Box("incastone", p + Vector3.down, new Vector3(6.1f, 2.4f, 1.2f), 0f); }
+            // the usnu: the stepped platform in the square's far corner
+            Kit.Begin("usnu");
+            Vector3 u = On(hx - 6f, hz + 14f);
+            for (int s = 0; s < 3; s++) Kit.Box("incastone", u + Vector3.down + Vector3.up * (s * 1.4f), new Vector3(10f - s * 2.6f, 2.4f, 10f - s * 2.6f), 0f);
+        }
+
+        private void Edo()
+        {
+            // Kira's mansion, Honjo, 1703: the white-walled residence, its long gatehouse (nagaya-mon) and tile-capped compound walls, under snow
+            float hx = _hx + 8f, hz = _hz + 8f;
+            House("edo", 0, -hz - 7f, 2 * hx, 11f, 1, 0f);
+            House("edo", -hx - 7f, 0, 2 * hz, 9f, 1, 270f);
+            CompoundWall(hx + 3f, hz + 3f, "whitewash", "tiles", 2.4f, true);
+            // the gate in the wall's far side
+            Kit.Begin("gate");
+            Vector3 g = On(0, hz + 3f);
+            Kit.Box("timber", g + Vector3.down, new Vector3(5f, 5.2f, 1.2f), 0f);
+            Kit.Hip("tiles", g + Vector3.up * 4.2f, 2.6f, 6.2f, 0, 1f, 0.8f, 0f);
+            Kit.Hip("snowroof", g + Vector3.up * 4.26f, 2.4f, 5.9f, 0, 0.95f, 0.6f, 0f);
+            Lamp(-hx + 2f, -hz + 2f, new Color(1f, 0.6f, 0.3f), 9f);
+            Lamp(hx - 2f, hz - 2f, new Color(1f, 0.6f, 0.3f), 9f);
+            Pines(6, hx + 1, hz + 1);
+        }
+
+        private void Pyongyang(bool wall)
+        {
+            // Pyongyang, 1593: the city wall of grey stone with its gate pavilion (the Daedongmun), the town's tiled hanok behind, the frozen Taedong beyond
+            float hx = _hx + 6f, hz = _hz + 8f;
+            if (wall)
+            {
+                // the wall along the +z side, past the floor (the arena itself runs along the wall's foot)
+                float z = _hz + (float)PlaceDress.Keep + 6f;
+                Kit.Begin("city wall");
+                for (float x = -_hx - 40f; x < _hx + 40f; x += 8f)
+                {
+                    var p = On(x + 4f, z);
+                    Kit.Box("greystone", p + Vector3.down * 2f, new Vector3(8.05f, 9f, 5f), 0f);
+                    for (float c = 0; c < 8f; c += 2f) Kit.Box("greystone", p + new Vector3(c - 3.5f, 7f, -2.2f), new Vector3(1.2f, 1.1f, 0.6f), 0f);
+                }
+                Pavilion(0, z, 0f, 9f);
+                for (float x = -_hx - 30f; x < _hx + 30f; x += R(9f, 14f)) House("hanok", x, -_hz - 12f - R(0, 6), R(7, 10), 7f, 1, 0f);
+            }
+            else
+            {
+                Around("hanok", hx, hz, 1);
+                Pavilion(hx + 30f, 0, 90f, 6f);
+            }
+            Carts(4, hx, hz);
+        }
+
+        private void Zeelandia()
+        {
+            // Zeelandia, Formosa, 1661: the Dutch fort's red-brick bastion and curtain on the dune behind one end, the beach and the sea on the far side, the Chinese town's houses
+            float x0 = _hx + (float)PlaceDress.Keep + 10f;
+            Bastion(x0, 0, "stone", 8f, "brick");
+            for (float z = -_hz - 30f; z < _hz - 4f; z += R(8, 11)) House("brick", -x0 - R(4, 12), z, R(6, 8), 8f, 2, 270f);
+            Boat(R(-30, 30), -0.7f, _hz + 70f, R(0, 180), 12f);
+            Boat(R(-60, 60), -0.7f, _hz + 110f, R(0, 180), 18f);
+        }
+
+        private void FishingBeach()
+        {
+            for (float x = -_hx - 30f; x < _hx + 30f; x += R(9f, 14f)) House("fisher", x, -_hz - 10f - R(0, 8), R(5f, 7f), 5f, 1, 0f);
+            for (int k = 0; k < 6; k++)
+            {
+                float x = R(-_hx - 20, _hx + 20), z = _hz + R(12f, 30f);
+                if (Free(x, z, 3)) Boat(x, _ground(x, z) + 0.1f, z, R(60, 120), R(5f, 7f));
+            }
+            // net racks: posts with nets hung between
+            for (int k = 0; k < 5; k++)
+            {
+                float x = R(-_hx - 15, _hx + 15), z = _hz + R(8f, 14f);
+                if (!Free(x, z, 3)) continue;
+                Kit.Begin("net rack", low: true);
+                Vector3 a = On(x - 2.5f, z), b = On(x + 2.5f, z);
+                Kit.Pole("timber", a, a + Vector3.up * 2f, 0.07f, 0.06f); Kit.Pole("timber", b, b + Vector3.up * 2f, 0.07f, 0.06f);
+                Kit.Slab("hessian", a + Vector3.up * 1.9f, b + Vector3.up * 1.9f, b + Vector3.up * 0.5f, a + Vector3.up * 0.5f);
+            }
+        }
+
+        private void Bastion()
+        {
+            // Rhodes 1522 and Malta 1565: the limestone curtain wall and an angled bastion behind one end, the breach's rubble slope at its foot, the town's flat roofs
+            float x0 = _hx + (float)PlaceDress.Keep + 8f;
+            Bastion(x0, 0, "limestone", 12f);
+            Kit.Begin("breach rubble", low: true);
+            for (int k = 0; k < 40; k++)
+            {
+                float x = x0 - R(2, 9), z = R(-8, 8);
+                if (Free(x, z, 1)) Kit.Box("rubble", On(x, z) + Vector3.down * 0.3f, new Vector3(R(0.4f, 1.4f), R(0.3f, 0.9f), R(0.4f, 1.4f)), R(0, 90));
+            }
+            for (float z = -_hz - 25f; z < _hz + 25f; z += R(8, 11)) House("malta", -x0 - R(6, 16), z, R(6, 9), 8f, 2, 270f);
+        }
+
+        private void Port()
+        {
+            // the container port, Yokohama, 2:15 a.m.: stacks of containers, a gantry crane at the quay, the quay's edge and the black water, lamps on tall masts
+            string[] boxes = { "container-red", "container-blue", "container-green", "container-grey" };
+            for (int row = 0; row < 3; row++)
+                for (float x = -_hx - 40f; x < _hx + 40f; x += 6.4f)
+                {
+                    float z = -_hz - 8f - row * 3f;
+                    if (!Free(x, z, 3.5f)) continue;
+                    Kit.Begin("container stack");
+                    int high = 1 + Pick(4);
+                    for (int h = 0; h < high; h++) Kit.Box(boxes[Pick(boxes.Length)], On(x, z) + Vector3.up * (h * 2.6f), new Vector3(6.06f, 2.59f, 2.44f), 0f);
+                }
+            for (int k = 0; k < 2; k++) Crane(-_hx * 0.5f + k * _hx * 1.2f, _hz + 18f);
+            Kit.Begin("quay edge", low: true);
+            Kit.Box("concrete", new Vector3(0, -3.5f, _hz + (float)PlaceDress.Keep + 22f - 0.5f), new Vector3(400f, 3.6f, 1f), 0f);
+            Kit.Begin("sea", low: true, cast: false);
+            Kit.Flat("sea", new Vector3(0, -2.5f, _hz + 600f), 3000f, 1150f, 0f);
+            for (int k = 0; k < 4; k++) Mast((k - 1.5f) * 26f, (k % 2 == 0 ? 1 : -1) * (_hz + 6f));
+        }
+
+        private void Subway()
+        {
+            // New York, 1:40 a.m.: the platform's tiled walls and steel columns, the ceiling, the track's pit beside it
+            float hx = _hx + 30f, hz = _hz + 5f;
+            Kit.Begin("platform floor", low: true, cast: false);
+            Kit.Flat("concrete", new Vector3(0, 0.01f, 0), 2 * hx, 2 * hz, 0f);
+            Kit.Begin("track pit", low: true);
+            Kit.Box("dark", new Vector3(0, -1.3f, hz + 3f), new Vector3(2 * hx, 0.2f, 6f), 0f);
+            for (float x = -hx; x < hx; x += 0.6f) Kit.Box("timber", new Vector3(x, -1.12f, hz + 3f), new Vector3(0.22f, 0.12f, 2.6f), 0f);
+            Kit.Pole("steel", new Vector3(-hx, -1f, hz + 2.3f), new Vector3(hx, -1f, hz + 2.3f), 0.06f, 0.06f, 4);
+            Kit.Pole("steel", new Vector3(-hx, -1f, hz + 3.7f), new Vector3(hx, -1f, hz + 3.7f), 0.06f, 0.06f, 4);
+            Kit.Box("tilewall", new Vector3(0, -1.3f, hz - 0.2f), new Vector3(2 * hx, 1.3f, 0.4f), 0f);
+            Kit.Begin("platform wall");
+            Kit.Box("tilewall", new Vector3(0, -0.5f, -hz - 0.3f), new Vector3(2 * hx, 5f, 0.6f), 0f);
+            Kit.Begin("far wall");
+            Kit.Box("tilewall", new Vector3(0, -1.5f, hz + 6.4f), new Vector3(2 * hx, 6f, 0.6f), 0f);
+            Kit.Begin("ceiling");
+            Kit.Box("concrete", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f);
+            for (float x = -hx + 3; x < hx; x += 6f)
+            {
+                Kit.Begin("column", low: false);
+                Kit.Box("steel", new Vector3(x, 0, hz - 0.8f), new Vector3(0.35f, 4.2f, 0.35f), 0f);
+                Kit.Box("steel", new Vector3(x, -1.2f, hz + 6f), new Vector3(0.35f, 5.4f, 0.35f), 0f);
+            }
+            for (int k = 0; k < 4; k++) Lamp((k - 1.5f) * 9f, 0f, new Color(0.95f, 0.92f, 0.78f), 10f, 3.6f);
+        }
+
+        private void Arena()
+        {
+            // Saitama Super Arena, 2002: the ring's apron and corner posts and ropes, tiered seats in the dark all round, the lighting truss above
+            float h = _hx + 0.2f;
+            Kit.Begin("ring", low: true);
+            Kit.Box("bluecloth", new Vector3(0, -1.2f, 0), new Vector3(2 * h + 1f, 1.2f, 2 * h + 1f), 0f);
+            for (int c = 0; c < 4; c++)
+            {
+                float x = (c % 2 == 0 ? -1 : 1) * h, z = (c < 2 ? -1 : 1) * h;
+                Kit.Pole("steel", new Vector3(x, 0, z), new Vector3(x, 1.5f, z), 0.08f, 0.08f, 8);
+            }
+            for (int r = 0; r < 3; r++)
+            {
+                float y = 0.45f + r * 0.4f;
+                Kit.Pole("redcloth", new Vector3(-h, y, -h), new Vector3(h, y, -h), 0.025f, 0.025f, 4);
+                Kit.Pole("redcloth", new Vector3(-h, y, h), new Vector3(h, y, h), 0.025f, 0.025f, 4);
+                Kit.Pole("redcloth", new Vector3(-h, y, -h), new Vector3(-h, y, h), 0.025f, 0.025f, 4);
+                Kit.Pole("redcloth", new Vector3(h, y, -h), new Vector3(h, y, h), 0.025f, 0.025f, 4);
+            }
+            for (int side = 0; side < 4; side++)
+            {
+                Kit.Begin("stand " + side);
+                float yaw = side * 90f;
+                Vector3 back = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+                Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+                for (int t = 0; t < 14; t++)
+                {
+                    float d = 14f + t * 1.6f, y = -1f + t * 0.75f;
+                    Kit.Box("seats", back * d + Vector3.up * y, new Vector3(2 * d, 0.75f, 1.6f), yaw);
+                }
+            }
+            Kit.Begin("truss");
+            for (int k = -1; k <= 1; k += 2) { Kit.Pole("steel", new Vector3(-6, 9, k * 6), new Vector3(6, 9, k * 6), 0.15f, 0.15f, 4); Kit.Pole("steel", new Vector3(k * 6, 9, -6), new Vector3(k * 6, 9, 6), 0.15f, 0.15f, 4); }
+            Kit.Begin("floor", low: true, cast: false);
+            Kit.Flat("dark", new Vector3(0, 0.005f, 0), 60f, 60f, 0f);
+            for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f);
+        }
+
+        // ---- the open places' additions
+
+        private void Village(string style, float from, int houses, bool green)
+        {
+            for (int k = 0; k < houses; k++)
+            {
+                float side = k % 2 == 0 ? 1 : -1;
+                float x = side * (_hx + from + R(0, 30)), z = R(-_hz - 30, _hz + 30);
+                House(style, x, z, R(6, 9), R(5, 7), 1, side > 0 ? 90f : 270f);
+            }
+        }
+
+        private void Masserie()
+        {
+            House("masseria", _hx + 40f, -_hz - 20f, 14f, 9f, 2, 90f);
+            House("masseria", _hx + 48f, -_hz - 6f, 8f, 7f, 1, 90f);
+            CompoundWallAt(_hx + 44f, -_hz - 12f, 14f, 16f, "plaster");
+        }
+
+        private void Vines()
+        {
+            // vine rows: low posts and wires in lines past one end
+            for (int row = 0; row < 10; row++)
+            {
+                float z = -_hz + row * 2.4f;
+                Kit.Begin("vine row", low: true);
+                float x0 = -_hx - 40f, x1 = -_hx - 8f;
+                for (float x = x0; x <= x1; x += 4f) { var p = On(x, z); Kit.Pole("timber", p, p + Vector3.up * 1.3f, 0.04f, 0.035f, 4); }
+                Vector3 a = On(x0, z), b = On(x1, z);
+                Kit.Slab("thatch", a + Vector3.up * 0.5f, b + Vector3.up * 0.5f, b + Vector3.up * 1.2f, a + Vector3.up * 1.2f);
+            }
+        }
+
+        private void Gers(float from, int count)
+        {
+            for (int k = 0; k < count; k++)
+            {
+                float a = R(-0.6f, 0.6f) + (k % 2 == 0 ? 0 : Mathf.PI);
+                float r = from + R(0, 50);
+                float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
+                Kit.Begin("ger");
+                Vector3 p = On(x, z);
+                float rad = R(2.6f, 3.4f);
+                Kit.Cylinder("felt", p + Vector3.down * 0.3f, rad, 1.9f, 14);
+                Kit.Cone("felt", p + Vector3.up * 1.6f, rad + 0.1f, 1.3f, 14);
+            }
+            Carts(4, _hx + from * 0.7f, _hz + 10f);
+        }
+
+        private void MudVillage(float from)
+        {
+            for (int k = 0; k < 9; k++) House("mud", _hx + from + R(0, 40), R(-40, 40), R(5, 8), R(5, 8), 1, R(80, 100));
+        }
+
+        private void WagonLaager(float from)
+        {
+            for (int k = 0; k < 18; k++)
+            {
+                float a = k / 18f * Mathf.PI * 2f;
+                float x = -_hx - from + Mathf.Cos(a) * 26f, z = Mathf.Sin(a) * 26f;
+                Cart(x, z, -a * Mathf.Rad2Deg);
+            }
+        }
+
+        private void Baggage(float from)
+        {
+            for (int k = 0; k < 6; k++) Cart(-_hx - from + R(-10, 10), R(-20, 20), R(0, 360));
+            for (int k = 0; k < 5; k++) Tent(-_hx - from - R(10, 25), R(-25, 25));
+        }
+
+        private void Paddies()
+        {
+            // the paddies' banks: low earth bunds in a grid past the near side (the water is the stage's carved "sea" at paddy level)
+            for (int k = 0; k < 8; k++)
+            {
+                Kit.Begin("bund", low: true);
+                float z = -_hz - 62f - k * 14f;
+                Kit.Box("mud", new Vector3(0, -1.1f, z), new Vector3(400f, 0.9f, 0.9f), 0f);
+            }
+        }
+
+        private void CastleGate()
+        {
+            float x0 = _hx + (float)PlaceDress.Keep + 12f;
+            Kit.Begin("curtain");
+            for (float z = -60f; z < 60f; z += 8f) { var p = On(x0, z + 4f); Kit.Box("greystone", p + Vector3.down * 2f, new Vector3(4f, 11f, 8.05f), 0f); for (float c = 0; c < 8; c += 2) Kit.Box("greystone", p + new Vector3(-1.6f, 9f, c - 3.5f), new Vector3(0.7f, 1.1f, 1.1f), 0f); }
+            Kit.Begin("gatehouse");
+            Vector3 g = On(x0, 0);
+            Kit.Box("greystone", g + Vector3.down * 2f + new Vector3(0, 0, -6f), new Vector3(7f, 16f, 6f), 0f);
+            Kit.Box("greystone", g + Vector3.down * 2f + new Vector3(0, 0, 6f), new Vector3(7f, 16f, 6f), 0f);
+            Kit.Box("timber", g + new Vector3(-2.1f, 0, 0), new Vector3(0.4f, 5f, 6f), 0f);
+        }
+
+        private void Yard()
+        {
+            Fences(14);
+            Kit.Begin("shed");
+            House("hut", -_hx - 14f, -_hz - 8f, 8f, 5f, 1, 0f);
+            for (int k = 0; k < 4; k++) { var p = On(-_hx - 6f, -4f + k * 2.6f); Kit.Begin("pell", low: true); Kit.Pole("timber", p, p + Vector3.up * 1.8f, 0.12f, 0.1f, 6); }
+        }
+
+        private void Ruin()
+        {
+            float z0 = -_hz - 30f;
+            Kit.Begin("ruin keep");
+            Vector3 k = On(-_hx - 20f, z0);
+            Kit.Box("greystone", k + Vector3.down, new Vector3(12f, 14f, 10f), 15f);
+            Kit.Begin("ruin wall");
+            for (float x = -_hx - 10f; x < _hx + 20f; x += 6f) { var p = On(x, z0 + 4f); Kit.Box("greystone", p + Vector3.down, new Vector3(6.05f, R(2f, 5f), 1.4f), 0f); }
+        }
+
+        // ---- props
+
+        private void Stall(float x, float z, float yaw)
+        {
+            Kit.Begin("stall", low: true);
+            Vector3 p = On(x, z);
+            Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right, front = Quaternion.Euler(0, yaw, 0) * Vector3.back;
+            Kit.Box("planks", p + front * 0.6f, new Vector3(2.4f, 0.9f, 0.8f), yaw);
+            for (int c = 0; c < 4; c++)
+            {
+                Vector3 q = p + along * ((c % 2 == 0 ? -1 : 1) * 1.2f) + front * (c < 2 ? 1f : -1f);
+                Kit.Pole("timber", q, q + Vector3.up * 2.2f, 0.05f, 0.05f, 4);
+            }
+            Kit.Gable(Pick(2) == 0 ? "redcloth" : "linen", null, p + Vector3.up * 2.2f, 2.2f, 2.6f, 0, 0.5f, 0.15f, yaw, 0.02f);
+            Kit.Box("hay", p + front * 1.4f + along * 0.6f, new Vector3(0.5f, 0.4f, 0.4f), yaw + 10f);
+        }
+
+        private void Cart(float x, float z, float yaw)
+        {
+            if (!Free(x, z, 2.5f)) return;
+            Kit.Begin("cart", low: true);
+            Vector3 p = On(x, z);
+            Vector3 along = Quaternion.Euler(0, yaw, 0) * Vector3.right, side = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Kit.Box("planks", p + Vector3.up * 0.75f, new Vector3(2.6f, 0.45f, 1.4f), yaw);
+            for (int s = -1; s <= 1; s += 2) Kit.Pole("timber", p + Vector3.up * 0.55f + side * (s * 0.78f), p + Vector3.up * 0.55f + side * (s * 0.9f), 0.55f, 0.55f, 10);
+            Kit.Pole("timber", p + along * 1.3f + Vector3.up * 0.8f, p + along * 3.4f + Vector3.up * 0.2f, 0.05f, 0.05f, 4);
+            if (Pick(2) == 0) Kit.Box("hay", p + Vector3.up * 1.2f, new Vector3(2.2f, 0.6f, 1.2f), yaw);
+        }
+
+        private void Carts(int n, float hx, float hz) { for (int k = 0; k < n; k++) Cart((k % 2 == 0 ? -1 : 1) * (hx + R(-3, 6)), R(-hz, hz), R(0, 360)); }
+
+        private void Barrels(int n, float hx, float hz)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float x = R(-hx, hx), z = (Pick(2) == 0 ? -1 : 1) * hz;
+                if (!Free(x, z, 1f)) continue;
+                Kit.Begin("barrels", low: true);
+                Vector3 p = On(x, z);
+                Kit.Cylinder("planks", p + Vector3.down * 0.05f, 0.3f, 0.9f, 10, 0.27f);
+                if (Pick(2) == 0) Kit.Box("planks", p + new Vector3(0.8f, 0, 0.2f), new Vector3(0.7f, 0.6f, 0.7f), R(0, 90));
+            }
+        }
+
+        private void Well(float x, float z)
+        {
+            if (!Free(x, z, 1.5f)) return;
+            Kit.Begin("well", low: true);
+            Vector3 p = On(x, z);
+            Kit.Cylinder("stone", p + Vector3.down * 0.3f, 0.9f, 1.1f, 12);
+            Kit.Pole("timber", p + Vector3.left * 0.85f, p + Vector3.left * 0.85f + Vector3.up * 2.2f, 0.06f, 0.06f, 4);
+            Kit.Pole("timber", p + Vector3.right * 0.85f, p + Vector3.right * 0.85f + Vector3.up * 2.2f, 0.06f, 0.06f, 4);
+            Kit.Gable("thatch", null, p + Vector3.up * 2.1f, 1.4f, 2.2f, 0, 0.5f, 0.1f, 0f, 0.15f);
+        }
+
+        private void Church(float x, float z, float yaw)
+        {
+            Kit.Begin("church tower");
+            Vector3 p = On(x, z);
+            Kit.Box("stone", p + Vector3.down, new Vector3(6.5f, 22f, 6.5f), yaw);
+            for (int c = 0; c < 4; c++) Kit.Box("stone", p + new Vector3((c % 2 == 0 ? -1 : 1) * 2.9f, 21f, (c < 2 ? -1 : 1) * 2.9f), new Vector3(0.8f, 1.4f, 0.8f), yaw);
+            Kit.Begin("church nave");
+            Kit.Box("stone", p + Vector3.down + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, 13f), new Vector3(9f, 10f, 20f), yaw);
+            Kit.Gable("tiles", "stone", p + Vector3.up * 9f + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, 13f), 9f, 20f, 0, 4.5f, 0.4f, yaw, 0.2f);
+        }
+
+        private void Tent(float x, float z)
+        {
+            if (!Free(x, z, 3f)) return;
+            Kit.Begin("tent");
+            Vector3 p = On(x, z);
+            Kit.Cylinder("linen", p + Vector3.down * 0.2f, 2.2f, 1.6f, 12);
+            Kit.Cone("linen", p + Vector3.up * 1.4f, 2.3f, 2.2f, 12);
+        }
+
+        private void Boat(float x, float y, float z, float yaw, float length)
+        {
+            Kit.Begin("boat", low: true);
+            var p = new Vector3(x, y, z);
+            Kit.Box("greyplanks", p, new Vector3(length * 0.26f, 0.7f, length * 0.8f), yaw);
+            Vector3 fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            Kit.Box("greyplanks", p + fwd * (length * 0.43f) + Vector3.up * 0.15f, new Vector3(length * 0.15f, 0.6f, length * 0.12f), yaw);
+            if (length > 7f) { Kit.Pole("timber", p + Vector3.up * 0.7f, p + Vector3.up * (length * 0.9f), 0.12f, 0.08f, 6); Kit.Slab("linen", p + Vector3.up * (length * 0.85f) - fwd * 0.2f, p + Vector3.up * (length * 0.85f) - fwd * (length * 0.35f), p + Vector3.up * 1.6f - fwd * (length * 0.35f), p + Vector3.up * 1.6f - fwd * 0.2f); }
+        }
+
+        private void Bastion(float x0, float z0, string stone, float high, string top = null)
+        {
+            // an angled bastion (two faces to a point toward the field), its flanks, and the curtain wall either side; a batter (the walls lean back)
+            Kit.Begin("bastion");
+            Vector3 p = On(x0, z0);
+            Vector3 tip = p + new Vector3(-2f, 0, 0), l = p + new Vector3(14f, 0, -16f), r = p + new Vector3(14f, 0, 16f);
+            Vector3 up = Vector3.up * high, inward = new Vector3(1.6f, 0, 0);
+            Kit.Slab(stone, tip + Vector3.down * 2, l + Vector3.down * 2, l + up + inward, tip + up + inward);
+            Kit.Slab(stone, r + Vector3.down * 2, tip + Vector3.down * 2, tip + up + inward, r + up + inward);
+            top ??= stone;
+            Kit.Box(top, p + new Vector3(10f, high - 0.2f, 0), new Vector3(16f, 1.8f, 30f), 0f);
+            Kit.Begin("curtain");
+            for (int s = -1; s <= 1; s += 2)
+                for (float z = 16f; z < 110f; z += 10f)
+                {
+                    var c = On(x0 + 14f, z0 + s * (z + 5f));
+                    Kit.Box(stone, c + Vector3.down * 2f, new Vector3(5f, high + 1f, 10.05f), 0f);
+                    Kit.Box(top, c + new Vector3(-2.2f, high - 1f, 0), new Vector3(0.9f, 1.6f, 10.05f), 0f);
+                }
+        }
+
+        private void Pavilion(float x, float z, float yaw, float baseHigh)
+        {
+            // a gate pavilion on a stone base with an arched passage (dark), timber posts and a two-tier tiled hip roof
+            Kit.Begin("gate pavilion");
+            Vector3 p = On(x, z);
+            Kit.Box("greystone", p + Vector3.down * 2f, new Vector3(22f, baseHigh + 2f, 12f), yaw);
+            Kit.Box("dark", p + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0, -6.02f), new Vector3(5f, 5.5f, 0.1f), yaw);
+            Vector3 top = p + Vector3.up * baseHigh;
+            for (int c = 0; c < 6; c++) for (int d = -1; d <= 1; d += 2)
+            {
+                Vector3 q = top + Quaternion.Euler(0, yaw, 0) * new Vector3(-8f + c * 3.2f, 0, d * 3.6f);
+                Kit.Pole("redcloth", q, q + Vector3.up * 4.2f, 0.22f, 0.2f, 8);
+            }
+            Kit.Hip("tiles", top + Vector3.up * 4.2f, 9f, 18f, 0, 2.2f, 2.2f, yaw + 90f);
+            Kit.Box("plaster", top + Vector3.up * 5.4f, new Vector3(12f, 2.2f, 5f), yaw);
+            Kit.Hip("tiles", top + Vector3.up * 7.4f, 6.5f, 14f, 0, 2.6f, 1.8f, yaw + 90f);
+        }
+
+        private void Crane(float x, float z)
+        {
+            Kit.Begin("gantry crane");
+            Vector3 p = On(x, z);
+            for (int c = 0; c < 4; c++)
+            {
+                Vector3 q = p + new Vector3((c % 2 == 0 ? -1 : 1) * 8f, 0, (c < 2 ? -1 : 1) * 10f);
+                Kit.Box("container-red", q + Vector3.down, new Vector3(1.2f, 31f, 1.2f), 0f);
+            }
+            Kit.Box("container-red", p + new Vector3(0, 30f, 0), new Vector3(18f, 2.5f, 3f), 0f);
+            Kit.Box("container-red", p + new Vector3(0, 30f, 18f), new Vector3(3f, 2.2f, 60f), 0f);
+            Kit.Box("container-grey", p + new Vector3(0, 32.5f, -4f), new Vector3(6f, 4f, 6f), 0f);
+        }
+
+        private void Mast(float x, float z)
+        {
+            if (!Free(x, z, 0.5f)) return;
+            Kit.Begin("lamp mast", low: true);
+            Vector3 p = On(x, z);
+            Kit.Pole("steel", p, p + Vector3.up * 14f, 0.18f, 0.12f, 6);
+            Kit.Box("steel", p + Vector3.up * 14f, new Vector3(2.2f, 0.4f, 0.6f), 0f);
+            Lamp(x, z, new Color(1f, 0.78f, 0.5f), 26f, 13.8f);
+        }
+
+        private void Fences(float from)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Kit.Begin("fence", low: true);
+                float z = side * (_hz + from);
+                for (float x = -_hx - 30f; x < _hx + 30f; x += 2.5f)
+                {
+                    Vector3 a = On(x, z), b = On(x + 2.5f, z);
+                    Kit.Pole("timber", a + Vector3.down * 0.2f, a + Vector3.up * 1.1f, 0.06f, 0.05f, 4);
+                    Kit.Pole("timber", a + Vector3.up * 0.5f, b + Vector3.up * 0.5f, 0.035f, 0.035f, 4);
+                    Kit.Pole("timber", a + Vector3.up * 0.95f, b + Vector3.up * 0.95f, 0.035f, 0.035f, 4);
+                }
+            }
+        }
+
+        private void Haystacks(int n, float from)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float x = R(-_hx - 40, _hx + 40), z = (k % 2 == 0 ? -1 : 1) * (_hz + from + R(4, 20));
+                Kit.Begin("haystack", low: true);
+                Vector3 p = On(x, z);
+                Kit.Cylinder("hay", p + Vector3.down * 0.2f, 1.6f, 1.6f, 12);
+                Kit.Cone("hay", p + Vector3.up * 1.4f, 1.7f, 1.5f, 12);
+            }
+        }
+
+        private void Trunks(int n)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float a = R(0, Mathf.PI * 2), r = R(Mathf.Max(_hx, _hz) + 12f, Mathf.Max(_hx, _hz) + 70f);
+                float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
+                if (!Free(x, z, 2)) continue;
+                Kit.Begin("dead tree", low: true);
+                Vector3 p = On(x, z);
+                Vector3 top = p + new Vector3(R(-0.6f, 0.6f), R(2.5f, 4.5f), R(-0.6f, 0.6f));
+                Kit.Pole("timber", p + Vector3.down * 0.3f, top, 0.22f, 0.08f, 6);
+                for (int b = 0; b < 3; b++) { Vector3 f = Vector3.Lerp(p, top, R(0.4f, 0.9f)); Kit.Pole("timber", f, f + new Vector3(R(-1.4f, 1.4f), R(0.4f, 1.2f), R(-1.4f, 1.4f)), 0.07f, 0.02f, 4); }
+            }
+        }
+
+        private void Pines(int n, float hx, float hz)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float x = (k % 2 == 0 ? -1 : 1) * (hx + R(2, 8)), z = R(-hz, hz);
+                Kit.Begin("garden pine", low: true);
+                Vector3 p = On(x, z);
+                Kit.Pole("timber", p, p + new Vector3(R(-1, 1), 4f, R(-1, 1)), 0.2f, 0.12f, 6);
+                for (int c = 0; c < 3; c++) Kit.Cone("snowroof", p + Vector3.up * (2.4f + c * 0.9f), 1.8f - c * 0.45f, 0.5f, 8);
+            }
+        }
+
+        private void CompoundWall(float hx, float hz, string wall, string cap, float high, bool snow)
+        {
+            Kit.Begin("compound wall");
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                float half = alongX ? hx : hz, at = alongX ? (side == 0 ? -hz : hz) : (side == 2 ? -hx : hx);
+                for (float s = -half; s < half; s += 6f)
+                {
+                    float m = s + 3f;
+                    if (alongX && side == 1 && Mathf.Abs(m) < 3.5f) continue;
+                    float x = alongX ? m : at, z = alongX ? at : m;
+                    Vector3 p = On(x, z);
+                    float yaw = alongX ? 0f : 90f;
+                    Kit.Box(wall, p + Vector3.down, new Vector3(6.05f, high + 1f, 0.6f), yaw);
+                    Kit.Gable(cap, null, p + Vector3.up * high, 0.6f, 6.05f, 0, 0.3f, 0.25f, yaw + 90f, 0.08f);
+                    if (snow) Kit.Gable("snowroof", null, p + Vector3.up * (high + 0.05f), 0.5f, 6.05f, 0, 0.28f, 0.2f, yaw + 90f, 0.05f);
+                }
+            }
+        }
+
+        private void CompoundWallAt(float x0, float z0, float hx, float hz, string wall)
+        {
+            Kit.Begin("yard wall", low: true);
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                float half = alongX ? hx : hz, at = alongX ? (side == 0 ? -hz : hz) : (side == 2 ? -hx : hx);
+                for (float s = -half; s < half; s += 5f)
+                {
+                    float x = x0 + (alongX ? s + 2.5f : at), z = z0 + (alongX ? at : s + 2.5f);
+                    Kit.Box(wall, On(x, z) + Vector3.down, new Vector3(5.05f, 2.6f, 0.5f), alongX ? 0f : 90f);
+                }
+            }
+        }
+
+        // ---- lamps
+
+        private struct LampAt { public Vector3 At; public Color Colour; public float Range; }
+        private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
+
+        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f)
+        {
+            if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
+            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range });
+            _lights++;
+        }
+
+        private void MakeLamp(LampAt l)
+        {
+            var go = new GameObject("Place lamp") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(Root.transform, false);
+            go.transform.localPosition = l.At;
+            Light light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = l.Colour;
+            light.range = l.Range;
+            light.intensity = 2.2f;
+            light.shadows = LightShadows.None;
+            _lamps.Add(light);
+        }
+
+        /// <summary>Every planned piece's corners (for the tests): the builders' vertices.</summary>
+        public System.Collections.Generic.IEnumerable<Vector3> Points()
+        {
+            foreach (PlaceKit.Piece piece in Kit.Pieces)
+                foreach (var part in piece.Parts.Values)
+                    foreach (Vector3 p in part.Positions) yield return p;
+        }
+
+        public void Dispose()
+        {
+            Kit.Dispose();
+            if (Root != null) UnityEngine.Object.DestroyImmediate(Root);
+            Root = null;
+            _lamps.Clear();
+        }
+    }
+}

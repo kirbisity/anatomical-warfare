@@ -62,6 +62,21 @@ namespace Hacs.Menu
         public static int PlayAs { get; private set; } = -1;
         public static bool Pending => Duel != null;
 
+        /// <summary>The last request of any mode handed over (kept after the live scene takes it): what a rematch re-sends. Null before any.</summary>
+        public static GameRequest Last { get; private set; }
+
+        /// <summary>
+        /// A rematch (the end-of-fight banner's Again, for a game started from the menu): the last request again with the next seed, handed over as
+        /// a new request for the live scene to take (the same picks, place and side). Returns it, or null when nothing was started from the menu.
+        /// </summary>
+        public static GameRequest Rematch()
+        {
+            if (Last == null) return null;
+            GameRequest again = Last.Rematch(Last.Seed + 1);
+            Request(again);
+            return again;
+        }
+
         public static void Request(Duel duel, int playAs)
         {
             Duel = duel;
@@ -76,6 +91,7 @@ namespace Hacs.Menu
         public static Duel Request(GameRequest request)
         {
             if (request == null) throw new System.ArgumentNullException(nameof(request));
+            Last = request;
             var duel = new Duel { Key = request.Key ?? request.Mode, Fight = request.FightOrEntry, Seed = request.Seed, Title = request.Title ?? request.Mode };
             Request(duel, request.PlayAs);
             return duel;

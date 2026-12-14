@@ -141,58 +141,88 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         // ---- the contact sheet
 
         /// <summary>
-        /// -placeOut DIR [-placeTier phone] [-placeKeys a,b,...] [-placeFight duel-field] [-placeFrame 150] [-placeLevel key] [-size WxH] [-off ...] [-set ...]:
-        /// each place's still (place-KEY-TIER.png), the sheet (contact-TIER.png, the keys in render.js's order, six to a row) and its legend (contact-TIER.txt).
+        /// -placeOut DIR [-placeTier phone] [-placeKeys a,b,...] [-placeFight duel-field] [-placeFrame 150] [-placeLevel key] [-placeShots Tracking,Wide]
+        /// [-placePasses bare,before,after] [-size WxH] [-off ...] [-set ...]: each place's still from each shot (place-KEY-TIER-SHOT.png), a sheet a shot
+        /// (contact-TIER-SHOT.png, the keys in render.js's order, six to a row) and the legend with each frame's cost (contact-TIER.txt); a folder a pass.
         /// </summary>
         public static void ContactSheet()
         {
             string outDir = Argument("-placeOut") ?? throw new ArgumentException("-placeOut <dir> is required");
+            // (-placePasses bare,before,after: each pass into its own folder, in one editor session; default: the game as it stands)
+            string[] passes = (Argument("-placePasses") ?? (Argument("-placeBare") == "1" ? "bare" : "after")).Split(',');
+            int at = 0;
+            void Next()
+            {
+                if (at >= passes.Length) { EditorApplication.Exit(0); return; }
+                string pass = passes[at++];
+                ContactSheetPass(passes.Length > 1 ? Path.Combine(outDir, pass) : outDir, pass, Next);
+            }
+            Next();
+        }
+
+        private static void ContactSheetPass(string outDir, string pass, Action done)
+        {
             Directory.CreateDirectory(outDir);
             int frame = int.Parse(Argument("-placeFrame") ?? "150");
             string fight = Argument("-placeFight") ?? "duel-field";
             string[] keys = Argument("-placeKeys")?.Split(',') ?? PlaceLevels.Keys;
+            // (-placeShots Tracking,Wide: each place from each shot, one sheet a shot; -placeBare 1: the place as the game drew it before the director stood the stage)
+            string[] shotNames = (Argument("-placeShots") ?? "Wide").Split(',');
+            var shots = new ShotKind[shotNames.Length];
+            for (int s = 0; s < shots.Length; s++) shots[s] = (ShotKind)Enum.Parse(typeof(ShotKind), shotNames[s], true);
+            bool bare = pass == "bare";
+            // (the passes: "bare", the viewer's slab, as the game drew a staged place before the director stood it; "before", the stage as slice L0 left it (no
+            // dressing); "after", the stage dressed (lane 4))
+            PlaceDress.Enabled = pass != "before" && pass != "bare";
             PlaceLookApplier.Level = Argument("-placeLevel");
             string tier = PlaceLookApplier.Tier == PlaceTier.Phone ? "phone" : "pc";
             ShowcaseDirector director = Open();
+            if (bare) director.StagePlaces = false;
             BattleViewer viewer = director.Viewer;
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = Width / (float)Height;
             IFrameSource fought = Replay(fight);
             int rows = (keys.Length + Columns - 1) / Columns;
-            var sheet = new Texture2D(Columns * ThumbWidth, rows * ThumbHeight, TextureFormat.RGBA32, false);
-            sheet.SetPixels32(new Color32[sheet.width * sheet.height]);
-            var legend = new StringBuilder("# L0 contact sheet, " + tier + " tier: " + fight + " frame " + frame + " in each place, a wide shot; left to right, top to bottom\n");
-            int at = -1, stage = 0;
-            PlaceStage standing = null;
+            var sheets = new Texture2D[shots.Length];
+            for (int s = 0; s < shots.Length; s++)
+            {
+                sheets[s] = new Texture2D(Columns * ThumbWidth, rows * ThumbHeight, TextureFormat.RGBA32, false);
+                sheets[s].SetPixels32(new Color32[sheets[s].width * sheets[s].height]);
+            }
+            var legend = new StringBuilder("# contact sheet, " + tier + " tier" + (bare ? " (bare: no stage)" : "") + ": " + fight + " frame " + frame + " in each place, shots " + string.Join(",", shotNames) + "; left to right, top to bottom\n");
+            int at = -1, shotAt = shots.Length - 1, stage = 0;
             RunPerTick(() =>
             {
                 if (stage == 0)
                 {
-                    standing?.Dispose(); standing = null;
-                    if (++at >= keys.Length)
+                    if (++shotAt >= shots.Length) { shotAt = 0; at++; }
+                    if (at >= keys.Length)
                     {
-                        sheet.Apply();
-                        File.WriteAllBytes(Path.Combine(outDir, "contact-" + tier + ".png"), sheet.EncodeToPNG());
+                        for (int s = 0; s < shots.Length; s++)
+                        {
+                            sheets[s].Apply();
+                            File.WriteAllBytes(Path.Combine(outDir, "contact-" + tier + "-" + shotNames[s].ToLowerInvariant() + ".png"), sheets[s].EncodeToPNG());
+                        }
                         File.WriteAllText(Path.Combine(outDir, "contact-" + tier + ".txt"), legend.ToString());
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         PlaceLookApplier.Level = null;
                         ShowcaseVolumetric.Held = null; NoGrain(false);
-                        Debug.Log("[places] contact sheet: " + Path.Combine(outDir, "contact-" + tier + ".png"));
+                        Debug.Log("[places] contact sheet: " + outDir);
+                        PlaceDress.Enabled = true;
+                        done();
                         return false;
                     }
                     string key = keys[at];
                     Hold(director);
-                    viewer.Open(new PlaceOver(fought, key));
-                    viewer.Playback.Playing = false;
-                    // (a place the parity look does not draw: the open air and the land stood by the stage; the look put on again over them)
-                    if (!PlaceSpec.Drawn(key) && key != PlaceSpec.Colosseum)
+                    if (shotAt == 0)
                     {
-                        PlaceArenaEntry arena = PlaceLevels.Arena(key);
-                        standing = PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, viewer.ViewCamera, RenderSettings.sun, director.transform, viewer.transform.Find("Arena")?.gameObject);
+                        // (the director stands the place as it opens: PlaceStage for a place the parity look does not draw, unless bare)
+                        viewer.Open(new PlaceOver(fought, key));
+                        viewer.Playback.Playing = false;
+                        director.SetLook(ShowcaseLooks.ForPlace(key));
                     }
-                    director.SetLook(ShowcaseLooks.ForPlace(key));
-                    director.SetShot(ShotKind.Wide);
+                    director.SetShot(shots[shotAt]);
                     director.Dust?.Clear();
                     director.Leaves?.Clear();
                     viewer.Playback.SeekFrame(frame);
@@ -203,29 +233,43 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 if (stage <= Settle) { viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++; return true; }
                 string place = keys[at];
                 UnityEngine.Random.InitState(Seed);
-                Shoot(viewer, target, Path.Combine(outDir, "place-" + place + "-" + tier + ".png"));
+                Shoot(viewer, target, Path.Combine(outDir, "place-" + place + "-" + tier + "-" + shotNames[shotAt].ToLowerInvariant() + ".png"));
                 int column = at % Columns, row = at / Columns;
                 RenderTexture small = RenderTexture.GetTemporary(ThumbWidth, ThumbHeight, 0, RenderTextureFormat.ARGB32);
                 Graphics.Blit(target, small);
                 RenderTexture.active = small;
-                sheet.ReadPixels(new Rect(0, 0, ThumbWidth, ThumbHeight), column * ThumbWidth, (rows - 1 - row) * ThumbHeight);
+                sheets[shotAt].ReadPixels(new Rect(0, 0, ThumbWidth, ThumbHeight), column * ThumbWidth, (rows - 1 - row) * ThumbHeight);
                 RenderTexture.active = null;
                 RenderTexture.ReleaseTemporary(small);
-                ResolvedLook r = PlaceLookApplier.Resolve(place);
-                legend.Append(row + 1).Append('.').Append(column + 1).Append(' ').Append(place).Append(": ").Append(r.Family).Append(r.Interim ? " (standing in for " + r.Planned + ")" : "")
-                    .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "")
-                    .Append(", sun ").Append(r.Data.SunElevation.ToString("0.#")).Append(" deg, visibility ").Append(r.Data.Visibility.ToString("0")).Append(" m")
-                    .Append(standing != null ? (standing.Land != null ? ", its land (the lie, then the source's relief to its reach)" : ", a level floor and the " + standing.Family + " family's hills")
-                        + (standing.Terrain != null ? ", near and far Terrains, " + standing.Terrain.terrainData.terrainLayers.Length + " layers in " + PlaceGround.LandOf(place, standing.Family).Name + "'s colours" : "")
-                        + (standing.Plants != null ? ", its planting in the wood's models: " + standing.Plants.Trees + " trees, " + standing.Plants.Plants + " plants, " + standing.Plants.Rocks
-                            + " rocks, " + standing.Plants.Tufts + " tufts of its grass (" + (standing.Plants.Triangles / 1e6).ToString("0.0") + "M triangles)" : "")
-                        + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own")
-                    .Append("; the light on the level ").Append(director.LevelLight.ToString("0.000")).Append(" (the sky's from above ").Append(Luma(director.AmbientSeen.up).ToString("0.000"))
-                    .Append("), exposed ").Append(PlaceLookApplier.KeyFor(r.RootLook, place, director.LevelLight).ToString("+0.00;-0.00;0")).Append(" EV against the root's ")
-                    .Append(PlaceLookApplier.Family(r.Family).RootLight.ToString("0.000")).Append('\n');
+                if (shotAt == 0)
+                {
+                    PlaceStage standing = director.Stage;
+                    ResolvedLook r = PlaceLookApplier.Resolve(place);
+                    legend.Append(row + 1).Append('.').Append(column + 1).Append(' ').Append(place).Append(": ").Append(r.Family).Append(r.Interim ? " (standing in for " + r.Planned + ")" : "")
+                        .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "")
+                        .Append(", sun ").Append(r.Data.SunElevation.ToString("0.#")).Append(" deg, visibility ").Append(r.Data.Visibility.ToString("0")).Append(" m")
+                        .Append(standing != null ? (standing.Land != null ? ", its land (the lie, then the source's relief to its reach)" : ", a level floor and the " + standing.Family + " family's hills")
+                            + (standing.Terrain != null ? ", near and far Terrains, " + standing.Terrain.terrainData.terrainLayers.Length + " layers in " + PlaceGround.LandOf(place, standing.Family).Name + "'s colours" : "")
+                            + (standing.Plants != null ? ", its planting in the wood's models: " + standing.Plants.Trees + " trees, " + standing.Plants.Plants + " plants, " + standing.Plants.Rocks
+                                + " rocks, " + standing.Plants.Tufts + " tufts of its grass (" + (standing.Plants.Triangles / 1e6).ToString("0.0") + "M triangles)" : "")
+                            + (standing.Dressing != null ? ", dressed: " + standing.Dressing.Summary : "")
+                            + (standing.OpenAir ? ", the open air" : "") : ", the viewer's own")
+                        .Append("; the light on the level ").Append(director.LevelLight.ToString("0.000")).Append(" (the sky's from above ").Append(Luma(director.AmbientSeen.up).ToString("0.000"))
+                        .Append("), exposed ").Append(PlaceLookApplier.KeyFor(r.RootLook, place, director.LevelLight).ToString("+0.00;-0.00;0")).Append(" EV against the root's ")
+                        .Append(PlaceLookApplier.Family(r.Family).RootLight.ToString("0.000")).Append('\n');
+                }
+                // (the frame's cost, from the frame just drawn: the draw calls and triangles the place adds, for the phone budget)
+                legend.Append("   ").Append(shotNames[shotAt]).Append(": ").Append(FrameStats()).Append('\n');
                 stage = 0;
                 return true;
-            });
+            }, exit: false);
+        }
+
+        // the editor's render stats of the last frame drawn (batches, triangles), where UnityStats gives them
+        private static string FrameStats()
+        {
+            try { return "draw calls " + UnityEditor.UnityStats.drawCalls + ", triangles " + UnityEditor.UnityStats.triangles + ", set-pass " + UnityEditor.UnityStats.setPassCalls; }
+            catch (Exception) { return "stats n/a"; }
         }
 
         // ---- the shared parts (ShowcaseCapture's own, which its assembly keeps to itself)
@@ -319,7 +363,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             return pixels;
         }
 
-        private static void RunPerTick(Func<bool> step)
+        private static void RunPerTick(Func<bool> step, bool exit = true)
         {
             void Tick()
             {
@@ -327,7 +371,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 {
                     if (step()) return;
                     EditorApplication.update -= Tick;
-                    EditorApplication.Exit(0);
+                    if (exit) EditorApplication.Exit(0);
                 }
                 catch (Exception e)
                 {

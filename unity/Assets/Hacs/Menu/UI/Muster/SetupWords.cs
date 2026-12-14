@@ -54,6 +54,7 @@ namespace Hacs.Menu.UI
             ["myFighter"] = ("A saved fighter", "已存战士"),
             ["general"] = ("General", "主帅"),
             ["generalHint"] = ("Click a man of the side picked to make him its general; he is the man played where it is your side.", "点击所选一方的一名士兵，让他成为主帅；若是你操控的一方，你就操控他。"),
+            ["randomFighter"] = ("Random fighter", "随机战士"),
             ["lastCustom"] = ("Continue the last custom battle", "继续上次的自定义战斗"),
         };
 
