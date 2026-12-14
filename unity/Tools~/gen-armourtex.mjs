@@ -68,6 +68,7 @@ const IOS = `  - serializedVersion: 4
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
 `;
+// Empty keys carry Unity's trailing space, as Unity writes them, so an import leaves the file as it is.
 const meta = (name) => {
   const linear = LINEAR.has(name.split('-').at(-1)) ? 0 : 1;
   const sizeLimit = 2048;
@@ -173,24 +174,24 @@ ${platform('Standalone')}${IOS}${platform('WebGL')}  spriteSheet:
     serializedVersion: 2
     sprites: []
     outline: []
-    customData:
+    customData: 
     physicsShape: []
     bones: []
-    spriteID:
+    spriteID: 
     internalID: 0
     vertices: []
-    indices:
+    indices: 
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable: {}
-  mipmapLimitGroupName:
+  mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
 `;
 };
 

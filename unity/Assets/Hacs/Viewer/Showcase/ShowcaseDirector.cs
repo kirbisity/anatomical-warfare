@@ -142,6 +142,8 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
+            // (lane 6: the iPhone tier's cheaper armour finish)
+            HacsPhoneShading.Apply(Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone);
             ShaderLookup.Override = Resolve;
             Retune();
             Hacs.Viewer.Env.Plants.PlantField.TreesCast = true;
@@ -261,6 +263,7 @@ namespace Hacs.Viewer.Showcase
             if (_dofVolume != null) { if (Application.isPlaying) Destroy(_dofVolume.gameObject); else DestroyImmediate(_dofVolume.gameObject); }
             if (_qualityBefore >= 0) QualitySettings.SetQualityLevel(_qualityBefore, true);
             QualitySettings.renderPipeline = null;
+            HacsPhoneShading.Apply(false);
         }
 
         // ---- looks
@@ -1178,6 +1181,10 @@ namespace Hacs.Viewer.Showcase
                 if (ImpactFx == null || !ImpactFx.Plays(v.Source)) { ImpactFx?.Destroy(); ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null); }
                 ImpactFx.Update(v.Playback.Time, v.Drawn);
             }
+            // (round 3: a lap each, so a bench tells them apart; the impacts' worst is a replay's first frame, its plan built over the whole record)
+            FrameCost.Lap("impacts");
+            // (lane 5, round 3: the place's fords and fire points (U-PLACEFX: IFrameSource.PlaceFx, None for a replay that was not given them), read when it changes)
+            PlaceFx(v.Source);
             // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
             if (_fire != null)
             {
@@ -1185,9 +1192,11 @@ namespace Hacs.Viewer.Showcase
                 _fire.GroundAt = GroundAt;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
             }
+            FrameCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
+            FrameCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
-            FrameCost.Lap("fire+water+hits");
+            FrameCost.Lap("hits");
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
             if (Live != null && _motionBlur != null)
             {
@@ -1383,6 +1392,41 @@ namespace Hacs.Viewer.Showcase
         public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
         /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
         public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
+
+        private object _placeFxSeen;
+
+        /// <summary>The fords and fire points of the source's place, put on the splashes and the fire when the source's PlaceFx changes (a live fight sets it at its start).</summary>
+        private void PlaceFx(IFrameSource source)
+        {
+            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : Hacs.Sim.Engine.PlaceFxView.None;
+            if (ReferenceEquals(fx, _placeFxSeen)) return;
+            _placeFxSeen = fx;
+            if (_splash != null)
+            {
+                _splash.Fords.Clear();
+                _splash.Fords.AddRange(global::Hacs.Viewer.Showcase.Fx.SplashRules.FordsOf(fx, GroundAt));
+            }
+            if (_fire != null && fx != null)
+            {
+                _fire.ClearBlazes();
+                foreach (Hacs.Sim.Engine.FirePointView p in fx.Fires) { var b = global::Hacs.Viewer.Showcase.Fx.FireRules.BlazeOf(p); _fire.AddBlaze(b.At, b.Size); }
+            }
+        }
+
+        /// <summary>Lane 5 round 3 (FxBench's "nofx"): every effect of the showcase on or off at once (dust, smoke, weather, fire, water, hits, sparks, blood, blows).</summary>
+        public void FxOn(bool on)
+        {
+            if (_dust != null) _dust.On = on;
+            if (_smoke != null) _smoke.On = on;
+            if (_weather != null) _weather.On = on;
+            if (_fire != null) _fire.On = on;
+            if (_splash != null) _splash.On = on;
+            if (_hits != null) _hits.On = on;
+            if (_sparks != null) _sparks.On = on;
+            if (BloodFx != null) BloodFx.On = on;
+            if (ImpactFx != null) ImpactFx.On = on;
+            if (Extras != null) Extras.On = on;
+        }
         private Light _fill;
 
         /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
@@ -1483,6 +1527,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (Live != null) { if (Application.isPlaying) Destroy(Live); else DestroyImmediate(Live); Live = null; }
             if (Hud != null) { if (Application.isPlaying) Destroy(Hud); else DestroyImmediate(Hud); Hud = null; }
+            if (Touch != null) { if (Application.isPlaying) Destroy(Touch.gameObject); else DestroyImmediate(Touch.gameObject); Touch = null; }
             if (!on)
             {
                 if (_motionBlur != null) { _motionBlur.clamp.Override(0.06f); _motionBlur.intensity.Override(0.5f); }
@@ -1504,6 +1549,14 @@ namespace Hacs.Viewer.Showcase
             Live.Pad.Ground = GroundAt;
             Hud = gameObject.AddComponent<LiveHud>();
             Hud.Watch = Live;
+            // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's)
+            if (LiveTouch.Wanted)
+            {
+                var touch = new GameObject("LiveTouch");
+                touch.transform.SetParent(transform, false);
+                Touch = touch.AddComponent<LiveTouch>();
+                Touch.Watch = Live;
+            }
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
             Live.Opened += w =>
@@ -1736,6 +1789,8 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The live duel's HUD (slice LS4), up while the duel is live.</summary>
         public LiveHud Hud { get; private set; }
+        /// <summary>The touch controls (lane 6), or null where there is no touch screen.</summary>
+        public LiveTouch Touch { get; private set; }
 
         // (the live watch's causal cut, slice LS3: what the camera shows follows what has happened, never the fight's clock alone. The tracking shot alongside is the
         // base; a blow of weight (the page's own strength, hitfeel.js hitStrength >= 0.45), a clash or a deflect cuts to the close two-shot for a moment; the verdict, once

@@ -516,7 +516,7 @@ namespace Hacs.Viewer
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                if (skin.Materials == null) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true);
+                if (skin.Materials == null) { if (DrawParts.Bodies) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true); }
                 else
                 {
                     // an armoured lead (his skin is his alone): his swing, and a call a part
@@ -526,7 +526,7 @@ namespace Hacs.Viewer
                     _block.SetFloat(ClockId, (float)man.Sway.Clock);
                     _block.SetFloat(SoftId, (float)man.Sway.Soft);
                     _block.SetFloat(WetId, (float)man.Sway.Wet);
-                    for (int s = 0; s < skin.Materials.Length; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                    for (int s = 0; s < skin.Materials.Length && DrawParts.Armour; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
                 }
             }
             Instances += _count;

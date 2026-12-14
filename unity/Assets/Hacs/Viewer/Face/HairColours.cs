@@ -25,11 +25,35 @@ namespace Hacs.Viewer
             return faction.Contains("jurchen") || faction.Contains("laterjin") || faction.Contains("later jin") || faction.Contains("manchu");
         }
 
-        /// <summary>Make a bannerman's hair (his painted scalp's and his hair cards' colour) Jurchen black. True if it was changed.</summary>
-        public static bool Apply(FighterInfo info)
+        /// <summary>
+        /// (mac-hair pass 5) The viewer's hair-style overrides, by the recorded man's name: the roster's style stays in the sim (hair feeds the world hash),
+        /// the viewer draws this one. The Colosseum flagship's retiarius is recorded with a pageboy; a Roman arena fighter wore a short crop, close at
+        /// the sides with a short fringe (<see cref="HairStyles"/> "caesar").
+        /// </summary>
+        public static readonly System.Collections.Generic.Dictionary<string, string> Styles = new System.Collections.Generic.Dictionary<string, string>
+        {
+            { "Retiarius", "caesar" },
+        };
+
+        /// <summary>Give a man in <see cref="Styles"/> his drawn style, and its painted scalp, length and stubble. True if it was changed.</summary>
+        public static bool ApplyStyle(FighterInfo info)
         {
             FaceCast cast = info?.Body?.Face?.Cast;
-            if (cast == null || !Bannerman(info)) return false;
+            if (cast == null || info.Name == null || !Styles.TryGetValue(info.Name, out string style) || cast.HairStyle == style) return false;
+            HairShape shape = HairStyles.Of(style);
+            cast.HairStyle = style;
+            cast.HairLength = shape.Length;
+            cast.HairScalp = shape.Scalp;
+            cast.HairStubble = shape.Stubble;
+            return true;
+        }
+
+        /// <summary>Make a bannerman's hair (his painted scalp's and his hair cards' colour) Jurchen black, and draw a styled man's style. True if either changed.</summary>
+        public static bool Apply(FighterInfo info)
+        {
+            bool styled = ApplyStyle(info);
+            FaceCast cast = info?.Body?.Face?.Cast;
+            if (cast == null || !Bannerman(info)) return styled;
             bool changed = !cast.Paint.Equals(Jurchen);
             cast.Paint = Jurchen;
             cast.Hair = Jurchen;

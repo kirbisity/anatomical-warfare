@@ -223,3 +223,24 @@ Not done, and why (each needs a hub call; nothing worked round):
 
 How to redo: `-executeMethod Hacs.Viewer.Showcase.Places.Editor.PlaceBakeScenes.BuildAndBakeFromArgs -placeKeys <keys> -placeForce
 -placeWire` stands the scenes, bakes them, rewrites bakedfloors.json (the lines already there kept first) and logs the levels waiting.
+
+## Batch 4 (2026-12-13): walled and ditched levels, field and Sarhu levels (on w3j)
+
+Merged w3j-candidate @97183fb8 (P-WORKS) and pilot-next @7b3711af (merges only). Baked at `Scenarios.FoughtSize`, ground and soft only (the
+level's own works are laid over by P-WORKS), and wired in tables/bakedfloors.json (pack writer's layout):
+
+- field: pavia (30 x 14), nanjing (35.5 x 15), mohi (60 x 38); sarhu: the `sarhu` level (34.25 x 15).
+- agincourt (50 x 11.5, its soft ground as `ploughed-mud`; FoughtSize is 50 x 11.5, not the ~103.75 estimated); hospitallerFort: rhodes
+  (25 x 10), malta sharing it; sengoku: nagashino (34 x 12, its ford as `ford`); jiangnan: qiJiguang sharing wokou's floor (18 x 9).
+- cerignola: its floor is `main` (32 x 11), baked but held unwired (`PlaceBakeScenes.Unwired`), as BakedWiringTests pins it unnamed.
+- A soft area is written by its preset's name where a SoftPresets preset over the same extent equals it by value (agincourt.json and
+  sengoku.json are now version 2); Sarhu's `main` keeps its numbers (the hub's export of it).
+- PlaceBakerTests.AWiredLevelFightsAsOnItsHandBuiltFloor covers all 29 levels wired beyond the hub's three: the floor is the fought size; the
+  game's arena (`Scenarios.ArenaOf`, the level's works laid over) is the hand-built floor by value (one object where the level has no works);
+  worldHash equal at world 0 and after 10 think-then-step steps.
+
+Tests (filter `Hacs\.Viewer|BakedPlaceTests|BakedWiringTests|ContentPackTests`, before the pilot-next merge): 872, 853 passed, 18 skipped,
+1 failed: **BakedPlaceTests.AFieldInChunkFilesReadsBackTheSame** (hub's test). It cuts field.json's `main` ground into chunks and asserts the
+written file holds no `"heights"`; with pavia, nanjing and mohi named at the field (as asked), their own ground is still inline. Field's
+floors cannot be chunked in the pack without breaking TheBakedFloorFightsAsTheHandBuilt (the exporter writes them inline), so the fix is the
+hub's: chunk every floor's ground in that test, or check `main`'s text only.

@@ -28,6 +28,11 @@ namespace Hacs.Viewer
             public Vector3[] Offsets;
             public int NearTriangles, FarTriangles;
             public HairMesh Built;
+            /// <summary>(lane hair 3) The points as the face last placed them (before the swing), each point's swing weight, the head's pendulum.</summary>
+            public Vector3[] Base;
+            public float[] Weights;
+            public HairSwing Swing;
+            public bool Swung;
         }
 
         private Material _hairMaterial;
@@ -91,6 +96,11 @@ namespace Hacs.Viewer
             bounds.Expand((float)(g.Radius * 0.3));
             mesh.bounds = bounds;
             var draw = new HairDraw { Mesh = mesh, Points = points, Anchors = built.Anchors.ToArray(), NearTriangles = built.NearTriangles, FarTriangles = built.FarTriangles, Built = built };
+            draw.Base = (Vector3[])points.Clone();
+            float most = 0;
+            foreach (float w in built.Swing) most = Mathf.Max(most, w);
+            // (only hair with something to swing carries a pendulum: a crop, a bun or a beard's shell does not)
+            if (most > 0.01f * (float)g.Radius) { draw.Weights = built.Swing.ToArray(); draw.Swing = new HairSwing(); }
             // each point's offset from the head vertex it moves with (the head's rest points, Unity's axes)
             Vector3[] rest = head.Mesh.vertices;
             draw.Offsets = new Vector3[n];
@@ -125,9 +135,41 @@ namespace Hacs.Viewer
             for (int v = 0; v < hair.Points.Length; v++)
             {
                 int a = hair.Anchors[v];
-                if (a >= 0 && a < headPoints.Length) hair.Points[v] = headPoints[a] + hair.Offsets[v];
+                if (a >= 0 && a < headPoints.Length) hair.Base[v] = headPoints[a] + hair.Offsets[v];
+            }
+            Compose(hair);
+        }
+
+        /// <summary>(lane hair 3) The points: where the face put them, each lock's moved by the swing's lean times its weight.</summary>
+        private static void Compose(HairDraw hair)
+        {
+            if (hair.Swing == null || !hair.Swung) System.Array.Copy(hair.Base, hair.Points, hair.Points.Length);
+            else
+            {
+                Vector3 lean = hair.Swing.Lean;
+                for (int v = 0; v < hair.Points.Length; v++) hair.Points[v] = hair.Base[v] + lean * hair.Weights[v];
             }
             hair.Mesh.SetVertices(hair.Points, 0, hair.Points.Length);
+        }
+
+        /// <summary>(lane hair 3) Whether hair swings (not on the Very Low and Low qualities; a test or a tool may turn it off).</summary>
+        public static bool HairSwingOn = true;
+
+        /// <summary>(lane hair 3) Step a head's hair pendulum for its matrix this frame and move its locks; only a head drawn near (the cards) swings.</summary>
+        private static void SwingHair(HairDraw hair, Matrix4x4 matrix, float dt)
+        {
+            if (hair?.Swing == null) return;
+            if (!HairSwingOn || !HairSwing.Enabled(QualitySettings.GetQualityLevel()))
+            {
+                if (hair.Swung) { hair.Swing.Reset(); hair.Swung = false; Compose(hair); }
+                return;
+            }
+            bool moving = hair.Swing.Step(matrix, dt);
+            if (moving || hair.Swung)
+            {
+                hair.Swung = moving;
+                Compose(hair);
+            }
         }
 
         /// <summary>Which of the hair's lists a head of <paramref name="pixels"/> on screen draws: 0 near, 1 far, -1 none.</summary>
@@ -138,7 +180,7 @@ namespace Hacs.Viewer
             if (hair == null || HairMaterial == null) return;
             int level = HairLevel(pixels);
             if (level < 0) return;
-            Graphics.DrawMesh(hair.Mesh, matrix, _hairMaterial, 0, camera, level, hair.Block, level == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            if (DrawParts.Heads) Graphics.DrawMesh(hair.Mesh, matrix, _hairMaterial, 0, camera, level, hair.Block, level == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
             HairCalls++;
             HairTriangles += level == 0 ? hair.NearTriangles : hair.FarTriangles;
         }
@@ -165,7 +207,7 @@ namespace Hacs.Viewer
                     {
                         int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
                         list.CopyTo(from, _matrices, 0, count);
-                        Graphics.DrawMeshInstanced(pair.Key.Hair.Mesh, level, _hairMaterial, _matrices, count, pair.Key.Hair.Block, ShadowCastingMode.Off, true);
+                        if (DrawParts.Heads) Graphics.DrawMeshInstanced(pair.Key.Hair.Mesh, level, _hairMaterial, _matrices, count, pair.Key.Hair.Block, ShadowCastingMode.Off, true);
                         HairCalls++;
                         HairTriangles += count * (level == 0 ? pair.Key.Hair.NearTriangles : pair.Key.Hair.FarTriangles);
                     }

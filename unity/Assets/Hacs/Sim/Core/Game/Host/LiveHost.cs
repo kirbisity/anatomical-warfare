@@ -25,6 +25,9 @@ namespace Hacs.Game.Host
         public volatile BattleReading Battle;
         /// <summary>The era of a rider's kit (the pack's tables/horses.json RIDER_ERA, K-ERA), read the first time a bout speaks HRPL 13.</summary>
         public RiderEra Era => _era.Value;
+        /// <summary>The sim-owned soft-ground presets (tables/softground.json), read the first time a bout's place fx is asked.</summary>
+        public SoftPresets SoftGround => _soft.Value;
+        private readonly Lazy<SoftPresets> _soft = new Lazy<SoftPresets>(() => SoftPresets.Load());
         private readonly Lazy<RiderEra> _era = new Lazy<RiderEra>(() => RiderEra.Load());
         // (slice B5s: the content's levels, made the first time a start's setup names one, scenarios.js battleOf)
         private readonly Lazy<Scenarios> _levels;

@@ -93,6 +93,42 @@
     "shiroyama": {
       "place": "sengoku",
       "floor": "shiroyama"
+    },
+    "pavia": {
+      "place": "field",
+      "floor": "pavia"
+    },
+    "nanjing": {
+      "place": "field",
+      "floor": "nanjing"
+    },
+    "mohi": {
+      "place": "field",
+      "floor": "mohi"
+    },
+    "sarhu": {
+      "place": "sarhu",
+      "floor": "sarhu"
+    },
+    "agincourt": {
+      "place": "agincourt",
+      "floor": "agincourt"
+    },
+    "qiJiguang": {
+      "place": "jiangnan",
+      "floor": "wokou"
+    },
+    "rhodes": {
+      "place": "hospitallerFort",
+      "floor": "rhodes"
+    },
+    "malta": {
+      "place": "hospitallerFort",
+      "floor": "rhodes"
+    },
+    "nagashino": {
+      "place": "sengoku",
+      "floor": "nagashino"
     }
   }
 }

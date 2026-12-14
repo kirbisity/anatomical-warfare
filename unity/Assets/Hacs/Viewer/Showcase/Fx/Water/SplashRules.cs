@@ -29,6 +29,25 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>A horse throws a splash every this many metres of its rider's travel (a stride's two beats).</summary>
         public const float HorseStride = 1.1f;
 
+        /// <summary>
+        /// The place's fords (U-PLACEFX, FX4): each soft patch whose surface is water, its box (an ellipse's box: the splash test is the box), its water's surface
+        /// the ground at its middle plus the water standing over it (<paramref name="ground"/>: the ground's height at a point), its depth the water's.
+        /// </summary>
+        public static List<Ford> FordsOf(Hacs.Sim.Engine.PlaceFxView fx, System.Func<Vector3, float> ground)
+        {
+            var fords = new List<Ford>();
+            if (fx == null || fx.Soft == null) return fords;
+            foreach (Hacs.Sim.Engine.SoftGroundView s in fx.Soft)
+            {
+                if (s == null || !s.Ford) continue;
+                var middle = new Vector3((s.MinX + s.MaxX) * 0.5f, 0f, (s.MinZ + s.MaxZ) * 0.5f);
+                float depth = Mathf.Max(0.05f, s.Water > 0f ? s.Water : s.Depth);
+                float surface = (ground != null ? ground(middle) : 0f) + (s.Water > 0f ? s.Water : 0f);
+                fords.Add(new Ford(new Vector3(s.MinX, surface, s.MinZ), new Vector3(s.MaxX, surface, s.MaxZ), depth));
+            }
+            return fords;
+        }
+
         public static float DepthAt(IReadOnlyList<Ford> fords, Vector3 p)
         {
             if (fords == null) return 0f;

@@ -43,5 +43,22 @@ namespace Hacs.Viewer.Tests
             Assert.IsFalse(HairColours.Apply(knight));
             Assert.AreEqual(Blond, knight.Body.Face.Cast.Paint);
         }
+
+        [Test]
+        public void TheRetiarius_IsDrawnARomanCrop_TheRecordedStyleOfOthersStays()
+        {
+            FighterInfo retiarius = Man("Retiarius", "subligaculum");
+            retiarius.Body.Face.Cast.HairStyle = "pageboy";
+            retiarius.Body.Face.Cast.HairLength = "medium";
+            Assert.IsTrue(HairColours.Apply(retiarius));
+            FaceCast cast = retiarius.Body.Face.Cast;
+            Assert.AreEqual("caesar", cast.HairStyle);
+            Assert.AreEqual(HairStyles.Of("caesar").Length, cast.HairLength, "the painted scalp's length follows the drawn style");
+            Assert.AreEqual(Blond, cast.Paint, "the colour is the recorded one");
+            Assert.IsFalse(HairColours.Apply(retiarius), "once");
+            FighterInfo knight = Man("Noble Knight", "knight", "england");
+            HairColours.Apply(knight);
+            Assert.AreEqual("queue", knight.Body.Face.Cast.HairStyle);
+        }
     }
 }

@@ -95,7 +95,44 @@ Test: `ASoftHat_FlaggedHidesHair_LetsTheBackHairOut` (a mingHat with a queue dra
 the clothWrap's topknot shows; a kettleHat still hides).
 
 Survey: in the bundled replays, mingHat (17 men), clothWrap (11) and loovuuz (1) need it. In the roster outfits, wardrobe.js hides the
-hair under every headgear it does not clear by name, so eight hat kinds need the table. That is more than a handful: see Hub needs.
+hair under every headgear it does not clear by name, so eight hat kinds need the table. The hub's answer (2026-12-13): `BackHairHats` is
+the only list and the Mac owns it. The sim gets no copy, the FACE flags stay, and the list wins for the back hair only.
+
+## Pass 3 (2026-12-13)
+
+- **Studio body.** Sheets draw a plain neck, shoulders and upper back under every head (`HeadRenderer.StudioBody`; `body=off` drops it). "busts"
+  adds a bust view and a back view. Judged on it, long hair sank into the upper back: the back hang now lies at 1.18 r + 0.3 drape behind the
+  head's centre (was 0.95 r) and spreads over the shoulder blades (proof 8).
+- **The cloth wrap opens on top.** `BackHairHats["clothWrap"] = true` means OpenHat. `HelmetRenderer.OpenCrown` draws the laid cloth's points within
+  0.42 rad of the top out to a rim at the cloth's own radius just below the opening, so the topknot comes through. Only the Mac's helmet renderer and
+  dresser changed; HelmetFit and the kit files are untouched (proof 10).
+- **Andean pageboy blank cell.** The root cause was the proof script's key (`andean` against the face id `preColonialAndean`), not the render. The script is
+  fixed, and the pageboy renders (proof 8, last cell).
+- **Hair swing.** `HairSwing` is a damped spring (1.3 Hz, damping ratio 0.3) per head. It takes the head's acceleration and tilt from the drawn frames,
+  and every hair point moves by lean times its weight. The weight is the length run down a card, a plait or a queue; the cap and the chonmage weigh 0.
+  It is on at Medium and higher (off at Very Low and Low), only for near heads (hair level 0), and only on heads with long locks. `HairSwingTests` covers it (7 tests).
+  The sheets tool's `swing` option writes a strip: a 60 degree turn and a side step, seen from behind (proof 9).
+- **Wet hair.** In rain (`uEnvWet.x`), the shell lies flatter, card strands gather into clumps, the albedo halves and the highlight rises 40%. On
+  the built-in pass only; the cap reads darker, and the long lengths clump (proof 11). The sheets tool's `wet=on` option shoots in rain.
+- **Black hair after linear colour** (`mac/linear-colour` merged). `HeadRenderer.DrawnHair` used to draw the roster's #120d0a as about #070606. With
+  colours now reaching the shader as linear, that crushed it to a flat #000 with no sheen. It now loses most of its warmth but only a tenth of its
+  light (about #0e0d0c), so the strands and the sheen show. Hair above 0.1 luminance is unchanged, so brown stays brown (proof 7). `FaceStudioTests`
+  now pins the black's luminance between 0.045 and 0.054, and its red minus blue under 0.01.
+
+## Pass 4 (2026-12-13)
+
+- **Swing strip re-rendered** with the 1.18 r back hang, so proof 9 matches the code.
+- **Wet always reads darker.** The lighter look came from the highlights. On dark hair most of the light is highlight, and the wet shine had raised it.
+  Wet now narrows both highlights (exponents 110 to 260 and 36 to 110) and raises them only 25%. The albedo drops to 0.45 times. The clumps tighten only
+  slightly (0.85 times the dry gather), so no gaps open, and the edges of each clump go up to 40% darker. Measured dry to wet: Irish long hair from behind
+  20.0 to 17.8, British long hair from behind 25.0 to 20.7, and the Chinese crown 40.2 to 35.7 (proof 11).
+- **Colosseum check** (duel-colosseum, the murmillo and the retiarius, at the Tracking shot's 6.5 m and 38 degree lens, scaled to a 1080-row screen; proof 12).
+  `HairCapture.Shots` now opens replays from their files and has `track` and `track34` views.
+  - The murmillo's arenaHelm hides his hair, which is right.
+  - The retiarius's pageboy showed grey tips on its black fringe. The cause was the warm-tip add in `HairAlbedo`, a gamma-era constant: in linear colour
+    it is about ten times a black's albedo. It is cut to an eighth, and the tips now stay black.
+  - Pass 5: the retiarius is drawn a Roman short crop ("caesar": close at the sides, a short fringe). The override is a viewer table,
+    `HairColours.Styles`, keyed on the fighter's name, the same way the bannermen's black is drawn; the sim roster and the world hash are untouched (proof 12).
 
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
@@ -149,9 +186,6 @@ Pass 2, after merging unity-port/w3h-candidate @b51fd205: 549 of 549 passed (`aw
 
 ## Hub needs
 
-- Soft hats flagged `hidesHair`: the viewer now overrides eight kinds (`HairCards.BackHairHats`: mingHat, clothWrap, loovuuz, furHat,
-  feltHat, topHat, shako, policeCap). That is more than a handful, so a sim-side "back hair shows" list (or flag) in HEADGEAR/FACE
-  would be better. With it, `BackHairHats` becomes a no-op. Open on top: clothWrap.
 - Bannermen's hair colours are random in the sim (Nurhaci #6b4a2a brown). The viewer now overrides them (above). If the sim is ever
   fixed, `HairColours` becomes a no-op.
 - Hair swing (hairswing.js) would need a per-frame head velocity. The viewer can derive one; no recorder change is needed.

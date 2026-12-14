@@ -412,6 +412,101 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.AreEqual(FightShots.ShotKind, "shot");
         }
 
+        // ---- round 3: the blood pools' painting, cheaper and the same
+
+        private static void PoolMapsAsBefore(Hacs.Viewer.Showcase.Blood.BloodSim.Pool pool, double clock, double half, double slopeX, double slopeZ, Color32[] colour, Color32[] mask, int size)
+        {
+            // (BloodLook.PoolMaps as it was before round 3, line for line: the reference the cached painting must equal)
+            double soak = pool.Soak, wetFed = 1 - Hacs.Viewer.Showcase.Blood.BloodLook.Smooth(5, 30, clock - pool.FedAt), seed = pool.Seed;
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                {
+                    int at = j * size + i;
+                    double dx = ((i + 0.5) / size - 0.5) * 2 * half, dz = -((j + 0.5) / size - 0.5) * 2 * half;
+                    double dist = System.Math.Sqrt(dx * dx + dz * dz);
+                    double angle = System.Math.Atan2(dz, dx);
+                    if (angle < 0) angle += System.Math.PI * 2;
+                    double s = angle / (System.Math.PI * 2) * Hacs.Viewer.Showcase.Blood.BloodSim.Spokes;
+                    int s0 = (int)System.Math.Floor(s) % Hacs.Viewer.Showcase.Blood.BloodSim.Spokes, s1 = (s0 + 1) % Hacs.Viewer.Showcase.Blood.BloodSim.Spokes;
+                    double weight = M(pool.Weights[s0], pool.Weights[s1], s - System.Math.Floor(s));
+                    double reach = pool.Radius * weight * (1 + 2.5 * (System.Math.Cos(angle) * slopeX + System.Math.Sin(angle) * slopeZ));
+                    double r = reach > 1e-6 ? dist / reach : 2;
+                    if (r > 1.0) { colour[at] = default; mask[at] = default; continue; }
+                    double px = pool.X + dx, pz = pool.Z + dz;
+                    double broad = Hacs.Viewer.Showcase.Blood.BloodLook.Value(px * 7 + seed, pz * 7 + seed), fine = Hacs.Viewer.Showcase.Blood.BloodLook.Value(px * 46 + seed * 3, pz * 46 + seed * 3);
+                    double edge = 0.86 + 0.13 * broad - 0.07 * fine * soak;
+                    double inside = 1 - Sm(edge - M(0.015, 0.09, soak), edge, r);
+                    double core = 1 - Sm(0.35 + 0.25 * broad, 0.72 + 0.2 * broad, r);
+                    double wet = M(1, wetFed * core, soak);
+                    double rim = (1 - soak) * Sm(edge - 0.08, edge - 0.02, r);
+                    Color tone = Hacs.Viewer.Showcase.Blood.BloodLook.Tone(soak, wet, System.Math.Max(core * 0.8, rim * 0.5)).gamma;
+                    double alpha = inside * M(0.97, M(0.86, 0.97, core) - 0.3 * (fine >= 0.8 ? 1 : 0) * (1 - core) * Sm(edge - 0.3, edge, r), soak);
+                    alpha = System.Math.Clamp(alpha, 0, 1);
+                    colour[at] = new Color(tone.r, tone.g, tone.b, (float)alpha);
+                    byte smooth = (byte)System.Math.Round(255 * System.Math.Clamp(1 - Hacs.Viewer.Showcase.Blood.BloodLook.Rough(soak, wet, core), 0, 1));
+                    mask[at] = new Color32(0, 255, smooth, (byte)System.Math.Round(255 * alpha));
+                }
+        }
+
+        private static bool Near(Color32 a, Color32 b) => System.Math.Abs(a.r - b.r) <= 1 && System.Math.Abs(a.g - b.g) <= 1 && System.Math.Abs(a.b - b.b) <= 1 && System.Math.Abs(a.a - b.a) <= 1;
+
+        private static double M(double a, double b, double t) => Hacs.Viewer.Showcase.Blood.BloodLook.Mix(a, b, t);
+        private static double Sm(double a, double b, double x) => Hacs.Viewer.Showcase.Blood.BloodLook.Smooth(a, b, x);
+
+        [Test]
+        public void ThePoolIsPaintedAsBeforeWithItsGridAndLatticeCached([Values(64, 96, 128)] int size)
+        {
+            var rng = new System.Random(size);
+            for (int n = 0; n < 6; n++)
+            {
+                var pool = new Hacs.Viewer.Showcase.Blood.BloodSim.Pool { X = rng.NextDouble() * 20 - 10, Z = rng.NextDouble() * 20 - 10, Radius = 0.1 + rng.NextDouble() * 0.8, FedAt = rng.NextDouble() * 10, Seed = rng.NextDouble() * 50, Soak = n % 2 };
+                for (int k = 0; k < pool.Weights.Length; k++) pool.Weights[k] = (float)(0.7 + 0.5 * rng.NextDouble());
+                double half = pool.Radius * 1.2 * (1 + (n % 3) * 0.3) + 0.01, sx = n == 2 ? 0.2 : 0, sz = n == 4 ? -0.15 : 0;
+                Color32[] c0 = new Color32[size * size], m0 = new Color32[size * size], c1 = new Color32[size * size], m1 = new Color32[size * size];
+                PoolMapsAsBefore(pool, 12.0, half, sx, sz, c0, m0, size);
+                Hacs.Viewer.Showcase.Blood.BloodLook.PoolMaps(pool, 12.0, half, sx, sz, c1, m1, size);
+                // (the angle and distance now come from the unit grid times the half: the same numbers to the last bit or so; a byte may round the other way)
+                for (int i = 0; i < c0.Length; i++)
+                {
+                    if (!Near(c0[i], c1[i]) || !Near(m0[i], m1[i])) Assert.Fail($"pool {n} size {size} texel {i}: {c0[i]} {m0[i]} before, {c1[i]} {m1[i]} now");
+                }
+            }
+        }
+
+        // ---- round 3: the place's fords and fires (U-PLACEFX)
+
+        [Test]
+        public void ThePlacesWaterPatchesAreItsFordsAndTheMudIsNot()
+        {
+            var soft = new System.Collections.Generic.List<Hacs.Sim.Engine.SoftGroundView>
+            {
+                new Hacs.Sim.Engine.SoftGroundView { Preset = "ford", Surface = "water", MinX = -2, MaxX = 4, MinZ = 1, MaxZ = 3, Water = 0.4f, Depth = 0.2f },
+                new Hacs.Sim.Engine.SoftGroundView { Preset = "mud", Surface = "mud", MinX = 5, MaxX = 6, MinZ = 5, MaxZ = 6, Depth = 0.1f },
+            };
+            var fx = new Hacs.Sim.Engine.PlaceFxView(soft, new System.Collections.Generic.List<Hacs.Sim.Engine.FirePointView>());
+            var fords = SplashRules.FordsOf(fx, p => 1.5f);
+            Assert.That(fords.Count, Is.EqualTo(1));
+            Assert.That(fords[0].Min.y, Is.EqualTo(1.9f).Within(1e-4f), "the surface: the ground plus the standing water");
+            Assert.That(fords[0].Depth, Is.EqualTo(0.4f).Within(1e-4f));
+            Assert.That(fords[0].Holds(new Vector3(0, 0, 2)), Is.True);
+            Assert.That(fords[0].Holds(new Vector3(5.5f, 0, 5.5f)), Is.False);
+            Assert.That(SplashRules.FordsOf(Hacs.Sim.Engine.PlaceFxView.None, null).Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AFirePointBurnsOverItsPropByKind()
+        {
+            var rest = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "brazier", Rest = true, X = 1, Y = 2, Z = 3 });
+            var brazier = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "brazier", X = 1, Y = 2, Z = 3 });
+            var torch = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "torch", X = 1, Y = 2, Z = 3 });
+            var dim = FireRules.BlazeOf(new Hacs.Sim.Engine.FirePointView { Kind = "torch", Dim = true });
+            Assert.That(rest.Size, Is.GreaterThan(brazier.Size));
+            Assert.That(brazier.Size, Is.GreaterThan(torch.Size));
+            Assert.That(torch.Size, Is.GreaterThan(dim.Size));
+            Assert.That(brazier.At.y, Is.EqualTo(2.9f).Within(1e-4f));
+            Assert.That(Vector3.Distance(torch.At, new Vector3(1, 2.3f, 3)), Is.LessThan(1e-4f));
+        }
+
         [Test]
         public void AshFallsSlowAndThin()
         {

@@ -260,6 +260,7 @@ namespace Hacs.Viewer
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             // (submesh 0 is the skin, lit as the body is (Lambert, the man's colour); submesh 1 the rest, as the props are)
+            if (!DrawParts.Bodies) return;
             if (_lambert != null) Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true);
             Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
         }

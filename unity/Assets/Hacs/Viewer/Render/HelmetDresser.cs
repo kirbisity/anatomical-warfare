@@ -38,8 +38,8 @@ namespace Hacs.Viewer
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
-                TextAsset own = Resources.Load<TextAsset>("hacs-helmlooks-sheets");
-                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own.bytes);
+                byte[] own = ResourceBytes.Take("hacs-helmlooks-sheets");
+                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own);
                 _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
             }
         }
@@ -47,9 +47,9 @@ namespace Hacs.Viewer
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>
         public static HelmetLooks LooksFromResources()
         {
-            TextAsset meshes = Resources.Load<TextAsset>("hacs-helmlooks");
-            TextAsset paint = Resources.Load<TextAsset>("hacs-helmlooks-paint");
-            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes.bytes, paint.bytes);
+            byte[] meshes = ResourceBytes.Take("hacs-helmlooks");
+            byte[] paint = meshes == null ? null : ResourceBytes.Take("hacs-helmlooks-paint");
+            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint);
         }
 
         public HelmetLooks Looks => _looks;
@@ -146,6 +146,13 @@ namespace Hacs.Viewer
         /// <summary>(lane hair, tools only) True: no helmet is drawn (the hair sheets' bare-headed battle shots).</summary>
         public bool Hidden;
 
+        /// <summary>(lane hair 3) Whether man <paramref name="i"/>'s headgear is a cloth open on top (HairCards.BackHairHats), so his topknot comes through it.</summary>
+        private static bool OpenTop(IFrameSource source, int i)
+        {
+            string kind = source.Fighter(i)?.Body?.Face?.HelmKind;
+            return kind != null && HairCards.BackHairHats.TryGetValue(kind, out bool open) && open;
+        }
+
         public void Draw(IFrameSource source, BodyRenderer bodies, int frame, HeadRenderer heads = null)
         {
             if (Hidden) return;
@@ -172,7 +179,7 @@ namespace Hacs.Viewer
                 HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
                 Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
                 ManFit fit = crowd ? null : FitOf(source, i, heads);
-                _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd);
+                _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd, OpenTop(source, i));
             }
             _renderer.End();
             _lookRenderer?.End();
@@ -197,7 +204,7 @@ namespace Hacs.Viewer
             Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
             ManFit fit = bodies.CrowdMan(i) ? null : LookFitOf(source, i, heads, ratio);
             ulong hidden = HiddenOf(source, posed, i, frame, _lookRenderer.Meshes, _lookPieces[i]);
-            _lookRenderer.AddPieces(_lookPieces[i], "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i]);
+            _lookRenderer.AddPieces(_lookPieces[i], "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>

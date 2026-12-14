@@ -8,6 +8,11 @@
       "at": [0, 0],
       "halfX": 15,
       "halfZ": 10
+    },
+    "rhodes": {
+      "at": [0, 0],
+      "halfX": 25,
+      "halfZ": 10
     }
   }
 }

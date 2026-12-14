@@ -129,6 +129,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 Assert.That(floors.PlaceOf(w.Level).Place, Is.EqualTo(w.Place), w.Level);
                 Assert.That(floors.FloorOf(w.Level), Is.EqualTo(w.Floor), w.Level);
             }
+            // (a level held unwired: baked, not named)
+            foreach (string place in PlaceBakeScenes.DuelKeys)
+                foreach (var f in PlaceBakeScenes.FloorsOf(place))
+                    if (f.Level != null && Array.IndexOf(PlaceBakeScenes.Unwired, f.Level) >= 0) Assert.That(floors.Has(f.Level), Is.False, f.Level + " is held unwired (PlaceBakeScenes.Unwired)");
         }
 
         /// <summary>One man list of a level, made afresh (seed 1): its cast's sides, or a duel's fighters.</summary>
@@ -179,16 +183,21 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             (double halfX, double halfZ) = PlaceBakeScenes.Levels.FoughtSize(level);
             Assert.That(new[] { floor.HalfX, floor.HalfZ }, Is.EqualTo(new[] { halfX, halfZ }), level + ": the floor is the fought size");
             var game = new Scenarios(t, new CastMakers(t, CastTables.Load()), ScenariosTables.Load(), new ArmyThemes(t, ArmyThemesTables.Load()), floors);
-            Assert.That(game.ArenaOf(game.BattleOf(level)), Is.SameAs(floor), level + ": the game's floor is the baked place's, one object");
+            Arena wired = game.ArenaOf(game.BattleOf(level));
+            Arena own = PlaceBakeScenes.Levels.ArenaOf(l);
+            string laid = PlaceBakeScenes.LaidOver(own.Works);
+            // (a level with works of its own has them laid over the baked floor: another object, the floor's data with the level's works)
+            if (laid == null) Assert.That(wired, Is.SameAs(floor), level + ": the game's floor is the baked place's, one object");
             Arena hand = PlaceBakeScenes.LevelFloor(level);
             Assert.That(BakedPlaceExport.SameFloor(hand, floor), Is.Null, level + ": the baked floor is the hand-built one by value");
+            Assert.That(BakedPlaceExport.SameFloor(hand, wired), Is.Null, level + ": the game's floor is the hand-built one by value");
 
             var content = WorldContent.Load(t);
-            var handWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = PlaceBakeScenes.Levels.ArenaOf(l), Place = l.Scene }));
-            var bakedWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = floor, Place = l.Scene }));
+            var handWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = own, Place = l.Scene }));
+            var bakedWorld = global::Hacs.Sim.Engine.Sim.CreateWorld(t, Men(l), content.Given(new WorldOptions { Seed = 1, Arena = wired, Place = l.Scene }));
             Assert.That(BakedPlaceExport.SameFloor(handWorld.Arena, bakedWorld.Arena), Is.Null, level + ": the worlds' floors by value");
             List<string> want = Hashes(handWorld), got = Hashes(bakedWorld);
-            TestContext.Progress.WriteLine("[place bake] wired " + level + " (" + place.Place + " floor " + floors.FloorOf(level) + ", " + handWorld.Fighters.Count + " men): world 0 " + got[0] + ", step " + WiredSteps + " " + got[WiredSteps]);
+            TestContext.Progress.WriteLine("[place bake] wired " + level + " (" + place.Place + " floor " + floors.FloorOf(level) + ", " + handWorld.Fighters.Count + " men" + (laid == null ? "" : ", its own " + laid) + "): world 0 " + got[0] + ", step " + WiredSteps + " " + got[WiredSteps]);
             for (int k = 0; k <= WiredSteps; k++) Assert.That(got[k], Is.EqualTo(want[k]), level + ": worldHash after step " + k + " (0: world 0)");
         }
 
