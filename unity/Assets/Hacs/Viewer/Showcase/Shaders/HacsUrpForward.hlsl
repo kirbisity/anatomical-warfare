@@ -213,6 +213,26 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half wrapped = saturate((nl + wrapAmount) / (1 + wrapAmount));
         color.rgb += s.albedo * wrapTint * sun.color * lit * max(0, wrapped - saturate(nl)) * s.occlusion;
     }
+    if (s.oily > 0)
+    {
+        // (round 18: LightingHacsSkin's, the faces lane's Fable review 1 #5) a second, sharper lobe where the skin is oily (forehead, nose,
+        // cheekbones): smoothness about 0.6, its weight in s.oily
+        half3 h = normalize(sun.direction + d.viewDirectionWS);
+        half nh = saturate(dot(d.normalWS, h));
+        half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, d.viewDirectionWS)), 5.0);
+        color.rgb += sun.color * lit * (s.oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
+    }
+    if (s.thinTint.r > 0)
+    {
+        // (round 18: LightingHacsSkin's) the ear's rim lit through from behind, red, a little of it always; and under a weak key (a moon) a faint
+        // warm fill from the key's other side, so a moonlit face is not one flat grey brown
+        half behind = pow(saturate(dot(d.viewDirectionWS, -normalize(sun.direction + d.normalWS * 0.4))), 3.0);
+        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 1.2 * lit + 0.2 * saturate(1.0 - nl));
+        half key = dot(sun.color, half3(0.3, 0.59, 0.11));
+        half weak = 1.0 - saturate((key - 0.22) / 0.13);
+        half3 fillDir = normalize(half3(-sun.direction.x, 0.25, -sun.direction.z) + half3(0, 1e-3, 0));
+        color.rgb += s.albedo * half3(1.0, 0.72, 0.5) * 0.07 * weak * saturate(dot(d.normalWS, fillDir) * 0.7 + 0.3) * s.occlusion;
+    }
     if (s.skin > 0 && _HacsSweat > 0)
     {
         // a sharp lobe of the sun on the oily skin, broken a little by the skin's own relief (the shading normal)

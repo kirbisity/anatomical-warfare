@@ -85,6 +85,9 @@ struct HacsSurf
     half  skin;         // 1 on skin: the look profile's subsurface wrap and sweat apply
     half  coat;         // 0 to 1: a clear coat over the paint (lacquer, polished plate): the look profile's switch applies
     half  gilt;         // (F5) 0 to 1: gilt brass: a broad warm lobe of the sun over it, so borders and rivets catch a low sun
+    half  oily;         // (round 18) the photo face's second, sharper lobe (forehead, nose, cheekbones), its weight: LightingHacsSkin's
+    half  thin;         // (round 18) how thin the skin is (the ears' rim), lit through from behind in thinTint: LightingHacsSkin's
+    half3 thinTint;
 };
 
 // The shaders written out of a parity shader's own surface function (Face, Helm, Armour) keep its text: these give it the names it had under Unity's surface shaders.
@@ -94,7 +97,22 @@ half3 GammaToLinearSpace(half3 sRGB) { return sRGB * (sRGB * (sRGB * 0.305306011
 #define fixed3 half3
 #define fixed4 half4
 #define tex2D(tex, uv) SAMPLE_TEXTURE2D(tex, sampler##tex, uv)
+// (round 18) the built-in names the faces lane's Hacs/Face surface reads (the catchlight: the key light and the sky above): URP's main light and SH
+#ifndef UNITY_PI
+#define UNITY_PI PI
+#endif
+#ifdef HACS_PASS_FORWARD
+#define _LightColor0 _MainLightColor
+half3 ShadeSH9(float4 n) { return max(half3(0, 0, 0), SampleSH(n.xyz)); }
+// (the official look's probe irradiance, which the open-air shaders' library computes from uHacsSH: in this look URP's own ambient SH is the place's)
+float3 HacsProbeIrradiance(float3 n) { return ShadeSH9(float4(n, 1.0)) * PI; }
+#endif
+#ifndef HACS_LOOK_GLOBAL
+#define HACS_LOOK_GLOBAL
+float uHacsLook;
+#endif
 #define tex2Dgrad(tex, uv, dx, dy) SAMPLE_TEXTURE2D_GRAD(tex, sampler##tex, uv, dx, dy)
+#define tex2Dlod(tex, uv) SAMPLE_TEXTURE2D_LOD(tex, sampler##tex, (uv).xy, (uv).w)
 struct HacsInput { float2 uv_MainTex; float2 uv_Albedo; float4 color; float4 vcolor; float2 pbr; float3 worldPos; half facing; };
 struct SurfaceOutputStandard { half3 Albedo; half3 Normal; half3 Emission; half Metallic; half Smoothness; half Occlusion; half Alpha; };
 
