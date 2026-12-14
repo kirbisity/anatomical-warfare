@@ -27,6 +27,18 @@ namespace Hacs.Sim
 
         public void Release(int mark) => _top = mark;
 
+        /// <summary>
+        /// <paramref name="a"/> for a caller to keep past the Release of <paramref name="mark"/>: a copy of it if it is a slot handed out since the mark,
+        /// else <paramref name="a"/> itself (an array of the caller's or the intent's, kept as the source keeps it by reference).
+        /// </summary>
+        public double[] Keep(int mark, double[] a)
+        {
+            if (a == null) return null;
+            for (int i = mark; i < _top; i++)
+                if (ReferenceEquals(_slots[i], a)) return new[] { a[0], a[1], a[2] };
+            return a;
+        }
+
         /// <summary>A slot, its three numbers whatever they were.</summary>
         public double[] Take()
         {

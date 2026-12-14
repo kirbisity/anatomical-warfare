@@ -68,6 +68,14 @@ namespace Hacs.Game.Frames
             At += count;
         }
 
+        /// <summary>The bytes <paramref name="other"/> has written, copied in as <c>Bytes(other.Done())</c> does, without the copy between.</summary>
+        public void Bytes(HrplWriter other)
+        {
+            Room(other.At);
+            Buffer.BlockCopy(other._array, 0, _array, At, other.At);
+            At += other.At;
+        }
+
         /// <summary>Characters 0-255 as single bytes (the magic words).</summary>
         public void Latin1(string s)
         {

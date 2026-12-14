@@ -253,7 +253,7 @@ namespace Hacs.Sim.Physics
             WeaveHead(world, fighter, intent, dt);
             StatesPose(world, fighter, intent, runPose, dt);
             fighter.Intent = intent;
-            fighter.Desired = Pose.DesiredPose(t, fighter.Body, new PoseIntentOf(intent));
+            fighter.Desired = Pose.DesiredPose(world.Engine.Physics.Vec, t, fighter.Body, new PoseIntentOf(intent));
         }
 
         /// <summary>

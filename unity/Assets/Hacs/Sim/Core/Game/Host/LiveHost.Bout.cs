@@ -247,7 +247,7 @@ namespace Hacs.Game.Host
             int tablesAt = bout.Encoder.WriteHeader(_frameBytes, 0);
             o = Begin();
             o.U32(tablesAt);
-            o.Bytes(_frameBytes.Done());
+            o.Bytes(_frameBytes);
             End(LivePackets.Header);
             // frame 0: the world as made
             double started = _clock();
@@ -347,7 +347,7 @@ namespace Hacs.Game.Host
             o = Begin();
             o.U32(frame);
             o.U8(keyframe ? LivePackets.FrameKeyframe : 0);
-            o.Bytes(_frameBytes.Done());
+            o.Bytes(_frameBytes);
             End(LivePackets.Frame);
             // wounds: what this frame changed (frame 0: everything, and each man's blood)
             var changed = new List<int>();
