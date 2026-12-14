@@ -106,6 +106,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (Array.IndexOf(catalogue, job.Fight) < 0) { Debug.LogWarning("[fx] no replay " + job.Fight); job = null; return true; }
                     if (open != job.Fight) { viewer.Open(Array.IndexOf(catalogue, job.Fight)); viewer.Playback.Playing = false; open = job.Fight; }
+                    // (each hand's mesh made on the frame that asks for it, not on a worker: the same frame shows the same hands in every run)
+                    if (viewer.Figures?.HandsFeet != null) viewer.Figures.HandsFeet.Background = false;
                     IFrameSource source = viewer.Source;
                     // (round 2: a fight whose record carries its volleys (v14 shots) is caught just after its last shot, the clouds of all of them in the air)
                     if (job.DemoShots)

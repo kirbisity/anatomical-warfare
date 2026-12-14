@@ -11,7 +11,7 @@ namespace Hacs.Viewer.Showcase.Fx
     public static class FxCost
     {
         public static bool On;
-        private const int Most = 48;
+        private const int Most = 96;
         private static readonly string[] Names = new string[Most];
         private static readonly long[] Now = new long[Most], Sum = new long[Most], Worst = new long[Most];
         // (round 7: the frames a lap allocated more than OverBytes in; the heap's size moves in 4 KB steps, so a lap's single frame reads 0 or 4096 and up)
@@ -44,13 +44,16 @@ namespace Hacs.Viewer.Showcase.Fx
 
         /// <summary>Round 7: <see cref="Lap"/>'s bytes (and, round 8, its time) without FrameCost's lap (inside the render callbacks, and BattleViewer's parts,
         /// where FrameCost has no room).</summary>
+        /// <summary>Whether a name came after the table was full (its cost went uncounted: the summaries say so).</summary>
+        public static bool Dropped { get; private set; }
+
         public static void Bytes(string name)
         {
             if (!On) return;
             long t = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong(), ticks = Watch.ElapsedTicks;
             int at = -1;
             for (int i = 0; i < _count; i++) if ((object)Names[i] == name || Names[i] == name) { at = i; break; }
-            if (at < 0) { if (_count == Most) { _last = t; _lastTicks = ticks; return; } at = _count++; Names[at] = name; }
+            if (at < 0) { if (_count == Most) { Dropped = true; _last = t; _lastTicks = ticks; return; } at = _count++; Names[at] = name; }
             Now[at] += t - _last;
             _last = t;
             TicksNow[at] += ticks - _lastTicks;
@@ -69,6 +72,7 @@ namespace Hacs.Viewer.Showcase.Fx
                  .Append((TicksSum[i] * ms / Math.Max(1, _frames)).ToString("0.00")).Append('/').Append((TicksWorst[i] * ms).ToString("0.0")).Append(" ms ")
                  .Append((Sum[i] / Math.Max(1, _frames) / 1024.0).ToString("0.0")).Append('/').Append((Worst[i] / 1024.0).ToString("0")).Append(" KB (").Append(Over[i]).Append(" over 1 KB)  ");
             }
+            if (Dropped) s.Append("(and parts past the table's ").Append(Most).Append(" names, not counted)");
             return s.Length == 0 ? "none" : s.ToString();
         }
 
