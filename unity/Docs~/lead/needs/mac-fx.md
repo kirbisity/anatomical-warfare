@@ -619,3 +619,21 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - The thin moustache shell (sarhu60 m33) still reads dark and flat.
   - The long-haired men in the bundled replays all wear helmets that hide the hair, so the "long hair" shots are pageboys and a queue with the helmet taken off.
 - **Gate:** 910 total, 892 passed, 0 failed, 18 skipped, with `-nographics`. Compile checked on Metal in the capture runs: no shader errors.
+
+## Round 21: pilot-next merged; the thin moustache
+
+- **Merge.** I merged `origin/unity-port/pilot-next` @9251cb637 (merge only, no conflicts).
+- **Generator: the skin shim is not there.** The brief said the hub had added a skin shim to `showcase-shaders.mjs`, but neither pilot-next nor any remote branch has it: no `SurfaceOutputSkin` or `s.oily` in any branch's copy of the generator, and its last commit is 704029a6d (F5).
+  - Running the generator gives back the old SHIM: `SurfaceOutputStandard o` passed to a `surf` that takes `SurfaceOutputSkin`. That does not compile, so the showcase face would not draw.
+  - So I kept the two hand-written SHIM lines in `HacsFaceSurf.g.hlsl`, and `--check` still exits 1 on that one file.
+  - **Hub:** in the Face block's SHIM, use `SurfaceOutputSkin o = (SurfaceOutputSkin)0;` and, after `s.skin = 1;`, add `s.oily = o.Oily * _Sheen; s.thin = o.Thin; s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;`. Then `--check` exits 0. Every other twin matches the generator.
+- **Cause of the flat moustache.** A moustache's shell over the upper lip is seen almost edge-on. So even with round 20's coarser beard cells, its layers are drawn as the hairs' mean (`blur` ~1, checked with a debug render of the shell). That mean was even, so it drew as one dark plate, lit by one even band of sheen.
+- **Fix (showcase only, `hhShowcase`).**
+  - In the beard shell's averaged mean, two noises (about 15 and 45 cells across the face) break the moustache into clumps. Gaps open toward its edge and in the outer layers, so it is tufts, not a plate.
+  - The clump noise stands in for the strand's number where hairs are averaged. It gives each clump its own tone and its own normal (half the strand turn).
+  - The URP pass dims and breaks the averaged sheen of a beard shell (x 0.35 to 0.85 by clump).
+- **Proof.** `proof/mac-fx/28-moustache-before-after.jpg`: Mergen (sarhu60 m33) by day and night, the Garrison Swordsman, the One-Eyed Dragon and Wu Fu, at 2x crops.
+  - The plate's gloss is gone and the moustaches are tufts with gaps.
+  - Black moustaches stay dark, as black hair is.
+  - Wu Fu's after shot came out with a darker overall exposure than his before shot, so judge his row by the moustache's shape.
+- **Gate:** 915 total, 897 passed, 0 failed, 18 skipped, with `-nographics`, after the merge. No shader errors in the Metal capture runs.

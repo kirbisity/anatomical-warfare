@@ -114,12 +114,16 @@ void HairStrands(float2 uv, float2 uv2, float4 col, float scalpCover, float seed
                 float few = step(hhHash(float2(column * 0.53, segment + seed + 2.7)), lerp(1.0, 0.5, layer) * hhStep(0.0, 0.8, cover));
                 alpha = saturate((reach * lerp(0.75, 1.0, hhStep(0.2, 0.9, cover)) - layer) * 8.0) * fine * few;
                 mean *= lerp(1.0, 0.6, layer) * hhStep(0.05, 0.8, cover);
+                // (round 21: a moustache over the lip is seen edge-on, so its layers are averaged even with the coarser cells: the mean broken into
+                // clumps a few millimetres across, so a dense moustache is tufts with gaps at its edge, not one even plate)
+                float clump = hhNoise(p * 0.15 + seed * 1.7) * 0.7 + hhNoise(p * 0.45 + seed * 2.3) * 0.3;
+                mean *= hhStep(0.3, 0.55, clump + (cover - 1.0) * 0.6 + (0.5 - layer) * 0.3);
             }
             alpha = lerp(alpha, mean, blur);
-            strand = lerp(h, 0.5, blur);
+            strand = hhShowcase > 0.5 && beard > 0.5 ? lerp(h, hhNoise(p * 0.15 + seed * 1.7), blur) : lerp(h, 0.5, blur);
             shade = lerp(lerp(0.8, 1.0, h), 0.9, blur);
             // (showcase) a beard's inner layers lie in the shadow of the outer ones: the depth, not one flat tone
-            if (hhShowcase > 0.5 && beard > 0.5) shade *= lerp(0.55, 1.0, layer) * lerp(lerp(0.7, 1.15, h), 1.0, blur);
+            if (hhShowcase > 0.5 && beard > 0.5) shade *= lerp(0.55, 1.0, layer) * lerp(0.7, 1.15, strand);
         }
         // the innermost layer closes over the scalp only where the hair stands thick (lane hair 2: well inside the hairline, so the line is feathered)
         if (layer < 0.2) alpha = max(alpha, hhStep(0.3, 0.65, cover));
