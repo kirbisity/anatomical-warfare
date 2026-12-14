@@ -145,7 +145,8 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "stage", Grass = 0x56703a, Cover = 0.8f, Bare = Square(6, 6, 3, 0.4) });
             Add(new PlaceDress { Key = "dunnottar", Grass = 0x4c6436, Dry = 0x7c7a52, Cover = 0.9f, BladeLow = 0.1, BladeHigh = 0.4, SeaSide = 1, SeaFrom = 20, SeaLevel = -30 });
             // the lands with their own colours and planting: only what they add (bare yards, water)
-            Add(new PlaceDress { Key = "pearlRiver", SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
+            // (round 10: the land's laterite red read as maroon patches through the grass: a wet paddy-bank brown with a trace of the red)
+            Add(new PlaceDress { Key = "pearlRiver", Soil = 0x6f5a40, SeaSide = -1, SeaFrom = 60, SeaLevel = -0.6, SeaSurface = "paddy" });
             Add(new PlaceDress { Key = "meadow" });
             Add(new PlaceDress { Key = "plain" });
             // Mobei, 119 BC: the Gobi's northern steppe, thin dry grass on gravelly loess (the photo index's Mongolian steppe)
