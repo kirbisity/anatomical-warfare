@@ -138,7 +138,7 @@ namespace Hacs.Viewer
             if (hair == null || HairMaterial == null) return;
             int level = HairLevel(pixels);
             if (level < 0) return;
-            Graphics.DrawMesh(hair.Mesh, matrix, _hairMaterial, 0, camera, level, hair.Block, level == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
+            if (DrawParts.Heads) Graphics.DrawMesh(hair.Mesh, matrix, _hairMaterial, 0, camera, level, hair.Block, level == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true);
             HairCalls++;
             HairTriangles += level == 0 ? hair.NearTriangles : hair.FarTriangles;
         }
@@ -165,7 +165,7 @@ namespace Hacs.Viewer
                     {
                         int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
                         list.CopyTo(from, _matrices, 0, count);
-                        Graphics.DrawMeshInstanced(pair.Key.Hair.Mesh, level, _hairMaterial, _matrices, count, pair.Key.Hair.Block, ShadowCastingMode.Off, true);
+                        if (DrawParts.Heads) Graphics.DrawMeshInstanced(pair.Key.Hair.Mesh, level, _hairMaterial, _matrices, count, pair.Key.Hair.Block, ShadowCastingMode.Off, true);
                         HairCalls++;
                         HairTriangles += count * (level == 0 ? pair.Key.Hair.NearTriangles : pair.Key.Hair.FarTriangles);
                     }

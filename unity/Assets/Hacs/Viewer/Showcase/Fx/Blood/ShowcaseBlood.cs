@@ -22,7 +22,12 @@ namespace Hacs.Viewer.Showcase.Blood
         public const uint Seed = 20261205;
         /// <summary>Marks are drawn on men within this (m) of the camera (markview.js MARKS.far.high).</summary>
         public const float MarksFar = 28f;
-        private const int PoolMap = 128, MostMarkDecals = 48;
+        private const int MostMarkDecals = 48;
+        // (lane 5, round 3: the pools drawn from one atlas (a cell a pool, one material, so URP instances their decals), at most PoolCap of them, each painted
+        // at PoolMap a side; the quality step's (Low 16 cells of 64, Medium 36 of 96, High 64 of 128); see PoolAtlas)
+        private int PoolMap = 128, PoolGrid = 8, PoolCap = 64;
+        /// <summary>How many pools a seek back repaints in one frame (the rest the frames after): a scrub's spike was every pool at once.</summary>
+        public const int BackPaintsAFrame = 3;
 
         public bool On = true;
         private readonly bool _log;
@@ -42,8 +47,17 @@ namespace Hacs.Viewer.Showcase.Blood
         private int[] _stainLevel = Array.Empty<int>();
         private int _poolTurn;
         private const int StainsReady = 192, StainsAFrame = 6;
-        private readonly DecalProjector[] _pools = new DecalProjector[BloodSim.MostPools];
-        private readonly Texture2D[] _poolBase = new Texture2D[BloodSim.MostPools], _poolMask = new Texture2D[BloodSim.MostPools];
+        // (a projector a cell of the pools' atlas, made with it: a pool borrows its cell's while it shows)
+        private DecalProjector[] _pools = Array.Empty<DecalProjector>();
+        private Texture2D _atlasBase, _atlasMask, _stageBase, _stageMask;
+        private Material _poolMaterial;
+        private readonly int[] _poolCell = Fill(BloodSim.MostPools, -1);
+        private readonly System.Collections.Generic.Stack<int> _freeCells = new System.Collections.Generic.Stack<int>();
+        private bool _copies;
+        private static int[] Fill(int n, int v) { var a = new int[n]; for (int i = 0; i < n; i++) a[i] = v; return a; }
+        /// <summary>The pools drawn now and the most that may be (the capture's and the bench's log).</summary>
+        public int PoolsDrawn { get; private set; }
+        public int PoolCells => PoolCap;
         private readonly int[] _poolVersion = new int[BloodSim.MostPools];
         private readonly double[] _poolPainted = new double[BloodSim.MostPools];
         private Color32[] _poolColour, _poolMaskPixels;
@@ -97,7 +111,7 @@ namespace Hacs.Viewer.Showcase.Blood
             {
                 _logged = frame;
                 int pools = 0, shown = 0; double ml = 0, widest = 0;
-                foreach (BloodSim.Pool pool in Player.Blood.Pools) if (pool.Active) { pools++; ml += pool.Ml; widest = Math.Max(widest, pool.Radius); if (_pools[pool.Slot] != null && _pools[pool.Slot].gameObject.activeSelf) shown++; }
+                foreach (BloodSim.Pool pool in Player.Blood.Pools) if (pool.Active) { pools++; ml += pool.Ml; widest = Math.Max(widest, pool.Radius); if (_poolCell[pool.Slot] >= 0 && _pools[_poolCell[pool.Slot]].gameObject.activeSelf) shown++; }
                 Debug.Log($"[blood] frame {frame}: {Player.Blood.DropCount} drops, {Player.Blood.StainCount} stains, {pools} pools ({shown} drawn) of {ml:0} ml, widest r {widest:0.00} m");
             }
         }
@@ -149,8 +163,69 @@ namespace Hacs.Viewer.Showcase.Blood
             _stains = new DecalProjector[StainsReady];
             _stainLevel = new int[StainsReady];
             for (int i = 0; i < StainsReady; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stains[i].gameObject.SetActive(false); _stainLevel[i] = -1; }
+            PoolAtlas();
+        }
+
+        /// <summary>
+        /// The pools' atlas (round 3): <see cref="PoolGrid"/> x <see cref="PoolGrid"/> cells of <see cref="PoolMap"/> texels, colour and mask, and one instanced decal
+        /// material over them. A pool is painted into a small staging map and copied into its cell on the GPU (Graphics.CopyTexture: no upload of the whole atlas);
+        /// where the device cannot copy, its cell is written into the readable atlas.
+        /// </summary>
+        private void PoolAtlas()
+        {
+            switch (Fx.ShowcaseQuality.Spec.Quality)
+            {
+                case Fx.LookQuality.Low: PoolMap = 64; PoolGrid = 4; break;
+                case Fx.LookQuality.Medium: PoolMap = 96; PoolGrid = 6; break;
+                default: PoolMap = 128; PoolGrid = 8; break;
+            }
+            PoolCap = PoolGrid * PoolGrid;
+            _copies = SystemInfo.copyTextureSupport != CopyTextureSupport.None;
+            int side = PoolMap * PoolGrid;
+            _atlasBase = BloodLook.NewMap(side, side, false, "FX-B pools");
+            _atlasMask = BloodLook.NewMap(side, side, true, "FX-B pools mask");
+            var clear = new Color32[side * side];
+            _atlasBase.SetPixels32(clear); _atlasMask.SetPixels32(clear);
+            _atlasBase.Apply(false, _copies); _atlasMask.Apply(false, _copies);
+            _stageBase = BloodLook.NewMap(PoolMap, PoolMap, false, "FX-B pool stage");
+            _stageMask = BloodLook.NewMap(PoolMap, PoolMap, true, "FX-B pool stage mask");
+            _poolMaterial = DecalMaterial("FX-B pools", _atlasBase, _atlasMask);
             _poolColour = new Color32[PoolMap * PoolMap];
             _poolMaskPixels = new Color32[PoolMap * PoolMap];
+            _freeCells.Clear();
+            for (int c = PoolCap - 1; c >= 0; c--) _freeCells.Push(c);
+            // (the projectors made now, not when blood first pools: a DecalProjector's first enabling was the pools' 13 ms spike)
+            _pools = new DecalProjector[PoolCap];
+            for (int c = 0; c < PoolCap; c++) { _pools[c] = Projector($"pool cell {c}", _poolMaterial); _pools[c].gameObject.SetActive(false); }
+            for (int i = 0; i < MostMarkDecals; i++) if (_marks[i] == null) { _marks[i] = Projector($"mark {i}", _markMaterial); _marks[i].gameObject.SetActive(false); }
+            for (int i = 0; i < _poolCell.Length; i++) _poolCell[i] = -1;
+        }
+
+        private void PaintCell(int cell)
+        {
+            int x = cell % PoolGrid * PoolMap, y = cell / PoolGrid * PoolMap;
+            if (_copies)
+            {
+                _stageBase.SetPixels32(_poolColour); _stageBase.Apply(false, false);
+                _stageMask.SetPixels32(_poolMaskPixels); _stageMask.Apply(false, false);
+                Graphics.CopyTexture(_stageBase, 0, 0, 0, 0, PoolMap, PoolMap, _atlasBase, 0, 0, x, y);
+                Graphics.CopyTexture(_stageMask, 0, 0, 0, 0, PoolMap, PoolMap, _atlasMask, 0, 0, x, y);
+            }
+            else
+            {
+                _atlasBase.SetPixels32(x, y, PoolMap, PoolMap, _poolColour); _atlasBase.Apply(false, false);
+                _atlasMask.SetPixels32(x, y, PoolMap, PoolMap, _poolMaskPixels); _atlasMask.Apply(false, false);
+            }
+        }
+
+        private void FreeCell(int slot)
+        {
+            if (_poolCell[slot] < 0) return;
+            DecalProjector p = _pools[_poolCell[slot]];
+            if (p != null && p.gameObject.activeSelf) p.gameObject.SetActive(false);
+            _freeCells.Push(_poolCell[slot]);
+            _poolCell[slot] = -1;
+            _poolVersion[slot] = -1;
         }
 
         private Material DecalMaterial(string name, Texture2D b, Texture2D m)
@@ -336,28 +411,31 @@ namespace Hacs.Viewer.Showcase.Blood
             // every frame, and all the drying ones four times a second: 3.9 ms of the frame on average, 22 ms at worst. One pool is painted a frame, in turn; a pool that grew
             // waits a fifth of a second for its next painting, one that only dries two seconds (its drying takes 5 to 30 s))
             bool paintedOne = false;
+            int backPainted = 0, drawn = 0;
             _poolTurn = (_poolTurn + 1) % BloodSim.MostPools;
             for (int k = 0; k < BloodSim.MostPools; k++)
             {
                 int slot = (k + _poolTurn) % BloodSim.MostPools;
                 BloodSim.Pool pool = b.Pools[slot];
-                DecalProjector p = _pools[slot];
                 bool shown = pool.Active && pool.Radius > 0;
-                if (!shown) { if (p != null && p.gameObject.activeSelf) p.gameObject.SetActive(false); continue; }
-                if (p == null)
+                if (!shown) { FreeCell(slot); continue; }
+                // (a cell of the atlas, and its projector, while it shows; none free (the step's cap): not drawn)
+                if (_poolCell[slot] < 0)
                 {
-                    _poolBase[slot] = BloodLook.NewMap(PoolMap, PoolMap, false, $"FX-B pool {slot}");
-                    _poolMask[slot] = BloodLook.NewMap(PoolMap, PoolMap, true, $"FX-B pool mask {slot}");
-                    p = _pools[slot] = Projector($"pool {slot}", DecalMaterial($"FX-B pool {slot}", _poolBase[slot], _poolMask[slot]));
+                    if (_freeCells.Count == 0) continue;
+                    _poolCell[slot] = _freeCells.Pop();
                     _poolVersion[slot] = -1;
                 }
+                DecalProjector p = _pools[_poolCell[slot]];
+                drawn++;
                 // (redrawn when it grew, and while it dries: a few times a second)
                 bool drying = b.Clock - pool.FedAt < 31;
                 bool first = _poolVersion[slot] < 0, back = b.Clock < _poolPainted[slot];
                 double since = b.Clock - _poolPainted[slot];
                 bool due = first || back || (_poolVersion[slot] != pool.Version ? since >= 0.2 : drying && since >= 2.0);
-                if (!due || (paintedOne && !back)) { if (!first && !p.gameObject.activeSelf) p.gameObject.SetActive(true); continue; }
+                if (!due || (paintedOne && !back) || (back && backPainted >= BackPaintsAFrame)) { if (!first && !p.gameObject.activeSelf) p.gameObject.SetActive(true); continue; }
                 paintedOne = true;
+                if (back) backPainted++;
                 double slopeX = 0, slopeZ = 0;
                 if (Player.Blood.Relief)
                 {
@@ -374,8 +452,10 @@ namespace Hacs.Viewer.Showcase.Blood
                 foreach (float w in pool.Weights) most = Math.Max(most, w);
                 double half = pool.Radius * most * (1 + 2.5 * Math.Sqrt(slopeX * slopeX + slopeZ * slopeZ)) * 1.04 + 0.01;
                 BloodLook.PoolMaps(pool, b.Clock, half, slopeX, slopeZ, _poolColour, _poolMaskPixels, PoolMap);
-                _poolBase[slot].SetPixels32(_poolColour); _poolBase[slot].Apply(false, false);
-                _poolMask[slot].SetPixels32(_poolMaskPixels); _poolMask[slot].Apply(false, false);
+                int cell = _poolCell[slot];
+                PaintCell(cell);
+                p.uvScale = new Vector2(1f / PoolGrid, 1f / PoolGrid);
+                p.uvBias = new Vector2(cell % PoolGrid / (float)PoolGrid, cell / PoolGrid / (float)PoolGrid);
                 _poolVersion[slot] = pool.Version;
                 _poolPainted[slot] = b.Clock;
                 // (straight down onto the ground; its local x is the JS's x, its local y the Unity z)
@@ -384,6 +464,7 @@ namespace Hacs.Viewer.Showcase.Blood
                 p.pivot = new Vector3(0, 0, 0.3f);
                 if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
             }
+            PoolsDrawn = drawn;
         }
 
         private void DrawMarks(Vector3 eye)
@@ -437,6 +518,7 @@ namespace Hacs.Viewer.Showcase.Blood
             foreach (DecalProjector p in _marks) if (p != null) p.gameObject.SetActive(false);
             _stainsVersion = -1;
             Array.Fill(_poolVersion, -1);
+            for (int i = 0; i < _poolCell.Length; i++) FreeCell(i);
             Array.Clear(_poolPainted, 0, _poolPainted.Length);
         }
 

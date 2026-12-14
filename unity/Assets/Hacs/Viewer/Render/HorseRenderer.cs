@@ -235,7 +235,7 @@ namespace Hacs.Viewer
             if (_bones != null)
             {
                 _block.SetFloatArray(BoneBaseId, _bases);
-                Graphics.DrawMeshInstanced(look.Mesh, 0, _material, _identity, count, _block, ShadowCastingMode.On, true);
+                if (DrawParts.Horses) Graphics.DrawMeshInstanced(look.Mesh, 0, _material, _identity, count, _block, ShadowCastingMode.On, true);
             }
             Instances += count;
             Calls++;

@@ -1144,6 +1144,8 @@ namespace Hacs.Viewer.Showcase
                 if (ImpactFx == null || !ImpactFx.Plays(v.Source)) { ImpactFx?.Destroy(); ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null); }
                 ImpactFx.Update(v.Playback.Time, v.Drawn);
             }
+            // (round 3: a lap each, so a bench tells them apart; the impacts' worst is a replay's first frame, its plan built over the whole record)
+            FrameCost.Lap("impacts");
             // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
             if (_fire != null)
             {
@@ -1151,9 +1153,11 @@ namespace Hacs.Viewer.Showcase
                 _fire.GroundAt = GroundAt;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
             }
+            FrameCost.Lap("fire");
             if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
+            FrameCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
-            FrameCost.Lap("fire+water+hits");
+            FrameCost.Lap("hits");
             if (Cut != null) { PlaceCut(v); Meter(v.ViewCamera, Cut.Camera(CutTime, 1f / 30f).First); return; }
             if (Live != null && _motionBlur != null)
             {
@@ -1335,6 +1339,21 @@ namespace Hacs.Viewer.Showcase
         public global::Hacs.Viewer.Showcase.Blood.ShowcaseBlood BloodFx { get; private set; }
         /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
         public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
+
+        /// <summary>Lane 5 round 3 (FxBench's "nofx"): every effect of the showcase on or off at once (dust, smoke, weather, fire, water, hits, sparks, blood, blows).</summary>
+        public void FxOn(bool on)
+        {
+            if (_dust != null) _dust.On = on;
+            if (_smoke != null) _smoke.On = on;
+            if (_weather != null) _weather.On = on;
+            if (_fire != null) _fire.On = on;
+            if (_splash != null) _splash.On = on;
+            if (_hits != null) _hits.On = on;
+            if (_sparks != null) _sparks.On = on;
+            if (BloodFx != null) BloodFx.On = on;
+            if (ImpactFx != null) ImpactFx.On = on;
+            if (Extras != null) Extras.On = on;
+        }
         private Light _fill;
 
         /// <summary>Plan the cut of the fight open (its cameras on the sun's side, kept off the ground and inside the floor's rail) and show it; null takes it off.</summary>
