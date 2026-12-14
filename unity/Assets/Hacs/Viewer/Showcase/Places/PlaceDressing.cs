@@ -958,8 +958,12 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 float x = -w / 2 + (k + 0.5f) * w / runs, len = w / runs + 0.02f;
                 front[k] = high - (k % 2 == 1 ? R(1.5f, 4f) : R(0f, 1f));
+                float backTop = high - R(0.5f, 4f);
                 Kit.Box("dunstone", P(x, -l / 2 + thick / 2) + Vector3.down * sink, new Vector3(len, front[k] + sink, thick), yaw);
-                Kit.Box("dunstone", P(x, l / 2 - thick / 2) + Vector3.down * sink, new Vector3(len, high + sink - R(0.5f, 4f), thick), yaw);
+                Kit.Box("dunstone", P(x, l / 2 - thick / 2) + Vector3.down * sink, new Vector3(len, backTop + sink, thick), yaw);
+                // (round 14: the broken wall-head: a few ragged steps of masonry left standing on each stretch, so its line against the sky is torn, not level)
+                Jagged(x, -l / 2 + thick / 2, len, front[k], thick, P, yaw);
+                Jagged(x, l / 2 - thick / 2, len, backTop, thick, P, yaw);
             }
             Kit.Box("dunstone", P(-w / 2 + thick / 2, 0) + Vector3.down * sink, new Vector3(thick, high + sink - R(0f, 1f), l - 2 * thick), yaw);
             Kit.Box("dunstone", P(w / 2 - thick / 2, 0) + Vector3.down * sink, new Vector3(thick, high + sink - R(0f, 1.5f), l - 2 * thick), yaw);
@@ -1027,6 +1031,18 @@ namespace Hacs.Viewer.Showcase.Places
                     }
                     Kit.Begin("stand " + side);
                 }
+            }
+        }
+
+        /// <summary>Round 14: a ruined wall-head's ragged steps: on the stretch of <paramref name="len"/> m whose top is <paramref name="top"/>, two or three narrower blocks
+        /// standing higher, each set back from the faces a little, the gaps between them the broken parts.</summary>
+        private void Jagged(float x, float z, float len, float top, float thick, Func<float, float, Vector3> P, float yaw)
+        {
+            int n = 2 + Pick(2);
+            for (int j = 0; j < n; j++)
+            {
+                float w = len * R(0.12f, 0.3f), at = x + R(-len / 2 + w / 2, len / 2 - w / 2);
+                Kit.Box("dunstone", P(at, z) + Vector3.up * (top - 0.05f), new Vector3(w, R(0.4f, 2.2f), thick * R(0.6f, 0.95f)), yaw);
             }
         }
 

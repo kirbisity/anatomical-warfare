@@ -150,6 +150,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         public static void ContactSheet()
         {
             string outDir = Argument("-placeOut") ?? throw new ArgumentException("-placeOut <dir> is required");
+            ShowcaseForest.ImpostorDump = Argument("-impostorDump");   // (round 14: the impostors' bakes written out, a check)
             // (-placePasses bare,before,after: each pass into its own folder, in one editor session; default: the game as it stands)
             string[] passes = (Argument("-placePasses") ?? (Argument("-placeBare") == "1" ? "bare" : "after")).Split(',');
             // (-placeFrames 150,240,330: each pass at each frame, a folder a frame (f150, ...): blows looked for without a session a frame)
