@@ -44,7 +44,7 @@ namespace Hacs.Viewer
             long lap = LoadLap.Now, t = lap;
             _renderer = new HelmetRenderer(meshes);
             t = LoadLap.Add("prepare: helmet dresser: the replays' helmets' renderer", t);
-            _looks = looks ?? LooksFromResources();
+            _looks = looks ?? KeptLooks();
             t = LoadLap.Add("prepare: helmet dresser: the looks read", t);
             // (the Unity look's finish on the looks: HelmetLookDress, once a looks file)
             HelmetLookDress.Apply(_looks);
@@ -59,6 +59,22 @@ namespace Hacs.Viewer
                 LoadLap.Add("prepare: helmet dresser: the looks' renderer", t);
             }
             LoadLap.Add("prepare: helmet dresser", lap);
+        }
+
+        /// <summary>
+        /// (round 14) The looks read and dressed once a run, kept for the next battle's dresser (their finish, HelmetLookDress, is 2 to 6 s; the looks
+        /// are only read, never changed, after it). False: read again for each dresser, as before.
+        /// </summary>
+        public static bool KeepLooks = true;
+        private static HelmetLooks _kept;
+
+        /// <summary>The kept looks given up (memory: the looks' pieces, read from 17 MB of bakes); the next dresser reads them again.</summary>
+        public static void ForgetKeptLooks() => _kept = null;
+
+        private static HelmetLooks KeptLooks()
+        {
+            if (!KeepLooks) return LooksFromResources();
+            return _kept ??= LooksFromResources();
         }
 
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>

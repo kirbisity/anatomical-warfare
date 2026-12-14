@@ -467,3 +467,31 @@ Next cheap steps, not done:
 - Make the crowd's hair cards on worker threads too (1.1 s).
 - Keep the dressed helmet looks for the whole run, so only the first battle pays the 2.2 s.
 - Make a far crowd man's head mesh lazily, when he is first drawn large (most of 500 men never are).
+
+## Round 14 (the three cheap load steps)
+
+- **Hair cards on worker threads.** A crowd head's hair cards (`HairCards.Build`, a pure build) are now made with its shape, on the workers, and
+  only the hair mesh is made on the main thread. Crowd heads went from 2.7 s to 1.6 s (shape and cards on workers 1.28 s, head meshes 0.20 s,
+  hair meshes 0.09 s).
+- **Helmet looks kept across battles.** `HelmetDresser.KeepLooks`: the looks are read and dressed once per run. Nothing changes them after
+  HelmetLookDress, which was checked. A next battle's dresser now takes 0.25 s instead of 2.5 s (FxBench builds one at its end). The cost is that
+  the looks' pieces stay in memory between battles; they are read from 17 MB of bakes. `ForgetKeptLooks()` gives them up.
+- **Lazy crowd heads.** `HeadRenderer.LazyCrowd`: a crowd template's head (shape, hair, meshes) is made at the first draw that shows one of its
+  men, before any head is drawn that frame, so no man is ever drawn headless. The helmets' head ratio is set at the open, from the same radius. The
+  head is the same mesh whenever it is made.
+  - On custom500 this saves nothing: the opening camera sees every man, so all 503 heads are made in the first frame (1.6 s there instead of in
+    Open). It only helps where the opening camera leaves men out of view.
+  - Keeping pixels identical rules out a size line, because a crowd head is drawn at every size. So "far" here means "not drawn yet".
+- **Test:** HeadLazyTests.
+  - Looking into the sky: no crowd head is made.
+  - Turned on the battle from 400 m: every crowd man drawn has his head in that same frame, with the same vertices, colours and triangles as the
+    open made before.
+
+| custom500 viewer load (FxBench, Low) | before the split | round 13 | round 14 |
+|---|---|---|---|
+| Prepare | 6.1 s | 2.7 s | 2.8 s (a next battle: 0.5 s) |
+| Open | 24.9 s | 11.1 s | 7.5 s |
+| first 3 frames (wall) | 0.9 s | 0.9 s | 2.3 s (the crowd heads) |
+| **total** | **about 32 s** | **about 15 s** | **about 12.6 s** (a next battle: about 10 s) |
+
+Gate 903, 885 passed, 0 failed.

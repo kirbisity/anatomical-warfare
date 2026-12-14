@@ -61,10 +61,19 @@ namespace Hacs.Viewer
             HairSeedId = Shader.PropertyToID("_HairSeed");
 
         /// <summary>His hair for his head (<paramref name="head"/>, built from <paramref name="g"/>): null when he has none to draw.</summary>
-        private HairDraw MakeHair(HeadGeometry g, FaceRecord record, HeadMesh head, string name)
+        private HairDraw MakeHair(HeadGeometry g, FaceRecord record, HeadMesh head, string name) => MakeHair(HairCardsOf(g, record), g, record, head, name);
+
+        /// <summary>His hair's cards (a pure build: round 14 makes a crowd's on worker threads).</summary>
+        private static HairMesh HairCardsOf(HeadGeometry g, FaceRecord record)
         {
             FaceCast cast = record.Cast;
-            HairMesh built = HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7);
+            return HairCards.Build(g, cast.HairStyle, cast.HairLength, cast.FacialHair, HairCards.HelmOf(record), (int)(cast.Detail[0] * 1000) + 7);
+        }
+
+        /// <summary>His hair from its cards (<see cref="HairCardsOf"/>): null when he has none to draw.</summary>
+        private HairDraw MakeHair(HairMesh built, HeadGeometry g, FaceRecord record, HeadMesh head, string name)
+        {
+            FaceCast cast = record.Cast;
             if (built.Empty) return null;
             int n = built.Count;
             var points = new Vector3[n];
