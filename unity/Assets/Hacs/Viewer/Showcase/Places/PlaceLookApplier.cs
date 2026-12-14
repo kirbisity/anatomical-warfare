@@ -157,7 +157,20 @@ namespace Hacs.Viewer.Showcase.Places
             // sun stands at 38 degrees (the plain) the far ridges, wholly in that fog, drew orange under a blue sky. Its lightness is kept)
             // (half the sun's move, its square root: the whole move drew the ridges lavender, the air's own blue and the grade's magenta on top of it)
             spec.FogColour = TintKeepingLight(spec.FogColour, new[] { Math.Sqrt(d.SunTint[0]), Math.Sqrt(d.SunTint[1]), Math.Sqrt(d.SunTint[2]) });
+            // (round 6: and no magenta in it: where red and blue both stand over green (a high sun's fog under the grade's tint, the ridges mauve) green is lifted to
+            // their mean, its lightness kept. A low sun's orange fog (green over the mean of red and blue) is as it was)
+            spec.FogColour = NoMagenta(spec.FogColour);
             spec.FogDensity = (float)PlaceLookResolver.FogFor(spec.FogDensity, d.FogGain, hazeFollow, r.Data.Visibility);
+        }
+
+        /// <summary>A colour with its green lifted to the mean of its red and blue where it is under it (no magenta cast), its lightness kept.</summary>
+        public static Color NoMagenta(Color c)
+        {
+            float mean = (c.r + c.b) * 0.5f;
+            if (c.g >= mean) return c;
+            var t = new Color(c.r, mean, c.b, c.a);
+            float was = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, now = 0.2126f * t.r + 0.7152f * t.g + 0.0722f * t.b;
+            return now > 1e-5f ? new Color(t.r * was / now, t.g * was / now, t.b * was / now, c.a) : c;
         }
 
         /// <summary>The most a weather's warmth moves the grade's colour filter either way.</summary>
