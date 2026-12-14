@@ -270,9 +270,12 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>writeHeader's BASE block (v3): u8 1 and the man's base record (bodyrecord.mjs baseRecord) for a man drawn in full, else u8 0.</summary>
-        public static void WriteBase(HrplWriter out_, IBoutView bout, int index)
+        public static void WriteBase(HrplWriter out_, IBoutView bout, int index) => WriteBase(out_, bout, index, DrawnInFull(bout));
+
+        /// <summary>WriteBase with <paramref name="full"/> (<see cref="DrawnInFull"/> of this bout, as it stands) already made: a header of every man makes it once, not once a man.</summary>
+        public static void WriteBase(HrplWriter out_, IBoutView bout, int index, bool[] full)
         {
-            if (DrawnInFull(bout)[index]) WriteRecord(out_, BaseRecord(bout, bout.Men[index], false));
+            if (full[index]) WriteRecord(out_, BaseRecord(bout, bout.Men[index], false));
             else out_.U8(0);
         }
 
@@ -280,11 +283,15 @@ namespace Hacs.Game.Frames
         /// bodyrecord.mjs writeCrowd: u16 his colouring (crowdColourings: the first man of his crowd key's), then u8 1 and the crowd's base record
         /// (baseRecord's crowd form, for the first man of a colouring in a crowd) or u8 0.
         /// </summary>
-        public static void WriteCrowd(HrplWriter out_, IBoutView bout, HrplCrowdKeys keys, int index)
+        public static void WriteCrowd(HrplWriter out_, IBoutView bout, HrplCrowdKeys keys, int index) =>
+            WriteCrowd(out_, bout, index, Firsts(bout, keys, false), DrawnInFull(bout));
+
+        /// <summary>WriteCrowd with <paramref name="colourings"/> (<see cref="Firsts"/> of the crowd's keys, shape false) and <paramref name="full"/> already made, as the bout stands.</summary>
+        public static void WriteCrowd(HrplWriter out_, IBoutView bout, int index, int[] colourings, bool[] full)
         {
-            int colouring = Firsts(bout, keys, false)[index];
+            int colouring = colourings[index];
             out_.U16(colouring);
-            if (!DrawnInFull(bout)[index] && colouring == index) WriteRecord(out_, BaseRecord(bout, bout.Men[index], true));
+            if (!full[index] && colouring == index) WriteRecord(out_, BaseRecord(bout, bout.Men[index], true));
             else out_.U8(0);
         }
     }
