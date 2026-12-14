@@ -391,9 +391,19 @@ namespace Hacs.Sim.Foundation
                 toBuf = new double[n * 2];
             }
             double[] from = fromBuf;
-            double[] to = toBuf;
+            for (int i = 0; i < n; i++) from[i] = list[i];
+            double[] sorted = SortedInPlace(from, toBuf, n);
+            for (int i = 0; i < n; i++) list[i] = sorted[i];
+        }
+
+        /// <summary>
+        /// <see cref="StableSortAscending(List{double}, ref double[], ref double[])"/> on the first <paramref name="n"/> numbers of <paramref name="from"/>
+        /// (and <paramref name="to"/> as scratch, both at least that long): the array that holds them sorted, which is one of the two.
+        /// </summary>
+        public static double[] SortedInPlace(double[] from, double[] to, int n)
+        {
             bool notANumber = false;
-            for (int i = 0; i < n; i++) { double v = list[i]; from[i] = v; if (v != v) notANumber = true; }
+            for (int i = 0; i < n; i++) if (from[i] != from[i]) notANumber = true;
             if (n <= 24 && !notANumber)
             {
                 // A few numbers, none NaN: a stable insertion sort (b - a < 0 is b < a for these, a strict weak order, so the stable result is the merge's, whatever the method).
@@ -404,8 +414,7 @@ namespace Hacs.Sim.Foundation
                     while (j >= 0 && x - from[j] < 0) { from[j + 1] = from[j]; j--; }
                     from[j + 1] = x;
                 }
-                for (int i = 0; i < n; i++) list[i] = from[i];
-                return;
+                return from;
             }
             if (!notANumber)
             {
@@ -436,8 +445,7 @@ namespace Hacs.Sim.Foundation
                         from = to;
                         to = swapped;
                     }
-                    for (int i = 0; i < n; i++) list[i] = from[i];
-                    return;
+                    return from;
                 }
             }
             for (int width = 1; width < n; width *= 2)
@@ -454,7 +462,7 @@ namespace Hacs.Sim.Foundation
                 from = to;
                 to = swap;
             }
-            for (int i = 0; i < n; i++) list[i] = from[i];
+            return from;
         }
 
         /// <summary>The same for ints (indices): `(a, b) => a - b`.</summary>

@@ -173,15 +173,41 @@ namespace Hacs.Sim.Physics
             double toX = Math.Floor((x + radius) / cell);
             double fromZ = Math.Floor((z - radius) / cell);
             double toZ = Math.Floor((z + radius) / cell);
+            if (!sorted)
+            {
+                for (double cx = fromX; cx <= toX; cx += 1)
+                {
+                    for (double cz = fromZ; cz <= toZ; cz += 1)
+                    {
+                        if (!grid.Cells.TryGetValue(cx * 4096 + cz, out List<double> list) || list == null) continue;
+                        for (int k = 0; k < list.Count; k += 1) found.Add(list[k]);
+                    }
+                }
+                return found;
+            }
+            // (Sorted: gathered into the grid's sort array and put into the list once, sorted, not added, read back and written again.)
+            double[] gathered = grid.SortFrom ?? (grid.SortFrom = new double[64]);
+            int n = 0;
             for (double cx = fromX; cx <= toX; cx += 1)
             {
                 for (double cz = fromZ; cz <= toZ; cz += 1)
                 {
                     if (!grid.Cells.TryGetValue(cx * 4096 + cz, out List<double> list) || list == null) continue;
-                    for (int k = 0; k < list.Count; k += 1) found.Add(list[k]);
+                    int inCell = list.Count;
+                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, System.Math.Max(gathered.Length * 2, n + inCell));
+                    for (int k = 0; k < inCell; k += 1) gathered[n++] = list[k];
                 }
             }
-            if (sorted) Js.StableSortAscending(found, ref grid.SortFrom, ref grid.SortTo);
+            grid.SortFrom = gathered;
+            return SortedInto(grid, found, n);
+        }
+
+        /// <summary>The first <paramref name="n"/> numbers of the grid's sort array, sorted ascending (stable), put into <paramref name="found"/> (cleared already).</summary>
+        private static List<double> SortedInto(FloorGrid grid, List<double> found, int n)
+        {
+            if (grid.SortTo == null || grid.SortTo.Length < grid.SortFrom.Length) grid.SortTo = new double[grid.SortFrom.Length];
+            double[] sorted = Js.SortedInPlace(grid.SortFrom, grid.SortTo, n);
+            for (int i = 0; i < n; i++) found.Add(sorted[i]);
             return found;
         }
 
@@ -195,20 +221,24 @@ namespace Hacs.Sim.Physics
             double cx = Math.Floor(x / cell);
             double cz = Math.Floor(z / cell);
             found.Clear();
+            double[] gathered = grid.SortFrom ?? (grid.SortFrom = new double[64]);
+            int n = 0;
             for (int dx = -1; dx <= 1; dx += 1)
             {
                 for (int dz = -1; dz <= 1; dz += 1)
                 {
                     if (!grid.Cells.TryGetValue((cx + dx) * 4096 + (cz + dz), out List<double> list) || list == null) continue;
-                    for (int k = 0; k < list.Count; k += 1)
+                    int inCell = list.Count;
+                    if (n + inCell > gathered.Length) System.Array.Resize(ref gathered, System.Math.Max(gathered.Length * 2, n + inCell));
+                    for (int k = 0; k < inCell; k += 1)
                     {
                         double other = list[k];
-                        if (other != index && JsMath.Pow(grid.X[(int)other] - x, 2) + JsMath.Pow(grid.Z[(int)other] - z, 2) < cell * cell) found.Add(other);
+                        if (other != index && JsMath.Pow(grid.X[(int)other] - x, 2) + JsMath.Pow(grid.Z[(int)other] - z, 2) < cell * cell) gathered[n++] = other;
                     }
                 }
             }
-            Js.StableSortAscending(found, ref grid.SortFrom, ref grid.SortTo);
-            return found;
+            grid.SortFrom = gathered;
+            return SortedInto(grid, found, n);
         }
 
         /// <summary>
