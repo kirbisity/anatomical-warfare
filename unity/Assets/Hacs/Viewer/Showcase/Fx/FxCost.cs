@@ -17,7 +17,9 @@ namespace Hacs.Viewer.Showcase.Fx
         // (round 7: the frames a lap allocated more than OverBytes in; the heap's size moves in 4 KB steps, so a lap's single frame reads 0 or 4096 and up)
         public const long OverBytes = 1024;
         private static readonly int[] Over = new int[Most];
-        private static int _count, _frames;
+        private static int _count, _frames, _gcAt;
+        /// <summary>Frames left out of the bytes (and times) since <see cref="Reset"/>: a collection ran in them.</summary>
+        public static int Collected { get; private set; }
         private static long _last, _lastTicks;
         // (round 8: each name's time too, for the parts FrameCost has no room for (BattleViewer.Lapped's))
         private static readonly long[] TicksNow = new long[Most], TicksSum = new long[Most], TicksWorst = new long[Most];
@@ -26,12 +28,18 @@ namespace Hacs.Viewer.Showcase.Fx
         public static void Begin()
         {
             if (!On) return;
+            // (round 24: a frame a collection ran in is left out of the bytes: the heap's used size fell in it, and a lap read a loss, not its allocations)
+            int gc = GC.CollectionCount(0);
+            bool collected = gc != _gcAt;
+            _gcAt = gc;
+            if (collected) Collected++;
             for (int i = 0; i < _count; i++)
             {
+                if (collected) { Now[i] = 0; TicksNow[i] = 0; }
                 Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; if (Now[i] > OverBytes) Over[i]++; Now[i] = 0;
                 TicksSum[i] += TicksNow[i]; if (TicksNow[i] > TicksWorst[i]) TicksWorst[i] = TicksNow[i]; TicksNow[i] = 0;
             }
-            _frames++;
+            if (!collected) _frames++;
             _last = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             _lastTicks = Watch.ElapsedTicks;
         }
@@ -95,6 +103,6 @@ namespace Hacs.Viewer.Showcase.Fx
             return s.Length == 0 ? "none" : s.ToString();
         }
 
-        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; Over[i] = 0; TicksNow[i] = 0; TicksSum[i] = 0; TicksWorst[i] = 0; } _frames = 0; }
+        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; Over[i] = 0; TicksNow[i] = 0; TicksSum[i] = 0; TicksWorst[i] = 0; } _frames = 0; Collected = 0; _gcAt = GC.CollectionCount(0); }
     }
 }

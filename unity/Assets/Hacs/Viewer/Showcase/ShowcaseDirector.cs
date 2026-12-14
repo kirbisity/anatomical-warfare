@@ -334,7 +334,9 @@ namespace Hacs.Viewer.Showcase
         private string Shown => viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null;
 
         /// <summary>The look's numbers at the place shown (L0: PlaceLookApplier.Spec; a family's root's are ShowcaseLooks.Spec's, value for value).</summary>
-        private ShowcaseLook LookHere() => Places.PlaceLookApplier.Spec(_look, Shown);
+        private ShowcaseLook LookHere(ShowcaseLook into = null) => Places.PlaceLookApplier.Spec(_look, Shown, into);
+        // (round 24, the per-frame garbage: each frame's caller its own kept look to be made in, not a new one a call)
+        private readonly ShowcaseLook _lookHere0 = new ShowcaseLook(), _lookHere1 = new ShowcaseLook(), _lookHere2 = new ShowcaseLook(), _lookHere3 = new ShowcaseLook();
 
         // ---- the Colosseum (C1)
         /// <summary>The amphitheatre's values (the live loop's colosseum.*).</summary>
@@ -668,7 +670,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyLook()
         {
             if (viewer == null) return;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere0);
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
             // (round 5: in the Night family the lamps are the key light and the moon a faint fill: the night look's moon is tuned for the open field's torches)
             bool electric = Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Family == Places.PlaceFamilies.Night;
@@ -857,7 +859,7 @@ namespace Hacs.Viewer.Showcase
 
         private void ApplyAmbient()
         {
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere1);
             if (!_ambientHave || !Profile.Probes)
             {
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -1079,7 +1081,7 @@ namespace Hacs.Viewer.Showcase
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere2);
             // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
             bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
             _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
@@ -1160,7 +1162,7 @@ namespace Hacs.Viewer.Showcase
                 (_stage?.Dressing ?? _ringCrowd).ClearView(eye, aim);
             }
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;
             if (air.Extinction <= 0) return;
             if (OpenAir)
@@ -1261,7 +1263,7 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
             _dust?.Update(v);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
-            _leaves?.Update(v, v.ViewCamera, GroundAt);
+            _leaves?.Update(v, v.ViewCamera, GroundAtFn);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");
@@ -1307,11 +1309,11 @@ namespace Hacs.Viewer.Showcase
             if (_fire != null)
             {
                 _fire.SetQualityIfChanged(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Spec.Quality);
-                _fire.GroundAt = GroundAt;
+                _fire.GroundAt = GroundAtFn;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
-            if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
+            if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
@@ -1624,6 +1626,9 @@ namespace Hacs.Viewer.Showcase
             if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
             _colosseum?.DrawAir(v.Playback.Time, camera, sun, ColosseumLook);
         }
+
+        // (round 24: GroundAt as a delegate made once, not one a frame at each of its three uses)
+        private static readonly System.Func<Vector3, float> GroundAtFn = GroundAt;
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>
         public static float GroundAt(Vector3 p)

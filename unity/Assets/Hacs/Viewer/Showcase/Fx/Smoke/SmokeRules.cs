@@ -33,8 +33,11 @@ namespace Hacs.Viewer.Showcase.Fx
         public static GunKind KindOf(string text)
         {
             if (string.IsNullOrEmpty(text)) return GunKind.None;
-            string t = text.ToLowerInvariant();
-            foreach (string q in Quiet) if (t == q || t.StartsWith(q + ":", StringComparison.Ordinal)) return GunKind.None;
+            // (round 24: lowered only where it has an upper-case letter, and "q:" matched in place, not joined: called a frame for each shooter)
+            string t = text;
+            for (int i = 0; i < text.Length; i++) if (char.ToLowerInvariant(text[i]) != text[i]) { t = text.ToLowerInvariant(); break; }
+            foreach (string q in Quiet)
+                if (t == q || t.Length > q.Length && t[q.Length] == ':' && t.StartsWith(q, StringComparison.Ordinal)) return GunKind.None;
             foreach (string c in Cannon) if (t.Contains(c)) return GunKind.Cannon;
             foreach (string h in Hand) if (t.Contains(h)) return GunKind.Hand;
             return GunKind.None;

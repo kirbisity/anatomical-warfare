@@ -72,6 +72,7 @@ namespace Hacs.Viewer.Showcase.Places
         public static void Forget()
         {
             _resolved.Clear();
+            _lastSet = false;
             _data = null;
         }
 
@@ -88,16 +89,23 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>A place resolved (under <see cref="Level"/>'s weather when the level is fought there), at <see cref="Tier"/>.</summary>
         public static ResolvedLook Resolve(string place)
         {
+            // (round 24: the place asked for a frame, its key not joined again: the last one kept; a level, tier or table change forgets it)
+            if (_lastSet && string.Equals(place, _lastPlace, StringComparison.Ordinal)) return _last;
             string key = (place ?? "") + "|" + _level + "|" + (int)Tier;
-            if (_resolved.TryGetValue(key, out ResolvedLook r)) return r;
+            if (_resolved.TryGetValue(key, out ResolvedLook r)) { _lastPlace = place; _last = r; _lastSet = true; return r; }
             LevelEntry level = _level != null ? PlaceLevels.Level(_level) : null;
             ModeEntry mode = _level != null && level == null ? PlaceLevels.Mode(_level) : null;
             if (level != null && level.Scene == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
             else if (mode != null && mode.Place == place) r = PlaceLookResolver.ResolveMode(_level, Tier, Data);
             else r = PlaceLookResolver.Resolve(place, Tier, null, Data);
             _resolved[key] = r;
+            _lastPlace = place; _last = r; _lastSet = true;
             return r;
         }
+
+        private static string _lastPlace;
+        private static ResolvedLook _last;
+        private static bool _lastSet;
 
         /// <summary>The ShowcaseLooks index a place is drawn with: its family's root look.</summary>
         public static int LookFor(string place) => _bypass ? ShowcaseLooks.ForPlaceBefore(place) : Resolve(place).RootLook;
@@ -125,13 +133,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// it was. The family's look is its asset's (made from ShowcaseLooks.Untuned), the kept file's values put over it (ShowcaseLooks.Tune, as before), and, for a place
         /// that is not the root, moved by its data (<see cref="Move"/>) and its override.
         /// </summary>
-        public static ShowcaseLook Spec(int look, string place)
+        public static ShowcaseLook Spec(int look, string place) => Spec(look, place, null);
+
+        /// <summary>
+        /// (round 24) <see cref="Spec(int, string)"/> made in <paramref name="into"/> where it is a family's look (the director's each frame: no new look a frame); null
+        /// <paramref name="into"/>: a new one. The numbers are the same; what is returned is only good until the next call with the same <paramref name="into"/>.
+        /// </summary>
+        public static ShowcaseLook Spec(int look, string place, ShowcaseLook into)
         {
             if (_bypass) return ShowcaseLooks.Spec(look);
             ResolvedLook r = Resolve(place);
             if (look != r.RootLook) return ShowcaseLooks.Spec(look);
             PlaceFamily family = Family(r.Family);
-            ShowcaseLook spec = family.Look != null && !string.IsNullOrEmpty(family.Look.Name) ? family.Look.Clone() : ShowcaseLooks.Untuned(look);
+            ShowcaseLook spec = family.Look != null && !string.IsNullOrEmpty(family.Look.Name) ? (into != null ? into.CopyFrom(family.Look) : family.Look.Clone()) : ShowcaseLooks.Untuned(look);
             ShowcaseLooks.Tune?.Invoke(look, spec);
             if (r.DeltasFromData) Move(spec, r, family.HazeFollow);
             if (!r.Override.IsIdentity) Override(spec, r.Override);

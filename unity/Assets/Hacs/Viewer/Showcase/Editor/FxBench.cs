@@ -158,6 +158,8 @@ namespace Hacs.Viewer.Showcase.Editor
             FxWarm.On = Array.IndexOf(Environment.GetCommandLineArgs(), "-nowarm") < 0;
             // (round 22: -census, the managed heap: each load lap's growth, and HeapCensus's owners after the open and after the first frames)
             bool census = Array.IndexOf(Environment.GetCommandLineArgs(), "-census") >= 0;
+            // (round 24: -allocProbe N, N steady frames from frame 100 recorded by the profiler with allocation call stacks: AllocProbe's report)
+            int allocProbe = int.Parse(ShowcaseCapture.Argument("-allocProbe") ?? "0");
             LoadLap.MemoryOn = census;
             if (census) Debug.Log($"[census] before the scene: mono used {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576.0:0} MB, live {GC.GetTotalMemory(true) / 1048576.0:0} MB");
             long sceneAt = LoadLap.Now;
@@ -269,7 +271,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (viewer.Bodies != null) Debug.Log($"[fxbench] bodies '{variant}' (the last frame): {viewer.Bodies.PosedMen} posed, {viewer.Bodies.TinyMen} on a shared far body, {viewer.Bodies.Instances} drawn in {viewer.Bodies.Calls} calls");
                     if (hands != null) Debug.Log($"[fxbench] hand and foot meshes '{variant}': {hands.Built - _builtAtStart} built in the run, {hands.Cached} kept, {hands.Late} late");
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
-                    if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
+                    if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them (" + FxCost.Collected + " frames with a collection left out) " + FxCost.Summary());
                     first = false;
                     FrameCost.On = false; FxCost.On = false;
                     variant = null;
@@ -277,6 +279,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 // (round 3: the laps of the first ten frames (the replay's opening: plans built, systems made) apart from the steady ones counted after)
                 if ((i == 30 || i == frames - 5) && first && census) Census("after " + i + " frames", director, viewer, source);
+                if (allocProbe > 0 && first && i == 100) AllocProbe.Start();
+                if (allocProbe > 0 && first && i == 100 + allocProbe && AllocProbe.Recording) { AllocProbe.Stop(); Debug.Log(AllocProbe.Report(int.Parse(ShowcaseCapture.Argument("-allocTop") ?? "40"), int.Parse(ShowcaseCapture.Argument("-allocDepth") ?? "6"))); }
                 if (i == 10 && first) { Debug.Log("[fxbench] laps of the first 10 frames " + FrameCost.Summary()); FrameCost.Reset(); Debug.Log("[fxbench] bytes of the first 10 frames " + FxCost.Summary()); FxCost.Reset(); }
                 viewer.Playback.SeekFrame((i * 2) % source.FrameCount);
                 var one = Stopwatch.StartNew();

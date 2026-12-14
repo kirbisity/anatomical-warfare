@@ -16,6 +16,11 @@ namespace Hacs.Viewer.Showcase.Fx
     /// </summary>
     public sealed class ImpactFx
     {
+        // (round 24: one generator a call site, seeded again for each event, as new System.Random(seed) was: SeedRandom)
+        private readonly SeedRandom _rng0 = new SeedRandom();
+        private readonly SeedRandom _rng1 = new SeedRandom();
+        private readonly SeedRandom _rng2 = new SeedRandom();
+
         // ---- free looks (not the page's numbers)
         private const float SparkWidth = 1.5f, SparkHot = 5f, FlashHot = 3.2f, FlashScale = 2.4f, LightGain = 3f, DustBoost = 1.7f, TrailBoost = 0.12f;
         private const float Window = 4.5f;
@@ -367,7 +372,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private void Strike(ImpactPlan.Burst b)
         {
-            var rng = new System.Random(b.Event * 7919 + 13);
+            var rng = _rng0.Reset(b.Event * 7919 + 13);
             float R() => (float)rng.NextDouble();
             if (b.Kind == ImpactPlan.BurstKind.Chips) { Chip(b, rng); Chipped++; return; }
             ImpactRules.SparkSpec spec = b.Kind == ImpactPlan.BurstKind.Deflect ? ImpactRules.Deflect : ImpactRules.Clash;
@@ -401,7 +406,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>weaponview.js spawnSparks with its own numbers (slice V2: the art's burst off steel, artdramaview.js felt): <paramref name="count"/> sparks all round, and the flash.</summary>
         public void Sparks(Vector3 at, int count)
         {
-            var rng = new System.Random(Struck * 7919 + count);
+            var rng = _rng1.Reset(Struck * 7919 + count);
             float R() => (float)rng.NextDouble();
             var p = new ParticleSystem.EmitParams { position = at };
             for (int k = 0; k < count; k++)
@@ -425,7 +430,7 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>Steel on a board, a haft or lacquer: splinters and flakes thrown off the contact, dull and few (free: the page throws none).</summary>
-        private void Chip(ImpactPlan.Burst b, System.Random rng)
+        private void Chip(ImpactPlan.Burst b, SeedRandom rng)
         {
             float R() => (float)rng.NextDouble();
             var p = new ParticleSystem.EmitParams { position = b.Point };
@@ -493,7 +498,7 @@ namespace Hacs.Viewer.Showcase.Fx
                     return;
                 }
             }
-            var rng = new System.Random(index * 104729 + 7);
+            var rng = _rng2.Reset(index * 104729 + 7);
             float R() => (float)rng.NextDouble();
             ShowcaseDust look = _director.Dust;
             Color tone = look != null ? look.Colour : new Color(0.5f, 0.42f, 0.3f, 0.4f);

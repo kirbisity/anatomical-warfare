@@ -11,6 +11,9 @@ namespace Hacs.Viewer.Showcase.Fx
     /// </summary>
     public sealed class SplashFx
     {
+        // (round 24: one generator a call site, seeded again for each event, as new System.Random(seed) was: SeedRandom)
+        private readonly SeedRandom _rng0 = new SeedRandom();
+
         /// <summary>A ford put on every place (the capture's proof), over the place's own.</summary>
         public static Ford? Forced;
 
@@ -74,7 +77,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             Splashes++;
             SplashSpec s = SplashRules.Of(strength, depth, Particles, horse);
-            var rng = new System.Random(_seed++ * 7919);
+            var rng = _rng0.Reset(_seed++ * 7919);
             float R() => (float)rng.NextDouble();
             // (the water's surface: the ford's own height where it has one over the ground, else just over the ground)
             float surface = Mathf.Max(at.y + 0.02f, SplashRules.SurfaceAt(All, at));
