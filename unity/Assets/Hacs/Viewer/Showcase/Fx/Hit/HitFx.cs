@@ -100,6 +100,8 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             if (e.Kind == FightShots.LandKind) { Land(e, index); return; }
             HitSpec s = HitRules.Of(e, Wet, Snow, Particles);
+            // (a recorded fight's landed blow throws the sweat a live one's does (LiveExtras.Blow, render.js showImpact's pale spray): impulse / 2 drops, at most 14)
+            if (e.Kind == "landed" && !(_source is LiveJsFrames)) Sweat(e, index);
             if (s.Dust + s.Spray + s.Snow == 0) return;
             Puffs++;
             var rng = new System.Random(index * 6151 + 3);
@@ -175,6 +177,28 @@ namespace Hacs.Viewer.Showcase.Fx
             // a man or a horse struck: the ball's puff off him (a bullet's blow is hard and blunt)
             Throw(new FightEvent { Kind = "landed", Point = e.Point, Impulse = 30f, Edge = 0f, Frame = e.Frame }, index);
         }
+
+        private void Sweat(FightEvent e, int index)
+        {
+            int count = Mathf.Min(14, Mathf.FloorToInt(e.Impulse / 2f + 0.5f));
+            if (count <= 0) return;
+            var rng = new System.Random(index * 3301 + 5);
+            float R() => (float)rng.NextDouble();
+            Vector3 n = e.Has(FightEvent.NormalGiven) && e.Normal.sqrMagnitude > 1e-6f ? e.Normal.normalized : Vector3.up;
+            for (int k = 0; k < count; k++)
+            {
+                Vector3 way = (n + new Vector3(R() - 0.5f, R() * 0.8f, R() - 0.5f)).normalized;
+                _spray.Emit(new ParticleSystem.EmitParams
+                {
+                    position = e.Point, velocity = way * (1.5f + R() * 1.4f), startSize = 0.012f + 0.01f * R(), startLifetime = 0.6f,
+                    startColor = new Color(0.86f, 0.86f, 0.82f, 0.75f),
+                }, 1);
+            }
+            Sweated += count;
+        }
+
+        /// <summary>Sweat drops thrown by recorded blows so far.</summary>
+        public int Sweated { get; private set; }
 
         /// <summary>The shots come down so far (the capture's log).</summary>
         public int Landed { get; private set; }

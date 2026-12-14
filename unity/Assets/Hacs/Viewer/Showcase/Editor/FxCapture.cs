@@ -25,6 +25,7 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool DemoShots;
             // (round 2: the sun lifted for the ring's shadow; a ford put across the fight with a plain water surface; a burning house off the fight)
             public float SunElevation;
+            public ShotKind Shot = ShotKind.Orbit;
             public bool Ford, Blaze;
         }
 
@@ -61,7 +62,7 @@ namespace Hacs.Viewer.Showcase.Editor
             jobs.Enqueue(new Job { Name = "fx2-field-blow", Fight = "duel-field" });
             jobs.Enqueue(new Job { Name = "fx3-colosseum-clash", Fight = "duel-colosseum" });
             jobs.Enqueue(new Job { Name = "fx4-mounted-hooves", Fight = "mounted", Frame = 300 });
-            jobs.Enqueue(new Job { Name = "fx5-sarhu-battle", Fight = "sarhu60", Frame = 420, DemoShots = true });
+            jobs.Enqueue(new Job { Name = "fx5-sarhu-battle", Fight = "sarhu60-shots", Frame = 420, DemoShots = true });
             jobs.Enqueue(new Job { Name = "fx6-sengoku-mist", Fight = "duel-sengoku" });
             jobs.Enqueue(new Job { Name = "fx7-field-rain", Fight = "duel-field", Weather = "rain" });
             jobs.Enqueue(new Job { Name = "fx8-sengoku-snow", Fight = "duel-sengoku", Weather = "snow" });
@@ -71,6 +72,7 @@ namespace Hacs.Viewer.Showcase.Editor
             jobs.Enqueue(new Job { Name = "fx12-field-ford-blow", Fight = "duel-field", Ford = true });
             jobs.Enqueue(new Job { Name = "fx13-sengoku-night-ash-blaze", Fight = "duel-sengoku", Look = 3, Weather = "ash", Blaze = true });
             jobs.Enqueue(new Job { Name = "fx14-colosseum-blow", Fight = "duel-colosseum" });
+            jobs.Enqueue(new Job { Name = "fx15-colosseum-close-blow", Fight = "duel-colosseum", Shot = ShotKind.LowClose });
             string only = ShowcaseCapture.Argument("-only");
             if (only != null) { var kept = new Queue<Job>(); foreach (Job j in jobs) if (j.Name.Contains(only)) kept.Enqueue(j); jobs = kept; }
 
@@ -84,7 +86,6 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     if (jobs.Count == 0)
                     {
-                        impact?.Destroy();
                         viewer.ViewCamera.targetTexture = null; target.Release(); director.End();
                         return false;
                     }
@@ -99,20 +100,21 @@ namespace Hacs.Viewer.Showcase.Editor
                     // (round 2: a fight whose record carries its volleys (v14 shots) is caught just after its last shot, the clouds of all of them in the air)
                     if (job.DemoShots)
                     {
-                        int shots = 0;
-                        foreach (FightEvent e in source.Events) if (e.Kind == FightShots.ShotKind) shots++;
-                        if (shots > 0) job.Frame = EventFrame(source, new[] { FightShots.ShotKind }, shots - 1, 20, job.Frame);
+                        // (the last gun's: a bow's shot raises no smoke, and a hand gun's cloud is gone in its linger)
+                        int lastGun = -1;
+                        foreach (FightEvent e in source.Events) if (e.Kind == FightShots.ShotKind && SmokeRules.KindOf(e.Text) != GunKind.None) lastGun = e.Frame;
+                        if (lastGun >= 0) job.Frame = Mathf.Min(source.FrameCount - 1, lastGun + 30);
                     }
                     if (job.Frame == 0)
                         job.Frame = job.Name.Contains("blow")
                             ? EventFrame(source, new[] { "landed" }, 1, 3, source.FrameCount / 2)
                             : EventFrame(source, new[] { "clash", "deflect", "glance" }, 0, 2, source.FrameCount / 2);
                     director.SetLook(job.Look >= 0 ? job.Look : ShowcaseLooks.For(source));
-                    director.SetShot(ShotKind.Orbit);
+                    director.SetShot(job.Shot);
                     director.Dust?.Clear();
                     BeginJob(director, job);
-                    impact?.Destroy();
-                    impact = ImpactFx.Attach(director, null);
+                    // (round 2: the director strikes a replay's impacts itself when no cut plays it; the capture reads its)
+                    impact = null;
                     rolled = Mathf.Max(0, job.Frame - Preroll);
                     viewer.Playback.SeekFrame(rolled);
                     viewer.SnapCamera();
@@ -124,14 +126,14 @@ namespace Hacs.Viewer.Showcase.Editor
                     rolled = Math.Min(job.Frame, rolled + 1);
                     viewer.Playback.SeekFrame(rolled);
                     viewer.DrawFrame();
-                    impact.Update(viewer.Playback.Time, viewer.Drawn);
+                    impact = director.ImpactFx;
                     StepJob(director, job, rolled);
                     return true;
                 }
                 if (stage <= Settle) { viewer.SnapCamera(); viewer.DrawFrame(); director.Tick(); stage++; return true; }
                 viewer.SnapCamera();
                 viewer.DrawFrame();
-                impact.Update(viewer.Playback.Time, viewer.Drawn);
+                impact = director.ImpactFx;
                 StepJob(director, job, rolled);
                 viewer.ViewCamera.Render();
                 var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
@@ -141,7 +143,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 string path = Path.Combine(outDir, job.Name + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(shot);
-                Debug.Log("[fx] " + path + " frame " + job.Frame + " look " + director.Look + " struck " + impact.Struck + " grounded " + impact.Grounded + Report(director));
+                Debug.Log("[fx] " + path + " frame " + job.Frame + " look " + director.Look + " struck " + (impact != null ? impact.Struck : -1) + " grounded " + (impact != null ? impact.Grounded : -1) + " sweat " + (director.Hits != null ? director.Hits.Sweated : -1) + Report(director));
                 if (ShowcaseCapture.Argument("-diag") != null) Diagnose(director);
                 EndJob(director, job);
                 job = null;
@@ -161,6 +163,7 @@ namespace Hacs.Viewer.Showcase.Editor
             if (director.Fire != null) director.Fire.On = !round1;
             if (director.Splash != null) director.Splash.On = !round1;
             if (director.Hits != null) director.Hits.On = !round1;
+            ShowcaseDirector.ReplayImpacts = !round1;
             WeatherFx.Forced = round1 && job.Weather == "ash" ? null : job.Weather;
             if (job.Weather != null) director.SetLook(director.Look); // (the look again, so the forced weather and its fog are put on)
             director.Smoke?.Clear();

@@ -76,6 +76,8 @@ namespace Hacs.Viewer.Showcase
         private global::Hacs.Viewer.Showcase.Fx.SplashFx _splash;
         private global::Hacs.Viewer.Showcase.Fx.HitFx _hits;
         private int _torchesWanted;
+        /// <summary>A replay with no cut strikes its record's impacts (round 2); off: as before (the capture's "before").</summary>
+        public static bool ReplayImpacts = true;
         private Volume _switchVolume;
         private Bloom _switchBloom;
         private MotionBlur _motionBlur;
@@ -1060,6 +1062,13 @@ namespace Hacs.Viewer.Showcase
                 FrameBuffer f = v.Drawn;
                 for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) { c += f.Particle(i, P.Pelvis); n++; }
                 if (n > 0) { c /= n; float reach = 0; for (int i = 0; i < f.FighterCount; i++) if (FrameFlags.State(f.Flags[i]) != FrameFlags.Out) reach = Mathf.Max(reach, Flat(f.Particle(i, P.Pelvis) - c).magnitude); PlaceTorches(new Vector3(c.x, 0, c.z), Mathf.Clamp(reach + 3.2f, 4f, 9f)); }
+            }
+            // (lane 5, round 2: a replay with no cut (a still, the Colosseum demo, the flagship's frames) strikes the record's impacts too: the sparks, the dust
+            // and mud, from its events, as a cut and a live fight do; the blows' puffs and sweat are HitFx's, the blood FX-B's)
+            if (ReplayImpacts && Live == null && Cut == null && v.Source != null && !(v.Source is LiveJsFrames))
+            {
+                if (ImpactFx == null || !ImpactFx.Plays(v.Source)) { ImpactFx?.Destroy(); ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null); }
+                ImpactFx.Update(v.Playback.Time, v.Drawn);
             }
             // (lane 5, round 2: the torches burn (flame, embers, smoke by step, the light flickering with the flame), the fords splash, the landed blows puff)
             if (_fire != null)

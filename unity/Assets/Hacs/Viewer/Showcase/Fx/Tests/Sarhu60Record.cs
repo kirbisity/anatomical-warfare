@@ -10,7 +10,7 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
     /// <summary>
     /// Lane 5, round 2: sarhu60 recorded again by the C# from the JS's createWorld call, in the newest wire version (v14: the shots and their
     /// landings in EVENTS), so the gun smoke and the ground kicks are the real volleys'. Explicit: run by name with <c>-world0 DIR</c> (jsbattle.mjs
-    /// --fight sarhu60 --steps 1200 --no-judge writes DIR/world0); writes Viewer/Replays/sarhu60.bytes.
+    /// --fight sarhu60 --steps 1200 --no-judge writes DIR/world0); writes Viewer/Showcase/Fx/Replays/sarhu60-shots.bytes (the Showcase lists it).
     /// </summary>
     [Explicit("writes the sarhu60 replay; run by name")]
     public sealed class Sarhu60Record
@@ -21,12 +21,12 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             string world0 = null;
             string[] args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "-world0") world0 = args[i + 1];
-            Assert.NotNull(world0, "-world0 DIR");
+            if (world0 == null) Assert.Ignore("-world0 DIR (jsbattle.mjs --fight sarhu60 --steps 1200 --no-judge writes it): not given, nothing recorded");
             var data = CSharpSim.Data;
             OrderedSet<double> still = null;
             var start = new BattleStart
             {
-                Key = "sarhu60", Title = "The battle of Sarhu, sixty men (tools/oracle.js BATTLES)", Place = null, Made = "args", Driver = "replay",
+                Key = "sarhu60-shots", Title = "The battle of Sarhu, sixty men (the C# record, v14: its shots)", Place = null, Made = "args", Driver = "replay",
                 Make = () =>
                 {
                     World world = Hacs.Sim.Tests.Orc.OrcFights.Made(data.T, data.Ai, "sarhu60", world0, out _);
@@ -48,7 +48,8 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             };
             byte[] file = BattleRecorder.RecordBytes(data.T, data.Faces, start, new BattleRun { Steps = 1200, Version = HrplRebuilt.Version }, out BattleResult result);
             Assert.IsNull(result.Stop, "stopped: " + result.Stop);
-            string path = Path.Combine(Application.dataPath, "Hacs", "Viewer", "Replays", "sarhu60.bytes");
+            // (beside the pilot, not over it: Viewer/Replays/sarhu60.bytes is the JS's v12 record the hub's goldens pin; needs/mac-fx.md FX7)
+            string path = Path.Combine(Application.dataPath, "Hacs", "Viewer", "Showcase", "Fx", "Replays", "sarhu60-shots.bytes");
             File.WriteAllBytes(path, file);
             IFrameSource source = RecordedJsFrames.FromBytes(file);
             var shots = new System.Collections.Generic.List<FightShot>();

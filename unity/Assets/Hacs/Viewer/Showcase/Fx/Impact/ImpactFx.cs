@@ -84,6 +84,8 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private ImpactPlan.Options _liveOptions;
         public bool IsLive => _liveOptions != null;
+        /// <summary>Whether this plays <paramref name="source"/>'s record (not a live fight's).</summary>
+        public bool Plays(IFrameSource source) => ReferenceEquals(_source, source) && _liveOptions == null;
 
         public ImpactFx(ShowcaseDirector director, ShowcaseCut cut, IFrameSource source, ImpactPlan plan)
         {
