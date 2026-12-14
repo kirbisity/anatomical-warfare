@@ -347,14 +347,16 @@ namespace Hacs.Viewer.Showcase.Places
             // the square of Cajamarca, 1532: long stone halls (kallanka) with many trapezoid doorways on three sides, a low wall on the fourth, thatched hip roofs
             float hx = _hx + 12f, hz = _hz + 10f;
             float hall = 2.2f * hx;
-            House("inca", 0, -hz - 6f, Mathf.Min(hall, 60f), 10f, 2, 0f);
-            House("inca", -hx - 6f, 0, 2 * hz, 10f, 2, 270f);
-            House("inca", hx + 6f, 0, 2 * hz, 10f, 2, 90f);
+            // (round 7: the long hall stood behind the near side, behind the cameras, the side halls faced out and the shots saw only the low wall: the long hall
+            // now closes the far side, the side halls front the square, the low wall takes the near side and the usnu stands in the square's far corner)
+            House("inca", 0, hz + 6f, Mathf.Min(hall, 60f), 10f, 2, 180f);
+            House("inca", -hx - 6f, 0, 2 * hz, 10f, 2, 90f);
+            House("inca", hx + 6f, 0, 2 * hz, 10f, 2, 270f);
             Kit.Begin("plaza wall", low: true);
-            for (float x = -hx; x < hx; x += 6f) { var p = On(x + 3f, hz + 4f); Kit.Box("incastone", p + Vector3.down, new Vector3(6.1f, 2.4f, 1.2f), 0f); }
+            for (float x = -hx; x < hx; x += 6f) { var p = On(x + 3f, -hz - 4f); Kit.Box("incastone", p + Vector3.down, new Vector3(6.1f, 2.4f, 1.2f), 0f); }
             // the usnu: the stepped platform in the square's far corner
             Kit.Begin("usnu");
-            Vector3 u = On(hx - 6f, hz + 14f);
+            Vector3 u = On(hx - 4f, hz - 5f);
             for (int s = 0; s < 3; s++) Kit.Box("incastone", u + Vector3.down + Vector3.up * (s * 1.4f), new Vector3(10f - s * 2.6f, 2.4f, 10f - s * 2.6f), 0f);
         }
 
