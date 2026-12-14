@@ -119,6 +119,20 @@ the only list and the Mac owns it. The sim gets no copy, the FACE flags stay, an
   light (about #0e0d0c), so the strands and the sheen show. Hair above 0.1 luminance is unchanged, so brown stays brown (proof 7). `FaceStudioTests`
   now pins the black's luminance between 0.045 and 0.054, and its red minus blue under 0.01.
 
+## Pass 4 (2026-12-13)
+
+- **Swing strip re-rendered** with the 1.18 r back hang, so proof 9 matches the code.
+- **Wet always reads darker.** The lighter look came from the highlights. On dark hair most of the light is highlight, and the wet shine had raised it.
+  Wet now narrows both highlights (exponents 110 to 260 and 36 to 110) and raises them only 25%. The albedo drops to 0.45 times. The clumps tighten only
+  slightly (0.85 times the dry gather), so no gaps open, and the edges of each clump go up to 40% darker. Measured dry to wet: Irish long hair from behind
+  20.0 to 17.8, British long hair from behind 25.0 to 20.7, and the Chinese crown 40.2 to 35.7 (proof 11).
+- **Colosseum check** (duel-colosseum, the murmillo and the retiarius, at the Tracking shot's 6.5 m and 38 degree lens, scaled to a 1080-row screen; proof 12).
+  `HairCapture.Shots` now opens replays from their files and has `track` and `track34` views.
+  - The murmillo's arenaHelm hides his hair, which is right.
+  - The retiarius's pageboy showed grey tips on its black fringe. The cause was the warm-tip add in `HairAlbedo`, a gamma-era constant: in linear colour
+    it is about ten times a black's albedo. It is cut to an eighth, and the tips now stay black.
+  - Still open: a pageboy for a retiarius is the roster's choice (sim data); a short crop would be more Roman. This is not changed here.
+
 ## Cost per head (triangles; one draw call per head, plus one for the beard's material block when instanced)
 
 | style | near | far |
