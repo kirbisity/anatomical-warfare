@@ -49,6 +49,9 @@ namespace Hacs.Viewer.Showcase.Editor
             public string touch = "";
             /// <summary>(lane 6) Tuning laid over the place's own before the run, as look.json's values ("{\"colosseum\":{\"BodyNearPhone\":17}}"): the phone bench's levers.</summary>
             public string tune = "";
+            /// <summary>(lane 6) The look's quality for the run ("low", "phonelow", "medium", "high"; empty: as chosen), and the post on or off (the bench's levers).</summary>
+            public string quality = "";
+            public bool post = true;
         }
 
         private static Session _session;
@@ -274,7 +277,14 @@ namespace Hacs.Viewer.Showcase.Editor
                     var replay = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/" + _ask.duel + ".bytes") ?? throw new FileNotFoundException("no replay duel-sengoku");
                     _viewer.Open(RecordedJsFrames.FromBytes(replay.bytes));
                     _director.SetLook(ShowcaseLooks.For(_viewer.Source));
-                    if (!string.IsNullOrEmpty(_ask.tune)) _director.Retune(_ask.tune);
+                    if (!string.IsNullOrEmpty(_ask.quality) && Fx.QualityRules.Parse(_ask.quality, out Fx.LookQuality look))
+                    {
+                        Fx.QualityChoice choice = Fx.ShowcaseQuality.Choice;
+                        choice.Quality = look; choice.GradingOnly = Fx.QualityRules.IsPhoneLow(_ask.quality); choice.DynamicResolution = false;
+                        Fx.ShowcaseQuality.Choice = choice;
+                    }
+                    if (!string.IsNullOrEmpty(_ask.tune) || !string.IsNullOrEmpty(_ask.quality)) _director.Retune(_ask.tune);
+                    if (!_ask.post) _director.SetPost(false);
                     // (the live watch's cameras, for a like-for-like bench: the causal shots by the fight's clock)
                     _director.SetShot(ShowcaseDirector.LiveShots[0]);
                 }
@@ -292,7 +302,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 FrameClock.Started += Started;
                 FrameClock.Drawn += Drawn;
                 Debug.Log("[liveplay] " + ask.play + ": " + _total + " frames at " + width + "x" + height + (_clipPath != null ? " to " + _clipPath : ""));
-                _report.Append("tier ").Append(Places.PlaceLookApplier.Tier).Append(", tune ").Append(string.IsNullOrEmpty(ask.tune) ? "none" : ask.tune).Append('\n');
+                _report.Append("tier ").Append(Places.PlaceLookApplier.Tier).Append(", tune ").Append(string.IsNullOrEmpty(ask.tune) ? "none" : ask.tune)
+                    .Append(", quality ").Append(Fx.ShowcaseQuality.Choice.Quality).Append(Fx.ShowcaseQuality.Choice.GradingOnly ? " (grading only)" : "").Append(", post ").Append(ask.post ? "on" : "off").Append('\n');
             }
 
             private void OnStatus(LiveJsFrames bout)

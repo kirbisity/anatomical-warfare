@@ -538,7 +538,7 @@ namespace Hacs.Viewer.Showcase
 
         // a tuft with one in so many of its blades kept (a blade: triangles that share vertices), each kept blade widened about its own middle; made once a mesh
         private static readonly Dictionary<string, Mesh> Thinned = new Dictionary<string, Mesh>();
-        internal static Mesh Thin(Mesh mesh, int oneIn, float widen)
+        public static Mesh Thin(Mesh mesh, int oneIn, float widen)
         {
             string name = mesh.name + "/" + oneIn;
             if (Thinned.TryGetValue(name, out Mesh kept) && kept != null) return kept;
@@ -610,9 +610,67 @@ namespace Hacs.Viewer.Showcase
             for (int p = 0; p < parts; p++) mesh.SetTriangles(indices[p], p, false);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
-            mesh.UploadMeshData(false);
+            bool phone = Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
+            if (phone) PhoneLayout(mesh, indices);
+            // (lane 6: on the phone a mesh nothing reads on the CPU keeps no CPU copy: on an iPhone's shared memory a readable mesh is held twice.
+            // The grass tufts stay readable: Thin reads them)
+            mesh.UploadMeshData(phone && !KeepsCpuCopy(path));
             Meshes[path] = mesh;
             return mesh;
+        }
+
+        /// <summary>A mesh the CPU reads after it is made (<see cref="Thin"/>'s grass tufts): kept readable on the phone.</summary>
+        public static bool KeepsCpuCopy(string path) => path != null && path.Replace('\\', '/').Contains("/grass_");
+
+        /// <summary>The bytes a vertex takes on the phone (position float3, normal and tangent half4, uv float2) and on the PC (all float).</summary>
+        public const int PhoneVertexBytes = 36, PcVertexBytes = 48;
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct PhoneVertex
+        {
+            public Vector3 Position;
+            public ushort Nx, Ny, Nz, Nw;
+            public ushort Tx, Ty, Tz, Tw;
+            public Vector2 Uv;
+        }
+
+        private static readonly VertexAttributeDescriptor[] PhoneAttributes =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
+        };
+
+        /// <summary>
+        /// The phone's vertex layout (lane 6): normals and tangents as half floats, 36 bytes a vertex in place of 48. The vertices are read back
+        /// (the mesh is still readable here), laid out again, and the parts' triangles set once more over the new buffer.
+        /// </summary>
+        public static void PhoneLayout(Mesh mesh, List<int[]> parts)
+        {
+            Vector3[] positions = mesh.vertices, normals = mesh.normals;
+            Vector4[] tangents = mesh.tangents;
+            Vector2[] uvs = mesh.uv;
+            int n = positions.Length;
+            var data = new PhoneVertex[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 nn = i < normals.Length ? normals[i] : Vector3.up;
+                Vector4 t = i < tangents.Length ? tangents[i] : new Vector4(1, 0, 0, 1);
+                data[i] = new PhoneVertex
+                {
+                    Position = positions[i],
+                    Nx = Mathf.FloatToHalf(nn.x), Ny = Mathf.FloatToHalf(nn.y), Nz = Mathf.FloatToHalf(nn.z), Nw = 0,
+                    Tx = Mathf.FloatToHalf(t.x), Ty = Mathf.FloatToHalf(t.y), Tz = Mathf.FloatToHalf(t.z), Tw = Mathf.FloatToHalf(t.w),
+                    Uv = i < uvs.Length ? uvs[i] : Vector2.zero,
+                };
+            }
+            Bounds bounds = mesh.bounds;
+            mesh.SetVertexBufferParams(n, PhoneAttributes);
+            mesh.SetVertexBufferData(data, 0, 0, n);
+            mesh.subMeshCount = parts.Count;
+            for (int p = 0; p < parts.Count; p++) mesh.SetTriangles(parts[p], p, false);
+            mesh.bounds = bounds;
         }
 
         // the place's own plants and land, not drawn while the wood stands

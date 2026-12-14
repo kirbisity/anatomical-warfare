@@ -24,6 +24,13 @@ namespace Hacs.Viewer.Showcase.Fx
         private readonly Bloom _bloom;
         private readonly Vignette _vignette;
         private readonly FilmGrain _grain;
+        // (Phone Low: the look's other post turned off over it)
+        private readonly DepthOfField _dof;
+        private readonly MotionBlur _blur;
+        private readonly ChromaticAberration _chromatic;
+        private readonly LensDistortion _lens;
+        private readonly PaniniProjection _panini;
+        private UpscalingFilterSelection? _ownFilter;
         private UniversalRenderPipelineAsset _urp;
         private (int res, float scale, float split2, Vector2 split3, Vector3 split4)? _own;
         private DynamicScale _dynamic;
@@ -39,7 +46,7 @@ namespace Hacs.Viewer.Showcase.Fx
             QualityChoice c = QualityRules.Choose(Pref, phone);
             string[] args = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++)
-                if (args[i] == "-lookQuality" && QualityRules.Parse(args[i + 1], out LookQuality q)) { c.Quality = q; c.FromPrefs = false; }
+                if (args[i] == "-lookQuality" && QualityRules.Parse(args[i + 1], out LookQuality q)) { c.Quality = q; c.FromPrefs = false; c.GradingOnly = QualityRules.IsPhoneLow(args[i + 1]); }
             return c;
         }
 
@@ -65,6 +72,16 @@ namespace Hacs.Viewer.Showcase.Fx
             _bloom = profile.Add<Bloom>(false);
             _vignette = profile.Add<Vignette>(false);
             _grain = profile.Add<FilmGrain>(false);
+            _dof = profile.Add<DepthOfField>(false);
+            _dof.mode.Override(DepthOfFieldMode.Off);
+            _blur = profile.Add<MotionBlur>(false);
+            _blur.intensity.Override(0f);
+            _chromatic = profile.Add<ChromaticAberration>(false);
+            _chromatic.intensity.Override(0f);
+            _lens = profile.Add<LensDistortion>(false);
+            _lens.intensity.Override(0f);
+            _panini = profile.Add<PaniniProjection>(false);
+            _panini.distance.Override(0f);
             _volume.sharedProfile = profile;
         }
 
@@ -72,7 +89,8 @@ namespace Hacs.Viewer.Showcase.Fx
         public static void Gate(ShowcaseProfile profile)
         {
             QualitySpec q = Spec;
-            if (!q.MotionBlur || !Choice.MotionBlur) profile.MotionBlur = false;
+            if (!q.MotionBlur || !Choice.MotionBlur || Choice.GradingOnly) profile.MotionBlur = false;
+            if (Choice.GradingOnly) profile.Bloom = false;
             if (!q.Volumetric) profile.Volumetric = false;
             if (!q.Ssao) profile.Ssao = false;
         }
@@ -98,6 +116,9 @@ namespace Hacs.Viewer.Showcase.Fx
             _vignette.intensity.Override(Mathf.Min(vignette, q.VignetteMost));
             _grain.intensity.Override(grain * q.GrainGain);
             _grain.active = q.GrainGain > 0f && grain > 0f;
+            bool gradeOnly = Choice.GradingOnly;
+            if (gradeOnly) { _bloom.intensity.Override(0f); _vignette.intensity.Override(0f); _grain.active = false; }
+            _dof.active = _blur.active = _chromatic.active = _lens.active = _panini.active = gradeOnly;
 
             if (sun != null && sun.shadows == LightShadows.Soft)
             {
@@ -113,6 +134,9 @@ namespace Hacs.Viewer.Showcase.Fx
             _urp.shadowCascadeCount = Mathf.Min(_urp.shadowCascadeCount, q.Cascades);
             _urp.mainLightShadowmapResolution = Mathf.Min(_own.Value.res, q.ShadowResolution);
             _urp.renderScale = Mathf.Min(_own.Value.scale, q.RenderScale);
+            _ownFilter ??= _urp.upscalingFilter;
+            // (Phone Low: no STP pass; URP scales the picture up with a plain linear filter in its final blit)
+            _urp.upscalingFilter = Choice.GradingOnly ? UpscalingFilterSelection.Linear : _ownFilter.Value;
             _dynamic = Choice.DynamicResolution ? new DynamicScale(q.RenderScaleLeast, _urp.renderScale, 1000f / 60f) : null;
             _reachShown = -1f;
             SetReach(q.ShadowReach);
@@ -176,7 +200,9 @@ namespace Hacs.Viewer.Showcase.Fx
                 _urp.cascade2Split = _own.Value.split2;
                 _urp.cascade3Split = _own.Value.split3;
                 _urp.cascade4Split = _own.Value.split4;
+                if (_ownFilter != null) _urp.upscalingFilter = _ownFilter.Value;
             }
+            _ownFilter = null;
             _own = null;
             _urp = null;
         }

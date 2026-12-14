@@ -205,7 +205,8 @@ namespace Hacs.Viewer.Showcase
             var parts = new List<string>();
             foreach (TouchZone zone in new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs })
                 parts.Add(TouchControls.Word(zone, lang) + ": " + StrikeLabel(TouchControls.StrikeFor(zone)));
-            return string.Join("   ", parts);
+            // (a middle dot between the parts: the label's runs of spaces collapse to one)
+            return string.Join("  \u00B7  ", parts);
         }
 
         private static string StrikeLabel(FightAction action)

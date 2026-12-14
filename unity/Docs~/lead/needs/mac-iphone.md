@@ -193,6 +193,40 @@ The armour noise and the additional-light shadows are already cut.
   ran 854: 836 passed, 0 failed, 18 skipped, with 0 error CS.
 - Still needed from the hub: strike names in HudWords (the button labels are English only), and a pad input for an aimed part.
 
+## Round 4 (2026-12-13): phone memory, Phone Low, hint
+
+- **Target hint:** the parts are now separated by a middle dot, because UI Toolkit collapsed the runs of spaces between them.
+- **Poly Haven meshes on the phone** (`ShowcaseForest.MeshOf`, Phone tier only):
+  - Normals and tangents are stored as half floats (`PhoneLayout`). A vertex is now 36 bytes instead of 48; positions and UVs
+    stay full floats.
+  - Meshes are uploaded non-readable, so iOS's shared memory no longer holds a CPU copy beside the GPU one.
+  - The grass tufts stay readable (`KeepsCpuCopy`: paths with `/grass_`), because `Thin` reads them. `Thin` has been checked
+    on a half-float mesh.
+  - Gain, computed from the files: 3.11 M tree, sapling, fern, rock and root vertices and 9.33 M indices. The trees go from
+    373 MB to 149 MB; the grass from 4.0 MB to 3.2 MB. That is **377 MB down to 153 MB, -60 %** with every model loaded.
+    The wood's battle loads most of it; the Colosseum loads none.
+  - The wood was drawn at the Phone tier with the new layout and looks unchanged.
+- **Phone Low** (`QualityChoice.GradingOnly`, asked as `phonelow` in the quality pref or `-lookQuality phonelow`):
+  - Low with the post cut to the colour grade: no bloom, depth of field, motion blur, vignette, grain, chromatic aberration,
+    lens distortion or panini.
+  - No STP pass: the upscaling filter is Linear, restored afterwards.
+  - URP still needs its intermediate target whenever a colour grade is drawn, so "no intermediate target" is not possible
+    with a grade. The plain linear scale-up is URP's final blit, which it draws anyway.
+
+  The Colosseum duel at the Phone tier, 2045x943, M1 Pro (`LivePlay` replay with `"quality"` and `"post"`):
+
+  | | Frame p50 / p90 |
+  |---|---|
+  | Low | 14.5 / 16.4 ms |
+  | Low, post off | 7.9 / 10.7 ms (the post costs 6.6 ms) |
+  | **Phone Low** | **9.0 / 11.4 ms** (-5.5 ms, -38 %; the grade costs about 1 ms) |
+
+  The pref value `phonelow` needs a place on the hub's Settings screen (Quality: auto, high, low, phone low).
+- Gate on the Mac target (Viewer, PlaceLookApplier, FightAction): 856 run, 838 passed, 0 failed, 18 skipped, 0 error CS. Proof
+  stills: `proof/mac-iphone/colosseum-phone-low.jpg`, `wood-phone-half-float-meshes.jpg`, and `touch-target.jpg` re-shot.
+- **Touch labels:** still English. The HudWords `action.*` names are not on origin yet (neither `pilot-next` nor a w3m
+  candidate). They will switch when w3m lands.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |

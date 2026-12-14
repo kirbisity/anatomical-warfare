@@ -189,6 +189,49 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void ThePhonesTreeMeshesTakeHalfFloatNormalsAndTheTuftsStayReadable()
+        {
+            var mesh = new Mesh();
+            try
+            {
+                // (two blades of two triangles each: Thin can keep one in two)
+                var v = new[] { new Vector3(0, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(1, 1, 0), new Vector3(3, 0, 0), new Vector3(4, 0, 0), new Vector3(3, 1, 0), new Vector3(4, 1, 0) };
+                mesh.vertices = v;
+                mesh.uv = v.Select(p => new Vector2(p.x, p.y)).ToArray();
+                var tris = new[] { 0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7 };
+                mesh.SetTriangles(tris, 0);
+                mesh.RecalculateNormals(); mesh.RecalculateBounds(); mesh.RecalculateTangents();
+                ShowcaseForest.PhoneLayout(mesh, new List<int[]> { tris });
+                Assert.That(mesh.GetVertexBufferStride(0), Is.EqualTo(ShowcaseForest.PhoneVertexBytes));
+                Assert.That(mesh.GetVertexAttributeFormat(UnityEngine.Rendering.VertexAttribute.Normal), Is.EqualTo(UnityEngine.Rendering.VertexAttributeFormat.Float16));
+                Assert.That(mesh.GetTriangles(0), Is.EqualTo(tris), "the parts kept over the new buffer");
+                Assert.That(mesh.vertices[5].x, Is.EqualTo(4f).Within(1e-5f), "positions full precision");
+                Assert.That(mesh.normals[0].z, Is.EqualTo(-1f).Within(0.01f).Or.EqualTo(1f).Within(0.01f));
+                mesh.name = "phone-layout-test";
+                Mesh thin = ShowcaseForest.Thin(mesh, 2, 1.4f);
+                Assert.That(thin.vertexCount, Is.EqualTo(4), "Thin reads the half-float mesh");
+                Object.DestroyImmediate(thin);
+            }
+            finally { Object.DestroyImmediate(mesh); }
+            Assert.That(ShowcaseForest.KeepsCpuCopy("Assets/ThirdParty/PolyHaven/grass_medium_01/grass_medium_01_d.bytes"), Is.True);
+            Assert.That(ShowcaseForest.KeepsCpuCopy("Assets\\ThirdParty\\PolyHaven\\grass_medium_02\\grass_medium_02_a.bytes"), Is.True, "a Windows path too");
+            Assert.That(ShowcaseForest.KeepsCpuCopy("Assets/ThirdParty/PolyHaven/fir_tree_01/fir_tree_01_a.bytes"), Is.False);
+        }
+
+        [Test]
+        public void PhoneLowIsLowWithThePostCutToTheGrade()
+        {
+            Assert.That(Fx.QualityRules.Parse("phonelow", out Fx.LookQuality q), Is.True);
+            Assert.That(q, Is.EqualTo(Fx.LookQuality.Low));
+            Assert.That(Fx.QualityRules.IsPhoneLow(" Phone-Low "), Is.True);
+            Assert.That(Fx.QualityRules.IsPhoneLow("low"), Is.False);
+            Fx.QualityChoice c = Fx.QualityRules.Choose(key => key == Fx.QualityRules.QualityKey ? "phonelow" : null, true);
+            Assert.That(c.Quality, Is.EqualTo(Fx.LookQuality.Low));
+            Assert.That(c.GradingOnly, Is.True);
+            Assert.That(Fx.QualityRules.Choose(key => null, true).GradingOnly, Is.False, "the phone's default stays Low with its post");
+        }
+
+        [Test]
         public void TheMenusAndTheFacesPicturesOnThePhone()
         {
             IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/afghan-m1-albedo.jpg", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 4096, out var albedo);
