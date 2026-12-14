@@ -37,7 +37,7 @@ namespace Hacs.Game.Host
                     if (decor.Kind != "prop" || (decor.What != "brazier" && decor.What != "torch") || decor.At == null || decor.At.Length < 3) continue;
                     into.Add(new FirePointView
                     {
-                        Kind = decor.What, X = (float)decor.At[0], Y = (float)decor.At[1], Z = (float)-decor.At[2],
+                        Kind = decor.What, X = decor.At[0], Y = decor.At[1], Z = -decor.At[2],
                         Rest = decor.Rest == true, Dim = decor.Dim == true, Section = section.Id ?? "",
                     });
                 }
@@ -51,9 +51,9 @@ namespace Hacs.Game.Host
             {
                 Preset = presets != null ? presets.NameOf(area) : "",
                 Surface = area.Surface ?? "",
-                MinX = (float)area.X[0], MaxX = (float)area.X[1], MinZ = (float)-area.Z[1], MaxZ = (float)-area.Z[0],
+                MinX = area.X[0], MaxX = area.X[1], MinZ = -area.Z[1], MaxZ = -area.Z[0],
                 Ellipse = area.Shape == "ellipse",
-                Depth = (float)area.Depth, Water = (float)area.Water, Edge = (float)area.Edge, Murk = area.Murk ?? "",
+                Depth = area.Depth, Water = area.Water, Edge = area.Edge, Murk = area.Murk ?? "",
             };
         }
     }
