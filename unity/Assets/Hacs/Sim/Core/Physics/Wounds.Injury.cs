@@ -370,17 +370,17 @@ namespace Hacs.Sim.Physics
         private static bool CutJointOf(bool arm, string joint) => arm ? joint == "wrist" || joint == "elbow" || joint == "shoulder" : joint == "ankle" || joint == "knee" || joint == "hip";
 
         /// <summary>physics.js:11854 limbLoss(fighter, segments): one limb's weight on his health (`segments`: its upper and its lower, LIMBS).</summary>
-        private static double LimbLoss(Tables t, Fighter fighter, string upper, string lower)
+        private static double LimbLoss(Tables t, Fighter fighter, string upper, string lower, bool arm)
         {
-            string side = upper.Substring(0, 1);
-            bool arm = upper.EndsWith("Arm", System.StringComparison.Ordinal);
+            // (`upper.slice(0, 1)` is its first letter: l or r; read in place, no string made. `arm`: the upper ends in "Arm", as the four callers' do.)
+            char side = upper[0];
             var spec = t.Config.World.Injury.Severed;
             double lost = 0;
             if (fighter.Severed != null)
                 for (int i = 0; i < fighter.Severed.Count; i++)
                 {
                     Severed cut = fighter.Severed[i];
-                    if (cut.Side == side && CutJointOf(arm, cut.Joint)) lost = Js.Max(lost, N(spec.Share.Num(cut.Joint)));
+                    if (cut.Side != null && cut.Side.Length == 1 && cut.Side[0] == side && CutJointOf(arm, cut.Joint)) lost = Js.Max(lost, N(spec.Share.Num(cut.Joint)));
                 }
             if (lost > 0) return spec.Base + spec.PerMass * lost;
             return t.Config.World.Injury.LimbWeight * (1 - Js.Min(PartHealth(t, fighter, upper), PartHealth(t, fighter, lower)));
@@ -392,10 +392,10 @@ namespace Hacs.Sim.Physics
             double vital = PartHealth(t, fighter, "head", due) * PartHealth(t, fighter, "trunk", due);
             double limbs = 0;
             // (physics.js:11836 LIMBS, in its order.)
-            limbs = limbs + LimbLoss(t, fighter, "lUpperArm", "lForearm");
-            limbs = limbs + LimbLoss(t, fighter, "rUpperArm", "rForearm");
-            limbs = limbs + LimbLoss(t, fighter, "lThigh", "lShank");
-            limbs = limbs + LimbLoss(t, fighter, "rThigh", "rShank");
+            limbs = limbs + LimbLoss(t, fighter, "lUpperArm", "lForearm", true);
+            limbs = limbs + LimbLoss(t, fighter, "rUpperArm", "rForearm", true);
+            limbs = limbs + LimbLoss(t, fighter, "lThigh", "lShank", false);
+            limbs = limbs + LimbLoss(t, fighter, "rThigh", "rShank", false);
             double blood = Js.Min(1, (fighter.BloodLost ?? 0) / CollapseAt(t));
             // (And frostbite, unannounced: physics/afflictions.js. fighter.coldHarm: census never saw it, absent.)
             double injured = 1 - vital * (1 - Js.Min(1, limbs)) * (1 - blood) * (1 - Js.Min(1, fighter.Gunshot ?? 0)) * (1 - WoundsPending.ColdHarm(fighter));

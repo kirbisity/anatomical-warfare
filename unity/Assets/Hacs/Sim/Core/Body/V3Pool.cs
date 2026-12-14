@@ -9,7 +9,9 @@ namespace Hacs.Sim
 {
     public sealed class V3Pool
     {
-        private readonly List<double[]> _slots = new List<double[]>();
+        // (an array, not a List: List's indexer is a call Mono does not inline, and Take is the hottest function of the physics)
+        private double[][] _slots = new double[64][];
+        private int _count;
         private int _top;
 
         // Reused results of Joints.TrunkAxesInto and LimbTwistInto (a function that has made one is done with it before it asks again).
@@ -34,16 +36,23 @@ namespace Hacs.Sim
         public double[] Keep(int mark, double[] a)
         {
             if (a == null) return null;
+            double[][] slots = _slots;
             for (int i = mark; i < _top; i++)
-                if (ReferenceEquals(_slots[i], a)) return new[] { a[0], a[1], a[2] };
+                if (ReferenceEquals(slots[i], a)) return new[] { a[0], a[1], a[2] };
             return a;
         }
 
         /// <summary>A slot, its three numbers whatever they were.</summary>
         public double[] Take()
         {
-            if (_top == _slots.Count) _slots.Add(new double[3]);
+            if (_top == _count) Grow();
             return _slots[_top++];
+        }
+
+        private void Grow()
+        {
+            if (_count == _slots.Length) System.Array.Resize(ref _slots, _slots.Length * 2);
+            _slots[_count++] = new double[3];
         }
 
         public double[] Of(double x, double y, double z)

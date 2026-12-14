@@ -625,7 +625,7 @@ namespace Hacs.Sim.Physics
         // capsules(mate).find((capsule) => capsule.key === 'head') (undefined when none: reading its radius throws, as the source's does).
         private static CapsuleCacheList HeadCapsule(List<CapsuleCacheList> list)
         {
-            for (int index = 0; index < list.Count; index += 1) if (list[index].Key == "head") return list[index];
+            for (int index = 0; index < list.Count; index += 1) { CapsuleCacheList each = list[index]; if (Js.SameText(each.Key, "head")) return each; }
             throw new InvalidOperationException("Cannot read properties of undefined (reading 'radius'): no head capsule");
         }
 
