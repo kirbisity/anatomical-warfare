@@ -263,7 +263,7 @@ namespace Hacs.Viewer.Showcase.Editor
                             _touch = holder.AddComponent<LiveTouch>();
                             _touch.Watch = _live;
                             _touch.Build(ask.touch);
-                            _touch.RenderInto(_hud);
+                            _touch.HostIn(_director.Hud.Root);
                         }
                     }
                 }

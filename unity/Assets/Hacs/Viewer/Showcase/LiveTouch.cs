@@ -36,6 +36,7 @@ namespace Hacs.Viewer.Showcase
         private bool _aimBody;
         private object _bout;
         private UIDocument _doc;
+        private VisualElement _host;
         private VisualElement _root, _surface, _stickBase, _stickKnob, _attacks;
         private Label _hint;
         private Vector2 _stickAt;
@@ -69,17 +70,19 @@ namespace Hacs.Viewer.Showcase
         private void OnDisable()
         {
             if (_active == this) _active = null;
+            if (_host != null) { _root?.RemoveFromHierarchy(); _root = null; }
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             _doc = null;
             _root = null;
         }
 
-        /// <summary>Draw the controls into <paramref name="target"/> over what is there (the capture lays them over the HUD's texture), instead of over the screen.</summary>
-        public void RenderInto(RenderTexture target)
+        /// <summary>Draw the controls inside <paramref name="host"/> (the HUD's root) instead of on their own panel: the capture, whose frames take the HUD's panel only.</summary>
+        public void HostIn(VisualElement host)
         {
-            if (_doc == null) return;
-            _doc.panelSettings.targetTexture = target;
-            _doc.panelSettings.clearColor = false;
+            _root?.RemoveFromHierarchy();
+            if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); _doc = null; }
+            _host = host;
+            Build(Scheme);
         }
 
         /// <summary>The panel point (top-left origin) of the opponent's particle <paramref name="particle"/> as drawn now, or null (the capture's proof tap).</summary>
@@ -100,13 +103,22 @@ namespace Hacs.Viewer.Showcase
         public void Build(string scheme)
         {
             Scheme = TouchControls.Scheme(scheme);
-            if (_doc == null) return;
-            VisualElement top = _doc.rootVisualElement;
-            top.Clear();
-            top.pickingMode = PickingMode.Ignore;
+            VisualElement top = _host ?? _doc?.rootVisualElement;
+            if (top == null) return;
+            if (_host != null) _root?.RemoveFromHierarchy();
+            else
+            {
+                top.Clear();
+                top.pickingMode = PickingMode.Ignore;
+                // (the document's root is laid out by its content: a panel with nothing in the flow gave it no height, and the stick and buttons,
+                // set from the bottom, were drawn above the screen. The root and ours fill the panel)
+                top.style.flexGrow = 1;
+                top.style.width = Length.Percent(100); top.style.height = Length.Percent(100);
+            }
             _root = new VisualElement { name = "touch-root", pickingMode = PickingMode.Ignore };
             _root.style.position = Position.Absolute;
-            _root.style.left = 0; _root.style.right = 0; _root.style.top = 0; _root.style.bottom = 0;
+            _root.style.left = 0; _root.style.top = 0;
+            _root.style.width = Length.Percent(100); _root.style.height = Length.Percent(100);
             top.Add(_root);
 
             // the tap surface (target): the whole screen under the buttons
@@ -147,14 +159,17 @@ namespace Hacs.Viewer.Showcase
             // the strikes (buttons): two rows above the right cluster
             _attacks = new VisualElement { name = "touch-attacks", pickingMode = PickingMode.Ignore };
             _attacks.style.position = Position.Absolute;
-            _attacks.style.right = 160; _attacks.style.bottom = 40;
-            _attacks.style.width = 5 * 104;
+            // (five a row, left of the right cluster, clear of the stick)
+            _attacks.style.right = 32 + 110 + 8 + 24; _attacks.style.bottom = 40;
+            _attacks.style.width = 5 * (AttackWidth + 8) + 24;
             _attacks.style.flexDirection = FlexDirection.Row;
             _attacks.style.flexWrap = Wrap.Wrap;
             if (Scheme == TouchControls.Buttons)
-                foreach ((string label, string key) in TouchControls.AttackButtons) _attacks.Add(MakeButton(label, key, false, 96));
+                foreach ((string label, string key) in TouchControls.AttackButtons) _attacks.Add(MakeButton(label, key, false, AttackWidth));
             _root.Add(_attacks);
         }
+
+        private const float AttackWidth = 100;
 
         private static VisualElement Disc(string name, float size, Color colour)
         {
