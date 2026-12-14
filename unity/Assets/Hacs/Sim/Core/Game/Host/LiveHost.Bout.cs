@@ -45,6 +45,8 @@ namespace Hacs.Game.Host
             public TutorialGuide Guide;
             /// <summary>(slice u-tut2) The start that made this bout, to make it again when a tutorial's trainee dies.</summary>
             public DataNode Request;
+            /// <summary>(slice U-PLACEFX) The soft ground and fires of the bout's place, read once, the first time asked.</summary>
+            public PlaceFxView PlaceFx;
         }
 
         /// <summary>(slice u-tut2) The step a tutorial begun again resumes at, taken by the next start's guide (null: the first step).</summary>
@@ -62,6 +64,8 @@ namespace Hacs.Game.Host
         /// <summary>The bout's world and host (null with none): for tests.</summary>
         public World World => _bout?.World;
         public SimHost Host => _bout?.Host;
+        /// <summary>(slice U-PLACEFX) The bout's soft ground (mud, a ford) and fire points, static for the fight: <see cref="PlaceFxView.None"/> with no bout.</summary>
+        public PlaceFxView PlaceFx => _bout == null ? PlaceFxView.None : _bout.PlaceFx ?? (_bout.PlaceFx = PlaceFxReader.Of(_bout.World, _data.SoftGround));
         /// <summary>(lane B4c) The bout's game entry (null: none, or no bout).</summary>
         public GameEntry Entry => _bout?.Entry;
 

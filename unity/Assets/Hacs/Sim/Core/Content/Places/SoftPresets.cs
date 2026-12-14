@@ -43,6 +43,19 @@ namespace Hacs.Content
 
         public bool Has(string name) => _presets.Has(name);
 
+        /// <summary>The preset whose numbers <paramref name="area"/> carries (every number, surface, shape, murk and bare the same); "" where it is none (an area with numbers of its own).</summary>
+        public string NameOf(Soft area)
+        {
+            foreach (KeyValuePair<string, DataNode> member in _presets.Members) // js-for-of
+            {
+                Soft preset = Of(member.Key, area.X, area.Z);
+                if (preset.Depth == area.Depth && preset.Firm == area.Firm && preset.Viscosity == area.Viscosity && preset.Footing == area.Footing
+                    && preset.Surface == area.Surface && preset.Edge == area.Edge && preset.Water == area.Water && preset.Shape == area.Shape
+                    && preset.Murk == area.Murk && preset.Bare == area.Bare) return member.Key;
+            }
+            return "";
+        }
+
         /// <summary>The soft area of preset <paramref name="name"/> over <paramref name="x"/> and <paramref name="z"/> (each [min, max]): the preset's numbers, the area's extent.</summary>
         public Soft Of(string name, double[] x, double[] z)
         {

@@ -66,6 +66,13 @@ namespace Hacs.Viewer
         /// <summary>Append where shots came down in <paramref name="frame"/> (HRPL v14): the shooter, what was struck (or "missed"), the man struck or -1, the point.</summary>
         void LandingsAt(int frame, List<FightShot> into) => FightShots.At(Events, frame, true, into);
 
+        /// <summary>
+        /// The soft ground (mud, ploughed mud, a ford) and the fire points (braziers, torches) of this fight's place, static for it (slice U-PLACEFX), in Unity
+        /// world axes. A live C# fight has them from its sim; a replay file does not say (HRPL carries no such record), so it is
+        /// <see cref="Hacs.Sim.Engine.PlaceFxView.None"/>.
+        /// </summary>
+        Hacs.Sim.Engine.PlaceFxView PlaceFx => Hacs.Sim.Engine.PlaceFxView.None;
+
         /// <summary>The weapon table: a frame's <see cref="FrameBuffer.MainKind"/> indexes it.</summary>
         IReadOnlyList<WeaponInfo> Weapons { get; }
 
