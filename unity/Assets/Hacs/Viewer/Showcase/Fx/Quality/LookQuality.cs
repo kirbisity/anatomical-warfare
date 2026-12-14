@@ -121,7 +121,7 @@ namespace Hacs.Viewer.Showcase.Fx
             // (the Settings screen's defaults: quality auto (the tier's), dynamic resolution on, motion blur subtle)
             var c = new QualityChoice { Quality = phone ? LookQuality.Low : LookQuality.High, MotionBlur = true, DynamicResolution = true, FromPrefs = false };
             string q = prefs?.Invoke(QualityKey);
-            if (Parse(q, out LookQuality parsed)) { c.Quality = parsed; c.FromPrefs = true; }
+            if (Parse(q, out LookQuality parsed)) { c.Quality = parsed; c.FromPrefs = true; c.GradingOnly = IsPhoneLow(q); }
             string blur = prefs?.Invoke(MotionBlurKey);
             if (!string.IsNullOrEmpty(blur)) c.MotionBlur = !IsOff(blur);
             string dynamic = prefs?.Invoke(DynamicResolutionKey);
@@ -142,11 +142,19 @@ namespace Hacs.Viewer.Showcase.Fx
             string t = text.Trim().ToLowerInvariant();
             switch (t)
             {
-                case "0": case "low": case "phone": quality = LookQuality.Low; return true;
+                case "0": case "low": case "phone": case "phonelow": case "phone-low": quality = LookQuality.Low; return true;
                 case "1": case "medium": case "mid": quality = LookQuality.Medium; return true;
                 case "2": case "high": case "pc": quality = LookQuality.High; return true;
                 default: return false;
             }
+        }
+
+        /// <summary>The text asks for Phone Low (Low, post cut to the colour grade: <see cref="QualityChoice.GradingOnly"/>).</summary>
+        public static bool IsPhoneLow(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string t = text.Trim().ToLowerInvariant();
+            return t == "phonelow" || t == "phone-low";
         }
 
         private static float Clamp(float v, float least, float most) => v < least ? least : v > most ? most : v;
@@ -159,6 +167,11 @@ namespace Hacs.Viewer.Showcase.Fx
         public bool MotionBlur, DynamicResolution;
         /// <summary>The quality came from the prefs (false: the lane's local default for the tier).</summary>
         public bool FromPrefs;
+        /// <summary>
+        /// "Phone Low" (lane 6): Low with the post cut to the colour grade (tonemapping and colour adjustments: no bloom, depth of field, motion blur,
+        /// vignette, grain, lens effects) and no STP pass (a plain linear scale-up). Asked as "phonelow" (prefs or -lookQuality).
+        /// </summary>
+        public bool GradingOnly;
     }
 
     /// <summary>
