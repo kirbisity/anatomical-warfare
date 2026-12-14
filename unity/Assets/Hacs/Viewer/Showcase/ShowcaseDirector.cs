@@ -234,6 +234,7 @@ namespace Hacs.Viewer.Showcase
             _sparks?.Destroy(); _sparks = null;
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
+            _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
             _awning?.Destroy(); _awning = null;
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
@@ -378,6 +379,67 @@ namespace Hacs.Viewer.Showcase
             Debug.Log("[showcase] the Colosseum: " + _colosseum.Triangles + " triangles, " + (_colosseum.Crowd != null ? _colosseum.Crowd.People : 0) + " spectators");
         }
 
+        /// <summary>Stand every place the parity look does not draw (lane 4, flagship places): PlaceStage's Terrains, open air, plants and dressing, as a fight opens in it.
+        /// Off: the viewer's own slab (the captures' "bare", how the game drew such a place before).</summary>
+        public bool StagePlaces = true;
+
+        /// <summary>Stops added to the exposure while a PlaceStage stands (lane 4: the stage's lit ground against the viewer's drawn land the grades were set on).</summary>
+        public float StageExposure = -1.0f;
+
+        /// <summary>Stand the stage over the places the viewer draws itself (the field, Sarhu) too. Off: their drawn look still reads better (lane 4, 2026-12-13).</summary>
+        public bool RestageDrawn = false;
+        /// <summary>The place stood for the fight open (null: a place the viewer or the wood or the Colosseum draws).</summary>
+        public Places.PlaceStage Stage => _stage;
+        private Places.PlaceStage _stage;
+        private string _stageMade = "";
+        private readonly System.Collections.Generic.List<Renderer> _floorHidden = new System.Collections.Generic.List<Renderer>();
+        private bool _plantsHidden;
+
+        /// <summary>The stage for the place now open: stood when the place or its floor changes, taken down for a place drawn otherwise. The viewer's own floor (its slab and
+        /// the field's box, the Arena's flat boxes at or under the ground) is hidden under it; the arena's recorded features (walls, domes) stay.</summary>
+        private void StandStage(BattleViewer v)
+        {
+            var arena = v.Source?.Arena;
+            string key = arena != null ? ShowcaseLooks.PlaceOf(v.Source) : null;
+            // (the open fields the viewer draws in the web's own look, the field and Sarhu, are stood too once the dressing is on: Terrain, scanned layers, the wood's plants)
+            // (off for now: the stage's grass reads paler than the viewer's own field, the most-seen place; on when the stage's grass and ground grade match it)
+            bool restaged = RestageDrawn && (key == PlaceSpec.Field || key == PlaceSpec.Sarhu);
+            bool want = StagePlaces && key != null && (!PlaceSpec.Drawn(key) || (restaged && Places.PlaceDress.Enabled)) && key != PlaceSpec.Colosseum && Places.PlaceLevels.Arena(key) != null;
+            string made = want ? key + "|" + arena.HalfX + "|" + arena.HalfZ + "|" + Places.PlaceLookApplier.Tier + "|" + Places.PlaceDress.Enabled : "";
+            if (made == _stageMade && (_stage != null) == want) { HideFloor(v, want); return; }
+            _stage?.Dispose(); _stage = null;
+            _stageMade = made;
+            HideFloor(v, false);
+            if (!want) return;
+            _stage = Places.PlaceStage.Stand(key, arena.HalfX, arena.HalfZ, v.ViewCamera, sun, transform);
+            HideFloor(v, true);
+            Debug.Log("[showcase] place stage " + key + ": " + (_stage.Dressing != null ? _stage.Dressing.Summary : "no dressing"));
+        }
+
+        private void HideFloor(BattleViewer v, bool hide)
+        {
+            foreach (Renderer r in _floorHidden) if (r != null) r.enabled = true;
+            _floorHidden.Clear();
+            if (_plantsHidden) { Hacs.Viewer.Env.Plants.PlantField.Hidden = false; _plantsHidden = false; }
+            if (!hide) return;
+            // (a place the viewer draws itself (the field, Sarhu): its own land and plants give way to the stage's; its rail stays)
+            string key = ShowcaseLooks.PlaceOf(v.Source);
+            if (PlaceSpec.Drawn(key))
+            {
+                foreach (Renderer r in v.GetComponentsInChildren<Renderer>())
+                    if (r.enabled && r.gameObject.name == "Land " + key) { r.enabled = false; _floorHidden.Add(r); }
+                if (v.transform.parent != null)
+                    foreach (Renderer r in v.transform.parent.GetComponentsInChildren<Renderer>())
+                        if (r.enabled && r.gameObject.name == "Land " + key && !r.transform.IsChildOf(transform)) { r.enabled = false; _floorHidden.Add(r); }
+                Hacs.Viewer.Env.Plants.PlantField.Hidden = true;
+                _plantsHidden = true;
+            }
+            Transform arena = v.transform.Find("Arena");
+            if (arena == null) return;
+            foreach (Transform child in arena)
+                if (child.localScale.y <= 0.11f && child.localPosition.y <= 0.01f && child.TryGetComponent(out Renderer r) && r.enabled) { r.enabled = false; _floorHidden.Add(r); }
+        }
+
         /// <summary>Read the kept values and, over them, <paramref name="over"/> (the live loop's look.json), and put them on: the profile, the wood, the look.</summary>
         public void Retune(string over = null)
         {
@@ -396,7 +458,7 @@ namespace Hacs.Viewer.Showcase
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
             if (!_begun) return;
-            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); }
+            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); StandStage(viewer); }
             ApplyLook();
         }
 
@@ -515,6 +577,7 @@ namespace Hacs.Viewer.Showcase
             StandCamps(v);
             StandForest(v);
             StandColosseum(v);
+            StandStage(v);
             ApplyLook();
             _snapShot = true;
         }
@@ -528,6 +591,7 @@ namespace Hacs.Viewer.Showcase
             if (viewer == null) return;
             ShowcaseLook l = LookHere();
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
+            _stage?.Dressing?.LampsOn();
             sun.enabled = true;
             sun.type = LightType.Directional;
             sun.color = l.SunColour;
@@ -821,7 +885,9 @@ namespace Hacs.Viewer.Showcase
             _meter = snap ? want : Mathf.Lerp(_meter, want, 0.06f);
             // (L0: a place lit otherwise than its family's root is exposed for its own light, incident metering; 0 at a root)
             _key = Places.PlaceLookApplier.KeyFor(_look, Shown, LevelLight);
-            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key);
+            // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
+            // drawn land: measured on the field, the same light came out 1.2 EV brighter on the stage, the ground white and the men blown)
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage != null ? StageExposure : 0f));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -931,6 +997,14 @@ namespace Hacs.Viewer.Showcase
         // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
+            // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
+            if (_begun && viewer != null && camera == viewer.ViewCamera && _stage?.Dressing != null)
+            {
+                Vector3 eye = camera.transform.position;
+                Vector3 aim = _shot == ShotKind.Orbit ? eye + camera.transform.forward * Mathf.Max(2f, (eye.y - 1f) / Mathf.Max(0.05f, -camera.transform.forward.y)) : _aim;
+                if (_shot == ShotKind.Orbit && camera.transform.forward.y > -0.05f) aim = eye + camera.transform.forward * 20f;
+                _stage.Dressing.ClearView(eye, aim);
+            }
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
             ShowcaseLook l = LookHere();
             ShowcaseAir air = l.Air;

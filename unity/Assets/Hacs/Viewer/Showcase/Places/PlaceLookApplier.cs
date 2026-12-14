@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Showcase.Places
     {
         public const string TableResource = "PlaceLookTable";
 
-        /// <summary>The render tier (the command line's <c>-placeTier phone</c>, else the PC's). Set it before the showcase begins: the pipeline is chosen then.</summary>
+        /// <summary>The render tier (the command line's <c>-placeTier phone</c>, else the phone's on a mobile player, else the PC's). Set it before the showcase begins: the pipeline is chosen then.</summary>
         public static PlaceTier Tier
         {
             get => _tier ??= TierFromCommandLine();
@@ -47,12 +47,14 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly Dictionary<string, PlaceFamily> _made = new Dictionary<string, PlaceFamily>();
         private static string _skyMade = "";
 
-        private static PlaceTier TierFromCommandLine()
+        private static PlaceTier TierFromCommandLine() => TierFor(Environment.GetCommandLineArgs(), Application.isMobilePlatform);
+
+        /// <summary>The tier a command line asks for (<c>-placeTier phone|pc</c>); with none, the phone's on a mobile player (the iPhone build has no command line), else the PC's.</summary>
+        public static PlaceTier TierFor(string[] args, bool mobile)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            for (int i = 0; i + 1 < args.Length; i++)
+            for (int i = 0; args != null && i + 1 < args.Length; i++)
                 if (args[i] == "-placeTier") return args[i + 1].Equals("phone", StringComparison.OrdinalIgnoreCase) ? PlaceTier.Phone : PlaceTier.Pc;
-            return PlaceTier.Pc;
+            return mobile ? PlaceTier.Phone : PlaceTier.Pc;
         }
 
         /// <summary>The place table (Places/Resources/PlaceLookTable.asset), or null before PlaceLookBuilder has made it. Setting it (a test) forgets what was resolved.</summary>
