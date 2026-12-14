@@ -100,6 +100,12 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   Dunnottar dressed (proof 38): the red conglomerate stack across the cleft, the roofless tower house, palace quadrangle, chapel and curtain on it, the
   sea below. The plain (proof 39): a farmyard (byre, haystacks, fence), two lone trees, a cart track. The ring (proof 40): stands and a seated
   crowd on three sides and a floor round it, stood by the director for the viewer's own ring.
+- Round 14 (2026-12-14): the wood's look back (proof 41, before / round 13 / now). On the PC, trees, young trees and small firs past
+  `ForestLook.ImpostorFrom` (22 m from a camera) are impostors: three crossed cards each, their colour and normals baked at load from the wood's own
+  Poly Haven models (Hacs/Showcase/Forest's HacsBake pass) and drawn on Hacs/Showcase/ForestImpostor (the same light, wind and a cut shadow). Nearer, every
+  needle is kept: the whole model within `FullTrees` (14 m), the asset's far self beyond; ferns and shrubs whole to 18 m; the grass's shares raised.
+  Sengoku 9.29M in PC Tracking (Wide 12.9M), the wood battle 8.90M Tracking (12.6M Wide); the phone keeps round 13's numbers (`FullTreesPhone`,
+  `GrassKeepPhone`). Dunnottar's wall-heads broken in ragged steps (proof 42).
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
