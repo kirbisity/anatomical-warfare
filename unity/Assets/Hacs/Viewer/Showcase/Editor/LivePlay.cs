@@ -378,7 +378,7 @@ namespace Hacs.Viewer.Showcase.Editor
                         var seen = _director.AmbientSeen;
                         _report.Append("still ").Append(_k).Append(": ambient up ").Append(seen.up.ToString("F2")).Append(" down ").Append(seen.down.ToString("F2"))
                             .Append(", probe texels left out ").Append(_director.ProbeBadTexels).Append(", ambient mode ").Append(RenderSettings.ambientMode)
-                            .Append(", probe takes ").Append(_director.ProbeTakes).Append(" (blown ").Append(_director.ProbeBlown).Append(')').Append(" last texels mean ").Append(_director.ProbeTexels.mean.ToString("F2")).Append(" brightest ").Append(_director.ProbeTexels.brightest.ToString("F2")).Append(' ').Append(_director.ProbeTexels.format).Append('\n');
+                            .Append(", probe takes ").Append(_director.ProbeTakes).Append(" (blown ").Append(_director.ProbeBlown).Append(')').Append(" last texels mean ").Append(_director.ProbeTexels.mean.ToString("F2")).Append(" brightest ").Append(_director.ProbeTexels.brightest.ToString("F2")).Append(' ').Append(_director.ProbeTexels.format).Append(", sky ").Append(RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "none").Append('\n');
                         if (_touch != null)
                         {
                             // (the target scheme's proof: the foe's head, chest and knee as drawn, each hit-tested as a tap would be)

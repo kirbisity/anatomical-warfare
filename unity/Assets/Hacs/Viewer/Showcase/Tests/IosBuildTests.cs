@@ -150,5 +150,34 @@ namespace Hacs.Viewer.Showcase.Tests
             ((TextureImporter)AssetImporter.GetAtPath(PlayerBuild.LaunchPath)).GetSourceTextureWidthAndHeight(out w, out h);
             Assert.That(w, Is.GreaterThan(h));
         }
+
+        [Test]
+        public void TheAppArtIsImportedWholeForTheIphone()
+        {
+            foreach (string path in new[] { PlayerBuild.IconPath, PlayerBuild.LaunchPath })
+            {
+                Assert.That(IosTextureImport.IsAppArt(path), Is.True, path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.GetSourceTextureWidthAndHeight(out int w, out int h);
+                TextureImporterPlatformSettings phone = importer.GetPlatformTextureSettings("iPhone");
+                Assert.That(phone.overridden, Is.True, path);
+                Assert.That(phone.maxTextureSize, Is.GreaterThanOrEqualTo(Mathf.Max(w, h)), path + ": no cap under its own size (round 5's launch picture came out 1024 wide)");
+                Assert.That(phone.format, Is.EqualTo(TextureImporterFormat.RGBA32), path);
+                Assert.That(importer.npotScale, Is.EqualTo(TextureImporterNPOTScale.None), path);
+                Assert.That(AssetDatabase.LoadAssetAtPath<Texture2D>(path).width, Is.EqualTo(w), path + ": imported at its own width");
+            }
+        }
+
+        [Test]
+        public void TheHdriSkyHoldsItsRadianceUnderHalfPrecisionsTop()
+        {
+            // (the HDRIs' sun reaches 117248; past half's 65504 it was infinity on the iPhone and blew the fight's reflection probe out)
+            Assert.That(Shader.Find(ShowcaseForest.SkyShaderName), Is.Not.Null, ShowcaseForest.SkyShaderName);
+            Assert.That(ShowcaseForest.SkyShader().name, Is.EqualTo(ShowcaseForest.SkyShaderName));
+            string text = File.ReadAllText("Assets/Hacs/Viewer/Showcase/Shaders/SkyPanorama.shader").Replace("\r\n", "\n");
+            StringAssert.Contains("#define HACS_SKY_MOST 60000.0", text);
+            StringAssert.Contains("#define HACS_SKY_MOST_PHONE 512.0", text);
+            StringAssert.Contains("min(sky, _HacsPhone > 0.5 ? HACS_SKY_MOST_PHONE : HACS_SKY_MOST)", text);
+        }
     }
 }

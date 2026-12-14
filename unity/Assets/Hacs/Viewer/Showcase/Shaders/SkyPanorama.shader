@@ -29,6 +29,10 @@ Shader "Hacs/Showcase/SkyPanorama"
             #define HACS_COLOR_SPACE_DOUBLE 4.59479380
             // under half's 65504 and B10G11R11's 65024
             #define HACS_SKY_MOST 60000.0
+            // the iPhone tier's (_HacsPhone, HacsPhoneShading): 60000 still blew the probe out there (its prefilter sums texels in half), so the phone holds the
+            // sun at 512, far over anything the tonemapper shows (the sky's own light is 1 to 20; the disc stays white)
+            #define HACS_SKY_MOST_PHONE 512.0
+            float _HacsPhone;
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             float4 _MainTex_HDR;
@@ -63,7 +67,7 @@ Shader "Hacs/Showcase/SkyPanorama"
                 dx.x -= round(dx.x); dy.x -= round(dy.x);
                 float4 texel = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, dx, dy);
                 float3 sky = DecodeHDREnvironment(texel, _MainTex_HDR) * _Tint.rgb * HACS_COLOR_SPACE_DOUBLE * _Exposure;
-                return half4(min(sky, HACS_SKY_MOST), 1.0);
+                return half4(min(sky, _HacsPhone > 0.5 ? HACS_SKY_MOST_PHONE : HACS_SKY_MOST), 1.0);
             }
             ENDHLSL
         }

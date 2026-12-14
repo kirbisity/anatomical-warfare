@@ -271,6 +271,32 @@ The armour noise and the additional-light shadows are already cut.
   textures 198 MB, text assets 165 MB, audio 34 MB, font 27 MB), 0 errors, 95 warnings; log `aw-logs/ios/build.log`, report `aw-logs/ios/build-report.md`.
   Not compiled with xcodebuild this round.
 
+## Round 6 (2026-12-14): the white kit's cause, the launch picture whole, Xcode compiled
+
+- **The white kit, root cause.** Not a cloth shader and not a generated `.g` shader: the kit that drew white (skirt, arm wrap, greave, loincloth,
+  the scutum's face, the crest) is `GladiatorKit`'s **URP Lit** materials, which read the fight's reflection probe for every pixel. The probe
+  blew out because of the **HDRI sky**: the Poly Haven sky's sun reaches **117248** (31 texels past half's 65504). Unity's `Skybox/Panoramic`
+  works in half, and on the iPhone half is real, so the disc came out infinite. The probe (B10G11R11) took it and its prefilter spread it over
+  the whole cube. URP Lit then read infinity times the guard's intensity of 0 as NaN, which drew white.
+  - **How it was found.** A debug output in the forward pass did not change the white pixels, so they came from another shader. With the
+    probe switched off the white went away. With the kit off the probe still blew out. With the sky off it stayed sound.
+  - **Fix:** `Shaders/SkyPanorama.shader` (`Hacs/Showcase/SkyPanorama`, hand-written, not from `Tools~/showcase-shaders.mjs`). It is
+    Skybox/Panoramic with the radiance held at 60000 on the PC (just under half's top; the picture and the bloom's 65472 clamp saturate there
+    already, so the PC draws as before) and at **512 at the iPhone tier** (`_HacsPhone`). At 60000 the phone's probe still blew out (its
+    prefilter sums in half). `ShowcaseForest`, `ShowcaseColosseum` and `PlaceLookApplier.SkyFor` use it, and the iOS build always includes it.
+    Test `TheHdriSkyHoldsItsRadianceUnderHalfPrecisionsTop`.
+  - **The probe guard no longer fires:** seven takes, 0 blown (it was 4 of 7). It stays as a safety net. A blown take now switches the probe
+    off until the next take, since intensity 0 did not help. In the merge of pilot-next 3d1b395e it runs before the walled town's desaturated ambient.
+  - Proof: `colosseum-ios-target-sky-held.jpg` (frames 60, 100, 140, 220 on the iPhone target at the Phone tier).
+- **Launch picture whole.** `IosTextureImport` gives the app art (`Showcase/Ios/`) its own rule: its own size up to 4096, no power-of-two
+  scaling, no mips, uncompressed (RGBA32 on the iPhone). The build's launch picture is now 2360 x 1180 (it was 1024 x 512), and the icon stays
+  1024. Test `TheAppArtIsImportedWholeForTheIphone`. Both are still set at build time only.
+- **Xcode compiled and linked:** `xcodebuild -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`
+  gave BUILD SUCCEEDED (0 errors, 558 warnings, all from IL2CPP's generated C++ and Unity's run-script phase). `AnatomicalWarfare.app` is 453 MB;
+  the Xcode project is 1.5 GB (Unity counts 1481 MB). Logs: `aw-logs/ios/build.log` and `aw-logs/ios/xcodebuild.log`.
+- `LivePlay` gains two bench asks: `"off"` turns the look's switches off by name, and `"globals"` sets shader globals each frame. Each still
+  reports the probe's takes, how many were blown, its texels, and the sky's shader.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
