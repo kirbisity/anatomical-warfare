@@ -49,6 +49,12 @@ namespace Hacs.Game.Frames
     {
         /// <summary>The bones' frames as last drawn (`view.frames`), or null.</summary>
         public HrplBone[] Frames;
+        /// <summary>
+        /// His particles' numbers when `Frames` were made, kept while those frames are exactly what BoneFramesInto made of them (no bone was turned back
+        /// by coherentFrames, every number finite): the same particles again make the same frames, and coherentFrames of frames against themselves
+        /// changes none, so the frame is the one drawn. Null: not known to be.
+        /// </summary>
+        internal double[] SettledJoints;
         /// <summary>No frames drawn yet (`view.stale`): the next are the rule's own, not carried.</summary>
         public bool Stale = true;
         public readonly HrplArmsSlot Main = new HrplArmsSlot();
@@ -595,9 +601,10 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary><see cref="CoherentFrames"/> in place: the frames given (made by <see cref="BoneFramesInto"/>) are the frames drawn, a bone turned too far having its x and z replaced.</summary>
-        public static void CoherentInPlace(HrplBone[] frames, HrplBone[] previous, double maxTurn = MaxTurnPerFrame)
+        public static bool CoherentInPlace(HrplBone[] frames, HrplBone[] previous, double maxTurn = MaxTurnPerFrame)
         {
-            if (previous == null) return;
+            bool turned = false;
+            if (previous == null) return turned;
             for (int index = 0; index < frames.Length; index++)
             {
                 HrplBone frame = frames[index];
@@ -614,7 +621,9 @@ namespace Hacs.Game.Frames
                 HrplHv x = TurnF(carried, frameY, turn).Normalize();
                 x.To(frame.X);
                 x.Cross(frameY).To(frame.Z);
+                turned = true;
             }
+            return turned;
         }
 
         /// <summary>rig.js twistAngle: the new x's turn about its y from the old x carried over; null where the swing is degenerate.</summary>
@@ -664,11 +673,17 @@ namespace Hacs.Game.Frames
         {
             IReadOnlyList<double> x = man.Joints;
             state.Rig = state.Rig ?? new HrplRig(man.Rig);
-            HrplBone[] made = state.Spare();
-            state.Rig.BoneFramesInto(x, made);
-            HrplRig.CoherentInPlace(made, state.Stale ? null : state.Frames);
-            state.Frames = made;
-            state.Stale = false;
+            // (His particles the very numbers they were when the frames last drawn were made, those frames being what the rule made of them: the frames
+            // are the same again, and drawn against themselves no bone turns: nothing to make.)
+            if (!(state.SettledJoints != null && x is double[] same && SameBits(same, state.SettledJoints)))
+            {
+                HrplBone[] made = state.Spare();
+                state.Rig.BoneFramesInto(x, made);
+                bool turned = HrplRig.CoherentInPlace(made, state.Stale ? null : state.Frames);
+                state.Frames = made;
+                state.Stale = false;
+                state.SettledJoints = !turned && x is double[] kept && AllDirected(made) ? Settled(kept, state.SettledJoints) : null;
+            }
             double time = bout.Time;
             var matrices = new HrplArmsMatrices();
             matrices.Main = DrawHeld(man, state, state.Main, man.MainHeld, time);
@@ -676,6 +691,34 @@ namespace Hacs.Game.Frames
             matrices.Off = DrawHeld(man, state, state.Second, man.OffHeld, time);
             matrices.Shield = DrawShield(bout, man);
             return matrices;
+        }
+
+        /// <summary>Every bone's y is a unit vector, and its x a finite one (so a bone drawn against itself is within its turn: no zero axis to swing about).</summary>
+        private static bool AllDirected(HrplBone[] frames)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                double[] y = frames[i].Y, x = frames[i].X;
+                double along = y[0] * y[0] + y[1] * y[1] + y[2] * y[2], across = x[0] * x[0] + x[1] * x[1] + x[2] * x[2];
+                if (!(along > 0.5 && along < 2) || !(across < 2)) return false;
+            }
+            return true;
+        }
+
+        private static bool SameBits(double[] a, double[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (BitConverter.DoubleToInt64Bits(a[i]) != BitConverter.DoubleToInt64Bits(b[i])) return false;
+            return true;
+        }
+
+        /// <summary>A copy of the particles to compare with next frame (into <paramref name="into"/> if there is one), or null when one is not a finite number.</summary>
+        private static double[] Settled(double[] x, double[] into)
+        {
+            for (int i = 0; i < x.Length; i++) if (double.IsNaN(x[i]) || double.IsInfinity(x[i])) return null;
+            if (into == null || into.Length != x.Length) into = new double[x.Length];
+            Array.Copy(x, into, x.Length);
+            return into;
         }
 
         /// <summary>weaponview.js drawHeld's matrix (:2350-2381) for a weapon in the hand, or null for none (its drawing gone).</summary>
