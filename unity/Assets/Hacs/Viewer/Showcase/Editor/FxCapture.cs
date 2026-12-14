@@ -29,6 +29,9 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool Ford, Blaze;
             // (round 6: the camera put close on a blood decal shown at the frame: "mark" (a wound on a man) or "pool")
             public string Aim;
+            // (round 7: the battle camera kept within a few metres of the most wounded man through the roll-up: marks are drawn on men within
+            // ShowcaseBlood.MarksFar (28 m) of the camera, and a battle's own camera stands further off)
+            public bool Near;
         }
 
         /// <summary>The frame of the n-th event of one of <paramref name="kinds"/> (+ <paramref name="after"/>), else <paramref name="fallback"/>.</summary>
@@ -77,7 +80,7 @@ namespace Hacs.Viewer.Showcase.Editor
             jobs.Enqueue(new Job { Name = "fx14-colosseum-blow", Fight = "duel-colosseum" });
             jobs.Enqueue(new Job { Name = "fx15-colosseum-close-blow", Fight = "duel-colosseum", Shot = ShotKind.LowClose });
             jobs.Enqueue(new Job { Name = "fx16-colosseum-wound", Fight = "duel-colosseum", Aim = "mark" });
-            jobs.Enqueue(new Job { Name = "fx17-sarhu-wound", Fight = "sarhu60", Aim = "mark", Frame = 300, Shot = ShotKind.LowClose });
+            jobs.Enqueue(new Job { Name = "fx17-sarhu-wound", Fight = "sarhu60", Aim = "mark", Frame = 800, Near = true });
             jobs.Enqueue(new Job { Name = "fx18-sarhu-pool", Fight = "sarhu60", Aim = "pool", Frame = 120 });
             jobs.Enqueue(new Job { Name = "fx19-sarhu-pool-later", Fight = "sarhu60", Aim = "pool", Frame = 360 });
             string only = ShowcaseCapture.Argument("-only");
@@ -121,6 +124,12 @@ namespace Hacs.Viewer.Showcase.Editor
                     director.SetShot(job.Shot);
                     director.Dust?.Clear();
                     BeginJob(director, job);
+                    if (job.Near)
+                    {
+                        _placeWas = viewer.AfterCameraPlaced;
+                        Action<BattleViewer> placeWas = _placeWas;
+                        viewer.AfterCameraPlaced = v => { NearWounded(director, v); placeWas?.Invoke(v); };
+                    }
                     // (round 2: the director strikes a replay's impacts itself when no cut plays it; the capture reads its)
                     impact = null;
                     rolled = Mathf.Max(0, job.Frame - Preroll);
@@ -144,6 +153,17 @@ namespace Hacs.Viewer.Showcase.Editor
                 impact = director.ImpactFx;
                 StepJob(director, job, rolled);
                 string aimed = job.Aim != null ? AimAtBlood(viewer.ViewCamera, job.Aim, target, outDir, job.Name) : "";
+                if (job.Near)
+                {
+                    var bp = director.BloodFx?.Player;
+                    int wounded = 0, marks = 0;
+                    if (bp != null) foreach (var m in bp.Marks) if (m.Count > 0) { wounded++; marks += m.Count; }
+                    int landed = 0, marked = 0, first = -1;
+                    if (bp != null)
+                        foreach (var e in bp.Wounds.Events)
+                            if (e.Kind == "landed") { landed++; if (e.Point != null && !string.IsNullOrEmpty(e.Target)) { marked++; if (first < 0) first = e.Frame; } }
+                    aimed += " | near man " + _nearMan + ", " + wounded + " men with " + marks + " marks; the record: " + landed + " blows landed, " + marked + " with a point and a target, the first at frame " + first;
+                }
                 viewer.ViewCamera.Render();
                 var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
                 RenderTexture.active = target;
@@ -298,8 +318,28 @@ namespace Hacs.Viewer.Showcase.Editor
             Debug.Log(b.ToString());
         }
 
+        private static Action<BattleViewer> _placeWas;
+        private static int _nearMan = -1;
+
+        /// <summary>Round 7: the camera put 3.5 m off the man with the most blood marks (before the showcase places its effects, which read it).</summary>
+        private static void NearWounded(ShowcaseDirector director, BattleViewer v)
+        {
+            var player = director.BloodFx?.Player;
+            FrameBuffer drawn = v.Drawn;
+            if (player == null || drawn == null) return;
+            int best = -1;
+            for (int man = 0; man < player.Marks.Length && man < drawn.FighterCount; man++)
+                if (player.Marks[man].Count > 0 && FrameFlags.State(drawn.Flags[man]) != FrameFlags.Out && (best < 0 || player.Marks[man].Count > player.Marks[best].Count)) best = man;
+            _nearMan = best;
+            if (best < 0) return;
+            Vector3 pelvis = drawn.Particle(best, Hacs.Sim.P.Pelvis);
+            Vector3 from = pelvis + new Vector3(0f, 1.2f, -3.5f);
+            v.ViewCamera.transform.SetPositionAndRotation(from, Quaternion.LookRotation(pelvis - from, Vector3.up));
+        }
+
         private static void EndJob(ShowcaseDirector director, Job job)
         {
+            if (job.Near && _placeWas != null) { director.Viewer.AfterCameraPlaced = _placeWas; _placeWas = null; }
             WeatherFx.Forced = null;
             SplashFx.Forced = null;
             if (_water != null) { UnityEngine.Object.DestroyImmediate(_water.GetComponent<MeshRenderer>().sharedMaterial); UnityEngine.Object.DestroyImmediate(_water); _water = null; }

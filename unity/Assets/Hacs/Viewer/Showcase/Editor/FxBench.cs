@@ -23,6 +23,7 @@ namespace Hacs.Viewer.Showcase.Editor
         // (round 5: what a long frame spent making shaders and pipeline states, by the profiler's markers)
         private static readonly string[] Markers = { "Shader.CreateGPUProgram", "Shader.Parse", "CreateGPUProgram", "Gfx.CreatePipelineState", "WarmupShaderFromCollection" };
         private static Unity.Profiling.ProfilerRecorder[] _markers;
+        private static int _gcAtStart;
         private static bool? _hdrWas;
         private static readonly List<VolumeComponent> _postOff = new List<VolumeComponent>();
         private static float _scaleWas = -1f;
@@ -144,6 +145,9 @@ namespace Hacs.Viewer.Showcase.Editor
             var stats = new Unity.Profiling.ProfilerRecorder[4];
             string[] statNames = { "Batches Count", "Draw Calls Count", "SetPass Calls Count", "Triangles Count" };
             for (int k = 0; k < stats.Length; k++) stats[k] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, statNames[k]);
+            // (round 7: the managed bytes allocated in each frame, exact, all threads and all work (the profiler's counter, the frame before each read))
+            var gcFrame = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame");
+            double gcSum = 0, gcWorst = 0; int gcOver = 0, gcRuns = 0;
             int i = 0, counted = 0, shadowWas = -1;
             bool first = true;
             ShowcaseCapture.RunPerTick(() =>
@@ -171,9 +175,11 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (variant.Contains("shadow1024") && urp != null) { shadowWas = urp.mainLightShadowmapResolution; urp.mainLightShadowmapResolution = 1024; }
                     drawMs = renderMs = 0; i = counted = 0;
                     batches = drawCalls = setPasses = tris = 0;
+                    gcSum = gcWorst = 0; gcOver = gcRuns = 0;
                     FrameCost.On = first;
                     FrameCost.Reset();
                     FxCost.On = first; FxCost.Reset();
+                    _gcAtStart = GC.CollectionCount(0);
                 }
                 if (i >= frames)
                 {
@@ -185,6 +191,8 @@ namespace Hacs.Viewer.Showcase.Editor
                         if (dp.isActiveAndEnabled) { decals++; if (dp.transform.position.y > -1000f) decalsShown++; }
                     Debug.Log(string.Format("[fxbench] drawn a frame '{0}': {1:0} batches, {2:0} draw calls, {3:0} set-pass calls, {4:0.0}k triangles; decal projectors on {5}, shown (not parked) {6}, blood rebound {7} times",
                         variant, batches / counted, drawCalls / counted, setPasses / counted, tris / counted / 1000.0, decals, decalsShown, director.BloodFx != null ? director.BloodFx.Rebinds : -1));
+                    Debug.Log(string.Format("[fxbench] GC allocated a frame '{0}' (profiler, all work): mean {1:0} B, worst {2:0} B, {3} of {4} frames over 1 KB, {5} collections",
+                        variant, gcSum / Math.Max(1, counted), gcWorst, gcOver, counted, GC.CollectionCount(0) - _gcAtStart));
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
                     first = false;
@@ -203,16 +211,20 @@ namespace Hacs.Viewer.Showcase.Editor
                 int gcBefore = GC.CollectionCount(0);
                 long bytesBefore = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
                 viewer.DrawFrame();
+                // (round 7: the viewer's own work after the showcase's (its arena, bodies, heads, figures), apart from the fx laps)
+                FxCost.Lap("viewer after fx");
                 double draw = one.Elapsed.TotalMilliseconds;
                 if (first && i >= 10 && draw > 6.0 + drawMs / Math.Max(1, counted) * 1.5) { _longAt = i; _longMs = draw; _longBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - bytesBefore; _longGc = GC.CollectionCount(0) - gcBefore; _longMarks = Marks(); }
                 viewer.ViewCamera.Render();
                 RenderTexture.active = target;
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);
                 RenderTexture.active = null;
+                FxCost.Lap("render");
                 double total = one.Elapsed.TotalMilliseconds;
                 if (i >= 10)
                 {
                     drawMs += draw; renderMs += total - draw; counted++;
+                    long gc = gcFrame.LastValue; gcSum += gc; gcWorst = Math.Max(gcWorst, gc); if (gc > FxCost.OverBytes) gcOver++;
                     batches += stats[0].LastValue; drawCalls += stats[1].LastValue; setPasses += stats[2].LastValue; tris += stats[3].LastValue;
                 }
                 i++;
