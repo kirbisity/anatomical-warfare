@@ -147,6 +147,36 @@ in first.
 
 The armour noise and the additional-light shadows are already cut.
 
+## Round 3 (2026-12-13)
+
+- **Texture-size tests now pass on both targets.** `LoftPaintTests` (cloth atlas, plate tile) and `PlantsTests` (leaf atlas) compare
+  against the source size capped by the active target's import (`Viewer/Tests/TextureCap.cs`). On the iPhone the leaf atlas is 1024
+  and ASTC, so the byte-for-byte check against the page is made on the PC only.
+- **iOS audio** (`Showcase/Editor/IosAudioImport.cs`): iOS overrides only, so the PC's settings (GameAssetsPostprocessor's, from the
+  manifest) are unchanged. The 321 metas under GameAssets gain an `iPhone` section.
+
+  | Clips | iOS setting |
+  |---|---|
+  | Music | Vorbis quality 0.45, Streaming, no preload |
+  | Effects under 32 KB of source (about a second) | Decompress On Load, Vorbis 0.6 |
+  | Longer effects | Compressed In Memory, Vorbis 0.6 |
+
+  Result: AudioClips in the build went from 42.6 MB to **34.4 MB** (music 40.6 to 32.4), and the Data folder from 327.8 to **320.4 MB**
+  (build 6). If the hub's GameAssets manifest check compares metas, it will need to accept the iOS section.
+- **Poly Haven `.bytes` as mesh assets: not done, because it is not cheap.**
+  - The set holds 3.15 M vertices and 9.4 M indices in 113 MB of files. LZ4HC already compresses them in the app.
+  - Decoded, they come to about 189 MB per copy if every model is loaded. Each place loads only its own: the wood loads some, the
+    Colosseum duel loads none.
+  - On an iPhone a readable mesh is held twice in unified memory: once as its CPU copy and once for the GPU.
+  - The real gain would come from making the meshes non-readable (`UploadMeshData(true)`), which saves half their memory. But two
+    things read them on the CPU: `ShowcaseForest`'s thinned tufts read `mesh.vertices`, and Steam Audio does on the PC.
+  - A conversion at import also needs a new importer or a build-time bake, plus new table paths.
+  - Recommended next step: on the phone, mark the tree meshes non-readable. The tufts that get thinned stay readable. Also store
+    normals and tangents as half floats, which cuts a vertex from 48 to 36 bytes. Together these save about 55-60 % of the forest
+    mesh memory, and nothing for the Colosseum.
+- **The owner's checklist for the first device run:** `~/Documents/unix_workspace/aw-logs/ios/FIRST-RUN.md`. It covers the build
+  command, signing in Xcode, Developer Mode, and what to measure in Instruments for the Colosseum duel and how to send it back.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
@@ -245,7 +275,7 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 | `#pragma dynamic_branch_fragment` is not needed: the phone's noise switch is a uniform. If the hub ever wants it as a keyword, it belongs in `Tools~/showcase-shaders.mjs`, not in the generated `.shader` files. | hub (Tools~) | For information only. |
 | `gen-armourtex.mjs` writes the armour metas without the trailing space Unity puts after an empty key (`userData: `, `spriteID: `, ...), so every Unity run rewrites the 22 armour metas (whitespace only; never staged here) | hub (Tools~) | Noise in every Mac checkout's `git status` after a Unity run. |
 | The CJK font (24 MB) | hub | Left alone here, as asked; the hub will subset it. |
-| Music import for iOS (quality, Streaming) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
+| Music import for iOS (quality, Streaming): done in round 3 (iOS overrides) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
 
 No hub-side C# failed to compile for iOS: IL2CPP built every assembly (Sim, Menu, Player, Viewer, Steam Audio's scripts) with no error.

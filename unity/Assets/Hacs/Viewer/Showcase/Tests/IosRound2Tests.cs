@@ -160,6 +160,24 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void TheIphonesAudioStreamsMusicAndKeepsShortEffectsDecoded()
+        {
+            Assert.IsTrue(IosAudioImport.Rule("Assets/Hacs/GameAssets/music/huns-come.mp3", 2_300_000, out var music));
+            Assert.That(music.loadType, Is.EqualTo(AudioClipLoadType.Streaming));
+            Assert.That(music.compressionFormat, Is.EqualTo(AudioCompressionFormat.Vorbis));
+            Assert.IsTrue(IosAudioImport.Rule("Assets\\Hacs\\GameAssets\\samples\\gore-3.mp3", 3_000, out var shortOne), "a Windows path too");
+            Assert.That(shortOne.loadType, Is.EqualTo(AudioClipLoadType.DecompressOnLoad));
+            Assert.IsTrue(IosAudioImport.Rule("Assets/Hacs/GameAssets/samples/voice-male-hurt-10.mp3", 100_000, out var medium));
+            Assert.That(medium.loadType, Is.EqualTo(AudioClipLoadType.CompressedInMemory));
+            Assert.IsFalse(IosAudioImport.Rule("Assets/Plugins/Other/thing.wav", 100, out _), "only the game's own clips");
+            // (the overrides written into the metas: the iOS section only, the PC's default untouched)
+            var importer = (AudioImporter)AssetImporter.GetAtPath("Assets/Hacs/GameAssets/music/huns-come.mp3");
+            Assert.That(importer.ContainsSampleSettingsOverride(IosAudioImport.Platform), Is.True);
+            Assert.That(importer.GetOverrideSampleSettings(IosAudioImport.Platform).loadType, Is.EqualTo(AudioClipLoadType.Streaming));
+            Assert.That(importer.defaultSampleSettings.quality, Is.EqualTo(0.8f).Within(0.01f), "the PC's music quality as before");
+        }
+
+        [Test]
         public void TheMenusAndTheFacesPicturesOnThePhone()
         {
             IosTextureImport.Rule("Assets/Hacs/Viewer/Resources/Faces/afghan-m1-albedo.jpg", TextureImporterType.Default, TextureImporterShape.Texture2D, false, false, 4096, out var albedo);
