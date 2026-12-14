@@ -103,7 +103,7 @@ namespace Hacs.Viewer
             return paint;
         }
 
-        private static readonly int Metallic = Shader.PropertyToID("_Metallic"), Roughness = Shader.PropertyToID("_Roughness");
+        private static readonly int Metallic = Shader.PropertyToID("_Metallic"), Roughness = Shader.PropertyToID("_Roughness"), SkinInUv1 = Shader.PropertyToID("_SkinInUv1");
 
         /// <summary>The Unity look's finish on a part's material (<see cref="ArmourFinish"/>: polymer pads, lacquered tiles).</summary>
         public static void Finish(Material material, SplitRole role, string tile, ArmourPaint paint)
@@ -124,7 +124,7 @@ namespace Hacs.Viewer
             for (int v = 0; v < worn.Length; v++) worn[v] = paint.SkinMask == null || !paint.SkinMask[v];
             float[] occlusion = ArmourFinish.Overlap(f.Positions, f.Normals, worn);
             SplitMesh split = SplitMeshes.Build(name, f.Vertices, f.Positions, f.Normals, f.SkinIndex, f.SkinWeight, paint.Colors, f.Uvs, paint.Parts,
-                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion);
+                new SwayAttributes { Sway = f.Sway, Air = f.Air, FallOff = f.FallOff, FallWay = f.FallWay }, occlusion, paint.SkinMask);
             var materials = new Material[split.Parts.Length];
             for (int p = 0; p < materials.Length; p++)
             {
@@ -133,6 +133,8 @@ namespace Hacs.Viewer
                 materials[p].enableInstancing = true;
                 DrawState(materials[p], part.Role, paint.Lacquer);
                 Finish(materials[p], part.Role, part.Kind, paint);
+                // (round 15, review B#9: the bare skin in the body's part lit as the face and a bare body are, not as the toon cloth beside it)
+                if (part.Role == SplitRole.Body) materials[p].SetFloat(SkinInUv1, 1f);
             }
             return new ArmourSkin { Paint = paint, Split = split, Materials = materials };
         }

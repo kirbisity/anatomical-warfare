@@ -309,6 +309,8 @@ namespace Hacs.Viewer.Editor
                     Split("createWorld: " + e.GetType().Name + ": " + e.Message);
                     return;
                 }
+                // (round 15: -saveReplays DIR, each world's recording kept, for the showcase's close captures: NeckCapture -necks PATH:man:frame)
+                if (Argument("-saveReplays") is string keep) { Directory.CreateDirectory(keep); File.WriteAllBytes(Path.Combine(keep, group[0].Group + "-" + (worldsDone + 1) + ".bytes"), bytes); }
                 string stop = result.Stop != null ? "stopped at step " + result.StopStep + ": " + result.Stop.GetType().Name + " " + result.Stop.Message : "";
                 if (stop.Length > 0) Debug.LogWarning("[units] " + group[0].Group + ": " + stop);
                 double recordMs = timer.Elapsed.TotalMilliseconds - madeMs;

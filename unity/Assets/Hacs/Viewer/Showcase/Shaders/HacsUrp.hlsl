@@ -104,6 +104,11 @@ float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multip
 float _HacsSweat;       // skin: a sharp specular lobe (sweat)
 float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 
+// (round 15, review B#9) The lofted armour's bare skin (neck, arms, legs: the vertices whose uv1.x is 1, SplitMeshes) lit as Hacs/Showcase/Skinned
+// lights a bare body and the face is lit (HacsUrpForward: skin's wrap and sheen, and the look's subsurface, sweat and tan), so the neck meets the face
+// in one light. A material float (ArmourSkins.Make sets it on the body's part), 0 unless set.
+float _SkinInUv1;
+
 #ifdef HACS_ARMOUR
 #include "HacsArmourSway.g.hlsl"
 #endif
