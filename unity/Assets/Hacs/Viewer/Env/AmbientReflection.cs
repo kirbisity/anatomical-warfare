@@ -41,6 +41,11 @@ namespace Hacs.Viewer.Env
         /// <summary>Make the scene's reflection the current ambient's cube (if <see cref="Replaceable"/>).</summary>
         public static void Publish()
         {
+            using (LoadLap.Time("ambient reflection published")) Make();
+        }
+
+        private static void Make()
+        {
             if (!Replaceable) return;
             if (_map == null) _map = new Cubemap(Size, TextureFormat.RGBAHalf, false) { name = "HacsAmbientReflection", hideFlags = HideFlags.HideAndDontSave };
             AmbientMode mode = RenderSettings.ambientMode;

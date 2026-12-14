@@ -292,7 +292,7 @@ namespace Hacs.Viewer
             // the official look: the place's air (the open air) or the hall's lamps over what the page's rig set (slice L1)
             if (rig != null)
             {
-                rig.Apply(_spec.Place, camera, _sun);
+                using (LoadLap.Time("place lit: the air (EnvRig)")) rig.Apply(_spec.Place, camera, _sun);
                 if (rig.OpenAir) StandLand(rig);
                 _rim.enabled = false;
                 if (rig.OpenAir) _key.enabled = false;
@@ -314,17 +314,17 @@ namespace Hacs.Viewer
             PlantScene plants = null;
             if (!NoPlants && PlantScene.Has(_spec.Place) && !_planted.TryGetValue(key, out plants))
             {
-                plants = PlantScene.Build(_spec, sun);
+                using (LoadLap.Time("place lit: plants planted (PlantScene)")) plants = PlantScene.Build(_spec, sun);
                 _planted[key] = plants;
             }
             if (!_lands.TryGetValue(key, out LandView land))
             {
-                land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), landShader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
+                using (LoadLap.Time("place lit: land built (LandView)")) land = new LandView(_spec.Place, LieArena.Of(_spec.HalfX, _spec.HalfZ), landShader, _root.parent, sun, plants?.Shadows, plants?.Footprints);
                 _lands[key] = land;
             }
             Land = land;
             Plants = plants;
-            land.Activate();
+            using (LoadLap.Time("place lit: land activated")) land.Activate();
         }
 
         /// <summary>Hand the light back as the scene had it (the fights drawn from their features, as G1 lit them).</summary>

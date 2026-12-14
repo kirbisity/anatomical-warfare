@@ -132,6 +132,16 @@ namespace Hacs.Viewer.Showcase
         public void Begin()
         {
             if (_begun || viewer == null) return;
+            long began = LoadLap.Now;
+            BeginShowcase();
+            _beginMs = (LoadLap.Now - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+
+        // (the load split: the showcase's own build at the scene's open, and its shaders' warm-up in it, reported with the first fight's open)
+        private double _beginMs = -1, _warmMs;
+
+        private void BeginShowcase()
+        {
             _begun = true;
             string[] names = QualitySettings.names;
             int at = Array.IndexOf(names, "Showcase");
@@ -143,7 +153,9 @@ namespace Hacs.Viewer.Showcase
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
             // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)
+            long warm = LoadLap.Now;
             global::Hacs.Viewer.Showcase.Fx.FxWarm.Begin();
+            _warmMs = (LoadLap.Now - warm) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             // (lane 6: the iPhone tier's cheaper armour finish)
             HacsPhoneShading.Apply(Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone);
             ShaderLookup.Override = Resolve;
@@ -605,16 +617,33 @@ namespace Hacs.Viewer.Showcase
 
         private void OnOpened(BattleViewer v)
         {
+            if (_beginMs >= 0)
+            {
+                LoadLap.AddMs("showcase begun (at the scene's open, before the fight's)", _beginMs);
+                LoadLap.AddMs("showcase begun: shaders and states warmed (FxWarm)", _warmMs);
+                _beginMs = -1;
+            }
+            using (LoadLap.Time("showcase opened")) OpenShowcase(v);
+            LoadLap.Done ??= split => Debug.Log("[load] the viewer's load split " + split);
+            LoadLap.FirstFrames(3);
+        }
+
+        private void OpenShowcase(BattleViewer v)
+        {
+            long t = LoadLap.Now;
             // (C1: a place with its own kept look: its file read as it opens)
-            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); _snapShot = true; PrepareImpacts(v); return; }
+            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); t = LoadLap.Add("showcase opened: place look retuned", t); _snapShot = true; PrepareImpacts(v); LoadLap.Add("showcase opened: impacts prepared", t); return; }
             StandCamps(v);
             StandForest(v);
             StandColosseum(v);
             StandStage(v);
             StandRingCrowd(v);
+            t = LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
             ApplyLook();
+            t = LoadLap.Add("showcase opened: look applied", t);
             _snapShot = true;
             PrepareImpacts(v);
+            LoadLap.Add("showcase opened: impacts prepared", t);
         }
 
         /// <summary>
@@ -1215,6 +1244,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
         {
+            LoadLap.FramePlaced();
             if (_dust != null)
             {
                 // (in the open air the dust is the field's soil, and seeds and chaff go up with it off the grass)

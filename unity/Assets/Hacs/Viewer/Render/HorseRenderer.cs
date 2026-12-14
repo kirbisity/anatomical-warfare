@@ -59,9 +59,11 @@ namespace Hacs.Viewer
 
         public HorseRenderer(Material material, HorseTackRenderer tack = null)
         {
+            long lap = LoadLap.Now;
             _material = material;
             _tack = tack;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+            LoadLap.Add("prepare: horses renderer", lap);
         }
 
         /// <summary>Whether fighter <paramref name="i"/>'s horse is drawn here (else G1's capsules: a source without horse poses, a robot dog).</summary>
@@ -87,6 +89,11 @@ namespace Hacs.Viewer
             HorseModel.Build(horse.Withers, CoatRgb(horse), HorseCoats.Seed(horse.Id, horse.Breed, horse.CoatText ?? ""));
 
         public void Build(IFrameSource source)
+        {
+            using (LoadLap.Time("horses")) BuildHorses(source);
+        }
+
+        private void BuildHorses(IFrameSource source)
         {
             Release();
             int n = source.FighterCount;

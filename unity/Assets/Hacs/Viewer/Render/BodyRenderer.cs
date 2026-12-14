@@ -53,6 +53,13 @@ namespace Hacs.Viewer
             public MachineKind Machine;
             /// <summary>His cloth's swing and hem per bone as the armour's shader reads them (Unity axes: z mirrored).</summary>
             public readonly Vector4[] SwingRows = new Vector4[Rig.BoneCount], HemRows = new Vector4[Rig.BoneCount];
+            /// <summary>
+            /// (round 12) A crowd man under <see cref="TinyPx"/>: drawn on the far body of the first template of his sex (<see cref="TinySkin"/>),
+            /// stretched to his own bones (<see cref="TinyInverses"/>), so the tiny men of a battle share a few instanced calls, not one a man.
+            /// </summary>
+            public int TinySkin = -1;
+            public double[] TinyInverses;
+            public bool Tiny, PosedTiny;
         }
 
         /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body); an armoured lead's, a material a submesh.</summary>
@@ -60,6 +67,8 @@ namespace Hacs.Viewer
         {
             public Mesh Near, Far;
             public int[] Men;
+            /// <summary>(round 12) The crowd men drawn on this skin's far body while tiny, its own among them (empty for a skin no one shares so).</summary>
+            public int[] TinyMen = Array.Empty<int>();
             public Material[] Materials;
         }
 
@@ -92,6 +101,20 @@ namespace Hacs.Viewer
         public PoseBudget Budget = PoseBudget.High;
         public bool BudgetOn = true;
 
+        /// <summary>
+        /// (round 12, perception-based detail) A crowd man drawn far and under this many pixels tall is drawn on a shared far body (<see cref="Man.TinySkin"/>);
+        /// at or over it, and every lead, on his own skin as ever. 40 px, the faces' and the hair's line: at the 1600x900 bench's view of the 500-man battle
+        /// every far man stands 16 to 40 px tall, so a lower line shares nothing there. <see cref="TinyOn"/> false: none is.
+        /// </summary>
+        public const double TinyPx = 40;
+        public bool TinyOn = true;
+
+        /// <summary>Whether a man of this kind, so far and so tall on screen, is drawn on the shared far body.</summary>
+        public static bool DrawnTiny(bool crowd, bool far, double px) => crowd && far && px < TinyPx;
+
+        /// <summary>Men drawn on a shared far body in the last <see cref="Draw"/>.</summary>
+        public int TinyMen { get; private set; }
+
         /// <summary>Each man as last posed (the frame's buffer for <see cref="FigureRenderer"/>).</summary>
         public FrameBuffer Posed => _posed;
         /// <summary>Skins drawn in the last <see cref="Draw"/>, the calls they took, the men posed, and the skins built for this fight (vertices).</summary>
@@ -104,9 +127,11 @@ namespace Hacs.Viewer
         /// <summary><paramref name="armour"/>: <c>Hacs/Armour</c>, for the leads' lofted armour (null: every man in his bare skin, as before slice G4-W1).</summary>
         public BodyRenderer(Material material, Shader armour = null)
         {
+            long lap = LoadLap.Now;
             _material = material;
             _armourShader = armour;
             for (int i = 0; i < _identity.Length; i++) _identity[i] = Matrix4x4.identity;
+            LoadLap.Add("prepare: bodies renderer", lap);
         }
 
         /// <summary>Fighter <paramref name="i"/>'s lofted armour as drawn (null: his bare skin), and why a lead drawn in full has none (null where he has it, or is not a lead).</summary>
@@ -143,6 +168,8 @@ namespace Hacs.Viewer
         /// <summary>Whether fighter <paramref name="i"/> is a crowd man, and whether he was drawn with his far body.</summary>
         public bool CrowdMan(int i) => Lofted(i) && _men[i].Crowd;
         public bool Far(int i) => Lofted(i) && _men[i].Draw.Far;
+        /// <summary>(round 12) Whether man <paramref name="i"/> was drawn on a shared far body in the last <see cref="Draw"/>.</summary>
+        public bool DrawsTiny(int i) => Lofted(i) && _men[i].Tiny;
 
         /// <summary>Fighter <paramref name="i"/>'s lofted skin when he is drawn in full (else null), his bone frames as last posed (JS axes), and his cloth swing: the per-bone offsets the body shader reads (Kit/SWAY-HOOK.md).</summary>
         public LoftMesh LoftOf(int i) => Lofted(i) ? _men[i].Full : null;
@@ -151,8 +178,10 @@ namespace Hacs.Viewer
         /// <summary>Build the skins of a fight's men (once a fight: lofting, relaxing and weighting a skin is a millisecond or two).</summary>
         public void Build(IFrameSource source)
         {
+            long began = LoadLap.Now;
             Release();
             int n = source.FighterCount;
+            LoadLap.Men = n;
             _men = new Man[n];
             _culled = new bool[n];
             _posed = source.CreateBuffer();
@@ -170,7 +199,11 @@ namespace Hacs.Viewer
             var templateMeshes = new Dictionary<int, LoftMesh>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
+            long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
+            t = LoadLap.Add("bodies: armour started ahead", t);
+            Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted = LoftCrowd(source, crowded, redLead, blueLead);
+            t = LoadLap.Add("bodies: crowd lofted and far bodies made (worker threads)", t);
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -187,6 +220,7 @@ namespace Hacs.Viewer
                     Machine = MachineOf(info),
                 };
                 int skin;
+                t = LoadLap.Add("bodies: rigs", t);
                 if (!man.Crowd)
                 {
                     // The page's default body is the base body (basebody.js) wherever the replay carries its record and the rig is baked.
@@ -221,6 +255,7 @@ namespace Hacs.Viewer
                         Vertices += full.Vertices;
                     }
                     men.Add(new List<int>());
+                    t = LoadLap.Add("bodies: leads (skin, armour, neck)", t);
                 }
                 else
                 {
@@ -228,20 +263,19 @@ namespace Hacs.Viewer
                     if (!templates.TryGetValue(template, out skin))
                     {
                         FighterInfo of = source.Fighter(template);
-                        LoftMesh crowdSkin = LoftBody.Build(of.Body, lowDetail: true);
-                        Color32 ofSkin = MachineLook.SkinOf(of);
-                        var colour = new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) };
-                        FarMesh far = FarBody.Build(crowdSkin, colour);
+                        (LoftMesh crowdSkin, FarMesh far) = lofted[template];
                         skin = skins.Count;
                         templates.Add(template, skin);
                         templateMeshes.Add(template, crowdSkin);
                         skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                        t = LoadLap.Add("bodies: crowd meshes", t);
                         men.Add(new List<int>());
                         Vertices += crowdSkin.Vertices + far.Vertices;
                     }
                     LoftMesh shared = templateMeshes[template];
                     man.Rig.BoneFrames(Rig.BindPoints(body), ownFrames);
                     man.Inverses = Skinning.StretchedInverses(shared.BindFrames, ownFrames, body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
+                    t = LoadLap.Add("bodies: crowd bones", t);
                 }
                 men[skin].Add(i);
                 _men[i] = man;
@@ -252,17 +286,93 @@ namespace Hacs.Viewer
                 skins[s].Men = men[s].ToArray();
                 _skins[s] = skins[s];
             }
-            if (_skins.Length == 0) return;
+            t = LoadLap.Add("bodies: rigs", t);
+            ShareTinySkins(source, templates, templateMeshes);
+            t = LoadLap.Add("bodies: shared far bodies", t);
+            if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
             _boneRows = new float[n * RowsPerMan * 4];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { LoadLap.Add("bodies", began); return; }
             _bones = new ComputeBuffer(n * RowsPerMan, 16);
             _bones.SetData(_boneRows);
             _block.Clear();
             _block.SetBuffer(BonesId, _bones);
+            LoadLap.Add("bodies", began);
         }
 
         /// <summary>A lead's lofted armour from his records (<see cref="ArmourSkins"/>), or null and why: the pipeline does not draw him yet (NotSupported), or no tables.</summary>
+        /// <summary>
+        /// (the load split) Each crowd template's low skin and far body, made on worker threads (a custom battle's 500 men are 500 templates: 2.3 s on one
+        /// thread). The same pure builds as before, so the same meshes; the meshes themselves are made on this thread after.
+        /// </summary>
+        private static Dictionary<int, (LoftMesh Skin, FarMesh Far)> LoftCrowd(IFrameSource source, bool crowded, int redLead, int blueLead)
+        {
+            int n = source.FighterCount;
+            var made = new Dictionary<int, (LoftMesh, FarMesh)>();
+            if (!crowded) return made;
+            var templates = new List<int>();
+            var bodies = new List<BodyRecord>();
+            var colours = new List<float[]>();
+            var seen = new HashSet<int>();
+            for (int i = 0; i < n; i++)
+            {
+                if (i == redLead || i == blueLead || source.Fighter(i).Body == null) continue;
+                FighterInfo info = source.Fighter(i);
+                int template = info.Template >= 0 && info.Template < n && source.Fighter(info.Template).Body != null ? info.Template : i;
+                if (!seen.Add(template)) continue;
+                FighterInfo of = source.Fighter(template);
+                Color32 ofSkin = MachineLook.SkinOf(of);
+                templates.Add(template);
+                bodies.Add(of.Body);
+                colours.Add(new[] { (float)(ofSkin.r / 255.0), (float)(ofSkin.g / 255.0), (float)(ofSkin.b / 255.0) });
+            }
+            var skins = new LoftMesh[templates.Count];
+            var fars = new FarMesh[templates.Count];
+            Parallel.For(0, templates.Count, k =>
+            {
+                skins[k] = LoftBody.Build(bodies[k], lowDetail: true);
+                fars[k] = FarBody.Build(skins[k], colours[k]);
+            });
+            for (int k = 0; k < templates.Count; k++) made.Add(templates[k], (skins[k], fars[k]));
+            return made;
+        }
+
+        /// <summary>(round 12) Each crowd man's shared far body for when he is small: the first template of his sex, his bones stretched to it.</summary>
+        private void ShareTinySkins(IFrameSource source, Dictionary<int, int> templates, Dictionary<int, LoftMesh> templateMeshes)
+        {
+            // (the far body's vertices are white, Hacs/Skinned taking the man's own colour from his instance: its shape alone is shared, a man's sex's)
+            var proxies = new Dictionary<bool, int>();
+            var tiny = new List<int>[_skins.Length];
+            var ownFrames = new BoneFrame[Rig.BoneCount];
+            foreach (KeyValuePair<int, int> pair in templates)
+            {
+                FighterInfo of = source.Fighter(pair.Key);
+                bool key = of.Body.Has(BodyRecord.Female);
+                if (!proxies.ContainsKey(key) || pair.Key < ProxyTemplate(proxies[key], templates)) proxies[key] = pair.Value;
+            }
+            for (int i = 0; i < _men.Length; i++)
+            {
+                Man man = _men[i];
+                if (man == null || !man.Crowd || man.Machine != MachineKind.None) continue;
+                FighterInfo info = source.Fighter(i);
+                if (!proxies.TryGetValue(info.Body.Has(BodyRecord.Female), out int proxy) || _skins[proxy].Far == null) continue;
+                int template = ProxyTemplate(proxy, templates);
+                man.Rig.BoneFrames(Rig.BindPoints(info.Body), ownFrames);
+                man.TinyInverses = Skinning.StretchedInverses(templateMeshes[template].BindFrames, ownFrames,
+                    info.Body.Lengths[BodyRecord.HeadRadius] / source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius]);
+                man.TinySkin = proxy;
+                (tiny[proxy] ??= new List<int>()).Add(i);
+            }
+            for (int s = 0; s < _skins.Length; s++) if (tiny[s] != null) _skins[s].TinyMen = tiny[s].ToArray();
+        }
+
+        private static int ProxyTemplate(int skin, Dictionary<int, int> templates)
+        {
+            int best = int.MaxValue;
+            foreach (KeyValuePair<int, int> pair in templates) if (pair.Value == skin && pair.Key < best) best = pair.Key;
+            return best;
+        }
+
         private ArmourSkin ArmourFor(FighterInfo info, BaseRig rig, out string note, Task<FitFinal> ahead = null)
         {
             note = null;
@@ -378,6 +488,7 @@ namespace Hacs.Viewer
             Instances = 0;
             Calls = 0;
             PosedMen = 0;
+            TinyMen = 0;
             if (_posed == null) return;
             _viewFrame++;
             if (_lastFrame < 0 || frame.Frame < _lastFrame || frame.Frame - _lastFrame > SeekFrames) Warm(source, frame.Frame);
@@ -411,7 +522,10 @@ namespace Hacs.Viewer
                     continue;
                 }
                 double px = CrowdLod.ScreenPx(scale, man.HeightM, distance);
-                if (BudgetOn && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
+                man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px);
+                if (man.Tiny) TinyMen++;
+                // (a man crossing the tiny line is posed at once, his bones for the skin he is drawn on now)
+                if (BudgetOn && man.Tiny == man.PosedTiny && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
                 man.Stale = false;
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
@@ -465,7 +579,8 @@ namespace Hacs.Viewer
         private void Pose(Man man, FrameBuffer frame, int i)
         {
             Bones(man, frame, i);
-            Skinning.BoneMatrices(man.Frames, man.Inverses, _matrices, 0, _scratch);
+            man.PosedTiny = man.Tiny;
+            Skinning.BoneMatrices(man.Frames, man.Tiny ? man.TinyInverses : man.Inverses, _matrices, 0, _scratch);
             float[] rows = _boneRows;
             int to = i * RowsPerMan * 4;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
@@ -519,7 +634,20 @@ namespace Hacs.Viewer
             {
                 int i = men[k];
                 Man man = _men[i];
-                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot) continue;
+                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot || man.Tiny) continue;
+                if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
+                _bases[_count] = i * Rig.BoneCount;
+                // (the armour's paint is in its vertex colours, the skin's too)
+                _colours[_count] = skin.Materials != null ? Vector4.one : man.Colour;
+                _count++;
+            }
+            // (round 12: the tiny men this skin's far body carries, their own skin's and others')
+            int[] tiny = far ? skin.TinyMen : Array.Empty<int>();
+            for (int k = 0; k < tiny.Length; k++)
+            {
+                int i = tiny[k];
+                Man man = _men[i];
+                if (_culled[i] || !man.Tiny || man.Draw.Shadow != shadow) continue;
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
                 // (the armour's paint is in its vertex colours, the skin's too)

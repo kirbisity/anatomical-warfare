@@ -51,7 +51,9 @@ namespace Hacs.Viewer
 
         public MachineRenderer(Material props)
         {
+            long lap = LoadLap.Now;
             _material = props;
+            LoadLap.Add("prepare: machines renderer", lap);
         }
 
         /// <summary>Whether fighter <paramref name="i"/> is drawn here (a machine, an exoframe or a robot dog).</summary>
@@ -61,6 +63,11 @@ namespace Hacs.Viewer
         public IEnumerable<Mesh> PieceMeshes(int i) { if (Draws(i)) foreach (Piece p in _men[i].Pieces) yield return p.Mesh; }
 
         public void Build(IFrameSource source, BodyRenderer bodies)
+        {
+            using (LoadLap.Time("machines")) BuildMen(source, bodies);
+        }
+
+        private void BuildMen(IFrameSource source, BodyRenderer bodies)
         {
             Release();
             _men = new Man[source.FighterCount];

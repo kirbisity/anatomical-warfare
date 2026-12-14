@@ -16,12 +16,14 @@ namespace Hacs.Viewer
 
         public WeaponMeshes(WeaponMeshFile file)
         {
+            long lap = LoadLap.Now;
             _file = file;
             _meshes = new Mesh[file.Entries.Length];
             _glass = new Mesh[file.Entries.Length];
             _glassMade = new bool[file.Entries.Length];
             _coil = new Mesh[file.Entries.Length];
             _coilMade = new bool[file.Entries.Length];
+            LoadLap.Add("prepare: weapon meshes", lap);
         }
 
         /// <summary>The rattan face of the kind at <paramref name="index"/> drawn apart in Hacs/PropsCoil (the Ming rattan shield: <see cref="ShieldFaces"/>), or null.</summary>
