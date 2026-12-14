@@ -535,7 +535,7 @@ namespace Hacs.Viewer.Showcase.Places
             // ring drew black whatever the floods did)
             Kit.Begin("floor", low: true, cast: false);
             Kit.Flat("concrete", new Vector3(0, -0.01f, 0), 60f, 60f, 0f);
-            for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f, spot: true);
+            for (int k = 0; k < 4; k++) Lamp((k % 2 == 0 ? -1 : 1) * 4f, (k < 2 ? -1 : 1) * 4f, new Color(1f, 0.97f, 0.9f), 14f, 8.5f, spot: true, share: FloodShare);
         }
 
         // ---- the open places' additions
@@ -930,13 +930,19 @@ namespace Hacs.Viewer.Showcase.Places
 
         // ---- lamps
 
+        /// <summary>
+        /// The arena's floods' share of a lamp of their height (round 7: four at full over the hall's floor burnt it out white in the Tracking shot; at half,
+        /// over a darker floor, the floor holds its grain and the men stay the brightest thing).
+        /// </summary>
+        public const float FloodShare = 0.5f;
+
         private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; public bool Spot; }
         private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
 
-        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false)
+        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false, float share = 1f)
         {
             if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
-            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot });
+            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = share * 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot });
             _lights++;
         }
 
