@@ -97,7 +97,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "meadow": Village("tudor", 30, 7, true); Fences(28); Haystacks(6, 30); break;
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); break;
                 case "cerignola": Masserie(); Vines(); break;
-                case "catalaunian": WagonLaager(40, true); break;
+                case "catalaunian": WagonLaager(6, true); Camp(6); break;
                 case "mobei": Gers(34, 16); WagonLaager(30, true); Trunks(6); break;
                 case "carrhae": MudVillage(110, true); Beehives(40, 10); Baggage(64, true); Trunks(10); break;
                 case "plain": Trunks(8); break;
@@ -678,6 +678,21 @@ namespace Hacs.Viewer.Showcase.Places
                 float a = k / 18f * Mathf.PI * 2f;
                 float x = behind ? Mathf.Cos(a) * 26f : -_hx - from + Mathf.Cos(a) * 26f, z = behind ? _hz + from + 26f + Mathf.Sin(a) * 26f : Mathf.Sin(a) * 26f;
                 Cart(x, z, -a * Mathf.Rad2Deg);
+            }
+        }
+
+        /// <summary>
+        /// Catalaunian Fields, 451 (round 9): Attila's camp inside the ring of wagons (the laager drawn in from 40 m past the far side: it stood so far back the shots
+        /// barely saw it): felt tents within it.
+        /// </summary>
+        private void Camp(float from)
+        {
+            float cz = _hz + from + 26f;
+            for (int k = 0; k < 9; k++)
+            {
+                float a = R(0, Mathf.PI * 2f), d = R(4f, 18f);
+                float x = Mathf.Cos(a) * d, z = cz + Mathf.Sin(a) * d;
+                if (Free(x, z, 3)) Tent(x, z);
             }
         }
 
