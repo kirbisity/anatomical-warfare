@@ -14,11 +14,11 @@ namespace Hacs.Sim.Engine
         /// <summary>What the ground is: "mud" or "water" (the soft area's surface).</summary>
         public string Surface = "";
         /// <summary>The patch's box in Unity world metres; an ellipse patch is the ellipse inside it.</summary>
-        public float MinX, MaxX, MinZ, MaxZ;
+        public double MinX, MaxX, MinZ, MaxZ;
         /// <summary>True where the patch is the ellipse in its box (a puddle), false for the box itself.</summary>
         public bool Ellipse;
         /// <summary>How deep a man sinks (m), the water standing over it (m), the soft edge's width (m).</summary>
-        public float Depth, Water, Edge;
+        public double Depth, Water, Edge;
         /// <summary>Its murk ("clear", "sludge", "mud"); "" none.</summary>
         public string Murk = "";
         /// <summary>A ford: standing water a man wades (surface water).</summary>
@@ -31,7 +31,7 @@ namespace Hacs.Sim.Engine
         /// <summary>"brazier" or "torch" (a level's stage props).</summary>
         public string Kind = "";
         /// <summary>The prop's own place in Unity world metres (a brazier's foot, a torch's bracket).</summary>
-        public float X, Y, Z;
+        public double X, Y, Z;
         /// <summary>A rest point's brazier (the larger one a man rests at); a dim torch.</summary>
         public bool Rest, Dim;
         /// <summary>The stage section it stands in.</summary>
@@ -41,7 +41,7 @@ namespace Hacs.Sim.Engine
     /// <summary>The soft ground and the fires of one fight (static for it). <see cref="None"/>: a source that does not say.</summary>
     public sealed class PlaceFxView
     {
-        public static readonly PlaceFxView None = new PlaceFxView(new List<SoftGroundView>(), new List<FirePointView>());
+        public static PlaceFxView None => new PlaceFxView(new List<SoftGroundView>(), new List<FirePointView>());
 
         public readonly IReadOnlyList<SoftGroundView> Soft;
         public readonly IReadOnlyList<FirePointView> Fires;

@@ -33,7 +33,6 @@ namespace Hacs.Game.Host
             public bool Held;
         }
 
-
         private static KeyBinding R(string key, FightAction action, bool held = false) => new KeyBinding { Key = key, Action = action, Held = held };
 
         // The attack keys by name (HostPad KeyMove), then the others (OtherKey, MoveKeys). Where the pad answers a key first with something else (the
@@ -56,34 +55,14 @@ namespace Hacs.Game.Host
             };
         }
 
-        private static Dictionary<string, FightAction> MakeByKey()
-        {
-            var map = new Dictionary<string, FightAction>(StringComparer.Ordinal);
-            KeyBinding[] rows = Build();
-            for (int i = 0; i < rows.Length; i++) map[rows[i].Key] = rows[i].Action;
-            // (main.js keydown answers the fire order's key and the side's order keys before the attack keys: in a fight h, z, x and b are those)
-            map[HostSpec.FireOrderKey] = FightAction.FireOrder;
-            for (int i = 0; i < HostSpec.CommandOrderCount; i++) map[HostSpec.CommandOrderKey(i)] = FightAction.OrderSide;
-            return map;
-        }
-
-        private static Dictionary<FightAction, string> MakeByAction()
-        {
-            var map = new Dictionary<FightAction, string>();
-            KeyBinding[] rows = Build();
-            for (int i = 0; i < rows.Length; i++) if (!map.ContainsKey(rows[i].Action)) map[rows[i].Action] = rows[i].Key;
-            map[FightAction.FireOrder] = HostSpec.FireOrderKey;
-            map[FightAction.OrderSide] = HostSpec.CommandOrderKey(0);
-            return map;
-        }
-
         /// <summary>Every action the vocabulary has (None excluded), in order.</summary>
         public static IReadOnlyList<FightAction> All => AllActions();
 
         private static FightAction[] AllActions()
         {
             var all = new List<FightAction>();
-            foreach (FightAction a in Enum.GetValues(typeof(FightAction))) if (a != FightAction.None) all.Add(a);
+            var values = (FightAction[])Enum.GetValues(typeof(FightAction));
+            for (int i = 0; i < values.Length; i++) if (values[i] != FightAction.None) all.Add(values[i]);
             return all.ToArray();
         }
 
@@ -101,10 +80,27 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>What the pad does with <paramref name="key"/> (the page's key name), or None if it answers none. An alias (an arrow key) gives the stick's action.</summary>
-        public static FightAction ActionOf(string key) => key != null && MakeByKey().TryGetValue(key, out FightAction action) ? action : FightAction.None;
+        public static FightAction ActionOf(string key)
+        {
+            if (key == null) return FightAction.None;
+            KeyBinding[] rows = Build();
+            FightAction action = FightAction.None;
+            for (int i = 0; i < rows.Length; i++) if (string.Equals(rows[i].Key, key, StringComparison.Ordinal)) action = rows[i].Action; // (the later row wins)
+            // (main.js keydown answers the fire order's key and the side's order keys before the attack keys: in a fight h, z, x and b are those)
+            if (string.Equals(key, HostSpec.FireOrderKey, StringComparison.Ordinal)) return FightAction.FireOrder;
+            for (int i = 0; i < HostSpec.CommandOrderCount; i++) if (string.Equals(key, HostSpec.CommandOrderKey(i), StringComparison.Ordinal)) return FightAction.OrderSide;
+            return action;
+        }
 
         /// <summary>The key an action goes out under (its first row: w a s d, not the arrows; the fire order's h; the first order's 7). Null for None.</summary>
-        public static string KeyOf(FightAction action) => MakeByAction().TryGetValue(action, out string key) ? key : null;
+        public static string KeyOf(FightAction action)
+        {
+            if (action == FightAction.FireOrder) return HostSpec.FireOrderKey;
+            if (action == FightAction.OrderSide) return HostSpec.CommandOrderKey(0);
+            KeyBinding[] rows = Build();
+            for (int i = 0; i < rows.Length; i++) if (rows[i].Action == action) return rows[i].Key; // (the first key wins)
+            return null;
+        }
 
         /// <summary>The action is held while its control is down (the stick, run, guard) rather than tapped.</summary>
         public static bool IsHeld(FightAction action)
