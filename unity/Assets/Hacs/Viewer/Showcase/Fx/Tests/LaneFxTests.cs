@@ -528,5 +528,16 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
             Assert.Less(ash.Count, snow.Count);
             Assert.Less(WeatherRules.Body(FallKind.Ash).speed, WeatherRules.Body(FallKind.Snow).speed);
         }
+
+        [Test]
+        public void The_warm_up_states_file_is_named_for_the_api_and_the_kind_of_device()
+        {
+            // (round 6: a Mac and an iPhone are both Metal; each warms only its own GPU's pipeline states)
+            Assert.AreEqual("fx-states-Metal-mac", FxWarm.StatesName(UnityEngine.Rendering.GraphicsDeviceType.Metal, RuntimePlatform.OSXEditor));
+            Assert.AreEqual("fx-states-Metal-ios", FxWarm.StatesName(UnityEngine.Rendering.GraphicsDeviceType.Metal, RuntimePlatform.IPhonePlayer));
+            Assert.AreNotEqual(FxWarm.StatesName(UnityEngine.Rendering.GraphicsDeviceType.Metal, RuntimePlatform.OSXPlayer), FxWarm.StatesName(UnityEngine.Rendering.GraphicsDeviceType.Metal, RuntimePlatform.IPhonePlayer));
+            if (Application.platform == RuntimePlatform.OSXEditor && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Metal)
+                Assert.NotNull(Resources.Load<UnityEngine.Rendering.GraphicsStateCollection>(FxWarm.Folder + "/" + FxWarm.StatesName()), "the Mac's recorded states");
+        }
     }
 }

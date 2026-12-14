@@ -27,6 +27,8 @@ namespace Hacs.Viewer.Showcase.Editor
             public float SunElevation;
             public ShotKind Shot = ShotKind.Orbit;
             public bool Ford, Blaze;
+            // (round 6: the camera put close on a blood decal shown at the frame: "mark" (a wound on a man) or "pool")
+            public string Aim;
         }
 
         /// <summary>The frame of the n-th event of one of <paramref name="kinds"/> (+ <paramref name="after"/>), else <paramref name="fallback"/>.</summary>
@@ -74,6 +76,10 @@ namespace Hacs.Viewer.Showcase.Editor
             jobs.Enqueue(new Job { Name = "fx13-sengoku-night-ash-blaze", Fight = "duel-sengoku", Look = 3, Weather = "ash", Blaze = true });
             jobs.Enqueue(new Job { Name = "fx14-colosseum-blow", Fight = "duel-colosseum" });
             jobs.Enqueue(new Job { Name = "fx15-colosseum-close-blow", Fight = "duel-colosseum", Shot = ShotKind.LowClose });
+            jobs.Enqueue(new Job { Name = "fx16-colosseum-wound", Fight = "duel-colosseum", Aim = "mark" });
+            jobs.Enqueue(new Job { Name = "fx17-sarhu-wound", Fight = "sarhu60", Aim = "mark", Frame = 300, Shot = ShotKind.LowClose });
+            jobs.Enqueue(new Job { Name = "fx18-sarhu-pool", Fight = "sarhu60", Aim = "pool", Frame = 120 });
+            jobs.Enqueue(new Job { Name = "fx19-sarhu-pool-later", Fight = "sarhu60", Aim = "pool", Frame = 360 });
             string only = ShowcaseCapture.Argument("-only");
             if (only != null) { var kept = new Queue<Job>(); foreach (Job j in jobs) if (j.Name.Contains(only)) kept.Enqueue(j); jobs = kept; }
 
@@ -106,6 +112,7 @@ namespace Hacs.Viewer.Showcase.Editor
                         foreach (FightEvent e in source.Events) if (e.Kind == FightShots.ShotKind && SmokeRules.KindOf(e.Text) != GunKind.None) lastGun = e.Frame;
                         if (lastGun >= 0) job.Frame = Mathf.Min(source.FrameCount - 1, lastGun + 30);
                     }
+                    if (job.Frame == 0 && job.Aim != null) job.Frame = source.FrameCount * 3 / 4;
                     if (job.Frame == 0)
                         job.Frame = job.Name.Contains("blow")
                             ? EventFrame(source, new[] { "landed" }, 1, 3, source.FrameCount / 2)
@@ -136,6 +143,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 viewer.DrawFrame();
                 impact = director.ImpactFx;
                 StepJob(director, job, rolled);
+                string aimed = job.Aim != null ? AimAtBlood(viewer.ViewCamera, job.Aim, target, outDir, job.Name) : "";
                 viewer.ViewCamera.Render();
                 var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
                 RenderTexture.active = target;
@@ -144,12 +152,50 @@ namespace Hacs.Viewer.Showcase.Editor
                 string path = Path.Combine(outDir, job.Name + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(shot);
-                Debug.Log("[fx] " + path + " frame " + job.Frame + " look " + director.Look + " struck " + (impact != null ? impact.Struck : -1) + " grounded " + (impact != null ? impact.Grounded : -1) + " sweat " + (director.Hits != null ? director.Hits.Sweated : -1) + Report(director));
+                Debug.Log("[fx] " + path + " frame " + job.Frame + " look " + director.Look + " struck " + (impact != null ? impact.Struck : -1) + " grounded " + (impact != null ? impact.Grounded : -1) + " sweat " + (director.Hits != null ? director.Hits.Sweated : -1) + Report(director) + aimed);
                 if (ShowcaseCapture.Argument("-diag") != null) Diagnose(director);
                 EndJob(director, job);
                 job = null;
                 return true;
             });
+        }
+
+        /// <summary>
+        /// Round 6: the camera put close on the blood decals of <paramref name="kind"/> ("mark" or "pool") that are shown (on and not parked under the
+        /// ground), so a still shows whether the projectors draw: the widest first. Read from the projectors by name (FindObjectsOfTypeAll: the blood's are DontSave, which FindObjectsByType skips), so it works on any version of the blood.
+        /// </summary>
+        private static string AimAtBlood(Camera camera, string kind, RenderTexture target, string outDir, string name)
+        {
+            string prefix = kind == "pool" ? "pool cell" : "mark ";
+            var shown = new List<UnityEngine.Rendering.Universal.DecalProjector>();
+            foreach (var p in Resources.FindObjectsOfTypeAll<UnityEngine.Rendering.Universal.DecalProjector>())
+                if (p.isActiveAndEnabled && p.name.StartsWith(prefix) && p.transform.position.y > -1000f && p.fadeFactor > 0f) shown.Add(p);
+            if (shown.Count == 0) return " | aim " + kind + ": none shown";
+            // (the widest first: a still of the biggest pool or wound the frame has)
+            shown.Sort((a, b) => (b.size.x * b.size.y).CompareTo(a.size.x * a.size.y));
+            var b = new System.Text.StringBuilder(" | aim " + kind + ": " + shown.Count + " shown");
+            // (each of the widest few its own still, name-1, name-2 ...: a wound may sit behind a shield from one side; the widest last, for the job's own still)
+            for (int k = Mathf.Min(3, shown.Count - 1); k >= 0; k--)
+            {
+                var p = shown[k];
+                Vector3 at = p.transform.position, into = p.transform.forward;
+                float reach = Mathf.Max(p.size.x, p.size.y);
+                Vector3 from = kind == "pool"
+                    ? at + Vector3.up * Mathf.Max(0.8f, reach * 2.2f) + new Vector3(0f, 0f, -Mathf.Max(0.5f, reach * 1.4f))
+                    : at - into * Mathf.Max(0.35f, reach * 3f) + Vector3.up * 0.05f;
+                camera.transform.position = from;
+                camera.transform.rotation = Quaternion.LookRotation(at - from, Vector3.up);
+                b.Append("; ").Append(k + 1).Append(' ').Append(p.name).Append(" at ").Append(at.ToString("F2")).Append(" size ").Append(p.size.ToString("F2"));
+                if (k == 0) break;
+                camera.Render();
+                var shot = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+                RenderTexture.active = target;
+                shot.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                RenderTexture.active = null;
+                File.WriteAllBytes(Path.Combine(outDir, name + "-" + (k + 1) + ".png"), shot.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(shot);
+            }
+            return b.ToString();
         }
 
         // ---- the lane's own effects

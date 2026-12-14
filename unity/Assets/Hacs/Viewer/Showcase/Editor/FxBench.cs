@@ -18,7 +18,11 @@ namespace Hacs.Viewer.Showcase.Editor
     /// </summary>
     public static class FxBench
     {
-        private static readonly string[] Own = { "shadow1024", "noshadows", "nopost", "noland", "nograss", "nobodies", "noarmour", "noheads", "nohorses", "nokit", "nofx", "nomen", "noarena", "cheappost", "scale1", "ldr" };
+        private static readonly string[] Own = { "shadow1024", "noshadows", "nopost", "noland", "nograss", "nobodies", "noarmour", "noheads", "nohorses", "nokit", "nofx", "nomen", "noarena", "cheappost", "scale1", "ldr", "nostp", "phonelow" };
+        private static UpscalingFilterSelection? _filterWas;
+        // (round 5: what a long frame spent making shaders and pipeline states, by the profiler's markers)
+        private static readonly string[] Markers = { "Shader.CreateGPUProgram", "Shader.Parse", "CreateGPUProgram", "Gfx.CreatePipelineState", "WarmupShaderFromCollection" };
+        private static Unity.Profiling.ProfilerRecorder[] _markers;
         private static bool? _hdrWas;
         private static readonly List<VolumeComponent> _postOff = new List<VolumeComponent>();
         private static float _scaleWas = -1f;
@@ -33,7 +37,10 @@ namespace Hacs.Viewer.Showcase.Editor
             foreach (VolumeComponent c in _postOff) if (c != null) c.active = true;
             _postOff.Clear();
             if (urp != null && _scaleWas >= 0f) { urp.renderScale = _scaleWas; _scaleWas = -1f; }
-            if (variant.Contains("cheappost"))
+            // ("nostp": the upscale a plain linear filter in the final blit, no STP pass; "phonelow": the iPhone lane's Phone Low, grading only and no STP)
+            if (urp != null && _filterWas.HasValue) { urp.upscalingFilter = _filterWas.Value; _filterWas = null; }
+            if ((variant.Contains("nostp") || variant.Contains("phonelow")) && urp != null) { _filterWas = urp.upscalingFilter; urp.upscalingFilter = UpscalingFilterSelection.Linear; }
+            if (variant.Contains("cheappost") || variant.Contains("phonelow"))
                 foreach (Volume v in UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
                 {
                     VolumeProfile profile = v.HasInstantiatedProfile() ? v.profile : v.sharedProfile;
@@ -52,6 +59,15 @@ namespace Hacs.Viewer.Showcase.Editor
         private static int _longAt = -1, _longGc;
         private static double _longMs;
         private static long _longBytes;
+        private static string _longMarks = "";
+
+        private static string Marks()
+        {
+            var s = new System.Text.StringBuilder();
+            for (int m = 0; m < Markers.Length; m++)
+                if (_markers[m].Valid && _markers[m].Count > 0 && _markers[m].LastValue > 0) s.Append("; ").Append(Markers[m]).Append(' ').Append((_markers[m].LastValue / 1e6).ToString("0.0")).Append(" ms");
+            return s.ToString();
+        }
 
         /// <summary>The scene's renderers under an object whose name starts with one of <paramref name="names"/>, turned off (and kept to turn back on).</summary>
         private static void HideUnder(params string[] names)
@@ -101,7 +117,12 @@ namespace Hacs.Viewer.Showcase.Editor
             int frames = int.Parse(ShowcaseCapture.Argument("-benchFrames") ?? "160");
             int look = int.Parse(ShowcaseCapture.Argument("-look") ?? "4");
             var variants = new Queue<string>((ShowcaseCapture.Argument("-variants") ?? "none").Split(';'));
+            // (round 5: "-nowarm" opens the showcase without FxWarm's recorded shaders and states: the before)
+            FxWarm.On = Array.IndexOf(Environment.GetCommandLineArgs(), "-nowarm") < 0;
             ShowcaseDirector director = ShowcaseCapture.OpenScene();
+            Debug.Log($"[fxbench] warm-up {(FxWarm.On ? "on" : "off")}: {FxWarm.Variants} variants, {FxWarm.States} pipeline states");
+            _markers = new Unity.Profiling.ProfilerRecorder[Markers.Length];
+            for (int m = 0; m < Markers.Length; m++) _markers[m] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, Markers[m], 1);
             BattleViewer viewer = director.Viewer;
             int width = ShowcaseCapture.Width, height = ShowcaseCapture.Height;
             // (round 3: "-benchSize 2532x1170", the frame of an iPhone held sideways, for the Phone bench)
@@ -118,10 +139,16 @@ namespace Hacs.Viewer.Showcase.Editor
             var read = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             string variant = null;
             double drawMs = 0, renderMs = 0;
+            // (round 6: what was drawn a frame: the profiler's render counters, the frame before each read)
+            double batches = 0, drawCalls = 0, setPasses = 0, tris = 0;
+            var stats = new Unity.Profiling.ProfilerRecorder[4];
+            string[] statNames = { "Batches Count", "Draw Calls Count", "SetPass Calls Count", "Triangles Count" };
+            for (int k = 0; k < stats.Length; k++) stats[k] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, statNames[k]);
             int i = 0, counted = 0, shadowWas = -1;
             bool first = true;
             ShowcaseCapture.RunPerTick(() =>
             {
+                if (!FxWarm.Ready) return true; // (the states made before the first frame is timed)
                 if (variant == null)
                 {
                     if (variants.Count == 0)
@@ -143,6 +170,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     Post(variant, urp);
                     if (variant.Contains("shadow1024") && urp != null) { shadowWas = urp.mainLightShadowmapResolution; urp.mainLightShadowmapResolution = 1024; }
                     drawMs = renderMs = 0; i = counted = 0;
+                    batches = drawCalls = setPasses = tris = 0;
                     FrameCost.On = first;
                     FrameCost.Reset();
                     FxCost.On = first; FxCost.Reset();
@@ -152,6 +180,11 @@ namespace Hacs.Viewer.Showcase.Editor
                     Debug.Log(string.Format("[fxbench] {0} look {1} {2} variant '{3}': draw {4:0.00} ms + render {5:0.00} ms = {6:0.0} ms = {7:0} fps at {8}x{9}, scale {10:0.00}",
                         ShowcaseQuality.Choice.Quality, look, Path.GetFileName(file), variant, drawMs / counted, renderMs / counted, (drawMs + renderMs) / counted, 1000.0 / ((drawMs + renderMs) / counted), width, height,
                         director.Quality != null ? director.Quality.Scale : -1f));
+                    int decals = 0, decalsShown = 0;
+                    foreach (var dp in Resources.FindObjectsOfTypeAll<DecalProjector>())
+                        if (dp.isActiveAndEnabled) { decals++; if (dp.transform.position.y > -1000f) decalsShown++; }
+                    Debug.Log(string.Format("[fxbench] drawn a frame '{0}': {1:0} batches, {2:0} draw calls, {3:0} set-pass calls, {4:0.0}k triangles; decal projectors on {5}, shown (not parked) {6}, blood rebound {7} times",
+                        variant, batches / counted, drawCalls / counted, setPasses / counted, tris / counted / 1000.0, decals, decalsShown, director.BloodFx != null ? director.BloodFx.Rebinds : -1));
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
                     first = false;
@@ -166,18 +199,22 @@ namespace Hacs.Viewer.Showcase.Editor
                 FrameCost.Begin();
                 FxCost.Begin();
                 // (round 4: a long frame's laps, the bytes it allocated and whether a collection ran in it)
-                if (_longAt >= 0) { Debug.Log($"[fxbench] long frame {_longAt}: draw {_longMs:0.0} ms, {_longBytes} B allocated, {_longGc} collections; laps {FrameCost.Line()}"); _longAt = -1; }
+                if (_longAt >= 0) { Debug.Log($"[fxbench] long frame {_longAt}: draw {_longMs:0.0} ms, {_longBytes} B allocated, {_longGc} collections; laps {FrameCost.Line()}{_longMarks}"); _longAt = -1; }
                 int gcBefore = GC.CollectionCount(0);
                 long bytesBefore = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
                 viewer.DrawFrame();
                 double draw = one.Elapsed.TotalMilliseconds;
-                if (first && i >= 10 && draw > 6.0 + drawMs / Math.Max(1, counted) * 1.5) { _longAt = i; _longMs = draw; _longBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - bytesBefore; _longGc = GC.CollectionCount(0) - gcBefore; }
+                if (first && i >= 10 && draw > 6.0 + drawMs / Math.Max(1, counted) * 1.5) { _longAt = i; _longMs = draw; _longBytes = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - bytesBefore; _longGc = GC.CollectionCount(0) - gcBefore; _longMarks = Marks(); }
                 viewer.ViewCamera.Render();
                 RenderTexture.active = target;
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);
                 RenderTexture.active = null;
                 double total = one.Elapsed.TotalMilliseconds;
-                if (i >= 10) { drawMs += draw; renderMs += total - draw; counted++; }
+                if (i >= 10)
+                {
+                    drawMs += draw; renderMs += total - draw; counted++;
+                    batches += stats[0].LastValue; drawCalls += stats[1].LastValue; setPasses += stats[2].LastValue; tris += stats[3].LastValue;
+                }
                 i++;
                 return true;
             });

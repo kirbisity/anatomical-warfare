@@ -169,7 +169,7 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
   | post in 8 bits (`ldr`, no HDR target) | 14.0 | saves nothing |
   | grading only, 8 bits | 13.8 | |
 
-  On this Mac **the cost is URP's post pass itself**, not its effects, its HDR target or the scale-up. **For the iPhone lane**: there, the cheap post is
+  On this Mac the cost is not the post effects, the HDR target or the scale-up. (Corrected in round 5: it is **STP**, the upscaler, which `nopost` also turned off; see below.) **For the iPhone lane**: there, the cheap post is
   no post at all, with the tonemapping and grading done in the shaders, or a LUT on the final blit. Measure on the device before choosing, as a phone GPU's
   bandwidth may weigh the HDR target and the scale-up more than this Mac's does.
 - **Stand-in torches** (Pyongyang's fires stay stand-ins): every fire, torch and PlaceFx blaze alike, now has a hot core inside its tongues (`FireFx.Core`,
@@ -178,3 +178,69 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
 - **w3l 6542dbe1 merged**: the PlaceFx views are doubles (cast in `SplashRules.FordsOf`, `FireRules.BlazeOf`). `PlaceFxView.None` is a new object each call,
   so the director tells a change by `SplashRules.Signature` (the contents). It reads PlaceFx when the source changes, and twice a second while the source has
   none yet (a live fight's arrive at its start).
+
+## Round 5 (shader warm-up, the first frames, one phone number)
+
+Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
+
+- **Shader and pipeline-state warm-up** (`Fx/Quality/FxWarm`, recorded by the editor's `FxWarmRecord.Record` from a Colosseum and a sarhu60 run, 240 frames
+  each): `Resources/FxWarm/fx-variants.shadervariants` (8 variants of 8 shaders) and `fx-states-Metal.graphicsstate` (a GraphicsStateCollection, 88 pipeline
+  states; tracing works in the batch editor on Metal). The director warms both when the showcase is built (`FxWarm.Begin`); FxBench waits for them
+  (`-nowarm` for the before). **They did not move the once-a-run frames**: pools 9.7 -> 9.6 ms (sarhu60), marks 8.6 -> 8.7 ms (Colosseum). So that spike was
+  not Metal pipeline creation. Kept, as a device pays pipeline creation the Mac may hide; a phone needs its own trace (`fx-states-Metal` is the Mac's GPU's;
+  `FxWarm` loads only the file for the running device type, so re-run `FxWarmRecord` on an iPhone build to make the device's).
+- **What the ~9 ms frame was**: timed inside the frame, it was **turning a decal projector's GameObject on** (9.7 ms the first pool, 3 ms the next; 8.4 ms
+  the first wound mark), and the same for **changing a projector's material** (7.8 ms, a stain going from soaked to dry). URP takes the projector up again
+  each time. Fix: every projector is on from when it is made (behind the loading screen); one not shown is parked far under the ground, where the decal system
+  culls it (`ShowcaseBlood.Park`); a stain has a projector for each soak, the other parked. No projector is turned on or off, or changes material, in the fight.
+  - (Round 6: as pushed in round 5 the parked projectors **did not draw**; fixed in round 6, see below.)
+  - **Result: no long frame left** in either run (FxBench logs none): worst blood lap after the first frames 0.4 ms (was 9.7 and 8.6).
+  - (Round 6: not the change; the same session before and after is 11.2 to 11.6 ms both ways.) The Colosseum's mean frame also fell, 12.3 -> 9.1 ms (render 10.9 -> 7.7); sarhu60 22.7 -> 20.9 to 22.4 (noise). The on/off toggling of marks each frame
+    seems to have cost render time too; I have not split that further.
+  - Captures of the Colosseum before and after differ only as two captures of the same code do (its dust is not frame-exact), and URP re-reads a moved
+    projector's transform each frame (`DecalUpdateCachedSystem`), the path the marks always used. No shot in the set shows a wound close enough to compare.
+- **The replay's first frames**: the director makes a replay's impact effects when it opens (`PrepareImpacts`, behind the loading screen, 11 to 16 ms
+  there) and steps each particle system once. The Colosseum's look-file path returned before it; fixed. **First-frame impacts: Colosseum 14 -> 3.1 ms,
+  sarhu60 6.7 -> 4.1 ms** (round 4's 13.2 and 17.7).
+- **One phone number** (Colosseum, Low, phone tier, **2532 x 1170**, render scale 0.8, warm-up on):
+
+  | Variant | Frame (ms) | |
+  |---|---|---|
+  | post as now (STP on) | 14.1 to 14.8 | |
+  | `cheappost` (grading only, STP still on) | 13.8 | round 4's "grading only" |
+  | `nostp` (full post, linear upscale) | 10.0 | |
+  | **`phonelow`** (grading only, linear upscale: the iPhone lane's Phone Low) | **9.4** | |
+  | `nopost` (no post, so no STP either) | 8.8 | |
+
+  Reconciled: round 4's 13.8 kept STP on; the iPhone lane's 9.0 ms has it off, at 2045 x 943 (35% fewer pixels). On this Mac **STP costs about 4 ms**;
+  the grading pass itself about 0.6 ms. **For the device run: Phone Low should cost about what `nopost` does plus 0.6 ms**, and on this Mac at 2532 x 1170
+  it is **9.4 ms**. If the device's Phone Low is far above its own no-post frame, STP is still on somewhere.
+
+## Round 6 (do the parked projectors draw; the Colosseum's 9.1 ms; the phone notes)
+
+- **They did not.** Close stills of wounds and pools (FxCapture fx16 to fx19: the camera put on the widest shown decals, by name, so the same capture
+  runs on any version of the blood), round 4's code against round 5's: round 5 drew **no wound marks on the Colosseum and no pool on sarhu60**.
+  Proof 19 (before | round 5 | round 6).
+  - Why: URP's decal manager takes a projector up when it is turned on, or, for those already on, when the manager is made, and it finds those with
+    `FindObjectsByType`, which skips DontSave objects (the blood's are DontSave). The manager is made at the decal feature's first render, after the
+    blood has made its projectors, and again whenever the renderer is rebuilt. Round 4's projectors were turned on later and so were taken up; round 5's
+    were on from the start and never were. The isActiveAndEnabled checks I had (and the bench's count) could not see it.
+  - Fix: the blood watches URP's manager (`DecalRendererFeature.sharedDecalEntityManager`, internal, read by reflection) and when it is a new one turns
+    every projector off and on once (`ShowcaseBlood.Rebind`): **452 to 500 projectors in 16.5 to 18.5 ms**, once at a replay's start (the feature's
+    first render) and after a renderer rebuild, not in the fight. Wounds and pools now match round 4's pixel for pixel (fx16: 0 pixels differ; one
+    view 276, sarhu60's pools 1).
+  - The once-a-run frame stays gone with the decals drawing: no blood long frame on either run, worst blood lap 0.4 ms (one 8.7 ms frame on the
+    Colosseum was a GC collection, not the blood).
+  - Tests (`BloodDecalTests`): played through the Colosseum and sarhu60, every projector stays on and on its own material, a mark (the Colosseum) and
+    a stain (sarhu60) are moved into place (sarhu60's pools need the place's real ground, which a test has not: fx18's still shows them), a rebind keeps them all on, on their materials, where they were; and the blood can see URP's manager (a URP
+    that moves it fails the test instead of leaving the blood undrawn).
+  - Not shot: a wound on sarhu60 (marks are drawn on men within 28 m of the camera, and no shot put a man that close), and a wide pool (sarhu60's pools
+    at frames 120 and 360 are 3 cm, before and after alike).
+- **The Colosseum's 12.3 -> 9.1 ms was not the change**: run in one session, round 4's blood and round 6's give 11.2 to 11.6 ms and 11.4 ms. The drop was
+  between sessions (the Mac's load). Draw calls (FxBench now logs the profiler's counters): 43 draw calls and 44 set-pass calls a frame with round 4's
+  and round 6's blood, **41 and 42 with round 5's**: the two missing were the decals.
+- **Pipeline states per kind of device**: a Mac and an iPhone are both Metal, so the states' file is now `fx-states-Metal-mac` (renamed), and the phone's
+  will be `fx-states-Metal-ios`. A player started with `-fxWarmTrace` (on an iPhone: Xcode's scheme, Arguments Passed On Launch) traces its pipeline
+  states and writes them to its documents when it goes to the background. The steps are in `aw-logs/ios/FIRST-RUN.md`, with the phone's expected numbers
+  (Phone Low about no-post + 0.6 ms; far above it, STP is still on).
+

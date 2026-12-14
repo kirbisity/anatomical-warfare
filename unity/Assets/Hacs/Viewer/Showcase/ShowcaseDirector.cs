@@ -142,6 +142,8 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
+            // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)
+            global::Hacs.Viewer.Showcase.Fx.FxWarm.Begin();
             // (lane 6: the iPhone tier's cheaper armour finish)
             HacsPhoneShading.Apply(Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone);
             ShaderLookup.Override = Resolve;
@@ -589,13 +591,29 @@ namespace Hacs.Viewer.Showcase
         private void OnOpened(BattleViewer v)
         {
             // (C1: a place with its own kept look: its file read as it opens)
-            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); _snapShot = true; return; }
+            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); _snapShot = true; PrepareImpacts(v); return; }
             StandCamps(v);
             StandForest(v);
             StandColosseum(v);
             StandStage(v);
             ApplyLook();
             _snapShot = true;
+            PrepareImpacts(v);
+        }
+
+        /// <summary>
+        /// Lane 5, round 5: a replay's impact effects made when it opens (behind the loading screen): the plan's events and the particle systems, which were the
+        /// first frame's 13 to 18 ms. Also on a place whose kept look is read as it opens (the Colosseum: that path returned before it). Place keeps its lazy
+        /// attach for a source this did not see.
+        /// </summary>
+        private void PrepareImpacts(BattleViewer v)
+        {
+            if (!ReplayImpacts || Live != null || Cut != null || v.Source == null || v.Source is LiveJsFrames) return;
+            if (ImpactFx != null && ImpactFx.Plays(v.Source)) return;
+            ImpactFx?.Destroy();
+            ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null);
+            // (and each particle system's first step, which the first frame paid too)
+            ImpactFx.Clear();
         }
 
         /// <summary>
