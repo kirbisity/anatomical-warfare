@@ -590,3 +590,50 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
 - **Gate (round 19 correction).** Round 18's first gate run left out `-nographics`, so Unity ran on the Metal device instead of the Null device that earlier gates used. On Metal, 15 draw tests fail (BodyTiny, CrowdLod, FighterRebuild, HandsFeetDraw, HeadLazy, HorseTack, Machine, V13Draw), with a null material from `Graphics.DrawMeshInstanced` or a NullReferenceException: they build `new BodyRenderer(null)` with no armour shader, which draws bodies with a null material. The Null device skips the draw. They fail the same way at 247047196 when run on Metal, so neither the code nor the project state changed. Re-run with `-nographics`: see the gate line below. **Hub:** those tests are only green on the Null device. To make them pass on a real GPU as well, give them a throwaway material, or have `BodyRenderer.Flush` skip the draw when the material is null.
 - **Skipped from the review list:** A#2-11 and B#1, 2, 4, 5, 7, 8, 10-12 are done in the needs files (this round brings A#4-8 and A#10 into the showcase look). B#3 and B#6's lace colours are content. B#9 was fixed in round 15; only the nape flaps are held for the golden rebaseline. Hair volume and the flat black beards belong to the hair lane. The pale infantry boots are a hub call. Historical items are content.
 - **Gate:** 910 total, 892 passed, 0 failed, 18 skipped, with `-nographics` (the Null device, as in every earlier gate), on 7de50fd04.
+
+## Round 20: the hair lane's Fable review items (beards as slabs, hair volume), main look only
+
+- **Cause of the slab.** Three things, found with a debug render of the beard's layers:
+  - The beard's strand cells, at 0.55 of the cap's, put several hairs in one pixel even close up (`blur` ~1). So every layer was drawn as the hairs' mean coverage: solid.
+  - Under the shell, the painted beard (`Hacs/Face`) kept the skin's gloss, and since round 18 the oily lobe too. So under the sun it shone as one smooth black sheet.
+  - The shell's normal is the smooth mass's, so the light fell on it as on one surface.
+- **Fix (showcase look only; the parity looks are unchanged).**
+  - `HacsHairStrands.hlsl`: a new `hhShowcase` static, set only by Hacs/Hair's URP pass (the built-in pass leaves it at 0, so its output is the same). With it on, a beard shell has:
+    - coarser strands (0.32 of the cap's cells);
+    - finer strands with gaps, fewer in the outer layers, shorter and sparser toward the beard's edge;
+    - a thinner far mean;
+    - inner layers shaded darker, and a per-strand tone.
+  - `HacsHair.shader` URP pass:
+    - Each strand gets its own normal, turned about the strand by its number, so the mass reads as fibres. None where a pixel holds several strands.
+    - Hair albedo has a floor of 0.016 linear: the looks' near-black #120d0a is darker than any real hair.
+    - `_Volume`: a bare head's cap layers (kinds 0 and 1) are pushed out by `_Volume` x 2 cm x layer², in the forward and shadow passes. `HeadRendererHair` sets `_Volume` by hair length (short 0.5, medium 0.9, long 1.2) when `HelmOf(record)` is None, and 0 under any headgear, so nothing pokes through a band, a brim or a helmet.
+  - `HacsFace.shader`: under `#ifdef HACS_SHOWCASE`, the painted beard is matte (roughness at least 0.85) and the oily lobe is off on it. `HACS_SHOWCASE` is defined only in `Showcase/Shaders/HacsUrp.hlsl`, so the built-in parity face compiles to the same code as before. I re-ran `showcase-shaders.mjs` and re-applied round 18's two shim lines in `HacsFaceSurf.g.hlsl`, which the hub still needs to fold into the generator.
+  - `NeckCapture`: `fight:man:frame:bare` takes the man's headgear off for the shot (as HairCapture's bare shots do) and puts it back afterwards.
+- **Proof.** `proof/mac-fx/27-beards-hair-volume-before-after.jpg`:
+  - five bearded men by day and night: the sipahi, the rifleman, Zhao Wu, Chen Er, and the knight;
+  - the pageboy knight by day and night, close;
+  - the knight at 3 m.
+  The beards now read as hair: strands, gaps and a broken edge, no gloss.
+- **What is still open.**
+  - Volume: the pageboy's cap is visibly fuller close up, but at 3-4 m the change is small (about 1,000 pixels). The skull-cap read at a distance needs the styles' own cap thickness (HairStyles/HairCards), which is shared by every look, so I did not change it. That is the owner's choice of port or asset, as the review says.
+  - The thin moustache shell (sarhu60 m33) still reads dark and flat.
+  - The long-haired men in the bundled replays all wear helmets that hide the hair, so the "long hair" shots are pageboys and a queue with the helmet taken off.
+- **Gate:** 910 total, 892 passed, 0 failed, 18 skipped, with `-nographics`. Compile checked on Metal in the capture runs: no shader errors.
+
+## Round 21: pilot-next merged; the thin moustache
+
+- **Merge.** I merged `origin/unity-port/pilot-next` @9251cb637 (merge only, no conflicts).
+- **Generator: the skin shim is not there.** The brief said the hub had added a skin shim to `showcase-shaders.mjs`, but neither pilot-next nor any remote branch has it: no `SurfaceOutputSkin` or `s.oily` in any branch's copy of the generator, and its last commit is 704029a6d (F5).
+  - Running the generator gives back the old SHIM: `SurfaceOutputStandard o` passed to a `surf` that takes `SurfaceOutputSkin`. That does not compile, so the showcase face would not draw.
+  - So I kept the two hand-written SHIM lines in `HacsFaceSurf.g.hlsl`, and `--check` still exits 1 on that one file.
+  - **Hub:** in the Face block's SHIM, use `SurfaceOutputSkin o = (SurfaceOutputSkin)0;` and, after `s.skin = 1;`, add `s.oily = o.Oily * _Sheen; s.thin = o.Thin; s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;`. Then `--check` exits 0. Every other twin matches the generator.
+- **Cause of the flat moustache.** A moustache's shell over the upper lip is seen almost edge-on. So even with round 20's coarser beard cells, its layers are drawn as the hairs' mean (`blur` ~1, checked with a debug render of the shell). That mean was even, so it drew as one dark plate, lit by one even band of sheen.
+- **Fix (showcase only, `hhShowcase`).**
+  - In the beard shell's averaged mean, two noises (about 15 and 45 cells across the face) break the moustache into clumps. Gaps open toward its edge and in the outer layers, so it is tufts, not a plate.
+  - The clump noise stands in for the strand's number where hairs are averaged. It gives each clump its own tone and its own normal (half the strand turn).
+  - The URP pass dims and breaks the averaged sheen of a beard shell (x 0.35 to 0.85 by clump).
+- **Proof.** `proof/mac-fx/28-moustache-before-after.jpg`: Mergen (sarhu60 m33) by day and night, the Garrison Swordsman, the One-Eyed Dragon and Wu Fu, at 2x crops.
+  - The plate's gloss is gone and the moustaches are tufts with gaps.
+  - Black moustaches stay dark, as black hair is.
+  - Wu Fu's after shot came out with a darker overall exposure than his before shot, so judge his row by the moustache's shape.
+- **Gate:** 915 total, 897 passed, 0 failed, 18 skipped, with `-nographics`, after the merge. No shader errors in the Metal capture runs.

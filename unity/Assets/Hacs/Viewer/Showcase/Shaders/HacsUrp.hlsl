@@ -8,6 +8,8 @@
 // and, for the forward pass, a function  void HacsSurface(Varyings i, inout HacsSurf s)  between this file's types and HacsUrpForward.hlsl.
 #ifndef HACS_URP_INCLUDED
 #define HACS_URP_INCLUDED
+// (round 20) the showcase look's URP shaders: a parity shader's text read into one (showcase-shaders.mjs) may tell the two looks apart by it
+#define HACS_SHOWCASE 1
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #ifdef HACS_PASS_FORWARD

@@ -483,9 +483,17 @@ Shader "Hacs/Face"
             roughness = lerp(roughness, 0.12, faceEyeOpen);
             roughness = lerp(roughness, 0.45, mouthIn);
             roughness = lerp(roughness, min(roughness, 0.5), bruiseShine * 0.8);
+        #ifdef HACS_SHOWCASE
+            // (round 20, the showcase look only: its URP twin defines HACS_SHOWCASE; the parity looks are as they were) the painted beard under the beard's
+            // strands is hair, matte, not skin: with the skin's gloss (and the oily lobe) it shone as one smooth black slab
+            roughness = lerp(roughness, max(roughness, 0.85), saturate(beardCover * 1.5));
+        #endif
             // (lane 2) The oily zone the second lobe shines on: the forehead, the nose and the cheekbones.
             float tZone = max(max(forehead * 0.9, exp(-pow(du / 0.03, 2.0) - pow((row - 0.52) / 0.09, 2.0))), exp(-pow((du - 0.12) / 0.04, 2.0) - pow((row - 0.5) / 0.035, 2.0)) * 0.7);
             o.Oily = tZone * (1.0 - scalp) * (1.0 - faceEyeOpen) * (1.0 - mouthIn) + bruiseShine * 0.6;
+        #ifdef HACS_SHOWCASE
+            o.Oily *= 1.0 - saturate(beardCover * 1.5);
+        #endif
             // The eyes' catchlight: the key light's bright spot on the wet cornea, above and beside the iris (it moves with the gaze, the lids cover it).
             // (lane 2: as strong as the key and the sky (none in the dark), smaller, and not the same in both eyes: the corneas curve away from each other)
             float glintAt = 0.0;
