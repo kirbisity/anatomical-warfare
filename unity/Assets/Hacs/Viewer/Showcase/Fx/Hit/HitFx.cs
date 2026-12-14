@@ -9,6 +9,11 @@ namespace Hacs.Viewer.Showcase.Fx
     /// </summary>
     public sealed class HitFx
     {
+        // (round 24: one generator a call site, seeded again for each event, as new System.Random(seed) was: SeedRandom)
+        private readonly SeedRandom _rng0 = new SeedRandom();
+        private readonly SeedRandom _rng1 = new SeedRandom();
+        private readonly SeedRandom _rng2 = new SeedRandom();
+
         private const float Window = 1.2f;
         private readonly GameObject _root;
         private readonly ParticleSystem _dust, _spray;
@@ -104,12 +109,12 @@ namespace Hacs.Viewer.Showcase.Fx
             if (e.Kind == "landed" && !(_source is LiveJsFrames)) Sweat(e, index);
             if (s.Dust + s.Spray + s.Snow == 0) return;
             Puffs++;
-            var rng = new System.Random(index * 6151 + 3);
+            var rng = _rng0.Reset(index * 6151 + 3);
             float R() => (float)rng.NextDouble();
             Vector3 n = e.Has(FightEvent.NormalGiven) && e.Normal.sqrMagnitude > 1e-6f ? e.Normal.normalized : Vector3.up;
             for (int k = 0; k < s.Dust; k++)
             {
-                Vector3 v = (n * (0.6f + 1.4f * s.Strength) + Random3(R) * 0.7f) * (0.5f + 0.5f * R());
+                Vector3 v = (n * (0.6f + 1.4f * s.Strength) + Random3(rng) * 0.7f) * (0.5f + 0.5f * R());
                 float shade = 0.85f + 0.3f * R();
                 _dust.Emit(new ParticleSystem.EmitParams
                 {
@@ -120,13 +125,13 @@ namespace Hacs.Viewer.Showcase.Fx
             for (int k = 0; k < s.Snow; k++)
                 _dust.Emit(new ParticleSystem.EmitParams
                 {
-                    position = e.Point + n * 0.04f, velocity = (n * (0.5f + s.Strength) + Random3(R) * 0.6f) * (0.5f + 0.5f * R()),
+                    position = e.Point + n * 0.04f, velocity = (n * (0.5f + s.Strength) + Random3(rng) * 0.6f) * (0.5f + 0.5f * R()),
                     startSize = s.Size * (0.5f + 0.6f * R()), startLifetime = 0.6f + 0.5f * R(), rotation = R() * 6.28f,
                     startColor = new Color(0.93f, 0.95f, 0.98f, 0.35f),
                 }, 1);
             for (int k = 0; k < s.Spray; k++)
             {
-                Vector3 v = n * (1.2f + 2.6f * s.Strength) * (0.4f + 0.6f * R()) + Random3(R) * 1.1f + Vector3.up * 0.8f * R();
+                Vector3 v = n * (1.2f + 2.6f * s.Strength) * (0.4f + 0.6f * R()) + Random3(rng) * 1.1f + Vector3.up * 0.8f * R();
                 _spray.Emit(new ParticleSystem.EmitParams
                 {
                     position = e.Point + n * 0.03f, velocity = v, startSize = 0.006f + 0.008f * R(), startLifetime = 0.35f + 0.35f * R(),
@@ -142,7 +147,7 @@ namespace Hacs.Viewer.Showcase.Fx
         private void Land(FightEvent e, int index)
         {
             Landed++;
-            var rng = new System.Random(index * 7727 + 11);
+            var rng = _rng1.Reset(index * 7727 + 11);
             float R() => (float)rng.NextDouble();
             bool ground = HitRules.KicksGround(e.Text);
             float share = Mathf.Clamp(Particles, 0.3f, 1f);
@@ -182,7 +187,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             int count = Mathf.Min(14, Mathf.FloorToInt(e.Impulse / 2f + 0.5f));
             if (count <= 0) return;
-            var rng = new System.Random(index * 3301 + 5);
+            var rng = _rng2.Reset(index * 3301 + 5);
             float R() => (float)rng.NextDouble();
             Vector3 n = e.Has(FightEvent.NormalGiven) && e.Normal.sqrMagnitude > 1e-6f ? e.Normal.normalized : Vector3.up;
             for (int k = 0; k < count; k++)
@@ -203,7 +208,7 @@ namespace Hacs.Viewer.Showcase.Fx
         /// <summary>The shots come down so far (the capture's log).</summary>
         public int Landed { get; private set; }
 
-        private static Vector3 Random3(System.Func<float> r) => new Vector3(r() - 0.5f, r() - 0.5f, r() - 0.5f) * 2f;
+        private static Vector3 Random3(SeedRandom r) => new Vector3(r.F() - 0.5f, r.F() - 0.5f, r.F() - 0.5f) * 2f;
 
         public int Alive => _dust.particleCount + _spray.particleCount;
 

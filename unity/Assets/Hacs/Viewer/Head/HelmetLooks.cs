@@ -35,10 +35,22 @@ namespace Hacs.Viewer
         public readonly byte[][] Role;
         public readonly short[][] A, W;
 
-        private HelmetLooks(HelmetMeshFile file, byte[] paint)
+        // (round 23) lazy: each piece's paint read with its arrays, on its first use (HelmetMeshFile.Dress), from the packed paint file inflated again as needed
+        private readonly byte[] _paintPacked;
+        private byte[] _paintRaw;
+        private readonly int[] _paintAt;
+        private readonly object _paintGate = new object();
+        private int _paintIdle;
+        /// <summary>(round 23) Run on each piece of a lazy looks file as it is first read, after its paint, before any reader sees it (HelmetLookDress's finish).</summary>
+        public Action<int> OnRead;
+        /// <summary>Whether the pieces are read (and dressed) on their first use.</summary>
+        public bool Lazy => _paintAt != null;
+
+        private HelmetLooks(HelmetMeshFile file, byte[] paint, bool lazy = false)
         {
             File = file;
             byte[] raw = Inflate(paint);
+            lazy &= file.Pieces.Length > 0 && file.Pieces[0].Unread;
             if (raw.Length < 8 || raw[0] != 'H' || raw[1] != 'L' || raw[2] != 'K' || raw[3] != 'P') throw new InvalidDataException("not a helmet looks paint file");
             if (BitConverter.ToUInt16(raw, 4) != Version) throw new InvalidDataException("helmet looks paint file version " + BitConverter.ToUInt16(raw, 4));
             int at = 6;
@@ -53,9 +65,23 @@ namespace Hacs.Viewer
             Role = new byte[pieces][];
             A = new short[pieces][];
             W = new short[pieces][];
+            if (lazy)
+            {
+                _paintPacked = paint;
+                _paintRaw = raw;
+                _paintAt = new int[pieces];
+            }
             for (int p = 0; p < pieces; p++)
             {
                 int n = (int)BitConverter.ToUInt32(raw, at); at += 4;
+                if (lazy)
+                {
+                    if (n != file.Pieces[p].VerticesRead) throw new InvalidDataException("helmet looks paint: piece " + p + " has " + n + " vertices, the meshes " + file.Pieces[p].VerticesRead);
+                    TintRole[p] = raw[at++];
+                    _paintAt[p] = at;
+                    at += n * 13;
+                    continue;
+                }
                 if (n != file.Pieces[p].Vertices) throw new InvalidDataException("helmet looks paint: piece " + p + " has " + n + " vertices, the meshes " + file.Pieces[p].Vertices);
                 TintRole[p] = raw[at++];
                 Role[p] = new byte[n];
@@ -68,6 +94,62 @@ namespace Hacs.Viewer
         }
 
         public static HelmetLooks FromBytes(byte[] meshes, byte[] paint, bool keepRaw = true) => new HelmetLooks(HelmetMeshFile.FromBytes(meshes, keepRaw), paint);
+
+        /// <summary>
+        /// (round 23, the Mono heap) The looks with each piece read on its first use: its arrays, its paint, then <see cref="OnRead"/> (the finish); a battle
+        /// holds the pieces its men wear, not every look's (the whole file's pieces are some 70 MB of managed arrays).
+        /// </summary>
+        /// <param name="meshesAgain">Where the meshes' file can be read again (null: its packed bytes kept): given, a settled file holds none of them.</param>
+        public static HelmetLooks Lazily(byte[] meshes, byte[] paint, Func<byte[]> meshesAgain = null)
+        {
+            var looks = new HelmetLooks(HelmetMeshFile.FromBytes(meshes, keepRaw: false, lazy: true), paint, lazy: true);
+            if (looks.Lazy) { looks.File.Dress = looks.ReadPaint; looks.File.PackedAgain = meshesAgain; }
+            return looks;
+        }
+
+        /// <summary>A piece's paint, as it is read (the piece locked by its reader).</summary>
+        private void ReadPaint(HelmetPiece piece)
+        {
+            int p = piece.Index, n = piece.VerticesRead;
+            lock (_paintGate)
+            {
+                _paintRaw ??= Inflate(_paintPacked);
+                int at = _paintAt[p];
+                var role = new byte[n];
+                Buffer.BlockCopy(_paintRaw, at, role, 0, n); at += n;
+                var a = new short[n * 3];
+                Buffer.BlockCopy(_paintRaw, at, a, 0, n * 6); at += n * 6;
+                var w = new short[n * 3];
+                Buffer.BlockCopy(_paintRaw, at, w, 0, n * 6);
+                Role[p] = role; A[p] = a; W[p] = w;
+                _paintIdle = 0;
+            }
+            OnRead?.Invoke(p);
+        }
+
+        /// <summary>A frame gone by: the inflated files (meshes and paint) let go once no piece has been read for <paramref name="frames"/> frames.</summary>
+        public void SettleIfIdle(int frames = 120)
+        {
+            File.SettleIfIdle(frames);
+            if (_paintRaw == null || !Lazy) return;
+            if (++_paintIdle > frames) lock (_paintGate) { _paintRaw = null; _paintIdle = 0; }
+        }
+
+        /// <summary>Let go of the inflated files now (a battle's pieces read at its open); read again if a piece is asked for later.</summary>
+        public void Settle()
+        {
+            File.Settle();
+            if (Lazy) lock (_paintGate) { _paintRaw = null; _paintIdle = 0; }
+        }
+
+        /// <summary>Read (and dress) the pieces given now, on worker threads: what a battle's men wear, before its first frame asks for them.</summary>
+        public void Warm(IEnumerable<int> pieces)
+        {
+            var unread = new List<int>();
+            foreach (int p in pieces) if (File.Pieces[p].Unread) unread.Add(p);
+            if (unread.Count == 0) return;
+            System.Threading.Tasks.Parallel.ForEach(unread, p => File.Pieces[p].Read());
+        }
 
         /// <summary>The looks baked (each has pieces), in the file's order.</summary>
         public IEnumerable<string> Keys => _radius.Keys;
@@ -182,6 +264,7 @@ namespace Hacs.Viewer
         public bool Painted(int index)
         {
             if (TintRole[index] != NoRole) return true;
+            File.Pieces[index].Read();
             byte[] roles = Role[index];
             for (int v = 0; v < roles.Length; v++) if (roles[v] != NoRole) return true;
             return false;
@@ -191,6 +274,7 @@ namespace Hacs.Viewer
         public HelmetPiece Paint(int index, int[] colours)
         {
             HelmetPiece p = File.Pieces[index];
+            p.Read();
             var rgba = (byte[])p.Rgba.Clone();
             byte[] roles = Role[index];
             short[] a = A[index], w = W[index];

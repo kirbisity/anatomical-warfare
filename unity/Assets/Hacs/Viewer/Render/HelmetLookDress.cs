@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace Hacs.Viewer
@@ -22,8 +23,8 @@ namespace Hacs.Viewer
     public static class HelmetLookDress
     {
         public static readonly Color32 Gilt = new Color32(226, 182, 84, 0), Brass = new Color32(201, 162, 58, 0), SeamSteel = new Color32(38, 39, 42, 0);
-        private static readonly HashSet<HelmetLooks> Done = new HashSet<HelmetLooks>();
-        private static readonly Dictionary<HelmetLooks, Dictionary<string, ShellDecal.Mesh>> Visors = new Dictionary<HelmetLooks, Dictionary<string, ShellDecal.Mesh>>();
+        private static readonly ConditionalWeakTable<HelmetLooks, object> Done = new ConditionalWeakTable<HelmetLooks, object>();
+        private static readonly ConditionalWeakTable<HelmetLooks, Dictionary<string, ShellDecal.Mesh>> Visors = new ConditionalWeakTable<HelmetLooks, Dictionary<string, ShellDecal.Mesh>>();
 
         /// <summary>What was done to each look (for the tests and the needs notes).</summary>
         public static readonly Dictionary<string, string> Log = new Dictionary<string, string>();
@@ -38,37 +39,67 @@ namespace Hacs.Viewer
 
         public static bool KabutoCrest(string look) => look.StartsWith("prop=crest@samurai", StringComparison.Ordinal);
 
-        /// <summary>Finish every look of <paramref name="looks"/> (once; a second call does nothing).</summary>
+        /// <summary>
+        /// Finish the looks of <paramref name="looks"/> (once; a second call does nothing): every piece now, or, for looks read lazily
+        /// (<see cref="HelmetLooks.Lazily"/>, round 23), each piece as it is first read, so only the pieces a battle's men wear are finished.
+        /// </summary>
         public static void Apply(HelmetLooks looks)
         {
             if (looks == null) return;
-            lock (Done) { if (!Done.Add(looks)) return; }
-            var visors = new Dictionary<string, ShellDecal.Mesh>();
-            Visors[looks] = visors;
-            // (the load split: each finish is its own piece's, so the pieces are finished on worker threads (5.6 s on one: the Ming cones' and the kabutos'
-            // decals), the same pieces made; the log and the visors under a lock)
-            System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, p =>
+            lock (Done) { if (Done.TryGetValue(looks, out _)) return; Done.Add(looks, null); }
+            if (looks.Lazy)
             {
-                HelmetPiece piece = looks.File.Pieces[p];
-                string look = LookOf(piece.Key, piece.Group);
-                bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-                try
-                {
-                    if (Riot(look) && first) { RiotShell(looks, p); ShellDecal.Mesh visor = Visor(looks.RadiusOf(look)); lock (visors) visors[look] = visor; }
-                    else if (MingElite(look) && first) MingCone(looks, p);
-                    else if (YongHelmet(look) && first) Yong(looks, p);
-                    else if (Galea(look) && first) CheekGuards(looks, p);
-                    else if (Jingasa(look) && first) Mon(looks, p);
-                    else if (Kabuto(look) && first) KabutoFinish(looks, p);
-                    else if (KabutoCrest(look)) Gild(looks, p);
-                }
-                catch (Exception e) { Debug.LogWarning("[helmets] the finish of " + piece.Key + " failed: " + e.Message); }
-            });
+                looks.OnRead = p => Finish(looks, p);
+                // (a piece read before this: finished now)
+                for (int p = 0; p < looks.File.Pieces.Length; p++) if (!looks.File.Pieces[p].Unread) Finish(looks, p);
+                return;
+            }
+            // (the load split: each finish is its own piece's, so the pieces are finished on worker threads (5.6 s on one: the Ming cones' and the kabutos'
+            // decals), the same pieces made; the log under a lock)
+            System.Threading.Tasks.Parallel.For(0, looks.File.Pieces.Length, p => Finish(looks, p));
+        }
+
+        /// <summary>Whether piece <paramref name="index"/> of the looks takes a finish.</summary>
+        public static bool Finished(HelmetLooks looks, int index)
+        {
+            HelmetPiece piece = looks.File.Pieces[index];
+            string look = LookOf(piece.Key, piece.Group);
+            bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
+            return first && (Riot(look) || MingElite(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || KabutoCrest(look);
+        }
+
+        /// <summary>The finish of one piece.</summary>
+        private static void Finish(HelmetLooks looks, int p)
+        {
+            HelmetPiece piece = looks.File.Pieces[p];
+            string look = LookOf(piece.Key, piece.Group);
+            bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
+            try
+            {
+                if (Riot(look) && first) RiotShell(looks, p);
+                else if (MingElite(look) && first) MingCone(looks, p);
+                else if (YongHelmet(look) && first) Yong(looks, p);
+                else if (Galea(look) && first) CheekGuards(looks, p);
+                else if (Jingasa(look) && first) Mon(looks, p);
+                else if (Kabuto(look) && first) KabutoFinish(looks, p);
+                else if (KabutoCrest(look)) Gild(looks, p);
+            }
+            catch (Exception e) { Debug.LogWarning("[helmets] the finish of " + piece.Key + " failed: " + e.Message); }
         }
 
         /// <summary>The clear visor of a look (null: none), in the bake's axes.</summary>
         public static ShellDecal.Mesh VisorOf(HelmetLooks looks, string look)
-            => looks != null && Visors.TryGetValue(looks, out var visors) && visors.TryGetValue(look, out ShellDecal.Mesh mesh) ? mesh : null;
+        {
+            // (made on first asking, round 23: a riot look whose shell the file has; the visor is the look's radius's alone, not its piece's)
+            if (looks == null || !Riot(look)) return null;
+            lock (Visors)
+            {
+                if (!Visors.TryGetValue(looks, out var visors)) { visors = new Dictionary<string, ShellDecal.Mesh>(); Visors.Add(looks, visors); }
+                if (!visors.TryGetValue(look, out ShellDecal.Mesh mesh))
+                    visors[look] = mesh = looks.File.IndexOf(look + ":headgear:0") >= 0 ? Visor(looks.RadiusOf(look)) : null;
+                return mesh;
+            }
+        }
 
         /// <summary>The look a piece is of: "look=riot.0" of "look=riot.0:headgear:0", "prop=crest@samurai.0" of "prop=crest@samurai.0:prop:crest:0".</summary>
         public static string LookOf(string pieceKey, string group = null)

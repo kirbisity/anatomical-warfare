@@ -12,6 +12,38 @@ namespace Hacs.Viewer.Showcase.Fx.Tests
     {
         private static readonly LookQuality[] Steps = { LookQuality.Low, LookQuality.Medium, LookQuality.High };
 
+        /// <summary>(round 24) The effects' reseeded generator draws System.Random's numbers, seed for seed (negative, zero, the extremes, an overflowed product), reseeded or new.</summary>
+        [Test]
+        public void ASeedRandomDrawsSystemRandomsNumbers()
+        {
+            var again = new SeedRandom();
+            int[] seeds = { 0, 1, 7, 13, -1, -7919, 1593, 20261206, int.MaxValue, int.MinValue, int.MinValue + 1, unchecked(46341 * 104729 + 7), unchecked(-99999 * 7919) };
+            foreach (int seed in seeds)
+            {
+                var want = new System.Random(seed);
+                SeedRandom got = again.Reset(seed);
+                for (int k = 0; k < 300; k++) Assert.AreEqual(want.NextDouble(), got.NextDouble(), "seed " + seed + " draw " + k);
+            }
+            var fresh = new SeedRandom(42);
+            var gold = new System.Random(42);
+            for (int k = 0; k < 100; k++) Assert.AreEqual((float)gold.NextDouble(), fresh.F());
+        }
+
+        /// <summary>(round 24) What a weapon's name smokes, read without a lowered copy or a joined text: upper case, a quiet weapon's own and its "bow:" kinds.</summary>
+        [Test]
+        public void AGunKindIsReadAsBeforeInAnyCase()
+        {
+            Assert.AreEqual(GunKind.Hand, SmokeRules.KindOf("Matchlock"));
+            Assert.AreEqual(GunKind.Cannon, SmokeRules.KindOf("HONGYIPAO"));
+            Assert.AreEqual(GunKind.None, SmokeRules.KindOf("bow"));
+            Assert.AreEqual(GunKind.None, SmokeRules.KindOf("Bow:gun"));
+            Assert.AreEqual(GunKind.Hand, SmokeRules.KindOf("bowgun"));
+            Assert.AreEqual(GunKind.None, SmokeRules.KindOf("crossbow:musket"));
+            Assert.AreEqual(GunKind.Hand, SmokeRules.KindOf("crossbowman's musket"));
+            Assert.AreEqual(GunKind.None, SmokeRules.KindOf("spear"));
+            Assert.AreEqual(GunKind.None, SmokeRules.KindOf(""));
+        }
+
         [Test]
         public void EachStepSpendsMoreThanTheOneBelow()
         {

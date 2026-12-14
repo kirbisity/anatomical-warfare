@@ -44,11 +44,11 @@ namespace Hacs.Viewer
             long lap = LoadLap.Now, t = lap;
             _renderer = new HelmetRenderer(meshes);
             t = LoadLap.Add("prepare: helmet dresser: the replays' helmets' renderer", t);
-            _looks = looks ?? KeptLooks();
-            t = LoadLap.Add("prepare: helmet dresser: the looks read", t);
-            // (the Unity look's finish on the looks: HelmetLookDress, once a looks file)
+            _looks = looks ?? LooksFromResources();
+            t = LoadLap.Add("prepare: helmet dresser: the looks read (their keys; the pieces on first use)", t);
+            // (the Unity look's finish on the looks: HelmetLookDress, once a looks file; round 23: on lazy looks, each piece as it is first read)
             HelmetLookDress.Apply(_looks);
-            t = LoadLap.Add("prepare: helmet dresser: the looks dressed (HelmetLookDress)", t);
+            t = LoadLap.Add("prepare: helmet dresser: the looks' finish set (HelmetLookDress)", t);
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
@@ -61,28 +61,14 @@ namespace Hacs.Viewer
             LoadLap.Add("prepare: helmet dresser", lap);
         }
 
-        /// <summary>
-        /// (round 14) The looks read and dressed once a run, kept for the next battle's dresser (their finish, HelmetLookDress, is 2 to 6 s; the looks
-        /// are only read, never changed, after it). False: read again for each dresser, as before.
-        /// </summary>
-        public static bool KeepLooks = true;
-        private static HelmetLooks _kept;
-
-        /// <summary>The kept looks given up (memory: the looks' pieces, read from 17 MB of bakes); the next dresser reads them again.</summary>
-        public static void ForgetKeptLooks() => _kept = null;
-
-        private static HelmetLooks KeptLooks()
-        {
-            if (!KeepLooks) return LooksFromResources();
-            return _kept ??= LooksFromResources();
-        }
-
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>
         public static HelmetLooks LooksFromResources()
         {
             byte[] meshes = ResourceBytes.Take("hacs-helmlooks");
             byte[] paint = meshes == null ? null : ResourceBytes.Take("hacs-helmlooks-paint");
-            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint, keepRaw: false);
+            // (round 23: read lazily, each piece read and finished on its first use, so a battle holds only its men's; round 14 kept every look read and
+            // finished across battles (2 to 6 s to finish them all), which lazy reading makes unneeded: a next battle reads its keys and its own pieces)
+            return meshes == null || paint == null ? null : HelmetLooks.Lazily(meshes, paint, () => ResourceBytes.Take("hacs-helmlooks"));
         }
 
         public HelmetLooks Looks => _looks;
@@ -91,6 +77,24 @@ namespace Hacs.Viewer
         public HelmetRenderer Renderer => _renderer;
         public int Instances => _renderer.Instances + (_lookRenderer?.Instances ?? 0);
         public int Calls => _renderer.Calls + (_lookRenderer?.Calls ?? 0);
+
+        /// <summary>
+        /// (round 23) A battle opened: its men's looks bound and the pieces they wear read and finished now, on worker threads (HelmetLooks.Warm), not in
+        /// its first frames; then the inflated files let go.
+        /// </summary>
+        public void Open(IFrameSource source)
+        {
+            if (source == null) return;
+            long t = LoadLap.Now;
+            Bind(source);
+            t = LoadLap.Add("open: helmet dresser: the men's looks bound", t);
+            if (_looks == null || !_looks.Lazy) return;
+            var used = new HashSet<int>();
+            foreach (int[] pieces in _lookPieces) if (pieces != null) used.UnionWith(pieces);
+            _looks.Warm(used);
+            _looks.Settle();
+            LoadLap.Add("open: helmet dresser: the looks' pieces the men wear read and finished (" + used.Count + " of " + _looks.File.Pieces.Length + ")", t);
+        }
 
         /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>
         public void Forget() => _source = null;
@@ -236,6 +240,7 @@ namespace Hacs.Viewer
             _renderer.Meshes.File.SettleIfIdle();
             _renderer.Meshes.Sheets?.SettleIfIdle();
             _lookRenderer?.Meshes.Sheets?.SettleIfIdle();
+            _looks?.SettleIfIdle();
             if (Hidden) return;
             Bind(source);
             if (source.Live) _events = DressEvents.Of(source.Events);

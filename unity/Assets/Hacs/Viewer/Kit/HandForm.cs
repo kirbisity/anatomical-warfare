@@ -371,7 +371,31 @@ namespace Hacs.Viewer
             {
                 double c = JsMath.Cos(angle), s = JsMath.Sin(angle);
                 double high = c > 0 ? (_back * _squash + over) * Rounded(c) : (_pad + over) * Rounded(c);
-                return Add(Add(_centre, _up, high + _lift), _side, (_wide + over) * Rounded(s));
+                // (round 24: one array, not two: the same sums in the same order as Add(Add(centre, up, h), side, w))
+                double h = high + _lift, w = (_wide + over) * Rounded(s);
+                double[] o = Points3.Next() ?? new double[3];
+                o[0] = _centre[0] + _up[0] * h + _side[0] * w; o[1] = _centre[1] + _up[1] * h + _side[1] * w; o[2] = _centre[2] + _up[2] * h + _side[2] * w;
+                return o;
+            }
+        }
+
+        /// <summary>
+        /// (round 24, the per-frame garbage) The section points of one hand being built (<see cref="Ring.At"/>), from a worker's kept arrays: open from
+        /// <see cref="HandParts"/>'s start to its end, so a hand's thousand-odd points are arrays reused from the hand before (none outlives the build: the
+        /// meshes copy their numbers). Closed (HandPose, the tests), Next is null and a point is a new array as before.
+        /// </summary>
+        private static class Points3
+        {
+            [ThreadStatic] private static List<double[]> _kept;
+            [ThreadStatic] private static int _used;
+            [ThreadStatic] private static bool _open;
+            public static void Open() { _kept ??= new List<double[]>(2048); _used = 0; _open = true; }
+            public static void Close() => _open = false;
+            public static double[] Next()
+            {
+                if (!_open) return null;
+                if (_used == _kept.Count) _kept.Add(new double[3]);
+                return _kept[_used++];
             }
         }
 
@@ -450,6 +474,12 @@ namespace Hacs.Viewer
         {
             public readonly List<double> Positions = new List<double>(), Uvs = new List<double>();
             public readonly List<int> Indices = new List<int>();
+
+            // (round 24, the per-frame garbage: a worker's meshes kept for its next hand, their lists cleared, so a hand built grows none of them again)
+            // (one pool for every worker, so a mesh grown by one serves the next hand whichever worker builds it)
+            private static readonly Stack<HandMesh> Pool = new Stack<HandMesh>();
+            public static HandMesh Take() { lock (Pool) return Pool.Count > 0 ? Pool.Pop() : new HandMesh(); }
+            public void Give() { Positions.Clear(); Uvs.Clear(); Indices.Clear(); lock (Pool) Pool.Push(this); }
 
             public int Point(double[] point, double u, double v)
             {
@@ -930,6 +960,13 @@ namespace Hacs.Viewer
         /// <param name="cover">HAND_WEAR's name ('bare' where it names none).</param>
         public static Parts HandParts(Pose pose, char side, WristFitResult fit, bool low, double girth, string cover, double turn)
         {
+            Points3.Open();
+            try { return BuildParts(pose, side, fit, low, girth, cover, turn); }
+            finally { Points3.Close(); }
+        }
+
+        private static Parts BuildParts(Pose pose, char side, WristFitResult fit, bool low, double girth, string cover, double turn)
+        {
             Sizes sizes = SizesOf(girth);
             Wear spec = HandWear.TryGetValue(cover ?? "bare", out Wear w) ? w : HandWear["bare"];
             double grow = spec.Thick;
@@ -937,7 +974,7 @@ namespace Hacs.Viewer
             HandMesh GetMesh(string role)
             {
                 foreach (var kv in meshes) if (kv.Key == role) return kv.Value;
-                var m = new HandMesh();
+                var m = HandMesh.Take();
                 meshes.Add(new KeyValuePair<string, HandMesh>(role, m));
                 return m;
             }
@@ -1034,7 +1071,7 @@ namespace Hacs.Viewer
             HandMesh GetPlaced(string role)
             {
                 foreach (var kv in placed) if (kv.Key == role) return kv.Value;
-                var m = new HandMesh();
+                var m = HandMesh.Take();
                 placed.Add(new KeyValuePair<string, HandMesh>(role, m));
                 return m;
             }
@@ -1044,10 +1081,13 @@ namespace Hacs.Viewer
             double c = JsMath.Cos(lean), s2 = JsMath.Sin(lean);
             double turnC = JsMath.Cos(turn), turnS = JsMath.Sin(turn);
             double[] Turned(double x, double z) => new[] { x * turnC + z * turnS, -x * turnS + z * turnC };
-            double[] Place(double u, double v, double ww)
+            // (round 24: Place's point into three numbers, not two arrays a point: the same sums as Turned(x, z) and Place had)
+            void Place(double u, double v, double ww, out double px, out double py, out double pz)
             {
-                double[] xz = Turned(ww + pose.At[0], -(v * c + u * s2) * mirror + pose.At[2] * mirror);
-                return new[] { xz[0], u * c - v * s2 + pose.At[1], xz[1] };
+                double x = ww + pose.At[0], z = -(v * c + u * s2) * mirror + pose.At[2] * mirror;
+                px = x * turnC + z * turnS;
+                pz = -x * turnS + z * turnC;
+                py = u * c - v * s2 + pose.At[1];
             }
             var ring = new WristRing { Heel = -pose.At[1], Far = new Section { A = 0.031, B = 0.027 }, Near = new Section { A = 0.027, B = 0.021 }, Sleeved = false };
             if (fit != null)
@@ -1080,8 +1120,8 @@ namespace Hacs.Viewer
                 var positions = new float[made.Positions.Count];
                 for (int index = 0; index < positions.Length; index += 3)
                 {
-                    double[] p = Place(made.Positions[index], made.Positions[index + 1], made.Positions[index + 2]);
-                    positions[index] = (float)p[0]; positions[index + 1] = (float)p[1]; positions[index + 2] = (float)p[2];
+                    Place(made.Positions[index], made.Positions[index + 1], made.Positions[index + 2], out double px, out double py, out double pz);
+                    positions[index] = (float)px; positions[index + 1] = (float)py; positions[index + 2] = (float)pz;
                 }
                 if (made == skin)
                 {
@@ -1159,34 +1199,47 @@ namespace Hacs.Viewer
                 else result.List.Add(part);
                 result.Triangles += indices.Length / 3;
             }
+            // (the meshes' lists back to this worker's pool: their arrays are made)
+            foreach (var kv in meshes) kv.Value.Give();
+            foreach (var kv in placed) kv.Value.Give();
             return result;
         }
+
+        // (round 24, the per-frame garbage: a worker's scratch for the normals, kept for its next hand)
+        [ThreadStatic] private static Dictionary<(long, long, long), int> _seen;
+        [ThreadStatic] private static int[] _owner;
+        [ThreadStatic] private static float[] _sums;
 
         /// <summary>handNormals: smooth normals, points at the same place sharing one (the sheet's seams and the palm's edges are not creases).</summary>
         private static float[] Normals(float[] positions, int[] indices)
         {
             int count = positions.Length / 3;
-            var owner = new int[count];
-            var seen = new Dictionary<(long, long, long), int>();
+            if (_owner == null || _owner.Length < count) _owner = new int[Math.Max(count, 1024)];
+            if (_sums == null || _sums.Length < positions.Length) _sums = new float[Math.Max(positions.Length, 3072)];
+            int[] owner = _owner;
+            float[] sums = _sums;
+            Array.Clear(sums, 0, positions.Length);
+            Dictionary<(long, long, long), int> seen = _seen ??= new Dictionary<(long, long, long), int>(1024);
+            seen.Clear();
             for (int index = 0; index < count; index++)
             {
                 var key = ((long)Round((double)positions[index * 3] * 2e4), (long)Round((double)positions[index * 3 + 1] * 2e4), (long)Round((double)positions[index * 3 + 2] * 2e4));
-                if (!seen.ContainsKey(key)) seen[key] = index;
-                owner[index] = seen[key];
+                if (!seen.TryGetValue(key, out int first)) seen[key] = first = index;
+                owner[index] = first;
             }
-            var sums = new float[positions.Length];
             for (int index = 0; index < indices.Length; index += 3)
             {
                 int a = indices[index] * 3, b = indices[index + 1] * 3, c = indices[index + 2] * 3;
-                double[] ab = { (double)positions[b] - positions[a], (double)positions[b + 1] - positions[a + 1], (double)positions[b + 2] - positions[a + 2] };
-                double[] ac = { (double)positions[c] - positions[a], (double)positions[c + 1] - positions[a + 1], (double)positions[c + 2] - positions[a + 2] };
-                double[] normal = Cross(ab, ac);
+                // (Cross(ab, ac), its terms as Cross has them)
+                double ab0 = (double)positions[b] - positions[a], ab1 = (double)positions[b + 1] - positions[a + 1], ab2 = (double)positions[b + 2] - positions[a + 2];
+                double ac0 = (double)positions[c] - positions[a], ac1 = (double)positions[c + 1] - positions[a + 1], ac2 = (double)positions[c + 2] - positions[a + 2];
+                double n0 = ab1 * ac2 - ab2 * ac1, n1 = ab2 * ac0 - ab0 * ac2, n2 = ab0 * ac1 - ab1 * ac0;
                 for (int k = 0; k < 3; k++)
                 {
                     int at = owner[indices[index + k]] * 3;
-                    sums[at] = (float)((double)sums[at] + normal[0]);
-                    sums[at + 1] = (float)((double)sums[at + 1] + normal[1]);
-                    sums[at + 2] = (float)((double)sums[at + 2] + normal[2]);
+                    sums[at] = (float)((double)sums[at] + n0);
+                    sums[at + 1] = (float)((double)sums[at + 1] + n1);
+                    sums[at + 2] = (float)((double)sums[at + 2] + n2);
                 }
             }
             var normals = new float[positions.Length];

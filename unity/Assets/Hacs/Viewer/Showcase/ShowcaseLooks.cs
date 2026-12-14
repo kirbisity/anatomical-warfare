@@ -231,6 +231,21 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A copy (every field a value: the air is a struct).</summary>
         public ShowcaseLook Clone() => (ShowcaseLook)MemberwiseClone();
 
+        /// <summary>(round 24) This look made a copy of <paramref name="o"/>, field for field, as <see cref="Clone"/> makes one (into a kept instance, not a new one each frame).</summary>
+        public ShowcaseLook CopyFrom(ShowcaseLook o)
+        {
+            Name = o.Name;
+            SunColour = o.SunColour; SunIntensity = o.SunIntensity; SunElevation = o.SunElevation; SunAzimuth = o.SunAzimuth; ShadowStrength = o.ShadowStrength;
+            AmbientSky = o.AmbientSky; AmbientEquator = o.AmbientEquator; AmbientGround = o.AmbientGround;
+            FogColour = o.FogColour; FogDensity = o.FogDensity;
+            SkyTint = o.SkyTint; SkyGround = o.SkyGround; Atmosphere = o.Atmosphere; SunSize = o.SunSize; Exposure = o.Exposure;
+            Torches = o.Torches; SunFromAir = o.SunFromAir; Air = o.Air; MistSky = o.MistSky; AirTone = o.AirTone;
+            SkyZenith = o.SkyZenith; SkyHorizon = o.SkyHorizon; SkyGlow = o.SkyGlow; SkyGlowTight = o.SkyGlowTight; SkyCloud = o.SkyCloud;
+            GoboSize = o.GoboSize; GoboLit = o.GoboLit; GoboShade = o.GoboShade; GoboSoft = o.GoboSoft; GoboSway = o.GoboSway; GoboSeed = o.GoboSeed; GoboHero = o.GoboHero;
+            SunLift = o.SunLift;
+            return this;
+        }
+
         public string Name;
         public Color SunColour; public float SunIntensity, SunElevation, SunAzimuth, ShadowStrength;
         public Color AmbientSky, AmbientEquator, AmbientGround;

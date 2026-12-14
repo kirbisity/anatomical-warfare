@@ -674,3 +674,84 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - after: 29 collections, 115 KB a frame, 7.44 ms draw + 31.9 ms render (render within run-to-run noise).
   - The count of collections follows the allocation rate, which did not change. What the cuts change is each collection's cost: Boehm scans the whole heap, which is now about 260 MB smaller at custom500. The editor cannot show that, so **the hub should re-profile on the Windows Mono player** for the real heap, GCs a minute and stall.
 - **Gate:** 918 total, 900 passed, 0 failed, 18 skipped, with `-nographics`. One fix on the way there: releasing a sheet image's pixels broke `HelmetTests.TheSheetsAreTheOnesTheGoldenDecoded`, which reads a file a renderer had drawn from. Now only a lazy file's images are released, and they can be read again. Sanity shots of the duel samurai and a sarhu bannerman show helmets and sheets drawn as before.
+
+## Round 23: the looks' pieces, read and finished on first use
+
+- **What changed.**
+  - `HelmetLooks.Lazily(meshes, paint, meshesAgain)`: the looks file reads only keys, groups and fit blocks at load. A piece's arrays and its paint (`Role`, `A`, `W`) are read the first time anything asks for them. Then its finish (`HelmetLookDress`) runs, before any reader sees the piece. The hook is `HelmetMeshFile.Dress`, run under the piece's own lock. Re-entry from the same thread is guarded, and other threads wait.
+  - `HelmetLookDress.Apply` on lazy looks only sets the hook. Eager looks (the tests' `FromBytes`) are finished whole, as before. A riot visor is made from the look's radius when it is first asked for. `Done` and `Visors` are weak tables now, so they no longer hold old looks alive.
+  - `HelmetPiece.Vertices` is a property that reads the piece. The paint check and the file's own reader use the header count (`VerticesRead`).
+  - `HelmetDresser.Open(source)` is called from `BattleViewer.Open`. It binds the men's looks at the open, reads and finishes only the pieces they wear on worker threads (`HelmetLooks.Warm`), then lets the inflated files and the packed copy go (`Settle`; `PackedAgain` reads the Resources asset again if a later piece is wanted).
+  - `KeepLooks` and `_kept` are removed. Nothing is resident across battles: a next battle reads the keys and its own pieces.
+- **Census at custom500, editor, look 4** (frame 155, MB):
+
+  | owner | before | after |
+  |---|---|---|
+  | `Helmets._looks` | 81.8 | 10.8 (55 of 299 pieces, the paint's 0.14 MB file) |
+  | all reached | 233.7 | 162.5 |
+
+  After the open: 80.2 → 9.2 MB (306.8 → 236.0 MB reached).
+- **Load and first frames** (laps):
+  - prepare, helmet dresser: 2.500 s → 0.281 s (the 2.2 s finish of all 299 pieces is gone);
+  - open (new): bind 0.31 s (moved out of the first frame) + 55 pieces read and finished 0.62 s;
+  - first frames' helmets lap 0.234 → 0.155 s; the first frames' wall time 2.497 → 2.299 s;
+  - a next battle's dresser: 193 ms (kept looks) → 369 ms (the lazy read), plus its own pieces at its open.
+- **Looks identical.** `LooksFinishTests.ALazyPieceIsReadAndFinishedOnFirstUseAsTheWholeFileIs` checks one piece of every finish plus plain pieces, read one by one and warmed on workers. Each matches the whole file finished at once, array for array: positions, normals, uv, colours, rough, metal, indices, exact, roles, A, W and tint. It also checks that pieces nobody asks for stay unread, and that a piece read after a settle fetches the packed file again.
+- **Frame cost:** 8.25 + 31.71 ms before → 7.80 + 31.74 ms after (noise).
+- **Gate:** 919 total, 901 passed, 0 failed, 18 skipped, with `-nographics` (one more test than round 22: the lazy-looks test).
+
+## Round 24: the viewer's per-frame garbage at custom500
+
+- **Tools.**
+  - `Showcase/Editor/AllocProbe.cs` with `FxBench -allocProbe N [-allocTop K] [-allocDepth D]`: Unity's profiler (editor profiling, allocation call stacks) records N steady frames from frame 100. Each GC.Alloc sample is then charged to its thread, to the marker path above it, and to its managed call site (the innermost D frames).
+  - `FxCost` now leaves out a frame in which a collection ran. Before, the heap's fall during a GC read as a negative lap (round 22's "render -26 KB"), and the per-part bytes are now honest.
+- **Where it came from (before).**
+  - The profiler counter read 115 KB a frame, with every one of the 780 frames over 1 KB.
+  - The steady per-frame part (main thread, about 6 KB a frame and in every frame):
+    - a `System.Random` per impact, hit, landing and splash (`ImpactFx`, `HitFx`, `SplashFx`), plus a delegate per `Random3(R)`;
+    - a `ShowcaseLook.Clone` and a joined key in `PlaceLookApplier.Spec`/`Resolve` four times a frame (`ShowcaseDirector.LookHere`);
+    - three `GroundAt` delegates a frame in `ShowcaseDirector.Place`;
+    - `SmokeRules.KindOf`'s `ToLowerInvariant` and nine `q + ":"` strings for each shooter.
+  - The rest came in spikes in about 48 frames: hand meshes built on the thread-pool workers (`HandForm.HandParts`, 81 built in the run). The biggest sites were:
+    - `Normals`'s dictionary and three arrays per triangle;
+    - `Ring.At`'s two arrays per section point;
+    - `HandMesh`'s growing lists;
+    - `Place`/`Turned`'s two arrays per vertex.
+- **Cuts** (looks unchanged; the JS-exact goldens pass):
+  - `SeedRandom`: System.Random's own algorithm, re-seeded per event; a test checks it against System.Random seed for seed;
+  - `ShowcaseLook.CopyFrom` into four kept looks; `Resolve` keeps the last place;
+  - one cached `GroundAt` delegate;
+  - `KindOf` lowers the text only when it has an upper-case letter, and matches `q:` in place, with a test;
+  - in `HandForm`:
+    - `HandMesh` lists come from a shared pool;
+    - `Normals` uses per-worker scratch and an inline cross product (same terms);
+    - `Ring.At` writes into a per-worker arena of point arrays, open only inside `HandParts`;
+    - `Place` returns three doubles instead of two arrays.
+- **After** (editor bench, 780 frames):
+
+  | | before | after |
+  |---|---|---|
+  | profiler "GC Allocated In Frame", mean | 115.1 KB | 22.8 KB |
+  | frames over 1 KB | 780 of 780 | 99 of 780 (the hand builds and a few new batches) |
+  | collections (editor, about 30 s) | 34 | 29 |
+  | FxCost by part, KB a frame (mean): render (workers' builds landing in it) | 84.1 | 12.5 |
+  | figures (hand jobs, new batches) | 23.7 | 9.1 |
+  | impacts | 1.6 | 0.24 |
+  | director camera | 0.8 | 0.01 |
+  | hits | 0.45 | 0 |
+  | probe | 0.38 | 0.02 |
+  | draw + render ms | 7.36 + 30.53 | 7.51 + 30.80 (noise) |
+
+- **The hub's share.**
+  - No allocation site in `RecordedJsFrames` or `LiveJsFrames` appears in the probe. Recorded playback reads frames into the caller's buffers.
+  - The live path is not run by this bench. Note that `LiveFramesTests.ReadingLiveFramesIsAllocationFree…` asserts with `GC.GetAllocatedBytesForCurrentThread`, which reads 0 under Unity's Mono, so that check proves nothing. The AllocProbe can measure it in a live run.
+- **What is left.**
+  - The hand builds themselves (on workers): the ring objects and their point lists, the output arrays, and `Join`'s copies, about 0.2 MB a build.
+  - One-time batch and weapon-mesh creation.
+  - URP's own allocations (under 1 KB, Unity's).
+- **AllocProbe, 117 recorded frames:**
+  - all threads: 32.8 → 13.4 KB a frame;
+  - workers (hand builds): 26.6 → 11.2 KB;
+  - main thread: 6.2 → 2.1 KB, of which 1.8 KB is a new weapon batch made once (`InstanceBatch`), not every frame.
+  - The worker's top sites now: `DigitRings.AddRing` (the ring's point list), `BuildParts`' output arrays, `Ring.Section`, `PalmPoint`/`KnuckleLine`.
+- **Gate:** 921 total, 903 passed, 0 failed, 18 skipped, with `-nographics`.
