@@ -499,6 +499,7 @@ namespace Hacs.Viewer
             ShoulderPlus(rig, rec, joints, bind, frames, placed, neighbours, height, rec.Waste * (1 - herShare), rec.NeckGirth);
             // (basebody.js :1146 `if (family && sources.builds)`: the crowd's mesh has no builds, and a family of all zeros would put every point on its axis's start)
             if (rig.BuildCoords.Length > 0) Family(rig, rec, frames, placed, height, AlongOf, bind.GameHead, rec.Across);
+            if (NeckSlim && rig.BuildCoords.Length > 0) SlimNeck(rig, placed, frames[BaseRig.Neck], height, rec.NeckGirth, rig.Female);
             NeckToHead(rig, placed, bind.BoundHead, bind.BoundNeck, frames[BaseRig.Neck], height, bind.GameHead);
             if (join != null) join.Walls = NeckUnderHead(rig, placed, join, height);
             return placed;
@@ -609,6 +610,85 @@ namespace Hacs.Viewer
                     one = new D3(px + (one.X - px) * share, py + (one.Y - py) * share, pz + (one.Z - pz) * share);
                 }
                 placed[vertex * 3] = (float)one.X; placed[vertex * 3 + 1] = (float)one.Y; placed[vertex * 3 + 2] = (float)one.Z;
+            }
+        }
+
+        // ================================================================================================================ SlimNeck (Unity's own, off by default)
+
+        /// <summary>
+        /// PROTOTYPE, off by default (unity/Docs~/lead/needs/mac-neck.md): the neck and the trapezius' climb up it drawn to the man's own neck girth.
+        /// On a family body the family's builds place the neck and the trunk after shoulderPlus has drawn the neck to <c>neckGirth</c> and lowered
+        /// the trapezius, so neither shows: every man's neck is the builds' blend, and a light trained man takes up to 1.3 of the muscular build
+        /// (the base model) and its neck. On, the neck's middle is drawn in to the girth (never out), and its base, over the trapezius, to
+        /// ANSUR II's base-over-middle ratio of the middle as drawn. Off, the body is the JS's bit for bit (basebody.json, the fit goldens and the
+        /// parity looks hold). Only the drawn skin moves; the sim's radii are untouched. On for a run started with <c>-neckSlim</c> on the command
+        /// line (the before-and-after sheets: UnitSheets ... -neckSlim; read from the command line so a domain reload keeps it).
+        /// </summary>
+        public static bool NeckSlim = Array.IndexOf(Environment.GetCommandLineArgs(), "-neckSlim") >= 0;
+
+        // the neck's middle and base measured (t of the neck), the least scale, ANSUR II's neck base over neck girth (men 1.11, women 1.14, BMI under 25),
+        // the scale's ease along the neck (t) and out from its axis (in radii of the middle)
+        private const double SlimMid0 = 0.38, SlimMid1 = 0.52, SlimBase0 = 0.22, SlimBase1 = 0.36, SlimLeast = 0.75, SlimBaseMale = 1.12, SlimBaseFemale = 1.14;
+        private const double SlimFrom0 = -0.3, SlimFrom1 = 0.05, SlimTo0 = 0.6, SlimTo1 = 0.75, SlimBlend0 = 0.3, SlimBlend1 = 0.45, SlimReach0 = 1.4, SlimReach1 = 2.6;
+
+        private static void SlimNeck(BaseRig rig, float[] placed, in PartFrame neck, double height, double neckGirth, bool female)
+        {
+            if (neckGirth <= 0) return;
+            double reach = 0.09 * height / 1.8;
+            PartFrame frame = neck;
+            double Ring(double t0, double t1, out double cx, out double cy)
+            {
+                var xs = new List<double>();
+                var ys = new List<double>();
+                for (int v = 0; v < rig.Sources; v++)
+                {
+                    if (rig.Part[v] != BaseRig.Neck && rig.Part[v] != BaseRig.Trunk) continue;
+                    AxisCoords(frame, At(placed, v), out double t, out double x, out double y);
+                    if (t > t0 && t < t1 && JsMath.Hypot(x, y) < reach) { xs.Add(x); ys.Add(y); }
+                }
+                cx = 0; cy = 0;
+                if (xs.Count < 8) return 0;
+                for (int i = 0; i < xs.Count; i++) { cx += xs[i]; cy += ys[i]; }
+                cx /= xs.Count; cy /= xs.Count;
+                var bx = new double[24];
+                var by = new double[24];
+                var br = new double[24];
+                var has = new bool[24];
+                for (int i = 0; i < xs.Count; i++)
+                {
+                    int k = (int)Math.Floor((Math.Atan2(ys[i] - cy, xs[i] - cx) + Math.PI) / (2 * Math.PI) * 24) % 24;
+                    double r = Math.Sqrt((xs[i] - cx) * (xs[i] - cx) + (ys[i] - cy) * (ys[i] - cy));
+                    if (!has[k] || r > br[k]) { has[k] = true; bx[k] = xs[i]; by[k] = ys[i]; br[k] = r; }
+                }
+                var rx = new List<double>();
+                var ry = new List<double>();
+                for (int k = 0; k < 24; k++) if (has[k]) { rx.Add(bx[k]); ry.Add(by[k]); }
+                double length = 0;
+                for (int i = 0; i < rx.Count; i++)
+                {
+                    int j = (i + 1) % rx.Count;
+                    length += Math.Sqrt((rx[j] - rx[i]) * (rx[j] - rx[i]) + (ry[j] - ry[i]) * (ry[j] - ry[i]));
+                }
+                return length;
+            }
+            double mid = Ring(SlimMid0, SlimMid1, out double ccx, out double ccy);
+            double baseRing = Ring(SlimBase0, SlimBase1, out _, out _);
+            if (mid <= 0 || baseRing <= 0) return;
+            double kMid = Math.Min(1, Math.Max(SlimLeast, neckGirth / mid));
+            double kBase = Math.Min(1, Math.Max(SlimLeast, mid * kMid * (female ? SlimBaseFemale : SlimBaseMale) / baseRing));
+            double r0 = mid / (2 * Math.PI);
+            for (int v = 0; v < rig.Sources; v++)
+            {
+                if (rig.Part[v] != BaseRig.Neck && rig.Part[v] != BaseRig.Trunk) continue;
+                AxisCoords(frame, At(placed, v), out double t, out double x, out double y);
+                double dx = x - ccx, dy = y - ccy;
+                double w = Smooth(SlimFrom0, SlimFrom1, t) * (1 - Smooth(SlimTo0, SlimTo1, t)) * (1 - Smooth(SlimReach0 * r0, SlimReach1 * r0, Math.Sqrt(dx * dx + dy * dy)));
+                if (w <= 0) continue;
+                double k = kBase + (kMid - kBase) * Smooth(SlimBlend0, SlimBlend1, t);
+                double s = (k - 1) * w;
+                placed[v * 3] = (float)(placed[v * 3] + (frame.DepthAxis.X * dx + frame.WidthAxis.X * dy) * s);
+                placed[v * 3 + 1] = (float)(placed[v * 3 + 1] + (frame.DepthAxis.Y * dx + frame.WidthAxis.Y * dy) * s);
+                placed[v * 3 + 2] = (float)(placed[v * 3 + 2] + (frame.DepthAxis.Z * dx + frame.WidthAxis.Z * dy) * s);
             }
         }
 
