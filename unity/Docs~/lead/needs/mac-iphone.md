@@ -83,7 +83,11 @@ Aimed first at the demo target, the **Colosseum duel on an iPhone at 60 fps**.
   - Both schemes have a w-a-s-d stick (eight ways) and Guard, Run (held), Lock and Jump.
   - The controls show only while a man is played, and only on a touch screen (a phone, or `-hacsTouch`).
   - Tests: `IosRound2Tests`.
-  - The screenshots come from `LivePlay` "keys" with `"touch": "target"` or `"buttons"`.
+  - Screenshots: `Docs~/lead/proof/mac-iphone/touch-target.jpg` and `touch-buttons.jpg`, from `LivePlay` "keys" with `"touch"`.
+    - The capture draws the controls into the HUD's texture without clearing it, so translucent parts pile up frame on frame: the
+      stick looks solid and the name tag smears. A screen clears every frame, so a phone does not show this.
+    - The same run checks the hit test on the drawn opponent: his head is Head, his chest is Body and his knee is Legs.
+  - The sizes are in the HUD panel's units (about 740x415 on a 16:9 screen), and the controls sit above the HUD's speed bar.
 
 ### Build 5 (after round 2 and the w3i merge)
 
@@ -98,7 +102,7 @@ Aimed first at the demo target, the **Colosseum duel on an iPhone at 60 fps**.
 | Xcode | dynamic lookup for Steam Audio | **strict link, BUILD SUCCEEDED**, no `ipl*` symbols |
 | App | 459 MB | **444 MB** |
 
-EditMode gate (Viewer + iOS tests, Mac target): **568/568, 0 error CS** (`testH.xml`). Run it on the Mac target. On the iPhone
+EditMode gate (Viewer + iOS tests, Mac target): **568/568, 0 error CS** (`testH.xml`); after the w3j, flagship and pilot-next merges, the full Viewer set: **813 run, 795 passed, 0 failed, 18 skipped, 0 error CS** (`testI.xml`). Run it on the Mac target. On the iPhone
 target, two Viewer tests that read imported texture sizes see the phone's caps (the leaf atlas at 1024, an armour tile at 1024).
 
 ### The Colosseum duel on Phone: frame-cost estimate (not measured; iPhone 15, A16)
@@ -117,7 +121,24 @@ spectators, two men. The Phone tier renders at 2045x943 (render scale 0.8), upsc
 | **GPU total** | **~9-15 ms** | inside 16.7 ms on paper; with little margin once the phone heats |
 | CPU: sim step, cloth, viewer, crowd draw | unknown | IL2CPP; the first device run must measure it (Xcode's FPS gauge, Instruments Time Profiler) |
 
-What I would cut first if the device misses 60, cheapest first:
+**Measured proxy: the Colosseum duel on the Mac at the Phone tier.** This is not a phone measurement. It is the replay
+`duel-colosseum` drawn through the phone URP at 2045x943 on an M1 Pro, via `LivePlay` replay with `-placeTier phone` and
+`"tune"`. The time per frame is render plus a one-pixel readback, which waits for the GPU. The flagship crowd (lane 4) was merged
+in first.
+
+| `ColosseumLook.BodyNearPhone` | Colosseum triangles | Frame p50 / p90 |
+|---|---|---|
+| 20 m (lane 4's value) | 1.01 M | 13.4 / 16.0 ms |
+| **17 m (set on this branch)** | **0.79 M** | **12.6 / 15.8 ms** |
+| 0 (plain figures only) | 0.65 M | 12.3 / 15.4 ms |
+
+- The seated bodies cost about 1.1 ms of the frame at 20 m and 0.3 ms at 17 m.
+- The A16's GPU has roughly a third to a half of the M1 Pro's throughput. Taken at face value, the same frame would be about 25-40
+  ms on an iPhone 15. The Mac's figure, however, also includes editor-side CPU rendering, which a phone's IL2CPP player does not
+  pay in the same way.
+- So 60 fps on the phone is not settled by `BodyNearPhone`: the bodies are under a tenth of the frame. 17 m keeps the podium rows
+  as real bodies.
+- The first device run decides the rest. If the device misses 60, cut in this order, cheapest first:
 
 1. DOF and motion blur off at the Phone tier.
 2. Shadows: one cascade in a duel, and one-sided casting for the travertine.
@@ -222,6 +243,7 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 |---|---|---|
 | Touch, second pass: named fight actions and the sim's body-part names. The first pass sends page key names through `TouchControls`' table, which the hub approved. Once the hub exposes actions (attack at a part) and part names, only that table changes. | hub (Viewer/Live, Sim) | A tap could then aim at an arm or a leg exactly, not only at head, body or legs through the `b` toggle. |
 | `#pragma dynamic_branch_fragment` is not needed: the phone's noise switch is a uniform. If the hub ever wants it as a keyword, it belongs in `Tools~/showcase-shaders.mjs`, not in the generated `.shader` files. | hub (Tools~) | For information only. |
+| `gen-armourtex.mjs` writes the armour metas without the trailing space Unity puts after an empty key (`userData: `, `spriteID: `, ...), so every Unity run rewrites the 22 armour metas (whitespace only; never staged here) | hub (Tools~) | Noise in every Mac checkout's `git status` after a Unity run. |
 | The CJK font (24 MB) | hub | Left alone here, as asked; the hub will subset it. |
 | Music import for iOS (quality, Streaming) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
