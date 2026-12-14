@@ -18,7 +18,7 @@ namespace Hacs.Viewer.Showcase.Editor
     /// </summary>
     public static class FxBench
     {
-        private static readonly string[] Own = { "shadow1024", "noshadows", "nopost", "noland", "nograss", "nobodies", "noarmour", "noheads", "nohorses", "nokit", "nofx", "nomen", "noarena", "cheappost", "scale1", "ldr", "nostp", "phonelow" };
+        private static readonly string[] Own = { "shadow1024", "noshadows", "nopost", "noland", "nograss", "nobodies", "noarmour", "noheads", "nohorses", "nokit", "nofx", "nomen", "noarena", "cheappost", "scale1", "ldr", "nostp", "phonelow", "notiny" };
         private static UpscalingFilterSelection? _filterWas;
         // (round 5: what a long frame spent making shaders and pipeline states, by the profiler's markers)
         private static readonly string[] Markers = { "Shader.CreateGPUProgram", "Shader.Parse", "CreateGPUProgram", "Gfx.CreatePipelineState", "WarmupShaderFromCollection" };
@@ -115,6 +115,8 @@ namespace Hacs.Viewer.Showcase.Editor
             DrawParts.Bodies = men && !Has("nobodies"); DrawParts.Armour = men && !Has("noarmour"); DrawParts.Heads = men && !Has("noheads");
             DrawParts.Horses = men && !Has("nohorses"); DrawParts.Kit = men && !Has("nokit");
             director.FxOn(!Has("nofx"));
+            // (round 12: "notiny", every crowd man on his own skin, none on the shared far body)
+            if (viewer.Bodies != null) viewer.Bodies.TinyOn = !Has("notiny");
             var rest = new List<string>();
             foreach (string w in words) if (Array.IndexOf(Own, w) < 0) rest.Add(w);
             if (Has("nograss")) { rest.Add("forest"); rest.Add("leaves"); }
@@ -227,6 +229,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     var hands = viewer.Figures?.HandsFeet;
                     if (first) Debug.Log("[fxbench] the editor's code is compiled for " + UnityEditor.Compilation.CompilationPipeline.codeOptimization + " (Debug runs C# well slower than a player)");
                     if (viewer.Heads != null) Debug.Log($"[fxbench] faces '{variant}': {viewer.Heads.FacesBlended - _blendedAtStart} blends, {viewer.Heads.FacesSkipped - _skippedAtStart} skipped by the head's size");
+                    if (viewer.Bodies != null) Debug.Log($"[fxbench] bodies '{variant}' (the last frame): {viewer.Bodies.PosedMen} posed, {viewer.Bodies.TinyMen} on a shared far body, {viewer.Bodies.Instances} drawn in {viewer.Bodies.Calls} calls");
                     if (hands != null) Debug.Log($"[fxbench] hand and foot meshes '{variant}': {hands.Built - _builtAtStart} built in the run, {hands.Cached} kept, {hands.Late} late");
                     if (first) Debug.Log("[fxbench] laps after them " + FrameCost.Summary());
                     if (first) Debug.Log("[fxbench] bytes allocated a frame (mean/worst) after them " + FxCost.Summary());
@@ -253,6 +256,15 @@ namespace Hacs.Viewer.Showcase.Editor
                 viewer.ViewCamera.Render();
                 RenderTexture.active = target;
                 read.ReadPixels(new Rect(width / 2, height / 2, 1, 1), 0, 0);
+                // (round 12: -benchStill DIR, each variant's last frame saved, to see what a switch changes)
+                if (i == frames - 1 && ShowcaseCapture.Argument("-benchStill") is string still)
+                {
+                    var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
+                    shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    Directory.CreateDirectory(still);
+                    File.WriteAllBytes(Path.Combine(still, Path.GetFileNameWithoutExtension(file) + "-" + variant.Replace(',', '+') + ".png"), shot.EncodeToPNG());
+                    UnityEngine.Object.DestroyImmediate(shot);
+                }
                 RenderTexture.active = null;
                 FxCost.Lap("render");
                 double total = one.Elapsed.TotalMilliseconds;

@@ -399,3 +399,30 @@ showcase scene nor a player carries it. Recording took 181 s. FxBench takes repl
 - All-work GC a frame on custom500: 367 to 259 KB.
 
 Gate 900, 882 passed, 0 failed.
+
+## Round 12 (the men's bodies at 500)
+
+**What the 5 ms was.** BodyRenderer already poses by screen height (viewbudget.js's own rule, ported: every frame from 80 px, every 2nd from 36, 3rd
+from 16, 4th under, staggered by man; 170 of 510 posed a frame on custom500), and already draws every far crowd man on a far body. The split at 500:
+posing 2.4 ms, **drawing 2.4 ms in 521 instanced calls of one man each**. In a custom battle every man is his own crowd template (no two have the same
+body record), so the instancing shared nothing.
+
+**Done (perception-based detail):** a crowd man drawn far and under `BodyRenderer.TinyPx` (40 px, the faces' and hair's line) is drawn on the far body
+of the first template of his sex, his bones stretched to it with `Skinning.StretchedInverses` (the crowd's own way of wearing a template's skin). The far
+body's vertices are white and the man's own colour comes from his instance, so only the shape is shared. A man crossing the line is posed at once, his
+bones for the skin he is drawn on. Leads, near bodies and men at or over 40 px are posed and drawn as before. The pose rate was left as it was: it is
+already the 1/2/3/4 rule the round asked for. At this bench's 1600x900 view every far man at 500 stands 16 to 40 px tall, so a line at 16 shared nothing
+(tried first).
+
+| Low, 300 frames | before | after |
+|---|---|---|
+| custom500 bodies | 4.86 ms, 521 calls | **2.69 ms, 15 calls** (508 men shared) |
+| custom500 frame (draw + render) | 9.40 + 21.45 = 30.9 ms | 7.35 + 19.66 = **27.0 ms** (notiny in the same run: 33.0 vs 27.6) |
+| sarhu60 bodies | 0.67 ms, 68 calls | **0.51 ms, 27 calls** (42 men shared) |
+| sarhu60 frame | 21.2 ms | 21.4 ms (noise) |
+
+- Tests (BodyTinyTests): only a far crowd man under 40 px is drawn tiny; on sarhu60, from 4 m and from 400 m, every man not tiny has exactly the bone
+  rows he has with the shared bodies off (so the same pixels), no man is tiny from close by, and the far men are drawn on the shared body's bones.
+- Proof 22 (`22-custom500-shared-far-bodies-off-on.jpg`): the 500-man battle's last bench frame with every man on his own skin and with the shared bodies;
+  no difference to see at that size. FxBench: variant `notiny`, and `-benchStill DIR` saves each variant's last frame.
+- Gate 902, 884 passed, 0 failed.
