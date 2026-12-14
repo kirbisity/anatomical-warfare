@@ -1373,14 +1373,24 @@ namespace Hacs.Viewer.Showcase
         /// <summary>FX-A: the impacts (Fx/Impact/ImpactFx.cs), made with the cut.</summary>
         public global::Hacs.Viewer.Showcase.Fx.ImpactFx ImpactFx { get; private set; }
 
-        private object _placeFxSeen;
+        private IFrameSource _placeFxSource;
+        private int _placeFxSign = -1, _placeFxPoll;
 
-        /// <summary>The fords and fire points of the source's place, put on the splashes and the fire when the source's PlaceFx changes (a live fight sets it at its start).</summary>
+        /// <summary>
+        /// The fords and fire points of the source's place, put on the splashes and the fire when they change: read when the source changes, and twice a second
+        /// while the source has none yet (a live fight sets them at its start); a place's fx are static for its fight. Told apart by their contents
+        /// (SplashRules.Signature), as PlaceFxView.None is a new object on each call.
+        /// </summary>
         private void PlaceFx(IFrameSource source)
         {
-            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : Hacs.Sim.Engine.PlaceFxView.None;
-            if (ReferenceEquals(fx, _placeFxSeen)) return;
-            _placeFxSeen = fx;
+            bool newSource = !ReferenceEquals(source, _placeFxSource);
+            if (!newSource && (_placeFxSign != 0 || ++_placeFxPoll % 30 != 0)) return;
+            _placeFxSource = source;
+            Hacs.Sim.Engine.PlaceFxView fx = source != null ? source.PlaceFx : null;
+            int sign = global::Hacs.Viewer.Showcase.Fx.SplashRules.Signature(fx);
+            if (sign == _placeFxSign) return;
+            _placeFxSign = sign;
+            if (fx == null) fx = Hacs.Sim.Engine.PlaceFxView.None;
             if (_splash != null)
             {
                 _splash.Fords.Clear();

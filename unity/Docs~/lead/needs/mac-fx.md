@@ -134,3 +134,47 @@ fight's own look; the laps of the first 10 frames apart). The draw switches are 
 - **U-PLACEFX** (w3l candidate a7626f7b merged): fords and fire points from `IFrameSource.PlaceFx` (FX4, FX5 above); the blazes carry no light of their own (the stage props' lights are the place's). The sarhu60 recorder now lives in `Assets/Hacs/Recorders` (hub).
 - Tests: LaneFxTests 26 (round 3: the pools' painting against the old one at 64, 96 and 128; fords and fire points from PlaceFx). The full Viewer EditMode run (-nographics) after merging the w3l candidate a7626f7b: **847 total, 829 passed, 0 failed**, 18 skipped, 0 error CS.
 
+
+## Round 4 (the blood's long frame, the replay's opening, the iPhone's post, the stand-in torches)
+
+Same bench as round 3 (FxBench, this Mac's editor, Low). New: `Fx/FxCost` laps the managed bytes each part of the showcase allocates (the Mono heap's used size;
+Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each long frame's laps, bytes and collections.
+
+- **The blood's once-a-run long frame is not the GC**: no collection ran in any long frame. It came from first uses inside the fight, now moved to when the
+  blood is made (`ShowcaseBlood.Warm`):
+  - The first pool painting made the texel grid: **200 KB, now 16 KB** in that frame. Warm paints a dummy pool and copies it into the atlas once.
+  - The first time a decal material's projector was turned on, URP made that material's decal batch. Now one keeper projector per material stays on far under
+    the ground, and every mark and pool projector is turned on and off once at load.
+  - What is left is one frame in a run: **pools 8.9 to 9.1 ms at the first pool on sarhu60** (16 to 20 KB; warming the first atlas copy did not move it) and **marks 8.6 ms at the first wound on the Colosseum** (45 KB),
+    still no collection in either. The profiler's deep view is the next step. I think it is first-use cost the editor's Mono JIT and Metal pay and an iPhone
+    (IL2CPP, compiled ahead) may not, but that is not measured.
+  - Steady blood laps: pools 0.12 ms, marks 0.01 to 0.06 ms; steady bytes a frame in blood under 100.
+- **Per-frame allocations removed** in fx code: the fire's and the splashes' per-frame step arrays, and the impact plan's sort delegates (a new delegate on
+  every sort, each frame a plan grows). Left: the probe lap's ~400 B a frame (the reflection probe's, not lane 5's fx), and while a replay's plan grows (its first ~150 frames) about 3 KB a frame, the plan's own new entries and its lists growing (kept, not garbage).
+- **The replay's opening hitch** (ImpactFx building its plan over the whole record on the first frame, 117 ms on sarhu60): the plan now takes the record's
+  events at once and its ground dust **8 record frames a frame** (`ImpactFx.GrowFrames`), all 1200 in about 150 frames, about 1 ms a frame while it grows.
+  - First frame: **impacts 117 ms -> 17.7 ms** on sarhu60 (13.2 on the Colosseum), the rest being the events and the systems' making.
+  - A test checks the grown plan against the whole one on sarhu60 and the Colosseum.
+  - Captures (FxCapture, ShowcaseCapture) still build it whole (`ImpactFx.Whole`), as a still is shot from a frame the growing plan may not have reached.
+- **The iPhone's post question** (Colosseum, Low, phone tier, 2532 x 1170, ms):
+
+  | Variant | Frame | Note |
+  |---|---|---|
+  | post as now (0.8 scale) | 13.6 to 14.8 | |
+  | no post (`nopost`) | **9.2 to 9.5** | the whole post path saved: about 4.5 ms |
+  | colour grading only (`cheappost`: bloom, vignette, grain, dof, motion blur off) | 13.8 | saves nothing |
+  | post, full scale (`scale1`) | 13.8 | the scale-up is not the cost |
+  | no post, full scale | 9.4 | |
+  | grading only, full scale | 15.2 | |
+  | post in 8 bits (`ldr`, no HDR target) | 14.0 | saves nothing |
+  | grading only, 8 bits | 13.8 | |
+
+  On this Mac **the cost is URP's post pass itself**, not its effects, its HDR target or the scale-up. **For the iPhone lane**: there, the cheap post is
+  no post at all, with the tonemapping and grading done in the shaders, or a LUT on the final blit. Measure on the device before choosing, as a phone GPU's
+  bandwidth may weigh the HDR target and the scale-up more than this Mac's does.
+- **Stand-in torches** (Pyongyang's fires stay stand-ins): every fire, torch and PlaceFx blaze alike, now has a hot core inside its tongues (`FireFx.Core`,
+  60% of the flame rate). A torch's pole has a dull ember pitch head (unlit: a lit one sat a hand from its own light and went white). Proof 16 (before |
+  after), 17 (torches and a blaze), 18 (4x close-up).
+- **w3l 6542dbe1 merged**: the PlaceFx views are doubles (cast in `SplashRules.FordsOf`, `FireRules.BlazeOf`). `PlaceFxView.None` is a new object each call,
+  so the director tells a change by `SplashRules.Signature` (the contents). It reads PlaceFx when the source changes, and twice a second while the source has
+  none yet (a live fight's arrive at its start).

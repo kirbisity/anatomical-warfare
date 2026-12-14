@@ -109,9 +109,10 @@ namespace Hacs.Viewer.Showcase.Fx
             int bursts = Bursts.Count, pulses = Pulses.Count, grounds = Grounds.Count;
             Events(source, options);
             RunGround(source, options, frames);
-            if (Bursts.Count != bursts) Bursts.Sort(BurstOrder);
-            if (Pulses.Count != pulses) Pulses.Sort(PulseOrder2);
-            if (Grounds.Count != grounds) Grounds.Sort(GroundOrder);
+            // (round 4: the comparisons made once; a method group passed to Sort was a new delegate each call, every frame a replay's plan grows)
+            if (Bursts.Count != bursts) Bursts.Sort(BurstSort);
+            if (Pulses.Count != pulses) Pulses.Sort(PulseSort);
+            if (Grounds.Count != grounds) Grounds.Sort(GroundSort);
         }
 
         // (a total order: the sort is not stable, and the plan of a whole record must equal the plan grown frame by frame)
@@ -124,6 +125,10 @@ namespace Hacs.Viewer.Showcase.Fx
             c = x.Part.CompareTo(y.Part);
             return c != 0 ? c : x.Trail.CompareTo(y.Trail);
         }
+
+        private static readonly Comparison<Burst> BurstSort = BurstOrder;
+        private static readonly Comparison<Pulse> PulseSort = PulseOrder2;
+        private static readonly Comparison<Ground> GroundSort = GroundOrder;
 
         private static int BurstOrder(Burst x, Burst y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);
         private static int PulseOrder2(Pulse x, Pulse y) => x.Seconds != y.Seconds ? x.Seconds.CompareTo(y.Seconds) : x.Event.CompareTo(y.Event);

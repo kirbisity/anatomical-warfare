@@ -187,6 +187,8 @@ namespace Hacs.Viewer.Showcase.Blood
             var dummy = new BloodSim.Pool { Radius = 0.3, Seed = 1 };
             for (int k = 0; k < dummy.Weights.Length; k++) dummy.Weights[k] = 1f;
             BloodLook.PoolMaps(dummy, 0, 0.32, 0, 0, _poolColour, _poolMaskPixels, PoolMap);
+            // (and its first copy into the atlas: the cell is painted again when a pool takes it)
+            PaintCell(0);
             var far = new Vector3(0f, -10000f, 0f);
             foreach (DecalProjector[] set in new[] { _marks, _pools })
             {

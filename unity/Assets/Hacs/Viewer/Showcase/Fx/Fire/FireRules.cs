@@ -31,7 +31,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             bool brazier = p.Kind == "brazier";
             float size = brazier ? (p.Rest ? 2f : 1.4f) : (p.Dim ? 0.55f : 0.8f);
-            return (new Vector3(p.X, p.Y + (brazier ? 0.9f : 0.3f), p.Z), size);
+            return (new Vector3((float)p.X, (float)p.Y + (brazier ? 0.9f : 0.3f), (float)p.Z), size);
         }
         /// <summary>How many torches a night place stands round the fight when its look names none.</summary>
         public const int NightTorches = 4;
