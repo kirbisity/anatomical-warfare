@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A 64-bit launcher for Unity's embedded Mono (the editor's mono.exe is a 32-bit build; the player is 64-bit). It loads the player's
+       mono-2.0-bdwgc.dll and runs an exe in it. Not part of the sim, not referenced by dotnet-sim. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MonoHost</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+</Project>
