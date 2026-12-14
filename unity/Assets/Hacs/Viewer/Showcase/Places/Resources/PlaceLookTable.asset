@@ -20,7 +20,7 @@ MonoBehaviour:
   - Key: ring
     Planned: Night
     Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}
-    Override: {fileID: 0}
+    Override: {fileID: 11400000, guid: 2d9fe3fbaa4146839bc902d3f12b50ac, type: 2}
   - Key: subway
     Planned: Night
     Family: {fileID: 11400000, guid: 16cff633b1c4e4149ae1b9876f2c365d, type: 2}

@@ -50,6 +50,8 @@ namespace Hacs.Viewer
         private readonly Dictionary<int, HeadMesh> _templates = new Dictionary<int, HeadMesh>();
         private readonly List<HeadMesh> _owned = new List<HeadMesh>();
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
+        /// <summary>(lane 6) The last fight's face maps: taken back if this fight's faces use them, unloaded at the next build (a phone holds only its battle's faces).</summary>
+        private Dictionary<string, Texture2D> _stale = new Dictionary<string, Texture2D>();
         private readonly Matrix4x4[] _matrices = new Matrix4x4[InstanceBatch.MaxPerCall];
         private Dictionary<HeadMesh, List<Matrix4x4>> _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
         private FaceData _data;
@@ -185,7 +187,7 @@ namespace Hacs.Viewer
         {
             if (!_textures.TryGetValue(name, out Texture2D texture))
             {
-                texture = Resources.Load<Texture2D>("Faces/" + name);
+                if (!_stale.Remove(name, out texture)) texture = Resources.Load<Texture2D>("Faces/" + name);
                 _textures[name] = texture;
             }
             return texture;
@@ -248,15 +250,15 @@ namespace Hacs.Viewer
         private static float Tint(float hair, float skin) => Mathf.Min(6f, Mathf.Max(0.015f, hair / Mathf.Max(0.05f, skin)));
 
         /// <summary>
-        /// (lane 2, owner 2026-12-13) The hair as painted: a black (luminance under 0.1: the roster's #120d0a) loses most of its warmth and well over half its
-        /// light (#120d0a is drawn about #070606), as sunlit black hair is a near-neutral dark with a cool sheen; at the light a daylit face takes (gamma space), the roster's warm 5% came
+        /// (lane 2, owner 2026-12-13) The hair as painted: a black (luminance under 0.1: the roster's #120d0a) loses most of its warmth and a little of its
+        /// light (#120d0a was drawn about #070606; mac-hair, after linear colour: eased to lose a tenth of its light and most of its warmth, about #0d0d0c: at 0.2 of its light, linear colour crushed it to a flat #000 with no sheen), as sunlit black hair is a near-neutral dark with a cool sheen; at the light a daylit face takes (gamma space), the roster's warm 5% came
         /// out a dark brown (about #3a2d25 on the sheet). Hair above 0.1 is the colour given.
         /// </summary>
         public static Color DrawnHair(Color hair)
         {
             float l = hair.r * 0.3f + hair.g * 0.59f + hair.b * 0.11f;
             float k = Mathf.Clamp01((0.1f - l) / 0.06f);
-            Color c = Color.Lerp(hair, new Color(l, l, l), 0.8f * k) * (1f - 0.8f * k);
+            Color c = Color.Lerp(hair, new Color(l, l, l), k) * (1f - 0.1f * k);
             c.a = 1f;
             return c;
         }
@@ -316,6 +318,7 @@ namespace Hacs.Viewer
                 if (DrawParts.Heads) Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
+                if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
             DrawCrowdHair();
@@ -338,6 +341,9 @@ namespace Hacs.Viewer
             foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
+            foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
+            _stale = new Dictionary<string, Texture2D>(_textures);
+            _textures.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
             _men = Array.Empty<Man>();
             _drivenTo = -1;
@@ -351,6 +357,14 @@ namespace Hacs.Viewer
             else UnityEngine.Object.DestroyImmediate(thing);
         }
 
-        public void Dispose() => Release();
+        public void Dispose()
+        {
+            Release();
+            foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
+            _stale.Clear();
+        }
+
+        /// <summary>The face maps held for this fight (a test).</summary>
+        public int FaceMapsHeld => _textures.Count;
     }
 }

@@ -16,7 +16,11 @@ namespace Hacs.Menu
             ["enemy"] = ("Enemy", "敌方"),
             ["group"] = ("Group", "编组"),
             ["all"] = ("all", "全部"),
-            ["order.rally"] = ("To me", "向我集结"),
+            // the parts the player can aim at (FightParts.All in the sim: head, body, legs; the key is "part." and the part's key)
+            ["part.head"] = ("Head", "头部"),
+            ["part.body"] = ("Body", "躯干"),
+            ["part.legs"] = ("Legs", "腿部"),
+            ["order.rally"] =("To me", "向我集结"),
             ["order.advance"] = ("Advance", "前进"),
             ["order.fallback"] = ("Fall back", "后撤"),
             ["order.charge"] = ("Charge", "冲锋"),

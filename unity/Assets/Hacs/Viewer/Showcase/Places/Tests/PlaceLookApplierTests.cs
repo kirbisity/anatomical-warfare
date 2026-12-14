@@ -130,7 +130,10 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             {
                 Assert.That(data.Row(row.Key).Family, Is.EqualTo(row.Family), row.Key);
                 Assert.That(data.Row(row.Key).Planned, Is.EqualTo(row.Planned), row.Key);
-                Assert.That(data.Row(row.Key).Override.IsIdentity, Is.True, row.Key);
+                // (a family's root has no override; a place the plan draws as another family's stand-in may: the ring, a Night place drawn as the Field,
+                // lifts the field's 7-degree sun so its men cast a shadow under the field's ambient (FX6))
+                if (row.Key == PlaceFamilies.RootOf(row.Family) || row.Key != "ring") Assert.That(data.Row(row.Key).Override.IsIdentity, Is.True, row.Key);
+                else Assert.That(data.Row(row.Key).Override.SunLift, Is.InRange(20f, 45f), row.Key + ": the ring's sun lifted for its shadows");
             }
         }
 

@@ -21,6 +21,9 @@ namespace Hacs.Viewer
         public readonly List<Vector2> Uv = new List<Vector2>(), Uv2 = new List<Vector2>();
         public readonly List<Color> Colours = new List<Color>();
         public readonly List<int> Anchors = new List<int>();
+        /// <summary>(lane hair 3) How far each point swings with the head's motion: its distance down its lock from the root (m) times how far along it is, 0 for
+        /// what is held to the head (the shell, knots, ties, the chonmage).</summary>
+        public readonly List<float> Swing = new List<float>();
         public readonly List<int> Near = new List<int>(), Far = new List<int>();
         public HairShape Shape;
         public string FacialHair;
@@ -31,8 +34,9 @@ namespace Hacs.Viewer
         public int NearTriangles => Near.Count / 3;
         public int FarTriangles => Far.Count / 3;
 
-        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector2 uv, Vector2 uv2, Color c, int anchor)
+        internal int Add(Vector3 p, Vector3 n, Vector3 t, Vector2 uv, Vector2 uv2, Color c, int anchor, float swing = 0)
         {
+            Swing.Add(swing);
             Points.Add(p);
             Normals.Add(n.sqrMagnitude > 1e-12f ? n.normalized : Vector3.up);
             Tangents.Add(new Vector4(t.x, t.y, t.z, 1));
@@ -562,7 +566,8 @@ namespace Hacs.Viewer
                     }
                     else if (drape > 0 || leave.x < 0)
                     {
-                        float backX = (float)(-(0.95 + 0.35 * drape) * _r);
+                        // (mac-hair pass 3: judged on the studio body, the back of a man's upper back is about 1.1 r behind the head's centre: at 0.95 r the hair sank into it)
+                        float backX = (float)(-(1.18 + 0.3 * drape) * _r);
                         float pull = (float)(shoulder * (leave.x < -0.2 * _r ? 1 : Math.Max(drape, 0.35) / 0.55));
                         next.x = Mathf.Lerp(next.x, Mathf.Min(next.x, backX), Mathf.Clamp01(pull));
                         // (lane hair 2: lower down it spreads over the back and the shoulder blades, its edges wrapping forward a little: a mass lying
@@ -589,6 +594,7 @@ namespace Hacs.Viewer
                 double pathLength = 0;
                 for (int i = 1; i < count; i++) pathLength += (path[i] - path[i - 1]).magnitude;
                 float rootShare = (float)Math.Min(0.6, rootLength / Math.Max(1e-6, pathLength));
+                double run = 0;
                 var ids = new int[count * 2];
                 for (int i = 0; i < count; i++)
                 {
@@ -604,12 +610,14 @@ namespace Hacs.Viewer
                     Vector3 normal = Vector3.Cross(across, along).normalized;
                     if (Vector3.Dot(normal, radial) < 0) normal = -normal;
                     float t = (float)i / (count - 1);
+                    if (i > 0) run += (path[i] - path[i - 1]).magnitude;
+                    float swing = (float)(run * t);
                     float w = (float)(width * (1 - taper * t) * 0.5);
                     // root shade: the card's root sits in the cap's shadow
                     float ao = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(t * 3));
                     var c = new Color(ao, 0.5f + 0.5f * (float)core, rootShare, 1);
-                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor);
-                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor);
+                    ids[i * 2] = _m.Add(p - across * w, normal, along, new Vector2(0, t), new Vector2(ragged, kind), c, anchor, swing);
+                    ids[i * 2 + 1] = _m.Add(p + across * w, normal, along, new Vector2(1, t), new Vector2(ragged, kind), c, anchor, swing);
                 }
                 for (int i = 0; i < count - 1; i++)
                 {
@@ -763,7 +771,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>A tie or a band: a short tube of solid colour round <paramref name="axis"/>.</summary>
-            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor)
+            private void Ring(Vector3 centre, Vector3 axis, double radius, double height, Color colour, int anchor, float swing = 0)
             {
                 axis.Normalize();
                 Vector3 a = Vector3.Cross(axis, Vector3.right);
@@ -777,7 +785,7 @@ namespace Hacs.Viewer
                     double ph = 2 * Math.PI * i / sides;
                     Vector3 d = a * (float)Math.Cos(ph) + b * (float)Math.Sin(ph);
                     for (int k = 0; k < 2; k++)
-                        ids[i * 2 + k] = _m.Add(centre + d * (float)radius + axis * (float)((k - 0.5) * height), d, axis, new Vector2((float)i / sides, k), new Vector2(0, HairMesh.Solid), colour, anchor);
+                        ids[i * 2 + k] = _m.Add(centre + d * (float)radius + axis * (float)((k - 0.5) * height), d, axis, new Vector2((float)i / sides, k), new Vector2(0, HairMesh.Solid), colour, anchor, swing);
                 }
                 for (int i = 0; i < sides; i++)
                 {
@@ -787,7 +795,7 @@ namespace Hacs.Viewer
             }
 
             /// <summary>A tube along a path (a plait, a tail, a rope, the chonmage): <paramref name="lobes"/> for a plait's crossings.</summary>
-            private void Tube(List<Vector3> path, double radius, double tipRadius, int sides, float kind, bool lobes, int anchor, bool near, bool far, double tieAt = -1, Color tie = default)
+            private void Tube(List<Vector3> path, double radius, double tipRadius, int sides, float kind, bool lobes, int anchor, bool near, bool far, double tieAt = -1, Color tie = default, bool swings = true)
             {
                 int count = path.Count;
                 if (count < 2) return;
@@ -814,7 +822,7 @@ namespace Hacs.Viewer
                         double ph = 2 * Math.PI * k / sides;
                         Vector3 d = a * (float)Math.Cos(ph) + b * (float)Math.Sin(ph);
                         ids[i * (sides + 1) + k] = _m.Add(path[i] + d * (float)rad, d, along, new Vector2((float)k / sides, (float)(lengths[i] / (2 * radius) / 8)),
-                            new Vector2((float)s, kind), new Color(1, 0.5f, 0, 1), anchor);
+                            new Vector2((float)s, kind), new Color(1, 0.5f, 0, 1), anchor, swings ? (float)(lengths[i] * s) : 0);
                     }
                 }
                 for (int i = 0; i < count - 1; i++)
@@ -829,7 +837,7 @@ namespace Hacs.Viewer
                     int at = 0;
                     while (at < count - 1 && lengths[at] / total < tieAt) at++;
                     Vector3 axis = (path[Math.Min(count - 1, at + 1)] - path[Math.Max(0, at - 1)]).normalized;
-                    Ring(path[at], axis, radius * 0.85, radius * 0.9, tie, anchor);
+                    Ring(path[at], axis, radius * 0.85, radius * 0.9, tie, anchor, swings ? (float)(lengths[at] * lengths[at] / Math.Max(1e-9, total)) : 0);
                 }
             }
 
@@ -892,7 +900,7 @@ namespace Hacs.Viewer
                     double lift = radius * (1.2 + 0.8 * Math.Sin(Math.PI * Math.Min(1, t * 1.2)));
                     path.Add(p + n * (float)lift);
                 }
-                Tube(path, radius * 1.15, radius * 0.6, 6, HairMesh.Knot, false, anchor, true, true);
+                Tube(path, radius * 1.15, radius * 0.6, 6, HairMesh.Knot, false, anchor, true, true, swings: false);
                 // the tie at its root
                 Vector3 axis = (path[1] - path[0]).normalized;
                 Ring(path[1], axis, radius * 1.1, radius * 0.8, new Color(0.85f, 0.85f, 0.82f), anchor);

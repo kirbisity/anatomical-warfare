@@ -40,6 +40,113 @@ complete and basic. Nothing in `Sim/**`, `Menu/**`, `Player/**` or the hub's fol
   On the PC `half` was float already, so nothing drawn there changes.
 - iOS data LZ4HC-compressed (`BuildOptions.CompressWithLz4HC`).
 
+## Round 2 (2026-12-13): size, memory, phone shading, touch, frame rate, Steam Audio
+
+Aimed first at the demo target, the **Colosseum duel on an iPhone at 60 fps**.
+
+- **Steam Audio is left out of iOS** (the hub's ruling): `SteamAudioUnity.asmdef` excludes iOS, the iOS `.a` files and app controller
+  are marked `Exclude iOS`, and `SteamAudioScene` is guarded by `STEAMAUDIO_ENABLED && !UNITY_IOS`. A guard on the define alone is not
+  enough: Steam Audio's editor script adds `STEAMAUDIO_ENABLED` back for every platform each time the project loads. The build clears
+  the AudioManager's spatializer plugin while it builds, so iOS uses Unity's built-in spatializer, and puts it back afterwards. The
+  PC keeps Steam Audio. The dynamic-symbol workaround is gone, and the **strict Xcode link passes** (build 5).
+- **60 fps on mobile:** `MobileFrameRate` sets `Application.targetFrameRate = 60` before the first scene on any mobile player. There
+  is no flag. iOS's thermal-state cap still applies (30 when the phone is hot, 15 when it is critical).
+- **The phone's armour noise:** on the Phone tier the armour and helmets' finish takes its 3D value noise from a single fetch of a
+  256x256 RG noise texture (`HacsPhoneShading`, `HacsUrpForward.hlsl` `HacsFinishNoiseTex`), in place of 8 hashes per call at 5
+  calls per steel pixel. The switch is the global uniform `_HacsPhone`, set by `ShowcaseDirector` at the Phone tier. It adds no
+  shader variants and leaves the generated `Armour.shader` and `Helm.shader` alone, which `Tools~/showcase-shaders.mjs` owns. The
+  PC draws exactly as before.
+- **The phone URP has no additional-light shadows.** Our shaders light by the sun and the sky alone, so those shadow maps would
+  have been drawn only for URP's Lit props.
+- **Memory:**
+  - `PolyHavenTable.Hook` no longer calls `Resources.LoadAll`. That call loaded every folder's table, and through them every
+    Poly Haven texture and mesh file in the game, at boot. Now a place loads only what it asks for.
+  - The trees' and helmets' `.bytes` TextAssets are now let go once decoded (`ResourceBytes.Take` and `Release`, players only).
+    Before, each was held as the asset, as its managed copy and as the meshes.
+  - Faces: a battle already loaded only its own faces. Now the previous battle's face maps are unloaded when the next battle's
+    heads are built. Maps the two battles share are taken back rather than loaded again.
+- **Size:**
+  - Face albedo is 512 on the phone (a face is a few hundred pixels tall on a phone screen at the closest shot).
+  - The Menu's textures are ASTC, at most 2048, with the portrait card sheet at 4096 (the hub's answer; 59 Menu metas plus the
+    card sheet).
+  - The Poly Haven `.bytes` are already LZ4HC-compressed in the build (their on-disk share is in the Data folder's 328 MB).
+    Turning them into mesh assets on import is the refinement that would cut their memory further.
+- **Touch, first pass:**
+  - `LiveTouch` sits beside `LiveKeyboard`. It feeds the same `LiveKeys` with the page's key names, through one table
+    (`TouchControls`).
+  - The scheme comes from `PrefKeys.FightControls`, read through `DisplaySettings.Controls`.
+  - **target** (the default): a tap on the opponent is hit-tested against his drawn skeleton, projected through the view camera.
+    - Head: aim at the head, then jab.
+    - Body (trunk and arms): aim at the body (`b`), then jab.
+    - Legs: low kick (`o`), whose zone is the legs.
+  - **buttons**: one button per strike: Jab, Cross, Hook, Upper, Kick, Low kick, Teep, Knee, Elbow, Aim body.
+  - Both schemes have a w-a-s-d stick (eight ways) and Guard, Run (held), Lock and Jump.
+  - The controls show only while a man is played, and only on a touch screen (a phone, or `-hacsTouch`).
+  - Tests: `IosRound2Tests`.
+  - Screenshots: `Docs~/lead/proof/mac-iphone/touch-target.jpg` and `touch-buttons.jpg`, from `LivePlay` "keys" with `"touch"`.
+    - The capture draws the controls into the HUD's texture without clearing it, so translucent parts pile up frame on frame: the
+      stick looks solid and the name tag smears. A screen clears every frame, so a phone does not show this.
+    - The same run checks the hit test on the drawn opponent: his head is Head, his chest is Body and his knee is Legs.
+  - The sizes are in the HUD panel's units (about 740x415 on a 16:9 screen), and the controls sit above the HUD's speed bar.
+
+### Build 5 (after round 2 and the w3i merge)
+
+| | Build 4 | Build 5 |
+|---|---|---|
+| Unity | 9.8 min | 2.2 min, 0 error CS, 0 shader errors |
+| User assets (uncompressed) | 483 MB | 435 MB |
+| Textures | 246 MB | 198 MB |
+| TextAssets | 161 MB | 161 MB (size unchanged; memory now freed after decoding) |
+| Data folder (LZ4HC) | 342 MB | 328 MB |
+| UnityFramework (IL2CPP, arm64) | 115 MB | 116 MB |
+| Xcode | dynamic lookup for Steam Audio | **strict link, BUILD SUCCEEDED**, no `ipl*` symbols |
+| App | 459 MB | **444 MB** |
+
+EditMode gate (Viewer + iOS tests, Mac target): **568/568, 0 error CS** (`testH.xml`); after the w3j, flagship and pilot-next merges, the full Viewer set: **813 run, 795 passed, 0 failed, 18 skipped, 0 error CS** (`testI.xml`). Run it on the Mac target. On the iPhone
+target, two Viewer tests that read imported texture sizes see the phone's caps (the leaf atlas at 1024, an armour tile at 1024).
+
+### The Colosseum duel on Phone: frame-cost estimate (not measured; iPhone 15, A16)
+
+These figures are worked out from the scene as built, not measured: 617-653k triangles (stone and crowd), 3428 instanced
+spectators, two men. The Phone tier renders at 2045x943 (render scale 0.8), upscaled by STP. Budget at 60 fps: 16.7 ms.
+
+| Pass | Estimate | Note |
+|---|---|---|
+| Main shadow map (2048, 2 cascades) | 1.5-2.5 ms | travertine and podium cast two-sided; the crowd and the awning cast none |
+| Geometry (opaque, ~650k triangles + shadow re-draw) | 2-3 ms | the crowd near/far LOD already instanced |
+| Opaque shading at 1.9 M pixels | 2-3 ms | Poly Haven ASTC sets; the two men's armour ~10-15 % of the screen in a duel, now one fetch where it was 40 hashes |
+| Dust, sand wear, gobo cookie | 0.5-1.5 ms | the dust's alpha overdraw near the camera is the unknown |
+| STP upscale | 1.5-2.5 ms | |
+| Post (bloom, tonemap, subtle motion blur, DOF) | 1.5-3 ms | |
+| **GPU total** | **~9-15 ms** | inside 16.7 ms on paper; with little margin once the phone heats |
+| CPU: sim step, cloth, viewer, crowd draw | unknown | IL2CPP; the first device run must measure it (Xcode's FPS gauge, Instruments Time Profiler) |
+
+**Measured proxy: the Colosseum duel on the Mac at the Phone tier.** This is not a phone measurement. It is the replay
+`duel-colosseum` drawn through the phone URP at 2045x943 on an M1 Pro, via `LivePlay` replay with `-placeTier phone` and
+`"tune"`. The time per frame is render plus a one-pixel readback, which waits for the GPU. The flagship crowd (lane 4) was merged
+in first.
+
+| `ColosseumLook.BodyNearPhone` | Colosseum triangles | Frame p50 / p90 |
+|---|---|---|
+| 20 m (lane 4's value) | 1.01 M | 13.4 / 16.0 ms |
+| **17 m (set on this branch)** | **0.79 M** | **12.6 / 15.8 ms** |
+| 0 (plain figures only) | 0.65 M | 12.3 / 15.4 ms |
+
+- The seated bodies cost about 1.1 ms of the frame at 20 m and 0.3 ms at 17 m.
+- The A16's GPU has roughly a third to a half of the M1 Pro's throughput. Taken at face value, the same frame would be about 25-40
+  ms on an iPhone 15. The Mac's figure, however, also includes editor-side CPU rendering, which a phone's IL2CPP player does not
+  pay in the same way.
+- So 60 fps on the phone is not settled by `BodyNearPhone`: the bodies are under a tenth of the frame. 17 m keeps the podium rows
+  as real bodies.
+- The first device run decides the rest. If the device misses 60, cut in this order, cheapest first:
+
+1. DOF and motion blur off at the Phone tier.
+2. Shadows: one cascade in a duel, and one-sided casting for the travertine.
+3. Render scale 0.7.
+4. Thin the crowd's far ring.
+
+The armour noise and the additional-light shadows are already cut.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |
@@ -47,6 +154,7 @@ complete and basic. Nothing in `Sim/**`, `Menu/**`, `Player/**` or the hub's fol
 | `ProjectSettings/QualitySettings.asset` | New level **Phone** (index 7): no custom pipeline, 4 skin weights, no vsync (iOS paces by `targetFrameRate`), aniso per texture, LOD bias 1, no MSAA (the URP asset's STP), 256 particle raycasts. | The iPhone's quality tier. |
 | `ProjectSettings/QualitySettings.asset` | `excludedTargetPlatforms: [iPhone]` on Very Low, Low, Medium, High, Very High, Ultra and Showcase. | Only Phone ships on the iPhone; the PC levels are untouched on every other platform. The showcase looks its level up by name and keeps Phone when Showcase is absent. |
 | `ProjectSettings/QualitySettings.asset` | `m_PerPlatformDefaultQuality: iPhone: 2 -> 7`. | Phone is the iPhone's default. |
+| `ProjectSettings/AudioManager.asset` | none kept. The iOS build clears `m_SpatializerPlugin` (Steam Audio) while it builds and puts it back afterwards. | iOS uses Unity's built-in spatializer; the PC keeps Steam Audio. |
 | `ProjectSettings/ProjectSettings.asset` | none kept. The build sets the bundle id, IL2CPP, device/simulator SDK, iOS 16.0 minimum, landscape only and a hidden status bar while it builds, and puts each back after, as the Windows build does with its window. | Shared file kept as it was. |
 
 ## Proof (2026-12-13)
@@ -91,6 +199,7 @@ run should replace them (Xcode's memory gauge, Instruments VM Tracker). Screen: 
 | Men | 1-3 MB a near man | the body, armour and helmet meshes per man (the web's figure was ~3 MB unique mesh a man); 60 men: 60-180 MB |
 | Code, managed heap, audio, fonts | 200-250 MB | IL2CPP code (115 MB mapped), managed heap ~60-100 MB, music and effects ~20-40 MB, CJK font 24 MB |
 | **Total** | **~600-950 MB** (60 men in the wood) | |
+| **Round 2 revision** | **~450-750 MB** in the wood; **~400-550 MB** for the Colosseum duel | The trees' and helmets' TextAssets are let go after decoding (-40 to -150 MB). Boot no longer loads every Poly Haven asset. Only one battle's faces are held. Face albedo is 512. No additional-light shadow atlas. |
 
 Budget proposed for the phone tier: **1.2 GB peak** (fits the ~2 GB jetsam limit of 4 GB iPhones 12/13 with margin; 6 GB iPhones allow ~3 GB):
 render targets 170, textures 250, meshes and data 300, men 200, code/heap/audio 250.
@@ -106,9 +215,8 @@ render targets 170, textures 250, meshes and data 300, men 200, code/heap/audio 
 
 ## The owner's steps: signing and running on an iPhone
 
-1. **Steam Audio's iOS libraries** (once per checkout): `node unity/Tools~/setup-steam-audio.mjs` (the hub's script; downloads Valve's
-   steamaudio_unity_4.8.1.zip, 139 MB, and checks each file's SHA-256). Without them the Xcode link fails on the 134 `ipl*` symbols
-   (the only link error). Not run by this lane: downloads need the lead's yes.
+1. **Steam Audio** is not in the iOS build (the hub's ruling), so nothing needs fetching for iOS. The PC build still needs
+   `node unity/Tools~/setup-steam-audio.mjs`.
 2. **Make the Xcode project** (one Unity slot, ~5 min with an imported iOS Library; the first switch to iOS reimports everything):
    `~/Documents/unix_workspace/aw-logs/bin/aw-unity <worktree> <log> -quit -buildTarget iOS -executeMethod Hacs.Viewer.Showcase.Editor.PlayerBuild.BuildIos`
    (or the menu **Hacs > Build iOS Xcode project**). It writes `~/Documents/unix_workspace/aw-logs/ios/xcode/Unity-iPhone.xcodeproj`.
@@ -133,10 +241,10 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 
 | Need | From | Why |
 |---|---|---|
-| Steam Audio's iOS `.a` files in the Mac checkouts (run `setup-steam-audio.mjs`), and a ruling on whether Steam Audio ships on iOS at all | the lead / owner | They are fetched, not committed; without them the iOS app does not link. Opening the project without them makes Unity delete their `.meta` files (seen here: never staged). |
-| Touch controls for live play: not built in this first pass (the build came first). The plan, per the lead (2026-12-13): a `LiveTouch` beside `LiveKeyboard` in Viewer/Showcase reads `PrefKeys.FightControls` ("target", the default: tap a body part of the opponent to aim; "buttons": on-screen buttons) and feeds the same live input. What it needs from the hub: (1) the Settings change (`PrefKeys.FightControls`, `DisplaySettings.Controls`): now on this branch with the w3h merge, so nothing more is needed there; (2) the fight's controls as intents, not key names: a table in Viewer/Live (or the sim) of what each page key does in a fight (move, turn, guard, each attack, the aim at head / body / legs / arms) so a touch can send "attack at the left arm" instead of faking 'w' or ','; or a ruling that faking `LiveKeys` names is fine for the first pass; (3) the aim's part names as the sim knows them (the Viewer draws the opponent's skeleton, so the tap's hit test is the Mac's; which part is aimable and under which name is the sim's). | hub (Menu, Viewer/Live, Sim) | `LiveKeyboard` reads the keyboard only; on a phone a battle can be watched but not played. |
-| `Application.targetFrameRate` on mobile (30 or 60) | hub (Player) | iOS paces at 30 by default; the choice needs a device measurement. |
-| The Menu's iPhone texture and font settings | hub (Menu) | `IosTextureImport` covers only the Mac's folders; `NotoSerifSC[wght].ttf` is 24 MB (subset or system font), the Menu posters are 3 MB. |
+| Touch, second pass: named fight actions and the sim's body-part names. The first pass sends page key names through `TouchControls`' table, which the hub approved. Once the hub exposes actions (attack at a part) and part names, only that table changes. | hub (Viewer/Live, Sim) | A tap could then aim at an arm or a leg exactly, not only at head, body or legs through the `b` toggle. |
+| `#pragma dynamic_branch_fragment` is not needed: the phone's noise switch is a uniform. If the hub ever wants it as a keyword, it belongs in `Tools~/showcase-shaders.mjs`, not in the generated `.shader` files. | hub (Tools~) | For information only. |
+| `gen-armourtex.mjs` writes the armour metas without the trailing space Unity puts after an empty key (`userData: `, `spriteID: `, ...), so every Unity run rewrites the 22 armour metas (whitespace only; never staged here) | hub (Tools~) | Noise in every Mac checkout's `git status` after a Unity run. |
+| The CJK font (24 MB) | hub | Left alone here, as asked; the hub will subset it. |
 | Music import for iOS (quality, Streaming) | hub (Viewer/Audio) or the lead | 41 MB of mp3 in the app; how the audio plays is the hub's. |
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
 

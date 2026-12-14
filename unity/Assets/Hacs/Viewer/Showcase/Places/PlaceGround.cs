@@ -111,7 +111,10 @@ namespace Hacs.Viewer.Showcase.Places
                 var layer = new TerrainLayer { name = roles[k].Name, hideFlags = HideFlags.DontSave, diffuseTexture = colour, tileSize = new Vector2(roles[k].Tile, roles[k].Tile), smoothness = 0.05f, metallic = 0f,
                     smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };  // (not the map's alpha: an opaque map read as smoothness 1 mirrored the sky across the ground)
                 layer.diffuseRemapMin = Vector4.zero;
-                layer.diffuseRemapMax = Tint(colours[k], MeanOf(roles[k].Colour, colour));
+                // (the mean is read back in the project's colour space (linear: the sRGB map linearised as it is sampled) and the remap is a raw vector Unity never
+                // converts: the land's sRGB colour is made linear to match. Divided as sRGB over a linear mean, the ground came out bright and blue-violet, the
+                // channels the colour is darkest in (a soil's blue) lifted most)
+                layer.diffuseRemapMax = Tint(QualitySettings.activeColorSpace == ColorSpace.Linear ? colours[k].linear : colours[k], MeanOf(roles[k].Colour, colour));
                 if (ShowcaseForest.Load(roles[k].Normal, typeof(Texture2D)) is Texture2D normal) { layer.normalMapTexture = normal; layer.normalScale = 1f; }
                 layers.Add(layer);
             }
@@ -125,7 +128,7 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly Dictionary<string, Color?> Means = new Dictionary<string, Color?>();
 
         /// <summary>
-        /// A colour map's mean as the shader reads it (the project is in gamma: the values as they are), from the GPU: the map drawn to 64 x 64 (each texel its mip-5 mean),
+        /// A colour map's mean as the shader reads it (in the project's colour space: linear values in a linear project), from the GPU: the map drawn to 64 x 64 (each texel its mip-5 mean),
         /// read back and averaged. Null without a graphics device (batch tests with -nographics): the layer is then left untinted.
         /// </summary>
         internal static Color? MeanOf(string path, Texture2D map)
@@ -143,11 +146,12 @@ namespace Hacs.Viewer.Showcase.Places
                 read.Apply(false);
                 RenderTexture.active = was;
                 RenderTexture.ReleaseTemporary(target);
-                double r = 0, g = 0, b = 0;
+                double r = 0, g = 0, b = 0, weight = 0;
                 Color32[] pixels = read.GetPixels32();
-                foreach (Color32 p in pixels) { r += p.r; g += p.g; b += p.b; }
+                // (weighted by alpha: a cut-out map's clear texels (a grass card's, black or anything) are not its colour; an opaque map's mean as before)
+                foreach (Color32 p in pixels) { r += p.r * (double)p.a; g += p.g * (double)p.a; b += p.b * (double)p.a; weight += p.a; }
                 UnityEngine.Object.DestroyImmediate(read);
-                double count = pixels.Length * 255.0;
+                double count = Math.Max(1.0, weight) * 255.0;
                 mean = new Color((float)(r / count), (float)(g / count), (float)(b / count), 1f);
             }
             Means[path] = mean;

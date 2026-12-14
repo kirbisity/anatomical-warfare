@@ -12,7 +12,12 @@ namespace Hacs.Viewer.Showcase.Editor
     {
         public const string Platform = "iPhone";
         /// <summary>The Mac's art folders (the hub's Menu keeps its own import settings: needs/mac-iphone.md).</summary>
-        public static readonly string[] Folders = { "Assets/Hacs/Viewer/", "Assets/Hacs/GameAssets/", "Assets/ThirdParty/" };
+        public static readonly string[] Folders = { "Assets/Hacs/Viewer/", "Assets/Hacs/GameAssets/", "Assets/ThirdParty/", MenuFolder };
+        /// <summary>The hub's Menu pictures (the hub's ruling, 2026-12-13): ASTC at most <see cref="MenuMax"/>, and the portrait card sheet at <see cref="SheetMax"/>.</summary>
+        public const string MenuFolder = "Assets/Hacs/Menu/", CardSheet = "Assets/Hacs/GameAssets/portraits/card.png";
+        public const int MenuMax = 2048, SheetMax = 4096;
+        /// <summary>A face photo's albedo on the phone (round 2: a face is a few hundred pixels tall on a phone's screen at the closest; 232 ship).</summary>
+        public const int FaceAlbedoMax = 512;
         /// <summary>The longest side on the phone: a tiled surface, a model's map, a face map; skies and UI pictures keep more.</summary>
         public const int SurfaceMax = 1024, SkyMax = 2048, UiMax = 2048;
         /// <summary>A picture the PC keeps uncompressed stays so on the phone only at or below this size (a lookup, a small mask); a larger one is ASTC 4x4.</summary>
@@ -25,7 +30,7 @@ namespace Hacs.Viewer.Showcase.Editor
             public bool Uncompressed;
         }
 
-        private const int Version = 4;
+        private const int Version = 6;
         public override uint GetVersion() => Version;
         public override int GetPostprocessOrder() => 1000;
 
@@ -34,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Editor
             var importer = (TextureImporter)assetImporter;
             bool hdr = assetPath.EndsWith(".hdr", StringComparison.OrdinalIgnoreCase) || assetPath.EndsWith(".exr", StringComparison.OrdinalIgnoreCase);
             if (!Rule(assetPath, importer.textureType, importer.textureShape, importer.textureCompression == TextureImporterCompression.Uncompressed, hdr, importer.maxTextureSize, out IosTexture rule)) return;
-            if (importer.npotScale == TextureImporterNPOTScale.None)
+            if (importer.npotScale == TextureImporterNPOTScale.None && assetPath != CardSheet)
             {
                 importer.GetSourceTextureWidthAndHeight(out int width, out int height);
                 rule.MaxSize = PowerOfTwoCap(width, height, rule.MaxSize);
@@ -79,8 +84,9 @@ namespace Hacs.Viewer.Showcase.Editor
             string lower = path.ToLowerInvariant();
             bool sky = hdr || shape == TextureImporterShape.TextureCube || lower.Contains("/skyball/") || lower.Contains("sky");
             bool ui = type == TextureImporterType.Sprite || type == TextureImporterType.GUI;
-            int cap = sky ? SkyMax : ui ? UiMax : SurfaceMax;
-            rule.MaxSize = Math.Min(pcMax > 0 ? pcMax : cap, cap);
+            int cap = path == CardSheet ? SheetMax : path.StartsWith(MenuFolder, StringComparison.Ordinal) ? MenuMax : sky ? SkyMax : ui ? UiMax : SurfaceMax;
+            if (path.Contains("/Resources/Faces/") && lower.EndsWith("-albedo.jpg")) cap = FaceAlbedoMax;
+            rule.MaxSize = Math.Min(pcMax > 0 ? Math.Max(pcMax, path == CardSheet ? SheetMax : 0) : cap, cap);
             rule.Uncompressed = uncompressed && rule.MaxSize <= UncompressedMax;
             rule.Format = rule.Uncompressed ? TextureImporterFormat.Automatic
                 : uncompressed ? TextureImporterFormat.ASTC_4x4

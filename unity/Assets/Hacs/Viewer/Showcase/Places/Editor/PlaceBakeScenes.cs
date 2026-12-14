@@ -85,8 +85,9 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         private static Scenarios _levels;
 
         /// <summary>
-        /// The levels fought at <paramref name="place"/> whose floor the format holds (no works, or ground only), in SCENARIOS' order; the others, each with the
-        /// works that keep it out, into <paramref name="waiting"/>.
+        /// The levels fought at <paramref name="place"/> whose floor the format holds (half sizes, flags, its lie, soft ground; not solids), in SCENARIOS' order. A level
+        /// with works of its own (walls, stakes, ditches, a breach, placeDraws: <see cref="LaidOver"/>) is among them: the hub's seam lays those over the baked floor
+        /// (the hub's call, 2026-12-13), so only its floor is baked, and it goes into <paramref name="waiting"/> with its works' names until the seam is there to wire it.
         /// </summary>
         public static List<string> LevelsAt(string place, List<string> waiting = null)
         {
@@ -97,19 +98,20 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 if (level.Scene != place) continue;
                 Arena a = Levels.ArenaOf(level);
                 if (a == null) continue;
-                string unheld = Unheld(a.Works);
-                if (unheld != null || a.Terrain != null)
+                if (a.Terrain != null)
                 {
-                    waiting?.Add(key + " (" + (unheld ?? "solids") + ")");
+                    waiting?.Add(key + " (solids)");
                     continue;
                 }
+                string laid = LaidOver(a.Works);
+                if (laid != null) waiting?.Add(key + " (its own " + laid + " laid over the baked floor)" + (Array.IndexOf(Unwired, key) >= 0 ? ", held unwired" : ""));
                 levels.Add(key);
             }
             return levels;
         }
 
-        /// <summary>The works of a floor the format does not hold (soft ground aside, which it does): their names, or null for none.</summary>
-        public static string Unheld(Works w)
+        /// <summary>A level's own works that the baked floor does not hold and the seam lays over it: their names, or null for none.</summary>
+        public static string LaidOver(Works w)
         {
             if (w == null) return null;
             var names = new List<string>();
@@ -120,7 +122,6 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             if (w.Breach != null) names.Add("breach");
             if (w.Ladders != null) names.Add("ladders");
             if (w.Gatehouse != null) names.Add("gatehouse");
-            if (w.Soft != null) names.Add("soft");
             return names.Count == 0 ? null : string.Join(", ", names);
         }
 
@@ -135,27 +136,40 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         /// The floors of <paramref name="place"/>'s scene and the level each serves: `main` the duel floor first (no level), then one floor for each level fought there
         /// (<see cref="LevelsAt"/>), named by the first level whose floor it is; a level whose floor is by value one already listed shares it.
         /// </summary>
-        public static List<(string Floor, string Level, Arena Arena)> FloorsOf(string place)
+        public static List<(string Floor, string Level, Arena Arena, bool Wired)> FloorsOf(string place)
         {
-            var floors = new List<(string Floor, string Level, Arena Arena)> { ("main", null, HandBuilt(place)) };
+            // (the proof places' `main` is their proof level's floor, the duel places' their PLACE_ARENAS floor)
+            string proof = place == "field" ? "thirty" : place == "sarhu" ? "byeokjegwan" : null;
+            var floors = new List<(string Floor, string Level, Arena Arena, bool Wired)> { ("main", proof, proof != null ? LevelFloor(proof) : HandBuilt(place), false) };
             foreach (string level in LevelsAt(place))
             {
+                if (level == proof) continue;
                 Arena a = LevelFloor(level);
                 string same = null;
+                // (SameFloor compares the floor's own data: a level's laid-over works are not the floor's)
                 foreach (var f in floors)
                     if (BakedPlaceExport.SameFloor(f.Arena, a) == null) { same = f.Floor; break; }
-                floors.Add((same ?? level, level, a));
+                floors.Add((same ?? level, level, a, Array.IndexOf(Unwired, level) < 0));
             }
             return floors;
         }
 
-        /// <summary>Each level wired to a floor of the bake scenes' places (<see cref="FloorsOf"/>): level, place, floor.</summary>
+        /// <summary>
+        /// Levels whose floor is baked but not named in tables/bakedfloors.json: cerignola, which the hub's BakedWiringTests pins as a level not named (its tables'
+        /// floor kept).
+        /// </summary>
+        public static readonly string[] Unwired = { "cerignola" };
+
+        /// <summary>Each level wired to a floor of the bake scenes' places (<see cref="FloorsOf"/>; not a level whose works wait for the seam): level, place, floor.</summary>
         public static List<(string Level, string Place, string Floor)> Wiring()
         {
             var wired = new List<(string Level, string Place, string Floor)>();
-            foreach (string place in DuelKeys)
+            foreach (string place in Keys)
+            {
+                if (place == "pyongyangtown") continue;
                 foreach (var f in FloorsOf(place))
-                    if (f.Level != null) wired.Add((f.Level, place, f.Floor));
+                    if (f.Level != null && f.Wired) wired.Add((f.Level, place, f.Floor));
+            }
             return wired;
         }
 
@@ -226,7 +240,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             Debug.Log("[place bake] wired in " + BakedFloors.File + ": " + string.Join(", ", WriteWiring()));
             var waiting = new List<string>();
             foreach (string key in DuelKeys) LevelsAt(key, waiting);
-            Debug.Log("[place bake] levels waiting (works the format does not hold): " + string.Join("; ", waiting));
+            Debug.Log("[place bake] levels with works of their own: " + string.Join("; ", waiting));
         }
 
         /// <summary>Stands <paramref name="key"/>'s scene and saves it: its path, or null where it exists and <paramref name="force"/> is false.</summary>
@@ -294,7 +308,16 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             land.Heights = (double[])lie.Heights.Clone();
             land.HasBase = true;
             land.Base = lie.Base;
+            LevelFloors(root, "field");
             return root;
+        }
+
+        /// <summary>The floors after `main` of a place's scene (<see cref="FloorsOf"/>): one for each other floor its levels are fought on.</summary>
+        private static void LevelFloors(GameObject root, string place)
+        {
+            var made = new HashSet<string> { "main" };
+            foreach (var f in FloorsOf(place))
+                if (made.Add(f.Floor)) FloorOf(root, place, f.Floor, f.Arena);
         }
 
         private static GameObject Sarhu()
@@ -325,6 +348,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 if (n.Has("murk")) s.Murk = n["murk"].Text();
                 if (n.Has("bare")) s.Bare = n["bare"].Bool() ? BakeFlag.True : BakeFlag.False;
             }
+            LevelFloors(root, "sarhu");
             return root;
         }
 
@@ -410,7 +434,6 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         {
             if (a.Terrain != null) throw new NotSupportedException(key + " floor " + name + ": a floor with solids (not a place of this batch)");
             Works w = a.Works;
-            if (w != null && Unheld(w) != null) throw new NotSupportedException(key + " floor " + name + ": a floor with works other than ground (" + Unheld(w) + ")");
             BakeFloor floor = Floor(root, name, a.HalfX, a.HalfZ);
             floor.Ring = Flag(a.Ring);
             floor.Camps = Flag(a.Camps);
@@ -433,6 +456,8 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 floor.RideZ = (double[])a.Ride.Z.Clone();
                 floor.RideEdge = a.Ride.Edge;
             }
+            if (w?.Soft != null)
+                for (int i = 0; i < w.Soft.Count; i++) SoftOf(floor.transform, "Soft " + i, w.Soft[i]);
             if (w?.Ground != null)
             {
                 Transform parent = floor.transform;
@@ -455,6 +480,46 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     f.SourceAtZ = g.At[1];
                 }
             }
+        }
+
+        /// <summary>
+        /// A soft area: by its preset's name where a SoftPresets preset over the same extent is the area by value (Agincourt's ploughed mud, Nagashino's ford:
+        /// format v2), else as typed numbers.
+        /// </summary>
+        private static void SoftOf(Transform floor, string name, Soft n)
+        {
+            string preset = PresetOf(n);
+            var go = new GameObject(name);
+            go.transform.SetParent(floor, false);
+            go.transform.localPosition = new Vector3((float)((n.X[0] + n.X[1]) / 2), 0, -(float)((n.Z[0] + n.Z[1]) / 2));
+            var s = go.AddComponent<BakeSoft>();
+            s.HalfX = (n.X[1] - n.X[0]) / 2;
+            s.HalfZ = (n.Z[1] - n.Z[0]) / 2;
+            s.Depth = n.Depth;
+            s.Firm = n.Firm;
+            s.Viscosity = n.Viscosity;
+            s.Footing = n.Footing;
+            s.Surface = n.Surface;
+            s.Edge = n.Edge;
+            s.Water = n.Water;
+            if (n.Shape != null) s.Shape = n.Shape;
+            if (n.Murk != null) s.Murk = n.Murk;
+            if (n.Bare != null) s.Bare = n.Bare.Value ? BakeFlag.True : BakeFlag.False;
+            if (preset != null) s.Preset = preset;
+        }
+
+        /// <summary>The preset that is <paramref name="n"/> by value over its own extent, or null.</summary>
+        private static string PresetOf(Soft n)
+        {
+            SoftPresets presets = SoftPresets.Load();
+            foreach (string key in presets.Names())
+            {
+                Soft p = presets.Of(key, n.X, n.Z);
+                if (p.Depth.Equals(n.Depth) && p.Firm.Equals(n.Firm) && p.Viscosity.Equals(n.Viscosity) && p.Footing.Equals(n.Footing) && p.Surface == n.Surface
+                    && p.Edge.Equals(n.Edge) && p.Water.Equals(n.Water) && p.Shape == n.Shape && p.Murk == n.Murk && p.Bare == n.Bare)
+                    return key;
+            }
+            return null;
         }
 
         private static BakeSolidKind KindOf(string kind)
