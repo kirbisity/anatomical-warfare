@@ -140,8 +140,8 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "coastVillage", Grass = 0x7d8248, Dry = 0xb6a876, Soil = 0xcdbb94, SoilMap = "sand_01", Rock = 0x8a8070, Cover = 0.5f, BladeLow = 0.15, BladeHigh = 0.55, DryShare = 0.6,
                 Bare = (x, z) => Smooth(-25, 12, z), SeaSide = 1, SeaFrom = 30 });
             // (round 10: the soil Malta's terra rossa, a warm brown at the wall's foot, not the same pale sand as the wall)
-            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6e40, Dry = 0xa8946a, Soil = 0x9a7452, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
-                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 70 });
+            Add(new PlaceDress { Key = "hospitallerFort", Grass = 0x6a6a3c, Dry = 0xa88a5e, Soil = 0x946644, SoilMap = "gravelly_sand", Rock = 0xb8ac94, Cover = 0.45f, BladeLow = 0.1, BladeHigh = 0.4, DryShare = 0.75,
+                Bare = Square(17, 12, 4, 0.55), SeaSide = 1, SeaFrom = 120 });
             Add(new PlaceDress { Key = "port", Grass = 0x50583a, Dry = 0x6a684e, Soil = 0x5a5a58, SoilMap = "Ground054", Rock = 0x606060, Cover = 0f,
                 Bare = (x, z) => 1, SeaSide = 1, SeaFrom = 22, SeaLevel = -2.5 });
             // halls: no cover; the floor's own

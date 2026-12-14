@@ -126,10 +126,10 @@ namespace Hacs.Viewer.Showcase.Places
         /// A house in a style, its front (local +z) facing <paramref name="yaw"/>'s way out of the street: <paramref name="width"/> along the street, <paramref name="depth"/> back
         /// from it, <paramref name="storeys"/> high. Its foot sits on the lowest ground under it, its walls going a metre below.
         /// </summary>
-        public void House(string style, float x, float z, float width, float depth, int storeys, float yaw)
+        public void House(string style, float x, float z, float width, float depth, int storeys, float yaw, float lift = 0f)
         {
             var foot = new Vector3(x, 0, z);
-            foot.y = Low(foot, width, depth, yaw) - 0.05f;
+            foot.y = Low(foot, width, depth, yaw) - 0.05f + lift;
             Kit.Begin(style + " house");
             float storey = style == "hut" || style == "fisher" ? 2.4f : style == "hanok" || style == "edo" ? 2.9f : 3.0f;
             float wall = storey * storeys;
@@ -492,7 +492,7 @@ namespace Hacs.Viewer.Showcase.Places
             // (round 10: the wall read as one bland pale block. Now honey globigerina limestone weathered darker at its foot, the Knights' rounded cordon
             // below the parapet, merlons on the curtain (Rhodes), a gardjola (the stone sentry box) on the bastion's point and shoulders, and the town inside
             // the walls on the far side, its church dome and belfries over the parapet; the town had stood behind the cameras. From the Birgu and Rhodes photos)
-            float z0 = _hz + (float)PlaceDress.Keep + 8f;
+            float z0 = _hz + (float)PlaceDress.Keep + 24f;   // (round 11: 16 m further back over an open glacis, so the town shows over the parapet in the Tracking frame)
             const float high = 12f;
             Bastion(0, z0, "limestone", high, turn: 270f);
             Vector3 p = On(0, z0), tip = p + new Vector3(0, 0, -2f), shoulderL = p + new Vector3(-16f, 0, 14f), shoulderR = p + new Vector3(16f, 0, 14f);
@@ -529,14 +529,25 @@ namespace Hacs.Viewer.Showcase.Places
             }
             // the town inside the walls: the conventual church behind the -x curtain (its dome and twin belfries clear the parapet from the fight), flat-roofed houses
             // in rows behind it (seen from the wide shot), their fronts to the fight
-            MaltaChurch(-30f, z0 + 34f);
+            // (round 11: the town climbs its hill behind the walls on terraces, so its rows show over the parapet from the fight's level, and the church stands
+            // left of the bastion, where the Tracking shot sees past its face; at ground level both hid behind the 12.6 m parapet)
+            // (the terraces' heights from the curtain's foot, not the ground under each: the land falls away behind the wall, and a terrace stood on it floated)
+            float baseY = p.y;
             for (int row = 0; row < 3; row++)
+            {
+                float tz = z0 + 26f + row * 12f, lift = 9f + row * 5f;
+                Kit.Begin("terrace");
+                for (int s = -1; s <= 1; s += 2)
+                    Kit.Box("limestone-foot", new Vector3(s * 60f, baseY - 20f, tz + 1f), new Vector3(120f, lift + 20f, 12f), 0f);
                 for (float x = -95f + row * 4f; x < 95f; x += R(8, 11))
                 {
-                    if (x > -42f && x < -18f) continue;
-                    if (row == 0 && Mathf.Abs(x) < 22f) continue;
-                    House("malta", x, z0 + 26f + row * 12f + R(0, 3), R(6, 9), 8f, 3 + (Pick(3) == 0 ? 1 : 0), 180f);
+                    if (x > -45f && x < -15f && row <= 1) continue;
+                    float w = R(6, 9), hz = tz + 3f + R(0, 1.5f);
+                    float ground = Low(new Vector3(x, 0, hz), w, 7f, 180f) - 0.05f;
+                    House("malta", x, hz, w, 7f, 2 + (Pick(3) == 0 ? 1 : 0), 180f, baseY + lift - ground);
                 }
+            }
+            MaltaChurch(-30f, z0 + 26f, baseY - (Low(On(-30f, z0 + 26f), 12f, 26f, 0f) - 0.05f));
         }
 
         private void Gardjola(Vector3 foot)
@@ -554,12 +565,12 @@ namespace Hacs.Viewer.Showcase.Places
             }
         }
 
-        private void MaltaChurch(float x, float z)
+        private void MaltaChurch(float x, float z, float lift = 0f)
         {
             // a Maltese baroque-style conventual church (St Lawrence, Birgu, stands for it): the nave, twin belfries on the front, the dome on its drum at the crossing
             Kit.Begin("church");
             Vector3 p = On(x, z);
-            p.y = Low(p, 12f, 26f, 0f) - 0.05f;
+            p.y = Low(p, 12f, 26f, 0f) - 0.05f + lift;
             Kit.Box("limestone", p + Vector3.down, new Vector3(12f, 17f, 26f), 0f);
             Kit.Box("limestone", p + new Vector3(0, 15.8f, -13.1f), new Vector3(9f, 2.4f, 0.5f), 0f);
             Kit.Box("dark", p + new Vector3(0, 0f, -13.06f), new Vector3(2.2f, 4.2f, 0.1f), 0f);
