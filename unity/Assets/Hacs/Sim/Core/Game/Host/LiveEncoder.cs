@@ -31,6 +31,9 @@ namespace Hacs.Game.Host
         // (v13, K-ERA: each man's last blow to the head, the way it came from (a landed event's normal), and how far the world's events are read for it)
         private readonly double[][] _headBlow;
         private int _blowsSeen;
+        // (WriteFrame's per-man heads and channel buffers, made the first frame)
+        private HrplHead[] _heads;
+        private double[][] _channels;
 
         /// <summary>The weapon and shield tables, each man's channels as last written, the mounts as made, the arms' drawing state.</summary>
         public readonly HrplFrameState State;
@@ -179,16 +182,25 @@ namespace Hacs.Game.Host
         {
             IBoutView bout = _world;
             int men = bout.Men.Count;
-            var heads = new HrplHead[men];
-            var channels = new double[men][];
+            // (each man's channels are made in a buffer of his own kept from frame to frame: every place is written each frame)
+            var heads = _heads ?? (_heads = new HrplHead[men]);
+            var channels = _channels ?? (_channels = new double[men][]);
             for (int index = 0; index < men; index++)
             {
                 // (in the source's order: the head's weapons enter the table as the held channels are made, then the arms' shield)
                 heads[index] = HrplFrames.Head(bout, State, index);
-                var all = new List<double>(State.Previous[index].Length);
-                for (int s = 0; s < 5; s++) all.AddRange(HrplFrames.Channels(bout, State, index, (HrplSection)s));
-                if (all.Count != State.Previous[index].Length) throw new InvalidOperationException("replay: fighter " + index + " has " + all.Count + " channels, expected " + State.Previous[index].Length);
-                channels[index] = all.ToArray();
+                double[] all = channels[index] ?? (channels[index] = new double[State.Previous[index].Length]);
+                int count = 0;
+                try
+                {
+                    for (int s = 0; s < 5; s++) count += HrplFrames.ChannelsInto(bout, State, index, (HrplSection)s, all, count);
+                }
+                catch (IndexOutOfRangeException)
+                {
+                    // (more channels than the layout holds: the count's error, as it was)
+                    throw new InvalidOperationException("replay: fighter " + index + " has more than the " + all.Length + " channels expected");
+                }
+                if (count != State.Previous[index].Length) throw new InvalidOperationException("replay: fighter " + index + " has " + count + " channels, expected " + State.Previous[index].Length);
             }
             bool absolute = frame == 0 || key;
             for (int index = 0; index < men && !absolute; index++)
