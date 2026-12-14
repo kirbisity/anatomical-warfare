@@ -60,7 +60,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 double z = side * hip;
                 p[left ? P.LHip : P.RHip] = new D3(0, seat + 0.02, z);
                 p[left ? P.LKnee : P.RKnee] = new D3(thigh * 0.97, seat + 0.03, z * 1.15);
-                p[left ? P.LFoot : P.RFoot] = new D3(thigh * 0.97 + 0.06, L[BodyRecord.Ankle], z * 1.2);
+                // (the lofted skin has no feet: its shin ends at the ankle, so the ankle is set down on the tread, or the legs hang 10 cm over it)
+                p[left ? P.LFoot : P.RFoot] = new D3(thigh * 0.97 + 0.06, 0.02, z * 1.2);
                 var top = new D3(lean * 0.9, seat + trunk - 0.025 * body.HeightM, side * shoulder);
                 p[left ? P.LShoulder : P.RShoulder] = top;
                 {
