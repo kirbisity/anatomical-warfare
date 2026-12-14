@@ -872,7 +872,7 @@ namespace Hacs.Viewer.Showcase
                         Color c = texels[y * side + x];
                         // (a texel the GPU gave as not a number, or infinite, is left out: one made the nine harmonics NaN and the ambient blew the whole picture out white,
                         // round 5 on the iPhone target in the editor, its HDR sky in the probe)
-                        if (!Finite(c.r) || !Finite(c.g) || !Finite(c.b)) { _probeBadTexels++; continue; }
+                        if (!Finite(c.r) || !Finite(c.g) || !Finite(c.b)) { if (_probeBadTexels++ == 0) Debug.LogWarning("[probe] a texel not a number or infinite (left out); " + Shown); continue; }
                         // (a texel of the sun's own disc would swamp the nine: the sun is the direct light's already)
                         float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
                         sum += most; brightest = Mathf.Max(brightest, most); n++;
@@ -888,6 +888,8 @@ namespace Hacs.Viewer.Showcase
             if (n > 0 && sum / n > ProbeBlownMean)
             {
                 ProbeBlown++;
+                // (said in the log, the device's console included: FIRST-RUN's probe check. A few, not every take)
+                if (ProbeBlown <= 5) Debug.LogWarning("[probe] take " + ProbeTakes + " blown out (texels' mean " + (sum / n).ToString("0") + ", brightest " + brightest.ToString("0") + ", " + ProbeTexels.format + "), left out; " + Shown);
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
                 probe.enabled = false;   // (the next take switches it back on)
                 return;
