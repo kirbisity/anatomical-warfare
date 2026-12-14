@@ -592,16 +592,19 @@ namespace Hacs.Sim.Physics
             var fallen = new FlatFall();
             bool Clears(double angle, double cast)
             {
+                if (heads.Count == 0) return true;
+                // (The angle's cosine, sine and tangent, and the fall's drag term, are the same for every head: read once, as the functions give them each time.)
+                double cosAngle = JsMath.Cos(angle), sinAngle = JsMath.Sin(angle), tanAngle = JsMath.Tan(angle);
+                double fall = g / (cast * cast * JsMath.Pow(cosAngle, 2));
                 for (int index = 0; index < heads.Count; index += 1)
                 {
                     HeadInWay each = heads[index];
-                    double ahead = each.Along - reach * JsMath.Cos(angle);
+                    double ahead = each.Along - reach * cosAngle;
                     if (ahead <= 0) return false;
                     // (Its fall with the air's drag on it: ballistics.js flatFall; without drag, ahead²/2 and its slope ahead.)
-                    double fall = g / (cast * cast * JsMath.Pow(JsMath.Cos(angle), 2));
                     FlatFall flown = Ballistics.FlatFallOf(k, angle, ahead, fallen);
-                    double height = reach * JsMath.Sin(angle) + ahead * JsMath.Tan(angle) - fall * flown.Fall;
-                    if (!((height - each.Above) * JsMath.Cos(JsMath.Atan(JsMath.Tan(angle) - fall * flown.Slope)) >= Room(each.Radius, each.Across, reach + ahead / JsMath.Cos(angle)))) return false;
+                    double height = reach * sinAngle + ahead * tanAngle - fall * flown.Fall;
+                    if (!((height - each.Above) * JsMath.Cos(JsMath.Atan(tanAngle - fall * flown.Slope)) >= Room(each.Radius, each.Across, reach + ahead / cosAngle))) return false;
                 }
                 return true;
             }

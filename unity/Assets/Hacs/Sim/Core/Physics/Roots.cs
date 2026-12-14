@@ -348,11 +348,14 @@ namespace Hacs.Sim.Physics
             }
             double[] walked = { fighter.Root[0], fighter.Root[1] };
             // A shove moves the stance too: the root drifts to where the pelvis was pushed.
-            double[] pelvis = RootsFeetPlaceholders.Point(fighter.X, P.Pelvis);
-            double[] rootPelvis = RootsFeetPlaceholders.ToWorld(fighter, fighter.Desired[P.Pelvis]);
+            double[] pelvis = vec.Point(fighter.X, P.Pelvis);
+            // (toWorld(fighter, desired pelvis), whose x and z are all that are read: his root and the point turned by his yaw, read before the root is moved.)
+            double[] stancePelvis = fighter.Desired[P.Pelvis];
+            double[] turnedPelvis = vec.YawRotate(stancePelvis[0], stancePelvis[1], stancePelvis[2], fighter.Yaw);
+            double rootPelvis0 = fighter.Root[0] + turnedPelvis[0], rootPelvis2 = fighter.Root[1] + turnedPelvis[2];
             double follow = Js.Min(1, dt * w.Footing.FollowPushed);
-            fighter.Root[0] += (pelvis[0] - rootPelvis[0]) * follow;
-            fighter.Root[1] += (pelvis[2] - rootPelvis[2]) * follow;
+            fighter.Root[0] += (pelvis[0] - rootPelvis0) * follow;
+            fighter.Root[1] += (pelvis[2] - rootPelvis2) * follow;
             // ... a shove neither up a face nor down one, unless the ground beyond is a fall below him.
             double shoved = works != null ? RootsFeetPlaceholders.FaceBetween(works, walked, fighter.Root) : 0;
             if (shoved != 0 && !double.IsNaN(shoved))
