@@ -16,6 +16,7 @@
 // the edge leadingEdge turned last and when (`arms.edge`, `arms.edgeAt`). Every transcendental is V8's (JsMath); the trig is Node's own, as the
 // recorder runs updateArms (hrpl.mjs restores Node's sin and cos after threelite installs the page's).
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
@@ -48,6 +49,12 @@ namespace Hacs.Game.Frames
     {
         /// <summary>The bones' frames as last drawn (`view.frames`), or null.</summary>
         public HrplBone[] Frames;
+        /// <summary>
+        /// His particles' numbers when `Frames` were made, kept while those frames are exactly what BoneFramesInto made of them (no bone was turned back
+        /// by coherentFrames, every number finite): the same particles again make the same frames, and coherentFrames of frames against themselves
+        /// changes none, so the frame is the one drawn. Null: not known to be.
+        /// </summary>
+        internal double[] SettledJoints;
         /// <summary>No frames drawn yet (`view.stale`): the next are the rule's own, not carried.</summary>
         public bool Stale = true;
         public readonly HrplArmsSlot Main = new HrplArmsSlot();
@@ -100,6 +107,7 @@ namespace Hacs.Game.Frames
     {
         public readonly double X, Y, Z;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv(double x, double y, double z)
         {
             X = x;
@@ -107,20 +115,29 @@ namespace Hacs.Game.Frames
             Z = z;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static HrplHv Of(double[] a) => new HrplHv(a[0], a[1], a[2]);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Add(HrplHv b) => new HrplHv(X + b.X, Y + b.Y, Z + b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Sub(HrplHv b) => new HrplHv(X - b.X, Y - b.Y, Z - b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Scale(double s) => new HrplHv(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Dot(HrplHv b) => X * b.X + Y * b.Y + Z * b.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Cross(HrplHv b) => new HrplHv(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Length() => JsMath.Sqrt(X * X + Y * Y + Z * Z);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplHv Normalize()
         {
             double length = Js.Or(JsMath.Sqrt(X * X + Y * Y + Z * Z), 1);
             return new HrplHv(X / length, Y / length, Z / length);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void To(double[] a)
         {
             a[0] = X;
@@ -140,6 +157,7 @@ namespace Hacs.Game.Frames
     {
         public double X, Y, Z;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3(double x, double y, double z)
         {
             X = x;
@@ -148,23 +166,34 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>weaponview.js toVector.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static HrplV3 Of(IReadOnlyList<double> a) => new HrplV3(a[0], a[1], a[2]);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Sub(HrplV3 v) => new HrplV3(X - v.X, Y - v.Y, Z - v.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 MultiplyScalar(double s) => new HrplV3(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 AddScaledVector(HrplV3 v, double s) => new HrplV3(X + v.X * s, Y + v.Y * s, Z + v.Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Dot(HrplV3 v) => X * v.X + Y * v.Y + Z * v.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double LengthSq() => X * X + Y * Y + Z * Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Length() => JsMath.Sqrt(LengthSq());
 
         /// <summary>divideScalar(length() || 1): multiplyScalar(1 / s).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Normalize() => MultiplyScalar(1 / Js.Or(Length(), 1));
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Negate() => new HrplV3(-X, -Y, -Z);
 
         /// <summary>crossVectors(this, v).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Cross(HrplV3 b) => new HrplV3(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Lerp(HrplV3 v, double a) => new HrplV3(X + (v.X - X) * a, Y + (v.Y - Y) * a, Z + (v.Z - Z) * a);
     }
 
@@ -515,7 +544,9 @@ namespace Hacs.Game.Frames
         public void BoneFramesInto(IReadOnlyList<double> x, HrplBone[] bones)
         {
             HrplHv[] p = _points;
-            for (int i = 0; i < 15; i++) p[i] = new HrplHv(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
+            // (the world's own X is a double[]: read straight, not through the interface, which Mono does not inline)
+            if (x is double[] xs) for (int i = 0; i < 15; i++) p[i] = new HrplHv(xs[i * 3], xs[i * 3 + 1], xs[i * 3 + 2]);
+            else for (int i = 0; i < 15; i++) p[i] = new HrplHv(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
             HrplHf[] f = _made;
             HrplHv pelvis = p[P.Pelvis];
             HrplHv trunk = p[P.Neck].Sub(pelvis);
@@ -570,9 +601,10 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary><see cref="CoherentFrames"/> in place: the frames given (made by <see cref="BoneFramesInto"/>) are the frames drawn, a bone turned too far having its x and z replaced.</summary>
-        public static void CoherentInPlace(HrplBone[] frames, HrplBone[] previous, double maxTurn = MaxTurnPerFrame)
+        public static bool CoherentInPlace(HrplBone[] frames, HrplBone[] previous, double maxTurn = MaxTurnPerFrame)
         {
-            if (previous == null) return;
+            bool turned = false;
+            if (previous == null) return turned;
             for (int index = 0; index < frames.Length; index++)
             {
                 HrplBone frame = frames[index];
@@ -580,19 +612,18 @@ namespace Hacs.Game.Frames
                 if (before == null) continue;
                 double? quick = TwistAngle(before, frame);
                 if (quick.HasValue && Math.Abs(quick.Value) <= maxTurn) continue;
-                double[] carried = HrplVec.Normalize(Swing(before.X, before.Y, frame.Y));
-                double angle = JsMath.Atan2(HrplVec.Dot(HrplVec.Cross(carried, frame.X), frame.Y), HrplVec.Dot(carried, frame.X));
+                // (by value: the same operations in the same order as the arrays' path, which CoherentFrames keeps)
+                HrplHv frameY = HrplHv.Of(frame.Y), frameX = HrplHv.Of(frame.X);
+                HrplHv carried = SwingF(HrplHv.Of(before.X), HrplHv.Of(before.Y), frameY).Normalize();
+                double angle = JsMath.Atan2(carried.Cross(frameX).Dot(frameY), carried.Dot(frameX));
                 if (Math.Abs(angle) <= maxTurn) continue;
                 double turn = Js.Sign(angle) * maxTurn;
-                double[] axis = frame.Y;
-                double[] x = HrplVec.Normalize(HrplVec.Add(HrplVec.Add(HrplVec.Scale(carried, JsMath.Cos(turn)), HrplVec.Scale(HrplVec.Cross(axis, carried), JsMath.Sin(turn))), HrplVec.Scale(axis, HrplVec.Dot(axis, carried) * (1 - JsMath.Cos(turn)))));
-                double[] z = HrplVec.Cross(x, frame.Y);
-                for (int k = 0; k < 3; k++)
-                {
-                    frame.X[k] = x[k];
-                    frame.Z[k] = z[k];
-                }
+                HrplHv x = TurnF(carried, frameY, turn).Normalize();
+                x.To(frame.X);
+                x.Cross(frameY).To(frame.Z);
+                turned = true;
             }
+            return turned;
         }
 
         /// <summary>rig.js twistAngle: the new x's turn about its y from the old x carried over; null where the swing is degenerate.</summary>
@@ -642,11 +673,17 @@ namespace Hacs.Game.Frames
         {
             IReadOnlyList<double> x = man.Joints;
             state.Rig = state.Rig ?? new HrplRig(man.Rig);
-            HrplBone[] made = state.Spare();
-            state.Rig.BoneFramesInto(x, made);
-            HrplRig.CoherentInPlace(made, state.Stale ? null : state.Frames);
-            state.Frames = made;
-            state.Stale = false;
+            // (His particles the very numbers they were when the frames last drawn were made, those frames being what the rule made of them: the frames
+            // are the same again, and drawn against themselves no bone turns: nothing to make.)
+            if (!(state.SettledJoints != null && x is double[] same && SameBits(same, state.SettledJoints)))
+            {
+                HrplBone[] made = state.Spare();
+                state.Rig.BoneFramesInto(x, made);
+                bool turned = HrplRig.CoherentInPlace(made, state.Stale ? null : state.Frames);
+                state.Frames = made;
+                state.Stale = false;
+                state.SettledJoints = !turned && x is double[] kept && AllDirected(made) ? Settled(kept, state.SettledJoints) : null;
+            }
             double time = bout.Time;
             var matrices = new HrplArmsMatrices();
             matrices.Main = DrawHeld(man, state, state.Main, man.MainHeld, time);
@@ -654,6 +691,34 @@ namespace Hacs.Game.Frames
             matrices.Off = DrawHeld(man, state, state.Second, man.OffHeld, time);
             matrices.Shield = DrawShield(bout, man);
             return matrices;
+        }
+
+        /// <summary>Every bone's y is a unit vector, and its x a finite one (so a bone drawn against itself is within its turn: no zero axis to swing about).</summary>
+        private static bool AllDirected(HrplBone[] frames)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                double[] y = frames[i].Y, x = frames[i].X;
+                double along = y[0] * y[0] + y[1] * y[1] + y[2] * y[2], across = x[0] * x[0] + x[1] * x[1] + x[2] * x[2];
+                if (!(along > 0.5 && along < 2) || !(across < 2)) return false;
+            }
+            return true;
+        }
+
+        private static bool SameBits(double[] a, double[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (BitConverter.DoubleToInt64Bits(a[i]) != BitConverter.DoubleToInt64Bits(b[i])) return false;
+            return true;
+        }
+
+        /// <summary>A copy of the particles to compare with next frame (into <paramref name="into"/> if there is one), or null when one is not a finite number.</summary>
+        private static double[] Settled(double[] x, double[] into)
+        {
+            for (int i = 0; i < x.Length; i++) if (double.IsNaN(x[i]) || double.IsInfinity(x[i])) return null;
+            if (into == null || into.Length != x.Length) into = new double[x.Length];
+            Array.Copy(x, into, x.Length);
+            return into;
         }
 
         /// <summary>weaponview.js drawHeld's matrix (:2350-2381) for a weapon in the hand, or null for none (its drawing gone).</summary>

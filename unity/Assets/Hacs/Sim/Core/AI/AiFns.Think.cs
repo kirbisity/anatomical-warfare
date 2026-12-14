@@ -119,6 +119,15 @@ namespace Hacs.Sim.AI
             return apart > ChaseReach(d, fighter, other) || (crowds.TryGetValue(other.Id, out double on) ? on : 0) >= spec.Chasers;
         }
 
+        /// <summary><see cref="PursuedByOthers(AiData, World, Fighter, Fighter, OrderedMap{double, double})"/> with chooseFocus's counts (the same two tests, the same read of the crowd).</summary>
+        internal static bool PursuedByOthers(AiData d, World world, Fighter fighter, Fighter other, CrowdCounts crowds)
+        {
+            if (other.Panicked != true || !BattleField(d, world, fighter)) return false;
+            AiPursuit spec = d.Ai.Ai.Pursuit;
+            double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3], other.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2]);
+            return apart > ChaseReach(d, fighter, other) || crowds.Get(other.Id) >= spec.Chasers;
+        }
+
         // ---- ai.js:3056 brokenArms, :3628 horseFailing, :3715 battleField ---------------------------------------------------------------
 
         /// <summary>ai.js:3056 brokenArms: how many of his arms are lost to him, broken or cut off (0, 1 or 2).</summary>

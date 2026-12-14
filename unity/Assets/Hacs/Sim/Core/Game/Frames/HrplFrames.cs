@@ -124,13 +124,26 @@ namespace Hacs.Game.Frames
         /// <summary>`held(weapon)`: weapon?.held &amp;&amp; weapon.dir.</summary>
         private static bool Held(IHeldView weapon) => weapon != null && weapon.InHand && weapon.Along != null;
 
+        /// <summary>`keys.IndexOf(first + ":" + second)` without making the key text: the key's characters are compared in place.</summary>
+        private static int IndexOfPair(List<string> keys, string first, string second)
+        {
+            first = first ?? "";
+            int length = first.Length + 1 + second.Length;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                if (key.Length == length && key[first.Length] == ':' && string.CompareOrdinal(key, 0, first, 0, first.Length) == 0
+                    && string.CompareOrdinal(key, first.Length + 1, second, 0, second.Length) == 0) return i;
+            }
+            return -1;
+        }
+
         /// <summary>hrpl.mjs weaponIndex's key and index: a kind (and colour) first seen is added to the table.</summary>
         public static int WeaponIndex(HrplFrameState state, IHeldView weapon)
         {
-            string key = weapon.Kind + ":" + (weapon.Colour ?? "");
-            int at = state.WeaponKeys.IndexOf(key);
+            int at = IndexOfPair(state.WeaponKeys, weapon.Kind, weapon.Colour ?? "");
             if (at >= 0) return at;
-            state.WeaponKeys.Add(key);
+            state.WeaponKeys.Add(weapon.Kind + ":" + (weapon.Colour ?? ""));
             // { kind, radius: spec.radius ?? 0.012, length: spec.length ?? 1, colour: weapon.colour ? argb(weapon.colour) : 0 }
             state.WeaponEntries.Add(new HrplWeaponEntry
             {
@@ -151,12 +164,11 @@ namespace Hacs.Game.Frames
             if (shield == null) return 0;
             bool painted = shield.Look == "oval" || shield.Look == "germanic";
             string paint = painted ? JsRecord.Text(JsRecord.Record(bout.WornBy(man).Look, "armor"), "cloth") : null;
-            string key = shield.Kind + ":" + (paint ?? "");
-            int at = state.ShieldKeys.IndexOf(key);
+            int at = IndexOfPair(state.ShieldKeys, shield.Kind, paint ?? "");
             if (at < 0)
             {
                 at = state.ShieldKeys.Count;
-                state.ShieldKeys.Add(key);
+                state.ShieldKeys.Add(shield.Kind + ":" + (paint ?? ""));
                 state.ShieldEntries.Add(new HrplShieldEntry { Kind = shield.Kind, Paint = paint != null ? HrplHeaderRecords.Argb(paint) : 0 });
             }
             return at + 1;

@@ -196,7 +196,7 @@ namespace Hacs.Sim.Physics
                 FoldLimit(t, v, fighter, Shoulder(side), Hand(side), W.MinFold.Arm);
                 v.Release(inner);
             }
-            if (fighter.Body.Gear.HeadLocked) LockHead(t, fighter, trunkUp, leftward);
+            if (fighter.Body.Gear.HeadLocked) LockHead(t, v, fighter, trunkUp, leftward);
             else ConeLimit(world, fighter, "neck", P.Neck, P.Head, trunkUp, limp ? W.Ragdoll.HeadCone : W.HeadCone);
             TwistLimit(t, v, fighter, trunkUp, limp ? W.Ragdoll.SpineTwist : W.SpineTwist);
             // Getting up, a body still unfolding keeps its limbs out of its trunk as a limp one does.
@@ -565,13 +565,14 @@ namespace Hacs.Sim.Physics
         /// physics.js:7285 lockHead(fighter, trunkUp, leftward): a head locked to the trunk (a jousting helm bolted to the breastplate) is
         /// put back where the trunk carries it (pose.js lockedHead), the correction shared by head and upper trunk by their masses.
         /// </summary>
-        private static void LockHead(Tables t, Fighter fighter, double[] trunkUp, double[] leftward)
+        private static void LockHead(Tables t, V3Pool v, Fighter fighter, double[] trunkUp, double[] leftward)
         {
-            double[] neck = SolverPending.Point(fighter.X, P.Neck);
-            double[] forward = V3.Normalize(V3.Cross(trunkUp, leftward));
+            int mark = v.Mark();
+            double[] neck = v.Point(fighter.X, P.Neck);
+            double[] forward = v.Normalize(v.Cross(trunkUp, leftward));
             double restLean = SolverPending.StyleStanceLean(t, fighter) ?? t.Config.World.HeadLock.RestLean;
-            double[] delta = V3.Sub(Pose.LockedHead(fighter.Body, neck, trunkUp, forward, restLean), SolverPending.Point(fighter.X, P.Head));
-            if (V3.Length(delta) < 1e-9) return;
+            double[] delta = v.Sub(Pose.LockedHead(v, fighter.Body, neck, trunkUp, forward, restLean), v.Point(fighter.X, P.Head));
+            if (V3.Length(delta) < 1e-9) { v.Release(mark); return; }
             // carriers = [P.neck, P.lShoulder, P.rShoulder]
             double headWeight = fighter.InvMass[P.Head];
             double trunkWeight = 1 / (0 + 1 / fighter.InvMass[P.Neck] + 1 / fighter.InvMass[P.LShoulder] + 1 / fighter.InvMass[P.RShoulder]);
@@ -588,6 +589,7 @@ namespace Hacs.Sim.Physics
                     array[P.RShoulder * 3 + axis] -= delta[axis] * (1 - share);
                 }
             }
+            v.Release(mark);
         }
 
         /// <summary>physics.js:7305 coneLimit(world, fighter, joint, pivot, tip, axis, limit): the tip stays within `limit` radians of `axis` about the pivot.</summary>

@@ -428,10 +428,10 @@ namespace Hacs.Sim.Physics
 
         /// <summary>physics.js:3982 inFight(fighter): still in the fight (not out, fled, dormant, floored, nor crawling away).</summary>
         public static bool InFight(Fighter fighter) =>
-            fighter.State != FighterStates.Out && fighter.Fled != true && fighter.Dormant != true && fighter.Floored != true && !(fighter.Crawling == true && fighter.Walking != true && fighter.CrawlChosen != true);
+            !Js.SameText(fighter.State, FighterStates.Out) && fighter.Fled != true && fighter.Dormant != true && fighter.Floored != true && !(fighter.Crawling == true && fighter.Walking != true && fighter.CrawlChosen != true);
 
         /// <summary>physics.js:3991 hostile(first, second): of different corners, neither grey.</summary>
-        public static bool Hostile(Fighter first, Fighter second) => first.Corner != second.Corner && first.Corner != "grey" && second.Corner != "grey";
+        public static bool Hostile(Fighter first, Fighter second) => !Js.SameText(first.Corner, second.Corner) && !Js.SameText(first.Corner, "grey") && !Js.SameText(second.Corner, "grey");
 
         /// <summary>physics.js:3996 legBroken(fighter): a knee or a hip broken, or a leg cut off.</summary>
         public static bool LegBroken(World world, Fighter fighter)
@@ -490,7 +490,7 @@ namespace Hacs.Sim.Physics
                 double sign = k == 0 ? 1 : -1;
                 if (held.Contains(side)) continue;
                 double[] swinging = fighter.RunPose > 0 ? WeaponIntentFns.RunHand(world.Tables, fighter, "free", side) : new[] { 0.04 * H + sign * stride * spec.Swing * H, 0.52 * H, sign * 0.19 * H };
-                guard ??= Pose.DesiredPose(world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }));
+                guard ??= Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }));
                 SetHand(intent, side + "Hand", V3.Lerp(Hand(intent, side + "Hand") ?? guard[side == "l" ? P.LHand : P.RHand], swinging, fighter.Carry.Value));
             }
             intent.GuardTight = intent.GuardTight == true && fighter.Carry < 0.5;
@@ -535,7 +535,7 @@ namespace Hacs.Sim.Physics
                 intent.HeadOffset = V3.Add(intent.HeadOffset, new[] { 0, -roll.Down * H * arc, defence.Side * roll.Across * H * JsMath.Cos(System.Math.PI * u) });
             }
             else if (defence.Name == "parry" && fighter.Punch == null)
-                SetHand(intent, "lHand", V3.Add(Pose.DesiredPose(world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }))[P.LHand], new[] { 0.06 * H * arc, -0.02 * H, -0.1 * H * arc }));
+                SetHand(intent, "lHand", V3.Add(Pose.DesiredPose(world.Engine.Physics.Vec, world.Tables, fighter.Body, new PoseIntentOf(new Intent { Stance = intent.Stance }))[P.LHand], new[] { 0.06 * H * arc, -0.02 * H, -0.1 * H * arc }));
             else if (defence.Name == "leanBack")
             {
                 intent.Lean -= 0.35 * arc;

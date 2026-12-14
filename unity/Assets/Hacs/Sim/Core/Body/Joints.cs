@@ -330,6 +330,46 @@ namespace Hacs.Sim
             return excess;
         }
 
+        // PoseExcess's arithmetic over the pool (a LimbTurn of the pool's, no new array or object), for the common case: the limb in range.
+        private static double PoseExcessPooled(V3Pool pool, Tables t, TrunkAxes axes, string kind, string side, double[] root, double[] middle, double[] end, double[] bladeDir, double margin, CfgWorldJointShoulder shoulder, bool twist)
+        {
+            int mark = pool.Mark();
+            double excess = 0;
+            if (twist) excess += System.Math.Abs(TwistExcessFast(t, kind, LimbTwistInto(pool.TurnA, t, axes, kind, side, root, middle, end), margin));
+            if (bladeDir != null)
+            {
+                // WristAngle
+                double[] forearm = pool.Normalize(pool.Sub(end, middle));
+                double wrist = JsMath.Acos(Js.Max(-1, Js.Min(1, V3.Dot(forearm, pool.Normalize(bladeDir)))));
+                excess += Js.Max(0, wrist - (t.Config.World.LimbTwist.WristBack - margin));
+            }
+            if (shoulder != null && kind == "arm")
+            {
+                // ShoulderExcess (axes is not null here)
+                double[] upper = pool.Sub(middle, root);
+                double length = V3.Length(upper);
+                if (length >= 1e-6)
+                {
+                    double behind = JsMath.Asin(Js.Max(-1, Js.Min(1, -V3.Dot(upper, axes.Forward) / length)));
+                    double elevation = JsMath.Asin(Js.Max(-1, Js.Min(1, V3.Dot(upper, axes.Up) / length)));
+                    excess += Js.Max(0, behind - ShoulderBehindLimit(shoulder, elevation));
+                }
+            }
+            pool.Release(mark);
+            return excess;
+        }
+
+        /// <summary>
+        /// SwivelIntoRange, the middle joint itself (no new array, as no object) while the limb is within range, its test run over <paramref name="pool"/>;
+        /// out of range it is the same call as without the pool.
+        /// </summary>
+        public static double[] SwivelIntoRange(V3Pool pool, Tables t, TrunkAxes axes, string kind, string side, double[] root, double[] middle, double[] end,
+            double[] bladeDir = null, double margin = 0, double samples = 24, CfgWorldJointShoulder shoulder = null, bool twist = true)
+        {
+            if (axes == null || PoseExcessPooled(pool, t, axes, kind, side, root, middle, end, bladeDir, margin, shoulder, twist) == 0) return middle;
+            return SwivelIntoRange(t, axes, kind, side, root, middle, end, bladeDir, margin, samples, shoulder, twist);
+        }
+
         /// <summary>
         /// A middle joint (elbow, knee) swivelled about the root-end line, both ends kept, to the nearest place where the limb is within range
         /// (<paramref name="margin"/> inside it); where nowhere is, the least-out place. `shoulder` (a range) also keeps an elbow from pointing too far

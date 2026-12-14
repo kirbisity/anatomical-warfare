@@ -206,7 +206,7 @@ namespace Hacs.Sim.Engine
     internal sealed class AiScratch
     {
         /// <summary>chooseFocus's `crowds`: the others of his side on each man, by id.</summary>
-        public readonly OrderedMap<double, double> Crowds = new OrderedMap<double, double>();
+        public readonly CrowdCounts Crowds = new CrowdCounts();
         /// <summary>chooseFocus's `standing`, `worth` and `facing`.</summary>
         public readonly List<Fighter> Standing = new List<Fighter>();
         public readonly List<Fighter> Worth = new List<Fighter>();
@@ -214,6 +214,58 @@ namespace Hacs.Sim.Engine
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();
+    }
+
+    /// <summary>
+    /// chooseFocus's `crowds` (a Map from a man's id to a count, only ever read by key and added to, never walked): a number a man's id for the ids
+    /// that are small whole numbers (every man's own), the general map for any other key. Clear puts back only the keys touched.
+    /// </summary>
+    internal sealed class CrowdCounts
+    {
+        private double[] _by = new double[64];
+        private int[] _touched = new int[64];
+        private int _touchedCount;
+        private OrderedMap<double, double> _other;
+
+        public void Clear()
+        {
+            for (int i = 0; i < _touchedCount; i++) _by[_touched[i]] = 0;
+            _touchedCount = 0;
+            if (_other != null) _other.Clear();
+        }
+
+        /// <summary>`crowds.get(key) ?? 0`.</summary>
+        public double Get(double key)
+        {
+            if (key >= 0 && key < _by.Length)
+            {
+                int slot = (int)key;
+                if (slot == key) return _by[slot];
+            }
+            return _other != null && _other.TryGetValue(key, out double on) ? on : 0;
+        }
+
+        /// <summary>`crowds.set(key, (crowds.get(key) ?? 0) + 1)`.</summary>
+        public void AddOne(double key)
+        {
+            if (key >= 0 && key < 1048576)
+            {
+                int slot = (int)key;
+                if (slot == key)
+                {
+                    if (slot >= _by.Length) System.Array.Resize(ref _by, slot + 1 > _by.Length * 2 ? slot + 1 : _by.Length * 2);
+                    if (_by[slot] == 0)
+                    {
+                        if (_touchedCount == _touched.Length) System.Array.Resize(ref _touched, _touched.Length * 2);
+                        _touched[_touchedCount++] = slot;
+                    }
+                    _by[slot] += 1;
+                    return;
+                }
+            }
+            if (_other == null) _other = new OrderedMap<double, double>();
+            _other[key] = (_other.TryGetValue(key, out double on) ? on : 0) + 1;
+        }
     }
 
     /// <summary>

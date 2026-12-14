@@ -270,6 +270,23 @@ namespace Hacs.Sim.Physics
             double j = Js.Min(nv - 1, Math.Floor(fv));
             double a = fu - i;
             double b = fv - j;
+            // (A grid of whole cells, the cell found one of them and the heights holding every corner: the corners are read by whole index, the very
+            // elements HeightAt reads below, without its range and whole-number tests.)
+            int cellsU = (int)nu, cellsV = (int)nv;
+            if (cellsU == nu && cellsV == nv && cellsU >= 1 && cellsV >= 1 && i >= 0 && j >= 0 && i < cellsU && j < cellsV && heights.Length >= (long)(cellsU + 1) * (cellsV + 1))
+            {
+                int rowLength = cellsU + 1;
+                int corner = (int)i + (int)j * rowLength;
+                double f00 = heights[corner];
+                double f11 = heights[corner + rowLength + 1];
+                if (a >= b)
+                {
+                    double f10 = heights[corner + 1];
+                    return f00 + (f10 - f00) * a + (f11 - f10) * b;
+                }
+                double f01 = heights[corner + rowLength];
+                return f00 + (f11 - f01) * a + (f01 - f00) * b;
+            }
             double row = nu + 1;
             double h00 = HeightAt(heights, i + j * row);
             double h11 = HeightAt(heights, i + 1 + (j + 1) * row);

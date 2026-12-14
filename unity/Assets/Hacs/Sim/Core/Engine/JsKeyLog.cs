@@ -14,19 +14,66 @@
 // a value without logging it, in the census' order (as a loaded object's were before E4b), so a round trip is byte-equal to before.
 using System;
 using System.Collections.Generic;
+using Hacs.Sim.Foundation;
 
 namespace Hacs.Sim.Engine
 {
     /// <summary>A JS object's own keys in Object.keys order, each with whether it holds undefined (E4b).</summary>
     public sealed class JsKeyLog
     {
-        private readonly List<string> _keys;
-        private readonly List<bool> _undefined;
+        // The keys, whether each holds undefined, and each key's hash: arrays, not Lists, and a lookup that compares references and then hashes before it
+        // compares text. Every JS statement `o.key = v` on a logged object looks its key up, a man's log holds some sixty keys, and a List<string>.IndexOf
+        // compared each by value (Unity's Mono: about a tenth of a step). What the log says, and in what order, is as it was.
+        private string[] _keys;
+        private bool[] _undefined;
+        private int[] _hashes;
+        private int _count;
 
         private JsKeyLog(int capacity)
         {
-            _keys = new List<string>(capacity);
-            _undefined = new List<bool>(capacity);
+            _keys = new string[capacity];
+            _undefined = new bool[capacity];
+            _hashes = new int[capacity];
+        }
+
+        private static int HashOf(string key)
+        {
+            if (key == null) return 0;
+            int h = key.Length;
+            for (int i = 0; i < key.Length; i++) h = h * 31 + key[i];
+            return h;
+        }
+
+        /// <summary>The place of <paramref name="key"/> in the keys, or -1: List.IndexOf's answer (by value).</summary>
+        private int IndexOf(string key)
+        {
+            string[] keys = _keys;
+            int count = _count;
+            for (int i = 0; i < count; i++) if ((object)keys[i] == (object)key) return i; // (the literal that logged a key is the one that sets it again)
+            int hash = HashOf(key);
+            int[] hashes = _hashes;
+            for (int i = 0; i < count; i++)
+            {
+                if (hashes[i] != hash || !Js.SameText(keys[i], key)) continue;
+                keys[i] = key; // (the same text: a log loaded from a row holds the row's string and the porting code sets by literal; keep the literal, so the next lookup finds it by reference)
+                return i;
+            }
+            return -1;
+        }
+
+        private void Append(string key, bool undefinedValue, int hash)
+        {
+            if (_count == _keys.Length)
+            {
+                int size = _count * 2 + 8;
+                Array.Resize(ref _keys, size);
+                Array.Resize(ref _undefined, size);
+                Array.Resize(ref _hashes, size);
+            }
+            _keys[_count] = key;
+            _undefined[_count] = undefinedValue;
+            _hashes[_count] = hash;
+            _count++;
         }
 
         /// <summary>The keys of a literal <c>{ k1: v1, k2: v2 ... }</c>, none holding undefined (log one that does with Set(key, true)).</summary>
@@ -42,27 +89,32 @@ namespace Hacs.Sim.Engine
         {
             var log = new JsKeyLog(keys.Count + 8);
             for (int i = 0; i < keys.Count; i++)
-            {
-                log._keys.Add(keys[i]);
-                log._undefined.Add(undefinedFlags != null && i < undefinedFlags.Count && undefinedFlags[i]);
-            }
+                log.Append(keys[i], undefinedFlags != null && i < undefinedFlags.Count && undefinedFlags[i], HashOf(keys[i]));
             return log;
         }
 
         /// <summary>JS <c>{ ...o }</c>'s keys: o's own, in their order, each holding undefined where o's does (a new log, never shared).</summary>
-        public JsKeyLog Copy() => FromRow(_keys, _undefined);
+        public JsKeyLog Copy()
+        {
+            var log = new JsKeyLog(_count + 8);
+            Array.Copy(_keys, log._keys, _count);
+            Array.Copy(_undefined, log._undefined, _count);
+            Array.Copy(_hashes, log._hashes, _count);
+            log._count = _count;
+            return log;
+        }
 
         /// <summary>How many keys the object has.</summary>
-        public int Count => _keys.Count;
+        public int Count => _count;
 
         /// <summary>The key at <paramref name="at"/> in Object.keys order.</summary>
-        public string KeyAt(int at) => _keys[at];
+        public string KeyAt(int at) => at >= 0 && at < _count ? _keys[at] : throw new ArgumentOutOfRangeException(nameof(at));
 
         /// <summary>Whether the key at <paramref name="at"/> holds undefined.</summary>
-        public bool UndefinedAt(int at) => _undefined[at];
+        public bool UndefinedAt(int at) => at >= 0 && at < _count ? _undefined[at] : throw new ArgumentOutOfRangeException(nameof(at));
 
         /// <summary>`key in o`.</summary>
-        public bool Has(string key) => _keys.IndexOf(key) >= 0;
+        public bool Has(string key) => IndexOf(key) >= 0;
 
         /// <summary>
         /// JS <c>o.key = value</c>: the key joins Object.keys, last if it is new (an existing key keeps its place), and holds undefined
@@ -71,11 +123,10 @@ namespace Hacs.Sim.Engine
         public bool Set(string key, bool undefinedValue = false)
         {
             if (key == null) throw new ArgumentNullException(nameof(key));
-            int at = _keys.IndexOf(key);
+            int at = IndexOf(key);
             if (at < 0)
             {
-                _keys.Add(key);
-                _undefined.Add(undefinedValue);
+                Append(key, undefinedValue, HashOf(key));
                 return true;
             }
             _undefined[at] = undefinedValue;
@@ -88,18 +139,21 @@ namespace Hacs.Sim.Engine
         /// </summary>
         internal void Added(string key)
         {
-            if (_keys.IndexOf(key) >= 0) return;
-            _keys.Add(key);
-            _undefined.Add(false);
+            if (IndexOf(key) >= 0) return;
+            Append(key, false, HashOf(key));
         }
 
         /// <summary>JS <c>delete o.key</c> (the caller sets the field to its absent value: null, or NaN for a plain double). True where the key was there.</summary>
         public bool Delete(string key)
         {
-            int at = _keys.IndexOf(key);
+            int at = IndexOf(key);
             if (at < 0) return false;
-            _keys.RemoveAt(at);
-            _undefined.RemoveAt(at);
+            int after = _count - at - 1;
+            Array.Copy(_keys, at + 1, _keys, at, after);
+            Array.Copy(_undefined, at + 1, _undefined, at, after);
+            Array.Copy(_hashes, at + 1, _hashes, at, after);
+            _count--;
+            _keys[_count] = null;
             return true;
         }
 
