@@ -952,3 +952,28 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - Before and after: the same layout in every still. The cards, clock, PAUSED, the strength bar, the speed, Resume, Restart and Menu buttons, and the menu's cards and bar are all in the same places and sizes. Only the live content differs (the counts, the hit labels, the menu's moving backdrop).
   - The stills are in aw-logs/fx/r31/shots-before and shots-after.
 - Unity is 6000.6.12f1 (the create-ui skill is written for 6000.7). Nothing here depends on 6000.7.
+
+## Round 32: the rare long blood frame and the steel's in-play bake
+
+- Merged pilot-next fec52a8b, then mac/crowdlooks 3113aa709 for the probe's longest frames. Both were fast-forwards.
+- The blood spike, from the crowd logs (lp500_4 and lp500_5): in those two runs the blood's steps took 7.7 and 9.8 ms on average, against 0.4-0.5 in the other three, with worsts of 324 and 113 ms.
+  - Cause: the ahead worker's join. The worker runs below normal priority. On a busy Mac the system put it aside while it held a batch of 32 men, and the main thread waited for it to come back.
+  - It was not a pool, stain or texture growth, a wound burst or the ground read. Those stay under 2 ms.
+- Fix (BloodPlayer): each man is taken alone and made into the maker's own arrays. Whoever finishes him first puts him in; each man's state is free, being made, being put in or in, stamped with the frame's generation.
+  - When the main thread needs the frame, it makes every man not yet in itself, including one a stalled worker holds. It never waits on a worker, except for the copy of a man being put in.
+  - A late worker's man is dropped.
+  - The numbers are the same. MenMadeAheadAreTheSame still passes bit for bit.
+  - New test AStalledWorkerIsNotWaitedOn: a worker sleeps 400 ms after taking each man. The live frames still match the whole run, and the 40 frames took 36 ms in all.
+- The steel (EnvSteel, EnvRig.Update): the open air's bake when the cloud's share changes mid-fight is now shot one face a frame (`Step`, before drawing). The steel's map takes the cube after the sixth face, five frames later.
+  - The bake at load, the hall's bakes and the hall's mirror shots are whole, as before.
+  - The sky's ball and its camera are now kept between bakes instead of made each time.
+  - `-steelWhole` restores the old bake for before-and-after runs.
+  - A temporary check shot the sliced cube and then the whole cube in a live run and read both back: 73,728 numbers, worst difference 0.
+- AppliedCost now also reports the steel's cube shots, faces and worst ms a frame.
+- custom500 60 s on one build, four runs each. "Before" means the old BloodPlayer plus `-steelWhole`. "Busy" means 8 CPU burners alongside.
+  - Blood worst a frame (ms): quiet 11.8 and 15.9 before, 3.9 and 10.1 after; busy 64.5 and 134.7 before, 9.1 and 14.2 after.
+  - Blood ms a step, busy: 3.91 and 9.99 before, 1.62 and 1.71 after. Quiet: 0.46-0.50 before, 0.43-0.55 after.
+  - Steel worst a frame (ms): 4.2, 4.5, 6.6 and 5.2 before (six faces in one frame); 1.7 and 4.1 after (one face a frame). The 38 and 95 ms from the crowd runs did not recur here; the whole bake was 4-7 ms.
+  - Probe's longest game frame (ms): before 71, 59, 102 and 181; after 74 and 101 quiet, 167 (the second frame of the run) busy. The 101 was BattleViewer.Heads (73 ms). One busy after-run's 1,251 ms frame was the EditorLoop.
+  - The proof's "max" (2.1-4.1 s) is the first frame's load in every run, before and after.
+- Logs: aw-logs/fx/r32.

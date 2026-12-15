@@ -18,11 +18,22 @@ namespace Hacs.Viewer.Env
         private RenderTexture _cube;
         private Cubemap _map;
         private Mesh _ball;
+        // (round 32) the sky's ball and its camera, kept from bake to bake; the face a sliced bake shoots next (-1: none under way)
+        private GameObject _ballObject;
+        private Camera _ballCamera;
+        private int _sliceFace = -1, _sliceSize;
+
+        /// <summary>
+        /// (round 32, the rare long frame under BattleViewer.ArenaAir: the open air's steel baked again mid-fight, its six faces in one frame, 38 and
+        /// 95 ms once each.) A bake asked for in play is shot a face a frame (<see cref="Step"/>) into the cube, and the steel's map takes the cube when the
+        /// sixth is done: the same picture, five frames later. <c>-steelWhole</c> on the command line shoots it whole, as before, for before-and-after runs.
+        /// </summary>
+        public static readonly bool Whole = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-steelWhole") >= 0;
 
         public EnvSteel(Shader shader) => _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
 
         /// <summary>The open air: the sky over the horizon with the cloud's mean laid in by the share it covers, the land under it lit by what the cloud leaves of the sun (share).</summary>
-        public void BakeOpen(EnvAirState air, double open, double share, int size = 64)
+        public void BakeOpen(EnvAirState air, double open, double share, int size = 64, bool sliced = false)
         {
             double lit = EnvConfig.Steel.CloudLit;
             var cloud = new Vector3();
@@ -38,7 +49,7 @@ namespace Hacs.Viewer.Env
             _material.SetFloat("_SteelCovered", (float)(air.Cover * (1 - air.Lid)));
             _material.SetFloat("_SteelEdge", (float)System.Math.Sqrt(System.Math.Max(0, 1 - open)));
             _material.SetVector("_SteelLandLit", land);
-            Bake(size);
+            Bake(size, sliced);
         }
 
         /// <summary>A hall (probeLiteHall): its base, its warm panels and the bounce off the floor.</summary>
@@ -48,7 +59,7 @@ namespace Hacs.Viewer.Env
             _material.SetVector("_HallBase", V(hall.HallBase));
             _material.SetVector("_HallPanel", V(hall.Panel));
             _material.SetVector("_HallBounce", V(hall.Bounce));
-            Bake(size);
+            Bake(size, false);
         }
 
         private static Vector3 V(double[] a) => new Vector3((float)a[0], (float)a[1], (float)a[2]);
@@ -73,6 +84,7 @@ namespace Hacs.Viewer.Env
         /// </summary>
         public void BakeSurroundings(Vector3 at, Color background, int size = 96)
         {
+            _sliceFace = -1;
             EnsureCube(size);
             var camGo = new GameObject("SteelShot") { hideFlags = HideFlags.HideAndDontSave };
             camGo.transform.position = at;
@@ -86,22 +98,74 @@ namespace Hacs.Viewer.Env
             cam.enabled = false;
             // (slice LS3, the URP Render Graph error every batch run logged: the screen-space decal feature (FX-B's blood) records a pass that reads the camera's colour target,
             // which a cubemap face has none of: its SetScaleBiasRt threw a NullReferenceException on each face. The surroundings have no blood in them: the feature is off for the shot.)
-            Shoot(cam);
+            Shoot(cam, 63);
             Object.DestroyImmediate(camGo);
             Publish(size);
         }
 
-        private void Shoot(Camera cam)
+        private void Shoot(Camera cam, int faces)
         {
+            long since = AppliedCost.Now;
             Baking?.Invoke(false);
-            try { cam.RenderToCubemap(_cube); }
+            try { cam.RenderToCubemap(_cube, faces); }
             finally { Baking?.Invoke(true); }
+            int n = 0;
+            for (int f = faces; f != 0; f &= f - 1) n++;
+            AppliedCost.Steel(since, n);
         }
 
-        private void Bake(int size)
+        /// <summary>(round 32) Once a frame, before drawing: the next face of a bake asked for in play, and the map published after the sixth.</summary>
+        public void Step()
+        {
+            if (_sliceFace < 0) return;
+            _ballObject.SetActive(true);
+            Shoot(_ballCamera, 1 << _sliceFace);
+            _ballObject.SetActive(false);
+            if (++_sliceFace < 6) return;
+            _sliceFace = -1;
+            Publish(_sliceSize);
+        }
+
+        /// <summary>Whether a bake is being shot a face a frame.</summary>
+        public bool Slicing => _sliceFace >= 0;
+
+        private void Bake(int size, bool sliced)
         {
             EnsureCube(size);
             if (_ball == null) _ball = PlaceMeshes.Sphere(10, 24, 12, System.Math.PI, "HacsSteelBall");
+            if (Whole)
+            {
+                // (round 31's: a ball and a camera made for the bake, the six faces at once)
+                _sliceFace = -1;
+                GameObject ball = NewBall(), camGo = NewCamera(ball.transform.position, out Camera cam);
+                Shoot(cam, 63);
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(ball);
+                Publish(size);
+                return;
+            }
+            if (_ballObject == null)
+            {
+                _ballObject = NewBall();
+                NewCamera(_ballObject.transform.position, out _ballCamera);
+                _ballObject.SetActive(false);
+            }
+            if (sliced)
+            {
+                // (a bake asked for while one is under way starts again from the first face: the cube's faces all of the last asked)
+                _sliceFace = 0;
+                _sliceSize = size;
+                return;
+            }
+            _sliceFace = -1;
+            _ballObject.SetActive(true);
+            Shoot(_ballCamera, 63);
+            _ballObject.SetActive(false);
+            Publish(size);
+        }
+
+        private GameObject NewBall()
+        {
             var go = new GameObject("SteelBake") { hideFlags = HideFlags.HideAndDontSave, layer = Layer };
             go.transform.position = new Vector3(0, -2000, 0);
             go.AddComponent<MeshFilter>().sharedMesh = _ball;
@@ -109,9 +173,14 @@ namespace Hacs.Viewer.Env
             renderer.sharedMaterial = _material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return go;
+        }
+
+        private static GameObject NewCamera(Vector3 at, out Camera cam)
+        {
             var camGo = new GameObject("SteelCam") { hideFlags = HideFlags.HideAndDontSave };
-            camGo.transform.position = go.transform.position;
-            var cam = camGo.AddComponent<Camera>();
+            camGo.transform.position = at;
+            cam = camGo.AddComponent<Camera>();
             cam.cullingMask = 1 << Layer;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
@@ -119,10 +188,7 @@ namespace Hacs.Viewer.Env
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 50f;
             cam.enabled = false;
-            Shoot(cam);
-            Object.DestroyImmediate(camGo);
-            Object.DestroyImmediate(go);
-            Publish(size);
+            return camGo;
         }
 
         private void Publish(int size)
