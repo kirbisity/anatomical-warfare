@@ -22,9 +22,27 @@ namespace Hacs.Viewer
         {
             int before = -1, after = -1;
             double beforeTurn = 0, afterTurn = 0;
+            // (The page's turn, atan2(sin, cos), is dear; the plain wrap is within rounding of it. So the nearest each side by the plain wrap is found
+            // first, and the exact turn worked out only for the points that could still be nearest (within Near of it, or of zero, or of the half turn);
+            // in the points' order, as before, so a tie goes the same way.)
+            const double Near = 1e-9;
+            double bestBelow = double.NegativeInfinity, bestAbove = double.PositiveInfinity;
+            foreach (int vertex in points)
+            {
+                double w = Math.IEEERemainder(mesh.RingA[vertex] - angle, 2 * Math.PI);
+                if (double.IsNaN(w)) { bestBelow = double.NegativeInfinity; bestAbove = double.PositiveInfinity; break; }
+                // (only the points surely to one side: one within Near of zero may turn either way, and is always worked out exactly)
+                if (w < -Near && w > bestBelow) bestBelow = w;
+                if (w > Near && w < bestAbove) bestAbove = w;
+            }
             foreach (int vertex in points)
             {
                 double d = mesh.RingA[vertex] - angle;
+                double w = Math.IEEERemainder(d, 2 * Math.PI);
+                bool maybe = double.IsNaN(w) || Math.Abs(w) <= Near || Math.PI - Math.Abs(w) <= Near
+                    || (w < 0 && w >= bestBelow - 2 * Near) || (w > 0 && w <= bestAbove + 2 * Near)
+                    || double.IsNegativeInfinity(bestBelow) || double.IsPositiveInfinity(bestAbove);
+                if (!maybe) continue;
                 double turn = PageMath.Atan2(PageMath.Sin(d), PageMath.Cos(d));
                 if (turn <= 0 && (before < 0 || turn > beforeTurn)) { before = vertex; beforeTurn = turn; }
                 if (turn >= 0 && (after < 0 || turn < afterTurn)) { after = vertex; afterTurn = turn; }

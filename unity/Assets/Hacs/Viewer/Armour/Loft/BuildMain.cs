@@ -35,7 +35,19 @@ namespace Hacs.Viewer
         /// `{ sculpt: 'rules', rules: { share: 0, density: 'medium' }, base: true }`), the mesh as it stands before the base skin is added (the
         /// golden's `pre` stage). <paramref name="rig"/>: the man's sex's baked base mesh (its joints place the rings).
         /// </summary>
-        public static ArmourMesh Pieces(BodyRecord body, ArmourDress dress, BaseRig rig) => ArmourLoft.BuildPieces(body, dress, rig);
+        public static ArmourMesh Pieces(BodyRecord body, ArmourDress dress, BaseRig rig, LoftDetail detail = null) => ArmourLoft.BuildPieces(body, dress, rig, detail);
+    }
+
+    /// <summary>
+    /// (crowd dress) A coarser loft than the page's, for crowd men only: the sides round a piece and the rings along it scaled. Null (every lead): the page's
+    /// own counts, untouched.
+    /// </summary>
+    public sealed class LoftDetail
+    {
+        /// <summary>The share of LOFT.sides and of LOFT.medium.trunkSides kept (at least 6 sides), and of LOFT.rowDensity.</summary>
+        public double Sides = 1, Rows = 1;
+        /// <summary>The skin's samples' spacing in the fit (LOFT.fit.sampling) times this: 2, half as many along an edge.</summary>
+        public double Sampling = 1;
     }
 
     /// <summary>The build itself (buildLoftBodySteps), in the source's order of operations; the branches the duel's two men do not run throw.</summary>
@@ -169,7 +181,7 @@ namespace Hacs.Viewer
             };
         }
 
-        internal static ArmourMesh BuildPieces(BodyRecord body, ArmourDress dress, BaseRig baseRig)
+        internal static ArmourMesh BuildPieces(BodyRecord body, ArmourDress dress, BaseRig baseRig, LoftDetail detail = null)
         {
             DressValue tables = LoftData.Shared.Tables;
             DressValue LOFT = LoftTable;
@@ -184,6 +196,14 @@ namespace Hacs.Viewer
             double rowDensity = LOFT.Get("rowDensity").Number;
             int Count(double n) => (int)Math.Max(2, Js.Round(n * rowDensity));
             int trunkSides = (int)LOFT.Get("medium").Get("trunkSides").Number;
+            if (detail != null)
+            {
+                // (an even count, as the page's are: the pieces split at the middle front and back)
+                int Fewer(int n) => Math.Max(6, 2 * (int)Math.Round(n * detail.Sides / 2));
+                sides = Fewer(sides);
+                trunkSides = Fewer(trunkSides);
+                rowDensity *= detail.Rows;
+            }
             // :4987-4999 the rings on the base mesh's own joints
             D3[] rigPoints = Rig.BindPoints(body);
             BaseBody.BindJoints baseJoints = BaseBody.BindJointsOf(baseRig, rigPoints, body.HeightM, baseRecord.Apart, baseRecord.WristToFist);

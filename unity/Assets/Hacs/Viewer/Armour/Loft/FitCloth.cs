@@ -53,8 +53,9 @@ namespace Hacs.Viewer
     {
         internal static double Sign(double x) => double.IsNaN(x) ? double.NaN : x > 0 ? 1 : x < 0 ? -1 : 0;
         private static bool IsArmName(string name) => name.Contains("Upper") || name.Contains("Fore");
-        private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (name.Substring(1) == "Thigh" || name.Substring(1) == "Shin" || name.Substring(1) == "Foot");
-        private static bool OtherLeg(string name, string flesh) => IsLeg(name) && IsLeg(flesh) && name[0] != flesh[0];
+        private static bool IsLeg(string name) => name.Length > 1 && (name[0] == 'l' || name[0] == 'r') && (After(name, "Thigh") || After(name, "Shin") || After(name, "Foot"));
+        // (name.Substring(1) == rest, without the substring)
+        private static bool After(string name, string rest) => name.Length == rest.Length + 1 && string.CompareOrdinal(name, 1, rest, 0, rest.Length) == 0;
 
         private sealed class Sample
         {
@@ -62,11 +63,23 @@ namespace Hacs.Viewer
             public string Name;
             public double Swell;
             public bool Arm;
+            // (worked out once a sample, not once a sample a vertex: its name's leg side ('l', 'r'; 0 not a leg), whether its name is an arm's, its side of
+            // the trunk (the same sum as the loop's, so the same value))
+            public char Leg;
+            public bool ArmName;
+            public double Side;
         }
 
         /// <summary>Fit the pieces of <paramref name="mesh"/> to its base skin (the pieces lofted, the skin added). Returns what the later stages (clearBoards aside) need.</summary>
-        public static FitContext Run(FitMesh mesh, FitPart[] partList, IFitParts parts, FitSpec spec, bool armoured)
+        /// <summary>(proof, the crowd dress's profile) When set, each step of <see cref="Run"/> adds its time here, ms, by name. Off: nothing timed.</summary>
+        public static Action<string, long> Laps;
+
+        public static FitContext Run(FitMesh mesh, FitPart[] partList, IFitParts parts, FitSpec spec, bool armoured, LoftDetail detail = null)
         {
+            // (the skin's sampling: the page's, but for a crowd's coarser loft, LoftDetail.Sampling)
+            double sampling = detail != null && detail.Sampling != 1 ? spec.Sampling * detail.Sampling : spec.Sampling;
+            long lap = System.Diagnostics.Stopwatch.GetTimestamp();
+            void Lap(string step) { if (Laps != null) { Laps(step, lap); lap = System.Diagnostics.Stopwatch.GetTimestamp(); } }
             var ctx = new FitContext { Mesh = mesh, Spec = spec, Parts = parts, Armoured = armoured, Start = mesh.Base.Start, Count = mesh.Base.Count };
             int start = ctx.Start, count = ctx.Count;
             foreach (FitPart part in partList)
@@ -107,7 +120,7 @@ namespace Hacs.Viewer
             {
                 var key = KeyOf(point.X, point.Y, point.Z);
                 if (!cells.TryGetValue(key, out List<Sample> list)) cells[key] = list = new List<Sample>();
-                list.Add(new Sample { Point = point, Name = name, Swell = swell, Arm = IsArmName(name) || armSkin || ArmOf(point, name) != null });
+                list.Add(new Sample { Point = point, Name = name, Swell = swell, Arm = IsArmName(name) || armSkin || ArmOf(point, name) != null, Leg = IsLeg(name) ? name[0] : '\0', ArmName = IsArmName(name) });
             }
             for (int vertex = start; vertex < start + count; vertex++)
             {
@@ -134,7 +147,7 @@ namespace Hacs.Viewer
                 if (name == null) continue;
                 D3 p0 = mesh.P(c0), p1 = mesh.P(c1), p2 = mesh.P(c2);
                 double longest = Math.Max(Math.Max(D3.Length(D3.Sub(p0, p1)), D3.Length(D3.Sub(p1, p2))), D3.Length(D3.Sub(p2, p0)));
-                double steps = Math.Min(Math.Ceiling(longest / (spec.Across * spec.Sampling)), Math.Ceiling(spec.Farthest / (spec.Across * spec.Sampling)));
+                double steps = Math.Min(Math.Ceiling(longest / (spec.Across * sampling)), Math.Ceiling(spec.Farthest / (spec.Across * sampling)));
                 if (steps < 2) continue;
                 double swell = Math.Min(Math.Min(mesh.Base.Swell[c0 - start], mesh.Base.Swell[c1 - start]), mesh.Base.Swell[c2 - start]);
                 bool armSkin = mesh.Base.ArmSkin[c0 - start] != 0 && mesh.Base.ArmSkin[c1 - start] != 0 && mesh.Base.ArmSkin[c2 - start] != 0;
@@ -149,6 +162,7 @@ namespace Hacs.Viewer
                         AddSample(p, name, swell, armSkin);
                     }
             }
+            Lap("cloth: samples");
             // Which part a ring is on: the one whose axis it runs along and whose line its middle lies on (its lean aside).
             var ringPart = new Dictionary<int, string>();
             string PartOf(FitRing ring)
@@ -284,6 +298,28 @@ namespace Hacs.Viewer
                 ctx.PieceTop[ring.Piece] = ctx.PieceTop.TryGetValue(ring.Piece, out double top) ? Math.Max(top, ring.T) : ring.T;
             }
             double capTop = spec.ClosedTopTrunk;
+            foreach (List<Sample> list in cells.Values)
+                foreach (Sample s in list) s.Side = Sign(D3.Dot(D3.Sub(s.Point, trunkFrame.Part.A), trunkFrame.WidthAxis));
+            // (the cells in a box of arrays, as the dictionary holds them, and each cell stamped with the vertex that last looked in it: the page's
+            // `visited` set, without a set made and hashed a vertex; one list for every vertex, cleared)
+            int minX = int.MaxValue, minY = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue, maxZ = int.MinValue;
+            foreach ((int, int, int) key in cells.Keys)
+            {
+                minX = Math.Min(minX, key.Item1); maxX = Math.Max(maxX, key.Item1);
+                minY = Math.Min(minY, key.Item2); maxY = Math.Max(maxY, key.Item2);
+                minZ = Math.Min(minZ, key.Item3); maxZ = Math.Max(maxZ, key.Item3);
+            }
+            long box = cells.Count == 0 ? 0 : ((long)maxX - minX + 1) * ((long)maxY - minY + 1) * ((long)maxZ - minZ + 1);
+            // (a box too big for arrays, as points thrown far off would make: the set, as the page)
+            bool boxed = box <= 16_000_000;
+            int nx = boxed && cells.Count > 0 ? maxX - minX + 1 : 0, ny = boxed && cells.Count > 0 ? maxY - minY + 1 : 0, nz = boxed && cells.Count > 0 ? maxZ - minZ + 1 : 0;
+            var visited = boxed ? null : new HashSet<(int, int, int)>();
+            var grid = new List<Sample>[nx * ny * nz];
+            var stamp = new int[grid.Length];
+            if (boxed) foreach (KeyValuePair<(int, int, int), List<Sample>> cell in cells)
+                grid[((cell.Key.Item1 - minX) * ny + (cell.Key.Item2 - minY)) * nz + (cell.Key.Item3 - minZ)] = cell.Value;
+            int looking = 0;
+            var besides = new List<double>();
             for (int vertex = 0; vertex < mesh.Count; vertex++)
             {
                 FitRing ring = mesh.RingOfVertex(vertex);
@@ -306,7 +342,8 @@ namespace Hacs.Viewer
                 double standoff = Math.Max(1, radius / flat);
                 double need = 0;
                 bool capped = false, legs = false;
-                var visited = new HashSet<(int, int, int)>();
+                looking++;
+                visited?.Clear();
                 bool soft = (worn.TryGetValue(name, out string wk) ? wk : KindOf(vertex)) == "soft";
                 double inward = LoftRoles.Cinched.Contains(mesh.Colors[vertex]) || soft ? radius * (1 - spec.Tightest) : 0;
                 double capShare = name == "trunk" && !RibCut(vertex, name) && ctx.PieceTop[ring.Piece] >= capTop ? Math.Max(0, Math.Min(1, (ring.T - capTop + spec.CapRamp) / spec.CapRamp)) : 0;
@@ -315,8 +352,9 @@ namespace Hacs.Viewer
                 double side = IsLeg(name) ? Sign(D3.Dot(D3.Sub(ring.Center, trunkFrame.Part.A), trunkFrame.WidthAxis)) : 0;
                 double past = spec.Deeper;
                 double armOnLine = double.PositiveInfinity;
-                var besides = new List<double>();
+                besides.Clear();
                 FitFrame ownFrame = ctx.Frames[name];
+                bool nameLeg = IsLeg(name), ribCut = RibCut(vertex, name);
                 for (double step = -inward; step <= Math.Min(past, spec.Farthest); step += size)
                 {
                     int cx = (int)Math.Floor((p.X + dir.X * step) / size), cy = (int)Math.Floor((p.Y + dir.Y * step) / size), cz = (int)Math.Floor((p.Z + dir.Z * step) / size);
@@ -324,14 +362,28 @@ namespace Hacs.Viewer
                         for (int dy = -1; dy <= 1; dy++)
                             for (int dz = -1; dz <= 1; dz++)
                             {
-                                var key = (cx + dx, cy + dy, cz + dz);
-                                if (!visited.Add(key)) continue;
-                                if (!cells.TryGetValue(key, out List<Sample> list)) continue;
+                                List<Sample> list;
+                                if (boxed)
+                                {
+                                    long gx = (long)cx + dx - minX, gy = (long)cy + dy - minY, gz = (long)cz + dz - minZ;
+                                    if (gx < 0 || gx >= nx || gy < 0 || gy >= ny || gz < 0 || gz >= nz) continue;
+                                    int at = (int)((gx * ny + gy) * nz + gz);
+                                    if (stamp[at] == looking) continue;
+                                    stamp[at] = looking;
+                                    list = grid[at];
+                                    if (list == null) continue;
+                                }
+                                else
+                                {
+                                    var key = (cx + dx, cy + dy, cz + dz);
+                                    if (!visited.Add(key)) continue;
+                                    if (!cells.TryGetValue(key, out list)) continue;
+                                }
                                 foreach (Sample s in list)
                                 {
                                     // (A leg's piece clears its own leg and the trunk over it, not the other leg across the gap between them.)
-                                    if (OtherLeg(name, s.Name)) continue;
-                                    if (side != 0 && Sign(D3.Dot(D3.Sub(s.Point, trunkFrame.Part.A), trunkFrame.WidthAxis)) == -side) continue;
+                                    if (nameLeg && s.Leg != '\0' && name[0] != s.Leg) continue;
+                                    if (side != 0 && s.Side == -side) continue;
                                     // (The belly's dome not for a piece worn under it.)
                                     if (under && s.Swell > spec.Overhang) continue;
                                     D3 rel = D3.Sub(s.Point, ring.Center);
@@ -340,9 +392,9 @@ namespace Hacs.Viewer
                                     D3 aside = D3.Sub(rel, D3.Scale(dir, along));
                                     double up = D3.Dot(aside, ownFrame.Axis);
                                     if (Math.Abs(up) > spec.AlongBand || D3.Length(D3.Sub(aside, D3.Scale(ownFrame.Axis, up))) > spec.Across) continue;
-                                    if (name == "trunk" && !overCap && s.Arm && !RibCut(vertex, name))
+                                    if (name == "trunk" && !overCap && s.Arm && !ribCut)
                                     {
-                                        if (IsArmName(s.Name)) armOnLine = Math.Min(armOnLine, along);
+                                        if (s.ArmName) armOnLine = Math.Min(armOnLine, along);
                                         else besides.Add(along);
                                         if (capShare > 0)
                                         {
@@ -354,7 +406,7 @@ namespace Hacs.Viewer
                                     // (The arm's flesh fits a piece on the arm, the rest of the skin a piece on the rest.)
                                     if (s.Arm != onArm && !(s.Arm && overCap)) continue;
                                     past = Math.Max(past, along - radius + spec.Deeper);
-                                    if (along > need) { need = along; capped = s.Arm && !onArm; legs = name == "trunk" && IsLeg(s.Name); }
+                                    if (along > need) { need = along; capped = s.Arm && !onArm; legs = name == "trunk" && s.Leg != '\0'; }
                                 }
                             }
                 }
@@ -383,6 +435,7 @@ namespace Hacs.Viewer
                 };
                 ctx.ShareVertices.Add(vertex);
             }
+            Lap("cloth: the reach of each worn point");
             // (Each worn point's part, for its weights: clothHeat.)
             mesh.WornPart = new Dictionary<int, string>();
             foreach (int vertex in ctx.ShareVertices) mesh.WornPart[vertex] = shares[vertex].Name;
@@ -423,8 +476,15 @@ namespace Hacs.Viewer
                     foreach (int other in vertices)
                     {
                         double d = mesh.RingA[other] - mesh.RingA[vertex];
-                        double gap = Math.Abs(PageMath.Atan2(PageMath.Sin(d), PageMath.Cos(d)));
-                        if (gap > spec.HardSpan) continue;
+                        // (the page's wrapped gap, atan2(sin, cos), worked out only near the span's edge: elsewhere the plain wrap, far from the edge
+                        // by more than any rounding, decides the same; the sum below runs in the same order either way)
+                        double wrapped = Math.Abs(Math.IEEERemainder(d, 2 * Math.PI));
+                        if (wrapped > spec.HardSpan + 1e-6) continue;
+                        if (wrapped >= spec.HardSpan - 1e-6)
+                        {
+                            double gap = Math.Abs(PageMath.Atan2(PageMath.Sin(d), PageMath.Cos(d)));
+                            if (gap > spec.HardSpan) continue;
+                        }
                         sum += shares[other].Share;
                         weight += 1;
                     }
@@ -454,7 +514,8 @@ namespace Hacs.Viewer
                 }
                 for (int pass = 0; pass < spec.AlongPasses; pass++)
                 {
-                    Array.Copy(laidOf, before, laidOf.Length);
+                    // (the pass reads only this piece's rings: only they are copied, not the whole mesh a piece a pass)
+                    foreach (int id in ids) foreach (int v in byRing[id]) before[v] = laidOf[v];
                     for (int index = 0; index < ids.Count; index++)
                     {
                         List<int> vertices = byRing[ids[index]];
@@ -485,10 +546,14 @@ namespace Hacs.Viewer
                 double under = SkinUnder(s.Radius * laid, s.Thick, vertex, s.Radius / s.Standoff, s.CutSqueeze);
                 mesh.SetW(vertex, new D3(center.X + s.Dir.X * under, center.Y + s.Dir.Y * under, center.Z + s.Dir.Z * under));
             }
+            Lap("cloth: laid round and along");
             HoldLegsUnderWaist(ctx);
             FitLayers.RaiseCollars(ctx);
+            Lap("cloth: legs, collars raised");
             FitLayers.KeepLayersInside(ctx);
+            Lap("cloth: layers kept inside");
             FitLayers.TuckCollars(ctx);
+            Lap("cloth: collars tucked");
             // (A family body's belly is the model's own: the trunk's skin no piece lies over is found on the pieces themselves, `open`; under
             // armour the skin is left out by the armour's own table, coverage.)
             if (mesh.Base.Family && !armoured) mesh.Base.Open = SkinInTheOpen(ctx, "trunk");

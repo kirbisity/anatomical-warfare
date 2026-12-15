@@ -343,15 +343,19 @@ namespace Hacs.Viewer
             bool within = false;
             int limiting = int.MinValue;
             bool hasLimiting = false;
+            // (made once and cleared each call: a cleared dictionary keeps the order of what is put in it next, as a new one)
+            var below = new Dictionary<int, Layer>();
+            var above = new Dictionary<int, Layer>();
+            var pieces = new List<int>();
             double Surface(string name, double placeT, double placeAngle, Layer layer)
             {
                 double limit = double.PositiveInfinity;
                 within = false;
                 hasLimiting = false;
                 int row = RowOf(placeT), column = ColumnOf(placeAngle);
-                var below = new Dictionary<int, Layer>();
-                var above = new Dictionary<int, Layer>();
-                var pieces = new List<int>();
+                below.Clear();
+                above.Clear();
+                pieces.Clear();
                 for (int dr = -spec.LayReach; dr <= spec.LayReach; dr++)
                     for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
                     {

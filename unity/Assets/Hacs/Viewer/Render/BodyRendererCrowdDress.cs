@@ -65,6 +65,105 @@ namespace Hacs.Viewer
         /// </summary>
         public static int DressVariants = VariantsAsked();
 
+        /// <summary>(proof) <c>-hacsCrowdProfile</c>: each build's steps timed (CPU ms of the thread) and their allocations summed: <see cref="ProfileReport"/>.</summary>
+        public static bool Profile = ProfileOn();
+
+        private static bool ProfileOn()
+        {
+            bool on = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdProfile") >= 0;
+            if (on) FitCloth.Laps = (step, from) => Note(step, from, 0);
+            return on;
+        }
+
+        private static readonly object ProfileLock = new object();
+        private static readonly List<string> ProfileOrder = new List<string>();
+        private static readonly Dictionary<string, (double ms, long bytes, int count)> ProfileSums = new Dictionary<string, (double, long, int)>();
+
+        private static void Note(string step, long from, long bytesFrom)
+        {
+            double ms = (Stopwatch.GetTimestamp() - from) * 1000.0 / Stopwatch.Frequency;
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - bytesFrom;
+            lock (ProfileLock)
+            {
+                if (!ProfileSums.TryGetValue(step, out var sum)) ProfileOrder.Add(step);
+                ProfileSums[step] = (sum.ms + ms, sum.bytes + bytes, sum.count + 1);
+            }
+        }
+
+        /// <summary>(proof) The builds' steps: wall ms, MB allocated, times, summed over every build so far; with the collections counted since the start.</summary>
+        public static string ProfileReport()
+        {
+            var o = new StringBuilder();
+            lock (ProfileLock)
+            {
+                double all = 0;
+                long bytes = 0;
+                foreach (string step in ProfileOrder) { all += ProfileSums[step].ms; bytes += ProfileSums[step].bytes; }
+                o.AppendFormat(CultureInfo.InvariantCulture, "dress build steps, summed over the builds: {0:F0} ms, {1:F0} MB allocated; GC collections gen0 {2} gen1 {3}\n", all, bytes / 1048576.0, GC.CollectionCount(0), GC.CollectionCount(1));
+                foreach (string step in ProfileOrder)
+                {
+                    var s = ProfileSums[step];
+                    o.AppendFormat(CultureInfo.InvariantCulture, "  {0,-34} {1,8:F0} ms {2,5:F1}% {3,8:F1} MB  x{4}\n", step, s.ms, all > 0 ? 100 * s.ms / all : 0, s.bytes / 1048576.0, s.count);
+                }
+            }
+            return o.ToString();
+        }
+
+        /// <summary>ArmourPipeline.Build step by step, each timed (the same calls in the same order: the same output).</summary>
+        private static FitFinal ProfiledBuild(DressGroup g)
+        {
+            long t = Stopwatch.GetTimestamp(), b = GC.GetAllocatedBytesForCurrentThread();
+            void Step(string name) { Note(name, t, b); t = Stopwatch.GetTimestamp(); b = GC.GetAllocatedBytesForCurrentThread(); }
+            BodyRecord body = g.Body;
+            ArmourDress dress = g.Dress;
+            BaseRig rig = g.Rig;
+            ArmourMesh built = ArmourBuild.Pieces(body, dress, rig, Detail);
+            Step("loft: ArmourBuild.Pieces");
+            FitMesh mesh = FitFromBuild.Mesh(built, out FitPart[] partList);
+            var parts = new ArmourParts(built, partList, dress, ArmourPipeline.Spec);
+            Step("fit: FitFromBuild.Mesh");
+            FitBaseSkin.Add(mesh, body, rig, parts, partList, ArmourPipeline.Spec);
+            Step("fit: FitBaseSkin.Add");
+            FitCloth.Run(mesh, partList, parts, ArmourPipeline.Spec, Js2.Truthy(dress.Look.Get("armor")), Detail);
+            Step("fit: FitCloth.Run");
+            FitBoards.RidePieces(mesh);
+            Step("fit: riders");
+            ArmourLoft.RelayDecals(mesh);
+            Step("fit: decals");
+            FitBoards.CapsFollow(mesh, ArmourPipeline.Spec);
+            FitBoards.ClearBoards(mesh);
+            Step("fit: caps, boards");
+            FitFinishInputs.LoftJoints(body, rig, out D3[] points, out BoneFrame[] frames);
+            var inputs = new FitFinishInputs
+            {
+                Frames = frames, Points = points, Look = dress.Look, Faction = dress.Faction, Outfit = dress.Outfit,
+                Tight = dress.Look.Get("fit").AsString() == "tight", RibBand = false, HideCovered = true, HeatBoneNames = FitFinishInputs.HeatNamesOf(rig), SkinRig = rig,
+            };
+            FitFinal final = FitFinish.Run(mesh, parts, ArmourPipeline.Spec, inputs);
+            Step("finish: FitFinish.Run");
+            return final;
+        }
+
+        /// <summary>
+        /// The crowd's loft, coarser than a lead's (LoftDetail): <c>-hacsCrowdSides S</c>, <c>-hacsCrowdRows R</c> the shares kept, <c>-hacsCrowdSampling F</c> the
+        /// skin's sampling spread (all 1: the page's own).
+        /// </summary>
+        public static LoftDetail Detail = DetailAsked();
+
+        private static LoftDetail DetailAsked()
+        {
+            double Arg(string name, double otherwise)
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                int at = Array.IndexOf(args, name);
+                return at >= 0 && at + 1 < args.Length && double.TryParse(args[at + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : otherwise;
+            }
+            // (the default: half the sides and rings, the skin sampled 3 times as far apart: custom500's 28 builds 40.8 s of one thread at the page's
+            // detail, 4-5 s so with the shared fixes; no loss to be seen at crowd distances, a loss of the lames' and splints' count at arm's length)
+            var detail = new LoftDetail { Sides = Arg("-hacsCrowdSides", 0.5), Rows = Arg("-hacsCrowdRows", 0.5), Sampling = Arg("-hacsCrowdSampling", 3) };
+            return detail.Sides == 1 && detail.Rows == 1 && detail.Sampling == 1 ? null : detail;
+        }
+
         private static int VariantsAsked()
         {
             string[] args = Environment.GetCommandLineArgs();
@@ -89,6 +188,8 @@ namespace Hacs.Viewer
             public Task<Made[]> Task;
             /// <summary>The paints' skins made so far, one a frame (a mesh upload each: the main thread's), the group drawn in its dress once all are.</summary>
             public readonly List<Skin> Uploaded = new List<Skin>();
+            /// <summary>(proof, -hacsCrowdDetailAB) The group's skins at the other loft detail, swapped in by <see cref="SwapCrowdDetail"/>.</summary>
+            public Skin[] Other;
             public int Skin = -1;
             public bool Failed;
             public string Note;
@@ -334,6 +435,8 @@ namespace Hacs.Viewer
             var clock = Stopwatch.StartNew();
             var todo = new List<DressGroup>();
             foreach (DressGroup g in _groups) if (!g.Failed && g.Skin < 0 && g.Task == null && PlanPaints(g)) todo.Add(g);
+            int gcFrom = GC.CollectionCount(0);
+            long heapFrom = GC.GetTotalMemory(false);
             var made = new Made[todo.Count][];
             var failed = new Exception[todo.Count];
             System.Threading.Tasks.Parallel.For(0, todo.Count, new ParallelOptions { MaxDegreeOfParallelism = LoadWorkers }, k =>
@@ -349,6 +452,15 @@ namespace Hacs.Viewer
                 g.Task = null;
             }
             DressLoadMs = clock.Elapsed.TotalMilliseconds;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDetailAB") >= 0) BuildOtherDetail();
+            string gcCost = "";
+            if (Profile)
+            {
+                var gc = Stopwatch.StartNew();
+                GC.Collect();
+                gcCost = "; one full collection now " + gc.Elapsed.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture) + " ms";
+            }
+            if (Profile) UnityEngine.Debug.Log("[crowd dress] the load's builds: " + DressLoadMs.ToString("F0", CultureInfo.InvariantCulture) + " ms, " + todo.Count + " groups\n" + ProfileReport() + "collections during the load's builds: " + (GC.CollectionCount(0) - gcFrom) + ", heap " + (heapFrom / 1048576) + " MB before, " + (GC.GetTotalMemory(false) / 1048576) + " MB after" + gcCost);
         }
 
         private void StartBuilds()
@@ -378,18 +490,76 @@ namespace Hacs.Viewer
         private static float Linear(float c) => c <= 0.04045f ? c / 12.92f : (float)Math.Pow((c + 0.055) / 1.055, 2.4);
 
         /// <summary>A worker's job: the group's dress built and painted, its occlusion, its far body in its colours and its mean colour.</summary>
-        private static Made[] Work(DressGroup g)
+        private static Made[] Work(DressGroup g) => Work(g, Detail);
+
+        /// <summary>
+        /// (proof) Each made group built again at the other loft detail (the page's own if the crowd's is coarser, else half), its skins kept aside: the same
+        /// frame drawn both ways by <see cref="SwapCrowdDetail"/>.
+        /// </summary>
+        private void BuildOtherDetail()
+        {
+            LoftDetail other = Detail == null ? new LoftDetail { Sides = 0.5, Rows = 0.5, Sampling = 2 } : null;
+            foreach (DressGroup g in _groups)
+            {
+                if (g.Skin < 0 || g.Failed || !PlanPaints(g)) continue;
+                try
+                {
+                    Made[] made = Work(g, other);
+                    g.Other = new Skin[made.Length];
+                    for (int k = 0; k < made.Length; k++)
+                    {
+                        ArmourSkin dressed = ArmourSkins.Make(made[k].Paint, _armourShader, SplitMeshes.Upload(made[k].Split));
+                        g.Other[k] = new Skin
+                        {
+                            Near = dressed.Split.Mesh,
+                            Far = BodyMeshes.WithArmourStreams(BodyMeshes.Of(made[k].Far, g.Info.Name + " (crowd dress " + k + ", other detail, far)", made[k].Far.Colors)),
+                            Materials = dressed.Materials,
+                            Men = g.Variants[k].Men.ToArray(),
+                            Dress = true,
+                        };
+                    }
+                }
+                catch (Exception) { g.Other = null; }
+                foreach (Variant v in g.Variants) v.Plan = null;
+            }
+        }
+
+        /// <summary>(proof) Every group's skins swapped with those at the other loft detail (-hacsCrowdDetailAB); again swaps them back.</summary>
+        public void SwapCrowdDetail()
+        {
+            foreach (DressGroup g in _groups)
+            {
+                if (g.Other == null || g.Skin < 0) continue;
+                for (int k = 0; k < g.Other.Length; k++)
+                {
+                    Skin was = _skins[g.Skin + k];
+                    _skins[g.Skin + k] = g.Other[k];
+                    g.Other[k] = was;
+                }
+            }
+        }
+
+        private static Made[] Work(DressGroup g, LoftDetail detail)
         {
             var clock = Stopwatch.StartNew();
-            FitFinal built = ArmourPipeline.Build(g.Body, g.Dress, g.Rig);
+            FitFinal built = Profile && detail == Detail ? ProfiledBuild(g) : ArmourPipeline.Build(g.Body, g.Dress, g.Rig, detail);
+            long lap = Profile ? Stopwatch.GetTimestamp() : 0;
+            long bytes = Profile ? GC.GetAllocatedBytesForCurrentThread() : 0;
             var made = new Made[g.Variants.Count];
             float[] occlusion = null;
+            ClothWear.WearMarks marks = null;
             for (int k = 0; k < made.Length; k++)
             {
                 // (each paint over the one build: Paint copies what it grows, the build is read only)
-                ArmourPaint paint = ArmourSkins.Paint(g.Body, g.Rig, g.Variants[k].Plan, built);
+                long pt = Profile ? Stopwatch.GetTimestamp() : 0;
+                // (the paints after the first: only their colours made again over the first's masks, parts and mesh arrays, where that gives the same)
+                ArmourPaint paint = k > 0 ? ArmourSkins.Repaint(made[0].Paint, g.Body, g.Rig, g.Variants[k].Plan, ref marks) : null;
+                bool repainted = paint != null;
+                paint ??= ArmourSkins.Paint(g.Body, g.Rig, g.Variants[k].Plan, built);
+                if (Profile) { Note("paint: ArmourSkins.Paint", pt, 0); pt = Stopwatch.GetTimestamp(); }
                 // (the layers' shading is the build's shape, the same under every paint where the paint adds no gear)
                 if (occlusion == null || occlusion.Length != paint.Final.Vertices) occlusion = ArmourSkins.OcclusionOf(paint);
+                if (Profile) { Note("paint: occlusion", pt, 0); pt = Stopwatch.GetTimestamp(); }
                 FitFinal f = paint.Final;
                 var linear = new float[f.Vertices * 3];
                 double r = 0, gr = 0, b = 0;
@@ -403,14 +573,21 @@ namespace Hacs.Viewer
                     r += cr; gr += cg; b += cb;
                 }
                 int count = Math.Max(1, f.Vertices);
+                SplitMeshes.SplitData split = repainted
+                    ? SplitMeshes.Repainted(made[0].Split, g.Info.Name + " (crowd dress " + k + ")", paint.Colors, occlusion, Linear)
+                    : ArmourSkins.Prepare(paint, g.Info.Name + " (crowd dress " + k + ")", occlusion, Linear);
+                if (Profile) { Note("paint: split mesh arrays", pt, 0); pt = Stopwatch.GetTimestamp(); }
+                FarMesh far = FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear);
+                if (Profile) Note("paint: far body", pt, 0);
                 made[k] = new Made
                 {
                     Paint = paint,
-                    Split = ArmourSkins.Prepare(paint, g.Info.Name + " (crowd dress " + k + ")", occlusion, Linear),
-                    Far = FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear),
+                    Split = split,
+                    Far = far,
                     Mean = new Vector4((float)(r / count), (float)(gr / count), (float)(b / count), 1f),
                 };
             }
+            if (Profile) Note("paints all", lap, bytes);
             g.BuildMs = clock.Elapsed.TotalMilliseconds;
             return made;
         }
@@ -607,7 +784,11 @@ namespace Hacs.Viewer
         {
             if (_dressFar != null) { Destroy(_dressFar); _dressFar = null; }
             // (the skins are released with the rest, but for a group's paints not yet all made; a build still running finishes into nothing)
-            foreach (DressGroup g in _groups) foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
+            foreach (DressGroup g in _groups)
+            {
+                foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
+                if (g.Other != null) foreach (Skin made in g.Other) DestroySkinMeshes(made);
+            }
             _groups.Clear();
             _dressRunning = 0;
         }
