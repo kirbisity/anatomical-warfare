@@ -106,6 +106,17 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   needle is kept: the whole model within `FullTrees` (14 m), the asset's far self beyond; ferns and shrubs whole to 18 m; the grass's shares raised.
   Sengoku 9.29M in PC Tracking (Wide 12.9M), the wood battle 8.90M Tracking (12.6M Wide); the phone keeps round 13's numbers (`FullTreesPhone`,
   `GrassKeepPhone`). Dunnottar's wall-heads broken in ragged steps (proof 42).
+- Round 14b (2026-12-14), edoMansion 32% brighter on the iPhone target than the Mac (the iPhone lane's w3p sweep, round 8). Three causes, each fixed where it
+  starts (proof 43; the 29-place phone sweep on both targets now within 6%, edoMansion 66.5 vs 66.6):
+  - The Dust sky's HDRI (kloofendal) has its sun at 117,248, past a half float. On the iPhone (ASTC HDR, half-float shaders) the reflection probe's take of it
+    and its blur went infinite and NaN; the take was left out and the place kept a sky-only ambient. `SkyHdrClamp` holds HDR skies at 1,000 on the iPhone
+    import only (60,000 still went NaN in the blur). Cost: mobei and carrhae 5-6% brighter on the phone than the Mac, the part of the sun the PC's probe blur
+    leaks into its ambient (against `HarmonicsOf`'s own rule that the sun is the direct light's). The hub's call: stop that leak on every target too?
+  - The probe's picture is now the director's own half-float cube (`ProbeTarget`), cleared when made, on a new place's first take and after a blown take; a
+    take more than 1% NaN counts as blown. Before, the picture (B10G11R11 on the iPhone, half on the Mac) was carried from place to place as the scene's mirror,
+    so one bad take spoiled the next places' (the sweep's edoMansion after cajamarca, then mobei, catalaunian, carrhae).
+  - With the probe off, URP Terrain/Lit on the iPhone target was lit by a stale green-white ambient under Trilight. `ApplyAmbient` now gives Trilight's own
+    harmonics as Custom (cleared first: an equal assignment is not sent on). The Mac draws the same as before.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
