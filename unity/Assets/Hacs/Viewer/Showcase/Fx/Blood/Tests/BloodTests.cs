@@ -198,6 +198,37 @@ namespace Hacs.Viewer.Showcase.Blood.Tests
             Same(whole, live, "after a seek back");
         }
 
+        /// <summary>
+        /// (round 32, the rare long blood frame) A worker the system puts aside while it holds a man is not waited on: the main thread makes the man
+        /// itself, and the frames are the same as run whole.
+        /// </summary>
+        [Test]
+        public void AStalledWorkerIsNotWaitedOn()
+        {
+            Fight fight = Array.Find(Gold.fights, f => f.name == "duel-sengoku");
+            BloodPlayer whole = Player(fight), live = Player(fight);
+            BloodPlayer.StallForTest = 400;
+            double worst = 0;
+            try
+            {
+                var watch = new System.Diagnostics.Stopwatch();
+                for (int frame = 0; frame <= 40; frame++)
+                {
+                    watch.Restart();
+                    live.RunLive(frame);
+                    worst = Math.Max(worst, watch.Elapsed.TotalMilliseconds);
+                    if (live.Frame < 0) continue;
+                    whole.RunTo(live.Frame);
+                    Same(whole, live, "frame " + live.Frame);
+                }
+                live.RunTo(40);
+                whole.RunTo(40);
+                Same(whole, live, "the end");
+            }
+            finally { BloodPlayer.StallForTest = 0; }
+            Assert.Less(worst, 200, "the longest live frame (ms): a stalled worker waited on");
+        }
+
         private static void Same(BloodPlayer a, BloodPlayer b, string where)
         {
             Assert.AreEqual(a.Frame, b.Frame, where + ": frame");

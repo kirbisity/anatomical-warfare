@@ -237,6 +237,7 @@ namespace Hacs.Viewer.Env
         /// <summary>Once a frame before drawing: the fight's clock (s), how far the air and the clouds have travelled, the cloud over the fight, the haze's share of shade, the meter.</summary>
         public void Update(Camera camera, double time)
         {
+            _steel?.Step();
             if (!_open || camera == null) return;
             double wx = _base.X, wz = _base.Z, speed = _base.Speed * _weather.Wind, gust = Math.Min(1, _base.Gust + _weather.Gust);
             EnvGlobals.SetTime(time);
@@ -266,7 +267,7 @@ namespace Hacs.Viewer.Env
             if (_steel != null && Math.Abs(onFight - _steelShare) > EnvConfig.Steel.Again)
             {
                 _steelShare = onFight;
-                _steel.BakeOpen(_air, _day.MeterSky ?? 1, onFight);
+                _steel.BakeOpen(_air, _day.MeterSky ?? 1, onFight, sliced: true);
             }
         }
 
