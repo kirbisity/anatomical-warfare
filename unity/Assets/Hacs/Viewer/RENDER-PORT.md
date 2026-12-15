@@ -240,7 +240,10 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
     KIT_HAIR, FACTION_HAIR) is Japanese, Korean or Chinese, Jurchen, steppe or American in the dark colours his named men are authored in.
   - Feet: a crowd man near the camera wears his kit's footwear (`HandsFeetRenderer`, footwear.js through `Footwear`, already the leads'), on
     the unmeasured ankle (ANKLE_FIT), the meshes shared by kind, design and colours and made at the load (w4m: `MakeCrowdShoes`, the parts on worker threads; made at the first
-    frame that showed them they took one frame 216 ms on custom250); his far body keeps G1's foot (`-hacsCrowdFeet 0`: G1's foot throughout). His hands stay G1's balls.
+    frame that showed them they took one frame 216 ms on custom250). (w4n) Built once a shape: each of the 12 shapes of custom500 with
+    its palette all black and once with each colour white, each vertex's colour read as base + weight x colour (footwear.js's colours are affine
+    in each), and the 938 shoes (each man's palette, his skin in the sandals' toes) painted from them, equal to their own builds
+    (`-hacsCrowdShoeCheck`: largest difference 0); his far body keeps G1's foot (`-hacsCrowdFeet 0`: G1's foot throughout). His hands stay G1's balls.
 - **Crowd faces near the camera.** A crowd head is the template's coarse lattice painted from the face's thumbnail (`painted: true`, face.js
   :654-662), which reads as a smooth ball at a few metres. `HeadRendererCrowdFaces.cs`: a crowd man whose head stands `CrowdFacePixels` (24,
   with `LodBand`; `-hacsCrowdFacePixels`) tall or more is drawn in his template's photo head instead, as a lead's (full lattice, the face's
