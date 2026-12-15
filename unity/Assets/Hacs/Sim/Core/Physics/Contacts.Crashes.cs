@@ -184,13 +184,19 @@ namespace Hacs.Sim.Physics
             if (key == "head") return Fighters.Point(fighter.V, P.Head);
             double kg = 0;
             for (int k = 0; k < TrunkParticleCount; k += 1) kg = kg + fighter.Body.Masses[TrunkParticle(k)];
-            double[] sum = { 0, 0, 0 };
+            // (V3.Add(sum, V3.Scale(Point(V, index), mass)) per particle as numbers, from 0, in the same order.)
+            double sx = 0, sy = 0, sz = 0;
+            double[] v = fighter.V;
             for (int k = 0; k < TrunkParticleCount; k += 1)
             {
                 int index = TrunkParticle(k);
-                sum = V3.Add(sum, V3.Scale(Fighters.Point(fighter.V, index), fighter.Body.Masses[index]));
+                double mass = fighter.Body.Masses[index];
+                sx = sx + v[index * 3] * mass;
+                sy = sy + v[index * 3 + 1] * mass;
+                sz = sz + v[index * 3 + 2] * mass;
             }
-            return V3.Scale(sum, 1 / kg);
+            double over = 1 / kg;
+            return new[] { sx * over, sy * over, sz * over };
         }
 
         /// <summary>

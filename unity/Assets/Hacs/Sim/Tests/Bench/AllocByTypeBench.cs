@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using Hacs.Game;
 using Hacs.Game.Control;
+using Hacs.Game.Frames;
 using Hacs.Game.Host;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
@@ -54,12 +55,25 @@ namespace Hacs.Sim.Tests.Bench
         {
             var data = new LiveHostData(name => SimFiles.Read("Data", name), path => System.IO.File.ReadAllText(System.IO.Path.Combine(System.IO.Path.GetFullPath(System.IO.Path.Combine(SimFiles.Root, "..", "..", "..", "..")), "assets", path)));
             LiveHost live = new LiveHost(data, () => 0, (kind, payload, length) => { });
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + BigBattleBench.CustomFile(n / 2) + "},\"seed\":1,\"playAs\":-1}");
+            // HACS_BENCH_WARM: steps before the measure (default 30); HACS_BENCH_BATTLE=sandbox: the player's -hacsBattle sandboxN; HACS_BENCH_CAMERA=1: the watching camera's view.
+            bool sandbox = Environment.GetEnvironmentVariable("HACS_BENCH_BATTLE") == "sandbox";
+            bool camera = Environment.GetEnvironmentVariable("HACS_BENCH_CAMERA") == "1";
+            int warm = int.TryParse(Environment.GetEnvironmentVariable("HACS_BENCH_WARM"), out int w0) && w0 > 0 ? w0 : 30;
+            string entry = sandbox ? SandboxEntry(n) : "{\"mode\":\"custom\",\"battle\":" + BigBattleBench.CustomFile(n / 2) + "}";
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":1,\"playAs\":-1}");
             live.Receive(LivePackets.Start, start, start.Length);
             SimHost host = live.Host;
             World world = live.World;
             var labels = new Labels();
-            for (int s = 0; s < 30; s++)
+            if (camera)
+            {
+                var o = new HrplWriter(128);
+                o.F64(HostSpec.MostSteps * SimStep.Step); o.F64(1); o.F64(0); o.U8(0);
+                o.Bytes(Encoding.UTF8.GetBytes(BigBattleBench.CameraView));
+                byte[] tick = o.Done();
+                live.Receive(LivePackets.Tick, tick, tick.Length);
+            }
+            for (int s = 0; s < warm; s++)
             {
                 SimStep.ThinkStep(data.Play, world, host.Command, host.Orders.Orders, SimStep.Step, host.Hooks);
                 Stepping.Step(world, SimStep.Step);
@@ -69,6 +83,7 @@ namespace Hacs.Sim.Tests.Bench
             {
                 System.Threading.Thread.Sleep(500);
                 lock (ticks.Seen) ticks.Seen.Clear();
+                long bytes0 = GC.GetAllocatedBytesForCurrentThread();
                 for (int s = 0; s < steps; s++)
                 {
                     labels.Mark("think");
@@ -77,6 +92,7 @@ namespace Hacs.Sim.Tests.Bench
                     Stepping.Step(world, SimStep.Step, labels);
                 }
                 labels.Mark("end");
+                long exact = GC.GetAllocatedBytesForCurrentThread() - bytes0;
                 System.Threading.Thread.Sleep(1500);
                 var byType = new Dictionary<string, long>();
                 var byPhase = new Dictionary<string, Dictionary<string, long>>();
@@ -93,7 +109,7 @@ namespace Hacs.Sim.Tests.Bench
                     inner[t.Type] = (inner.TryGetValue(t.Type, out long b) ? b : 0) + t.Bytes;
                     total += t.Bytes;
                 }
-                var o = new StringBuilder("### allocations by type, custom" + n + ", " + steps + " steps, sampled (KB/step)\n");
+                var o = new StringBuilder("### allocations by type, " + (sandbox ? "sandbox" : "custom") + n + " after " + warm + " steps, " + steps + " steps, sampled (KB/step); exact " + (exact / 1024 / steps) + " KB/step\n");
                 Top(o, "all phases", byType, steps, 14);
                 foreach (var phase in new List<string>(byPhase.Keys).ToArray())
                 {
@@ -106,6 +122,18 @@ namespace Hacs.Sim.Tests.Bench
                 string path = Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
                 if (!string.IsNullOrEmpty(path)) System.IO.File.AppendAllText(path, o + "\n");
             }
+        }
+
+        private static string SandboxEntry(int n)
+        {
+            string[] gl = { "murmillo", "secutor", "retiarius" };
+            var red = new StringBuilder("["); var blue = new StringBuilder("[");
+            for (int i = 0; i < n / 2; i++)
+            {
+                if (i > 0) { red.Append(','); blue.Append(','); }
+                red.Append('"').Append(gl[i % 3]).Append('"'); blue.Append('"').Append(gl[(i + 1) % 3]).Append('"');
+            }
+            return "{\"mode\":\"sandbox\",\"red\":" + red.Append(']') + ",\"blue\":" + blue.Append(']') + ",\"place\":\"colosseum\"}";
         }
 
         private static void Top(StringBuilder o, string name, Dictionary<string, long> bytes, int steps, int count)

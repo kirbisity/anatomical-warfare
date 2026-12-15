@@ -76,7 +76,12 @@ namespace Hacs.Sim.Physics
             if (CrowdGridFns.CrowdNearest(world, at[0], at[2], other =>
                 {
                     var man = (Fighter)other;
-                    return IntentFns.Hostile(man, fighter) && IntentFns.InFight(man) ? V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) : double.PositiveInfinity;
+                    if (!(IntentFns.Hostile(man, fighter) && IntentFns.InFight(man))) return double.PositiveInfinity;
+                    // (V3.Length(V3.Sub(Point(man.X, P.Pelvis), at)) as numbers.)
+                    double dx = man.X[P.Pelvis * 3] - at[0];
+                    double dy = man.X[P.Pelvis * 3 + 1] - at[1];
+                    double dz = man.X[P.Pelvis * 3 + 2] - at[2];
+                    return JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
                 }, out ICrowdFighter gridded))
             {
                 return (Fighter)gridded;
@@ -87,7 +92,10 @@ namespace Hacs.Sim.Physics
             {
                 Fighter other = world.Fighters[i];
                 if (!IntentFns.Hostile(other, fighter) || !IntentFns.InFight(other)) continue;
-                double distance = V3.Length(V3.Sub(Point(other.X, P.Pelvis), Point(fighter.X, P.Pelvis)));
+                double ex = other.X[P.Pelvis * 3] - fighter.X[P.Pelvis * 3];
+                double ey = other.X[P.Pelvis * 3 + 1] - fighter.X[P.Pelvis * 3 + 1];
+                double ez = other.X[P.Pelvis * 3 + 2] - fighter.X[P.Pelvis * 3 + 2];
+                double distance = JsMath.Sqrt(ex * ex + ey * ey + ez * ez);
                 if (distance < bestDistance)
                 {
                     best = other;

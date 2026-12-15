@@ -224,15 +224,15 @@ namespace Hacs.Sim.AI
             double aheadX = lineX * (1 / length), aheadY = lineY * (1 / length), aheadZ = lineZ * (1 / length);
             double leftX = -aheadZ, leftZ = aheadX;
             double reach = length + ai.PastTarget;
-            bool InWay(ICrowdFighter crowd)
-            {
-                var mate = (Fighter)crowd;
-                if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") return false;
-                double ox = mate.X[P.Pelvis * 3] - atX, oy = mate.X[P.Pelvis * 3 + 1] - atY, oz = mate.X[P.Pelvis * 3 + 2] - atZ;
-                double along = ox * aheadX + oy * aheadY + oz * aheadZ;
-                return along > 0.1 && along < reach && Math.Abs(ox * leftX + oy * 0 + oz * leftZ) < lineOfFire;
-            }
-            bool? gridded = CrowdGridFns.CrowdAnyAlong(world, atX, atZ, atX + aheadX * reach, atZ + aheadZ * reach, lineOfFire, InWay);
+            // (The test of a man in the way is the world's one delegate, its numbers set here: no closure made a call.)
+            LineWayTest way = world.Engine.Ai.Scratch.LineWay;
+            way.Fighter = fighter;
+            way.AtX = atX; way.AtY = atY; way.AtZ = atZ;
+            way.AheadX = aheadX; way.AheadY = aheadY; way.AheadZ = aheadZ;
+            way.LeftX = leftX; way.LeftZ = leftZ;
+            way.Reach = reach; way.LineOfFire = lineOfFire;
+            bool? gridded = CrowdGridFns.CrowdAnyAlong(world, atX, atZ, atX + aheadX * reach, atZ + aheadZ * reach, lineOfFire, way.Test);
+            way.Fighter = null;
             return gridded ?? TeamSpacingOf(d, world, fighter, opponent, lineOfFire).Blocked;
         }
 

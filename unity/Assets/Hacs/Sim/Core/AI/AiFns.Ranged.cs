@@ -77,28 +77,34 @@ namespace Hacs.Sim.AI
             AiTable ai = d.Ai.Ai;
             double lineOfFire = world.Stage != null ? ai.ShotLineOfFire : ai.LineOfFire;
             if (!overHeads && LineBlocked(d, world, fighter, opponent, lineOfFire)) return "line";
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            double[] mark = Fighters.Point(opponent.X, P.Pelvis);
-            double length = JsMath.Hypot(mark[0] - at[0], mark[2] - at[2]);
+            // (The two hips as numbers, and the men round the mark in the world's own list when no segment is asked: the same men in the same order.)
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
+            double markX = opponent.X[P.Pelvis * 3], markZ = opponent.X[P.Pelvis * 3 + 2];
+            double length = JsMath.Hypot(markX - atX, markZ - atZ);
             if (Falsy(length)) length = 1e-6;   // (`|| 1e-6`)
-            double[] ahead = { (mark[0] - at[0]) / length, (mark[2] - at[2]) / length };
+            double aheadX = (markX - atX) / length, aheadZ = (markZ - atZ) / length;
             bool bow = fighter.Weapon?.Spec.Bow == true;
             double crowd = bow ? ai.ArrowCrowd : ai.GunCrowd;
             string fouled = null;
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { mark[0], mark[2], crowd } },
-                overHeads ? new[] { new[] { at[0], at[2], mark[0], mark[2], lineOfFire + 0.5 } } : new double[0][]);
+            List<ICrowdFighter> near;
+            if (overHeads) near = CrowdGridFns.CrowdNear(world, new[] { new[] { markX, markZ, crowd } }, new[] { new[] { atX, atZ, markX, markZ, lineOfFire + 0.5 } });
+            else
+            {
+                List<ICrowdFighter> into = world.Engine.Ai.Scratch.ShotNear;
+                near = CrowdGridFns.CrowdNearPointInto(world, markX, markZ, crowd, into) ? into : null;
+            }
             int count = near != null ? near.Count : world.Fighters.Count;
             for (int i = 0; i < count; i++)
             {
                 Fighter mate = At(near, world, i);
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") continue;
-                double[] there = Fighters.Point(mate.X, P.Pelvis);
-                if (JsMath.Hypot(there[0] - mark[0], there[2] - mark[2]) < crowd) return "crowd";
+                double thereX = mate.X[P.Pelvis * 3], thereZ = mate.X[P.Pelvis * 3 + 2];
+                if (JsMath.Hypot(thereX - markX, thereZ - markZ) < crowd) return "crowd";
                 // Over the heads: not one too near to rise over, nor a rider.
                 if (!overHeads) continue;
-                double[] offset = { there[0] - at[0], there[2] - at[2] };
-                double along = offset[0] * ahead[0] + offset[1] * ahead[1];
-                double across = Math.Abs(offset[0] * ahead[1] - offset[1] * ahead[0]);
+                double offsetX = thereX - atX, offsetZ = thereZ - atZ;
+                double along = offsetX * aheadX + offsetZ * aheadZ;
+                double across = Math.Abs(offsetX * aheadZ - offsetZ * aheadX);
                 if (along > 0.1 && along < length && across < lineOfFire + (mate.Mount != null ? 0.5 : 0) && (mate.Mount != null || along < ai.OverHeadsFrom)) fouled = "line";
             }
             // Shot over the heads, the arrow's own path traced as it would fly: through the head of the man before him, or down among his own
@@ -128,9 +134,9 @@ namespace Hacs.Sim.AI
         public static Fighter ClearLane(AiData d, World world, Fighter fighter, double within)
         {
             Tables t = world.Tables;
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
             // (In a think, nearest first: the lane asked of the few nearest, not of every enemy in range.)
-            if (CrowdGridFns.CrowdFirst(world, at[0], at[2], within,
+            if (CrowdGridFns.CrowdFirst(world, atX, atZ, within,
                     (man) => { var other = (Fighter)man; return FoeOf(d, t, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
                     (man) => LaneFouled(d, world, fighter, (Fighter)man) == null, out ICrowdFighter gridded))
                 return (Fighter)gridded;
@@ -140,7 +146,7 @@ namespace Hacs.Sim.AI
             {
                 Fighter other = world.Fighters[i];
                 if (!FoeOf(d, t, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
-                double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]);
+                double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
                 if (apart >= nearest || LaneFouled(d, world, fighter, other) != null) continue;
                 best = other;
                 nearest = apart;
@@ -191,10 +197,10 @@ namespace Hacs.Sim.AI
         {
             Tables t = world.Tables;
             double markWithin = d.Ai.Ai.MarkWithin;
-            double[] at = Fighters.Point(fighter.X, P.Pelvis);
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
             Fighter best = null;
             // (In a think, nearest first: the line of fire traced to the few nearest, not to every enemy in range.)
-            if (CrowdGridFns.CrowdFirst(world, at[0], at[2], markWithin,
+            if (CrowdGridFns.CrowdFirst(world, atX, atZ, markWithin,
                     (man) => { var other = (Fighter)man; return FoeOf(d, t, fighter, other) && other.State == "up" && other.Fled != true && other.Hidden != true; },
                     (man) => string.IsNullOrEmpty(ShotFouled(d, world, fighter, (Fighter)man, overHeads)), out ICrowdFighter gridded))
                 return (Fighter)gridded;
@@ -203,7 +209,7 @@ namespace Hacs.Sim.AI
             {
                 Fighter other = world.Fighters[i];
                 if (!FoeOf(d, t, fighter, other) || other.State != "up" || other.Fled == true || other.Hidden == true) continue;
-                double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - at[0], other.X[P.Pelvis * 3 + 2] - at[2]);
+                double apart = JsMath.Hypot(other.X[P.Pelvis * 3] - atX, other.X[P.Pelvis * 3 + 2] - atZ);
                 if (apart >= nearest || !string.IsNullOrEmpty(ShotFouled(d, world, fighter, other, overHeads))) continue;
                 best = other;
                 nearest = apart;

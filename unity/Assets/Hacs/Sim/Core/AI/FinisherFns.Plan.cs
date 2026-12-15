@@ -156,14 +156,39 @@ namespace Hacs.Sim.AI
             double length = V3.Length(V3.Sub(to, from));
             double clear = d.Finisher.Finisher.Clear;
             List<CapsuleCacheList> capsules = Capsules.Of(t, target);
-            var keys = new string[capsules.Count];
-            var ends = new double[capsules.Count][][];
-            var radii = new double[capsules.Count];
-            for (int i = 0; i < capsules.Count; i++)
+            // (Each capsule's axis as numbers in one flat array: its first end, the way to its second (V3.Sub of the ends), that squared, and the
+            // radius and clear. The arithmetic of CapsuleEnds, V3.Lerp and V3.Sub in their order, with no array per end or per step.)
+            int count = capsules.Count;
+            var keys = new string[count];
+            var axis = new double[count * 8];
+            double[] body = target.X;
+            for (int i = 0; i < count; i++)
             {
-                keys[i] = capsules[i].Key;
-                ends[i] = Capsules.CapsuleEnds(target, capsules[i]);
-                radii[i] = capsules[i].Radius + clear;
+                CapsuleCacheList capsule = capsules[i];
+                keys[i] = capsule.Key;
+                int aAt = (int)capsule.A * 3;
+                int bAt = (int)capsule.B * 3;
+                double ax = body[aAt], ay = body[aAt + 1], az = body[aAt + 2];
+                double ex = body[bAt], ey = body[bAt + 1], ez = body[bAt + 2];
+                double bLength = capsule.BLength ?? 0;
+                if (bLength != 0 && !double.IsNaN(bLength))
+                {
+                    double lx = ax + (ex - ax) * bLength;
+                    double ly = ay + (ey - ay) * bLength;
+                    double lz = az + (ez - az) * bLength;
+                    ex = lx;
+                    ey = ly;
+                    ez = lz;
+                }
+                int k = i * 8;
+                axis[k] = ax;
+                axis[k + 1] = ay;
+                axis[k + 2] = az;
+                axis[k + 3] = ex - ax;
+                axis[k + 4] = ey - ay;
+                axis[k + 5] = ez - az;
+                axis[k + 6] = axis[k + 3] * axis[k + 3] + axis[k + 4] * axis[k + 4] + axis[k + 5] * axis[k + 5];
+                axis[k + 7] = capsule.Radius + clear;
             }
             // His shield, if he still has it on his arm: where the line crosses its disc, if it does.
             double shieldAt = double.PositiveInfinity;
@@ -180,20 +205,22 @@ namespace Hacs.Sim.AI
                 }
             }
             double steps = Js.Max(1, System.Math.Ceiling(length / 0.01));
+            double fx = from[0], fy = from[1], fz = from[2];
+            double wx = to[0] - fx, wy = to[1] - fy, wz = to[2] - fz;
             for (double step = 0; step <= steps; step += 1)
             {
                 double s = step / steps;
                 if (s >= shieldAt) return new FirstMetHit { Key = "shield", Point = V3.Lerp(from, to, shieldAt), Normal = null };
-                double[] at = V3.Lerp(from, to, s);
-                for (int p = 0; p < keys.Length; p++)
+                double px = fx + wx * s, py = fy + wy * s, pz = fz + wz * s; // V3.Lerp(from, to, s)
+                for (int p = 0; p < count; p++)
                 {
-                    double[] a = ends[p][0];
-                    double[] b = ends[p][1];
-                    double[] ab = V3.Sub(b, a);
-                    double span = V3.Dot(ab, ab);
-                    double along = span < 1e-12 ? 0 : Js.Max(0, Js.Min(1, V3.Dot(V3.Sub(at, a), ab) / span));
-                    double[] off = V3.Sub(at, V3.Lerp(a, b, along));
-                    if (V3.Length(off) <= radii[p]) return new FirstMetHit { Key = keys[p], Point = at, Normal = V3.Normalize(off) };
+                    int k = p * 8;
+                    double span = axis[k + 6];
+                    double along = span < 1e-12 ? 0 : Js.Max(0, Js.Min(1, ((px - axis[k]) * axis[k + 3] + (py - axis[k + 1]) * axis[k + 4] + (pz - axis[k + 2]) * axis[k + 5]) / span));
+                    double ox = px - (axis[k] + axis[k + 3] * along);
+                    double oy = py - (axis[k + 1] + axis[k + 4] * along);
+                    double oz = pz - (axis[k + 2] + axis[k + 5] * along);
+                    if (JsMath.Sqrt(ox * ox + oy * oy + oz * oz) <= axis[k + 7]) return new FirstMetHit { Key = keys[p], Point = new[] { px, py, pz }, Normal = V3.Normalize(new[] { ox, oy, oz }) };
                 }
             }
             return null;

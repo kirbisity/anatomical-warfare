@@ -703,14 +703,20 @@ namespace Hacs.Sim.Physics
                 for (int k = 0; k < held.Count; k += 1) // js-for-of
                 {
                     Weapon weapon = held[k];
-                    double[] hilt = V3.Add(Fighters.Point(defender.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    // (The hilt is the world's pool's, done with once the closest points are made; the offset between them is in numbers.)
+                    V3Pool bladeVec = world.Engine.Physics.Vec;
+                    int bladeMark = bladeVec.Mark();
+                    double[] hilt = bladeVec.Add(bladeVec.Point(defender.X, HandOf(weapon.Main)), bladeVec.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
                     Closest closest = ClosestBetween(sa, sb, hilt, weapon.Tip);
-                    double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                    double distance = V3.Length(offset);
+                    bladeVec.Release(bladeMark);
+                    double offsetX = closest.OnFirst[0] - closest.OnSecond[0];
+                    double offsetY = closest.OnFirst[1] - closest.OnSecond[1];
+                    double offsetZ = closest.OnFirst[2] - closest.OnSecond[2];
+                    double distance = JsMath.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
                     if (distance < striker.Radius + N(weapon.Spec.Radius))
                     {
                         string bladeKey = (prefix ??= Js.NumberToString(defender.Id) + ":" + striker.Key + ":") + BladeKeyOf(defender, weapon);
-                        double[] away = distance > 1e-6 ? V3.Scale(offset, 1 / distance) : Yaw.Rotate(new double[] { -1, 0, 0 }, defender.Yaw);
+                        double[] away = distance > 1e-6 ? new[] { offsetX * (1 / distance), offsetY * (1 / distance), offsetZ * (1 / distance) } : Yaw.Rotate(new double[] { -1, 0, 0 }, defender.Yaw);
                         if (!attacker.Contacts.Contains(bladeKey))
                         {
                             attacker.Contacts.Add(bladeKey);
@@ -741,7 +747,10 @@ namespace Hacs.Sim.Physics
             double middleX = (sa[0] + sb[0]) / 2;
             double middleY = (sa[1] + sb[1]) / 2;
             double middleZ = (sa[2] + sb[2]) / 2;
-            double strikerHalf = V3.Length(V3.Sub(sb, sa)) / 2;
+            double halfX = sb[0] - sa[0];
+            double halfY = sb[1] - sa[1];
+            double halfZ = sb[2] - sa[2];
+            double strikerHalf = JsMath.Sqrt(halfX * halfX + halfY * halfY + halfZ * halfZ) / 2;
             List<CapsuleCacheList> parts = striker.Weapon != null ? Capsules.BladeCapsules(world.Tables, defender) : Capsules.Of(world.Tables, defender);
             for (int p = 0; p < parts.Count; p += 1) // js-for-of
             {

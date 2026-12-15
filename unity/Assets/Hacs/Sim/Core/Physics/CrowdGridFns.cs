@@ -445,6 +445,32 @@ namespace Hacs.Sim.Physics
             return false;
         }
 
+        /// <summary>
+        /// `pending.sort((a, b) => (a.apart - b.apart) || (a.index - b.index))`, in place. No two have the same index, so the order is total and any
+        /// stable sort gives this one: an insertion sort for a few (nothing made), else the merge sort.
+        /// </summary>
+        private static void SortPending(List<Pending> pending)
+        {
+            int n = pending.Count;
+            if (n < 2) return;
+            if (n > 32)
+            {
+                Js.StableSort(pending, (a, b) => Js.Or(a.Apart - b.Apart, a.Index - b.Index));
+                return;
+            }
+            for (int i = 1; i < n; i++)
+            {
+                Pending item = pending[i];
+                int j = i - 1;
+                while (j >= 0 && Js.Or(item.Apart - pending[j].Apart, item.Index - pending[j].Index) < 0)
+                {
+                    pending[j + 1] = pending[j];
+                    j--;
+                }
+                pending[j + 1] = item;
+            }
+        }
+
         private sealed class Pending
         {
             public double Apart;
@@ -469,26 +495,26 @@ namespace Hacs.Sim.Physics
             double nz = grid.Nz;
             double slack = world.CrowdGridTable.Slack;
             var pending = new List<Pending>();
-            Action<int> add = index =>
+            // (Local functions, not delegates: they close over these as a struct, no closure object or delegate made a call.)
+            void add(int index)
             {
                 ICrowdFighter candidate = world.Fighters[index];
                 if (!counts(candidate)) return;
                 double apart = JsMath.Hypot(At(candidate.X, P.Pelvis * 3) - x, At(candidate.X, P.Pelvis * 3 + 2) - z);
                 if (apart < within) pending.Add(new Pending { Apart = apart, Index = index, Man = candidate });
-            };
+            }
             for (int i = 0; i < grid.LooseCount; i += 1) add(grid.LooseAt(i));
             for (int index = (int)grid.Count; index < world.Fighters.Count; index += 1) add(index);
             double cx = Math.Floor((x - minX) / cell);
             double cz = Math.Floor((z - minZ) / cell);
-            Action<double, double> visit = (gx, gz) =>
+            void visit(double gx, double gz)
             {
                 if (gx < 0 || gz < 0 || gx >= nx || gz >= nz) return;
                 double kd = gx * nz + gz;
                 if (double.IsNaN(kd)) return;
                 int k = (int)kd;
                 for (int at = grid.Start[k]; at < grid.Start[k + 1]; at += 1) add(grid.Order[at]);
-            };
-            Func<Pending, Pending, double> order = (a, b) => Js.Or(a.Apart - b.Apart, a.Index - b.Index);
+            }
             double rings = Js.Max(nx, nz) + Js.Max(Math.Abs(cx), Math.Abs(cz)) + 1;
             for (double ring = 0; ring <= rings + 1; ring += 1)
             {
@@ -508,7 +534,7 @@ namespace Hacs.Sim.Physics
                 }
                 // Settled: those nearer than any man not yet looked at can be (all, once every ring is done).
                 double bound = ring > rings ? double.PositiveInfinity : Js.Min(Js.Min(Js.Min(x - (minX + (cx - ring) * cell), minX + (cx + ring + 1) * cell - x), z - (minZ + (cz - ring) * cell)), minZ + (cz + ring + 1) * cell - z) - slack;
-                Js.StableSort(pending, order);
+                SortPending(pending);
                 while (pending.Count > 0 && pending[0].Apart < bound)
                 {
                     ICrowdFighter first = pending[0].Man;
