@@ -141,6 +141,41 @@ namespace Hacs.Sim.Physics
             var blades = t.Weapons.Blades;
             if (a == null) a = first.Weapon;
             if (b == null) b = second.Weapon;
+            // Two blades with no guard to be caught on and no branches, clear of each other along their lines (the common case in a crowd):
+            // told in numbers (the arithmetic of BladeFrom, ClosestBetween and the offset's length, unallocated), and the same as the full path
+            // does on the same inputs: no hilt meeting to find, the clash forgotten, nothing else touched.
+            if (a.Spec.CrossGuard == null && b.Spec.CrossGuard == null && a.Spec.Brush == null && b.Spec.Brush == null
+                && (a.Main == "l" || a.Main == "r") && (b.Main == "l" || b.Main == "r"))
+            {
+                double[] pair = world.Engine.Physics.SegmentPair;
+                double[] handA = first.X;
+                double[] handB = second.X;
+                int atA = (a.Main == "l" ? P.LHand : P.RHand) * 3;
+                int atB = (b.Main == "l" ? P.LHand : P.RHand) * 3;
+                double alongA = N(a.Spec.StrikeFrom) * 0.5;
+                double alongB = N(b.Spec.StrikeFrom) * 0.5;
+                double[] dirA = a.Dir;
+                double[] dirB = b.Dir;
+                double[] tipA = a.Tip;
+                double[] tipB = b.Tip;
+                pair[0] = handA[atA] + dirA[0] * alongA;
+                pair[1] = handA[atA + 1] + dirA[1] * alongA;
+                pair[2] = handA[atA + 2] + dirA[2] * alongA;
+                pair[3] = tipA[0];
+                pair[4] = tipA[1];
+                pair[5] = tipA[2];
+                pair[6] = handB[atB] + dirB[0] * alongB;
+                pair[7] = handB[atB + 1] + dirB[1] * alongB;
+                pair[8] = handB[atB + 2] + dirB[2] * alongB;
+                pair[9] = tipB[0];
+                pair[10] = tipB[1];
+                pair[11] = tipB[2];
+                if (Contacts.SegmentsGap(pair) >= N(a.Spec.Radius) + N(b.Spec.Radius))
+                {
+                    if (world.Clashing.Count != 0) world.Clashing.Remove(Js.NumberToString(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + Js.NumberToString(second.Id) + (b == second.OffWeapon ? "o" : ""));
+                    return;
+                }
+            }
             double[] a1 = BladeFrom(t, first, a), a2 = a.Tip;
             double[] b1 = BladeFrom(t, second, b), b2 = b.Tip;
             Closest closest = Contacts.ClosestBetween(a1, a2, b1, b2);

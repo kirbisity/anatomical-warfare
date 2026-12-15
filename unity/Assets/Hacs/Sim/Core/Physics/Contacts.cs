@@ -617,14 +617,19 @@ namespace Hacs.Sim.Physics
             double[] sb = to ?? Fighters.Point(attacker.X, striker.B);
             // Whether he has any contact with this limb to forget: the keys are only
             // built when he does (most tests touch nothing and remember nothing).
-            string prefix = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
+            // (The prefix is a string made of numbers and names, with no side effect: made when first asked, and at once when he remembers anything to search.)
+            string prefix = null;
             bool touching = false;
-            foreach (string key in attacker.Contacts) // js-for-of
+            if (attacker.Contacts.Count != 0)
             {
-                if (key.StartsWith(prefix, System.StringComparison.Ordinal))
+                prefix = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
+                foreach (string key in attacker.Contacts) // js-for-of
                 {
-                    touching = true;
-                    break;
+                    if (key.StartsWith(prefix, System.StringComparison.Ordinal))
+                    {
+                        touching = true;
+                        break;
+                    }
                 }
             }
             // The stroke this striker is making (a blade's own, with two), if any.
@@ -644,9 +649,9 @@ namespace Hacs.Sim.Physics
             {
                 ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender, world.Engine.Physics.Vec);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
-                string shieldKey = prefix + "shield";
                 if (hit != null)
                 {
+                    string shieldKey = (prefix ??= Js.NumberToString(defender.Id) + ":" + striker.Key + ":") + "shield";
                     double[] away = hit.Away;
                     if (!attacker.Contacts.Contains(shieldKey))
                     {
@@ -666,7 +671,7 @@ namespace Hacs.Sim.Physics
                     if (!striking || stroke.Stopped == true) return;
                     shadow = disc;
                 }
-                else if (touching) attacker.Contacts.Remove(shieldKey);
+                else if (touching) attacker.Contacts.Remove(prefix + "shield");
             }
             // The hand and forearm in a shield's grip are behind it: a blade meets the shield.
             bool shieldArm = attacker.Shield != null && (striker.Key == "lHand" || striker.Key == "lForearm");
@@ -681,9 +686,9 @@ namespace Hacs.Sim.Physics
                     Closest closest = ClosestBetween(sa, sb, hilt, weapon.Tip);
                     double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
                     double distance = V3.Length(offset);
-                    string bladeKey = prefix + BladeKeyOf(defender, weapon);
                     if (distance < striker.Radius + N(weapon.Spec.Radius))
                     {
+                        string bladeKey = (prefix ??= Js.NumberToString(defender.Id) + ":" + striker.Key + ":") + BladeKeyOf(defender, weapon);
                         double[] away = distance > 1e-6 ? V3.Scale(offset, 1 / distance) : Yaw.Rotate(new double[] { -1, 0, 0 }, defender.Yaw);
                         if (!attacker.Contacts.Contains(bladeKey))
                         {
@@ -696,7 +701,7 @@ namespace Hacs.Sim.Physics
                         if (striker.B != striker.A) for (int axis = 0; axis < 3; axis += 1) attacker.X[striker.B * 3 + axis] += away[axis] * push;
                         return;
                     }
-                    if (touching) attacker.Contacts.Remove(bladeKey);
+                    if (touching) attacker.Contacts.Remove(prefix + BladeKeyOf(defender, weapon));
                 }
             }
             // Nowhere near him: no part of his body can be touched (a crowd is mostly
@@ -760,7 +765,7 @@ namespace Hacs.Sim.Physics
                 // A blade come onto the hand that holds a sword meets the sword's guard first where the guard reaches it (physics/hilt.js
                 // guardShelters): the clash finds it there (clashWeapons), not the fingers.
                 if (striker.Weapon != null && Wounding.HiltShelters(world.Tables, defender, capsule, closest.T, sa, sb, striker.Radius)) continue;
-                string contactKey = prefix + (capsule.Contact ?? capsule.Key);
+                string contactKey = (prefix ??= Js.NumberToString(defender.Id) + ":" + striker.Key + ":") + (capsule.Contact ?? capsule.Key);
                 double[] normal = distance > 1e-9 ? V3.Scale(offset, 1 / distance) : new double[] { 0, 1, 0 };
                 if (!attacker.Contacts.Contains(contactKey))
                 {
