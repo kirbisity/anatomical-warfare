@@ -445,9 +445,13 @@ namespace Hacs.Sim.Physics
             }
             if (Arms.Blocking(capsule.Key))
             {
-                List<Weapon> held = Arms.HeldBlades(defender);
-                for (int i = 0; i < held.Count; i++)
-                    if (capsule.Key.StartsWith(held[i].Main, System.StringComparison.Ordinal)) Arms.StrainGrip(world, defender, impulse * blades.ArmHitShare, V3.Scale(normal, -1), held[i], weaponGiven: true);
+                Arms.HeldPair(defender, out Weapon heldFirst, out Weapon heldSecond);
+                for (int i = 0; i < 2; i++)
+                {
+                    Weapon held = i == 0 ? heldFirst : heldSecond;
+                    if (held == null) break;
+                    if (capsule.Key.StartsWith(held.Main, System.StringComparison.Ordinal)) Arms.StrainGrip(world, defender, impulse * blades.ArmHitShare, V3.Scale(normal, -1), held, weaponGiven: true);
+                }
             }
             // A weapon is jarred by what it hit (least when it cut straight through); one held fast, a couched lance, takes it along its shaft.
             if (wspec.HeldFast != true && broke == null) Arms.StrainGrip(world, attacker, impulse * (through ? 0.05 : glanced ? 0.3 : 0.15), new double[] { 0, 0, 0 }, weapon, weaponGiven: true);

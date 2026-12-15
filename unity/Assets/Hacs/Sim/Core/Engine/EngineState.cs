@@ -215,9 +215,27 @@ namespace Hacs.Sim.Engine
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();
         /// <summary>AiFns.ShotFouled's men round the mark (the crowd grid's): read at once, never kept.</summary>
+        /// <summary>AiFns.GoForWeapon's men to reckon with: refilled per call.</summary>
+        public readonly List<Fighter> Enemies = new List<Fighter>();
         public readonly List<Physics.ICrowdFighter> ShotNear = new List<Physics.ICrowdFighter>();
         /// <summary>AiFns.LineBlocked's test, made once (a delegate a call otherwise): set for the look, read by the grid's walk, never kept.</summary>
         public readonly LineWayTest LineWay = new LineWayTest();
+        /// <summary>A man's id as the text Js.NumberToString makes of it, made once (the contact and clash keys are built of it every substep).</summary>
+        public readonly IdTextMemo IdTexts = new IdTextMemo();
+    }
+
+    /// <summary>Js.NumberToString of a man's id, kept for the whole numbers a man's id is (any other number is made each time, as before).</summary>
+    internal sealed class IdTextMemo
+    {
+        private string[] _texts = new string[64];
+
+        public string Of(double id)
+        {
+            if (!(id >= 0 && id < 1048576 && System.Math.Floor(id) == id)) return Js.NumberToString(id);
+            int at = (int)id;
+            if (at >= _texts.Length) System.Array.Resize(ref _texts, System.Math.Max(at + 1, _texts.Length * 2));
+            return _texts[at] ?? (_texts[at] = Js.NumberToString(id));
+        }
     }
 
     /// <summary>

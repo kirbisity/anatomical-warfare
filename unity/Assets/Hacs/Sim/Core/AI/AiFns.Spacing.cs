@@ -184,10 +184,11 @@ namespace Hacs.Sim.AI
             {
                 Fighter mate = At(near, world, i);
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State == "out") continue;
-                double[] offset = V3.Sub(Fighters.Point(mate.X, P.Pelvis), at);
-                double along = V3.Dot(offset, ahead);
-                double across = V3.Dot(offset, left);
-                double apart = JsMath.Hypot(offset[0], offset[2]);
+                // (V3.Sub, V3.Dot and the hypot as numbers, term by term.)
+                double offsetX = mate.X[P.Pelvis * 3] - at[0], offsetY = mate.X[P.Pelvis * 3 + 1] - at[1], offsetZ = mate.X[P.Pelvis * 3 + 2] - at[2];
+                double along = offsetX * ahead[0] + offsetY * ahead[1] + offsetZ * ahead[2];
+                double across = offsetX * left[0] + offsetY * left[1] + offsetZ * left[2];
+                double apart = JsMath.Hypot(offsetX, offsetZ);
                 if (along > 0.1 && along < length + ai.PastTarget && Math.Abs(across) < lineOfFire)
                 {
                     blocked = true;
@@ -201,8 +202,8 @@ namespace Hacs.Sim.AI
             void Bystander(Fighter other)
             {
                 if (!kickRoom || other == fighter || other == opponent || other.Corner == fighter.Corner || other.State == "out" || IntentFns.Hostile(other, fighter)) return;
-                double[] offset = V3.Sub(Fighters.Point(other.X, P.Pelvis), at);
-                if (JsMath.Hypot(offset[0], offset[2]) < length + ai.KickClearance && V3.Dot(offset, ahead) > -0.2) kickRoom = false;
+                double offsetX = other.X[P.Pelvis * 3] - at[0], offsetY = other.X[P.Pelvis * 3 + 1] - at[1], offsetZ = other.X[P.Pelvis * 3 + 2] - at[2];
+                if (JsMath.Hypot(offsetX, offsetZ) < length + ai.KickClearance && offsetX * ahead[0] + offsetY * ahead[1] + offsetZ * ahead[2] > -0.2) kickRoom = false;
             }
             if (!CrowdGridFns.CrowdEach(world, at[0], at[2], length + ai.KickClearance, man => Bystander((Fighter)man)))
                 for (int i = 0; i < world.Fighters.Count; i++) Bystander(world.Fighters[i]);

@@ -304,7 +304,7 @@ namespace Hacs.Sim.Physics
             double closing = V3.Dot(V3.Sub(CrashVelocity(second, secondKey), CrashVelocity(first, firstKey)), normal);
             // (A head whips about on its neck: only a head that is really driven into another body is a crash.)
             if (closing < (bodies ? spec.From : spec.FromHead) || (leading != null && leading.Rush.Struck != null && leading.Rush.Struck.Contains((leading == first ? second : first).Id))) return;
-            string key = Js.NumberToString(Js.Min(first.Id, second.Id)) + ":" + Js.NumberToString(Js.Max(first.Id, second.Id)) + ":" + firstKey + secondKey;
+            string key = world.Engine.Ai.Scratch.IdTexts.Of(Js.Min(first.Id, second.Id)) + ":" + world.Engine.Ai.Scratch.IdTexts.Of(Js.Max(first.Id, second.Id)) + ":" + firstKey + secondKey;
             if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
             if (charger == null && world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < spec.Cooldown) return;
             world.Bumps[key] = world.Time;
@@ -451,7 +451,7 @@ namespace Hacs.Sim.Physics
             Board(bearer, -1, bearerShare, hit.Depth, away);
             bool charging = mover.Rush != null && !mover.Rush.Hit;
             if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
-            string key = Js.NumberToString(mover.Id) + ":" + Js.NumberToString(bearer.Id) + ":shield";
+            string key = world.Engine.Ai.Scratch.IdTexts.Of(mover.Id) + ":" + world.Engine.Ai.Scratch.IdTexts.Of(bearer.Id) + ":shield";
             if (!charging && world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < cfg.Crash.Cooldown) return;
             // (Measured again as the crashes already met this substep leave the two: crashVelocity.)
             double[] bearerVelocity = bearer.CrashDv != null ? V3.Add(WholeVelocity(bearer), bearer.CrashDv) : WholeVelocity(bearer);

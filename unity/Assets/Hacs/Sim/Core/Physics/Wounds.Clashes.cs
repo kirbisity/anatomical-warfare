@@ -93,10 +93,11 @@ namespace Hacs.Sim.Physics
         public static bool HiltShelters(Tables t, Fighter fighter, CapsuleCacheList capsule, double along, double[] from, double[] to, double radius)
         {
             if (along < t.LeafBody.ArmourCover.HandFrom || !capsule.Key.EndsWith("Forearm", StringComparison.Ordinal)) return false;
-            List<Weapon> held = Arms.HeldBlades(fighter);
-            for (int i = 0; i < held.Count; i++)
+            Arms.HeldPair(fighter, out Weapon heldFirst, out Weapon heldSecond);
+            for (int i = 0; i < 2; i++)
             {
-                Weapon weapon = held[i];
+                Weapon weapon = i == 0 ? heldFirst : heldSecond;
+                if (weapon == null) break;
                 if (weapon.Spec.CrossGuard == null || !capsule.Key.StartsWith(weapon.Main, StringComparison.Ordinal)) continue;
                 if (Hilt.GuardShelters(weapon.Spec, RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), weapon.Dir, from, to, radius)) return true;
             }
@@ -146,8 +147,13 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>clashWeapons' `ends(fighter, weapon)`: from half the blade's striking start to its tip.</summary>
-        private static double[] BladeFrom(Tables t, Fighter fighter, Weapon weapon) =>
-            V3.Add(RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom) * 0.5));
+        private static double[] BladeFrom(Tables t, Fighter fighter, Weapon weapon)
+        {
+            // (V3.Add(Point(hand), V3.Scale(dir, along)) term by term: the one array that is kept.)
+            int at = Part(t, weapon.Main + "Hand") * 3;
+            double along = N(weapon.Spec.StrikeFrom) * 0.5;
+            return new[] { fighter.X[at] + weapon.Dir[0] * along, fighter.X[at + 1] + weapon.Dir[1] * along, fighter.X[at + 2] + weapon.Dir[2] * along };
+        }
 
         private static StrikePoint At(Tables t, Fighter fighter, Weapon weapon, double s)
         {
@@ -205,15 +211,16 @@ namespace Hacs.Sim.Physics
                 if (Contacts.SegmentsGap(pair) >= N(a.Spec.Radius) + N(b.Spec.Radius)
                     && !GuardCatchesIn(a.Spec, handA, atA, a.Dir, pair, 6, N(b.Spec.Radius)) && !GuardCatchesIn(b.Spec, handB, atB, b.Dir, pair, 0, N(a.Spec.Radius)))
                 {
-                    if (world.Clashing.Count != 0) world.Clashing.Remove(Js.NumberToString(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + Js.NumberToString(second.Id) + (b == second.OffWeapon ? "o" : ""));
+                    if (world.Clashing.Count != 0) world.Clashing.Remove(world.Engine.Ai.Scratch.IdTexts.Of(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + world.Engine.Ai.Scratch.IdTexts.Of(second.Id) + (b == second.OffWeapon ? "o" : ""));
                     return;
                 }
             }
             double[] a1 = BladeFrom(t, first, a), a2 = a.Tip;
             double[] b1 = BladeFrom(t, second, b), b2 = b.Tip;
             Closest closest = Contacts.ClosestBetween(a1, a2, b1, b2);
-            double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-            double distance = V3.Length(offset);
+            // (The offset between the closest points as numbers: V3.Sub, then V3.Length.)
+            double offsetX = closest.OnFirst[0] - closest.OnSecond[0], offsetY = closest.OnFirst[1] - closest.OnSecond[1], offsetZ = closest.OnFirst[2] - closest.OnSecond[2];
+            double distance = JsMath.Sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ);
             double reach = N(a.Spec.Radius) + N(b.Spec.Radius);
             HiltMet caught = null;
             // Missed along their lines, one may still be caught on the other's cross or hooks near the hands (physics/hilt.js).
@@ -225,12 +232,14 @@ namespace Hacs.Sim.Physics
                 if (caught != null)
                 {
                     closest = caught.Closest;
-                    offset = caught.Offset;
+                    offsetX = caught.Offset[0];
+                    offsetY = caught.Offset[1];
+                    offsetZ = caught.Offset[2];
                     distance = caught.Distance;
                     reach = caught.Reach;
                 }
             }
-            string key = Js.NumberToString(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + Js.NumberToString(second.Id) + (b == second.OffWeapon ? "o" : "");
+            string key = world.Engine.Ai.Scratch.IdTexts.Of(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + world.Engine.Ai.Scratch.IdTexts.Of(second.Id) + (b == second.OffWeapon ? "o" : "");
             // (A wolf-brush's branches against a blade: apart, a touch to come is a new one; physics/brush.js.)
             bool brush = a.Spec.Brush != null || b.Spec.Brush != null;
             if (distance >= reach || distance < 1e-9)
@@ -239,7 +248,7 @@ namespace Hacs.Sim.Physics
                 if (brush) Brush.BrushTouch(world, first, second, a, b, 0, 0, false);
                 return;
             }
-            double[] normal = V3.Scale(offset, 1 / distance);
+            double[] normal = { offsetX * (1 / distance), offsetY * (1 / distance), offsetZ * (1 / distance) };
             StrikePoint one = At(t, first, a, closest.S);
             StrikePoint two = At(t, second, b, closest.T);
             // A blade in among a wolf-brush's branches may be caught there; caught, the two are tangled and move together (physics/brush.js).
