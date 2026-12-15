@@ -27,8 +27,14 @@ namespace Hacs.Viewer
         public const byte RebuiltKind = 0x90;
 
         private HrplHeader _h;
-        private byte[] _raw = new byte[1 << 16];
-        private int _rawLength;
+        /// <summary>The default chunk size of the frame store (bytes): no array of the store nears 2 GB, and appending a frame copies only that frame.</summary>
+        public const int DefaultChunkBytes = 8 << 20;
+        // The frames' bytes in fixed chunks, a frame never split across two (a frame larger than a chunk gets a chunk of its own size); a frame is
+        // at _frameAt[frame] (its offset in the chunk) of _chunks[_frameChunk[frame]]. The last chunk holds _chunkUsed bytes.
+        private readonly List<byte[]> _chunks = new List<byte[]>();
+        private int _chunkUsed;
+        private readonly int _chunkBytes;
+        private readonly List<int> _frameChunk = new List<int>();
         private readonly List<int> _frameAt = new List<int>();
         private readonly List<bool> _absolute = new List<bool>();
         private readonly List<int[]> _keys = new List<int[]>();
@@ -40,6 +46,18 @@ namespace Hacs.Viewer
         private readonly List<string> _texts = new List<string> { "" };
         private readonly List<FightEvent> _events = new List<FightEvent>();
         private readonly ConditionalWeakTable<FrameBuffer, Decoder> _decoders = new ConditionalWeakTable<FrameBuffer, Decoder>();
+
+        public LiveJsFrames() : this(DefaultChunkBytes) { }
+
+        /// <summary>A source whose frame store uses chunks of <paramref name="chunkBytes"/> (tests make them small to cross many boundaries).</summary>
+        public LiveJsFrames(int chunkBytes)
+        {
+            if (chunkBytes < 1) throw new ArgumentOutOfRangeException(nameof(chunkBytes));
+            _chunkBytes = chunkBytes;
+        }
+
+        /// <summary>The chunks of the frame store held (for tests).</summary>
+        public int ChunkCount => _chunks.Count;
 
         private sealed class Decoder
         {
@@ -116,7 +134,7 @@ namespace Hacs.Viewer
             int slot = _h.ExprSlot[fighter];
             if (slot < 0 || FrameCount == 0) return false;
             frame = Math.Clamp(frame, 0, FrameCount - 1);
-            into.Read(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
+            into.Read(_chunks[_frameChunk[frame]], HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
             return true;
         }
 
@@ -126,7 +144,7 @@ namespace Hacs.Viewer
             int slot = _h == null ? -1 : _h.ExprSlot[fighter];
             if (slot < 0 || FrameCount == 0 || _h.Version < RecordedJsFrames.EraVersion) return default;
             frame = Math.Clamp(frame, 0, FrameCount - 1);
-            return EraExpr.At(_raw, HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
+            return EraExpr.At(_chunks[_frameChunk[frame]], HrplReader.ExprAt(_h, _frameAt[frame], _absolute[frame]) + slot * _h.ExprStride);
         }
 
         public FrameBuffer CreateBuffer()
@@ -152,7 +170,7 @@ namespace Hacs.Viewer
             frame = Math.Clamp(frame, 0, FrameCount - 1);
             Decoder decoder = DecoderOf(into);
             Advance(decoder, frame);
-            HrplReader.Fill(_h, _raw, _frameAt[frame], _absolute[frame], decoder.State, frame, into);
+            HrplReader.Fill(_h, _chunks[_frameChunk[frame]], _frameAt[frame], _absolute[frame], decoder.State, frame, into);
         }
 
         /// <summary>Quantised absolute channels of a frame (as <see cref="RecordedJsFrames.AbsoluteChannels"/>: for tests).</summary>
@@ -180,8 +198,8 @@ namespace Hacs.Viewer
 
         private void Step(int frame, int[] state)
         {
-            if (_absolute[frame]) HrplReader.SetAbsolute(_h, _raw, _frameAt[frame], state);
-            else HrplReader.AddDeltas(_h, _raw, _frameAt[frame], state);
+            if (_absolute[frame]) HrplReader.SetAbsolute(_h, _chunks[_frameChunk[frame]], _frameAt[frame], state);
+            else HrplReader.AddDeltas(_h, _chunks[_frameChunk[frame]], _frameAt[frame], state);
         }
 
         // ---- the packets
@@ -190,7 +208,7 @@ namespace Hacs.Viewer
         /// One of the bout's packets (its kind and payload, PROTOCOL.md): ready, header, table, frame, events, wounds, status. Returns true for a status
         /// (the tick's answer is complete). Main thread only. Throws <see cref="InvalidDataException"/> for a packet out of order.
         /// </summary>
-        public bool Apply(byte kind, byte[] payload, int length)
+        public bool Apply(byte kind, byte[] payload, int length, Hacs.Game.Frames.SoundFrame sound = null)
         {
             var c = new HrplCursor(payload);
             switch (kind)
@@ -271,7 +289,7 @@ namespace Hacs.Viewer
                     return false;
                 }
                 case SoundKind:
-                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length);
+                    Hacs.Viewer.Audio.HacsAudio.Hear(payload, length, sound);
                     return false;
                 case BannerKind:
                     Banner = UnityEngine.JsonUtility.FromJson<LiveBanner>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
@@ -320,11 +338,16 @@ namespace Hacs.Viewer
             int bytes = length - 5;
             int want = (absolute ? _h.AbsoluteBytes : _h.DeltaBytes) + _h.ExprBytes;
             if (bytes != want) throw new InvalidDataException("live: frame " + frame + " has " + bytes + " bytes, its layout " + want);
-            if (_rawLength + bytes > _raw.Length) Array.Resize(ref _raw, Math.Max(_raw.Length * 2, _rawLength + bytes));
-            Array.Copy(payload, 5, _raw, _rawLength, bytes);
-            _frameAt.Add(_rawLength);
+            if (_chunks.Count == 0 || _chunkUsed + bytes > _chunks[_chunks.Count - 1].Length)
+            {
+                _chunks.Add(new byte[Math.Max(_chunkBytes, bytes)]);
+                _chunkUsed = 0;
+            }
+            Array.Copy(payload, 5, _chunks[_chunks.Count - 1], _chunkUsed, bytes);
+            _frameChunk.Add(_chunks.Count - 1);
+            _frameAt.Add(_chunkUsed);
             _absolute.Add(absolute);
-            _rawLength += bytes;
+            _chunkUsed += bytes;
             Step(frame, _head);
             if (frame % KeyEvery == 0) _keys.Add((int[])_head.Clone());
             Wounds.BeginFrame(frame);

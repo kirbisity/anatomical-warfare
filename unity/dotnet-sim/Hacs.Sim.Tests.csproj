@@ -17,6 +17,11 @@
 
   <ItemGroup>
     <Compile Include="..\Assets\Hacs\Sim\Tests\**\*.cs" Link="Tests\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- slice P-SOUND: the viewer's sound reader, for SoundFrameTests (the typed frame against AudioJson.Parse + AudioFighter.Read) -->
+    <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\AudioJson.cs" Link="Viewer\AudioJson.cs" />
+    <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\SoundTypes.cs" Link="Viewer\SoundTypes.cs" />
+    <!-- tests that name the viewer live outside Assets, so the Unity check that Sim sources never mention Hacs.Viewer holds -->
+    <Compile Include="linked\**\*.cs" Link="Linked\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,7 +4,23 @@
 #define HACS_LOOK_GLOBAL
 float uHacsLook;
 #endif
-TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
+// ---- steel's albedo in the official look (Fable review 1, B #5) ---------------------------------------------------------------------------------
+        // The kits' steel paints run near white (0.8-0.9), and a metal's albedo is its reflectance: under the open sky plate and helmets went chalk white and blew
+        // out against the light. Polished iron and steel reflect about 0.55-0.6 (sRGB; linear ~0.3): a metal's albedo is held to that at its brightest channel, its
+        // hue kept (a gilt or bronze piece keeps its colour, only less of it); a darker paint (Asian blackened iron) is left as it is. Metal from 0.35 (a lacquered
+        // lamellar tile is 0.45 x its ORM). The classic look: unchanged.
+        #define HACS_STEEL_ALBEDO 0.30
+        inline float3 HacsSteelAlbedo(float3 albedo, float metal)
+        {
+            if (uHacsLook < 0.5 || metal < 0.35) return albedo;
+            float top = max(albedo.r, max(albedo.g, albedo.b));
+            // (a gilt or brass metal, strongly coloured, keeps its brightness: gold reflects far more than iron; the cap is for the greys of steel)
+            float saturation = top > 0.0 ? (top - min(albedo.r, min(albedo.g, albedo.b))) / top : 0.0;
+            float cap = lerp(HACS_STEEL_ALBEDO, 0.75, smoothstep(0.55, 0.8, saturation));
+            return top > cap ? albedo * (cap / top) : albedo;
+        }
+
+        TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
 
         TEXTURE2D(_Normal); SAMPLER(sampler_Normal);
 
@@ -39,9 +55,10 @@ TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
                 if (_Mode < 1.5) albedo = albedo * sheet.rgb;
                 else if (_Mode < 2.5)
                 {
-                    fixed3 tint = GammaToLinearSpace(_MaskTint.rgb);
+                    // (D61: a Color property is made linear by Unity, SetColor and the default alike: converting it here as well drew the lacquer too dark)
+                    fixed3 tint = _MaskTint.rgb;
                     albedo = lerp(sheet.rgb, sheet.rgb * tint + max(sheet.rgb - 0.86, 0) * fixed3(1.7, 0.6, 0.35), sheet.a);
-                    if (back) albedo = GammaToLinearSpace(_MaskInside.rgb) * (0.8 + 0.25 * sheet.a);
+                    if (back) albedo = _MaskInside.rgb * (0.8 + 0.25 * sheet.a);
                 }
                 else
                 {
@@ -49,7 +66,7 @@ TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
                     if (back) albedo *= 0.45;
                 }
             }
-            o.Albedo = albedo;
+            o.Albedo = HacsSteelAlbedo(albedo, metal);
             o.Normal = normal;
             // (a metal takes its colour in its reflection, and the scene has no sky to reflect: held part way to a plain, glossy dielectric, as Hacs/Props does)
             // The official look (probe-lite.js) has the page's reflection of the lit surroundings (EnvRig.Mirror), the steel's own metalness and roughness (helmMaterial:

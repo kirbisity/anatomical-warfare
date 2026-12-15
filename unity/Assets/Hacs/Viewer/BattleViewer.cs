@@ -248,11 +248,14 @@ namespace Hacs.Viewer
             Prepare();
             if (!keepIndex) _current = -1;
             _source = source;
+            // (round 27: the worker counts in force and the processor count the machine reports, once a live battle opens)
+            if (source != null && source.Live && !_workersLogged) { _workersLogged = true; Debug.Log(ViewerWorkers.Describe()); }
             _a = source.CreateBuffer();
             _b = source.CreateBuffer();
             _mix = source.CreateBuffer();
             _playback.Open(source.FrameCount, source.FrameSeconds);
             _arena.Build(source.Arena);
+            _helmets?.Open(source);
             _bodies.Build(source);
             _heads?.Build(source, _bodies);
             _figures.HandsFeet.Build(source, _bodies);
@@ -303,6 +306,13 @@ namespace Hacs.Viewer
             if (_source == null) return;
             if (_source.Live)
             {
+                // (round 26: an empty profiler marker names the sim frames that arrived since the last frame, for SlowFrameProbe's buckets)
+                int count = _source.FrameCount, arrived = _seenFrames < 0 ? 0 : Math.Max(0, count - _seenFrames);
+                _seenFrames = count;
+                AppliedCost.Frame(arrived);
+                Unity.Profiling.ProfilerMarker mark = MarkArrived[Math.Min(arrived, MarkArrived.Length - 1)];
+                mark.Begin();
+                mark.End();
                 _playback.Extend(_source.FrameCount);
                 // (slice LS2: a live source pins the playhead where it says, newest − 1 + since; the speed and pause go to the sidecar's ticks)
                 double at = _source.DrawAt;
@@ -330,19 +340,62 @@ namespace Hacs.Viewer
             FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
             FrameCost.Skip();
-            _arena.Follow(viewCamera.transform.position);
-            _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds, _rig.Target);
-            _arena.UpdateBodies(_mix, viewCamera.transform.position);
+            Lapped?.Invoke(null);
+            // (lane 5, round 8, by the hub's leave: each part of the frame after the showcase's a profiler marker and a bench lap (Lapped); FrameCost keeps
+            // its own laps, "arena" and "bodies" as before and "heads+figures" for the rest; no behaviour change)
+            using (MarkArenaFollow.Auto()) _arena.Follow(viewCamera.transform.position);
+            Section("arena follow");
+            using (MarkArenaAir.Auto()) _arena.UpdateAir(viewCamera, frame * (double)_source.FrameSeconds, _rig.Target);
+            Section("arena air");
+            using (MarkArenaBodies.Auto()) _arena.UpdateBodies(_mix, viewCamera.transform.position);
+            Section("arena bodies");
             FrameCost.Lap("arena");
-            _bodies.Draw(_source, _mix, viewCamera);
+            using (MarkBodies.Auto()) _bodies.Draw(_source, _mix, viewCamera);
+            Section("bodies");
             FrameCost.Lap("bodies");
-            _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
-            _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
-            _heads?.Drive(_source, _bodies, frame);
-            _heads?.Draw(_source, _bodies, viewCamera);
-            _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
-            _machines.Draw(_source, _bodies.Posed, _bodies);
+            using (MarkHelmets.Auto()) _helmets?.Draw(_source, _bodies, _a.Frame, _heads);
+            Section("helmets");
+            using (MarkHorses.Auto()) _horses.Draw(_source, _bodies.Posed, _bodies, _a.Frame);
+            Section("horses");
+            using (MarkHeadsDrive.Auto()) _heads?.Drive(_source, _bodies, frame);
+            Section("heads drive");
+            using (MarkHeads.Auto()) _heads?.Draw(_source, _bodies, viewCamera);
+            Section("heads");
+            using (MarkFigures.Auto()) _figures.Draw(_source, _bodies.Posed, _bodies, _horses, _heads);
+            Section("figures");
+            using (MarkMachines.Auto()) _machines.Draw(_source, _bodies.Posed, _bodies);
+            Section("machines");
+            FrameCost.Lap("heads+figures");
         }
+
+        /// <summary>
+        /// After each part of <see cref="DrawFrame"/> past the camera's placing, with the part's name (null: the parts begin): a bench's hook to time each
+        /// part and count what it allocated (FxBench, FxCost). Null in play.
+        /// </summary>
+        public static Action<string> Lapped;
+
+        private static void Section(string name) => Lapped?.Invoke(name);
+
+        /// <summary>(round 26) The empty markers' names (this, then 0, 1, 2 or 3+): the sim frames that arrived in a live frame.</summary>
+        public const string ArrivedMarker = "Hacs.SimFramesArrived.";
+        private static readonly Unity.Profiling.ProfilerMarker[] MarkArrived =
+        {
+            new Unity.Profiling.ProfilerMarker(ArrivedMarker + "0"), new Unity.Profiling.ProfilerMarker(ArrivedMarker + "1"),
+            new Unity.Profiling.ProfilerMarker(ArrivedMarker + "2"), new Unity.Profiling.ProfilerMarker(ArrivedMarker + "3+"),
+        };
+        private int _seenFrames = -1;
+        private static bool _workersLogged;
+
+        private static readonly Unity.Profiling.ProfilerMarker MarkArenaFollow = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaFollow"),
+            MarkArenaAir = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaAir"),
+            MarkArenaBodies = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaBodies"),
+            MarkBodies = new Unity.Profiling.ProfilerMarker("BattleViewer.Bodies"),
+            MarkHelmets = new Unity.Profiling.ProfilerMarker("BattleViewer.Helmets"),
+            MarkHorses = new Unity.Profiling.ProfilerMarker("BattleViewer.Horses"),
+            MarkHeadsDrive = new Unity.Profiling.ProfilerMarker("BattleViewer.HeadsDrive"),
+            MarkHeads = new Unity.Profiling.ProfilerMarker("BattleViewer.Heads"),
+            MarkFigures = new Unity.Profiling.ProfilerMarker("BattleViewer.Figures"),
+            MarkMachines = new Unity.Profiling.ProfilerMarker("BattleViewer.Machines");
 
         /// <summary>The official look (true) or the classic one: the place is built and lit again at once.</summary>
         public bool Official

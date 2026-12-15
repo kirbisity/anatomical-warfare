@@ -44,6 +44,11 @@ namespace Hacs.Viewer
 
         public static WeaponMeshFile FromBytes(byte[] file)
         {
+            using (LoadLap.Time("prepare: weapon mesh file read")) return Read(file);
+        }
+
+        private static WeaponMeshFile Read(byte[] file)
+        {
             byte[] raw;
             if (file.Length > 18 && file[0] == 0x1f && file[1] == 0x8b)
             {

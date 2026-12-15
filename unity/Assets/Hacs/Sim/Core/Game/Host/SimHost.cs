@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using Hacs.Game.Control;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 
 namespace Hacs.Game.Host
 {
@@ -291,7 +292,10 @@ namespace Hacs.Game.Host
             if (Pad.Engaged)
             {
                 PadCommand made = Pad.CommandNow(tick.RealNow);
-                Command.View = made?.View;
+                // (nobody played: in a large battle the camera's view still goes in the command, as a played man's does, so the watched battle thinks
+                // by the AI's detail tiers (SimStep.ThinkStep reads it only with the table on) and its recording carries the view the same way; a
+                // small fight has no use for it, and its command stays as the sidecar's key logs have it)
+                Command.View = made != null ? made.View : TableDuelFns.TableOn(World) ? Pad.ViewNow() : null;
                 Command.Stick = made?.Stick;
                 Command.Walk = made?.Walk;
             }

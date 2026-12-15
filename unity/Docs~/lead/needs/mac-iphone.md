@@ -271,6 +271,67 @@ The armour noise and the additional-light shadows are already cut.
   textures 198 MB, text assets 165 MB, audio 34 MB, font 27 MB), 0 errors, 95 warnings; log `aw-logs/ios/build.log`, report `aw-logs/ios/build-report.md`.
   Not compiled with xcodebuild this round.
 
+## Round 6 (2026-12-14): the white kit's cause, the launch picture whole, Xcode compiled
+
+- **The white kit, root cause.** Not a cloth shader and not a generated `.g` shader: the kit that drew white (skirt, arm wrap, greave, loincloth,
+  the scutum's face, the crest) is `GladiatorKit`'s **URP Lit** materials, which read the fight's reflection probe for every pixel. The probe
+  blew out because of the **HDRI sky**: the Poly Haven sky's sun reaches **117248** (31 texels past half's 65504). Unity's `Skybox/Panoramic`
+  works in half, and on the iPhone half is real, so the disc came out infinite. The probe (B10G11R11) took it and its prefilter spread it over
+  the whole cube. URP Lit then read infinity times the guard's intensity of 0 as NaN, which drew white.
+  - **How it was found.** A debug output in the forward pass did not change the white pixels, so they came from another shader. With the
+    probe switched off the white went away. With the kit off the probe still blew out. With the sky off it stayed sound.
+  - **Fix:** `Shaders/SkyPanorama.shader` (`Hacs/Showcase/SkyPanorama`, hand-written, not from `Tools~/showcase-shaders.mjs`). It is
+    Skybox/Panoramic with the radiance held at 60000 on the PC (just under half's top; the picture and the bloom's 65472 clamp saturate there
+    already, so the PC draws as before) and at **512 at the iPhone tier** (`_HacsPhone`). At 60000 the phone's probe still blew out (its
+    prefilter sums in half). `ShowcaseForest`, `ShowcaseColosseum` and `PlaceLookApplier.SkyFor` use it, and the iOS build always includes it.
+    Test `TheHdriSkyHoldsItsRadianceUnderHalfPrecisionsTop`.
+  - **The probe guard no longer fires:** seven takes, 0 blown (it was 4 of 7). It stays as a safety net. A blown take now switches the probe
+    off until the next take, since intensity 0 did not help. In the merge of pilot-next 3d1b395e it runs before the walled town's desaturated ambient.
+  - Proof: `colosseum-ios-target-sky-held.jpg` (frames 60, 100, 140, 220 on the iPhone target at the Phone tier).
+- **Launch picture whole.** `IosTextureImport` gives the app art (`Showcase/Ios/`) its own rule: its own size up to 4096, no power-of-two
+  scaling, no mips, uncompressed (RGBA32 on the iPhone). The build's launch picture is now 2360 x 1180 (it was 1024 x 512), and the icon stays
+  1024. Test `TheAppArtIsImportedWholeForTheIphone`. Both are still set at build time only.
+- **Xcode compiled and linked:** `xcodebuild -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO`
+  gave BUILD SUCCEEDED (0 errors, 558 warnings, all from IL2CPP's generated C++ and Unity's run-script phase). `AnatomicalWarfare.app` is 453 MB;
+  the Xcode project is 1.5 GB (Unity counts 1481 MB). Logs: `aw-logs/ios/build.log` and `aw-logs/ios/xcodebuild.log`.
+- `LivePlay` gains two bench asks: `"off"` turns the look's switches off by name, and `"globals"` sets shader globals each frame. Each still
+  reports the probe's takes, how many were blown, its texels, and the sky's shader.
+
+## Round 7 (2026-12-14): a sweep for half-precision traps, the device checklist
+
+- **Sweep.** Every place's still (29 places, frames 60 and 200, `PlaceStills.ContactSheet -placeTier phone`) on the iPhone target in the editor,
+  plus the Colosseum and sengoku replays through `LivePlay`. Output is in `aw-logs/ios/sweep/`.
+  - **White (NaN) pixels: none.** No still has a flat white pixel (each scanned for pure white).
+  - **Probe:** one blown take in the whole sweep, sengoku's 8th in the contact sheet. The guard left it out and the still is clean. Sengoku's own
+    replay gave no blown take (6 takes), and the Colosseum none (7 takes). Not found again, so it is not fixed; the device's `[probe]` log will show
+    whether it happens there. `ShowcaseDirector` now writes each blown take (up to 5 a bout) and the first non-finite texel to the log as
+    `[probe] ...`, which Xcode's console shows on the device.
+  - **Black:** 0 to 5.6 % pure black a still. Compared with the Mac target at the same Phone tier (proof
+    `places-ios-vs-mac-target-phone-tier.jpg`): the black is dark windows, night silhouettes and the grade's crushed shadow speckle, not NaN.
+    **But two places light darker on the iPhone target:** edoMansion (the snow under the night sky is near black where the Mac's is blue-lit)
+    and town (the square's ground darker). lastgate and sengoku match. It is not a broken pixel. More likely the iPhone's texture formats
+    (ASTC against the Mac's BC) or the night sky's light; it is for lane 4 or 5 to look at with the device's picture.
+- **FIRST-RUN.md** (`aw-logs/ios/`) now has a "Check the picture and the probe log" step: white or black patches, the `[probe]` lines in
+  Xcode's console, Phone Low's frame time against the no-post frame (+0.6 ms), and the `-fxWarmTrace` shader-state recording. The report
+  template asks for each.
+- **The app art's metas** carry the WebGL platform block that the Windows editor adds (it has WebGL installed), in the same form as the armour
+  metas, so a Windows run leaves the tree clean.
+- Merged pilot-next 15b2154c (w3n).
+
+## Round 8 (2026-12-14): w3p merged, the sweep again, Xcode rebuilt
+
+- Merged pilot-next e4ad8b92 (w3p: the flagship lane's PlaceTerrain per-pixel normals, the fx decal fix).
+- **Sweep, all 29 places, Phone tier, frame 200, iPhone target against the Mac target** (`aw-logs/ios/sweep8-ios`, `sweep8-mac`):
+  no white (NaN) pixel in any still. **28 places match**: mean luma within 1 to 3 %, mean pixel difference 0.2 to 2.4 of 255, and pure black the
+  same on both. **town now matches** (luma 57.2 against 57.8; it was much darker in round 7).
+  **edoMansion still differs, now the other way:** the iPhone target is 32 % brighter (luma 88.0 against 66.5), its snow grey-white where the
+  Mac's is blue. It also has the sweep's one blown probe take (take 19, edoMansion, iPhone target only; the guard left it out). With the probes
+  off both targets are brighter and closer, but the iPhone is still 9 % over (190.9 against 175.6). So most of the gap comes from the probe at
+  night there, and a little from elsewhere (the snow's texture formats, perhaps). Proof: `w3p-edo-town-ios-vs-mac.jpg` (edoMansion on top,
+  town below; iPhone left, Mac right). For lane 4 (edoMansion is theirs), with the device's picture.
+- **Xcode rebuilt and compiled:** the FIRST-RUN command (1483 MB by Unity's count, 121 s), then `xcodebuild` (generic iOS device, Release,
+  no signing): **BUILD SUCCEEDED**, 0 errors; `AnatomicalWarfare.app` is **454 MB**; the project is 1.5 GB.
+
 ## ProjectSettings changes (for the hub's review)
 
 | File | Change | Why |

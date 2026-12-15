@@ -61,10 +61,14 @@ namespace Hacs.Viewer
             Band = new[] { Expressions.Lips[0], Expressions.Lips[1], FaceTables.PlaceDu[Array.IndexOf(FaceTables.PlaceNames, "mouthCorner")] * FaceTables.MouthSpan, FaceTables.MouthLens };
         }
 
-        /// <summary>One step of <paramref name="dt"/> seconds toward <paramref name="frame"/>'s targets. True when the head's points moved (the offsets were written).</summary>
-        public bool Step(double dt, FaceExprFrame frame)
+        /// <summary>
+        /// One step of <paramref name="dt"/> seconds toward <paramref name="frame"/>'s targets. True when the head's points moved (the offsets were written).
+        /// <paramref name="blend"/> false: the rig (blinks, easing, gaze, bruise) steps, the shapes are not blended again and the points stay as last blended.
+        /// </summary>
+        public bool Step(double dt, FaceExprFrame frame, bool blend = true)
         {
             Rig.Update(dt, frame);
+            if (!blend) return false;
             Rig.Mix(frame, _mix);
             double fury = _mix[0], fear = _mix[1], shout = _mix[2], pain = _mix[3];
             if (Gain != 1) for (int c = 0; c < 4; c++) _mix[c] = Math.Min(1, _mix[c] * Gain);

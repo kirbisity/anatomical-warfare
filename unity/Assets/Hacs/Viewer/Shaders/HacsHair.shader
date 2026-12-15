@@ -19,6 +19,7 @@ Shader "Hacs/Hair"
         _Cutoff ("Clip under", Range(0, 1)) = 0.35
         _Spec1 ("The white highlight", Float) = 0.22
         _Spec2 ("The coloured highlight", Float) = 0.45
+        _Volume ("A bare head's fuller cap (the showcase look)", Float) = 0
     }
 
     // ---- the Universal Render Pipeline
@@ -44,7 +45,7 @@ Shader "Hacs/Hair"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
-            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -54,6 +55,9 @@ Shader "Hacs/Hair"
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 Varyings o;
+                // (round 20, the Fable review's hair volume) a bare head's cap layers stand further off the skull, the outer ones most (_Volume x 2 cm: a short cut 1 cm, a long one 2.4), so
+                // the hair is a mass over the head and not a skull-cap painted on it; the cards root inside it as before
+                if (v.uv2.y < 1.5) v.positionOS.xyz += normalize(v.normalOS) * (0.02 * _Volume * v.uv2.x * v.uv2.x);
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -68,16 +72,27 @@ Shader "Hacs/Hair"
             {
                 float cover = HairScalpCover(i.hair.xy, _Hairline, _Temple, _Sideburn, _HairNape, _Crown, _HairSeed);
                 float alpha, along, strand, shade, blur;
+                hhShowcase = 1.0;
                 HairStrands(i.hair.xy, i.hair.zw, i.color, cover, _HairSeed, alpha, along, strand, shade, blur);
                 float cut = HairCut(_Cutoff, blur);
                 clip(alpha - cut);
                 float3 albedo = HairAlbedo(_HairColor.rgb, _GreyColor.rgb, _HairGrey, strand, along, shade, i.hair.w, i.color.rgb, blur);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float3 N = normalize(i.normalWS);
+                // (round 20) each strand its own round normal across the mass (turned about the strand by its own number): a fibre catches the light
+                // at its own angle, so a shell or a card reads as strands and depth and not one smooth sheet; none where a pixel holds several
+                float3 across = cross(normalize(i.strandWS), N);
+                // (a beard's averaged pixels keep half of it, turned by their clump: a moustache seen edge-on is tufts, not a plate)
+                float beardShell = i.hair.w > 6.5 ? 1.0 : 0.0;
+                if (dot(across, across) > 1e-4) N = normalize(N + normalize(across) * (strand - 0.5) * 1.1 * (1.0 - blur * lerp(1.0, 0.5, beardShell)));
+                // (and the near-black of the looks' hair is darker than any hair: black hair's albedo is a few percent, its sheen is what shows)
+                if (i.hair.w < 4.5 || i.hair.w > 5.5) albedo = max(albedo, float3(0.016, 0.012, 0.010) * shade);
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 ambient = SampleSH(N);
                 float occlusion = i.hair.w < 1.5 || i.hair.w > 6.5 ? lerp(lerp(0.55, 1.0, i.hair.z), 0.85, blur) : 1.0;
-                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade));
+                // (round 21) a dense beard's averaged sheen is broken and dimmer: the even band across it read as a glossy black plate
+                float beardSheen = lerp(1.0, lerp(1.0, 0.35 + 0.5 * strand, blur), beardShell);
+                float3 c = HairShade(albedo, N, normalize(i.strandWS), light.direction, V, light.color * light.shadowAttenuation, ambient, occlusion, (strand - 0.5) * 0.2, _Spec1, _Spec2, HairSpecMask(i.hair.w, shade) * beardSheen);
                 c = MixFog(c, i.fog);
                 return half4(c, saturate((alpha - cut) / (1.0 - cut) + lerp(0.3, 0.0, blur)));
             }
@@ -99,7 +114,7 @@ Shader "Hacs/Hair"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _HairColor, _GreyColor;
-            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2;
+            float _HairGrey, _HairSeed, _Hairline, _Temple, _Sideburn, _HairNape, _HairDensity, _Crown, _Age, _Cutoff, _Spec1, _Spec2, _Volume;
             CBUFFER_END
             float3 _LightDirection;
 
@@ -110,6 +125,7 @@ Shader "Hacs/Hair"
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 Varyings o;
+                if (v.uv2.y < 1.5) v.positionOS.xyz += normalize(v.normalOS) * (0.02 * _Volume * v.uv2.x * v.uv2.x);
                 float3 ws = TransformObjectToWorld(v.positionOS.xyz);
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
                 o.positionCS = TransformWorldToHClip(ApplyShadowBias(ws, nws, _LightDirection));

@@ -169,7 +169,7 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
   | post in 8 bits (`ldr`, no HDR target) | 14.0 | saves nothing |
   | grading only, 8 bits | 13.8 | |
 
-  On this Mac **the cost is URP's post pass itself**, not its effects, its HDR target or the scale-up. **For the iPhone lane**: there, the cheap post is
+  On this Mac the cost is not the post effects, the HDR target or the scale-up. (Corrected in round 5: it is **STP**, the upscaler, which `nopost` also turned off; see below.) **For the iPhone lane**: there, the cheap post is
   no post at all, with the tonemapping and grading done in the shaders, or a LUT on the final blit. Measure on the device before choosing, as a phone GPU's
   bandwidth may weigh the HDR target and the scale-up more than this Mac's does.
 - **Stand-in torches** (Pyongyang's fires stay stand-ins): every fire, torch and PlaceFx blaze alike, now has a hot core inside its tongues (`FireFx.Core`,
@@ -178,3 +178,713 @@ Mono's `GC.GetAllocatedBytesForCurrentThread` reads 0), and FxBench logs each lo
 - **w3l 6542dbe1 merged**: the PlaceFx views are doubles (cast in `SplashRules.FordsOf`, `FireRules.BlazeOf`). `PlaceFxView.None` is a new object each call,
   so the director tells a change by `SplashRules.Signature` (the contents). It reads PlaceFx when the source changes, and twice a second while the source has
   none yet (a live fight's arrive at its start).
+
+## Round 5 (shader warm-up, the first frames, one phone number)
+
+Same bench (FxBench, this Mac's editor, Low, 1600 x 900 unless said).
+
+- **Shader and pipeline-state warm-up** (`Fx/Quality/FxWarm`, recorded by the editor's `FxWarmRecord.Record` from a Colosseum and a sarhu60 run, 240 frames
+  each): `Resources/FxWarm/fx-variants.shadervariants` (8 variants of 8 shaders) and `fx-states-Metal.graphicsstate` (a GraphicsStateCollection, 88 pipeline
+  states; tracing works in the batch editor on Metal). The director warms both when the showcase is built (`FxWarm.Begin`); FxBench waits for them
+  (`-nowarm` for the before). **They did not move the once-a-run frames**: pools 9.7 -> 9.6 ms (sarhu60), marks 8.6 -> 8.7 ms (Colosseum). So that spike was
+  not Metal pipeline creation. Kept, as a device pays pipeline creation the Mac may hide; a phone needs its own trace (`fx-states-Metal` is the Mac's GPU's;
+  `FxWarm` loads only the file for the running device type, so re-run `FxWarmRecord` on an iPhone build to make the device's).
+- **What the ~9 ms frame was**: timed inside the frame, it was **turning a decal projector's GameObject on** (9.7 ms the first pool, 3 ms the next; 8.4 ms
+  the first wound mark), and the same for **changing a projector's material** (7.8 ms, a stain going from soaked to dry). URP takes the projector up again
+  each time. Fix: every projector is on from when it is made (behind the loading screen); one not shown is parked far under the ground, where the decal system
+  culls it (`ShowcaseBlood.Park`); a stain has a projector for each soak, the other parked. No projector is turned on or off, or changes material, in the fight.
+  - (Round 6: as pushed in round 5 the parked projectors **did not draw**; fixed in round 6, see below.)
+  - **Result: no long frame left** in either run (FxBench logs none): worst blood lap after the first frames 0.4 ms (was 9.7 and 8.6).
+  - (Round 6: not the change; the same session before and after is 11.2 to 11.6 ms both ways.) The Colosseum's mean frame also fell, 12.3 -> 9.1 ms (render 10.9 -> 7.7); sarhu60 22.7 -> 20.9 to 22.4 (noise). The on/off toggling of marks each frame
+    seems to have cost render time too; I have not split that further.
+  - Captures of the Colosseum before and after differ only as two captures of the same code do (its dust is not frame-exact), and URP re-reads a moved
+    projector's transform each frame (`DecalUpdateCachedSystem`), the path the marks always used. No shot in the set shows a wound close enough to compare.
+- **The replay's first frames**: the director makes a replay's impact effects when it opens (`PrepareImpacts`, behind the loading screen, 11 to 16 ms
+  there) and steps each particle system once. The Colosseum's look-file path returned before it; fixed. **First-frame impacts: Colosseum 14 -> 3.1 ms,
+  sarhu60 6.7 -> 4.1 ms** (round 4's 13.2 and 17.7).
+- **One phone number** (Colosseum, Low, phone tier, **2532 x 1170**, render scale 0.8, warm-up on):
+
+  | Variant | Frame (ms) | |
+  |---|---|---|
+  | post as now (STP on) | 14.1 to 14.8 | |
+  | `cheappost` (grading only, STP still on) | 13.8 | round 4's "grading only" |
+  | `nostp` (full post, linear upscale) | 10.0 | |
+  | **`phonelow`** (grading only, linear upscale: the iPhone lane's Phone Low) | **9.4** | |
+  | `nopost` (no post, so no STP either) | 8.8 | |
+
+  Reconciled: round 4's 13.8 kept STP on; the iPhone lane's 9.0 ms has it off, at 2045 x 943 (35% fewer pixels). On this Mac **STP costs about 4 ms**;
+  the grading pass itself about 0.6 ms. **For the device run: Phone Low should cost about what `nopost` does plus 0.6 ms**, and on this Mac at 2532 x 1170
+  it is **9.4 ms**. If the device's Phone Low is far above its own no-post frame, STP is still on somewhere.
+
+## Round 6 (do the parked projectors draw; the Colosseum's 9.1 ms; the phone notes)
+
+- **They did not.** Close stills of wounds and pools (FxCapture fx16 to fx19: the camera put on the widest shown decals, by name, so the same capture
+  runs on any version of the blood), round 4's code against round 5's: round 5 drew **no wound marks on the Colosseum and no pool on sarhu60**.
+  Proof 19 (before | round 5 | round 6).
+  - Why: URP's decal manager takes a projector up when it is turned on, or, for those already on, when the manager is made, and it finds those with
+    `FindObjectsByType`, which skips DontSave objects (the blood's are DontSave). The manager is made at the decal feature's first render, after the
+    blood has made its projectors, and again whenever the renderer is rebuilt. Round 4's projectors were turned on later and so were taken up; round 5's
+    were on from the start and never were. The isActiveAndEnabled checks I had (and the bench's count) could not see it.
+  - Fix: the blood watches URP's manager (`DecalRendererFeature.sharedDecalEntityManager`, internal, read by reflection) and when it is a new one turns
+    every projector off and on once (`ShowcaseBlood.Rebind`): **452 to 500 projectors in 16.5 to 18.5 ms**, once at a replay's start (the feature's
+    first render) and after a renderer rebuild, not in the fight. Wounds and pools now match round 4's pixel for pixel (fx16: 0 pixels differ; one
+    view 276, sarhu60's pools 1).
+  - The once-a-run frame stays gone with the decals drawing: no blood long frame on either run, worst blood lap 0.4 ms (one 8.7 ms frame on the
+    Colosseum was a GC collection, not the blood).
+  - Tests (`BloodDecalTests`): played through the Colosseum and sarhu60, every projector stays on and on its own material, a mark (the Colosseum) and
+    a stain (sarhu60) are moved into place (sarhu60's pools need the place's real ground, which a test has not: fx18's still shows them), a rebind keeps them all on, on their materials, where they were; and the blood can see URP's manager (a URP
+    that moves it fails the test instead of leaving the blood undrawn).
+  - Not shot: a wound on sarhu60 (marks are drawn on men within 28 m of the camera, and no shot put a man that close), and a wide pool (sarhu60's pools
+    at frames 120 and 360 are 3 cm, before and after alike).
+- **The Colosseum's 12.3 -> 9.1 ms was not the change**: run in one session, round 4's blood and round 6's give 11.2 to 11.6 ms and 11.4 ms. The drop was
+  between sessions (the Mac's load). Draw calls (FxBench now logs the profiler's counters): 43 draw calls and 44 set-pass calls a frame with round 4's
+  and round 6's blood, **41 and 42 with round 5's**: the two missing were the decals.
+- **Pipeline states per kind of device**: a Mac and an iPhone are both Metal, so the states' file is now `fx-states-Metal-mac` (renamed), and the phone's
+  will be `fx-states-Metal-ios`. A player started with `-fxWarmTrace` (on an iPhone: Xcode's scheme, Arguments Passed On Launch) traces its pipeline
+  states and writes them to its documents when it goes to the background. The steps are in `aw-logs/ios/FIRST-RUN.md`, with the phone's expected numbers
+  (Phone Low about no-post + 0.6 ms; far above it, STP is still on).
+
+## Round 7 (a sarhu60 wound; who allocates each frame)
+
+- **A sarhu60 wound draws, as in round 4.** sarhu60's first landed blow is at frame 629 (32 in all), so the earlier stills (frames 120 to 360) had none to
+  show. FxCapture's fx17 now keeps the battle camera 3.5 m off the most wounded man through the roll-up (`Near`: marks are drawn on men within 28 m of
+  the camera) and shoots frame 800: 5 men with 9 marks, all 9 shown. They are thin scores (0.2 x 0.05 m), drawn the same by round 4's blood and round 6's
+  (0, 463, 0 and 1 pixels differ in the four views). Proof 20.
+- **GC per frame** (FxBench now logs it): the profiler's `GC Allocated In Frame` (all work, the editor's included) and each lap's Mono-heap bytes with the
+  frames it allocated over 1 KB (the heap moves in 4 KB steps, so a single frame reads 0 or 4096 and up). The render callbacks and the viewer's own work
+  after the fx are laps of their own now.
+
+  | Colosseum, Low, 300 frames | mean a frame | worst | frames over 1 KB |
+  |---|---|---|---|
+  | all work (profiler counter) | 823 to 826 KB | 4.3 MB | 290 of 290; 10 to 12 collections |
+  | **render** (`Camera.Render`, URP itself, outside our callbacks) | **110 to 147 KB** | 4.8 MB | 118 to 119 |
+  | viewer after fx (arena, bodies, heads, figures) | about 26 KB | 1.4 MB | 129 to 130 |
+  | render callbacks: before ours (URP) / the director's / the plants' | 2.0 / 0.3 / 0 KB | 20 KB | 94 / 23 / 0 |
+  | every fx lap (probe, impacts, blood, fire, water, camera+fx) | under 0.5 KB | 8 KB | 1 to 28 |
+
+  **The biggest allocator is URP's render in the editor**, not the fx: it fills the heap that the 8.7 ms collection empties. That is the render pipeline
+  (hub), measured in the batch editor, where URP and the editor allocate more than a player does. **Check on the device** with Instruments' Allocations
+  before cutting anything. The viewer-after-fx lap (arena, bodies, heads) is BattleViewer's to split; I did not edit it. The one fx lap over 1 KB on sarhu60
+  is impacts, 3 KB a frame while the replay's plan grows (its first ~150 frames, round 4): kept entries, not garbage.
+
+## Round 8 (BattleViewer's frame split, by the hub's leave)
+
+`BattleViewer.DrawFrame`, past the camera's placing, now has a ProfilerMarker per part (`BattleViewer.ArenaFollow`, `ArenaAir`, `ArenaBodies`, `Bodies`,
+`Helmets`, `Horses`, `HeadsDrive`, `Heads`, `Figures`, `Machines`) and a static hook `BattleViewer.Lapped` (null in play) that FxBench uses to time each
+part and count its bytes (`FxCost.Parts`). FrameCost keeps its "arena" and "bodies" laps as they were, plus "heads+figures" for the rest (FrameCost holds
+24 names, so the parts are not FrameCost laps). No behaviour change. Low, 300 frames, ms a frame mean/worst and KB a frame mean/worst (frames over 1 KB):
+
+| Part | Colosseum ms | Colosseum KB | sarhu60 ms | sarhu60 KB |
+|---|---|---|---|---|
+| arena follow, air, bodies | 0.00 to 0.02 | 0.0 to 0.2 / 4 | 0.00 to 0.02 / 0.4 | 0.0 to 0.2 / 4 |
+| bodies | 0.12 / 0.2 | 0.3 / 60 (6) | 0.70 / 0.9 | 0.1 / 4 (6) |
+| helmets | 0.02 / 0.0 | 0.1 / 20 (3) | 0.57 / 0.8 | 0.2 / 4 (15) |
+| horses | 0.00 | 0.1 / 4 (5) | 0.12 / 0.2 | 1.5 / 4 (106) |
+| heads drive | 0.42 / 0.7 | 0.6 / 140 (7) | 0.16 / 0.5 | 0.1 / 4 (5) |
+| heads | 0.04 / 0.1 | 0.2 / 28 (8) | 0.09 / 0.1 | 0.0 / 4 (3) |
+| **figures** | 0.18 / 1.9 | **25.2 / 1332 (130 of 290)** | 0.23 / 0.6 | **6.1 / 140 (57)** |
+| machines | 0.00 | 0.1 / 4 | 0.00 | 0.1 / 4 |
+
+- **The viewer's allocator is `FigureRenderer.Draw`** (Viewer/Render): 25 KB a frame on the Colosseum, in 130 of 290 frames, worst 1.3 MB, nearly all
+  of round 7's "viewer after fx" lap. The horses allocate a little in most sarhu60 frames (1.5 KB, 106 frames). Still far below the render's 110 to 147 KB
+  (round 7), which remains the biggest. Not fixed this round (the ask was the split).
+- Time: heads drive is the costliest viewer part on the Colosseum (0.42 ms); bodies and helmets on sarhu60 (0.70 and 0.57 ms).
+
+
+## Round 9 (FigureRenderer's garbage, the heads drive)
+
+**What FigureRenderer.Draw allocated:** none of it was the figure's own drawing (InstanceBatch was already garbage-free). Probes inside `Draw` put all of it
+in `HandsFeetRenderer`: the **hand meshes made for new postures** (176 on the Colosseum's 300 frames, 65 on sarhu60's). Each mesh gathered its points in
+new lists (`Accumulator`), and `Make` made one more for the linear colours (`LookColor.ToLinear(List)`), on the main thread when a worker's mesh was
+collected, so it landed in "figures" in 126 of the Colosseum's frames.
+
+**Fixed (Viewer/Render):** the Accumulators are pooled (a ConcurrentBag; their lists keep the size they grew to, cleared before reuse), the linear colours go
+into one reused list (`LookColor.ToLinear(srgb, into)`), the worker jobs are pooled, and each hand's mesh name is made once. Mesh content unchanged: new
+EditMode test `AHandMeshGatheredInListsUsedBeforeIsTheSameMesh` (points, normals, colours, finish, both triangle lists equal after the lists held other
+postures). A mesh is still made per new posture (cached; that is content, not per-frame garbage).
+
+| Low, 300 frames | round 8 | round 9 |
+|---|---|---|
+| Colosseum figures, KB a frame mean / worst (frames over 1 KB) | 25.2 / 1332 (130) | **10.8 / 1148 (17)** |
+| Colosseum "figures: begin" (collecting workers' meshes) | 13.7 / 80 (126) | **0.2 / 20 (6)** |
+| sarhu60 figures | 6.1 / 140 (57) | **3.9 / 104 (37)** |
+| GC allocated a frame, all work, Colosseum (profiler) | 824 KB | **692 KB** |
+| GC allocated a frame, all work, sarhu60 | 205 KB | **172 KB** |
+
+- What is left in figures: a hand seen for the first time is made at once (HandForm.HandParts on the main thread; the 1.1 MB worst, a few frames at the
+  start), and the workers' own HandParts garbage, which the heap-wide counter books to whatever part is running. Pooling HandParts' output arrays (Kit/HandForm)
+  is the next step if the device shows it matters.
+- **Pixels:** before/after captures (fx3, fx17) differ from each other no more than two "after" runs differ (the dust and sparks are not frame-exact; the
+  hands and feet are not in the differing areas). FxCapture now makes hand meshes in-frame (`Background = false`) so the hands are the same in every run.
+- FxCost held 48 names and silently dropped the rest; it holds 96 and the summary says when any was dropped. FxBench logs hand meshes built and the
+  editor's code optimisation (Release).
+
+**Heads drive (0.42 ms, Colosseum), split:** `HeadExpressions.Set`'s re-blend of the active shapes (FaceSolver.Blend) 0.24 ms, `WriteVertices` 0.09,
+`Mesh.SetVertices` 0.04, hair following 0.04; reading the expression and the rig ~0. All garbage-free. The blend rebuilds every active shape's offsets
+whenever any weight moves (nearly every frame for two fighting men). **No cheap exact win:** a tighter loop gained nothing (0.25 to 0.24, not kept);
+updating by weight differences would change float rounding. A cheaper option that changes pixels slightly, for the hub to decide: blend a far head's face
+at a lower rate, or not at all under a few pixels' height.
+
+## Round 10 (faces blended by the head's size on screen)
+
+By the hub's call (perception-based detail): `HeadRenderer.Drive` now blends a face's expression shapes based on how tall his head stood on screen when
+last drawn (`Man.Pixels`, set in `HeadRenderer.Draw`; 0 for a man culled, endless before his first draw):
+- **40 px or more: every frame**, as before (every duel close-up is drawn exactly as it was);
+- 12 to 40 px: every 2nd (30 to 40 px), 3rd (20 to 30) or 4th (12 to 20) frame, the men's turns spread over the frames;
+- under 12 px: frozen at the last blend.
+The rig (blinks, easing, gaze, lids, bruise, flush) steps every frame whatever the size, so a face that grows blends where it is now; a seek's last frame
+blends every face. Tests (FaceDriveTests): a head from 40 px blends on every frame for every man; the rates in between and the freeze; a face that skips
+blends keeps its rig equal to one blended every frame, keeps its points on skipped frames, and is the same face to the last offset where both blend.
+
+| Low, 300 frames | heads drive before | after | faces blended / skipped |
+|---|---|---|---|
+| Colosseum (duel, close) | 0.42 / 0.7 ms | 0.42 / 0.7 ms | 1145 / 53 |
+| sarhu60 (bench camera, wide) | 0.16 / 0.5 ms | **0.01 / 0.0 ms** | 2 / 1196 |
+
+- There is no 200+ man replay in the repo (sarhu60 is the largest; making one needs the sim, hub side), so no number for a big battle. The saving
+  grows with the faces drawn small: each skipped blend is ~0.12 ms of Colosseum-sized work (FaceSolver.Blend plus writing the points).
+- HandParts' output arrays were **not** pooled: HandForm.HandParts builds its parts through about 130 allocations (lists, closures, per-part arrays);
+  pooling them is not a small change. Left for a later round if the device shows it matters.
+
+## Round 11 (the 500-man battle)
+
+Merged origin/unity-port/u-bigproof 9d0d7de0 (PlayerProof's `-hacsBattle`); one conflict, HeadRendererFace.Drive: the hub's `ReadExpr(source, at, i)`
+with round 10's blend by size kept.
+
+**The live battle in the Mac editor.** `Showcase/Editor/BigBattleProof.Run` opens the menu scene and enters Play in the batch editor; PlayerProof (same
+command line) runs `custom500` and writes battle.txt; the runner quits once battle.txt is 10 s old (the proof's last still waits for a frame end a batch
+editor never draws). A batch editor has no game view: base cameras draw into a 1600x900 target. Quality via `-lookQuality` (battle.txt's "quality level
+in force" always says Showcase; the step is ShowcaseQuality's). 30 s after a 3 s warm-up, M1 Pro, producer csharp, 510 fighters:
+
+| | Low | Phone Low | High |
+|---|---|---|---|
+| loaded in | 139 s | 217 s | 129 s |
+| frame ms p50 / p95 / p99 / max | 43.4 / 104 / 169 / 219 | 28.6 / 45.9 / 58.3 / 92.1 | 37.0 / 54.1 / 63.8 / 102 |
+| mean frame (fps) | 52.0 (19) | 31.6 (32) | 39.3 (25) |
+| script parts: bodies / heads+figures / camera+fx | 5.8 / 10.8 / 3.2 | 5.8 / 4.6 / 2.6 | 5.8 / 4.3 / 2.5 |
+| **sim step on its worker, mean** | **812 ms** | **473 ms** | **500 ms** |
+| world time / wall time | 0.02x | 0.03x | 0.03x |
+| GC collections in 30 s (every one full) | 99 | 197 | 172 |
+| peak mono heap | 980 MB | 820 MB | 895 MB |
+
+(Low ran first and cold; its frame numbers are the noisiest. The editor's Mono, not IL2CPP: the device will differ.)
+
+**The fixed replay.** `Recorders/Custom500Record` (Explicit; `-steps N`, 600 = 10 s): the proof's own custom500 entry (BigBattle.CustomFile(250),
+seed 1, no man played) through GameEntries.Create and SimStep.StepSim, as the live host steps it. Written to
+`Viewer/Showcase/Fx/Replays/Bench~/custom500.bytes` (19.6 MB, 601 frames, 510 men, 708 events), a folder Unity does not import, so neither the
+showcase scene nor a player carries it. Recording took 181 s. FxBench takes replays by name now: `-replay custom500`.
+
+**FxBench on custom500 (Low, 300 frames, look -1):** draw 11.8 + render 21.9 = 33.7 ms. Variants: noshadows 33.4, nobodies 28.5, noheads 29.9, nokit
+32.4, **nomen 23.1** (the men cost ~10.6 ms in all). Parts: bodies 5.0 ms, helmets 1.15 ms and 90 KB every frame, figures 1.3, heads 0.7, impacts 2.6.
+
+**Top costs at 500, by owner:**
+
+| Cost | Size | Owner |
+|---|---|---|
+| The sim's step | 470 to 810 ms a step live (0.03x real time) | hub (Sim) |
+| Full GCs over a ~0.9 GB mono heap | 100 to 200 in 30 s | mostly hub (the sim's heap); render and viewer add ~0.26 MB a frame |
+| URP render | 21 to 22 ms | hub's pipeline (lane 5 tunes its quality) |
+| BodyRenderer.Draw | 5 ms | ours; not a cheap fix (posing 510 lofted men) |
+| Load | 130 to 220 s | hub (the setup and world) |
+| Blade trails' frame reads | 2.4 ms → **0.8 ms "impacts"** | ours, **fixed** |
+| Helmets | 1.15 ms, 90 KB a frame → **0.8 ms, 0 KB** | ours, **fixed** |
+
+**Fixed (ours):**
+- *BladeTrail* re-read the whole 0.13 s window each frame into one buffer, which sends RecordedJsFrames back to a keyframe and forward again (2.4 ms at
+  510 men). It now keeps what its four slots read of each window frame and reads only the frame new to the window. Impacts 2.6 to 0.84 ms; draw 11.8
+  to 9.4 ms. Test `TrailsSteppedOverKeptFramesAreTheTrailsReadAfresh`: trails stepped frame by frame lay the same mesh as a new trail at that moment.
+- *Helmets* made a string key a piece a man a frame (`piece + "#" + paint`, `man + "#" + k`, `"look#" + i`) and a new 16-double matrix a fitted
+  piece. The keys are value tuples and cached names now, and the matrices go into reused buffers (`HelmetFit.Multiply(a, b, into)`). Each man's hidden
+  pieces read only his accessory events, not all 708 for each piece. 90 KB to 0 KB a frame; 1.15 to 0.8 ms.
+- All-work GC a frame on custom500: 367 to 259 KB.
+
+Gate 900, 882 passed, 0 failed.
+
+## Round 12 (the men's bodies at 500)
+
+**What the 5 ms was.** BodyRenderer already poses by screen height (viewbudget.js's own rule, ported: every frame from 80 px, every 2nd from 36, 3rd
+from 16, 4th under, staggered by man; 170 of 510 posed a frame on custom500), and already draws every far crowd man on a far body. The split at 500:
+posing 2.4 ms, **drawing 2.4 ms in 521 instanced calls of one man each**. In a custom battle every man is his own crowd template (no two have the same
+body record), so the instancing shared nothing.
+
+**Done (perception-based detail):** a crowd man drawn far and under `BodyRenderer.TinyPx` (40 px, the faces' and hair's line) is drawn on the far body
+of the first template of his sex, his bones stretched to it with `Skinning.StretchedInverses` (the crowd's own way of wearing a template's skin). The far
+body's vertices are white and the man's own colour comes from his instance, so only the shape is shared. A man crossing the line is posed at once, his
+bones for the skin he is drawn on. Leads, near bodies and men at or over 40 px are posed and drawn as before. The pose rate was left as it was: it is
+already the 1/2/3/4 rule the round asked for. At this bench's 1600x900 view every far man at 500 stands 16 to 40 px tall, so a line at 16 shared nothing
+(tried first).
+
+| Low, 300 frames | before | after |
+|---|---|---|
+| custom500 bodies | 4.86 ms, 521 calls | **2.69 ms, 15 calls** (508 men shared) |
+| custom500 frame (draw + render) | 9.40 + 21.45 = 30.9 ms | 7.35 + 19.66 = **27.0 ms** (notiny in the same run: 33.0 vs 27.6) |
+| sarhu60 bodies | 0.67 ms, 68 calls | **0.51 ms, 27 calls** (42 men shared) |
+| sarhu60 frame | 21.2 ms | 21.4 ms (noise) |
+
+- Tests (BodyTinyTests): only a far crowd man under 40 px is drawn tiny; on sarhu60, from 4 m and from 400 m, every man not tiny has exactly the bone
+  rows he has with the shared bodies off (so the same pixels), no man is tiny from close by, and the far men are drawn on the shared body's bones.
+- Proof 22 (`22-custom500-shared-far-bodies-off-on.jpg`): the 500-man battle's last bench frame with every man on his own skin and with the shared bodies;
+  no difference to see at that size. FxBench: variant `notiny`, and `-benchStill DIR` saves each variant's last frame.
+- Gate 902, 884 passed, 0 failed.
+
+## The load split at 510 men (after round 12)
+
+**How it is timed.** `LoadLap` (Viewer/Render) sums stopwatch laps by part on the viewer's load path: BattleViewer's Prepare (the renderers'
+constructors and the files they read), each Build in Open (place, bodies, heads, hands and feet, machines, horses), the place's light (its air,
+plants and land), the showcase's begin and Opened, and the first three frames' parts (hooked ahead of BattleViewer.Lapped). The showcase logs
+`[load] the viewer's load split` after the third frame, both in play (the proof, the game) and in FxBench, which adds its own laps (scene open,
+replay read, Prepare called apart, Open as a whole). There are a few dozen laps per open, about 2,500 in the body loop, and none per frame.
+
+**custom500 on the Mac (FxBench, Low, editor, Release C#).**
+
+| part | before | after | per man, after |
+|---|---|---|---|
+| Prepare (the viewer's Awake): helmet looks dressed | 5.6 s | 2.2 s (pieces on worker threads) | fixed |
+| Prepare, the rest (helmet and weapon files) | 0.5 s | 0.5 s | fixed |
+| bodies: the 2 leads' skins and lofted armour | 3.1 s | 3.1 s | fixed (per lead) |
+| bodies: 508 crowd lofts and far bodies | 2.3 s | 0.4 s (worker threads) | 0.8 ms |
+| bodies: the rest (armour started, meshes, bones, shared far bodies) | 0.5 s | 0.5 s | 1 ms |
+| heads: 503 crowd heads shaped | 6.5 s | 1.2 s (worker threads) | 2.3 ms |
+| heads: crowd meshes and hair (main thread) | 1.3 s | 1.4 s | 2.7 ms |
+| place lit: land disc | 5.6 s | 1.2 s (rings on worker threads) | fixed (place) |
+| place lit: land near map | 4.0 s | 1.2 s (rows on worker threads) | fixed (place) |
+| place lit: plants, air | 1.3 s | 1.9 s (noise) | fixed (place) |
+| hands, feet, machines, horses, rebuilder, showcase begin and open | 0.2 s | 0.2 s | |
+| first 3 frames (helmets bound, figures, render) | 0.9 s | 0.9 s | |
+| **the viewer's whole load** | **about 32 s** | **about 15 s** | |
+
+Every fix runs the same pure build as before, on worker threads, with each result written to its own slot: each crowd template's loft and far
+body, each crowd template's head shape (the meshes are still made on the main thread, in the order they were first met), each helmet-look piece's
+finish (the log and the visors under a lock), each land ring, and each near-map row. The same meshes and maps come out.
+
+**What is left, and whose it is.** The viewer's part of custom500's 130 to 220 s load here is about 15 s now (about 32 s before). The rest is
+outside the viewer: scene loads, the sim's start and the producer. Of the viewer's 15 s:
+- about 6 s does not depend on the men: the place's land, plants and air, the helmet looks, and the files.
+- about 3 s is the two leads' lofted armour, which already runs on worker threads, one per lead.
+- about 5 ms a man is the crowd: 2.3 ms shaping the head (threaded), 2.7 ms making head meshes and hair on the main thread, and 1.6 ms for the body.
+
+Next cheap steps, not done:
+- Make the crowd's hair cards on worker threads too (1.1 s).
+- Keep the dressed helmet looks for the whole run, so only the first battle pays the 2.2 s.
+- Make a far crowd man's head mesh lazily, when he is first drawn large (most of 500 men never are).
+
+## Round 14 (the three cheap load steps)
+
+- **Hair cards on worker threads.** A crowd head's hair cards (`HairCards.Build`, a pure build) are now made with its shape, on the workers, and
+  only the hair mesh is made on the main thread. Crowd heads went from 2.7 s to 1.6 s (shape and cards on workers 1.28 s, head meshes 0.20 s,
+  hair meshes 0.09 s).
+- **Helmet looks kept across battles.** `HelmetDresser.KeepLooks`: the looks are read and dressed once per run. Nothing changes them after
+  HelmetLookDress, which was checked. A next battle's dresser now takes 0.25 s instead of 2.5 s (FxBench builds one at its end). The cost is that
+  the looks' pieces stay in memory between battles; they are read from 17 MB of bakes. `ForgetKeptLooks()` gives them up.
+- **Lazy crowd heads.** `HeadRenderer.LazyCrowd`: a crowd template's head (shape, hair, meshes) is made at the first draw that shows one of its
+  men, before any head is drawn that frame, so no man is ever drawn headless. The helmets' head ratio is set at the open, from the same radius. The
+  head is the same mesh whenever it is made.
+  - On custom500 this saves nothing: the opening camera sees every man, so all 503 heads are made in the first frame (1.6 s there instead of in
+    Open). It only helps where the opening camera leaves men out of view.
+  - Keeping pixels identical rules out a size line, because a crowd head is drawn at every size. So "far" here means "not drawn yet".
+- **Test:** HeadLazyTests.
+  - Looking into the sky: no crowd head is made.
+  - Turned on the battle from 400 m: every crowd man drawn has his head in that same frame, with the same vertices, colours and triangles as the
+    open made before.
+
+| custom500 viewer load (FxBench, Low) | before the split | round 13 | round 14 |
+|---|---|---|---|
+| Prepare | 6.1 s | 2.7 s | 2.8 s (a next battle: 0.5 s) |
+| Open | 24.9 s | 11.1 s | 7.5 s |
+| first 3 frames (wall) | 0.9 s | 0.9 s | 2.3 s (the crowd heads) |
+| **total** | **about 32 s** | **about 15 s** | **about 12.6 s** (a next battle: about 10 s) |
+
+Gate 903, 885 passed, 0 failed.
+
+## Round 15: the neck seam (review B#9)
+
+- **Cause.** The seam was a shading mismatch, not a colour one.
+  - The probe read the photo at the foot of the head (uv 0.37-0.63, v 0.03-0.20) for 14 leads. Photo over neutral came to 0.97-1.00 in every channel, so the head's skin colour at the neck already equals the cast skin the body is painted in.
+  - The two sides were lit by different models:
+    - The photo face (Hacs/Showcase/Face) is lit as skin: a wrap of 0.5 round the terminator, plus the look's subsurface, sweat and arena tan through `s.skin`.
+    - The lofted armour's bare skin (the neck, arms and legs of every armoured or clothed man) was lit as the toon cloth beside it: rough, plain N.L, no wrap, no tan.
+  - So at night, or with the sun low, the head's skirt showed as a hard diagonal line across the neck. In the arena the face was tanned and the body was not.
+- **Fix.**
+  - SplitMeshes marks bare-skin vertices in uv1.x. Every armour mesh now has the channel, with zeros where there is no skin, for the same reason the sway channels are always set.
+  - ArmourSkins sets `_SkinInUv1` on the body part's material.
+  - HacsUrpForward lights those vertices as the face is lit: wrap 0.5, untinted, smoothness 0.38, `s.skin = 1`.
+  - Bare-body men (Hacs/Showcase/Skinned) and the parity look are unchanged.
+- **Proof.** `proof/mac-fx/23-neck-seam-before-after.jpg` shows five men in four skin tones (#966851, #b08068, #95634a, #a77d64, #b07e64), in daylight (look 4) and at night (look 3). Taken with the new editor tool `Hacs.Viewer.Showcase.Editor.NeckCapture.Capture`; UnitSheets gained `-saveReplays DIR` to supply the unit fights.
+- **Test.** ArmourSkinLightTests.
+- **Left over (not the seam):**
+  - Flat bright flaps at the collar on some kits (ashigaru, Jaguar). These are kit geometry and belong to the kit lane.
+  - A faint crease where the head's skirt dips into the neck remains. It comes from the parity head lattice's skirt normals (HeadLattice); I left it, to keep parity.
+
+Gate 905, 887 passed, 0 failed.
+
+## Round 16: the neck crease and the collar flaps
+
+- **The crease (fixed in the main look).**
+  - **Cause.** The fold in the head lattice's normals at the jaw line. There the normals turn from the chin's underside down into the skirt, which drew a dark line about 10 levels deep at night.
+  - **How it was found.** A debug capture coloured each pixel by the skirt share. The share mapping was right, but the first blend began at the jaw line, so the fold itself was never touched.
+  - **Fix.**
+    - HeadLattice gives each skirted photo-head vertex its skirt share (0 at the jaw line, 1 at the skirt's end, negative above it) and the neck normal its column lands on.
+    - HeadRenderer.Make writes these into uv1. Painted heads, the ears and the closing ring get zeros. The photo head's block sets `_HeadFeather` and `_HeadSkin`.
+    - HacsUrpForward turns the normal to the neck's, starting a skirt's length above the jaw line and finishing a third of the way down.
+    - It also moves the paint part way to the cast's skin, and the gloss to the bare body's, starting 0.8 above the jaw line and finishing a fifth of the way down.
+    - Positions and normals are unchanged, and the parity looks don't read uv1.
+  - **Measured.** The jaw-line dip went from 9.7 to 2.8 (Jaguar) and from 10.6 to 2.8 (rifleman) at night, and from 9.1 to 8.0 and from 6.1 to 4.0 by day. By day what remains is mostly the photo's own shadow under the jaw.
+  - **Tried and dropped.** A horizontal neck normal (the skirt came out about 25% brighter than the body), and dropping the paint blend (no gain).
+  - **Still visible.** A soft step, about 7%, where the skirt enters the body's neck. Its size depends on the man, because the body's neck is faceted and the head can't know its normal.
+- **Proof.** `proof/mac-fx/24-neck-crease-flaps-before-after.jpg` shows the ashigaru, the Jaguar, the rifleman and the gladiator, night (look 3) and day (look 4).
+  - Before: the round-15 commit. After: this round.
+  - Taken with NeckCapture using the round-15 arguments (`-necks <r15 replays>,2v2:3:300,staff:0:40 -looks 4,3 -yaw 40`).
+- **Test.** HeadSkirtUvTests (sarhu60): uv1 is set on photo heads (the skirt and the rows above the jaw line, with unit neck normals) and is all zeros on painted heads. NeckCapture also gains `-roles`.
+- **The collar flaps: not fixed. Found the cause; the plan follows.**
+  - **What they are.** Pixel probes, with CPU-skinned triangles under the pixel at the capture's last frame, find the same triangles on both men:
+    - The ashigaru's orange "arrow" and pale spike, and the Jaguar's thin orange spike, are **base-skin triangles of the Body part, all three corners `skin`**, not non-skin ones. They are 8 triangles about 10-11 cm long at the back of the neck, in left/right pairs.
+    - Each runs from the upper back at the shoulder line (rest x about -0.12, y about 1.29 on the ashigaru) up to the nape (x -0.055, y 1.36). Examples: ashigaru 3453/3457/3452, Jaguar 3187/3191/3186.
+    - Their low corners carry 25-45% weight on bones 5 and 8 (shoulders and upper arms) and the nape corner 70% on bone 3.
+    - At rest they lie 1-3 cm inside the collar or pelt. They aren't stretched in the pose: posed edge over rest is at most 1.2.
+    - But each is one flat triangle spanning from under the armour to the bare nape. When the head turns or the shoulders move, its plane cuts out through the collar, and the low sun lights it orange.
+    - hideCovered can't drop them, because their nape corner is uncovered. Cloth sway plays no part: zeroing uv4-6 changed nothing.
+  - **The Jaguar's gold rim** is a Cloth triangle on the pelt's neck opening (e.g. 829/847/848, the band y 1.30-1.38), seen from inside. Cloth is double-sided, so its back face is lit like its front.
+  - **Plan (for a round of its own; it moves the fit goldens):**
+    1. In the fit (FitBaseSkin, or FitFinish's relax and weights), split those long nape triangles at the collar line, so hideCovered can drop the covered half. Or pull their covered corners in under the collar by the collar's thickness plus 1 cm. Then re-run LoftFitGolden and LoftBuildGolden and accept only the changes at those vertices.
+    2. Or, cheaper and Unity-only after FitFinal: in ArmourSkins.Paint, drop Body triangles that have a corner inside the covered stretch and are longer than about 6 cm. This changes the split golden (ArmourDrawTests' TriangleTarget) only for those triangles.
+    3. For the rim: in HacsUrpForward, darken back faces of the Cloth part (`s.facing < 0`) by an occlusion term, only where the inside is deep (an opening narrower than about 20 cm). A plain back-face darkening would also darken capes seen from behind, so it needs that limit.
+
+Gate 906, 888 passed, 0 failed, 18 skipped.
+
+## Round 17: the inside of the Jaguar's pelt at the neck
+
+- **Cause.** Cloth is double-sided, and its back face was lit as brightly as its front. Seen through the neck opening, the inside of the pelt showed as a flat, bright gold rim and flap.
+- **Fix: back faces are darkened only inside narrow openings.**
+  - The new `ClothOpenings` (in Armour/Loft) finds the lofted armour's open edges: edges that only one triangle uses, with points welded by position so a coordinate seam doesn't count as an edge.
+  - It groups the open edges into connected runs. A run whose box is under 32 cm across counts as a narrow opening: a neck hole, an arm hole or a sleeve end.
+  - Each cloth point gets a share: 1 on such an edge, easing to 0 at 9 cm in. SplitMeshes writes it to uv1.y; uv1.x is still the bare-skin mark.
+  - HacsUrpForward (armour only) darkens back faces by the share: albedo to 0.3, occlusion to 0.45, gloss cut by 0.7, and sheen and coat removed.
+  - A coat's or robe's hem runs round the whole man, so it is never marked and its inside looks as before. The port has no cape garment; "Mail, red cloak" and "Mail, blue cloak" are only design labels. So the long-garment checks were Saladin's surcoat and the Shaolin monk's robe, seen from behind.
+- **Proof.** `proof/mac-fx/25-cloth-opening-inside-before-after.jpg`: the Jaguar by day and by night, and Saladin and the monk from behind.
+  - Before and after were taken with identical NeckCapture argument lists, each with a warm-up shot first. Without the warm-up, the first shot's light differs from run to run.
+  - Pixels that changed by more than 8 levels:
+    - the Jaguar: 4,372 by day and 4,360 at night, at the pelt's opening;
+    - Saladin from behind: 1,311, at the sleeve ends and the belt's edges; the hem didn't change;
+    - the monk from behind: 164;
+    - the 2v2 swordsman from behind: 589.
+- **Test.** ClothOpeningsTests checks four things:
+  - a 6 cm tube is marked at its edge, part way at 3 cm in, and not at 15 cm;
+  - a 30 cm hem is not marked at all;
+  - only the cloth is marked, and the seam between two parts is not an edge;
+  - the share is written to uv1.y.
+- **Left for after mac/neck lands:** the nape triangles (the collar flaps in Round 16), as the lead asked.
+
+Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them, unchanged).
+
+## Round 18: the Fable review's face fixes reach the showcase look
+
+- **Finding.** The faces lane fixed A#4-A#8 and A#10 (teeth and mouth, the oily lobe, eyes and catchlight, de-light, bruise, redness, the ears' rim) in the parity shader `Shaders/HacsFace.shader`. The showcase look's twin (`Showcase/Shaders/Face.shader` + `HacsFaceSurf.g.hlsl`) was never regenerated, so play still drew the old face. `node unity/Tools~/showcase-shaders.mjs --check` failed on Face, Helm and Armour at HEAD.
+- **Cause it was not regenerated.** The parity surf now writes a `SurfaceOutputSkin` (with `Oily`, `Thin`), and lights it in `LightingHacsSkin`; the generator's SHIM still calls `surf` with a `SurfaceOutputStandard`, so the regenerated face did not compile. The surf also reads `_LightColor0`, `ShadeSH9`, `HacsProbeIrradiance`, `UNITY_PI` and `tex2Dlod`, which the URP twin had no names for.
+- **Fix.**
+  - Ran the generator (not edited). Face, Helm and Armour twins now carry the parity text; Helm and Armour also gain B#5's steel albedo cap and plate overlap occlusion, which act only when `uHacsLook` > 0.5 (Profile.Polished).
+  - `HacsUrp.hlsl`: the built-in names above for the forward pass (`_LightColor0` = URP main light, `ShadeSH9` = URP SH, `HacsProbeIrradiance` = SH x pi, `tex2Dlod`), and `HacsSurf.oily / thin / thinTint`.
+  - `HacsUrpForward.hlsl`: LightingHacsSkin's three extras ported: the oily second lobe (power 120, Schlick), the ear rim lit through from behind, and the weak-key warm fill.
+  - `HacsFaceSurf.g.hlsl` SHIM, two hand lines (generated file): `SurfaceOutputSkin o` instead of `SurfaceOutputStandard o`, then `s.oily = o.Oily * _Sheen; s.thin = o.Thin; s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;`. **Hub:** please fold these into the generator's Face block (the shared SHIM is fine for Helm/Armour), after which `--check` should pass for the Face too.
+- **Parity look and JS-exact goldens:** untouched (no file under `Shaders/` or the goldens changed).
+- **Proof.** `proof/mac-fx/26-showcase-face-twin-before-after.jpg`: gladiator and law-officer by day, the 2v2 man and the bald staff fighter in the ring at night. After: catchlights in the eyes, red ears lit through, the de-lit nose and brow, the oily sheen on forehead and nose.
+- **Gate (round 19 correction).** Round 18's first gate run left out `-nographics`, so Unity ran on the Metal device instead of the Null device that earlier gates used. On Metal, 15 draw tests fail (BodyTiny, CrowdLod, FighterRebuild, HandsFeetDraw, HeadLazy, HorseTack, Machine, V13Draw), with a null material from `Graphics.DrawMeshInstanced` or a NullReferenceException: they build `new BodyRenderer(null)` with no armour shader, which draws bodies with a null material. The Null device skips the draw. They fail the same way at 247047196 when run on Metal, so neither the code nor the project state changed. Re-run with `-nographics`: see the gate line below. **Hub:** those tests are only green on the Null device. To make them pass on a real GPU as well, give them a throwaway material, or have `BodyRenderer.Flush` skip the draw when the material is null.
+- **Skipped from the review list:** A#2-11 and B#1, 2, 4, 5, 7, 8, 10-12 are done in the needs files (this round brings A#4-8 and A#10 into the showcase look). B#3 and B#6's lace colours are content. B#9 was fixed in round 15; only the nape flaps are held for the golden rebaseline. Hair volume and the flat black beards belong to the hair lane. The pale infantry boots are a hub call. Historical items are content.
+- **Gate:** 910 total, 892 passed, 0 failed, 18 skipped, with `-nographics` (the Null device, as in every earlier gate), on 7de50fd04.
+
+## Round 20: the hair lane's Fable review items (beards as slabs, hair volume), main look only
+
+- **Cause of the slab.** Three things, found with a debug render of the beard's layers:
+  - The beard's strand cells, at 0.55 of the cap's, put several hairs in one pixel even close up (`blur` ~1). So every layer was drawn as the hairs' mean coverage: solid.
+  - Under the shell, the painted beard (`Hacs/Face`) kept the skin's gloss, and since round 18 the oily lobe too. So under the sun it shone as one smooth black sheet.
+  - The shell's normal is the smooth mass's, so the light fell on it as on one surface.
+- **Fix (showcase look only; the parity looks are unchanged).**
+  - `HacsHairStrands.hlsl`: a new `hhShowcase` static, set only by Hacs/Hair's URP pass (the built-in pass leaves it at 0, so its output is the same). With it on, a beard shell has:
+    - coarser strands (0.32 of the cap's cells);
+    - finer strands with gaps, fewer in the outer layers, shorter and sparser toward the beard's edge;
+    - a thinner far mean;
+    - inner layers shaded darker, and a per-strand tone.
+  - `HacsHair.shader` URP pass:
+    - Each strand gets its own normal, turned about the strand by its number, so the mass reads as fibres. None where a pixel holds several strands.
+    - Hair albedo has a floor of 0.016 linear: the looks' near-black #120d0a is darker than any real hair.
+    - `_Volume`: a bare head's cap layers (kinds 0 and 1) are pushed out by `_Volume` x 2 cm x layer², in the forward and shadow passes. `HeadRendererHair` sets `_Volume` by hair length (short 0.5, medium 0.9, long 1.2) when `HelmOf(record)` is None, and 0 under any headgear, so nothing pokes through a band, a brim or a helmet.
+  - `HacsFace.shader`: under `#ifdef HACS_SHOWCASE`, the painted beard is matte (roughness at least 0.85) and the oily lobe is off on it. `HACS_SHOWCASE` is defined only in `Showcase/Shaders/HacsUrp.hlsl`, so the built-in parity face compiles to the same code as before. I re-ran `showcase-shaders.mjs` and re-applied round 18's two shim lines in `HacsFaceSurf.g.hlsl`, which the hub still needs to fold into the generator.
+  - `NeckCapture`: `fight:man:frame:bare` takes the man's headgear off for the shot (as HairCapture's bare shots do) and puts it back afterwards.
+- **Proof.** `proof/mac-fx/27-beards-hair-volume-before-after.jpg`:
+  - five bearded men by day and night: the sipahi, the rifleman, Zhao Wu, Chen Er, and the knight;
+  - the pageboy knight by day and night, close;
+  - the knight at 3 m.
+  The beards now read as hair: strands, gaps and a broken edge, no gloss.
+- **What is still open.**
+  - Volume: the pageboy's cap is visibly fuller close up, but at 3-4 m the change is small (about 1,000 pixels). The skull-cap read at a distance needs the styles' own cap thickness (HairStyles/HairCards), which is shared by every look, so I did not change it. That is the owner's choice of port or asset, as the review says.
+  - The thin moustache shell (sarhu60 m33) still reads dark and flat.
+  - The long-haired men in the bundled replays all wear helmets that hide the hair, so the "long hair" shots are pageboys and a queue with the helmet taken off.
+- **Gate:** 910 total, 892 passed, 0 failed, 18 skipped, with `-nographics`. Compile checked on Metal in the capture runs: no shader errors.
+
+## Round 21: pilot-next merged; the thin moustache
+
+- **Merge.** I merged `origin/unity-port/pilot-next` @9251cb637 (merge only, no conflicts).
+- **Generator: the skin shim is not there.** The brief said the hub had added a skin shim to `showcase-shaders.mjs`, but neither pilot-next nor any remote branch has it: no `SurfaceOutputSkin` or `s.oily` in any branch's copy of the generator, and its last commit is 704029a6d (F5).
+  - Running the generator gives back the old SHIM: `SurfaceOutputStandard o` passed to a `surf` that takes `SurfaceOutputSkin`. That does not compile, so the showcase face would not draw.
+  - So I kept the two hand-written SHIM lines in `HacsFaceSurf.g.hlsl`, and `--check` still exits 1 on that one file.
+  - **Hub:** in the Face block's SHIM, use `SurfaceOutputSkin o = (SurfaceOutputSkin)0;` and, after `s.skin = 1;`, add `s.oily = o.Oily * _Sheen; s.thin = o.Thin; s.thinTint = _ScatterTint.rgb * _ScatterTint.rgb;`. Then `--check` exits 0. Every other twin matches the generator.
+- **Cause of the flat moustache.** A moustache's shell over the upper lip is seen almost edge-on. So even with round 20's coarser beard cells, its layers are drawn as the hairs' mean (`blur` ~1, checked with a debug render of the shell). That mean was even, so it drew as one dark plate, lit by one even band of sheen.
+- **Fix (showcase only, `hhShowcase`).**
+  - In the beard shell's averaged mean, two noises (about 15 and 45 cells across the face) break the moustache into clumps. Gaps open toward its edge and in the outer layers, so it is tufts, not a plate.
+  - The clump noise stands in for the strand's number where hairs are averaged. It gives each clump its own tone and its own normal (half the strand turn).
+  - The URP pass dims and breaks the averaged sheen of a beard shell (x 0.35 to 0.85 by clump).
+- **Proof.** `proof/mac-fx/28-moustache-before-after.jpg`: Mergen (sarhu60 m33) by day and night, the Garrison Swordsman, the One-Eyed Dragon and Wu Fu, at 2x crops.
+  - The plate's gloss is gone and the moustaches are tufts with gaps.
+  - Black moustaches stay dark, as black hair is.
+  - Wu Fu's after shot came out with a darker overall exposure than his before shot, so judge his row by the moustache's shape.
+- **Gate:** 915 total, 897 passed, 0 failed, 18 skipped, with `-nographics`, after the merge. No shader errors in the Metal capture runs.
+
+## Round 22: the viewer's Mono heap at custom500 (hub's Mono profile: 707 MB heap, 565 full GCs a minute)
+
+- **Merge.** I merged `origin/unity-port/pilot-next` @404c639e (merge only, no conflicts).
+- **Tools.**
+  - `Showcase/Editor/HeapCensus.cs` walks every object reached from the viewer, the director, the replay and the Hacs assemblies' statics, field by field. Each object is counted once and charged to the first owner that reaches it. Sizes are Mono's 64-bit layout, near enough. UnityEngine.Objects are not walked, since their data is native.
+  - `FxBench -census [-censusDepth N] [-censusTop N]` logs it after the open, at frame 30 and at the run's last frames, with Mono's used size and the live heap.
+  - `LoadLap.MemoryOn` (set by `-census`) adds each load lap's heap growth to the summary. It is off in play.
+- **Census at custom500, editor, look 4** (MB charged to each owner):
+
+  | owner | before (frame 30) | after (frame 155) |
+  |---|---|---|
+  | helmet looks (`HelmetLooks`: file pieces, its Raw, paint) | 146.1 | 81.8 |
+  | replays' helmets (`_renderer`: file pieces and Raw) | 93.6 | 15.2 (the gzip file only) |
+  | crowd heads' hair (`HairDraw` points, offsets, cards' build) | 89.9 | ~0 |
+  | looks renderer (sheet images' pixels) | 43.1 | 14.0 |
+  | the replay's bytes (`RecordedJsFrames._raw`, editor bench only; the player has LiveJsFrames) | 59.6 | 59.6 |
+  | everything else of the viewer | ~50 | ~50 |
+  | statics (tables, BaseRig, AirNoise) | 12.1 | 12.2 |
+  | **all reached** | **494.9** | **233.7** |
+  | **the viewer without the replay's bytes** | **~435** | **~174** |
+
+  The editor's live heap after a forced collection went from 881 MB to 605 MB (the editor's own share is in both).
+- **The cuts** (behaviour-neutral: no mesh is made unreadable, nothing drawn changes).
+  1. `HelmetMeshFile.Raw`, the inflated file kept beside the arrays copied out of it, is only kept when asked for (`keepRaw`). The tests that hash the stored bytes still ask; the viewer does not. That is 64 MB (looks) and 44 MB (replays' helmets).
+  2. The replays' helmets file is lazy (`FromBytes(..., lazy: true)`). Keys, groups and fit blocks are read at load; a piece's arrays are read the first time they are asked for, through `HelmetPiece` properties (thread-safe, a lock and a volatile owner). The gzip file (15 MB) is kept; its inflated form is let go 120 draws after the last piece read (`SettleIfIdle`, from `HelmetDresser.Draw`). A custom battle's men wear the looks, so at custom500 none of its pieces is ever read.
+  3. Helmet sheet images are lazy in the same way, both the replays' and the looks' own. Once a sheet's texture is made, its pixels are let go; one texture per image is shared by both renderers. A lazy image read again comes back from the file. An eager file's images, as the tests read them, are kept.
+  4. A crowd template's hair (`HeadRenderer`, `crowd: true`) keeps only its mesh, block and triangle counts. No face moves it (FollowFace is a full head's) and it never swings (SwingHair is a full head's). Its points, base, offsets, anchors, weights and the cards' build are let go. FollowFace returns if it is ever given such hair.
+- **What is left, and why I did not cut it.**
+  - The looks' pieces (69 MB) are all dressed at load (`HelmetLookDress.Apply`, every piece) and kept across battles (`KeepLooks`). Making them lazy means dressing a piece when it is first used, which changes the round-14 load design. That is the next lever.
+  - The replay bytes are the hub's.
+  - Lands' maps (8 MB) and bodies' rows (7 MB) are used every frame.
+- **GC count and frame cost** (editor bench, 780 frames, about 30 s, no census):
+  - before: 26 collections, 115 KB allocated a frame, 7.48 ms draw + 30.5 ms render;
+  - after: 29 collections, 115 KB a frame, 7.44 ms draw + 31.9 ms render (render within run-to-run noise).
+  - The count of collections follows the allocation rate, which did not change. What the cuts change is each collection's cost: Boehm scans the whole heap, which is now about 260 MB smaller at custom500. The editor cannot show that, so **the hub should re-profile on the Windows Mono player** for the real heap, GCs a minute and stall.
+- **Gate:** 918 total, 900 passed, 0 failed, 18 skipped, with `-nographics`. One fix on the way there: releasing a sheet image's pixels broke `HelmetTests.TheSheetsAreTheOnesTheGoldenDecoded`, which reads a file a renderer had drawn from. Now only a lazy file's images are released, and they can be read again. Sanity shots of the duel samurai and a sarhu bannerman show helmets and sheets drawn as before.
+
+## Round 23: the looks' pieces, read and finished on first use
+
+- **What changed.**
+  - `HelmetLooks.Lazily(meshes, paint, meshesAgain)`: the looks file reads only keys, groups and fit blocks at load. A piece's arrays and its paint (`Role`, `A`, `W`) are read the first time anything asks for them. Then its finish (`HelmetLookDress`) runs, before any reader sees the piece. The hook is `HelmetMeshFile.Dress`, run under the piece's own lock. Re-entry from the same thread is guarded, and other threads wait.
+  - `HelmetLookDress.Apply` on lazy looks only sets the hook. Eager looks (the tests' `FromBytes`) are finished whole, as before. A riot visor is made from the look's radius when it is first asked for. `Done` and `Visors` are weak tables now, so they no longer hold old looks alive.
+  - `HelmetPiece.Vertices` is a property that reads the piece. The paint check and the file's own reader use the header count (`VerticesRead`).
+  - `HelmetDresser.Open(source)` is called from `BattleViewer.Open`. It binds the men's looks at the open, reads and finishes only the pieces they wear on worker threads (`HelmetLooks.Warm`), then lets the inflated files and the packed copy go (`Settle`; `PackedAgain` reads the Resources asset again if a later piece is wanted).
+  - `KeepLooks` and `_kept` are removed. Nothing is resident across battles: a next battle reads the keys and its own pieces.
+- **Census at custom500, editor, look 4** (frame 155, MB):
+
+  | owner | before | after |
+  |---|---|---|
+  | `Helmets._looks` | 81.8 | 10.8 (55 of 299 pieces, the paint's 0.14 MB file) |
+  | all reached | 233.7 | 162.5 |
+
+  After the open: 80.2 → 9.2 MB (306.8 → 236.0 MB reached).
+- **Load and first frames** (laps):
+  - prepare, helmet dresser: 2.500 s → 0.281 s (the 2.2 s finish of all 299 pieces is gone);
+  - open (new): bind 0.31 s (moved out of the first frame) + 55 pieces read and finished 0.62 s;
+  - first frames' helmets lap 0.234 → 0.155 s; the first frames' wall time 2.497 → 2.299 s;
+  - a next battle's dresser: 193 ms (kept looks) → 369 ms (the lazy read), plus its own pieces at its open.
+- **Looks identical.** `LooksFinishTests.ALazyPieceIsReadAndFinishedOnFirstUseAsTheWholeFileIs` checks one piece of every finish plus plain pieces, read one by one and warmed on workers. Each matches the whole file finished at once, array for array: positions, normals, uv, colours, rough, metal, indices, exact, roles, A, W and tint. It also checks that pieces nobody asks for stay unread, and that a piece read after a settle fetches the packed file again.
+- **Frame cost:** 8.25 + 31.71 ms before → 7.80 + 31.74 ms after (noise).
+- **Gate:** 919 total, 901 passed, 0 failed, 18 skipped, with `-nographics` (one more test than round 22: the lazy-looks test).
+
+## Round 24: the viewer's per-frame garbage at custom500
+
+- **Tools.**
+  - `Showcase/Editor/AllocProbe.cs` with `FxBench -allocProbe N [-allocTop K] [-allocDepth D]`: Unity's profiler (editor profiling, allocation call stacks) records N steady frames from frame 100. Each GC.Alloc sample is then charged to its thread, to the marker path above it, and to its managed call site (the innermost D frames).
+  - `FxCost` now leaves out a frame in which a collection ran. Before, the heap's fall during a GC read as a negative lap (round 22's "render -26 KB"), and the per-part bytes are now honest.
+- **Where it came from (before).**
+  - The profiler counter read 115 KB a frame, with every one of the 780 frames over 1 KB.
+  - The steady per-frame part (main thread, about 6 KB a frame and in every frame):
+    - a `System.Random` per impact, hit, landing and splash (`ImpactFx`, `HitFx`, `SplashFx`), plus a delegate per `Random3(R)`;
+    - a `ShowcaseLook.Clone` and a joined key in `PlaceLookApplier.Spec`/`Resolve` four times a frame (`ShowcaseDirector.LookHere`);
+    - three `GroundAt` delegates a frame in `ShowcaseDirector.Place`;
+    - `SmokeRules.KindOf`'s `ToLowerInvariant` and nine `q + ":"` strings for each shooter.
+  - The rest came in spikes in about 48 frames: hand meshes built on the thread-pool workers (`HandForm.HandParts`, 81 built in the run). The biggest sites were:
+    - `Normals`'s dictionary and three arrays per triangle;
+    - `Ring.At`'s two arrays per section point;
+    - `HandMesh`'s growing lists;
+    - `Place`/`Turned`'s two arrays per vertex.
+- **Cuts** (looks unchanged; the JS-exact goldens pass):
+  - `SeedRandom`: System.Random's own algorithm, re-seeded per event; a test checks it against System.Random seed for seed;
+  - `ShowcaseLook.CopyFrom` into four kept looks; `Resolve` keeps the last place;
+  - one cached `GroundAt` delegate;
+  - `KindOf` lowers the text only when it has an upper-case letter, and matches `q:` in place, with a test;
+  - in `HandForm`:
+    - `HandMesh` lists come from a shared pool;
+    - `Normals` uses per-worker scratch and an inline cross product (same terms);
+    - `Ring.At` writes into a per-worker arena of point arrays, open only inside `HandParts`;
+    - `Place` returns three doubles instead of two arrays.
+- **After** (editor bench, 780 frames):
+
+  | | before | after |
+  |---|---|---|
+  | profiler "GC Allocated In Frame", mean | 115.1 KB | 22.8 KB |
+  | frames over 1 KB | 780 of 780 | 99 of 780 (the hand builds and a few new batches) |
+  | collections (editor, about 30 s) | 34 | 29 |
+  | FxCost by part, KB a frame (mean): render (workers' builds landing in it) | 84.1 | 12.5 |
+  | figures (hand jobs, new batches) | 23.7 | 9.1 |
+  | impacts | 1.6 | 0.24 |
+  | director camera | 0.8 | 0.01 |
+  | hits | 0.45 | 0 |
+  | probe | 0.38 | 0.02 |
+  | draw + render ms | 7.36 + 30.53 | 7.51 + 30.80 (noise) |
+
+- **The hub's share.**
+  - No allocation site in `RecordedJsFrames` or `LiveJsFrames` appears in the probe. Recorded playback reads frames into the caller's buffers.
+  - The live path is not run by this bench. Note that `LiveFramesTests.ReadingLiveFramesIsAllocationFree…` asserts with `GC.GetAllocatedBytesForCurrentThread`, which reads 0 under Unity's Mono, so that check proves nothing. The AllocProbe can measure it in a live run.
+- **What is left.**
+  - The hand builds themselves (on workers): the ring objects and their point lists, the output arrays, and `Join`'s copies, about 0.2 MB a build.
+  - One-time batch and weapon-mesh creation.
+  - URP's own allocations (under 1 KB, Unity's).
+- **AllocProbe, 117 recorded frames:**
+  - all threads: 32.8 → 13.4 KB a frame;
+  - workers (hand builds): 26.6 → 11.2 KB;
+  - main thread: 6.2 → 2.1 KB, of which 1.8 KB is a new weapon batch made once (`InstanceBatch`), not every frame.
+  - The worker's top sites now: `DigitRings.AddRing` (the ring's point list), `BuildParts`' output arrays, `Ring.Section`, `PalmPoint`/`KnuckleLine`.
+- **Gate:** 921 total, 903 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 25: the HandForm rewrite (the hands' per-build garbage)
+
+- **What changed** (`Kit/HandForm.cs`; the JS-exact hand goldens are bit-identical, with the same operations in the same order):
+  - **A build's scratch.** While `HandParts` builds a hand, each worker thread keeps and reuses its own scratch, cleared by a generation number at each build's open:
+    - the small vectors (`Add`, `Sub`, `Cross`, `Scaled`, `Unit`, `Turn`, `Between`, `PalmPoint`, `Ring.At`, the frames);
+    - the rings (`Ring.Section`, the apex ring), their point lists and the `Digit`s;
+    - the segments and segment arrays (`Chain`);
+    - the rows (`int[]` by length) and the row and ring lists of `DigitRings`, `DigitSkin`, `Lames`, `Scales`, `MittenLames`, `BackPlate`, `CuffPiece` and `BuildParts`;
+    - the `Context`, `Section` and `WristRing` objects.
+    - With the scratch closed (`HandPose`, `Reach`, `HandBlend`, a test's own calls) everything is new, as before.
+  - **The parts' arrays** (positions, normals, uvs, indices, and `Join`/`Cat`'s copies) come from a shared pool, kept by exact length. `HandsFeetRenderer` gives them back (`HandForm.Recycle`) once its accumulator has copied them, and `Join` gives back the two parts it joins.
+  - **Other cuts:**
+    - `KnuckleLine` reads the roots in place, with no array per call;
+    - `SizesOf` is made once per girth;
+    - `DigitAt` and the part search use a loop instead of a lambda;
+    - the constant arrays (web shares, mitten turns, digit orders) are static.
+  - **Two non-hand sites on sarhu60:**
+    - `Three.BaseFrame` (horse legs) uses three thread-kept axes instead of three new arrays per leg per frame;
+    - `PlaceLookApplier.Move` uses a kept tint array.
+- **Test.** `HandScratchTests.AHandFromTheScratchIsTheHandMadeNew` builds every cover with seven holds, both sides, low and full detail, with everything new (`HandForm.ScratchOn = false`). It then builds them twice more on four threads with pooled arrays given back between builds, and checks every array is equal bit for bit.
+- **Measured** (editor bench; the probe covers frames 100 to 220):
+
+  | | custom500 before | custom500 after | sarhu60 before | sarhu60 after |
+  |---|---|---|---|---|
+  | profiler "GC Allocated In Frame", mean | 22.8 KB | 5.1 KB | 35.5 KB | 4.9 KB |
+  | frames over 1 KB (of 780) | 99 | 99 | 780 | 182 |
+  | collections | 29 | 25 | 9 | 10 |
+  | AllocProbe, all threads, a frame | 13.4 KB | 10.7 KB | 28.7 KB | 0.9 KB |
+  | of which the workers (hand builds) | 11.2 KB | 8.6 KB | 26.7 KB | 0.36 KB |
+  | hand meshes built | 81 | 81 | 141 | 141 |
+  | draw + render ms | 7.51 + 30.80 | 7.32 + 31.92 | 4.67 + 26.30 | 4.56 + 25.85 |
+
+- **What is left.**
+  - custom500's probe window holds the first hand builds of each new thread-pool thread. Each thread grows its own scratch once (`Normals`' arrays, the kept vectors), and that is the 8.6 KB. Over the whole run the counter reads 5.1 KB a frame. Round 26's fixed viewer workers keep the scratch warm on a few long-lived threads.
+  - Elsewhere: a new weapon batch made once (`InstanceBatch`, 1.4 KB), blood stains on sarhu (3.6 KB a frame in decal bursts), and URP's own.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+- **Bench note.** On this Mac, an FxBench editor sometimes never started its `-executeMethod` (it stopped at "TrimDiskCacheJob"). That happened when the previous run had left the SteamAudio plugin metas deleted. Restoring the churn before each run, with a retry, fixed it.
+
+## Round 26: the live frame's tail at custom500 (pilot-next 84def7a9 merged)
+
+- **Tool.** `Showcase/Editor/SlowFrameProbe.cs` profiles the LIVE path: BigBattleProof, `-hacsBattle custom500`, with `-slowProbe N [-slowProbeDepth D] [-slowProbeWait s] [-slowProbeDeep -slowProbeRoots a,b]`.
+  - Unity's profiler records the battle's frames once it is showing. Each frame's main-thread time is charged to its marker paths, and the frames over 16.7 ms are kept apart.
+  - Each frame is put in a bucket by the sim frames that arrived in it. `BattleViewer` emits an empty marker for this, `Hacs.SimFramesArrived.0/1/2/3+`.
+  - Other threads' busy time is summed by thread name.
+  - `-slowProbeDeep` turns on deep profiling. `-slowProbeRoots` keeps only the subtrees named, which gives call sites (times inflated, shares kept).
+- **What spikes (before, Mac editor, 1988 frames profiled).** The frames that take in sim frames are the slow ones:
+
+  | sim frames arrived in the frame | frames | mean ms | p95 ms |
+  |---|---|---|---|
+  | 0 | 1745 | 8.2 | 11.6 |
+  | 1 | 23 | 23.4 | 31.3 |
+  | 2 | 220 | 31.3 | 44.0 |
+
+  - The sim delivers its frames two at a time, about one draw in eight. Two costs were paid in that draw, once per sim frame:
+  - **The blood** (`ShowcaseBlood` → `BloodPlayer.RunTo` → `Step`, about 5 ms a step). Every step remade all 510 men's bone frames (`Rig.BoneFrames`, `Rig.CoherentFrames`), and two steps ran in the same draw.
+  - **The live watch's packets** (`LiveWatch.Update` → `CSharpSim.Pump` → `LiveReceiver.Apply` → `LiveJsFrames.Apply`). By the deep profile's call sites:
+    - 93% is `HacsAudio.Hear` → `HearPacket`: `AudioJson.Parse` of the sound packet (70%) and `AudioFighter.Read` (25%);
+    - 4% is `LiveStatus.Read`;
+    - 2% is `LivePad.Tick`.
+  - The skinning upload, the crowd rebuild and the hand builds landing do not show (under 0.1 ms; `HandsFeet.Collect` has a marker now).
+- **Cuts** (viewer side; no hub file touched):
+  - `ViewerWorkers` (Render):
+    - the viewer's own long-lived workers, `Count` = processor count − 2 (the main thread and the sim's worker each keep a core), from 1 to 4, at BelowNormal priority;
+    - the hand jobs go there, not to the thread pool, so a build's scratch also stays warm (round 25's remainder);
+    - the in-play `Parallel` calls (`HelmetLookDress.Apply`, `HelmetLooks.Warm`) are capped to `Count`.
+  - **The blood.**
+    - Live, `RunTo` runs one frame of the record a draw (`most` = 1; a seek of 30 or more runs whole). The second frame goes to the next draw, so the same frames run in the same order.
+    - Each step's men run on the main thread and one more (`ViewerWorkers.InFrame`, 32 men a batch), each man by his own calls. Four threads took a few per cent off the sim's steps; two do not.
+    - Under 64 men (the goldens' duels) it runs as before.
+  - **The sound packet.** `HacsAudio.Hear` reads its JSON on a viewer worker. `HacsAudio.Update` hears the read packets in arrival order at the next frame's start; a packet not yet read holds back those after it.
+  - `-hacsFrameAsBefore` on the command line (`ViewerWorkers.AsBefore`) restores all three. It is used for before-and-after runs on one build.
+- **Measured** (BigBattleProof, live custom500, 30 s, Mac editor M1 Pro, uncapped; before and after interleaved on one build):
+  - This Mac has two states. When quiet, p50 is about 7 ms. When busy, another lane's Unity is drawing and p50 is about 14 ms. So the runs are paired.
+
+  | run | p50 | p95 | p99 | over 16.7 ms | over 33 ms | sim real-time factor | sim tick mean |
+  |---|---|---|---|---|---|---|---|
+  | quiet, as before (off2) | 7.52 | 27.93 | 33.04 | 361 of 2986 (12%) | 30 | 0.37x | 76.3 ms |
+  | quiet, round 26, 4 threads (on2) | 7.02 | **12.92** | **16.16** | 30 of 3823 (0.8%) | 2 | 0.33x | 83.7 ms |
+  | busy, as before (off4, off5) | 14.8, 13.8 | 47.4, 50.3 | 59.0, 61.6 | 39%, 33% | 316, 326 | 0.33x, 0.29x | 79.3, 86.9 ms |
+  | busy, round 26, 2 threads (on4, on5) | 14.2, 13.8 | 39.7, 41.6 | 46.7, 48.2 | 37%, 36% | 169, 197 | 0.33x, 0.29x | 82.9, 84.4 ms |
+
+  - The live watch went from 0.77–1.38 to 0.07–0.17 ms a frame mean, and the blood from 1.3–2.6 to 0.3–1.2 ms.
+  - The profile run (profiler on, after) put the arrival frames at 12.3 to 12.7 ms mean, against 23 to 31 before.
+  - With 4 blood threads, the sim's tick mean rose 3 to 9% (0.37x to 0.33x in the quiet pair). With 2 threads it matched in both busy pairs, at the same real-time factors.
+- **What is left.**
+  - On the busy Mac the floor is the GPU and other processes, not this frame's script.
+  - GC: 52 to 65 full collections in 30 s, with an 860 MB Mono heap. Most of the garbage is the sim's own and the packet decoding's.
+  - `GarbageCollector.CollectIncremental` and `MemoryFrameMaintenance` are the top slow-frame items after the cuts.
+  - For the hub (Viewer/Live, Frames):
+    - `LiveJsFrames.Apply` calls `HacsAudio.Hear` with a fresh UTF-8 string per packet;
+    - the sound packet's whole fighters list (510 men) is JSON, about 1 ms to read even on a worker. A binary form would cost the main thread nothing.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 27: worker overrides, the counts logged, the applied-frame work in the live summary (pilot-next e5ef28c0 merged)
+
+- **Command line** (read once; no rebuild needed):
+  - `-viewerWorkers N` (1 to 16) sets `ViewerWorkers.Count`. The default is processor count − 2, clamped to 1–4.
+  - `-bloodThreads N` (1 to 16) sets the blood step's split, main thread included. 1 runs it all on the main thread, with no `Parallel.For`. The default is min(2, workers).
+  - `-viewerWorkerPriority normal|below` sets the workers' priority. The default is below normal.
+- **Logged.**
+  - At a live battle's open, `BattleViewer.Open` logs `[viewer workers] N viewer worker(s), M blood thread(s), priority P; Environment.ProcessorCount X, SystemInfo.processorCount Y`.
+  - PlayerProof's battle.txt carries the same line, plus a new `applied-frame work on the main thread` line (`AppliedCost`). That line gives, over the measured frames:
+    - how many frames took in sim frames;
+    - the blood's main-thread ms per frame, its worst frame, and its steps with ms per step;
+    - the sound packets heard: ms per frame, worst, and ms per packet. This covers the UTF-8 decode in the pump and the hearing in `HacsAudio.Update`.
+- **Mac test** (live custom500, 30 s, M1 Pro; ProcessorCount 10 and SystemInfo 10, so the defaults are 4 workers and 2 blood threads). The machine was quiet for def1 only, so def2 against one1/one2 is the fair comparison:
+
+  | run | p50 | p95 | p99 | over 16.7 ms | blood ms/frame, per step | sound ms/frame | sim tick mean, real-time |
+  |---|---|---|---|---|---|---|---|
+  | def1, defaults (quiet Mac) | 7.10 | 14.19 | 18.18 | 71 of 3674 | 0.59, 3.36 | 0.06 | 81.9 ms, 0.36x |
+  | def2, defaults (busy Mac) | 15.68 | 40.20 | 45.38 | 702 of 1636 | 1.28, 3.44 | 0.15 | 82.7 ms, 0.34x |
+  | one1, `-viewerWorkers 1 -bloodThreads 1` (busy) | 15.04 | 43.43 | 49.09 | 705 of 1578 | 2.60, 6.47 | 0.16 | 80.4 ms, 0.35x |
+  | one2, the same (busy) | 15.88 | 44.07 | 50.51 | 736 of 1545 | 2.73, 6.53 | 0.15 | 79.1 ms, 0.36x |
+
+  - One blood thread doubles the step (3.4 to 6.5 ms) and adds about 1 ms to p99 and 3–4 ms to p95. The sim's ticks were 2–4% faster, which is within this Mac's noise.
+  - That is no clear rule, so the defaults stay. The quiet def1 run confirms round 26's quiet result with 2 blood threads (p95 14.2, p99 18.2).
+  - On the p50 frame the applied-frame work is small: blood 0.6 to 1.3 ms per frame mean, the sound under 0.2. The Mac's p50 is set elsewhere (render, GPU, machine load). The hub's new summary line will say whether that holds on Windows.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 28: viewer workers default to two
+
+- Merged pilot-next 9e606ff6 (w4d), merge only.
+- `ViewerWorkers.Count` now defaults to `max(1, min(2, processor count - 2))`; it was at most 4. Blood threads stay at 2 (`min(2, Count)`), priority stays BelowNormal. `-viewerWorkers N` still overrides.
+- Why: the hub's Windows custom500 runs (60 s, 24 logical cores) gave p95 17.8 / 16.6 / 18.8 ms and 0.73x / 0.80x / - real time for 4 / 2 / 1 workers; 2 was best.
+- Mac check, one pair, custom500 30 s, 10 cores. The Mac was in its busy state (another lane's Unity drawing, p50 about 15 ms), the same for both runs:
+
+| Workers | p50 | p95 | p99 | over 16.7 ms | blood ms/frame | sim tick mean | real time |
+|---|---|---|---|---|---|---|---|
+| 4 | 16.17 | 39.49 | 44.37 | 755 of 1652 (46%) | 1.43 | 74.4 | 0.39x |
+| 2 (new default) | 15.02 | 39.01 | 45.90 | 657 of 1710 (38%) | 1.28 | 75.0 | 0.37x |
+
+- On the Mac, 2 is no worse than 4: slightly fewer slow frames, and the same p95 and sim within noise. Logs are in aw-logs/fx/r28/.

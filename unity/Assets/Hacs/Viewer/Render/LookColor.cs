@@ -42,8 +42,15 @@ namespace Hacs.Viewer
         public static List<Color> ToLinear(List<Color32> srgb)
         {
             var linear = new List<Color>(srgb.Count);
-            foreach (Color32 c in srgb) linear.Add(ToLinear(c));
+            ToLinear(srgb, linear);
             return linear;
+        }
+
+        /// <summary>The same into <paramref name="linear"/> (cleared first): a list reused, nothing allocated once it has grown.</summary>
+        public static void ToLinear(List<Color32> srgb, List<Color> linear)
+        {
+            linear.Clear();
+            for (int i = 0; i < srgb.Count; i++) linear.Add(ToLinear(srgb[i]));
         }
 
         /// <summary>A multiple of an sRGB colour (a gain over a base not known here; may pass 1) as the multiple of its linear value, by the 2.2 power:

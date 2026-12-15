@@ -6,7 +6,8 @@
     "Hacs.Viewer.Showcase",
     "Hacs.Sim",
     "Hacs.Prefs",
-    "Hacs.Sim.Tests"
+    "Hacs.Sim.Tests",
+    "Hacs.Player"
   ],
   "includePlatforms": [
     "Editor"

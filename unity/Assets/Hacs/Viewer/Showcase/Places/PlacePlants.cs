@@ -292,6 +292,13 @@ namespace Hacs.Viewer.Showcase.Places
         // (each camera's frame: the batches queued for it, before it culls)
         private void Draw(ScriptableRenderContext context, Camera camera)
         {
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: urp");
+            DrawPlants(context, camera);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: plants");
+        }
+
+        private void DrawPlants(ScriptableRenderContext context, Camera camera)
+        {
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
             foreach (Batch b in _batches)
                 Graphics.DrawMeshInstancedProcedural(b.Mesh, b.Sub, b.Material, b.Bounds, b.Count, b.Block, b.Cast ? ShadowCastingMode.On : ShadowCastingMode.Off, true, 0, camera, LightProbeUsage.Off);

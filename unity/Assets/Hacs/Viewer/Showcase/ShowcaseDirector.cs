@@ -132,6 +132,16 @@ namespace Hacs.Viewer.Showcase
         public void Begin()
         {
             if (_begun || viewer == null) return;
+            long began = LoadLap.Now;
+            BeginShowcase();
+            _beginMs = (LoadLap.Now - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+
+        // (the load split: the showcase's own build at the scene's open, and its shaders' warm-up in it, reported with the first fight's open)
+        private double _beginMs = -1, _warmMs;
+
+        private void BeginShowcase()
+        {
             _begun = true;
             string[] names = QualitySettings.names;
             int at = Array.IndexOf(names, "Showcase");
@@ -142,6 +152,10 @@ namespace Hacs.Viewer.Showcase
             if (global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Choice.Quality == global::Hacs.Viewer.Showcase.Fx.LookQuality.Low) Places.PlaceLookApplier.Tier = Places.PlaceTier.Phone;
             // (L0: the tier's URP asset, the iPhone's when the tier is the phone's)
             if (pipeline != null) QualitySettings.renderPipeline = Places.PlaceLookApplier.PipelineFor(pipeline);
+            // (lane 5, round 5: the recorded shaders and pipeline states made now, at the scene's build, not in the first frames that draw them)
+            long warm = LoadLap.Now;
+            global::Hacs.Viewer.Showcase.Fx.FxWarm.Begin();
+            _warmMs = (LoadLap.Now - warm) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             // (lane 6: the iPhone tier's cheaper armour finish)
             HacsPhoneShading.Apply(Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone);
             ShaderLookup.Override = Resolve;
@@ -321,7 +335,9 @@ namespace Hacs.Viewer.Showcase
         private string Shown => viewer != null ? ShowcaseLooks.PlaceOf(viewer.Source) : null;
 
         /// <summary>The look's numbers at the place shown (L0: PlaceLookApplier.Spec; a family's root's are ShowcaseLooks.Spec's, value for value).</summary>
-        private ShowcaseLook LookHere() => Places.PlaceLookApplier.Spec(_look, Shown);
+        private ShowcaseLook LookHere(ShowcaseLook into = null) => Places.PlaceLookApplier.Spec(_look, Shown, into);
+        // (round 24, the per-frame garbage: each frame's caller its own kept look to be made in, not a new one a call)
+        private readonly ShowcaseLook _lookHere0 = new ShowcaseLook(), _lookHere1 = new ShowcaseLook(), _lookHere2 = new ShowcaseLook(), _lookHere3 = new ShowcaseLook();
 
         // ---- the Colosseum (C1)
         /// <summary>The amphitheatre's values (the live loop's colosseum.*).</summary>
@@ -604,15 +620,48 @@ namespace Hacs.Viewer.Showcase
 
         private void OnOpened(BattleViewer v)
         {
+            if (_beginMs >= 0)
+            {
+                LoadLap.AddMs("showcase begun (at the scene's open, before the fight's)", _beginMs);
+                LoadLap.AddMs("showcase begun: shaders and states warmed (FxWarm)", _warmMs);
+                _beginMs = -1;
+            }
+            using (LoadLap.Time("showcase opened")) OpenShowcase(v);
+            LoadLap.Done ??= split => Debug.Log("[load] the viewer's load split " + split);
+            LoadLap.FirstFrames(3);
+        }
+
+        private void OpenShowcase(BattleViewer v)
+        {
+            long t = LoadLap.Now;
             // (C1: a place with its own kept look: its file read as it opens)
-            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); _snapShot = true; return; }
+            if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); t = LoadLap.Add("showcase opened: place look retuned", t); _snapShot = true; PrepareImpacts(v); LoadLap.Add("showcase opened: impacts prepared", t); return; }
             StandCamps(v);
             StandForest(v);
             StandColosseum(v);
             StandStage(v);
             StandRingCrowd(v);
+            t = LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
             ApplyLook();
+            t = LoadLap.Add("showcase opened: look applied", t);
             _snapShot = true;
+            PrepareImpacts(v);
+            LoadLap.Add("showcase opened: impacts prepared", t);
+        }
+
+        /// <summary>
+        /// Lane 5, round 5: a replay's impact effects made when it opens (behind the loading screen): the plan's events and the particle systems, which were the
+        /// first frame's 13 to 18 ms. Also on a place whose kept look is read as it opens (the Colosseum: that path returned before it). Place keeps its lazy
+        /// attach for a source this did not see.
+        /// </summary>
+        private void PrepareImpacts(BattleViewer v)
+        {
+            if (!ReplayImpacts || Live != null || Cut != null || v.Source == null || v.Source is LiveJsFrames) return;
+            if (ImpactFx != null && ImpactFx.Plays(v.Source)) return;
+            ImpactFx?.Destroy();
+            ImpactFx = global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, null);
+            // (and each particle system's first step, which the first frame paid too)
+            ImpactFx.Clear();
         }
 
         /// <summary>
@@ -622,7 +671,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyLook()
         {
             if (viewer == null) return;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere0);
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
             // (round 5: in the Night family the lamps are the key light and the moon a faint fill: the night look's moon is tuned for the open field's torches)
             bool electric = Shown != null && Places.PlaceLookApplier.Resolve(Shown)?.Family == Places.PlaceFamilies.Night;
@@ -783,6 +832,7 @@ namespace Hacs.Viewer.Showcase
                 : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f);
             if (due)
             {
+                probe.enabled = true;   // (a blown take switched it off: HarmonicsOf)
                 probe.transform.position = want;
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
@@ -819,7 +869,7 @@ namespace Hacs.Viewer.Showcase
 
         private void ApplyAmbient()
         {
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere1);
             if (!_ambientHave || !Profile.Probes)
             {
                 // (the look's three colours made into Unity's own nine harmonics of them (Trilight's), then given outright (AmbientMode.Custom), cleared first: on the
@@ -947,7 +997,7 @@ namespace Hacs.Viewer.Showcase
                         Color c = texels[y * side + x];
                         // (a texel the GPU gave as not a number, or infinite, is left out: one made the nine harmonics NaN and the ambient blew the whole picture out white,
                         // round 5 on the iPhone target in the editor, its HDR sky in the probe)
-                        if (!Finite(c.r) || !Finite(c.g) || !Finite(c.b)) { _probeBadTexels++; continue; }
+                        if (!Finite(c.r) || !Finite(c.g) || !Finite(c.b)) { if (_probeBadTexels++ == 0) Debug.LogWarning("[probe] a texel not a number or infinite (left out); " + Shown); continue; }
                         // (a texel of the sun's own disc would swamp the nine: the sun is the direct light's already)
                         float most = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
                         sum += most; brightest = Mathf.Max(brightest, most); n++;
@@ -956,19 +1006,23 @@ namespace Hacs.Viewer.Showcase
                     }
             }
             ProbeTexels = (n > 0 ? sum / n : 0f, brightest, probe.realtimeTexture != null ? probe.realtimeTexture.graphicsFormat.ToString() : "none");
-            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304,
-            // the probe drawn while it was itself the scene's mirror): left out, and the mirror is the bare sky until a sound take comes, which breaks the loop)
+            // (a take blown out whole, its mean far past any sky's (round 5, the iPhone target in the editor: the fourth take's every texel at the format's top, 98304;
+            // round 6 found the cause, the HDRI's sun past half's top, now held by Hacs/Showcase/SkyPanorama): left out, kept as a safety net. The mirror is the bare
+            // sky until a sound take comes, and the probe is switched off meanwhile: the renderers that blend it themselves (URP Lit, the gladiators' kit) read
+            // its infinite texels times an intensity of 0 as not a number, and drew white)
             // (a take whose texels are more than a hundredth not numbers is left out the same: in half floats a NaN stays NaN, and a take made the scene's mirror
-            // with it put NaN into every next take (infinite times the mirror's 0 too), the four places after edoMansion on the iPhone target with no ambient at all)
+            // with it put NaN into every next take, the four places after edoMansion on the iPhone target with no ambient at all)
             if (n > 0 && sum / n > ProbeBlownMean || n < 0.99f * 6 * side * side)
             {
                 ProbeBlown++;
+                // (said in the log, the device's console included: FIRST-RUN's probe check. A few, not every take)
+                if (ProbeBlown <= 5) Debug.LogWarning("[probe] take " + ProbeTakes + " blown out (texels' mean " + (sum / n).ToString("0") + ", brightest " + brightest.ToString("0") + ", " + ProbeTexels.format + "), left out; " + Shown);
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-                probe.intensity = 0f;   // (the renderers that blend the probe themselves see none of it; the next take sets it back)
+                probe.enabled = false;   // (the next take switches it back on)
                 // (round 15: and taken again at once, a few times a place: on the iPhone target edoMansion's one take after colosseum came back NaN whole, the
                 // take after it sound, and with no retake due for seconds the place drew its whole capture on the look's colours, 58% darker than the Mac)
                 if (_probeRetries < ProbeRetries) { _probeRetries++; _probeAgain = true; }
-                ProbeTarget(true);      // (and its picture cleared: a renderer drawn into the next take still mirrors the probe, and an infinite texel times 0 is NaN)
+                ProbeTarget(true);       // (and its picture cleared: a renderer drawn into the next take still mirrors the probe, and an infinite texel times 0 is NaN)
                 return;
             }
             if (probe.realtimeTexture != null)
@@ -1044,7 +1098,15 @@ namespace Hacs.Viewer.Showcase
         }
 
         // (the open air's rig sets the scene's sun to the air's power each frame, EnvRig.Update, after the camera is placed: the look's is put back before the frame renders)
+        // (round 7: the bytes each render callback allocates, apart from URP's own (FxBench's "render" laps); nothing while FxCost is off)
         private void OnBeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
+        {
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: urp");
+            BeginRendering(context, cameras);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director context");
+        }
+
+        private void BeginRendering(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
         {
             if (sun != null && _begun) sun.intensity = _sunIntensity;
             // (F3: the steel the official look's, polished: the armour and helmets read it)
@@ -1085,7 +1147,7 @@ namespace Hacs.Viewer.Showcase
             if (_motionBlur != null) _motionBlur.active = p.MotionBlur;
             if (_dust != null) _dust.On = p.Dust;
             if (_dofVolume != null && !p.Dof) _dofVolume.weight = 0;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere2);
             // (lane 5, round 2: a place whose look says night stands torches round the fight though its look names none; they are its key light)
             bool nightPlace = Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Night ?? false);
             _torchesWanted = global::Hacs.Viewer.Showcase.Fx.FireRules.TorchesFor(l.Torches, nightPlace);
@@ -1150,6 +1212,13 @@ namespace Hacs.Viewer.Showcase
         // (F2: the volumetric light put in the view camera's frame, its air the look's, lit by this frame's sun)
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: urp");
+            BeginCamera(context, camera);
+            global::Hacs.Viewer.Showcase.Fx.FxCost.Bytes("render: director camera");
+        }
+
+        private void BeginCamera(ScriptableRenderContext context, Camera camera)
+        {
             // (lane 4: a staged place's tall pieces between the lens and the fight draw their shadows only)
             if (_begun && viewer != null && camera == viewer.ViewCamera && (_stage?.Dressing ?? _ringCrowd) != null)
             {
@@ -1159,7 +1228,7 @@ namespace Hacs.Viewer.Showcase
                 (_stage?.Dressing ?? _ringCrowd).ClearView(eye, aim);
             }
             if (!_begun || viewer == null || camera != viewer.ViewCamera || _volumetric == null || !_volumetric.Ready || !Profile.Volumetric) return;
-            ShowcaseLook l = LookHere();
+            ShowcaseLook l = LookHere(_lookHere3);
             ShowcaseAir air = l.Air;
             if (air.Extinction <= 0) return;
             if (OpenAir)
@@ -1243,6 +1312,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>After the viewer has placed its orbit camera: put a cinematic shot's camera in its place and set its depth of field.</summary>
         private void Place(BattleViewer v)
         {
+            LoadLap.FramePlaced();
             if (_dust != null)
             {
                 // (in the open air the dust is the field's soil, and seeds and chaff go up with it off the grass)
@@ -1259,7 +1329,7 @@ namespace Hacs.Viewer.Showcase
             global::Hacs.Viewer.Showcase.Fx.FxCost.Skip();
             _dust?.Update(v);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("dust");
-            _leaves?.Update(v, v.ViewCamera, GroundAt);
+            _leaves?.Update(v, v.ViewCamera, GroundAtFn);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("leaves");
             _forest?.Draw(v.Playback.Time, ForestLook);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("forest");
@@ -1305,11 +1375,11 @@ namespace Hacs.Viewer.Showcase
             if (_fire != null)
             {
                 _fire.SetQualityIfChanged(global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Spec.Quality);
-                _fire.GroundAt = GroundAt;
+                _fire.GroundAt = GroundAtFn;
                 _fire.Update(_torches, v.Playback.Time, v.ViewCamera.transform.position);
             }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("fire");
-            if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAt); }
+            if (_splash != null) { _splash.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _splash.Update(v.Playback.Time, v.Drawn, GroundAtFn); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("water");
             if (_hits != null) { _hits.Particles = global::Hacs.Viewer.Showcase.Fx.ShowcaseQuality.Particles; _hits.Update(v.Source, v.Playback.Time); }
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("hits");
@@ -1622,6 +1692,9 @@ namespace Hacs.Viewer.Showcase
             if (ImpactFx != null) { ImpactFx.Update(v.Playback.Time, v.Drawn); ImpactFx.ApplyFeel(camera, c); }
             _colosseum?.DrawAir(v.Playback.Time, camera, sun, ColosseumLook);
         }
+
+        // (round 24: GroundAt as a delegate made once, not one a frame at each of its three uses)
+        private static readonly System.Func<Vector3, float> GroundAtFn = GroundAt;
 
         /// <summary>The ground's height (m) at a Unity position: the open air's near map (its r: height, the JS's x and z over its span), 0 elsewhere.</summary>
         public static float GroundAt(Vector3 p)

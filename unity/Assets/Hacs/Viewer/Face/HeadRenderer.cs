@@ -27,9 +27,13 @@ namespace Hacs.Viewer
         {
             public bool Draws, Closed, Crowd;
             public HeadMesh Head;
+            /// <summary>(round 14) A crowd man's template, whose head is made when he is first drawn.</summary>
+            public int Template = -1;
             public double Radius, Ratio = 1;
             public bool Far;
             public HeadFace Face;
+            /// <summary>His head's height on screen when last drawn (pixels; 0 when he was not drawn, endless before he first is): how often his face blends.</summary>
+            public double Pixels = double.PositiveInfinity;
         }
 
         internal sealed class HeadMesh
@@ -48,6 +52,38 @@ namespace Hacs.Viewer
         private readonly Material _full, _painted;
         private Man[] _men = Array.Empty<Man>();
         private readonly Dictionary<int, HeadMesh> _templates = new Dictionary<int, HeadMesh>();
+
+        /// <summary>A crowd template's head not made yet: whose it is, and the men who wear it.</summary>
+        private sealed class Pending
+        {
+            public FighterInfo Of;
+            public FaceRecord Theirs;
+            public readonly List<Man> Men = new List<Man>();
+        }
+
+        private readonly Dictionary<int, Pending> _pending = new Dictionary<int, Pending>();
+        private readonly List<int> _needed = new List<int>();
+        private readonly HashSet<int> _neededSet = new HashSet<int>();
+
+        /// <summary>
+        /// (round 14) A crowd template's head (its shape, mesh and hair) is made at the first draw that shows one of its men, not at the open; every man
+        /// drawn has his head that same frame, so none is drawn without it, and a head is the same mesh whenever it is made. False: all at the open.
+        /// </summary>
+        public bool LazyCrowd = true;
+
+        /// <summary>Whether fighter <paramref name="i"/>'s head is made (a test: a crowd man's is made when he is first drawn).</summary>
+        public bool HeadMade(int i) => i < _men.Length && _men[i]?.Head != null;
+
+        /// <summary>Fighter <paramref name="i"/>'s head mesh, or null when it is not made (a test).</summary>
+        public Mesh HeadMeshOf(int i) => i < _men.Length ? _men[i]?.Head?.Mesh : null;
+        /// <summary>(round 16) Whether man i's head, once made, is a painted one (no photo).</summary>
+        public bool HeadPainted(int i) => i < _men.Length && _men[i]?.Head != null && _men[i].Head.Painted;
+
+        /// <summary>Whether fighter <paramref name="i"/> wears a crowd template's head.</summary>
+        public bool CrowdHead(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd;
+
+        /// <summary>The crowd templates whose heads are not made yet.</summary>
+        public int CrowdHeadsPending => _pending.Count;
         private readonly List<HeadMesh> _owned = new List<HeadMesh>();
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
         /// <summary>(lane 6) The last fight's face maps: taken back if this fight's faces use them, unloaded at the next build (a phone holds only its battle's faces).</summary>
@@ -62,8 +98,10 @@ namespace Hacs.Viewer
 
         public HeadRenderer(Material full, Material painted)
         {
+            long lap = LoadLap.Now;
             _full = full;
             _painted = painted;
+            LoadLap.Add("prepare: heads renderer", lap);
         }
 
         /// <summary>Whether fighter <paramref name="i"/>'s head is drawn here (so G1's ball is not).</summary>
@@ -80,11 +118,18 @@ namespace Hacs.Viewer
 
         public void Build(IFrameSource source, BodyRenderer bodies)
         {
+            using (LoadLap.Time("heads")) BuildHeads(source, bodies);
+        }
+
+        private void BuildHeads(IFrameSource source, BodyRenderer bodies)
+        {
             Release();
             _data = FaceData.Shared();
             int n = source.FighterCount;
             _men = new Man[n];
             if (_data == null || _full == null) return;
+            // (the load split: the crowd's heads, each template's once, are made after this loop, at the first draw that shows them (LazyCrowd))
+            var queued = new List<int>();
             for (int i = 0; i < n; i++)
             {
                 FighterInfo info = source.Fighter(i);
@@ -106,22 +151,20 @@ namespace Hacs.Viewer
                     FaceRecord theirs = of.Body?.Face;
                     if (theirs?.Cast == null) { man.Draws = false; continue; }
                     FaceTint.Apply(of, theirs);
-                    if (!_templates.TryGetValue(template, out HeadMesh shared))
+                    if (!_pending.TryGetValue(template, out Pending pending))
                     {
-                        bool theirFemale = of.Body.Has(BodyRecord.Female);
-                        double theirRadius = of.Body.Lengths[BodyRecord.HeadRadius];
-                        HeadGeometry theirGeometry = HeadGeometries.Build(_data, theirs, theirFemale, theirRadius, painted: true, drawn: true);
-                        shared = Make(theirGeometry, theirs, theirFemale, "crowd " + of.Name);
-                        shared.Hair = MakeHair(theirGeometry, theirs, shared, "crowd " + of.Name);
-                        _templates.Add(template, shared);
-                        _owned.Add(shared);
+                        _pending.Add(template, pending = new Pending { Of = of, Theirs = theirs });
+                        queued.Add(template);
                     }
                     man.Crowd = true;
-                    man.Head = shared;
-                    man.Ratio = man.Radius / shared.Radius;
+                    man.Template = template;
+                    // (his head's radius over the template's, as its made head would give it: the helmets read it before it is made)
+                    man.Ratio = man.Radius / of.Body.Lengths[BodyRecord.HeadRadius];
+                    pending.Men.Add(man);
                 }
                 else
                 {
+                    using var lead = LoadLap.Time("heads: leads");
                     HeadGeometry geometry = HeadGeometries.Build(_data, face, female, man.Radius, painted: false, drawn: true);
                     HeadMesh mine = Make(geometry, face, female, info.Name);
                     mine.Hair = MakeHair(geometry, face, mine, info.Name);
@@ -129,6 +172,43 @@ namespace Hacs.Viewer
                     man.Head = mine;
                     if (source.HasExprFor(i)) AttachFace(man, mine, geometry, i);
                 }
+            }
+            if (!LazyCrowd) MakeCrowd(queued);
+        }
+
+        /// <summary>
+        /// Make the crowd templates' heads: each one's shape and hair cards on worker threads (pure builds, each into its own slot), then its meshes on
+        /// this thread in the order given; every man wearing it gets it.
+        /// </summary>
+        private void MakeCrowd(List<int> templates)
+        {
+            if (templates.Count == 0) return;
+            long t = LoadLap.Now;
+            var geometries = new HeadGeometry[templates.Count];
+            var cards = new HairMesh[templates.Count];
+            var pendings = new Pending[templates.Count];
+            for (int k = 0; k < templates.Count; k++) pendings[k] = _pending[templates[k]];
+            _ = HairStyles.Keys; // (the styles' table made here, before the workers read it)
+            System.Threading.Tasks.Parallel.For(0, templates.Count, k =>
+            {
+                FighterInfo of = pendings[k].Of;
+                geometries[k] = HeadGeometries.Build(_data, pendings[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
+                cards[k] = HairCardsOf(geometries[k], pendings[k].Theirs);
+            });
+            t = LoadLap.Add("heads: crowd shaped and their hair cards (worker threads)", t);
+            for (int k = 0; k < templates.Count; k++)
+            {
+                Pending pending = pendings[k];
+                FighterInfo of = pending.Of;
+                HeadMesh shared = Make(geometries[k], pending.Theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
+                t = LoadLap.Add("heads: crowd meshes", t);
+                shared.Hair = MakeHair(cards[k], geometries[k], pending.Theirs, shared, "crowd " + of.Name, crowd: true);
+                cards[k] = null;
+                t = LoadLap.Add("heads: crowd hair meshes", t);
+                _templates[templates[k]] = shared;
+                _owned.Add(shared);
+                foreach (Man man in pending.Men) man.Head = shared;
+                _pending.Remove(templates[k]);
             }
         }
 
@@ -159,6 +239,16 @@ namespace Hacs.Viewer
             mesh.tangents = tangents;
             mesh.uv = uvs;
             mesh.colors = colours;
+            // (round 16) uv1: on a photo head's skull, 2 + how far down the skirt the vertex is (LatticeHead.SkirtShares) and the neck's normal its
+            // column lands on (Unity axes), for the showcase's feather of the head into the neck (HacsUrpForward: _HeadFeather); zeros on the ears,
+            // the closing ring and every painted head
+            var skirt = new Vector4[n];
+            LatticeHead lattice = g.Skull;
+            if (!g.Painted && lattice?.SkirtShares != null)
+                for (int v = 0; v < g.SkullVertices; v++)
+                    if (lattice.SkirtNeckNormals[v * 3 + 1] != 0f || lattice.SkirtNeckNormals[v * 3] != 0f || lattice.SkirtNeckNormals[v * 3 + 2] != 0f)
+                        skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], -lattice.SkirtNeckNormals[v * 3 + 2]);
+            mesh.SetUVs(1, skirt);
             bool far = g.Far != null;
             mesh.subMeshCount = far ? 2 : 1;
             // submesh 0: the near triangles and the ears; submesh 1: the coarse triangles and the ears
@@ -200,6 +290,7 @@ namespace Hacs.Viewer
         {
             FaceCast cast = record.Cast;
             var block = new MaterialPropertyBlock();
+            block.SetFloat("_HeadFeather", 1f);  // (round 16: the showcase feathers the skirt into the neck; the parity face has no such uniform)
             HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], cast.FaceId ?? _data.FaceIds[cast.Face], female);
             string id = cast.FaceId ?? _data.FaceIds[cast.Face];
             block.SetTexture("_MainTex", Texture(id + "-albedo"));
@@ -216,6 +307,8 @@ namespace Hacs.Viewer
             Color drawnHair = DrawnHair(cast.Paint);
             float[] hair = { drawnHair.r, drawnHair.g, drawnHair.b };
             block.SetColor(ColourId, new Color(skin[0] / neutral, skin[1] / neutral, skin[2] / neutral, 1f));
+            // (round 16: the skin the body's neck is painted in, which the skirt turns to where it meets it; made linear by Unity, as the body's is)
+            block.SetColor("_HeadSkin", new Color(skin[0], skin[1], skin[2], 1f));
             // (D61: _Color is a SetColor, made linear by Unity; the hair's tints over it and the neutral they are drawn at are made linear here)
             // (the shader paints hair at tint x _Neutral x _Color: each tint made so that comes to the hair's linear value)
             float Lin(float over, float s) => LookColor.Over(over * Mathf.Max(0.05f, s), s / neutral) / LookColor.ToLinear(neutral);
@@ -295,10 +388,24 @@ namespace Hacs.Viewer
             if (_data == null) return;
             double scale = HeadSize * (1 - HeadSmaller);
             float tan = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
+            if (_pending.Count > 0)
+            {
+                // (round 14: the heads of the crowd men drawn this frame and not made yet, made now, before any is drawn)
+                _needed.Clear();
+                _neededSet.Clear();
+                for (int i = 0; i < _men.Length; i++)
+                {
+                    Man man = _men[i];
+                    if (man == null || man.Head != null || man.Template < 0 || bodies.Culled(i) || !bodies.HeadFrame(i, out _)) continue;
+                    if (_pending.ContainsKey(man.Template) && _neededSet.Add(man.Template)) _needed.Add(man.Template);
+                }
+                MakeCrowd(_needed);
+            }
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
-                if (man == null || man.Head == null || bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) continue;
+                if (man == null || man.Head == null) continue;
+                if (bodies.Culled(i) || !bodies.HeadFrame(i, out BoneFrame f)) { man.Pixels = 0; continue; }
                 double seat = HeadSeat * man.Radius;
                 double s = scale * man.Ratio;
                 // M's columns in the JS's axes; S M S in Unity's (the z row and the z column turn)
@@ -311,12 +418,14 @@ namespace Hacs.Viewer
                 {
                     if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
                     list.Add(matrix);
-                    QueueCrowdHair(man.Head, matrix, PixelsOf(man.Head.Radius * man.Ratio, matrix, camera));
+                    man.Pixels = PixelsOf(man.Head.Radius * man.Ratio, matrix, camera);
+                    QueueCrowdHair(man.Head, matrix, man.Pixels);
                     continue;
                 }
                 // the coarse triangles when the head stands under HEAD_LOD pixels, with a band so it does not flicker at the edge
                 float distance = Mathf.Max(1e-3f, (matrix.GetColumn(3) - (Vector4)camera.transform.position).magnitude);
                 double px = (2 * man.Head.Radius * 1.06) / (2 * distance * tan) * camera.pixelHeight;
+                man.Pixels = px;
                 double edge = LodPixels * (1 + (man.Far ? LodBand : -LodBand));
                 man.Far = man.Head.HasFar && px < edge;
                 if (DrawParts.Heads) Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
@@ -345,6 +454,7 @@ namespace Hacs.Viewer
             foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
+            _pending.Clear();
             foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
             _stale = new Dictionary<string, Texture2D>(_textures);
             _textures.Clear();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Hacs.Sim.Foundation
 {
@@ -141,6 +142,9 @@ namespace Hacs.Sim.Foundation
             string sign = x < 0 ? "-" : "";
             double abs = Math.Abs(x);
             if (abs < 9007199254740992.0 && Math.Floor(abs) == abs) return sign + ((long)abs).ToString(CultureInfo.InvariantCulture);
+            // (the fast path is ShortestDouble: the same digits without BigInteger, for the magnitudes below 2^53; the rest, below, is the reference and the fallback)
+            Span<char> fast = stackalloc char[24];
+            if (ShortestDouble.TryDigits(abs, fast, out int fastCount, out int fastPoint)) return sign + Layout(fast.Slice(0, fastCount), fastPoint);
             ShortestDigits(abs, out string digits, out int point);
             int k = digits.Length;
             int n = point;
@@ -154,6 +158,43 @@ namespace Hacs.Sim.Foundation
                 text = digits.Substring(0, 1) + (k > 1 ? "." + digits.Substring(1) : "") + "e" + (e < 0 ? "-" : "+") + Math.Abs(e).ToString(CultureInfo.InvariantCulture);
             }
             return sign + text;
+        }
+
+        /// <summary>NumberToString's layout of the digits of 0.digits x 10^n (Number::toString steps 6-10), the same as the code in NumberToString, in one allocation.</summary>
+        private static string Layout(ReadOnlySpan<char> digits, int n)
+        {
+            int k = digits.Length;
+            Span<char> o = stackalloc char[64];
+            int at = 0;
+            if (k <= n && n <= 21)
+            {
+                digits.CopyTo(o); at = k;
+                for (int i = k; i < n; i++) o[at++] = '0';
+            }
+            else if (0 < n && n <= 21)
+            {
+                digits.Slice(0, n).CopyTo(o); at = n;
+                o[at++] = '.';
+                digits.Slice(n).CopyTo(o.Slice(at)); at += k - n;
+            }
+            else if (-6 < n && n <= 0)
+            {
+                o[at++] = '0'; o[at++] = '.';
+                for (int i = 0; i < -n; i++) o[at++] = '0';
+                digits.CopyTo(o.Slice(at)); at += k;
+            }
+            else
+            {
+                int e = n - 1;
+                o[at++] = digits[0];
+                if (k > 1) { o[at++] = '.'; digits.Slice(1).CopyTo(o.Slice(at)); at += k - 1; }
+                o[at++] = 'e'; o[at++] = e < 0 ? '-' : '+';
+                int magnitude = e < 0 ? -e : e;
+                int width = magnitude >= 100 ? 3 : magnitude >= 10 ? 2 : 1;
+                for (int i = width - 1; i >= 0; i--) { o[at + i] = (char)('0' + magnitude % 10); magnitude /= 10; }
+                at += width;
+            }
+            return new string(o.Slice(0, at));
         }
 
         /// <summary>The shortest round-trip digits of a positive finite double (no trailing zero), and the place of the decimal point: value = 0.digits x 10^point.</summary>
@@ -257,7 +298,15 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>Math.max(a, b): NaN if either is NaN; max(-0, 0) is 0.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Max(double a, double b)
+        {
+            if (a > b) return a; // (neither NaN, not equal: the answers below; small enough to inline, which Mono does only when told)
+            if (b > a) return b;
+            return MaxOfTies(a, b);
+        }
+
+        private static double MaxOfTies(double a, double b)
         {
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? b : a;
@@ -265,11 +314,33 @@ namespace Hacs.Sim.Foundation
         }
 
         /// <summary>Math.min(a, b): NaN if either is NaN; min(-0, 0) is -0.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Min(double a, double b)
+        {
+            if (a < b) return a; // (as Max)
+            if (b < a) return b;
+            return MinOfTies(a, b);
+        }
+
+        private static double MinOfTies(double a, double b)
         {
             if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
             if (a == b) return double.IsNegative(a) ? a : b;
             return a < b ? a : b;
+        }
+
+        /// <summary>
+        /// `a === b` on strings (the same characters), for the short names the hot loops compare (a corner, a state, an event's kind). string.Equals
+        /// reaches SpanHelpers.SequenceEqual for two equal-length strings that are not the same object, a call Mono does not make cheap; this
+        /// compares the characters in place.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool SameText(string a, string b)
+        {
+            if ((object)a == (object)b) return true;
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
         }
 
         /// <summary>Math.sign: NaN for NaN, the zero itself (-0 stays -0) for zero, else -1 or 1 (System.Math.Sign throws on NaN and returns an int).</summary>
@@ -278,6 +349,8 @@ namespace Hacs.Sim.Foundation
         /// <summary><c>x >>> 0</c> on a number: truncate, wrap modulo 2^32 (negatives too); NaN and the infinities are 0.</summary>
         public static uint ToUint32(double x)
         {
+            // (the in-range case is a truncating convert and a wrap: the % below is fmod, a runtime call on Mono; -1 < x < 0 gives 0 as -0 % 2^32 does)
+            if (x > -4294967296.0 && x < 4294967296.0) return unchecked((uint)(long)x);
             if (double.IsNaN(x) || double.IsInfinity(x)) return 0;
             double m = Math.Truncate(x) % 4294967296.0;
             return (uint)(m < 0 ? m + 4294967296.0 : m);
@@ -288,6 +361,10 @@ namespace Hacs.Sim.Foundation
 
         /// <summary><c>x || fallback</c> on a number: 0, -0, NaN and absent (null) all fall through.</summary>
         public static double Or(double? x, double fallback) => x.HasValue && x.Value != 0 && !double.IsNaN(x.Value) ? x.Value : fallback;
+
+        /// <summary><c>x || fallback</c> on a number that is there: Or(double?, double) without the Nullable (a call on Mono) for the many calls that pass a double.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double Or(double x, double fallback) => x != 0 && x == x ? x : fallback;
 
         /// <summary><c>x || fallback</c> on a string: "" and absent (null) fall through.</summary>
         public static string Or(string x, string fallback) => string.IsNullOrEmpty(x) ? fallback : x;
@@ -300,6 +377,122 @@ namespace Hacs.Sim.Foundation
 
         /// <summary>Array.prototype.sort with a comparator (stable since ES2019), in place: ties keep their order. List.Sort is not stable.</summary>
         public static void StableSort<T>(List<T> list, Comparison<T> compare) => StableSort(list, (a, b) => (double)compare(a, b));
+
+        /// <summary>
+        /// `list.sort((a, b) => a - b)` for numbers that are not NaN or infinite: the same bottom-up stable merge as <see cref="StableSort{T}(List{T}, Func{T, T, double})"/>
+        /// (b goes before a only where b - a is negative), over two scratch arrays the caller keeps (grown here) instead of two fresh ones and a delegate a call.
+        /// </summary>
+        public static void StableSortAscending(List<double> list, ref double[] fromBuf, ref double[] toBuf)
+        {
+            int n = list.Count;
+            if (fromBuf == null || fromBuf.Length < n)
+            {
+                fromBuf = new double[n * 2];
+                toBuf = new double[n * 2];
+            }
+            double[] from = fromBuf;
+            for (int i = 0; i < n; i++) from[i] = list[i];
+            double[] sorted = SortedInPlace(from, toBuf, n);
+            for (int i = 0; i < n; i++) list[i] = sorted[i];
+        }
+
+        /// <summary>
+        /// <see cref="StableSortAscending(List{double}, ref double[], ref double[])"/> on the first <paramref name="n"/> numbers of <paramref name="from"/>
+        /// (and <paramref name="to"/> as scratch, both at least that long): the array that holds them sorted, which is one of the two.
+        /// </summary>
+        public static double[] SortedInPlace(double[] from, double[] to, int n)
+        {
+            bool notANumber = false;
+            for (int i = 0; i < n; i++) if (from[i] != from[i]) notANumber = true;
+            if (n <= 24 && !notANumber)
+            {
+                // A few numbers, none NaN: a stable insertion sort (b - a < 0 is b < a for these, a strict weak order, so the stable result is the merge's, whatever the method).
+                for (int i = 1; i < n; i++)
+                {
+                    double x = from[i];
+                    int j = i - 1;
+                    while (j >= 0 && x - from[j] < 0) { from[j + 1] = from[j]; j--; }
+                    from[j + 1] = x;
+                }
+                return from;
+            }
+            if (!notANumber)
+            {
+                // Longer, none NaN: the data are often a few ascending runs (the grid's cells, each in index order): merge the runs, left into right, as the
+                // bottom-up merge does (the same strict weak order, the same stable result), when there are not many.
+                Span<int> bounds = stackalloc int[66];
+                int runs = 1;
+                bounds[0] = 0;
+                for (int i = 1; i < n && runs <= 64; i++) if (from[i] - from[i - 1] < 0) bounds[runs++] = i;
+                if (runs <= 64)
+                {
+                    bounds[runs] = n;
+                    while (runs > 1)
+                    {
+                        int merged = 0;
+                        for (int r = 0; r < runs; r += 2)
+                        {
+                            int start = bounds[r], mid = bounds[r + 1], end = r + 1 < runs ? bounds[r + 2] : mid;
+                            int a = start, b = mid, k = start;
+                            while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                            while (a < mid) to[k++] = from[a++];
+                            while (b < end) to[k++] = from[b++];
+                            bounds[merged++] = start;
+                        }
+                        bounds[merged] = n;
+                        runs = merged;
+                        double[] swapped = from;
+                        from = to;
+                        to = swapped;
+                    }
+                    return from;
+                }
+            }
+            for (int width = 1; width < n; width *= 2)
+            {
+                for (int start = 0; start < n; start += 2 * width)
+                {
+                    int mid = start + width < n ? start + width : n, end = start + 2 * width < n ? start + 2 * width : n;
+                    int a = start, b = mid, k = start;
+                    while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                    while (a < mid) to[k++] = from[a++];
+                    while (b < end) to[k++] = from[b++];
+                }
+                double[] swap = from;
+                from = to;
+                to = swap;
+            }
+            return from;
+        }
+
+        /// <summary>The same for ints (indices): `(a, b) => a - b`.</summary>
+        public static void StableSortAscending(List<int> list, ref int[] fromBuf, ref int[] toBuf)
+        {
+            int n = list.Count;
+            if (fromBuf == null || fromBuf.Length < n)
+            {
+                fromBuf = new int[n * 2];
+                toBuf = new int[n * 2];
+            }
+            int[] from = fromBuf;
+            int[] to = toBuf;
+            for (int i = 0; i < n; i++) from[i] = list[i];
+            for (int width = 1; width < n; width *= 2)
+            {
+                for (int start = 0; start < n; start += 2 * width)
+                {
+                    int mid = start + width < n ? start + width : n, end = start + 2 * width < n ? start + 2 * width : n;
+                    int a = start, b = mid, k = start;
+                    while (a < mid && b < end) to[k++] = from[b] - from[a] < 0 ? from[b++] : from[a++];
+                    while (a < mid) to[k++] = from[a++];
+                    while (b < end) to[k++] = from[b++];
+                }
+                int[] swap = from;
+                from = to;
+                to = swap;
+            }
+            for (int i = 0; i < n; i++) list[i] = from[i];
+        }
 
         /// <summary>
         /// The same with a comparator that returns a number as JS comparators do (a - b): only a negative result puts b before a, so

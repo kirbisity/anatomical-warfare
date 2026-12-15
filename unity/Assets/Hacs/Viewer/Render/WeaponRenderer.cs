@@ -24,6 +24,7 @@ namespace Hacs.Viewer
 
         public WeaponRenderer(WeaponMeshes meshes, Material material, bool castShadows = true)
         {
+            long lap = LoadLap.Now;
             _meshes = meshes;
             _material = material;
             _shadows = castShadows;
@@ -36,6 +37,7 @@ namespace Hacs.Viewer
             // (the rattan shield's face, its coils drawn procedurally; where the shader is not there, in the props' own material)
             Shader coil = ShaderLookup.Find(CoilShader);
             _coil = coil != null ? new Material(coil) { enableInstancing = true } : null;
+            LoadLap.Add("prepare: weapons renderer", lap);
         }
 
         /// <summary>Instances drawn in the last frame, and the draw calls they took.</summary>

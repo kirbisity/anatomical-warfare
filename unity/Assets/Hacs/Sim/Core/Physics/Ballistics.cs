@@ -298,12 +298,22 @@ namespace Hacs.Sim.Physics
         /// The flat-fire fall of a missile with constant drag rate `k` (1/m along its path) at `distance` m on (horizontal) from where it leaves at elevation
         /// `angle`: F(x) = (e^{2κx} − 1 − 2κx) / 4κ², κ = k / cos(angle). k = 0: x²/2, the vacuum's parabola.
         /// </summary>
-        public static FlatFall FlatFallOf(double k, double angle, double distance)
+        public static FlatFall FlatFallOf(double k, double angle, double distance) => FlatFallOf(k, angle, distance, new FlatFall());
+
+        /// <summary>FlatFallOf written into <paramref name="into"/> (a caller's own, reused between its calls) and returned.</summary>
+        public static FlatFall FlatFallOf(double k, double angle, double distance, FlatFall into)
         {
             double kappa = k / Js.Max(0.2, JsMath.Cos(angle));
-            if (kappa * distance < 1e-6) return new FlatFall { Fall = (distance * distance) / 2, Slope = distance };
+            if (kappa * distance < 1e-6)
+            {
+                into.Fall = (distance * distance) / 2;
+                into.Slope = distance;
+                return into;
+            }
             double e = JsMath.Exp(2 * kappa * distance);
-            return new FlatFall { Fall = (e - 1 - 2 * kappa * distance) / (4 * kappa * kappa), Slope = (e - 1) / (2 * kappa) };
+            into.Fall = (e - 1 - 2 * kappa * distance) / (4 * kappa * kappa);
+            into.Slope = (e - 1) / (2 * kappa);
+            return into;
         }
     }
 }

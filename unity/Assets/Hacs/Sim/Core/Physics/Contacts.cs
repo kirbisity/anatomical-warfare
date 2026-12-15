@@ -296,37 +296,49 @@ namespace Hacs.Sim.Physics
         private static List<Striker> Strikers(World world, Fighter fighter)
         {
             CfgWorld cfg = W(world);
-            double fist = Arms.FistsOf(world.Tables, world.Memo, fighter.Body).Radius;
-            var list = new List<Striker>(HandStrikers(world, fist));
+            // (fistsOf(body).radius: the gloved or the bare radius, which the kit's set says, remembered per kit.)
+            double fist = Outfits.GlovedFistsCached(world.Tables, world.Memo, fighter.Body.Inputs, world.Engine.Physics.FistsSeen) ? cfg.Fists.Gloved.Radius : cfg.Fists.Bare.Radius;
+            // (The list is the world's scratch: refilled per attacker, read by the loop that asked, never kept.)
+            List<Striker> list = world.Engine.Physics.StrikerList;
+            list.Clear();
+            List<Striker> twoHands = HandStrikers(world, fist);
+            for (int hand = 0; hand < twoHands.Count; hand += 1) list.Add(twoHands[hand]);
             // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
             if (fighter.Punch != null && fighter.Punch.Spec.Bash == true && fighter.Shield != null)
             {
-                ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter);
+                ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter, world.Engine.Physics.Vec);
                 ShieldSpec spec = fighter.Shield.Spec;
                 double reach = (spec.Shape != null ? N(spec.Height) / 2 : N(spec.Radius)) * 0.75;
                 double[] face = V3.Add(shield.Centre, V3.Scale(shield.Normal, 0.02));
                 list[0] = StrikerOf("lHand", P.LHand, P.LHand, spec.Shape != null ? N(spec.Width) * 0.4 : N(spec.Radius) * 0.75, "l", bash: true, pa: V3.Sub(face, V3.Scale(shield.Up, reach)), pb: V3.Add(face, V3.Scale(shield.Up, reach)));
             }
             // Each blade in his hands (two blades: the off hand's too, `offWeapon`).
-            List<Weapon> blades = Arms.HeldBlades(fighter);
-            for (int k = 0; k < blades.Count; k += 1) // js-for-of
+            // (heldBlades, without its list: the weapon, then the off hand's, each if held.)
+            Weapon mainBlade = Arms.HeldMain(fighter);
+            Weapon offBlade = Arms.HeldOff(fighter);
+            int bladeCount = (mainBlade != null ? 1 : 0) + (offBlade != null ? 1 : 0);
+            V3Pool pool = world.Engine.Physics.Vec;
+            for (int k = 0; k < bladeCount; k += 1) // js-for-of
             {
-                Weapon weapon = blades[k];
+                Weapon weapon = k == 0 ? mainBlade ?? offBlade : offBlade;
                 // (A whip's handle strikes nothing: its thong's tip does, in physics/whip.js.)
                 if (weapon.Spec.Rope != null) continue;
                 // The weapon, from where it starts to strike to its tip.
                 int hand = HandOf(weapon.Main);
                 string key = weapon == fighter.Weapon ? "weapon" : "offWeapon";
-                double[] grip = Fighters.Point(fighter.X, hand);
+                int mark = pool.Mark();
+                double[] grip = pool.Point(fighter.X, hand);
                 // (A blow with the hilt strikes with the pommel behind the hand: physics/arts.js strikeSpan.)
                 double[] span = StrikeSpan(weapon, Arms.StrokeOf(fighter, weapon));
-                double[] head = V3.Add(grip, V3.Scale(weapon.Dir, span[0]));
-                double[] end = span[1] == N(weapon.Spec.Length) ? weapon.Tip : V3.Add(grip, V3.Scale(weapon.Dir, span[1]));
+                // (head and end, haft's ends: kept by the striker, so new arrays; the scaled temporaries are the pool's.)
+                double[] head = V3.Add(grip, pool.Scale(weapon.Dir, span[0]));
+                double[] end = span[1] == N(weapon.Spec.Length) ? weapon.Tip : V3.Add(grip, pool.Scale(weapon.Dir, span[1]));
                 // (The pommel is a knob of its own size, not the blade's: ART_MECHANICS.hilt.knob.)
                 list.Add(StrikerOf(key, hand, hand, span[0] < 0 ? Js.Max(N(weapon.Spec.Radius), HiltKnob()) : N(weapon.Spec.Radius), weapon.Main, weapon: weapon, pa: head, pb: end, span: span));
                 // Its haft, short of the head (WORLD.haft): a man inside the head meets the wood (not when the pommel is what strikes).
                 if (HasHaft(world.Tables.Config, weapon.Spec) && span[0] > cfg.Haft.From)
-                    list.Add(StrikerOf(key + "Haft", hand, hand, Js.Min(cfg.Haft.Radius, N(weapon.Spec.Radius)), weapon.Main, weapon: weapon, haft: true, pa: V3.Add(grip, V3.Scale(weapon.Dir, cfg.Haft.From)), pb: head));
+                    list.Add(StrikerOf(key + "Haft", hand, hand, Js.Min(cfg.Haft.Radius, N(weapon.Spec.Radius)), weapon.Main, weapon: weapon, haft: true, pa: V3.Add(grip, pool.Scale(weapon.Dir, cfg.Haft.From)), pb: head));
+                pool.Release(mark);
             }
             Punch punch = fighter.Punch;
             if (punch == null || punch.T > N(punch.Spec.ExtendUntil) + 0.06) return list;
@@ -498,7 +510,9 @@ namespace Hacs.Sim.Physics
         private static double ReachBound(World world, Fighter fighter)
         {
             CfgWorld cfg = W(world);
-            double[] hips = Fighters.Point(fighter.X, P.Pelvis);
+            V3Pool v = world.Engine.Physics.Vec;
+            int mark = v.Mark();
+            double[] hips = v.Point(fighter.X, P.Pelvis);
             // His body as it lies now: its furthest particle, and the fattest capsule
             // round it (a standing man reaches far less than bodyReach allows).
             double furthest = 0;
@@ -515,24 +529,39 @@ namespace Hacs.Sim.Physics
             double bound = Js.Min(cfg.BodyReach, JsMath.Sqrt(furthest) + fattest);
             if (fighter.Shield != null && fighter.State != "out")
             {
-                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, fighter);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, fighter, world.Engine.Physics.Vec);
                 bound = Js.Max(bound, From(disc.Centre, hips) + N(disc.Radius) + 0.012);
             }
             if (fighter.State == "up")
             {
-                List<Weapon> blades = Arms.HeldBlades(fighter);
-                for (int k = 0; k < blades.Count; k += 1) // js-for-of
+                // (heldBlades, without its list: the weapon, then the off hand's, each if held.)
+                Weapon mainBlade = Arms.HeldMain(fighter);
+                Weapon offBlade = Arms.HeldOff(fighter);
+                int bladeCount = (mainBlade != null ? 1 : 0) + (offBlade != null ? 1 : 0);
+                for (int k = 0; k < bladeCount; k += 1) // js-for-of
                 {
-                    Weapon weapon = blades[k];
-                    double[] hilt = V3.Add(Fighters.Point(fighter.X, HandOf(weapon.Main)), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
-                    bound = Js.Max(bound, Js.Max(From(hilt, hips), From(weapon.Tip, hips)) + N(weapon.Spec.Radius));
+                    Weapon weapon = k == 0 ? mainBlade ?? offBlade : offBlade;
+                    int inner = v.Mark();
+                    double[] hilt = v.Add(v.Point(fighter.X, HandOf(weapon.Main)), v.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom)));
+                    bound = Js.Max(bound, Js.Max(From(v, hilt, hips), From(v, weapon.Tip, hips)) + N(weapon.Spec.Radius));
+                    v.Release(inner);
                 }
             }
+            v.Release(mark);
             return bound + ReachMargin;
         }
 
         // physics.js:8334 `from`: how far a point is from his hips.
         private static double From(double[] at, double[] hips) => V3.Length(V3.Sub(at, hips));
+
+        // (From over the pool's slot.)
+        private static double From(V3Pool v, double[] at, double[] hips)
+        {
+            int mark = v.Mark();
+            double length = V3.Length(v.Sub(at, hips));
+            v.Release(mark);
+            return length;
+        }
 
         /// <summary>physics.js:8364 bladeKeyOf: the contact key for a defender's blade met by a limb: `blade`, or `offBlade` for the off hand's.</summary>
         private static string BladeKeyOf(Fighter defender, Weapon weapon) => weapon == defender.OffWeapon ? "offBlade" : "blade";
@@ -613,7 +642,7 @@ namespace Hacs.Sim.Physics
             ShieldDisc shadow = null;
             if (defender.Shield != null && defender.State != "out")
             {
-                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender, world.Engine.Physics.Vec);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
                 string shieldKey = prefix + "shield";
                 if (hit != null)

@@ -442,6 +442,80 @@ namespace Hacs.Sim.Physics
         /// <summary>footTarget(fighter, foot) (:4423).</summary>
         public static double[] FootTarget(Config config, Fighter fighter, Foot foot) => OnTheFloor(fighter, RawFootTarget(config, fighter, foot));
 
+        /// <summary>
+        /// FootTarget's numbers, in the same order, written into <paramref name="into"/> (three numbers) and the pool's slots, no new array
+        /// (its caller marks and releases the pool).
+        /// </summary>
+        public static void FootTargetInto(V3Pool v, Config config, Fighter fighter, Foot foot, double[] into)
+        {
+            int index = (int)foot.Index;
+            if (foot.Lifted == true) Motors.ToWorldInto(fighter, fighter.Desired[index], into);
+            else if (foot.Step == null)
+            {
+                double @base = foot.Floor == null ? fighter.Desired[index][1] : fighter.Desired[index][1] + foot.Floor.Value;
+                into[0] = foot.Planted[0];
+                into[1] = @base + HeelRise(config, fighter, foot, @base, v);
+                into[2] = foot.Planted[2];
+            }
+            else
+            {
+                double t = foot.Step.T;
+                double ease = t * t * (3 - 2 * t);
+                double[] along = v.Lerp(foot.Step.From, foot.Step.To, ease);
+                if (foot.Step.Rel != null)
+                {
+                    RunSwingFound swing = RunSwing(config, fighter, foot.Step);
+                    along[0] = swing.AtX;
+                    along[2] = swing.AtZ;
+                }
+                // On terrain the foot rises to the next tread early (and drops to a lower one late), and clears the edge.
+                double arc = JsMath.Sin(Math.PI * (foot.Step.Early ? JsMath.Pow(t, config.World.Gait.HeelUp) : t));
+                double lifted = Js.Max((foot.Step.Lift ?? config.World.Step.Lift) * arc, foot.Step.Clear != null ? RootsFeetPlaceholders.ClearHeight(foot.Step.Clear, t) : 0);
+                double y = foot.Step.FloorFrom != null ? fighter.Desired[index][1] + lifted + StepHeight(foot.Step, t) : fighter.Desired[index][1] + lifted;
+                into[0] = along[0];
+                into[1] = y;
+                into[2] = along[2];
+            }
+            // onTheFloor: a foot is never aimed past the edge of the floor.
+            Arena arena = fighter.Arena;
+            if (arena == null) return;
+            double margin = fighter.Radius[P.LFoot] + 0.01;
+            double outer = arena.Drop != null ? arena.Drop.At - margin : arena.HalfZ - margin;
+            into[0] = Js.Max(-(arena.HalfX - margin), Js.Min(arena.HalfX - margin, into[0]));
+            into[2] = Js.Max(-(arena.HalfZ - margin), Js.Min(outer, into[2]));
+        }
+
+        /// <summary>SwingVelocity's numbers written into <paramref name="into"/> (three numbers); a run's swing still makes its small arrays.</summary>
+        public static void SwingVelocityInto(Config config, Fighter fighter, Foot foot, double[] into)
+        {
+            Step step = foot.Step;
+            if (!(step != null && step.Early) || foot.Lifted == true)
+            {
+                into[0] = 0;
+                into[1] = 0;
+                into[2] = 0;
+                return;
+            }
+            if (step.Rel != null)
+            {
+                RunSwingFound swing = RunSwing(config, fighter, step);
+                double tt = Js.Min(1, Js.Max(1e-3, step.T));
+                double h = config.World.Gait.HeelUp;
+                double rise = step.Lift.HasValue && step.Lift.Value != 0 && !double.IsNaN(step.Lift.Value)
+                    ? (step.Lift.Value * JsMath.Cos(Math.PI * JsMath.Pow(tt, h)) * Math.PI * h * JsMath.Pow(tt, h - 1)) / step.Seconds
+                    : 0;
+                into[0] = swing.VelocityX;
+                into[1] = rise;
+                into[2] = swing.VelocityZ;
+                return;
+            }
+            double t = step.T;
+            double rate = (6 * t * (1 - t)) / step.Seconds;
+            into[0] = (step.To[0] - step.From[0]) * rate;
+            into[1] = 0;
+            into[2] = (step.To[2] - step.From[2]) * rate;
+        }
+
         /// <summary>onTheFloor(fighter, target) (:4431): a foot is never aimed past the edge of the floor.</summary>
         private static double[] OnTheFloor(Fighter fighter, double[] target)
         {
@@ -468,8 +542,8 @@ namespace Hacs.Sim.Physics
             if (foot.Step.Rel != null)
             {
                 RunSwingFound swing = RunSwing(config, fighter, foot.Step);
-                along[0] = swing.At[0];
-                along[2] = swing.At[1];
+                along[0] = swing.AtX;
+                along[2] = swing.AtZ;
             }
             // On terrain the foot rises to the next tread early (and drops to a lower one late), and clears the edge.
             double arc = JsMath.Sin(Math.PI * (foot.Step.Early ? JsMath.Pow(t, config.World.Gait.HeelUp) : t));
@@ -479,12 +553,19 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>heelRise(fighter, foot, base) (:4468): running, how far a planted foot's ankle rises off the floor as his hips go on past it.</summary>
-        private static double HeelRise(Config config, Fighter fighter, Foot foot, double @base)
+        private static double HeelRise(Config config, Fighter fighter, Foot foot, double @base, V3Pool v = null)
         {
             if (!(fighter.RunPose > 0) || fighter.State != FighterStates.Up) return 0;
             CfgWorldRunModeHeel spec = config.World.RunMode.Heel;
             int hipIndex = IsLeft(foot) ? P.LHip : P.RHip;
-            double[] hip = ToWorld(fighter, fighter.Desired[hipIndex]);
+            double[] hip;
+            if (v != null)
+            {
+                // (toWorld's sums, written into a pool slot.)
+                hip = v.Take();
+                Motors.ToWorldInto(fighter, fighter.Desired[hipIndex], hip);
+            }
+            else hip = ToWorld(fighter, fighter.Desired[hipIndex]);
             double behind = (hip[0] - foot.Planted[0]) * JsMath.Cos(fighter.Yaw) - (hip[2] - foot.Planted[2]) * JsMath.Sin(fighter.Yaw);
             if (behind <= 0) return 0;
             double reach = spec.Reach * (fighter.Body.Lengths.Thigh + fighter.Body.Lengths.Shank);
@@ -500,13 +581,13 @@ namespace Hacs.Sim.Physics
             if (!(step != null && step.Early) || foot.Lifted == true) return new double[] { 0, 0, 0 };
             if (step.Rel != null)
             {
-                double[] velocity = RunSwing(config, fighter, step).Velocity;
+                RunSwingFound swing = RunSwing(config, fighter, step);
                 double tt = Js.Min(1, Js.Max(1e-3, step.T));
                 double h = config.World.Gait.HeelUp;
                 double rise = step.Lift.HasValue && step.Lift.Value != 0 && !double.IsNaN(step.Lift.Value)
                     ? (step.Lift.Value * JsMath.Cos(Math.PI * JsMath.Pow(tt, h)) * Math.PI * h * JsMath.Pow(tt, h - 1)) / step.Seconds
                     : 0;
-                return new[] { velocity[0], rise, velocity[1] };
+                return new[] { swing.VelocityX, rise, swing.VelocityZ };
             }
             double t = step.T;
             double rate = (6 * t * (1 - t)) / step.Seconds;
@@ -516,8 +597,8 @@ namespace Hacs.Sim.Physics
         /// <summary>runSwing's answer (:4535): where the foot is on the floor's plane ([x, z]) and how fast it goes ([x, z]).</summary>
         private struct RunSwingFound
         {
-            public double[] At;
-            public double[] Velocity;
+            public double AtX, AtZ;
+            public double VelocityX, VelocityZ;
         }
 
         /// <summary>runSwing(fighter, step) (:4510): a run's swinging foot on a cubic (Hermite) path in the frame that goes with his stance.</summary>
@@ -545,8 +626,10 @@ namespace Hacs.Sim.Physics
             double d11 = 3 * t2 - 2 * t;
             return new RunSwingFound
             {
-                At = new[] { root0 + h00 * start[0] + h10 * back0 + h01 * end0 + h11 * pull0, root1 + h00 * start[1] + h10 * back1 + h01 * end1 + h11 * pull1 },
-                Velocity = new[] { vx + (d00 * start[0] + d10 * back0 + d01 * end0 + d11 * pull0) / T, vz + (d00 * start[1] + d10 * back1 + d01 * end1 + d11 * pull1) / T },
+                AtX = root0 + h00 * start[0] + h10 * back0 + h01 * end0 + h11 * pull0,
+                AtZ = root1 + h00 * start[1] + h10 * back1 + h01 * end1 + h11 * pull1,
+                VelocityX = vx + (d00 * start[0] + d10 * back0 + d01 * end0 + d11 * pull0) / T,
+                VelocityZ = vz + (d00 * start[1] + d10 * back1 + d01 * end1 + d11 * pull1) / T,
             };
         }
 

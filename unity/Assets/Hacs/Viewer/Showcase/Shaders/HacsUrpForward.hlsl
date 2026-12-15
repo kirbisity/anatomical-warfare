@@ -111,6 +111,16 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.normalTS = half3(0, 0, 1);
     s.facing = IS_FRONT_VFACE(face, 1, -1);
     HacsSurface(i, s);
+    if (_SkinInUv1 > 0.5 && i.uv1.x > 0.5)
+    {
+        // (the lofted armour's bare skin lit as the photo face it meets at the neck is (HacsFaceSurf: the face's wrap, _Scatter 0.5, untinted, no
+        // sheen), with a bare body's gloss; and the look profile's subsurface, sweat and tan through s.skin, as on the face)
+        s.metallic = 0;
+        s.smoothness = 0.38;
+        s.wrap = 0.5;
+        s.wrapTint = half3(1, 1, 1);
+        s.skin = 1;
+    }
 #ifdef HACS_FINISH
     float lace = 0;
     #ifdef HACS_ARMOUR
@@ -125,6 +135,35 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half3 t = half3(normalize(i.tangentWS.xyz));
         half3 b = half3(cross(n, t) * i.tangentWS.w);
         s.normalWS = half3(normalize(TransformTangentToWorld(s.normalTS, half3x3(t, b, n))));
+    }
+#ifdef HACS_ARMOUR
+    if (s.facing < 0 && i.uv1.y > 0.001)
+    {
+        // (round 17) the inside of a narrow opening of the garment (a neck or arm hole: uv1.y, ClothOpenings), seen through it: a back face the
+        // light hardly reaches, lit as the outside was (the Jaguar's pelt showed a flat bright rim). Darkened and dulled by how far in it is; a
+        // cape's or a coat's wide hem is not marked, so its inside is as it was.
+        half inside = half(saturate(i.uv1.y));
+        s.albedo *= lerp(1.0h, 0.3h, inside);
+        s.occlusion *= lerp(1.0h, 0.45h, inside);
+        s.smoothness *= 1.0h - 0.7h * inside;
+        s.sheen *= 1.0h - inside;
+        s.coat *= 1.0h - inside;
+    }
+#endif
+    if (_HeadFeather > 0.5 && i.uv1.x > 0.5)
+    {
+        // (round 16) down the head's skirt, its surface turns into the neck's it ends in, so no crease where the two meet. uv1.x is 2 + how far
+        // down the skirt (0 at the jaw line, 1 where it ends in the neck, negative above). The crease was the fold at the jaw line, where the
+        // lattice's normals turn from the chin's underside down into the skirt: the normal turns to the neck's (the jaw line's course, uv1.yzw)
+        // from a skirt's length above the jaw line, done a third of the way down; the paint (part way to the cast's skin: the photo's
+        // shadow under the jaw softened, its grain kept) and the bare body's gloss from 0.8 above, done a fifth down.
+        half share = half(i.uv1.x - 2.0);
+        half fp = half(smoothstep(-0.8, 0.2, share));
+        half fn = half(smoothstep(-1.0, 0.3, share));
+        half3 neck = half3(TransformObjectToWorldNormal(i.uv1.yzw));
+        s.normalWS = normalize(lerp(s.normalWS, neck, fn));
+        s.smoothness = lerp(s.smoothness, 0.38h, fp);
+        s.albedo = lerp(s.albedo, half3(_HeadSkin.rgb), fp * 0.6);
     }
 
     InputData d = (InputData)0;
@@ -173,6 +212,26 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         // light turned past the terminator, tinted (skin scatters red): what a wrap of wrapAmount adds over the plain N.L
         half wrapped = saturate((nl + wrapAmount) / (1 + wrapAmount));
         color.rgb += s.albedo * wrapTint * sun.color * lit * max(0, wrapped - saturate(nl)) * s.occlusion;
+    }
+    if (s.oily > 0)
+    {
+        // (round 18: LightingHacsSkin's, the faces lane's Fable review 1 #5) a second, sharper lobe where the skin is oily (forehead, nose,
+        // cheekbones): smoothness about 0.6, its weight in s.oily
+        half3 h = normalize(sun.direction + d.viewDirectionWS);
+        half nh = saturate(dot(d.normalWS, h));
+        half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, d.viewDirectionWS)), 5.0);
+        color.rgb += sun.color * lit * (s.oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
+    }
+    if (s.thinTint.r > 0)
+    {
+        // (round 18: LightingHacsSkin's) the ear's rim lit through from behind, red, a little of it always; and under a weak key (a moon) a faint
+        // warm fill from the key's other side, so a moonlit face is not one flat grey brown
+        half behind = pow(saturate(dot(d.viewDirectionWS, -normalize(sun.direction + d.normalWS * 0.4))), 3.0);
+        color.rgb += s.thin * s.albedo * sun.color * s.thinTint * (behind * 1.2 * lit + 0.2 * saturate(1.0 - nl));
+        half key = dot(sun.color, half3(0.3, 0.59, 0.11));
+        half weak = 1.0 - saturate((key - 0.22) / 0.13);
+        half3 fillDir = normalize(half3(-sun.direction.x, 0.25, -sun.direction.z) + half3(0, 1e-3, 0));
+        color.rgb += s.albedo * half3(1.0, 0.72, 0.5) * 0.07 * weak * saturate(dot(d.normalWS, fillDir) * 0.7 + 0.3) * s.occlusion;
     }
     if (s.skin > 0 && _HacsSweat > 0)
     {

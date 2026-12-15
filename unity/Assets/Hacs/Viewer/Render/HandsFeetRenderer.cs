@@ -28,6 +28,8 @@ namespace Hacs.Viewer
             public Mesh Mesh;
             public int Version = -1, Step = -1, TurnStep = -1;
             public string Cover;
+            /// <summary>Its meshes' name (made once, not with each mesh).</summary>
+            public string MeshName;
             /// <summary>Which dress and fit this hand is made in (equal for hands made alike, so they share meshes).</summary>
             public int Dress;
         }
@@ -103,9 +105,12 @@ namespace Hacs.Viewer
         private readonly Dictionary<string, int> _dresses = new Dictionary<string, int>();
         // hand meshes being made on worker threads, and those made, waiting for their Mesh
         private readonly HashSet<MeshKey> _pending = new HashSet<MeshKey>();
+        // (the jobs done, kept for the next: taken and given back on the main thread)
+        private readonly Stack<Job> _jobs = new Stack<Job>();
         private readonly System.Collections.Concurrent.ConcurrentQueue<Job> _made = new System.Collections.Concurrent.ConcurrentQueue<Job>();
         private int _generation;
         private const int MostPending = 8;
+        private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
         private Color _skinTint = Color.white;
@@ -143,10 +148,12 @@ namespace Hacs.Viewer
 
         public HandsFeetRenderer(Material propMaterial, Material lambertMaterial, bool castShadows = true)
         {
+            long lap = LoadLap.Now;
             _material = propMaterial;
             _lambert = lambertMaterial;
             _shadows = castShadows;
             _block.SetVector(ColourId, new Vector4(1, 1, 1, 1));
+            LoadLap.Add("prepare: hands and feet renderer", lap);
         }
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
@@ -162,6 +169,11 @@ namespace Hacs.Viewer
 
         /// <summary>Resolve the dress of the men <paramref name="bodies"/> draws in full and fit their wrists and ankles to their skins (once a fight).</summary>
         public void Build(IFrameSource source, BodyRenderer bodies)
+        {
+            using (LoadLap.Time("hands and feet")) BuildMen(source, bodies);
+        }
+
+        private void BuildMen(IFrameSource source, BodyRenderer bodies)
         {
             Release();
             _men = new Man[source.FighterCount];
@@ -268,7 +280,7 @@ namespace Hacs.Viewer
         public void Begin()
         {
             Instances = 0;
-            if (!_made.IsEmpty) Collect();
+            if (!_made.IsEmpty) using (MarkCollect.Auto()) Collect();
         }
 
         // ---- what the hand holds (handview.js heldIn, from what the replay records of the man)
@@ -338,15 +350,20 @@ namespace Hacs.Viewer
                     if (!_pending.Contains(key) && _pending.Count < MostPending)
                     {
                         HandForm.Pose made = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
-                        var job = new Job { Owner = this, Key = key, Generation = _generation, Pose = made, Side = hand.Side, Fit = hand.Fit, Dress = d, Turn = turnStep, Name = hand.Side + " hand " + d.Cover };
+                        Job job = _jobs.Count > 0 ? _jobs.Pop() : new Job();
+                        job.Owner = this; job.Key = key; job.Generation = _generation; job.Pose = made; job.Side = hand.Side; job.Fit = hand.Fit; job.Dress = d; job.Turn = turnStep;
+                        job.Name = hand.MeshName ??= hand.Side + " hand " + d.Cover;
                         _pending.Add(key);
-                        System.Threading.ThreadPool.QueueUserWorkItem(Run, job);
+                        // (round 26: on the viewer's own few workers, not the pool: the sim's worker keeps its core)
+                        ViewerWorkers.Queue(Run, job);
                     }
                     return hand.Mesh;
                 }
                 HandForm.Pose pose = blended ? HandForm.HandBlend(PoseOf(d, st.From), PoseOf(d, st.Spec), (double)step / BlendSteps) : PoseOf(d, shown);
                 HandForm.Parts parts = HandForm.HandParts(pose, hand.Side, hand.Fit, false, d.Girth, d.Cover, (double)turnStep / TurnSteps * 2 * Math.PI);
-                mesh = AccumulateHand(parts, d).Make(hand.Side + " hand " + d.Cover);
+                Accumulator gathered = AccumulateHand(parts, d);
+                HandForm.Recycle(parts); // (round 25: the parts' arrays copied: back to HandForm's pool)
+                mesh = gathered.Make(hand.MeshName ??= hand.Side + " hand " + d.Cover);
                 Keep(key, mesh);
             }
             hand.Mesh = mesh;
@@ -406,6 +423,7 @@ namespace Hacs.Viewer
                 HandsFeetDress d = job.Dress;
                 HandForm.Parts parts = HandForm.HandParts(job.Pose, job.Side, job.Fit, false, d.Girth, d.Cover, (double)job.Turn / TurnSteps * 2 * Math.PI);
                 job.Made = AccumulateHand(parts, d);
+                HandForm.Recycle(parts); // (round 25: the parts' arrays copied: back to HandForm's pool)
             }
             catch (Exception e) { job.Error = e; }
             job.Owner._made.Enqueue(job);
@@ -416,12 +434,22 @@ namespace Hacs.Viewer
         {
             while (_made.TryDequeue(out Job job))
             {
-                if (job.Generation != _generation) continue;
+                if (job.Generation != _generation) { Done(job); continue; }
                 // (a failed one stays pending, so it is not tried again)
-                if (job.Error != null) { UnityEngine.Debug.LogError("[handsfeet] a hand mesh failed: " + job.Error); continue; }
+                if (job.Error != null) { UnityEngine.Debug.LogError("[handsfeet] a hand mesh failed: " + job.Error); Done(job); continue; }
                 _pending.Remove(job.Key);
                 Keep(job.Key, job.Made.Make(job.Name));
+                job.Made = null;
+                Done(job);
             }
+        }
+
+        /// <summary>A job back to the pool (main thread), its references let go; an unmade Accumulator back to its own.</summary>
+        private void Done(Job job)
+        {
+            job.Made?.Release();
+            job.Owner = null; job.Pose = null; job.Fit = null; job.Dress = null; job.Name = null; job.Made = null; job.Error = null;
+            _jobs.Push(job);
         }
 
         // ---- roles to colours and finishes (wardrobe.js handMaterials, buildFootwear's materials; the maps are not ported)
@@ -475,7 +503,7 @@ namespace Hacs.Viewer
 
         private static Accumulator AccumulateHand(HandForm.Parts parts, HandsFeetDress d)
         {
-            var acc = new Accumulator();
+            Accumulator acc = Accumulator.Take();
             foreach (HandForm.Part part in parts.List)
             {
                 Surface s = HandSurface(part.Role, d, parts.Worn?.Finish);
@@ -486,7 +514,7 @@ namespace Hacs.Viewer
 
         private Mesh MakeFoot(Footwear.Parts parts, HandsFeetDress d, string name)
         {
-            var acc = new Accumulator();
+            Accumulator acc = Accumulator.Take();
             foreach (Footwear.Part part in parts.List)
             {
                 Surface s = FootSurface(part.Role, d, parts.Finish);
@@ -500,6 +528,19 @@ namespace Hacs.Viewer
         /// <summary>Parts as one Unity mesh: the JS's points mirrored in z, each triangle wound the other way (BodyMeshes), a colour and a finish a vertex.</summary>
         private sealed class Accumulator
         {
+            // (Accumulators used, their lists kept at the size they grew to: taken on a worker or the main thread, given back once made)
+            private static readonly System.Collections.Concurrent.ConcurrentBag<Accumulator> Pool = new System.Collections.Concurrent.ConcurrentBag<Accumulator>();
+            // (the colours as linear, for Make: main thread only)
+            private static readonly List<Color> Linear = new List<Color>();
+
+            public static Accumulator Take() => Pool.TryTake(out Accumulator acc) ? acc : new Accumulator();
+
+            public void Release()
+            {
+                _points.Clear(); _normals.Clear(); _colours.Clear(); _finish.Clear(); _triangles.Clear(); _skinTriangles.Clear();
+                Pool.Add(this);
+            }
+
             private readonly List<Vector3> _points = new List<Vector3>(), _normals = new List<Vector3>();
             private readonly List<Color32> _colours = new List<Color32>();
             private readonly List<Vector2> _finish = new List<Vector2>();
@@ -532,12 +573,14 @@ namespace Hacs.Viewer
                 var mesh = new Mesh { name = name, indexFormat = _points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(_points);
                 mesh.SetNormals(_normals);
-                mesh.SetColors(LookColor.ToLinear(_colours));
+                LookColor.ToLinear(_colours, Linear);
+                mesh.SetColors(Linear);
                 mesh.SetUVs(0, _finish);
                 mesh.subMeshCount = 2;
                 mesh.SetTriangles(_skinTriangles, 0);
                 mesh.SetTriangles(_triangles, 1);
                 mesh.RecalculateBounds();
+                Release();
                 return mesh;
             }
         }

@@ -86,6 +86,11 @@ namespace Hacs.Viewer
 
         public static TackFile FromBytes(byte[] bytes)
         {
+            using (LoadLap.Time("prepare: tack file read")) return Read(bytes);
+        }
+
+        private static TackFile Read(byte[] bytes)
+        {
             using (var r = new BinaryReader(new MemoryStream(bytes), Encoding.UTF8))
             {
                 if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "HHTK") throw new InvalidDataException("not an HHTK file");

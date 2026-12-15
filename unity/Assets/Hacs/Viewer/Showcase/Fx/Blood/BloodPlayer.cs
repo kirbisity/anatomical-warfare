@@ -29,7 +29,6 @@ namespace Hacs.Viewer.Showcase.Blood
         private readonly BoneFrame[][] _previous;
         private readonly bool[] _hasFrames;
         private readonly FrameBuffer _buffer;
-        private readonly D3[] _points = new D3[P.Count];
         private double[][] _pieceDebris;
         private int[] _pieceOf;
 
@@ -85,12 +84,17 @@ namespace Hacs.Viewer.Showcase.Blood
             Frame = -1;
         }
 
-        /// <summary>Run to <paramref name="frame"/> (clamped to the record): forward a frame at a time; back, again from the start.</summary>
-        public void RunTo(int frame)
+        /// <summary>
+        /// Run to <paramref name="frame"/> (clamped to the record): forward a frame at a time; back, again from the start. (round 26) At most
+        /// <paramref name="most"/> frames forward in one call (0: all): a live battle's frames come two at a time, and a draw that ran both at once
+        /// was a slow one; the next draw runs the rest. The same frames run in the same order: only when.
+        /// </summary>
+        public void RunTo(int frame, int most = 0)
         {
             frame = Math.Min(frame, Math.Min(Source.FrameCount, Wounds.Frames) - 1);
             if (frame < Frame) Reset();
-            while (Frame < frame) Step();
+            int ran = 0;
+            while (Frame < frame && (most <= 0 || ran < most)) { Step(); ran++; }
         }
 
         /// <summary>The clock of the frame run (s).</summary>
@@ -101,28 +105,13 @@ namespace Hacs.Viewer.Showcase.Blood
             int frame = Frame + 1;
             KnowPieces();
             Source.ReadFrame(frame, _buffer);
-            float[] particles = _buffer.Particles;
-            for (int id = 0; id < World.Count; id++)
-            {
-                double[] x = World.X[id], v = World.V[id];
-                int at = id * FrameBuffer.ParticleFloats;
-                for (int k = 0; k < 45; k++)
-                {
-                    // (JS axes: the reader's z negated back, exact)
-                    double now = k % 3 == 2 ? -particles[at + k] : particles[at + k];
-                    v[k] = frame == 0 ? 0 : (now - x[k]) / Dt;
-                    x[k] = now;
-                }
-                World.BloodLost[id] = Wounds.LostAt(id, frame);
-                if (_rigs[id] == null) continue;
-                for (int p = 0; p < P.Count; p++) _points[p] = new D3(x[p * 3], x[p * 3 + 1], x[p * 3 + 2]);
-                BoneFrame[] now3 = _previous[id];
-                _rigs[id].BoneFrames(_points, now3);
-                Rig.CoherentFrames(now3, _hasFrames[id] ? Frames[id] : null);
-                _previous[id] = Frames[id];
-                Frames[id] = now3;
-                _hasFrames[id] = true;
-            }
+            _stepFrame = frame;
+            // (round 26: each man's move and bone frames are his own: on the viewer's workers, a few men to a batch, when there are many; the same
+            // numbers, as each man's are made by the same calls)
+            if (World.Count >= ParallelFrom && ViewerWorkers.BloodThreads > 1 && !ViewerWorkers.AsBefore)
+                System.Threading.Tasks.Parallel.For(0, (World.Count + Batch - 1) / Batch, ViewerWorkers.InFrame, _manBatch ??= ManBatch);
+            else
+                for (int id = 0; id < World.Count; id++) Man(id);
             for (int i = 0; i < Wounds.Pieces.Length; i++)
             {
                 WoundRecord.Piece piece = Wounds.Pieces[i];
@@ -148,6 +137,43 @@ namespace Hacs.Viewer.Showcase.Blood
             }
             Blood.Step(World, Dt);
             Frame = frame;
+        }
+
+        private const int ParallelFrom = 64, Batch = 32;
+        private int _stepFrame;
+        private Action<int> _manBatch;
+        [ThreadStatic] private static D3[] _pointsHere;
+
+        private void ManBatch(int batch)
+        {
+            int end = Math.Min(World.Count, (batch + 1) * Batch);
+            for (int id = batch * Batch; id < end; id++) Man(id);
+        }
+
+        /// <summary>One man's move over the frame and his bone frames now (<see cref="Step"/>'s part for him).</summary>
+        private void Man(int id)
+        {
+            int frame = _stepFrame;
+            float[] particles = _buffer.Particles;
+            double[] x = World.X[id], v = World.V[id];
+            int at = id * FrameBuffer.ParticleFloats;
+            for (int k = 0; k < 45; k++)
+            {
+                // (JS axes: the reader's z negated back, exact)
+                double now = k % 3 == 2 ? -particles[at + k] : particles[at + k];
+                v[k] = frame == 0 ? 0 : (now - x[k]) / Dt;
+                x[k] = now;
+            }
+            World.BloodLost[id] = Wounds.LostAt(id, frame);
+            if (_rigs[id] == null) return;
+            D3[] points = _pointsHere ??= new D3[P.Count];
+            for (int p = 0; p < P.Count; p++) points[p] = new D3(x[p * 3], x[p * 3 + 1], x[p * 3 + 2]);
+            BoneFrame[] now3 = _previous[id];
+            _rigs[id].BoneFrames(points, now3);
+            Rig.CoherentFrames(now3, _hasFrames[id] ? Frames[id] : null);
+            _previous[id] = Frames[id];
+            Frames[id] = now3;
+            _hasFrames[id] = true;
         }
 
         private BoneFrame[] FramesOf(int id) => id >= 0 && id < Frames.Length && _hasFrames[id] ? Frames[id] : null;

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Mono harness (see README.md): the sim core as Unity compiles it (netstandard2.1, C# 9) plus a bench driver that mono.exe can run.
+       Tools~ is ignored by Unity; this project is not referenced by dotnet-sim. Build and run: see README.md. -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Hacs.MonoBench</AssemblyName>
+    <RootNamespace>Hacs.MonoBench</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Bench.cs" />
+    <Compile Include="Sampler.cs" />
+    <ProjectReference Include="..\..\dotnet-sim\core\Hacs.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

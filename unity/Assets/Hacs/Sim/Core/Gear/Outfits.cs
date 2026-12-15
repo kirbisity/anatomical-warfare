@@ -433,7 +433,21 @@ namespace Hacs.Sim
         public static string FactionOf(Tables t, MemoTables memo, IOutfitInputs inputs)
         {
             if (JsObj.At(t.Outfits.Factions, inputs.Faction) != null) return inputs.Faction;
-            return OutfitOf(t, memo, inputs).Spec.Faction ?? "ring";
+            // (OutfitOf(t, memo, inputs).Spec.Faction ?? "ring": that outfit's `spec` is SetSpec(kind, its set's key), so the look is not built here;
+            // the faction of a (kind, set) is kept in the world's outfit memo, beside the SetSpecs it comes from.)
+            BodyOutfit outfit = inputs.Outfit;
+            string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
+            OutfitDesign[] designs = t.Outfits.Outfits[kind].Designs;
+            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit?.Design ?? 0));
+            string key = Must(SetOfDesign(t, memo, kind, design), "the set").Key;
+            OutfitsMemo own = memo.Outfits;
+            for (int at = 0; at < own.FactionKinds.Count; at += 1)
+                if (own.FactionKinds[at] == kind && own.FactionKeys[at] == key) return own.FactionNames[at];
+            string faction = SetSpec(t, memo, kind, key).Faction ?? "ring";
+            own.FactionKinds.Add(kind);
+            own.FactionKeys.Add(key);
+            own.FactionNames.Add(faction);
+            return faction;
         }
 
         // ---- outfits.js:3754 sets ------------------------------------------------------------------------------------------------------------
@@ -486,6 +500,28 @@ namespace Hacs.Sim
             IReadOnlyList<OutfitSet> sets = OutfitSets(t, memo, kind);
             for (int i = 0; i < sets.Count; i++) if (JsObj.Includes(sets[i].Designs, design)) return sets[i];
             return sets.Count > 0 ? sets[0] : null;
+        }
+
+        /// <summary>
+        /// GlovedFists with no look built: the set the design belongs to, and (kind, set) -> whether that set's spec has gloved fists remembered in
+        /// `cache` (one per world; the spec of a (kind, set) is the world's memo's own, so the answer cannot change). A man's own `gloves` answers first.
+        /// </summary>
+        public static bool GlovedFistsCached(Tables t, MemoTables memo, IOutfitInputs inputs, GlovedFistsCache cache)
+        {
+            JsValue gloves = inputs.Gloves;
+            if (gloves.Kind != JsKind.Undefined) return !(gloves.Kind == JsKind.Bool && !gloves.Bool);
+            BodyOutfit outfit = inputs.Outfit;
+            string kind = OutfitOf(t, outfit?.Kind) != null ? outfit.Kind : "boxing";
+            OutfitDesign[] designs = t.Outfits.Outfits[kind].Designs;
+            double design = Js.Max(0, Js.Min(designs.Length - 1, outfit?.Design ?? 0));
+            string key = Must(SetOfDesign(t, memo, kind, design), "the set").Key;
+            for (int at = 0; at < cache.KitKinds.Count; at += 1)
+                if (cache.KitKinds[at] == kind && cache.SetKeys[at] == key) return cache.Gloved[at];
+            bool gloved = SetSpec(t, memo, kind, key).Fists == "gloved";
+            cache.KitKinds.Add(kind);
+            cache.SetKeys.Add(key);
+            cache.Gloved.Add(gloved);
+            return gloved;
         }
 
         /// <summary>`{ ...a, ...b }` of two bullets, either perhaps undefined (null).</summary>
@@ -659,5 +695,13 @@ namespace Hacs.Sim
             }
             return new OutfitWorn(kind, design, Must(set, "the set").Key, SetSpec(t, memo, kind, set.Key), PaintedLook(FinishedLook(t, kind, outfit, armed), outfit?.Paint));
         }
+    }
+
+    /// <summary>Perf lane: what GlovedFistsCached remembers, by the kit's kind and set key (see there). Held on the world's physics scratch.</summary>
+    public sealed class GlovedFistsCache
+    {
+        public readonly List<string> KitKinds = new List<string>();
+        public readonly List<string> SetKeys = new List<string>();
+        public readonly List<bool> Gloved = new List<bool>();
     }
 }

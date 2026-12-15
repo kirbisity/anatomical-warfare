@@ -91,9 +91,37 @@ namespace Hacs.Sim.Physics
             public double Radius => Capsule.Radius;
         }
 
-        private static BodyCapsule PartOf(Fighter fighter, OrderedMap<string, CapsuleCacheList> byKey, string key)
+        /// <summary>
+        /// The trunk's and the head's capsules of the map a push read them from, each looked up (by its string) once a push, not once a pair: the map
+        /// is built once and never changed, so what a second lookup finds is what the first did.
+        /// </summary>
+        private struct PartsMemo
         {
-            if (key == "shoulders") return new BodyCapsule(ShoulderCapsule(fighter));
+            public CapsuleCacheList Trunk, Head;
+            public bool HasTrunk, HasHead;
+        }
+
+        private static BodyCapsule PartOf(Fighter fighter, OrderedMap<string, CapsuleCacheList> byKey, string key, ref PartsMemo memo)
+        {
+            if (Js.SameText(key, "shoulders")) return new BodyCapsule(ShoulderCapsule(fighter));
+            if (Js.SameText(key, "trunk"))
+            {
+                if (!memo.HasTrunk)
+                {
+                    memo.Trunk = byKey.TryGetValue(key, out CapsuleCacheList trunk) ? trunk : null;
+                    memo.HasTrunk = true;
+                }
+                return new BodyCapsule(memo.Trunk);
+            }
+            if (Js.SameText(key, "head"))
+            {
+                if (!memo.HasHead)
+                {
+                    memo.Head = byKey.TryGetValue(key, out CapsuleCacheList head) ? head : null;
+                    memo.HasHead = true;
+                }
+                return new BodyCapsule(memo.Head);
+            }
             return new BodyCapsule(byKey.TryGetValue(key, out CapsuleCacheList capsule) ? capsule : null);
         }
 
@@ -124,12 +152,13 @@ namespace Hacs.Sim.Physics
             bool placed = first.UnposedAt == world.Steps || second.UnposedAt == world.Steps;
             int pairs = RunsUnder(world, first) || RunsUnder(world, second) ? PushAndLegPairCount : PushPairCount;
             double[] segmentPair = world.Engine.Physics.SegmentPair;
+            PartsMemo firstParts = default, secondParts = default;
             for (int pair = 0; pair < pairs; pair += 1) // js-for-of
             {
                 string firstKey = PairKey(pair, false);
                 string secondKey = PairKey(pair, true);
-                BodyCapsule one = PartOf(first, firstCapsules, firstKey);
-                BodyCapsule two = PartOf(second, secondCapsules, secondKey);
+                BodyCapsule one = PartOf(first, firstCapsules, firstKey, ref firstParts);
+                BodyCapsule two = PartOf(second, secondCapsules, secondKey, ref secondParts);
                 // A part cut off no longer meets anything.
                 if (one.Missing || two.Missing) continue;
                 // Clear of each other is told in numbers; the vectors are made only for parts that touch.

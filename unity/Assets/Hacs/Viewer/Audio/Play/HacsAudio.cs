@@ -98,17 +98,62 @@ namespace Hacs.Viewer.Audio
         }
 
         /// <summary>A sound packet (0x8d: feed.mjs soundPacket's JSON), on the main thread (LiveSim.Pump → LiveJsFrames.Apply).</summary>
-        public static void Hear(byte[] payload, int length)
+        public static void Hear(byte[] payload, int length, Hacs.Game.Frames.SoundFrame typed = null)
         {
             HacsAudio audio = Current;
-            if (audio == null || audio.Director == null) return;
-            try
+            if (audio == null || audio.Director == null) { typed?.Release(); return; }
+            long at = AppliedCost.Now;
+            string text = Encoding.UTF8.GetString(payload, 0, length);
+            if (!ParseAside || ViewerWorkers.AsBefore)
             {
-                audio.HearPacket(Encoding.UTF8.GetString(payload, 0, length));
+                try { audio.HearPacket(AudioJson.Parse(text), typed); }
+                catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
+                typed?.Release();
+                AppliedCost.Hear(at, 1);
+                return;
             }
-            catch (Exception e)
+            // (round 26, the live frame's tail: a packet's JSON (500 men's heads and states) read on a viewer worker, not in the sim's Pump on the main
+            // thread; heard in arrival order at the next frames' start, once read)
+            var heard = new Heard { Text = text, Typed = typed };
+            audio._heard.Enqueue(heard);
+            ViewerWorkers.Queue(Parse, heard);
+            AppliedCost.Hear(at, 0);
+        }
+
+        /// <summary>(round 26) True: a sound packet's JSON is read on a viewer worker and heard at the next frame's start (false: at once, as before).</summary>
+        public static bool ParseAside = true;
+
+        private sealed class Heard
+        {
+            public string Text;
+            public AudioJson Packet;
+            /// <summary>(slice P-SOUND) The men as typed arrays (the in-process live path), else null: they are in the JSON.</summary>
+            public Hacs.Game.Frames.SoundFrame Typed;
+            public string Error;
+            public volatile bool Done;
+        }
+
+        private readonly Queue<Heard> _heard = new Queue<Heard>();
+
+        private static void Parse(object state)
+        {
+            var heard = (Heard)state;
+            try { heard.Packet = AudioJson.Parse(heard.Text); }
+            catch (Exception e) { heard.Error = e.Message; }
+            heard.Text = null;
+            heard.Done = true;
+        }
+
+        /// <summary>The packets read aside, heard in their order (a packet not yet read holds back those after it).</summary>
+        private void HearRead()
+        {
+            while (_heard.Count > 0 && _heard.Peek().Done)
             {
-                Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message);
+                Heard heard = _heard.Dequeue();
+                if (heard.Error != null) { Debug.LogWarning("[audio] a sound packet could not be read: " + heard.Error); heard.Typed?.Release(); continue; }
+                try { HearPacket(heard.Packet, heard.Typed); }
+                catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
+                heard.Typed?.Release();
             }
         }
 
@@ -146,6 +191,7 @@ namespace Hacs.Viewer.Audio
         {
             Viewer = viewer;
             Player = player;
+            _heard.Clear();
             Director = new HacsAudioDirector(new Mulberry32Dice(unchecked((uint)seed)), Takes) { Budget = Ear.Budget };
             Takes.MatchBeds(Director);
             _mixSet = false;
@@ -160,10 +206,9 @@ namespace Hacs.Viewer.Audio
             _winner = null;
         }
 
-        private void HearPacket(string text)
+        private void HearPacket(AudioJson packet, Hacs.Game.Frames.SoundFrame typed = null)
         {
             Packets++;
-            AudioJson packet = AudioJson.Parse(text);
             AudioJson voices = packet["voices"];
             if (voices?.Items != null)
             {
@@ -180,6 +225,18 @@ namespace Hacs.Viewer.Audio
             _winner = packet.Str("winner");
             AudioJson events = packet["events"];
             if (events?.Items != null) foreach (AudioJson e in events.Items) _events.Add(SoundEvent.FromJson(e));
+            if (typed != null)
+            {
+                // (slice P-SOUND) the men as numbers, read as the JSON's are
+                while (_fighters.Count < typed.Count) _fighters.Add(new AudioFighter());
+                if (_fighters.Count > typed.Count) _fighters.RemoveRange(typed.Count, _fighters.Count - typed.Count);
+                for (int i = 0; i < typed.Count; i++)
+                {
+                    _fighters[i].Read(typed, i);
+                    _fighters[i].Voice = _voices.TryGetValue(_fighters[i].Id, out AudioVoice voice) ? voice : null;
+                }
+                return;
+            }
             AudioJson men = packet["fighters"];
             if (men?.Items == null) return;
             while (_fighters.Count < men.Count) _fighters.Add(new AudioFighter());
@@ -253,6 +310,13 @@ namespace Hacs.Viewer.Audio
         private void Update()
         {
             if (Director == null) return;
+            if (_heard.Count > 0)
+            {
+                long at = AppliedCost.Now;
+                int before = Packets;
+                HearRead();
+                AppliedCost.Hear(at, Packets - before);
+            }
             double now = AudioSettings.dspTime;
             float dt = Time.unscaledDeltaTime;
             Mix();

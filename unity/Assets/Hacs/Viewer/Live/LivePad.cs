@@ -42,6 +42,19 @@ namespace Hacs.Viewer
         private double _eyeX, _eyeZ, _atX, _atZ;
         private bool _hasView;
 
+        /// <summary>The farthest the floor the camera looks at is taken to be (m), when it looks level or up.</summary>
+        public const float FarFloor = 200f;
+
+        /// <summary>
+        /// A watched battle's camera (the free or the battle camera): its view goes out with every tick as a played man's does, so the sim thinks by
+        /// the AI's detail tiers about what the camera looks at. `at` is where its line of sight meets the floor (y 0), at most <see cref="FarFloor"/> m on.
+        /// </summary>
+        public void Watch(Vector3 eye, Vector3 forward)
+        {
+            float reach = forward.y < -1e-3f ? Mathf.Min(FarFloor, -eye.y / forward.y) : FarFloor;
+            Look(eye, eye + forward * Mathf.Max(0.1f, reach));
+        }
+
         /// <summary>
         /// The view of the camera drawn now, whatever it is, until the follow camera has been placed on him (a bout's first tick, a switch to Play
         /// from watching): main.js's cameraView reads the scene camera always, and a played man's command must have one (sim.js reads its stick).
@@ -81,7 +94,7 @@ namespace Hacs.Viewer
         /// </summary>
         public bool Tick(ILiveHost sim, double dt, double speed, double now)
         {
-            if (Played && (Placed || _hasView))
+            if (_hasView)
             {
                 double half = Math.Atan(Math.Tan(FollowCam.Fov / 2 * Math.PI / 180) * Aspect);
                 Keys.View(_eyeX, _eyeZ, _atX, _atZ, half);

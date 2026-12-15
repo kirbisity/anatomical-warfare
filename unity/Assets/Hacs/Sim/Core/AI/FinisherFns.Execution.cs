@@ -77,9 +77,11 @@ namespace Hacs.Sim.AI
         /// </summary>
         private static List<Fighter> NearOrAll(World world, Fighter fighter, double radius)
         {
-            List<ICrowdFighter> near = CrowdGridFns.CrowdNear(world, new[] { new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], radius } });
-            if (near == null) return world.Fighters;
-            var men = new List<Fighter>(near.Count);
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            List<ICrowdFighter> near = scratch.NearCrowd;
+            if (!CrowdGridFns.CrowdNearPointInto(world, fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2], radius, near)) return world.Fighters;
+            List<Fighter> men = scratch.NearMen;
+            men.Clear();
             for (int i = 0; i < near.Count; i++) men.Add((Fighter)near[i]);
             return men;
         }

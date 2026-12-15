@@ -16,6 +16,7 @@
 // the edge leadingEdge turned last and when (`arms.edge`, `arms.edgeAt`). Every transcendental is V8's (JsMath); the trig is Node's own, as the
 // recorder runs updateArms (hrpl.mjs restores Node's sin and cos after threelite installs the page's).
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using Hacs.Sim;
 using Hacs.Sim.Engine;
@@ -48,12 +49,29 @@ namespace Hacs.Game.Frames
     {
         /// <summary>The bones' frames as last drawn (`view.frames`), or null.</summary>
         public HrplBone[] Frames;
+        /// <summary>
+        /// His particles' numbers when `Frames` were made, kept while those frames are exactly what BoneFramesInto made of them (no bone was turned back
+        /// by coherentFrames, every number finite): the same particles again make the same frames, and coherentFrames of frames against themselves
+        /// changes none, so the frame is the one drawn. Null: not known to be.
+        /// </summary>
+        internal double[] SettledJoints;
         /// <summary>No frames drawn yet (`view.stale`): the next are the rule's own, not carried.</summary>
         public bool Stale = true;
         public readonly HrplArmsSlot Main = new HrplArmsSlot();
         public readonly HrplArmsSlot Second = new HrplArmsSlot();
         /// <summary>His body's bind relations (rig.js bindRelations: made once a body, as the source's WeakMap keeps them).</summary>
         public HrplRig Rig;
+        // (the two sets of frames the producer's path writes in turn: the one not holding the frames drawn last frame, which are this frame's previous)
+        private HrplBone[] _setA, _setB;
+
+        /// <summary>The set of frames to make this frame's in: never the one `Frames` is (the last frame's, read as this one's previous).</summary>
+        internal HrplBone[] Spare()
+        {
+            if (_setA == null) _setA = HrplRig.NewFrames();
+            if (!ReferenceEquals(Frames, _setA)) return _setA;
+            if (_setB == null) _setB = HrplRig.NewFrames();
+            return _setB;
+        }
     }
 
     /// <summary>The matrices updateArms left (16 elements each, column-major, as three.js holds them; null: none drawn): the weapon's, the second's, the shield's.</summary>
@@ -81,11 +99,65 @@ namespace Hacs.Game.Frames
         }
     }
 
+    /// <summary>
+    /// pose.js vec on three numbers held by value: each operation the very expression of <see cref="HrplVec"/>'s (the same operations in the same
+    /// order, normalize dividing by `length || 1`), so what it makes is bit for bit what the arrays' make, with no array.
+    /// </summary>
+    internal readonly struct HrplHv
+    {
+        public readonly double X, Y, Z;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv(double x, double y, double z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static HrplHv Of(double[] a) => new HrplHv(a[0], a[1], a[2]);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv Add(HrplHv b) => new HrplHv(X + b.X, Y + b.Y, Z + b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv Sub(HrplHv b) => new HrplHv(X - b.X, Y - b.Y, Z - b.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv Scale(double s) => new HrplHv(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Dot(HrplHv b) => X * b.X + Y * b.Y + Z * b.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv Cross(HrplHv b) => new HrplHv(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public double Length() => JsMath.Sqrt(X * X + Y * Y + Z * Z);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public HrplHv Normalize()
+        {
+            double length = Js.Or(JsMath.Sqrt(X * X + Y * Y + Z * Z), 1);
+            return new HrplHv(X / length, Y / length, Z / length);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void To(double[] a)
+        {
+            a[0] = X;
+            a[1] = Y;
+            a[2] = Z;
+        }
+    }
+
+    /// <summary>A bone's frame held by value, as <see cref="HrplBone"/> holds it by array.</summary>
+    internal struct HrplHf
+    {
+        public HrplHv Origin, X, Y, Z, End;
+    }
+
     /// <summary>threelite.mjs Vector3 (three.js r128's), the operations drawHeld and leadingEdge use, each in place as the source's (a copy where it clones).</summary>
     internal struct HrplV3
     {
         public double X, Y, Z;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3(double x, double y, double z)
         {
             X = x;
@@ -94,23 +166,34 @@ namespace Hacs.Game.Frames
         }
 
         /// <summary>weaponview.js toVector.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static HrplV3 Of(IReadOnlyList<double> a) => new HrplV3(a[0], a[1], a[2]);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Sub(HrplV3 v) => new HrplV3(X - v.X, Y - v.Y, Z - v.Z);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 MultiplyScalar(double s) => new HrplV3(X * s, Y * s, Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 AddScaledVector(HrplV3 v, double s) => new HrplV3(X + v.X * s, Y + v.Y * s, Z + v.Z * s);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Dot(HrplV3 v) => X * v.X + Y * v.Y + Z * v.Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double LengthSq() => X * X + Y * Y + Z * Z;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Length() => JsMath.Sqrt(LengthSq());
 
         /// <summary>divideScalar(length() || 1): multiplyScalar(1 / s).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Normalize() => MultiplyScalar(1 / Js.Or(Length(), 1));
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Negate() => new HrplV3(-X, -Y, -Z);
 
         /// <summary>crossVectors(this, v).</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Cross(HrplV3 b) => new HrplV3(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HrplV3 Lerp(HrplV3 v, double a) => new HrplV3(X + (v.X - X) * a, Y + (v.Y - Y) * a, Z + (v.Z - Z) * a);
     }
 
@@ -136,6 +219,10 @@ namespace Hacs.Game.Frames
         // bindRelations: each child bone's y and x in its parent's axes at the bind pose (by the child bone; the trunk's three have none)
         private readonly double[][] _relationY = new double[Bones][];
         private readonly double[][] _relationX = new double[Bones][];
+        // the same relations by value, and the scratch the producer's path (BoneFramesInto) works in: this body's own, never shared
+        private readonly HrplHv[] _ry = new HrplHv[Bones], _rx = new HrplHv[Bones];
+        private readonly HrplHv[] _points = new HrplHv[15];
+        private readonly HrplHf[] _made = new HrplHf[Bones];
 
         /// <summary>The body's rig: rig.js bindRelations (fixedReferenceFrames of bindPoints), its PARENT pairs in their order.</summary>
         public HrplRig(IRigView body)
@@ -149,6 +236,8 @@ namespace Hacs.Game.Frames
                 HrplBone child = frames[pairs[i]], parent = frames[pairs[i + 1]];
                 _relationY[pairs[i]] = ToLocalAxes(parent, child.Y);
                 _relationX[pairs[i]] = ToLocalAxes(parent, child.X);
+                _ry[pairs[i]] = HrplHv.Of(_relationY[pairs[i]]);
+                _rx[pairs[i]] = HrplHv.Of(_relationX[pairs[i]]);
             }
         }
 
@@ -371,6 +460,172 @@ namespace Hacs.Game.Frames
             return drawn;
         }
 
+        // ---- the producer's path: the same frames, made by value and written into frames already made (no array a frame) -------------------
+
+        private static HrplHf EndedF(HrplHf frame, HrplHv end)
+        {
+            frame.End = end;
+            return frame;
+        }
+
+        /// <summary>rig.js frameFrom, by value.</summary>
+        private static HrplHf FrameFromF(HrplHv origin, HrplHv along, HrplHv reference, bool referenceIsForward)
+        {
+            HrplHv y = along.Normalize();
+            HrplHv reference2 = reference.Sub(y.Scale(reference.Dot(y)));
+            if (reference2.Length() < 1e-6) reference2 = Math.Abs(y.Y) < 0.9 ? new HrplHv(0, 1, 0) : new HrplHv(1, 0, 0);
+            reference2 = reference2.Normalize();
+            if (referenceIsForward) return new HrplHf { Origin = origin, X = reference2, Y = y, Z = reference2.Cross(y) };
+            HrplHv x = y.Cross(reference2);
+            return new HrplHf { Origin = origin, X = x, Y = y, Z = reference2 };
+        }
+
+        /// <summary>rig.js swing, by value.</summary>
+        private static HrplHv SwingF(HrplHv v, HrplHv a, HrplHv b)
+        {
+            double cos = Js.Max(-1, Js.Min(1, a.Dot(b)));
+            HrplHv axis = a.Cross(b);
+            double sin = axis.Length();
+            if (sin < 1e-8)
+            {
+                if (cos > 0) return v;
+                axis = a.Cross(Math.Abs(a.X) < 0.9 ? new HrplHv(1, 0, 0) : new HrplHv(0, 1, 0)).Normalize();
+                sin = 0;
+            }
+            else axis = axis.Scale(1 / sin);
+            return v.Scale(cos).Add(axis.Cross(v).Scale(sin)).Add(axis.Scale(axis.Dot(v) * (1 - cos)));
+        }
+
+        private static HrplHv FromLocalAxesF(HrplHf frame, HrplHv v) => frame.X.Scale(v.X).Add(frame.Y.Scale(v.Y)).Add(frame.Z.Scale(v.Z));
+
+        private HrplHf SwungFrameF(HrplHf parent, int bone, HrplHv origin, HrplHv along)
+        {
+            HrplHv y = along.Normalize();
+            HrplHv restY = FromLocalAxesF(parent, _ry[bone]);
+            HrplHv x = SwingF(FromLocalAxesF(parent, _rx[bone]), restY, y).Normalize();
+            return new HrplHf { Origin = origin, X = x, Y = y, Z = x.Cross(y) };
+        }
+
+        private static HrplHv TurnF(HrplHv v, HrplHv axis, double angle)
+        {
+            double cos = JsMath.Cos(angle), sin = JsMath.Sin(angle);
+            return v.Scale(cos).Add(axis.Cross(v).Scale(sin)).Add(axis.Scale(axis.Dot(v) * (1 - cos)));
+        }
+
+        private HrplHf HingedFrameF(HrplHf parent, int bone, HrplHv origin, HrplHv along)
+        {
+            HrplHv y = along.Normalize();
+            HrplHv axis = parent.Z;
+            HrplHv inPlane = y.Sub(axis.Scale(y.Dot(axis)));
+            if (inPlane.Length() < 1e-6) return SwungFrameF(parent, bone, origin, along);
+            HrplHv restY = FromLocalAxesF(parent, _ry[bone]);
+            HrplHv restInPlane = restY.Sub(axis.Scale(restY.Dot(axis))).Normalize();
+            HrplHv bent = inPlane.Normalize();
+            double angle = JsMath.Atan2(restInPlane.Cross(bent).Dot(axis), restInPlane.Dot(bent));
+            HrplHv turnedY = TurnF(restY, axis, angle);
+            HrplHv x = SwingF(TurnF(FromLocalAxesF(parent, _rx[bone]), axis, angle), turnedY.Normalize(), y).Normalize();
+            return new HrplHf { Origin = origin, X = x, Y = y, Z = x.Cross(y) };
+        }
+
+        private HrplHf FootFrameF(HrplHf shin, int bone, HrplHv foot)
+        {
+            HrplHf rigid = SwungFrameF(shin, bone, foot, FromLocalAxesF(shin, _ry[bone]));
+            double standing = Js.Min(1, Js.Max(0, (Math.Abs(shin.Y.Y) - 0.5) / 0.35));
+            HrplHv flattened = rigid.Y.Sub(new HrplHv(0, 1, 0).Scale(rigid.Y.Y * standing));
+            HrplHv toes = flattened.Length() > 1e-6 ? flattened.Normalize() : rigid.Y;
+            HrplHv up = rigid.X.Scale(1 - standing).Add(new HrplHv(0, 1, 0).Scale(standing)).Normalize();
+            return EndedF(FrameFromF(foot, toes, up, true), foot.Add(toes.Scale(0.16 * _heightM / 1.8)));
+        }
+
+        /// <summary>
+        /// <see cref="BoneFrames"/> for the particles <paramref name="x"/> (indexed by P, three numbers each), written into <paramref name="bones"/>, which
+        /// holds one frame per bone with its five arrays made: every number the arrays' path makes, bit for bit, the arrays reused.
+        /// </summary>
+        public void BoneFramesInto(IReadOnlyList<double> x, HrplBone[] bones)
+        {
+            HrplHv[] p = _points;
+            // (the world's own X is a double[]: read straight, not through the interface, which Mono does not inline)
+            if (x is double[] xs) for (int i = 0; i < 15; i++) p[i] = new HrplHv(xs[i * 3], xs[i * 3 + 1], xs[i * 3 + 2]);
+            else for (int i = 0; i < 15; i++) p[i] = new HrplHv(x[i * 3], x[i * 3 + 1], x[i * 3 + 2]);
+            HrplHf[] f = _made;
+            HrplHv pelvis = p[P.Pelvis];
+            HrplHv trunk = p[P.Neck].Sub(pelvis);
+            HrplHv hipLeft = p[P.LHip].Sub(p[P.RHip]);
+            HrplHv shoulderLeft = p[P.LShoulder].Sub(p[P.RShoulder]);
+            HrplHv spineAt = pelvis.Add(trunk.Scale(SpineSplit0)), chestAt = pelvis.Add(trunk.Scale(SpineSplit1));
+            f[Pelvis] = EndedF(FrameFromF(pelvis, trunk, hipLeft.Normalize().Add(shoulderLeft.Normalize().Scale(0.5)), false), spineAt);
+            f[Spine] = EndedF(FrameFromF(spineAt, trunk, hipLeft.Normalize().Add(shoulderLeft.Normalize()), false), chestAt);
+            f[Chest] = EndedF(FrameFromF(chestAt, trunk, shoulderLeft, false), p[P.Neck]);
+            HrplHv head = p[P.Head];
+            HrplHv neck = p[P.Neck];
+            HrplHv neckAxis = head.Sub(neck);
+            f[Neck] = EndedF(SwungFrameF(f[Chest], Neck, neck, neckAxis), neck.Add(neckAxis.Scale(0.55)));
+            f[Head] = EndedF(SwungFrameF(f[Neck], Head, head, neckAxis), head.Add(neckAxis.Normalize().Scale(_headRadius)));
+            for (int s = 0; s < 2; s++)
+            {
+                bool left = s == 0;
+                HrplHv shoulder = p[left ? P.LShoulder : P.RShoulder];
+                HrplHv elbow = p[left ? P.LElbow : P.RElbow];
+                HrplHv hand = p[left ? P.LHand : P.RHand];
+                int clavicle = left ? LClavicle : RClavicle, upperArm = left ? LUpperArm : RUpperArm, forearm = left ? LForearm : RForearm;
+                f[clavicle] = EndedF(SwungFrameF(f[Chest], clavicle, neck, shoulder.Sub(neck)), shoulder);
+                f[upperArm] = EndedF(SwungFrameF(f[Chest], upperArm, shoulder, elbow.Sub(shoulder)), elbow);
+                f[forearm] = EndedF(HingedFrameF(f[upperArm], forearm, elbow, hand.Sub(elbow)), hand);
+                HrplHv hip = p[left ? P.LHip : P.RHip];
+                HrplHv knee = p[left ? P.LKnee : P.RKnee];
+                HrplHv foot = p[left ? P.LFoot : P.RFoot];
+                int thighBone = left ? LThigh : RThigh, shinBone = left ? LShin : RShin, footBone = left ? LFoot : RFoot;
+                HrplHf thigh = SwungFrameF(f[Pelvis], thighBone, hip, knee.Sub(hip));
+                f[thighBone] = EndedF(thigh, knee);
+                HrplHf shin = HingedFrameF(thigh, shinBone, knee, foot.Sub(knee));
+                f[shinBone] = EndedF(shin, foot);
+                f[footBone] = FootFrameF(shin, footBone, foot);
+            }
+            for (int i = 0; i < Bones; i++)
+            {
+                HrplBone bone = bones[i];
+                f[i].Origin.To(bone.Origin);
+                f[i].X.To(bone.X);
+                f[i].Y.To(bone.Y);
+                f[i].Z.To(bone.Z);
+                f[i].End.To(bone.End);
+            }
+        }
+
+        /// <summary>A set of frames for <see cref="BoneFramesInto"/>: each bone with its five arrays.</summary>
+        public static HrplBone[] NewFrames()
+        {
+            var bones = new HrplBone[Bones];
+            for (int i = 0; i < Bones; i++) bones[i] = new HrplBone { Origin = new double[3], X = new double[3], Y = new double[3], Z = new double[3], End = new double[3] };
+            return bones;
+        }
+
+        /// <summary><see cref="CoherentFrames"/> in place: the frames given (made by <see cref="BoneFramesInto"/>) are the frames drawn, a bone turned too far having its x and z replaced.</summary>
+        public static bool CoherentInPlace(HrplBone[] frames, HrplBone[] previous, double maxTurn = MaxTurnPerFrame)
+        {
+            bool turned = false;
+            if (previous == null) return turned;
+            for (int index = 0; index < frames.Length; index++)
+            {
+                HrplBone frame = frames[index];
+                HrplBone before = index < previous.Length ? previous[index] : null;
+                if (before == null) continue;
+                double? quick = TwistAngle(before, frame);
+                if (quick.HasValue && Math.Abs(quick.Value) <= maxTurn) continue;
+                // (by value: the same operations in the same order as the arrays' path, which CoherentFrames keeps)
+                HrplHv frameY = HrplHv.Of(frame.Y), frameX = HrplHv.Of(frame.X);
+                HrplHv carried = SwingF(HrplHv.Of(before.X), HrplHv.Of(before.Y), frameY).Normalize();
+                double angle = JsMath.Atan2(carried.Cross(frameX).Dot(frameY), carried.Dot(frameX));
+                if (Math.Abs(angle) <= maxTurn) continue;
+                double turn = Js.Sign(angle) * maxTurn;
+                HrplHv x = TurnF(carried, frameY, turn).Normalize();
+                x.To(frame.X);
+                x.Cross(frameY).To(frame.Z);
+                turned = true;
+            }
+            return turned;
+        }
+
         /// <summary>rig.js twistAngle: the new x's turn about its y from the old x carried over; null where the swing is degenerate.</summary>
         private static double? TwistAngle(HrplBone before, HrplBone frame)
         {
@@ -417,11 +672,18 @@ namespace Hacs.Game.Frames
         public static HrplArmsMatrices Update(IBoutView bout, IFighterView man, HrplArmsState state)
         {
             IReadOnlyList<double> x = man.Joints;
-            var points = new double[15][];
-            for (int i = 0; i < 15; i++) points[i] = new[] { x[i * 3], x[i * 3 + 1], x[i * 3 + 2] };
             state.Rig = state.Rig ?? new HrplRig(man.Rig);
-            state.Frames = HrplRig.CoherentFrames(state.Rig.BoneFrames(points), state.Stale ? null : state.Frames);
-            state.Stale = false;
+            // (His particles the very numbers they were when the frames last drawn were made, those frames being what the rule made of them: the frames
+            // are the same again, and drawn against themselves no bone turns: nothing to make.)
+            if (!(state.SettledJoints != null && x is double[] same && SameBits(same, state.SettledJoints)))
+            {
+                HrplBone[] made = state.Spare();
+                state.Rig.BoneFramesInto(x, made);
+                bool turned = HrplRig.CoherentInPlace(made, state.Stale ? null : state.Frames);
+                state.Frames = made;
+                state.Stale = false;
+                state.SettledJoints = !turned && x is double[] kept && AllDirected(made) ? Settled(kept, state.SettledJoints) : null;
+            }
             double time = bout.Time;
             var matrices = new HrplArmsMatrices();
             matrices.Main = DrawHeld(man, state, state.Main, man.MainHeld, time);
@@ -429,6 +691,34 @@ namespace Hacs.Game.Frames
             matrices.Off = DrawHeld(man, state, state.Second, man.OffHeld, time);
             matrices.Shield = DrawShield(bout, man);
             return matrices;
+        }
+
+        /// <summary>Every bone's y is a unit vector, and its x a finite one (so a bone drawn against itself is within its turn: no zero axis to swing about).</summary>
+        private static bool AllDirected(HrplBone[] frames)
+        {
+            for (int i = 0; i < frames.Length; i++)
+            {
+                double[] y = frames[i].Y, x = frames[i].X;
+                double along = y[0] * y[0] + y[1] * y[1] + y[2] * y[2], across = x[0] * x[0] + x[1] * x[1] + x[2] * x[2];
+                if (!(along > 0.5 && along < 2) || !(across < 2)) return false;
+            }
+            return true;
+        }
+
+        private static bool SameBits(double[] a, double[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (BitConverter.DoubleToInt64Bits(a[i]) != BitConverter.DoubleToInt64Bits(b[i])) return false;
+            return true;
+        }
+
+        /// <summary>A copy of the particles to compare with next frame (into <paramref name="into"/> if there is one), or null when one is not a finite number.</summary>
+        private static double[] Settled(double[] x, double[] into)
+        {
+            for (int i = 0; i < x.Length; i++) if (double.IsNaN(x[i]) || double.IsInfinity(x[i])) return null;
+            if (into == null || into.Length != x.Length) into = new double[x.Length];
+            Array.Copy(x, into, x.Length);
+            return into;
         }
 
         /// <summary>weaponview.js drawHeld's matrix (:2350-2381) for a weapon in the hand, or null for none (its drawing gone).</summary>
@@ -550,6 +840,35 @@ namespace Hacs.Game.Frames
             }
             else for (int i = 0; i < 4; i++) channel.Add(0);
             return channel.ToArray();
+        }
+
+        /// <summary><see cref="Channels"/> written into <paramref name="dest"/> from <paramref name="at"/> (the same 22 numbers, no list); returns 22.</summary>
+        public static int ChannelsInto(IBoutView bout, HrplFrameState frameState, int index, HrplArmsMatrices matrices, double[] dest, int at)
+        {
+            IFighterView man = bout.Men[index];
+            IReadOnlyList<double> x = man.Joints;
+            int n = at;
+            for (int slot = 0; slot < 2; slot++)
+            {
+                double[] matrix = slot == 0 ? matrices.Main : matrices.Off;
+                if (matrix == null)
+                {
+                    for (int axis = 0; axis < 3; axis++) dest[n++] = HrplFrames.Quantise(x[P.RHand * 3 + axis]);
+                    for (int i = 0; i < 6; i++) dest[n++] = 0;
+                    continue;
+                }
+                // (elements 12-14, 4-6, 8-10)
+                for (int k = 0; k < 3; k++) dest[n++] = HrplFrames.Quantise(matrix[12 + k]);
+                for (int k = 0; k < 3; k++) dest[n++] = HrplFrames.Quantise(matrix[4 + k]);
+                for (int k = 0; k < 3; k++) dest[n++] = HrplFrames.Quantise(matrix[8 + k]);
+            }
+            if (man.ShieldWorn != null && matrices.Shield != null)
+            {
+                for (int k = 0; k < 3; k++) dest[n++] = HrplFrames.Quantise(matrices.Shield[8 + k]);
+                dest[n++] = HrplFrames.ShieldIndex(bout, frameState, index);
+            }
+            else for (int i = 0; i < 4; i++) dest[n++] = 0;
+            return n - at;
         }
     }
 }

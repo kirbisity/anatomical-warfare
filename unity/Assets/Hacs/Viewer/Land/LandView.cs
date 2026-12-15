@@ -48,10 +48,15 @@ namespace Hacs.Viewer.Land
             // (index.js envFillSteps: the level ground is the scenery's own, and never less than the floor fought on.)
             double keepX = Math.Max(double.IsNaN(Place.KeepX) ? 0 : Place.KeepX, arena.HalfX + 2);
             double keepZ = Math.Max(double.IsNaN(Place.KeepZ) ? 0 : Place.KeepZ, arena.HalfZ + 2);
+            long t = LoadLap.Now;
             Height = new HeightField(Place, keepX, keepZ, Lie);
+            t = LoadLap.Add("place lit: land built (LandView): height field", t);
             DiscData disc = DiscBuilder.Build(Place, Height, Sun);
+            t = LoadLap.Add("place lit: land built (LandView): disc built", t);
             _mesh = LandMeshes.Disc(disc);
+            t = LoadLap.Add("place lit: land built (LandView): disc mesh", t);
             SetStanding(shadows, footprints);
+            LoadLap.Add("place lit: land built (LandView): near map and its textures", t);
             _material = new Material(shader) { name = "Land " + placeName };
             _material.SetColor("uGrass", Hex(Place.Grass));
             _material.SetColor("uDry", Hex(Place.Dry));

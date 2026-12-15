@@ -424,8 +424,14 @@ namespace Hacs.Sim.Physics
             if (bearer.Shield == null || bearer.State == "out") return;
             // Level mode: a man left lying is no one charging a shield (stooping over a body to loot it must not knock the shield off).
             if ((world.Stage != null) && mover.State == "out") return;
-            ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, bearer);
-            ShieldContactResult hit = Weapons.ShieldContact(Fighters.Point(mover.X, P.Pelvis), Fighters.Point(mover.X, P.Neck), disc, mover.Body.Segments["trunk"].SkinRadius);
+            ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, bearer, world.Engine.Physics.Vec);
+            double trunkRadius = mover.Body.Segments["trunk"].SkinRadius;
+            // A trunk proved clear of the board (a bound from these very positions, no side effect either way): ShieldContact would be null.
+            if (Weapons.ShieldClear(mover.X, P.Pelvis, P.Neck, disc, trunkRadius)) return;
+            V3Pool pool = world.Engine.Physics.Vec;
+            int poolMark = pool.Mark();
+            ShieldContactResult hit = Weapons.ShieldContact(pool.Point(mover.X, P.Pelvis), pool.Point(mover.X, P.Neck), disc, trunkRadius);
+            pool.Release(poolMark);
             if (hit == null) return;
             double[] away = Wounding.FlatOf(hit.Away);
             double closing = V3.Dot(V3.Sub(WholeVelocity(bearer), PartVelocity(mover, "trunk")), away);

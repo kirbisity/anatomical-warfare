@@ -557,9 +557,11 @@ namespace Hacs.Viewer
         }
 
         /// <summary>a, then b applied first: the column-major product a * b.</summary>
-        public static double[] Multiply(double[] a, double[] b)
+        public static double[] Multiply(double[] a, double[] b) => Multiply(a, b, new double[16]);
+
+        /// <summary>The same into <paramref name="m"/> (16 long, not <paramref name="a"/> nor <paramref name="b"/>), returned.</summary>
+        public static double[] Multiply(double[] a, double[] b, double[] m)
         {
-            var m = new double[16];
             for (int c = 0; c < 4; c++)
                 for (int r = 0; r < 4; r++)
                 {

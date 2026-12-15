@@ -24,6 +24,9 @@ namespace Hacs.Viewer
         private readonly HelmetRenderer _lookRenderer;
         private readonly HelmetLooks _looks;
         private int[][] _lookPieces = System.Array.Empty<int[]>();
+        // (each man's laid meshes' name, "look#i", made once)
+        private string[] _lookNames = System.Array.Empty<string>();
+        private readonly double[] _visorAt = new double[16];
         private int[][] _colours = System.Array.Empty<int[]>();
         private string[] _paintKeys = System.Array.Empty<string>();
         private double[] _lookRadius = System.Array.Empty<double>();
@@ -38,17 +41,24 @@ namespace Hacs.Viewer
         /// <param name="looks">The looks' meshes and paint (null: loaded from Resources, hacs-helmlooks and hacs-helmlooks-paint, where they are there).</param>
         public HelmetDresser(HelmetMeshes meshes, HelmetLooks looks = null)
         {
+            long lap = LoadLap.Now, t = lap;
             _renderer = new HelmetRenderer(meshes);
+            t = LoadLap.Add("prepare: helmet dresser: the replays' helmets' renderer", t);
             _looks = looks ?? LooksFromResources();
-            // (the Unity look's finish on the looks: HelmetLookDress, once a looks file)
+            t = LoadLap.Add("prepare: helmet dresser: the looks read (their keys; the pieces on first use)", t);
+            // (the Unity look's finish on the looks: HelmetLookDress, once a looks file; round 23: on lazy looks, each piece as it is first read)
             HelmetLookDress.Apply(_looks);
+            t = LoadLap.Add("prepare: helmet dresser: the looks' finish set (HelmetLookDress)", t);
             if (_looks != null)
             {
                 // (the looks wear the replays' sheets and their own: hacs-helmlooks-sheets, those the replays' file has not)
                 byte[] own = ResourceBytes.Take("hacs-helmlooks-sheets");
-                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own);
+                HelmetSheetFile sheets = own == null ? null : HelmetSheetFile.FromBytes(own, lazy: true);
+                t = LoadLap.Add("prepare: helmet dresser: the looks' sheets read", t);
                 _lookRenderer = new HelmetRenderer(new HelmetMeshes(_looks.File, sheets ?? meshes.Sheets, meshes.Shader) { MoreSheets = sheets == null ? null : meshes.Sheets });
+                LoadLap.Add("prepare: helmet dresser: the looks' renderer", t);
             }
+            LoadLap.Add("prepare: helmet dresser", lap);
         }
 
         /// <summary>The looks baked into Resources (Viewer/Editor/Bake~/helmlooks.mjs), or null where the files are not there.</summary>
@@ -56,7 +66,9 @@ namespace Hacs.Viewer
         {
             byte[] meshes = ResourceBytes.Take("hacs-helmlooks");
             byte[] paint = meshes == null ? null : ResourceBytes.Take("hacs-helmlooks-paint");
-            return meshes == null || paint == null ? null : HelmetLooks.FromBytes(meshes, paint);
+            // (round 23: read lazily, each piece read and finished on its first use, so a battle holds only its men's; round 14 kept every look read and
+            // finished across battles (2 to 6 s to finish them all), which lazy reading makes unneeded: a next battle reads its keys and its own pieces)
+            return meshes == null || paint == null ? null : HelmetLooks.Lazily(meshes, paint, () => ResourceBytes.Take("hacs-helmlooks"));
         }
 
         public HelmetLooks Looks => _looks;
@@ -65,6 +77,24 @@ namespace Hacs.Viewer
         public HelmetRenderer Renderer => _renderer;
         public int Instances => _renderer.Instances + (_lookRenderer?.Instances ?? 0);
         public int Calls => _renderer.Calls + (_lookRenderer?.Calls ?? 0);
+
+        /// <summary>
+        /// (round 23) A battle opened: its men's looks bound and the pieces they wear read and finished now, on worker threads (HelmetLooks.Warm), not in
+        /// its first frames; then the inflated files let go.
+        /// </summary>
+        public void Open(IFrameSource source)
+        {
+            if (source == null) return;
+            long t = LoadLap.Now;
+            Bind(source);
+            t = LoadLap.Add("open: helmet dresser: the men's looks bound", t);
+            if (_looks == null || !_looks.Lazy) return;
+            var used = new HashSet<int>();
+            foreach (int[] pieces in _lookPieces) if (pieces != null) used.UnionWith(pieces);
+            _looks.Warm(used);
+            _looks.Settle();
+            LoadLap.Add("open: helmet dresser: the looks' pieces the men wear read and finished (" + used.Count + " of " + _looks.File.Pieces.Length + ")", t);
+        }
 
         /// <summary>(v14 REBUILT) Forget the bound source: the men's helmets and looks are bound again from their latest records at the next draw.</summary>
         public void Forget() => _source = null;
@@ -88,6 +118,7 @@ namespace Hacs.Viewer
         {
             int n = _keys.Length;
             _lookPieces = new int[n][];
+            _lookNames = new string[n];
             _colours = new int[n][];
             _paintKeys = new string[n];
             _lookRadius = new double[n];
@@ -205,6 +236,11 @@ namespace Hacs.Viewer
 
         public void Draw(IFrameSource source, BodyRenderer bodies, int frame, HeadRenderer heads = null)
         {
+            // (round 22: the replays' helmets file's inflated form let go once no man has needed a piece of it for a while)
+            _renderer.Meshes.File.SettleIfIdle();
+            _renderer.Meshes.Sheets?.SettleIfIdle();
+            _lookRenderer?.Meshes.Sheets?.SettleIfIdle();
+            _looks?.SettleIfIdle();
             if (Hidden) return;
             Bind(source);
             if (source.Live) _events = DressEvents.Of(source.Events);
@@ -258,11 +294,11 @@ namespace Hacs.Viewer
             if (_visor[i] != null && (hidden & (1UL << _lookRenderer.Meshes.GroupOf(_lookPieces[i][0]))) == 0)
             {
                 // (the visor rides the helmet: its first piece's matrix, as the fit set it)
-                Matrix4x4 at = fit?.Adjust != null && fit.Adjust.Length > 0 && fit.Adjust[0] != null ? HelmetMeshes.ToUnity(HelmetFit.Multiply(_headJs, fit.Adjust[0])) : head;
+                Matrix4x4 at = fit?.Adjust != null && fit.Adjust.Length > 0 && fit.Adjust[0] != null ? HelmetMeshes.ToUnity(HelmetFit.Multiply(_headJs, fit.Adjust[0], _visorAt)) : head;
                 _visor[i].Add(at, new Color32(255, 255, 255, 255));
                 if (!_visorsUsed.Contains(_visor[i])) _visorsUsed.Add(_visor[i]);
             }
-            _lookRenderer.AddPieces(_lookPieces[i], "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
+            _lookRenderer.AddPieces(_lookPieces[i], _lookNames[i] ??= "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>
@@ -295,6 +331,30 @@ namespace Hacs.Viewer
         public ulong HiddenOf(IFrameSource source, FrameBuffer posed, int i, int frame, string key = null)
             => HiddenOf(source, posed, i, frame, _renderer.Meshes, _renderer.PiecesOf(key ?? _keys[i]));
 
+        // (round 11: each man's accessory events, gathered once a list of events: the pieces read only their man's, not every event of the fight, 500 men
+        // by 700 events by their pieces a frame)
+        private List<DressEvent>[] _accessories = System.Array.Empty<List<DressEvent>>();
+        private List<DressEvent> _indexed;
+        private int _indexedCount = -1;
+
+        private List<DressEvent> AccessoriesOf(int i)
+        {
+            if (!ReferenceEquals(_indexed, _events) || _indexedCount != _events.Count)
+            {
+                _indexed = _events;
+                _indexedCount = _events.Count;
+                foreach (List<DressEvent> list in _accessories) list?.Clear();
+                for (int e = 0; e < _events.Count; e++)
+                {
+                    DressEvent d = _events[e];
+                    if (d.Kind != DressEventKind.Accessory || d.Fighter < 0) continue;
+                    if (d.Fighter >= _accessories.Length) System.Array.Resize(ref _accessories, d.Fighter + 1);
+                    (_accessories[d.Fighter] ??= new List<DressEvent>()).Add(d);
+                }
+            }
+            return i < _accessories.Length ? _accessories[i] : null;
+        }
+
         private ulong HiddenOf(IFrameSource source, FrameBuffer posed, int i, int frame, HelmetMeshes meshes, int[] pieces)
         {
             ulong mask = 0;
@@ -310,10 +370,11 @@ namespace Hacs.Viewer
                 }
                 else
                 {
-                    for (int e = 0; e < _events.Count && !hide; e++)
+                    List<DressEvent> his = AccessoriesOf(i);
+                    for (int e = 0; his != null && e < his.Count && !hide; e++)
                     {
-                        DressEvent d = _events[e];
-                        if (d.Kind != DressEventKind.Accessory || d.Fighter != i || d.Frame > frame) continue;
+                        DressEvent d = his[e];
+                        if (d.Frame > frame) continue;
                         if (d.Helmet) hide = group == "headgear";
                         else hide = group.Length == 5 + d.Item.Length && group.StartsWith("prop:", System.StringComparison.Ordinal) && string.CompareOrdinal(group, 5, d.Item, 0, d.Item.Length) == 0;
                     }

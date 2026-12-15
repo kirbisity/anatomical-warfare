@@ -20,6 +20,12 @@ namespace Hacs.Sim.Physics
 
         private static int HandOf(Tables t, string side) => Fighters.ParticleIndex(t, side + "Hand");
 
+        /// <summary>heldBlades' first, the weapon if held, else null (no list made).</summary>
+        public static Weapon HeldMain(Fighter fighter) => Held(fighter.Weapon) ? fighter.Weapon : null;
+
+        /// <summary>heldBlades' off hand's blade if held, else null (no list made).</summary>
+        public static Weapon HeldOff(Fighter fighter) => Held(fighter.OffWeapon) ? fighter.OffWeapon : null;
+
         /// <summary>
         /// heldBlades(fighter) (physics.js:444): the blades in his hands, held: the weapon and the off hand's. A new list each call, an empty one
         /// for none (the source shares one empty array, NO_BLADES; no caller writes into it, and the engine keeps no static state).

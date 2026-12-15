@@ -30,11 +30,13 @@ namespace Hacs.Viewer
         /// </summary>
         public ArenaView(Transform parent, Material material, Material ground = null, Material overlay = null, Material sky = null)
         {
+            long lap = LoadLap.Now;
             var go = new GameObject("Arena");
             go.transform.SetParent(parent, false);
             _root = go.transform;
             _material = material;
             _place = new PlaceView(parent, material, ground ?? new Material(Shader.Find("Hacs/Ground")), overlay ?? new Material(Shader.Find("Hacs/Overlay")), sky ?? new Material(Shader.Find("Hacs/Sky")));
+            LoadLap.Add("prepare: arena view", lap);
         }
 
         /// <summary>
@@ -42,6 +44,11 @@ namespace Hacs.Viewer
         /// drawn from its features: the light as G1 had it, false.
         /// </summary>
         public bool ApplyLight(Camera camera)
+        {
+            using (LoadLap.Time("place lit")) return Light(camera);
+        }
+
+        private bool Light(Camera camera)
         {
             _env ??= new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
             if (_place.ApplyLight(camera, Official ? _env : null))
@@ -87,6 +94,12 @@ namespace Hacs.Viewer
         public void Follow(Vector3 camera) => _place.Follow(camera);
 
         public void Build(ArenaInfo arena)
+        {
+            LoadLap.Opening();
+            using (LoadLap.Time("place")) BuildPlace(arena);
+        }
+
+        private void BuildPlace(ArenaInfo arena)
         {
             for (int i = _root.childCount - 1; i >= 0; i--) { if (Application.isPlaying) Object.Destroy(_root.GetChild(i).gameObject); else Object.DestroyImmediate(_root.GetChild(i).gameObject); }
             // a place of the pilot fights is drawn as the page draws it; any other from the features the replay records

@@ -28,6 +28,14 @@ namespace Hacs.Viewer.Showcase.Fx
 
         private readonly IFrameSource _source;
         private readonly FrameBuffer _buffer;
+        // (round 11: what the slots read of the window's recorded frames, kept, so each frame decodes only the frame new to the window, forward from the
+        // last: re-reading the whole window, back to a keyframe, cost 2.4 ms a frame at 500 men. A live source is read as before.)
+        private const int Kept = 16;
+        private struct Seen { public bool In; public byte Flags; public int Kind; public float T0, T1, T2, P0, P1, P2; }
+        private readonly Seen[,] _seen = new Seen[Kept, 4];
+        private readonly int[] _seenFrame = new int[Kept];
+        /// <summary>The trails' mesh as last laid (the tests read it).</summary>
+        public Mesh Mesh => _mesh;
         private readonly GameObject _object;
         private readonly Mesh _mesh;
         private readonly Material _material;
@@ -44,6 +52,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             _source = source;
             _buffer = source.CreateBuffer();
+            for (int k = 0; k < Kept; k++) _seenFrame[k] = -1;
             _boost = boost;
             _slots = new Slot[4];
             int n = 0;
@@ -93,8 +102,15 @@ namespace Hacs.Viewer.Showcase.Fx
             foreach (Slot s in _slots) { s.Samples.Clear(); s.Seen = false; }
             for (int f = first; f <= last; f++)
             {
-                _source.ReadFrame(f, _buffer);
-                foreach (Slot s in _slots) Take(s, _buffer, f * fs);
+                if (_source.Live) { _source.ReadFrame(f, _buffer); foreach (Slot s in _slots) Take(s, _buffer, f * fs); continue; }
+                int k = f % Kept;
+                if (_seenFrame[k] != f)
+                {
+                    _source.ReadFrame(f, _buffer);
+                    for (int i = 0; i < _slots.Length; i++) _seen[k, i] = SeenOf(_slots[i], _buffer);
+                    _seenFrame[k] = f;
+                }
+                for (int i = 0; i < _slots.Length; i++) Take(_slots[i], in _seen[k, i], f * fs);
             }
             if (drawn != null) foreach (Slot s in _slots) Take(s, drawn, now);
             foreach (Slot s in _slots) Fill(s, now);
@@ -110,20 +126,33 @@ namespace Hacs.Viewer.Showcase.Fx
         }
 
         /// <summary>combatfx.js sample: where the hand was, how the blade lay, when, and how fast the tip was going; the frames between laid in for a blade fast enough to show.</summary>
-        private void Take(Slot s, FrameBuffer frame, float time)
+        /// <summary>What slot <paramref name="s"/> reads of <paramref name="frame"/>: its man's flags, weapon kind and blade line.</summary>
+        private static Seen SeenOf(Slot s, FrameBuffer frame)
         {
             int man = s.Man;
-            if (man < 0 || man >= frame.FighterCount) return;
-            byte flags = frame.Flags[man];
+            if (man < 0 || man >= frame.FighterCount) return default;
+            float[] w = s.Off ? frame.Off : frame.Main;
+            return new Seen
+            {
+                In = true, Flags = frame.Flags[man], Kind = s.Off ? frame.OffKind[man] : frame.MainKind[man],
+                T0 = w[man * 6], T1 = w[man * 6 + 1], T2 = w[man * 6 + 2], P0 = w[man * 6 + 3], P1 = w[man * 6 + 4], P2 = w[man * 6 + 5],
+            };
+        }
+
+        private void Take(Slot s, FrameBuffer frame, float time) => Take(s, SeenOf(s, frame), time);
+
+        private void Take(Slot s, in Seen seen, float time)
+        {
+            if (!seen.In) return;
+            byte flags = seen.Flags;
             if (FrameFlags.State(flags) == FrameFlags.Out) { s.Samples.Clear(); return; }
             bool held = s.Off ? FrameFlags.HasOff(flags) : FrameFlags.HasMain(flags);
             if (!held) { s.Samples.Clear(); s.Seen = false; return; }
-            int kind = s.Off ? frame.OffKind[man] : frame.MainKind[man];
+            int kind = seen.Kind;
             if (kind >= _source.Weapons.Count) return;
             Measure(s, _source.Weapons[kind]);
             if (s.Length <= 0f) return;
-            float[] w = s.Off ? frame.Off : frame.Main;
-            Vector3 tail = new Vector3(w[man * 6], w[man * 6 + 1], w[man * 6 + 2]), tip = new Vector3(w[man * 6 + 3], w[man * 6 + 4], w[man * 6 + 5]);
+            Vector3 tail = new Vector3(seen.T0, seen.T1, seen.T2), tip = new Vector3(seen.P0, seen.P1, seen.P2);
             Vector3 dir = tip - tail;
             if (dir.sqrMagnitude < 1e-8f) return;
             dir.Normalize();

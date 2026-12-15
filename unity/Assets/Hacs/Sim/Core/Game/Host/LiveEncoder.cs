@@ -31,6 +31,9 @@ namespace Hacs.Game.Host
         // (v13, K-ERA: each man's last blow to the head, the way it came from (a landed event's normal), and how far the world's events are read for it)
         private readonly double[][] _headBlow;
         private int _blowsSeen;
+        // (WriteFrame's per-man heads and channel buffers, made the first frame)
+        private HrplHead[] _heads;
+        private double[][] _channels;
 
         /// <summary>The weapon and shield tables, each man's channels as last written, the mounts as made, the arms' drawing state.</summary>
         public readonly HrplFrameState State;
@@ -82,24 +85,27 @@ namespace Hacs.Game.Host
             HrplHeaderRecords.WriteWeapons(out_, State);
             HrplHeaderRecords.WriteShields(out_, State);
             HrplHeader.WriteCount(out_, bout);
-            for (int who = 0; who < bout.Men.Count; who++) WriteMan(out_, who);
+            // (the drawn-in-full flags and the crowd's colourings are the bout's, the same for every man: made once here, not once a man)
+            bool[] full = HrplBody.DrawnInFull(bout);
+            int[] colourings = HrplBody.Firsts(bout, _crowdKeys, false);
+            for (int who = 0; who < bout.Men.Count; who++) WriteMan(out_, who, full, colourings);
             return tablesAt;
         }
 
         /// <summary>One man's block of the header, in the header's order: FIGHTER, BODY, BASE, HORSE, OUTFIT, FACE, TACK, CROWD, and v13's ERA.</summary>
-        private void WriteMan(HrplWriter out_, int who)
+        private void WriteMan(HrplWriter out_, int who, bool[] full, int[] colourings)
         {
             IBoutView bout = _world;
             IFighterView man = bout.Men[who];
             IMountView horse = State.MountOf[who] >= 0 ? bout.Mounts[State.MountOf[who]] : null;
             HrplHeaderRecords.WriteFighter(out_, bout, man, horse);
             HrplBody.Write(out_, HrplBody.Record(bout, man), _templates[who]);
-            HrplBody.WriteBase(out_, bout, who);
+            HrplBody.WriteBase(out_, bout, who, full);
             if (horse != null) { if (_version >= HrplEra.Version) HrplHeader.WriteHorse(out_, horse, HrplEra.Caparison(_t, _era, man)); else HrplHeader.WriteHorse(out_, horse); }
             HrplDress.Write(out_, bout, man);
             HrplFaceRecords.Write(out_, _faces[who]);
             if (horse != null) HrplHeader.WriteTack(out_, horse);
-            HrplBody.WriteCrowd(out_, bout, _crowdKeys, who);
+            HrplBody.WriteCrowd(out_, bout, who, colourings, full);
             if (_version >= HrplEra.Version) HrplEra.WriteFighter(out_, _t, _era, man, _faces[who], horse);
         }
 
@@ -149,7 +155,7 @@ namespace Hacs.Game.Host
             _templates[who] = HrplBody.Firsts(bout, _crowdKeys, true)[who];
             out_.U32(frame);
             out_.U16(who);
-            WriteMan(out_, who);
+            WriteMan(out_, who, HrplBody.DrawnInFull(bout), HrplBody.Firsts(bout, _crowdKeys, false));
         }
 
         /// <summary>hrpl.mjs collect(frame): the world's new kept events given to `frame` (the tables grown); with each its event.</summary>
@@ -179,16 +185,25 @@ namespace Hacs.Game.Host
         {
             IBoutView bout = _world;
             int men = bout.Men.Count;
-            var heads = new HrplHead[men];
-            var channels = new double[men][];
+            // (each man's channels are made in a buffer of his own kept from frame to frame: every place is written each frame)
+            var heads = _heads ?? (_heads = new HrplHead[men]);
+            var channels = _channels ?? (_channels = new double[men][]);
             for (int index = 0; index < men; index++)
             {
                 // (in the source's order: the head's weapons enter the table as the held channels are made, then the arms' shield)
                 heads[index] = HrplFrames.Head(bout, State, index);
-                var all = new List<double>(State.Previous[index].Length);
-                for (int s = 0; s < 5; s++) all.AddRange(HrplFrames.Channels(bout, State, index, (HrplSection)s));
-                if (all.Count != State.Previous[index].Length) throw new InvalidOperationException("replay: fighter " + index + " has " + all.Count + " channels, expected " + State.Previous[index].Length);
-                channels[index] = all.ToArray();
+                double[] all = channels[index] ?? (channels[index] = new double[State.Previous[index].Length]);
+                int count = 0;
+                try
+                {
+                    for (int s = 0; s < 5; s++) count += HrplFrames.ChannelsInto(bout, State, index, (HrplSection)s, all, count);
+                }
+                catch (IndexOutOfRangeException)
+                {
+                    // (more channels than the layout holds: the count's error, as it was)
+                    throw new InvalidOperationException("replay: fighter " + index + " has more than the " + all.Length + " channels expected");
+                }
+                if (count != State.Previous[index].Length) throw new InvalidOperationException("replay: fighter " + index + " has " + count + " channels, expected " + State.Previous[index].Length);
             }
             bool absolute = frame == 0 || key;
             for (int index = 0; index < men && !absolute; index++)

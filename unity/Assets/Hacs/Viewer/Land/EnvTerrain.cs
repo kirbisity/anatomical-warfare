@@ -132,7 +132,8 @@ namespace Hacs.Viewer.Land
             // The land's own shadow, on a coarse grid (it is soft and the walk is the dear part), then spread.
             int coarse = mapSize / 8;
             var shade = new float[coarse * coarse];
-            for (int row = 0; row < coarse; row++)
+            // (the load split: the rows on worker threads, here and in the map below; each texel is its own, so the same map)
+            System.Threading.Tasks.Parallel.For(0, coarse, row =>
             {
                 for (int column = 0; column < coarse; column++)
                 {
@@ -140,7 +141,7 @@ namespace Hacs.Viewer.Land
                     double z = ((row + 0.5) / coarse) * 2 * mapHalf - mapHalf;
                     shade[row * coarse + column] = (float)EnvTerrain.SunPast(height, sun, x, height.At(x, z) + 0.3, z);
                 }
-            }
+            });
             double ShadeAt(double u, double v)
             {
                 double x = Math.Min(coarse - 1.001, Math.Max(0, u * coarse - 0.5));
@@ -189,7 +190,7 @@ namespace Hacs.Viewer.Land
                     s++;
                 }
             }
-            for (int row = 0; row < mapSize; row++)
+            System.Threading.Tasks.Parallel.For(0, mapSize, row =>
             {
                 double z = (row + 0.5) * texel - mapHalf;
                 for (int column = 0; column < mapSize; column++)
@@ -228,7 +229,7 @@ namespace Hacs.Viewer.Land
                     values[at + 2] = (float)ShadeAt((column + 0.5) / mapSize, (row + 0.5) / mapSize);
                     values[at + 3] = (float)worn;
                 }
-            }
+            });
 
             // What stands over the ground, kept finer than the map (ENV.shadow.coverFine).
             double reachMost = LandTune.ShadowReachMost, underCrown = LandTune.ShadowUnderCrown, atWall = LandTune.ShadowAtWall, wallReach = LandTune.ShadowWallReach;
@@ -372,9 +373,13 @@ namespace Hacs.Viewer.Land
             shade[0] = 1;
             double seed = place.Seed;
             double woodsFrom = place.WoodsFrom;
-            double radius = inner;
-            for (int ring = 0; ring < rings; ring++)
+            // (the load split: each ring's radius as the walk out made it, then the rings on worker threads; each vertex is its own, so the same land)
+            var radii = new double[rings];
+            double walk = inner;
+            for (int ring = 0; ring < rings; ring++) { radii[ring] = walk; walk *= ratio; }
+            System.Threading.Tasks.Parallel.For(0, rings, ring =>
             {
+                double radius = radii[ring];
                 // The slope is measured over about a quad's width, so the shading is as smooth as the mesh.
                 double reachOut = Math.Max(0.5, radius * 0.03);
                 for (int sector = 0; sector < sectors; sector++)
@@ -397,8 +402,7 @@ namespace Hacs.Viewer.Land
                     shade[at] = (float)EnvTerrain.SunPast(height, sun, x, y + 0.3, z);
                     woods[at] = radius > woodsFrom ? (float)(place.WoodsCover * EnvTerrain.WoodsAt(x, z, seed) * EnvTerrain.Smooth(woodsFrom, woodsFrom * 2.5, radius)) : 0;
                 }
-                radius *= ratio;
-            }
+            });
             var index = new uint[sectors * 3 + (rings - 1) * sectors * 6];
             int n = 0;
             for (int sector = 0; sector < sectors; sector++)

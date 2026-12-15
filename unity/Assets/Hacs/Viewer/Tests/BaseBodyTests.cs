@@ -309,5 +309,34 @@ namespace Hacs.Viewer.Tests
             double MeanX(LoftMesh m) { double s = 0; for (int v = 0; v < m.Vertices; v++) s += m.Positions[v * 3]; return s / m.Vertices; }
             Assert.AreNotEqual(MeanX(sumo), MeanX(boxer), "different builds, different skins");
         }
+
+        // ---- the prototype neck (BaseBody.NeckSlim, off by default: unity/Docs~/lead/needs/mac-neck.md)
+
+        [Test]
+        public void TheSlimNeckPrototypeIsOffAndThinsTheLightMenMost()
+        {
+            Assert.IsFalse(BaseBody.NeckSlim, "off by default: the body is the JS's");
+            Load();
+            double Moved(string key)
+            {
+                LoftMesh before = BaseBody.Build(Records[key], RigOf(Body(key)));
+                LoftMesh after;
+                BaseBody.NeckSlim = true;
+                try { after = BaseBody.Build(Records[key], RigOf(Body(key))); }
+                finally { BaseBody.NeckSlim = false; }
+                double most = 0;
+                for (int i = 0; i < before.Positions.Length; i++)
+                {
+                    Assert.IsFalse(float.IsNaN(after.Positions[i]), key + " NaN");
+                    most = Math.Max(most, Math.Abs(after.Positions[i] - before.Positions[i]));
+                }
+                TestContext.WriteLine(key + ": the neck moved up to " + most.ToString("F4", CultureInfo.InvariantCulture) + " m");
+                return most;
+            }
+            double starved = Moved("starved"), muayThai = Moved("muayThai"), sumo = Moved("sumo");
+            Assert.Greater(starved, 0.003, "the starved man's neck is drawn in");
+            Assert.Greater(muayThai, 0.003, "the light woman's neck is drawn in");
+            Assert.Less(sumo, 0.03, "the heaviest man's neck is left near his own");
+        }
     }
 }

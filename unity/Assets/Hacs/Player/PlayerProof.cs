@@ -55,6 +55,8 @@ namespace Hacs.Player
             proof._play = Array.IndexOf(args, "-hacsPlay") >= 0;
             proof._noVsync = Array.IndexOf(args, "-hacsNoVsync") >= 0;
             proof._wav = Array.IndexOf(args, "-hacsWav") >= 0;
+            // (owner 2026-12-15: the automated runs on this machine make no sound. A proof is silent unless -hacsSound asks for it; -hacsWav records the mix and keeps it)
+            if (!proof._wav && Array.IndexOf(args, "-hacsSound") < 0) AudioListener.volume = 0f;
             FrameCost.On = true;
             int every = Array.IndexOf(args, "-hacsStills");
             if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
@@ -69,7 +71,197 @@ namespace Hacs.Player
                 if (speed >= 0 && speed + 1 < args.Length) float.TryParse(args[speed + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._speed);
                 Application.logMessageReceived += proof.Heard;
             }
+            // (slice U-BIGPROOF) -hacsBattle <key> [-hacsSeconds n] without -hacsModes: a large battle started directly, run live uncapped for n seconds, battle.txt written
+            int big = Array.IndexOf(args, "-hacsBattle");
+            if (modes < 0 && big >= 0 && big + 1 < args.Length)
+            {
+                proof._bigKey = args[big + 1];
+                proof._noVsync = true;
+                int secs = Array.IndexOf(args, "-hacsSeconds");
+                if (secs >= 0 && secs + 1 < args.Length) float.TryParse(args[secs + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._bigSeconds);
+                if (proof._bigSeconds <= 0f) proof._bigSeconds = 60f;
+            }
+            // (slice P-MONO) -hacsSimBench <key> [-hacsSteps n]: the sim's step alone on the main thread, no viewer, simbench.txt (SimBench)
+            int simBench = Array.IndexOf(args, "-hacsSimBench");
+            if (modes < 0 && simBench >= 0 && simBench + 1 < args.Length)
+            {
+                proof._simBenchKey = args[simBench + 1];
+                int steps = Array.IndexOf(args, "-hacsSteps");
+                if (steps >= 0 && steps + 1 < args.Length) int.TryParse(args[steps + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out proof._simBenchSteps);
+            }
             proof.StartCoroutine(proof.Run(fight));
+        }
+
+        private string _simBenchKey;
+        private int _simBenchSteps;
+
+        private IEnumerator SimBenchBody()
+        {
+            Line("player " + Application.version + " unity " + Application.unityVersion + ", the sim bench of " + _simBenchKey + " (SimBench, main thread, no viewer)");
+            yield return null;
+            string text = SimBench.Execute(_dir, _simBenchKey, _simBenchSteps);
+            Line("simbench.txt written (" + text.Length + " characters)");
+        }
+
+        // ---- slice U-BIGPROOF: a large battle, run live and measured, written to battle.txt -------------------------------------------------
+
+        private string _bigKey;
+        private float _bigSeconds = 60f;
+        private readonly List<float> _liveMs = new List<float>();
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct ProcessMemory
+        {
+            public uint Size, PageFaults;
+            public UIntPtr PeakWorkingSet, WorkingSet, QuotaPeakPagedPool, QuotaPagedPool, QuotaPeakNonPagedPool, QuotaNonPagedPool, Pagefile, PeakPagefile;
+        }
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo")] private static extern bool GetProcessMemoryInfo(IntPtr process, out ProcessMemory counters, uint size);
+#endif
+
+        /// <summary>The process's working set and its peak (MB), from the OS (Mono's Process reports 0 for the player's own); -1 where it cannot be read.</summary>
+        private static void WorkingSet(out double now, out double peak)
+        {
+            now = peak = -1;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            try
+            {
+                ProcessMemory counters = default;
+                counters.Size = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(ProcessMemory));
+                if (GetProcessMemoryInfo(GetCurrentProcess(), out counters, counters.Size)) { now = (double)(ulong)counters.WorkingSet / 1048576.0; peak = (double)(ulong)counters.PeakWorkingSet / 1048576.0; }
+            }
+            catch (Exception) { }
+#endif
+        }
+
+        private static string Ms(List<float> sorted, double q) => sorted.Count == 0 ? "n/a" : sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))].ToString("F2", CultureInfo.InvariantCulture);
+
+        private static int Over(List<float> values, float ms)
+        {
+            int n = 0;
+            for (int i = 0; i < values.Count; i++) if (values[i] > ms) n++;
+            return n;
+        }
+
+        private static string Standing(LiveWatch live)
+        {
+            LiveMan[] men = live.Shown?.Status?.Men;
+            if (men == null || men.Length == 0) return "n/a";
+            int up = 0, down = 0, outOf = 0;
+            for (int i = 0; i < men.Length; i++) { if (men[i].State == 0) up++; else if (men[i].State == 1) down++; else outOf++; }
+            return up + " up, " + down + " down, " + outOf + " out";
+        }
+
+        /// <summary>
+        /// -hacsBattle <key>: the battle (BigBattle.Of: a card's key, customN, sandboxN) started by the menu's own request path, left to warm for 3 s, then
+        /// measured live for -hacsSeconds (60) or until its verdict, whichever is first; the frame times, the sim's own ticks, the collections and the memory
+        /// go to battle.txt. Uncapped (vsync off, as -hacsNoVsync).
+        /// </summary>
+        private IEnumerator BattleBody()
+        {
+            Line("player " + Application.version + " unity " + Application.unityVersion + " " + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + "), " + Screen.width + "x" + Screen.height + ", producer " + Asked + "; the battle " + _bigKey + " for " + _bigSeconds + " s");
+            GameRequest request = BigBattle.Of(_bigKey);
+            LiveGameFlow.ReturnAfterEnd = -1f;
+            GameSession session = GameSession.Current;
+            MenuRouter router = null;
+            yield return Until(() => SceneManager.GetActiveScene().name == LiveLaunch.MenuScene && (router = Object.FindAnyObjectByType<MenuRouter>()) != null && router.Backdrop != null, 60, "the menu's router");
+            yield return new WaitForSecondsRealtime(1f);
+            double asked = Time.realtimeSinceStartupAsDouble;
+            if (!MenuRouter.StartGame(request)) throw new InvalidOperationException("the battle '" + _bigKey + "' was refused");
+            yield return Until(() => session.Phase != GamePhase.Loading, 600, "loading the battle");
+            if (session.Phase != GamePhase.Playing && session.Phase != GamePhase.Ended) throw new InvalidOperationException("after loading, " + session.Phase + (session.Outcome != null ? " (" + session.Outcome + ")" : ""));
+            LiveWatch live = LiveGameFlow.Running?.Watch;
+            if (live == null) throw new InvalidOperationException("no live watch in the live scene");
+            _live = live;
+            double loadSeconds = Time.realtimeSinceStartupAsDouble - asked;
+            int startMen = live.Shown?.FighterCount ?? -1;
+            string startStanding = Standing(live);
+            Line(string.Format(CultureInfo.InvariantCulture, "the battle '{0}' ({1}): loaded in {2:F1} s, {3} fighters ({4}), producer {5}", _bigKey, request.Title, loadSeconds, startMen, startStanding, live.Sim?.Producer));
+            Memory("battle start");
+            yield return new WaitForSecondsRealtime(3f);   // (the first seconds load and warm: not in the frame times)
+            if (live.Failure != null) throw new InvalidOperationException(live.Failure);
+
+            CSharpSim cs = live.Sim as CSharpSim ?? (live.Sim as LiveTwin)?.CSharp;
+            int tick0 = cs?.TickMs.Count ?? 0, cuts0 = cs?.Cuts ?? 0;
+            LiveStatus s0 = live.Shown?.Status;
+            double world0 = s0?.Time ?? 0;
+            int frames0 = s0?.Frames ?? 0;
+            _frames.Clear();
+            _liveMs.Clear();
+            FrameCost.Reset();
+            AppliedCost.Reset();
+            int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
+            long peakUnity = Profiler.GetTotalAllocatedMemoryLong();
+            WorkingSet(out double ws0, out double peakWs);
+            double peakWsSeen = ws0;
+            _sampling = true;
+            double began = Time.realtimeSinceStartupAsDouble;
+            _began = began;
+            double nextMemory = began + 10, nextWs = began;
+            string stop = "the time was up";
+            while (true)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                if (now - began >= _bigSeconds) break;
+                if (live.Failure != null) { stop = "FAILED: " + live.Failure.Split('\n')[0]; break; }
+                if (session.Phase != GamePhase.Playing) { stop = "the fight ended: " + session.Outcome; break; }
+                if (_liveMs.Count < _frames.Count) _liveMs.Add((float)live.LiveMs);
+                peakUnity = Math.Max(peakUnity, Profiler.GetTotalAllocatedMemoryLong());
+                if (now >= nextWs) { nextWs = now + 0.5; WorkingSet(out double w, out double p); peakWsSeen = Math.Max(peakWsSeen, w); peakWs = Math.Max(peakWs, p); }
+                if (now >= nextMemory) { nextMemory += 10; Memory("battle +" + (now - began).ToString("F0", CultureInfo.InvariantCulture) + " s"); }
+                yield return null;
+            }
+            _sampling = false;
+            double wall = Time.realtimeSinceStartupAsDouble - began;
+            WorkingSet(out double wsEnd, out double peakEnd);
+            peakWsSeen = Math.Max(peakWsSeen, wsEnd);
+            peakWs = Math.Max(peakWs, peakEnd);
+            peakUnity = Math.Max(peakUnity, Profiler.GetTotalAllocatedMemoryLong());
+            int endMen = live.Shown?.FighterCount ?? -1;
+            LiveStatus s1 = live.Shown?.Status;
+
+            var sorted = new List<float>(_frames);
+            sorted.Sort();
+            double p50 = sorted.Count > 0 ? sorted[Math.Min(sorted.Count - 1, (int)(0.5 * sorted.Count))] : 0;
+            double sum = 0, liveSum = 0;
+            for (int i = 0; i < _frames.Count; i++) sum += _frames[i];
+            for (int i = 0; i < _liveMs.Count; i++) liveSum += _liveMs[i];
+            double meanFrame = _frames.Count > 0 ? sum / _frames.Count : 0, meanLive = _liveMs.Count > 0 ? liveSum / _liveMs.Count : 0;
+            var ticks = new List<float>();
+            if (cs != null) for (int i = tick0; i < cs.TickMs.Count; i++) ticks.Add(cs.TickMs[i]);
+            double tickSum = 0;
+            for (int i = 0; i < ticks.Count; i++) tickSum += ticks[i];
+            ticks.Sort();
+
+            var r = new StringBuilder();
+            void Out(string line) { r.AppendLine(line); Line(line); }
+            Out("battle " + _bigKey + " (" + request.Title + ")");
+            Out("player " + Application.version + ", unity " + Application.unityVersion + ", " + SystemInfo.graphicsDeviceName + " (" + SystemInfo.graphicsDeviceType + "), " + SystemInfo.processorType + ", " + Screen.width + "x" + Screen.height + (Screen.fullScreen ? " fullscreen" : " windowed"));
+            Out("quality level in force: " + QualitySettings.names[QualitySettings.GetQualityLevel()] + " (" + QualitySettings.GetQualityLevel() + "), vsync " + QualitySettings.vSyncCount + ", target frame rate " + Application.targetFrameRate + ", producer " + live.Sim?.Producer);
+            Out("fighters at start: " + startMen + " (" + startStanding + "); at end: " + endMen + " (" + Standing(live) + ")");
+            Out(string.Format(CultureInfo.InvariantCulture, "ran {0:F1} s of the player's time after a 3 s warm-up (asked {1:F0} s); stopped because {2}; loaded in {3:F1} s", wall, _bigSeconds, stop, loadSeconds));
+            Out(string.Format(CultureInfo.InvariantCulture, "frames: {0}; frame time ms: p50 {1}, p95 {2}, p99 {3}, max {4}, mean {5:F2}; fps from p50 {6:F1} (from the mean {7:F1})",
+                _frames.Count, Ms(sorted, 0.5), Ms(sorted, 0.95), Ms(sorted, 0.99), sorted.Count > 0 ? sorted[sorted.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", meanFrame, p50 > 0 ? 1000.0 / p50 : 0, meanFrame > 0 ? 1000.0 / meanFrame : 0));
+            Out("frames over 16.7 ms: " + Over(_frames, 16.7f) + ", over 33 ms: " + Over(_frames, 33f) + " (of " + _frames.Count + ")");
+            Out(string.Format(CultureInfo.InvariantCulture, "main thread per frame, mean ms: {0:F2} in all, of which {1:F2} the live watch (packets applied, tick sent), {2:F2} the rest (script, render, present); script parts, mean/worst ms: {3}", meanFrame, meanLive, meanFrame - meanLive, FrameCost.Summary()));
+            // (round 27: the main thread's time on the work each applied sim frame brings, and the worker counts in force)
+            Out(AppliedCost.Summary());
+            Out(ViewerWorkers.Describe());
+            if (cs != null)
+                Out(string.Format(CultureInfo.InvariantCulture, "the sim's own steps, on its worker thread (CSharpSim.TickMs): {0} ticks, mean {1:F2} ms, p50 {2}, p95 {3}, p99 {4}, max {5}; cut by the budget {6}",
+                    ticks.Count, ticks.Count > 0 ? tickSum / ticks.Count : 0, Ms(ticks, 0.5), Ms(ticks, 0.95), Ms(ticks, 0.99), ticks.Count > 0 ? ticks[ticks.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", cs.Cuts - cuts0));
+            else
+                Out("the sim's own steps: not measurable here (the producer is " + live.Sim?.Producer + ", not the C# worker); the status's last tick " + (s1 != null ? s1.Ms.ToString("F2", CultureInfo.InvariantCulture) + " ms, of which stepping " + s1.SimMs.ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
+            if (s1 != null) Out(string.Format(CultureInfo.InvariantCulture, "the world advanced {0:F1} s in {1:F1} s of wall time ({2:F2}x real time; below 1 the sim cannot keep up), {3} sim frames", s1.Time - world0, wall, wall > 0 ? (s1.Time - world0) / wall : 0, s1.Frames - frames0));
+            Out("GC collections during the run: gen0 " + (GC.CollectionCount(0) - gc0) + ", gen1 " + (GC.CollectionCount(1) - gc1) + ", gen2 " + (GC.CollectionCount(2) - gc2));
+            Out(string.Format(CultureInfo.InvariantCulture, "peak memory: unity allocated {0:F0} MB (Profiler.GetTotalAllocatedMemoryLong), reserved {1:F0} MB, mono heap {2:F0} MB; process working set {3} MB now, peak {4} MB (OS counters)",
+                peakUnity / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, GC.GetTotalMemory(false) / 1048576.0,
+                peakWsSeen < 0 ? "n/a" : peakWsSeen.ToString("F0", CultureInfo.InvariantCulture), peakWs < 0 ? "n/a" : peakWs.ToString("F0", CultureInfo.InvariantCulture)));
+            File.WriteAllText(Path.Combine(_dir, "battle.txt"), r.ToString());
+            if (stop.StartsWith("FAILED", StringComparison.Ordinal)) throw new InvalidOperationException(stop);
+            yield return Shot("battle-end");
         }
 
         // ---- lane B4c: every mode from the menu to its end ----------------------------------------------------------------------------------
@@ -326,7 +518,7 @@ namespace Hacs.Player
         private IEnumerator Run(string fight)
         {
             bool ok = false;
-            IEnumerator body = _modes != null ? ModesBody() : Body(fight);
+            IEnumerator body = _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
             while (true)
             {
                 try { if (!body.MoveNext()) { ok = true; break; } }

@@ -124,13 +124,26 @@ namespace Hacs.Game.Frames
         /// <summary>`held(weapon)`: weapon?.held &amp;&amp; weapon.dir.</summary>
         private static bool Held(IHeldView weapon) => weapon != null && weapon.InHand && weapon.Along != null;
 
+        /// <summary>`keys.IndexOf(first + ":" + second)` without making the key text: the key's characters are compared in place.</summary>
+        private static int IndexOfPair(List<string> keys, string first, string second)
+        {
+            first = first ?? "";
+            int length = first.Length + 1 + second.Length;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                if (key.Length == length && key[first.Length] == ':' && string.CompareOrdinal(key, 0, first, 0, first.Length) == 0
+                    && string.CompareOrdinal(key, first.Length + 1, second, 0, second.Length) == 0) return i;
+            }
+            return -1;
+        }
+
         /// <summary>hrpl.mjs weaponIndex's key and index: a kind (and colour) first seen is added to the table.</summary>
         public static int WeaponIndex(HrplFrameState state, IHeldView weapon)
         {
-            string key = weapon.Kind + ":" + (weapon.Colour ?? "");
-            int at = state.WeaponKeys.IndexOf(key);
+            int at = IndexOfPair(state.WeaponKeys, weapon.Kind, weapon.Colour ?? "");
             if (at >= 0) return at;
-            state.WeaponKeys.Add(key);
+            state.WeaponKeys.Add(weapon.Kind + ":" + (weapon.Colour ?? ""));
             // { kind, radius: spec.radius ?? 0.012, length: spec.length ?? 1, colour: weapon.colour ? argb(weapon.colour) : 0 }
             state.WeaponEntries.Add(new HrplWeaponEntry
             {
@@ -151,12 +164,11 @@ namespace Hacs.Game.Frames
             if (shield == null) return 0;
             bool painted = shield.Look == "oval" || shield.Look == "germanic";
             string paint = painted ? JsRecord.Text(JsRecord.Record(bout.WornBy(man).Look, "armor"), "cloth") : null;
-            string key = shield.Kind + ":" + (paint ?? "");
-            int at = state.ShieldKeys.IndexOf(key);
+            int at = IndexOfPair(state.ShieldKeys, shield.Kind, paint ?? "");
             if (at < 0)
             {
                 at = state.ShieldKeys.Count;
-                state.ShieldKeys.Add(key);
+                state.ShieldKeys.Add(shield.Kind + ":" + (paint ?? ""));
                 state.ShieldEntries.Add(new HrplShieldEntry { Kind = shield.Kind, Paint = paint != null ? HrplHeaderRecords.Argb(paint) : 0 });
             }
             return at + 1;
@@ -241,6 +253,62 @@ namespace Hacs.Game.Frames
                 default:
                     throw new ArgumentOutOfRangeException(nameof(section));
             }
+        }
+
+        /// <summary>
+        /// <see cref="Channels"/> written into <paramref name="dest"/> from <paramref name="at"/> (the same numbers, made the same way, no array a section);
+        /// returns how many were written.
+        /// </summary>
+        public static int ChannelsInto(IBoutView bout, HrplFrameState state, int index, HrplSection section, double[] dest, int at)
+        {
+            IFighterView man = bout.Men[index];
+            IReadOnlyList<double> x = man.Joints;
+            switch (section)
+            {
+                case HrplSection.Particles:
+                    for (int i = 0; i < 45; i++) dest[at + i] = Quantise(x[i]);
+                    return 45;
+                case HrplSection.Held:
+                    HeldInto(dest, at, x, man.MainHeld);
+                    HeldInto(dest, at + 6, x, man.OffHeld);
+                    return 12;
+                case HrplSection.Shield:
+                {
+                    ShieldFace disc = man.ShieldWorn != null ? bout.ShieldFaceOf(man) : null;
+                    for (int axis = 0; axis < 3; axis++) dest[at + axis] = Quantise(disc != null ? disc.Centre[axis] : x[P.LHand * 3 + axis]);
+                    return 3;
+                }
+                case HrplSection.Horse:
+                {
+                    double[] horse = HorseChannels(MountOf(bout, state, index));
+                    for (int i = 0; i < horse.Length; i++) dest[at + i] = horse[i];
+                    return horse.Length;
+                }
+                case HrplSection.Arms:
+                    return HrplArms.ChannelsInto(bout, state, index, HrplArms.Update(bout, man, state.ArmsOf(index, bout.Men.Count)), dest, at);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(section));
+            }
+        }
+
+        /// <summary><see cref="HeldChannels"/> into six places of <paramref name="dest"/>.</summary>
+        private static void HeldInto(double[] dest, int at, IReadOnlyList<double> x, IHeldView weapon)
+        {
+            if (!Held(weapon))
+            {
+                for (int i = 0; i < 6; i++) dest[at + i] = Quantise(x[P.RHand * 3 + (i % 3)]);
+                return;
+            }
+            int hand = HandOf(weapon.Hand);
+            IReadOnlyList<double> dir = weapon.Along;
+            double length = weapon.Length ?? double.NaN;
+            double handle = weapon.Handle ?? 0.12;
+            double sx = x[hand * 3] + dir[0] * length, sy = x[hand * 3 + 1] + dir[1] * length, sz = x[hand * 3 + 2] + dir[2] * length;
+            bool physics = weapon.Tip != null && JsMath.Hypot(weapon.Tip[0] - sx, weapon.Tip[1] - sy, weapon.Tip[2] - sz) < length;
+            for (int axis = 0; axis < 3; axis++) dest[at + axis] = Quantise(x[hand * 3 + axis] - dir[axis] * handle);
+            dest[at + 3] = Quantise(physics ? weapon.Tip[0] : sx);
+            dest[at + 4] = Quantise(physics ? weapon.Tip[1] : sy);
+            dest[at + 5] = Quantise(physics ? weapon.Tip[2] : sz);
         }
 
         /// <summary>hrpl.mjs:382-394: a held weapon's tail and tip, or the right hand twice while it is not held.</summary>
