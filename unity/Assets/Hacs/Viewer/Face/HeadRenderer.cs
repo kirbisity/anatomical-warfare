@@ -31,6 +31,8 @@ namespace Hacs.Viewer
             public int Template = -1;
             public double Radius, Ratio = 1;
             public bool Far;
+            /// <summary>(crowd faces) A crowd man near enough for his template's photo head.</summary>
+            public bool Near;
             public HeadFace Face;
             /// <summary>His head's height on screen when last drawn (pixels; 0 when he was not drawn, endless before he first is): how often his face blends.</summary>
             public double Pixels = double.PositiveInfinity;
@@ -158,6 +160,7 @@ namespace Hacs.Viewer
                     }
                     man.Crowd = true;
                     man.Template = template;
+                    NoteCrowdFace(template, of, theirs);
                     // (his head's radius over the template's, as its made head would give it: the helmets read it before it is made)
                     man.Ratio = man.Radius / of.Body.Lengths[BodyRecord.HeadRadius];
                     pending.Men.Add(man);
@@ -416,9 +419,14 @@ namespace Hacs.Viewer
                 matrix.SetColumn(3, new Vector4((float)(f.Origin.X - f.Y.X * seat), (float)(f.Origin.Y - f.Y.Y * seat), (float)-(f.Origin.Z - f.Y.Z * seat), 1));
                 if (man.Crowd)
                 {
-                    if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
-                    list.Add(matrix);
                     man.Pixels = PixelsOf(man.Head.Radius * man.Ratio, matrix, camera);
+                    HeadMesh face = CrowdFaceOf(man);
+                    if (face != null) DrawCrowdFace(face, matrix);
+                    else
+                    {
+                        if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
+                        list.Add(matrix);
+                    }
                     QueueCrowdHair(man.Head, matrix, man.Pixels);
                     continue;
                 }
@@ -435,6 +443,7 @@ namespace Hacs.Viewer
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
             DrawCrowdHair();
+            MakeCrowdFaces();
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
@@ -455,6 +464,7 @@ namespace Hacs.Viewer
             _owned.Clear();
             _templates.Clear();
             _pending.Clear();
+            ReleaseCrowdFaces();
             foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
             _stale = new Dictionary<string, Texture2D>(_textures);
             _textures.Clear();
