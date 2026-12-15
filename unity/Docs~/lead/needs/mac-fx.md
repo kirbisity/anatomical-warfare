@@ -874,3 +874,17 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - That is no clear rule, so the defaults stay. The quiet def1 run confirms round 26's quiet result with 2 blood threads (p95 14.2, p99 18.2).
   - On the p50 frame the applied-frame work is small: blood 0.6 to 1.3 ms per frame mean, the sound under 0.2. The Mac's p50 is set elsewhere (render, GPU, machine load). The hub's new summary line will say whether that holds on Windows.
 - **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 28: viewer workers default to two
+
+- Merged pilot-next 9e606ff6 (w4d), merge only.
+- `ViewerWorkers.Count` now defaults to `max(1, min(2, processor count - 2))`; it was at most 4. Blood threads stay at 2 (`min(2, Count)`), priority stays BelowNormal. `-viewerWorkers N` still overrides.
+- Why: the hub's Windows custom500 runs (60 s, 24 logical cores) gave p95 17.8 / 16.6 / 18.8 ms and 0.73x / 0.80x / - real time for 4 / 2 / 1 workers; 2 was best.
+- Mac check, one pair, custom500 30 s, 10 cores. The Mac was in its busy state (another lane's Unity drawing, p50 about 15 ms), the same for both runs:
+
+| Workers | p50 | p95 | p99 | over 16.7 ms | blood ms/frame | sim tick mean | real time |
+|---|---|---|---|---|---|---|---|
+| 4 | 16.17 | 39.49 | 44.37 | 755 of 1652 (46%) | 1.43 | 74.4 | 0.39x |
+| 2 (new default) | 15.02 | 39.01 | 45.90 | 657 of 1710 (38%) | 1.28 | 75.0 | 0.37x |
+
+- On the Mac, 2 is no worse than 4: slightly fewer slow frames, and the same p95 and sim within noise. Logs are in aw-logs/fx/r28/.

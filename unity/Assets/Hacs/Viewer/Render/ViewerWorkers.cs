@@ -7,7 +7,7 @@ namespace Hacs.Viewer
     /// <summary>
     /// (round 26, the live frame's tail) The viewer's own worker threads for its builds in play (the hand meshes): a few long-lived threads, below normal
     /// priority, instead of the thread pool, so they never take more cores than the machine has to spare. The main thread and the sim's worker
-    /// (CSharpSim, one busy thread) each keep one: <see cref="Count"/> is the processor count less two, at least one, at most four. Long-lived threads also keep
+    /// (CSharpSim, one busy thread) each keep one: <see cref="Count"/> is the processor count less two, at least one, at most two (round 28: the hub's 24-core laptop ran best with two). Long-lived threads also keep
     /// their builds' scratch warm (HandForm's kept vectors and rows): a new pool thread grew its own afresh. <see cref="Parallel"/> is the same cap for a
     /// Parallel.For the viewer runs while a battle may be live.
     /// </summary>
@@ -19,9 +19,9 @@ namespace Hacs.Viewer
         /// </summary>
         public static readonly bool AsBefore = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsFrameAsBefore") >= 0;
 
-        /// <summary>The cores the viewer's builds may use at once: the processor count less the main thread and the sim's worker, from 1 to 4.</summary>
+        /// <summary>The cores the viewer's builds may use at once: the processor count less the main thread and the sim's worker, from 1 to 2.</summary>
         /// (round 27: <c>-viewerWorkers N</c> on the command line sets it, from 1 to 16, for trying counts on a machine without a rebuild)
-        public static readonly int Count = Argument("-viewerWorkers", 1, 16) ?? Math.Max(1, Math.Min(4, Environment.ProcessorCount - 2));
+        public static readonly int Count = Argument("-viewerWorkers", 1, 16) ?? Math.Max(1, Math.Min(2, Environment.ProcessorCount - 2));
 
         /// <summary>
         /// (round 27) The threads a frame's blood step splits its men over, the main thread among them (1: all on the main thread): two, or
