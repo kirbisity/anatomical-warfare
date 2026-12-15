@@ -888,3 +888,13 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
 | 2 (new default) | 15.02 | 39.01 | 45.90 | 657 of 1710 (38%) | 1.28 | 75.0 | 0.37x |
 
 - On the Mac, 2 is no worse than 4: slightly fewer slow frames, and the same p95 and sim within noise. Logs are in aw-logs/fx/r28/.
+
+## Round 29: PlaceView's Trilight on the iOS target (not affected)
+
+- pilot-next 9e606ff6 is still the latest, and it is already in.
+- The question came from the flagship's edoMansion fix (482c6c114 on mac/flagship). Under Trilight on the iOS target, URP Terrain/Lit was lit by a stale flat ambient, and the fix gives Trilight's harmonics as Custom. Does `PlaceView.ApplyLight`, which sets Trilight for the place's hemisphere, have the same problem?
+- PlaceView's Trilight is what the classic (parity) look draws with. In the official look, `EnvRig.Apply` sets Flat over it.
+- How it was checked: ViewerCapture.Capture (all 14 shots: duel, staff, 2v2, mounted, sarhu60) in both looks on the Mac and with `-buildTarget iOS` in a temporary worktree, which was removed afterwards.
+  - Classic: the mean colour of every shot is the same to 0.1 of 255 on each channel. 95% of pixels are equal, nearly all the rest are 1 level off, and a few edge pixels differ more (texture compression).
+  - Official: every shot is within 1% (worst sarhu60 f420 close, 96.5 against 95.6 red). That is texture-format noise. The flagship's stale ambient was a 9% shift.
+- Not affected, so PlaceView is unchanged and the Mac images are untouched. Logs and images are in aw-logs/fx/r29/ (mac0/ios0 classic, mac1/ios1 official).
