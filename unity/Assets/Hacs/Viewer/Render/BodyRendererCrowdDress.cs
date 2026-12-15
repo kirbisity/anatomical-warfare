@@ -30,7 +30,47 @@ namespace Hacs.Viewer
         /// <summary>The switch (on; <c>-hacsCrowdBare</c> on the command line: off, the stand-in as before, for an A/B).</summary>
         public static bool DressCrowd = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdBare") < 0;
         /// <summary>Dress builds at once on worker threads (a build is a second or two of one core's: the fit, as a lead's armour).</summary>
-        public static int DressWorkers = Math.Max(1, Math.Min(3, SystemInfo.processorCount / 2 - 1));
+        /// <summary>
+        /// (load) The dresses are built while the battle loads, on all the workers there are (<see cref="LoadWorkers"/>), so every group is dressed at the
+        /// first frame and no dress is built while the battle runs: the hub would rather a longer load than a slow first minute. A group the load did not
+        /// build (none yet: reinforcements, should men come mid-battle) is built in the battle on <see cref="DressWorkers"/> thread at the lowest priority.
+        /// <c>-hacsCrowdDressLater</c>: none at the load, all in the battle (the round before).
+        /// </summary>
+        public static bool DressAtLoad = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDressLater") < 0;
+
+        /// <summary>
+        /// The load's dress workers: half the cores, eight at most. (The Mac, 10 cores, custom500's 28 builds: 4 workers 18.3 s, 7 workers 22.6 s, 9
+        /// workers 23.9 s. The fit allocates heavily, and more workers than that only wait on one another and on the collector.)
+        /// <c>-hacsCrowdLoadWorkers N</c> sets it.
+        /// </summary>
+        public static int LoadWorkers = LoadWorkersAsked();
+
+        private static int LoadWorkersAsked()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsCrowdLoadWorkers");
+            return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int k) ? Math.Max(1, k) : Math.Max(1, Math.Min(8, SystemInfo.processorCount / 2));
+        }
+
+        /// <summary>The battle's dress workers: one, at the lowest priority, unless the load builds none (<c>-hacsCrowdDressLater</c>: three, as before).</summary>
+        public static int DressWorkers = DressAtLoad ? 1 : Math.Max(1, Math.Min(3, SystemInfo.processorCount / 2 - 1));
+
+        /// <summary>The load's dress build, ms (0: none).</summary>
+        public double DressLoadMs { get; private set; }
+
+        /// <summary>
+        /// (crowd colours) How many paints of each group's dress at most: its men are split by their own colours (the outfit's chosen colours, the skin) into
+        /// this many lots, each painted in its middle man's colours over the one build, so a group is not one man cloned. The build (the fit) is the dear part;
+        /// a paint is a tenth of it, on the same worker. <c>-hacsCrowdVariants N</c> sets it (1: one paint a group, as before).
+        /// </summary>
+        public static int DressVariants = VariantsAsked();
+
+        private static int VariantsAsked()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsCrowdVariants");
+            return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int k) ? Math.Max(1, Math.Min(8, k)) : 4;
+        }
 
         private static readonly Vector4[] NoSwing = new Vector4[Rig.BoneCount];
 
@@ -44,8 +84,11 @@ namespace Hacs.Viewer
             public BaseRig Rig;
             public BoneFrame[] BindFrames;
             public readonly List<int> Men = new List<int>();
-            public ArmourSkins.PaintPlan Plan;
-            public Task<Made> Task;
+            /// <summary>The group's paints: each its men, the man whose colours it wears, and its plan (null once made).</summary>
+            public readonly List<Variant> Variants = new List<Variant>();
+            public Task<Made[]> Task;
+            /// <summary>The paints' skins made so far, one a frame (a mesh upload each: the main thread's), the group drawn in its dress once all are.</summary>
+            public readonly List<Skin> Uploaded = new List<Skin>();
             public int Skin = -1;
             public bool Failed;
             public string Note;
@@ -55,6 +98,14 @@ namespace Hacs.Viewer
         }
 
         /// <summary>What a worker makes of a group: the paint, its occlusion and its far body (plain arrays; the Unity meshes are the main thread's).</summary>
+        private sealed class Variant
+        {
+            public int Of;
+            public FighterInfo Info;
+            public readonly List<int> Men = new List<int>();
+            public ArmourSkins.PaintPlan Plan;
+        }
+
         private sealed class Made
         {
             public ArmourPaint Paint;
@@ -67,6 +118,23 @@ namespace Hacs.Viewer
         private int _dressRunning;
 
         /// <summary>A line of what the crowd's dress did: groups, made, failed, waiting, vertices and times.</summary>
+        /// <summary>(proof) Each group's paints: whose colours each wears (his skin, his outfit's colours) and how many men it dresses.</summary>
+        public string CrowdDressPaints()
+        {
+            var o = new StringBuilder();
+            foreach (DressGroup g in _groups)
+            {
+                o.Append("group ").Append(g.Info?.Name ?? "?").Append(" (").Append(g.Men.Count).Append(" men)").Append(g.Skin >= 0 ? "" : g.Failed ? " failed" : " waiting").Append('\n');
+                foreach (Variant v in g.Variants)
+                {
+                    Color32 c = MachineLook.SkinOf(v.Info);
+                    o.Append("  paint of ").Append(v.Info.Name).Append(": ").Append(v.Men.Count).Append(" men, skin #").Append(c.r.ToString("x2")).Append(c.g.ToString("x2")).Append(c.b.ToString("x2"))
+                        .Append(", colours ").Append(ColourKey(v.Info.Dress)).Append('\n');
+                }
+            }
+            return o.ToString();
+        }
+
         public string CrowdDressSummary()
         {
             int made = 0, failed = 0, waiting = 0, men = 0, vertices = 0;
@@ -80,8 +148,16 @@ namespace Hacs.Viewer
                 else waiting++;
             }
             var o = new StringBuilder();
-            o.AppendFormat(CultureInfo.InvariantCulture, "crowd dress: {0} groups for {1} crowd men, {2} made ({3} vertices), {4} failed, {5} waiting; build {6:F0} ms a group on a worker ({9} at once), meshes {7:F1} ms a group on the main thread (worst {8:F1})",
+            o.AppendFormat(CultureInfo.InvariantCulture, "crowd dress: {0} groups for {1} crowd men, {2} made ({3} vertices), {4} failed, {5} waiting; build {6:F0} ms a group on a worker ({9} at once), meshes one paint a frame on the main thread, {7:F1} ms the slowest of a group on average (worst {8:F1})",
                 _groups.Count, men, made, vertices, failed, waiting, made > 0 ? build / made : 0, made > 0 ? make / made : 0, worstMake, DressWorkers);
+            o.AppendFormat(CultureInfo.InvariantCulture, "; at the load: {0}", DressAtLoad ? (DressLoadMs / 1000).ToString("F1", CultureInfo.InvariantCulture) + " s on " + LoadWorkers + " workers" : "none (-hacsCrowdDressLater)");
+            int paints = 0, most = 0;
+            foreach (DressGroup g in _groups)
+            {
+                paints += g.Variants.Count;
+                most = Math.Max(most, g.Variants.Count);
+            }
+            o.Append("; ").Append(paints).Append(" paints by the men's own colours, at most ").Append(most).Append(" a group (-hacsCrowdVariants ").Append(DressVariants).Append(')');
             foreach (DressGroup g in _groups) if (g.Failed) o.Append("; failed ").Append(g.Key).Append(": ").Append(g.Note);
             return o.ToString();
         }
@@ -156,9 +232,11 @@ namespace Hacs.Viewer
                     _men[i].DressInverses = Skinning.StretchedInverses(group.BindFrames, own, body.Lengths[BodyRecord.HeadRadius] / head);
                     _men[i].DressGroup = _groups.IndexOf(group);
                 }
+                SplitColours(group, source);
             }
-            // (the builds start now, while the battle loads: the largest groups first, then the nearest the camera wants)
-            StartBuilds();
+            // (all built now, at the load; or, -hacsCrowdDressLater, started now and built through the battle, the nearest the camera wants first)
+            if (DressAtLoad) BuildAllNow();
+            else StartBuilds();
         }
 
         private static void BindFramesOf(BodyRecord body, BaseRig rig, BaseRecord rec, BoneFrame[] into)
@@ -216,15 +294,63 @@ namespace Hacs.Viewer
             {
                 DressGroup g = _groups[k];
                 if (g.Task == null || !g.Task.IsCompleted || g.Skin >= 0 || g.Failed) continue;
-                _dressRunning--;
-                Make(g);
-                g.Task = null;
+                if (Make(g))
+                {
+                    _dressRunning--;
+                    g.Task = null;
+                }
                 break;
             }
             StartBuilds();
         }
 
         /// <summary>The free workers given the groups not yet built: the one with a man nearest the camera first, else the largest.</summary>
+        /// <summary>The group's paint plans, on this (the main) thread; false: it cannot be painted (marked failed).</summary>
+        private bool PlanPaints(DressGroup g)
+        {
+            // (the plan reads the Sim's tables: this thread's; the pipeline's lazily made statics too, before a worker asks, as BuildArmourAhead does)
+            _ = LoftData.Shared;
+            _ = ArmourPipeline.Spec;
+            _ = FaceData.Shared();
+            foreach (Variant v in g.Variants)
+            {
+                // (his own record: its chosen colours and tint over the group's look; his skin)
+                FighterInfo info = v.Info;
+                v.Plan = ArmourSkins.Plan(info.Dress, g.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
+                if (v.Plan == null) break;
+            }
+            if (!g.Variants.Exists(v => v.Plan == null)) return true;
+            g.Failed = true;
+            g.Note = "the Sim's tables are not loaded";
+            return false;
+        }
+
+        /// <summary>
+        /// (load) Every group built now, on all the workers, and made into its meshes on this thread: the battle opens with its crowd dressed and no dress
+        /// thread running.
+        /// </summary>
+        private void BuildAllNow()
+        {
+            var clock = Stopwatch.StartNew();
+            var todo = new List<DressGroup>();
+            foreach (DressGroup g in _groups) if (!g.Failed && g.Skin < 0 && g.Task == null && PlanPaints(g)) todo.Add(g);
+            var made = new Made[todo.Count][];
+            var failed = new Exception[todo.Count];
+            System.Threading.Tasks.Parallel.For(0, todo.Count, new ParallelOptions { MaxDegreeOfParallelism = LoadWorkers }, k =>
+            {
+                try { made[k] = Work(todo[k]); }
+                catch (Exception e) { failed[k] = e; }
+            });
+            for (int k = 0; k < todo.Count; k++)
+            {
+                DressGroup g = todo[k];
+                g.Task = failed[k] != null ? System.Threading.Tasks.Task.FromException<Made[]>(failed[k]) : System.Threading.Tasks.Task.FromResult(made[k]);
+                while (!Make(g)) { }
+                g.Task = null;
+            }
+            DressLoadMs = clock.Elapsed.TotalMilliseconds;
+        }
+
         private void StartBuilds()
         {
             while (_dressRunning < DressWorkers)
@@ -236,18 +362,13 @@ namespace Hacs.Viewer
                     if (next == null || g.Want < next.Want || (g.Want == next.Want && g.Men.Count > next.Men.Count)) next = g;
                 }
                 if (next == null) break;
-                // (the plan reads the Sim's tables: this thread's; the pipeline's lazily made statics too, before a worker asks, as BuildArmourAhead does)
-                _ = LoftData.Shared;
-                _ = ArmourPipeline.Spec;
-                _ = FaceData.Shared();
-                FighterInfo info = next.Info;
-                next.Plan = ArmourSkins.Plan(info.Dress, next.Dress, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
-                if (next.Plan == null) { next.Failed = true; next.Note = "the Sim's tables are not loaded"; continue; }
+                if (!PlanPaints(next)) continue;
                 DressGroup group = next;
-                // (a thread of its own, below the sim's and the viewer's in priority: a second or two of work, which the pool's threads are not for)
+                // (a thread of its own, at the lowest priority: a second or two of work while the battle runs, which the pool's threads are not for)
+                System.Threading.ThreadPriority priority = DressAtLoad ? System.Threading.ThreadPriority.Lowest : System.Threading.ThreadPriority.BelowNormal;
                 next.Task = System.Threading.Tasks.Task.Factory.StartNew(() =>
                 {
-                    System.Threading.Thread.CurrentThread.Priority = System.Threading.ThreadPriority.BelowNormal;
+                    System.Threading.Thread.CurrentThread.Priority = priority;
                     return Work(group);
                 }, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
                 _dressRunning++;
@@ -257,64 +378,147 @@ namespace Hacs.Viewer
         private static float Linear(float c) => c <= 0.04045f ? c / 12.92f : (float)Math.Pow((c + 0.055) / 1.055, 2.4);
 
         /// <summary>A worker's job: the group's dress built and painted, its occlusion, its far body in its colours and its mean colour.</summary>
-        private static Made Work(DressGroup g)
+        private static Made[] Work(DressGroup g)
         {
             var clock = Stopwatch.StartNew();
             FitFinal built = ArmourPipeline.Build(g.Body, g.Dress, g.Rig);
-            ArmourPaint paint = ArmourSkins.Paint(g.Body, g.Rig, g.Plan, built);
-            float[] occlusion = ArmourSkins.OcclusionOf(paint);
-            FitFinal f = paint.Final;
-            var linear = new float[f.Vertices * 3];
-            double r = 0, gr = 0, b = 0;
-            for (int v = 0; v < f.Vertices; v++)
+            var made = new Made[g.Variants.Count];
+            float[] occlusion = null;
+            for (int k = 0; k < made.Length; k++)
             {
-                // (the sRGB curve, as LookColor.ToLinear's, in plain C#: this is a worker thread)
-                float cr = Linear(paint.Colors[v * 3]), cg = Linear(paint.Colors[v * 3 + 1]), cb = Linear(paint.Colors[v * 3 + 2]);
-                linear[v * 3] = cr;
-                linear[v * 3 + 1] = cg;
-                linear[v * 3 + 2] = cb;
-                r += cr; gr += cg; b += cb;
+                // (each paint over the one build: Paint copies what it grows, the build is read only)
+                ArmourPaint paint = ArmourSkins.Paint(g.Body, g.Rig, g.Variants[k].Plan, built);
+                // (the layers' shading is the build's shape, the same under every paint where the paint adds no gear)
+                if (occlusion == null || occlusion.Length != paint.Final.Vertices) occlusion = ArmourSkins.OcclusionOf(paint);
+                FitFinal f = paint.Final;
+                var linear = new float[f.Vertices * 3];
+                double r = 0, gr = 0, b = 0;
+                for (int v = 0; v < f.Vertices; v++)
+                {
+                    // (the sRGB curve, as LookColor.ToLinear's, in plain C#: this is a worker thread)
+                    float cr = Linear(paint.Colors[v * 3]), cg = Linear(paint.Colors[v * 3 + 1]), cb = Linear(paint.Colors[v * 3 + 2]);
+                    linear[v * 3] = cr;
+                    linear[v * 3 + 1] = cg;
+                    linear[v * 3 + 2] = cb;
+                    r += cr; gr += cg; b += cb;
+                }
+                int count = Math.Max(1, f.Vertices);
+                made[k] = new Made
+                {
+                    Paint = paint,
+                    Split = ArmourSkins.Prepare(paint, g.Info.Name + " (crowd dress " + k + ")", occlusion, Linear),
+                    Far = FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear),
+                    Mean = new Vector4((float)(r / count), (float)(gr / count), (float)(b / count), 1f),
+                };
             }
-            int count = Math.Max(1, f.Vertices);
-            var made = new Made
-            {
-                Paint = paint,
-                Split = ArmourSkins.Prepare(paint, g.Info.Name + " (crowd dress)", occlusion, Linear),
-                Far = FarBody.BuildPainted(f.Vertices, f.Positions, f.Normals, f.Indices, f.SkinIndex, f.SkinWeight, linear),
-                Mean = new Vector4((float)(r / count), (float)(gr / count), (float)(b / count), 1f),
-            };
             g.BuildMs = clock.Elapsed.TotalMilliseconds;
             return made;
         }
 
-        /// <summary>A finished build made into the group's skin (its dressed body and far body, the Unity meshes and materials), and its men's tiny colour.</summary>
-        private void Make(DressGroup g)
+        /// <summary>
+        /// The group's men split by their colours into at most <see cref="DressVariants"/> lots: the man with the most like him first, then each time the man
+        /// least like those chosen (a different outfit colour counts as far as the farthest skins); each man to the lot whose man is most like him.
+        /// </summary>
+        private static void SplitColours(DressGroup g, IFrameSource source)
+        {
+            g.Variants.Clear();
+            int n = g.Men.Count;
+            if (n == 0) return;
+            var cloth = new string[n];
+            var skin = new Vector3[n];
+            for (int k = 0; k < n; k++)
+            {
+                FighterInfo info = source.Fighter(g.Men[k]);
+                cloth[k] = ColourKey(info.Dress);
+                Color32 c = MachineLook.SkinOf(info);
+                skin[k] = new Vector3(c.r, c.g, c.b) / 255f;
+            }
+            float Apart(int a, int b) => (skin[a] - skin[b]).magnitude + (cloth[a] == cloth[b] ? 0f : 2f);
+            var chosen = new List<int>();
+            // (the first: his outfit colours the most worn, his skin the middle of theirs)
+            var worn = new Dictionary<string, int>();
+            foreach (string c in cloth) worn[c] = worn.TryGetValue(c, out int m) ? m + 1 : 1;
+            int first = 0;
+            float best = float.MaxValue;
+            for (int a = 0; a < n; a++)
+            {
+                float sum = 0;
+                for (int b = 0; b < n; b++) if (cloth[b] == cloth[a]) sum += (skin[a] - skin[b]).magnitude;
+                float score = sum - 1000f * worn[cloth[a]];
+                if (score < best) { best = score; first = a; }
+            }
+            chosen.Add(first);
+            var near = new float[n];
+            for (int a = 0; a < n; a++) near[a] = Apart(a, first);
+            while (chosen.Count < DressVariants)
+            {
+                int far = -1;
+                float farthest = 0.08f;
+                for (int a = 0; a < n; a++) if (near[a] > farthest) { farthest = near[a]; far = a; }
+                if (far < 0) break;
+                chosen.Add(far);
+                for (int a = 0; a < n; a++) near[a] = Math.Min(near[a], Apart(a, far));
+            }
+            foreach (int c in chosen) g.Variants.Add(new Variant { Of = g.Men[c], Info = source.Fighter(g.Men[c]) });
+            for (int a = 0; a < n; a++)
+            {
+                int to = 0;
+                float d = float.MaxValue;
+                for (int c = 0; c < chosen.Count; c++)
+                {
+                    float e = Apart(a, chosen[c]);
+                    if (e < d) { d = e; to = c; }
+                }
+                g.Variants[to].Men.Add(g.Men[a]);
+            }
+        }
+
+        /// <summary>His outfit's colours only (crowdview.js crowdShapeKey's other half: the paint, theme and colours the dress key leaves out).</summary>
+        private static string ColourKey(DressInputs d)
+        {
+            var leaves = new List<(string path, string kind, string text)>();
+            d.Outfit.Leaves("", leaves);
+            var o = new StringBuilder();
+            foreach ((string path, string kind, string text) in leaves)
+                if (path.StartsWith("paint", StringComparison.Ordinal) || path.StartsWith("theme", StringComparison.Ordinal) || path.StartsWith("colors", StringComparison.Ordinal))
+                    o.Append(path).Append('=').Append(text).Append(';');
+            return o.ToString();
+        }
+
+        /// <summary>One paint of the group made into its meshes and materials; true once the group is done (all made, or failed).</summary>
+        private bool Make(DressGroup g)
         {
             var clock = Stopwatch.StartNew();
+            bool done = true;
             try
             {
-                Made made = g.Task.Result;
-                FighterInfo info = g.Info;
-                ArmourSkin dressed = ArmourSkins.Make(made.Paint, _armourShader, SplitMeshes.Upload(made.Split));
-                var skin = new Skin
+                Made[] made = g.Task.Result;
+                int k = g.Uploaded.Count;
+                ArmourSkin dressed = ArmourSkins.Make(made[k].Paint, _armourShader, SplitMeshes.Upload(made[k].Split));
+                g.Uploaded.Add(new Skin
                 {
                     Near = dressed.Split.Mesh,
-                    Far = BodyMeshes.WithArmourStreams(BodyMeshes.Of(made.Far, info.Name + " (crowd dress, far)", made.Far.Colors)),
+                    Far = BodyMeshes.WithArmourStreams(BodyMeshes.Of(made[k].Far, g.Info.Name + " (crowd dress " + k + ", far)", made[k].Far.Colors)),
                     Materials = dressed.Materials,
-                    Men = g.Men.ToArray(),
+                    Men = g.Variants[k].Men.ToArray(),
                     Dress = true,
-                };
-                var grown = new Skin[_skins.Length + 1];
-                Array.Copy(_skins, grown, _skins.Length);
-                grown[_skins.Length] = skin;
-                _skins = grown;
-                g.Skin = _skins.Length - 1;
-                g.Vertices = made.Paint.Final.Vertices + made.Far.Vertices;
-                Vertices += g.Vertices;
-                foreach (int i in g.Men)
+                });
+                g.Vertices += made[k].Paint.Final.Vertices + made[k].Far.Vertices;
+                foreach (int i in g.Variants[k].Men)
                 {
-                    _men[i].TinyColour = made.Mean;
+                    _men[i].TinyColour = made[k].Mean;
                     _men[i].HasTinyColour = true;
+                }
+                if (g.Uploaded.Count < made.Length) done = false;
+                else
+                {
+                    var grown = new Skin[_skins.Length + g.Uploaded.Count];
+                    Array.Copy(_skins, grown, _skins.Length);
+                    g.Uploaded.CopyTo(grown, _skins.Length);
+                    g.Skin = _skins.Length;
+                    _skins = grown;
+                    Vertices += g.Vertices;
+                    g.Uploaded.Clear();
                 }
             }
             catch (Exception e)
@@ -323,8 +527,15 @@ namespace Hacs.Viewer
                 g.Failed = true;
                 Exception inner = e is AggregateException a && a.InnerException != null ? a.InnerException : e;
                 g.Note = inner.GetType().Name + ": " + inner.Message;
+                foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
+                g.Uploaded.Clear();
             }
-            finally { g.MakeMs = clock.Elapsed.TotalMilliseconds; g.Plan = null; }
+            finally
+            {
+                g.MakeMs = Math.Max(g.MakeMs, clock.Elapsed.TotalMilliseconds);
+                if (done) foreach (Variant v in g.Variants) v.Plan = null;
+            }
+            return done;
         }
 
         /// <summary>
@@ -385,10 +596,18 @@ namespace Hacs.Viewer
             return _dressFar;
         }
 
+        private static void DestroySkinMeshes(Skin skin)
+        {
+            Destroy(skin.Near);
+            Destroy(skin.Far);
+            if (skin.Materials != null) foreach (Material material in skin.Materials) Destroy(material);
+        }
+
         private void ReleaseCrowdDress()
         {
             if (_dressFar != null) { Destroy(_dressFar); _dressFar = null; }
-            // (the skins are released with the rest; a build still running finishes into nothing)
+            // (the skins are released with the rest, but for a group's paints not yet all made; a build still running finishes into nothing)
+            foreach (DressGroup g in _groups) foreach (Skin made in g.Uploaded) DestroySkinMeshes(made);
             _groups.Clear();
             _dressRunning = 0;
         }

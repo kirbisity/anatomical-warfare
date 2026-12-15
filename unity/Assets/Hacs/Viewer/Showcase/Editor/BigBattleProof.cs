@@ -87,16 +87,110 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             string asked = ShowcaseCapture.Argument("-proofStills");
             if (asked == null || _target == null) return;
-            var watch = UnityEngine.Object.FindAnyObjectByType<Hacs.Viewer.LiveWatch>();
-            BattleViewer viewer = watch != null ? watch.Viewer : null;
+            BattleViewer viewer = BattleViewerOf();
             if (viewer == null || viewer.Source == null || viewer.Bodies == null) return;
             if (_opened < 0) _opened = EditorApplication.timeSinceStartup;
+            // (-proofParts: after each still, the same view with the kit (helmets, weapons) left out, then with the armour left out, two frames apart: which
+            // draw a shape belongs to; each with a close-up of the nearest dressed man's head)
+            if (_facePhase > 0)
+            {
+                // (-proofFaces: the same view a few frames on with every crowd man in his painted head, the round before's)
+                if (++_partsWait < 3) return;
+                _partsWait = 0;
+                Capture(dir, viewer, _partsName + "-painted", log: false);
+                HeadRenderer.CrowdFacePixels = _faceWas;
+                _facePhase = 0;
+                return;
+            }
+            if (_partsPhase > 0)
+            {
+                if (++_partsWait < 3) return;
+                _partsWait = 0;
+                Capture(dir, viewer, _partsName + (_partsPhase == 1 ? "-nokit" : "-noarmour"), log: false);
+                if (_partsPhase == 1) { DrawParts.Kit = true; DrawParts.Armour = false; _partsPhase = 2; }
+                else { DrawParts.Armour = true; _partsPhase = 0; }
+                return;
+            }
             string[] at = asked.Split(',');
             if (_still >= at.Length) return;
             double due = double.Parse(at[_still], System.Globalization.CultureInfo.InvariantCulture);
             if (EditorApplication.timeSinceStartup - _opened < due) return;
             string name = "still-" + at[_still].Trim() + "s";
             _still++;
+            _focus = Focus(viewer);
+            Capture(dir, viewer, name, log: true);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofParts") >= 0)
+            {
+                _partsName = name;
+                _partsPhase = 1;
+                _partsWait = 0;
+                DrawParts.Kit = false;
+            }
+            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofFaces") >= 0)
+            {
+                _partsName = name;
+                _facePhase = 1;
+                _partsWait = 0;
+                _faceWas = HeadRenderer.CrowdFacePixels;
+                HeadRenderer.CrowdFacePixels = 0;
+            }
+        }
+
+        private static int _partsPhase, _partsWait, _facePhase, _focus = -1;
+        private static double _faceWas;
+        /// <summary>Which way the shoulders' cross turns: -proofFaceSign -1 flips it.</summary>
+        private static float FaceSign => ShowcaseCapture.Argument("-proofFaceSign") == "-1" ? -1f : 1f;
+        private static string _partsName;
+
+        /// <summary>The battle's viewer: the live watch with the most men (the menu's backdrop fight has its own).</summary>
+        private static BattleViewer BattleViewerOf()
+        {
+            BattleViewer best = null;
+            foreach (var watch in UnityEngine.Object.FindObjectsByType<Hacs.Viewer.LiveWatch>(FindObjectsSortMode.None))
+            {
+                BattleViewer v = watch.Viewer;
+                if (v == null || v.Source == null || v.Bodies == null) continue;
+                if (best == null || v.Source.FighterCount > best.Source.FighterCount) best = v;
+            }
+            return best;
+        }
+
+        /// <summary>The nearest crowd man drawn in his dress whose head is on the screen, else the nearest man so; -1 none.</summary>
+        private static int Focus(BattleViewer viewer)
+        {
+            Camera camera = viewer.ViewCamera;
+            FrameBuffer frame = viewer.Drawn;
+            if (camera == null || frame == null) return -1;
+            int best = -1;
+            double bestScore = double.MaxValue;
+            // (-proofFocus kind: a man of that outfit kind first, as commoner: the kind whose men's colours differ most)
+            string kind = ShowcaseCapture.Argument("-proofFocus");
+            for (int i = 0; i < viewer.Source.FighterCount; i++)
+            {
+                if (!viewer.Bodies.Lofted(i) || viewer.Bodies.Culled(i)) continue;
+                Vector3 head = frame.Particle(i, Hacs.Sim.P.Head);
+                Vector3 v = camera.WorldToViewportPoint(head);
+                if (v.z < 1.2f || v.x < 0.15f || v.x > 0.85f || v.y < 0.15f || v.y > 0.85f) continue;
+                double score = v.z + (viewer.Bodies.CrowdDressOf(i) ? 0 : 100) + (kind == null || kind == "face" || viewer.Source.Fighter(i).Dress?.Kind == kind ? 0 : 1000);
+                if (kind == "face")
+                {
+                    // (-proofFocus face: a crowd man with no helm, his face to the camera, nearest; in his photo head first where there are such)
+                    FighterInfo f = viewer.Source.Fighter(i);
+                    if (!viewer.Bodies.CrowdMan(i)) continue;
+                    if (!string.IsNullOrEmpty(f.Body?.Face?.HelmKind)) score += 20;
+                    Vector3 across = frame.Particle(i, Hacs.Sim.P.RShoulder) - frame.Particle(i, Hacs.Sim.P.LShoulder);
+                    Vector3 facing = Vector3.Cross(across, Vector3.up).normalized * FaceSign;
+                    Vector3 toCamera = (camera.transform.position - head).normalized;
+                    if (Vector3.Dot(facing, toCamera) < 0.3f) continue;
+                    if (viewer.Heads != null && !viewer.Heads.CrowdFaceDrawn(i)) score += 50;
+                }
+                if (score < bestScore) { bestScore = score; best = i; }
+            }
+            return best;
+        }
+
+        private static void Capture(string dir, BattleViewer viewer, string name, bool log)
+        {
             RenderTexture was = RenderTexture.active;
             RenderTexture.active = _target;
             var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
@@ -104,8 +198,52 @@ namespace Hacs.Viewer.Showcase.Editor
             picture.Apply();
             RenderTexture.active = was;
             File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), picture.EncodeToJPG(90));
+            if (_focus >= 0 && viewer.ViewCamera != null && viewer.Drawn != null)
+            {
+                // (the close-up: a square round his head, three head-heights to a side, scaled up to 480 px)
+                Camera camera = viewer.ViewCamera;
+                Vector3 head = viewer.Drawn.Particle(_focus, Hacs.Sim.P.Head), neck = viewer.Drawn.Particle(_focus, Hacs.Sim.P.Neck);
+                Vector3 a = camera.WorldToViewportPoint(head), b = camera.WorldToViewportPoint(neck);
+                float side = Mathf.Clamp(Mathf.Abs(a.y - b.y) * _target.height * 5f, 96f, _target.height);
+                int x0 = Mathf.Clamp((int)(a.x * _target.width - side / 2), 0, _target.width - (int)side);
+                int y0 = Mathf.Clamp((int)(a.y * _target.height - side / 2), 0, _target.height - (int)side);
+                var crop = new Texture2D((int)side, (int)side, TextureFormat.RGB24, false);
+                crop.SetPixels(picture.GetPixels(x0, y0, (int)side, (int)side));
+                crop.Apply();
+                var up = RenderTexture.GetTemporary(480, 480);
+                Graphics.Blit(crop, up);
+                RenderTexture.active = up;
+                var big = new Texture2D(480, 480, TextureFormat.RGB24, false);
+                big.ReadPixels(new Rect(0, 0, 480, 480), 0, 0);
+                big.Apply();
+                RenderTexture.active = was;
+                RenderTexture.ReleaseTemporary(up);
+                File.WriteAllBytes(Path.Combine(dir, name + "-closeup.jpg"), big.EncodeToJPG(90));
+                UnityEngine.Object.DestroyImmediate(crop);
+                UnityEngine.Object.DestroyImmediate(big);
+                // (and the men round him: half the picture's width, centred on him)
+                int w = _target.width / 2, h = _target.height / 2;
+                int wx = Mathf.Clamp((int)(a.x * _target.width) - w / 2, 0, _target.width - w), wy = Mathf.Clamp((int)(a.y * _target.height) - h * 2 / 3, 0, _target.height - h);
+                var wide = new Texture2D(w, h, TextureFormat.RGB24, false);
+                wide.SetPixels(picture.GetPixels(wx, wy, w, h));
+                wide.Apply();
+                File.WriteAllBytes(Path.Combine(dir, name + "-wide.jpg"), wide.EncodeToJPG(90));
+                UnityEngine.Object.DestroyImmediate(wide);
+            }
             UnityEngine.Object.DestroyImmediate(picture);
-            File.WriteAllText(Path.Combine(dir, name + ".men.txt"), CrowdLog(viewer));
+            if (log)
+            {
+                FighterInfo f = _focus >= 0 ? viewer.Source.Fighter(_focus) : null;
+                string focus = f == null ? "close-up: none\n" : "close-up: man " + _focus + " " + f.Name + ", " + (f.Dress != null ? f.Dress.Kind + "/" + f.Dress.Design : "no dress") + ", helm '" + f.Body?.Face?.HelmKind + "', dress key " + (f.Dress != null && f.Body != null ? BodyRenderer.DressKey(f) : "") + "\n";
+                if (viewer.Heads != null)
+                {
+                    int near = 0;
+                    for (int i = 0; i < viewer.Source.FighterCount; i++) if (viewer.Heads.CrowdFaceDrawn(i)) near++;
+                    focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")\n";
+                }
+                File.WriteAllText(Path.Combine(dir, name + ".men.txt"), focus + CrowdLog(viewer));
+                File.WriteAllText(Path.Combine(dir, name + ".paints.txt"), viewer.Bodies.CrowdDressPaints());
+            }
             Debug.Log("[bigproof] still " + name);
         }
 
@@ -119,6 +257,7 @@ namespace Hacs.Viewer.Showcase.Editor
             FrameBuffer frame = viewer.Drawn;
             o.Append(bodies.CrowdDressSummary()).Append('\n');
             var watch = UnityEngine.Object.FindAnyObjectByType<Hacs.Viewer.LiveWatch>();
+            foreach (var w in UnityEngine.Object.FindObjectsByType<Hacs.Viewer.LiveWatch>(FindObjectsSortMode.None)) if (w.Viewer == viewer) watch = w;
             if (watch != null && watch.Sim is CSharpSim cs) lock (cs.Census) if (cs.Census.Count > 0) o.Append("sim census (the AI's detail tiers; the viewer does not read them): ").Append(cs.Census[cs.Census.Count - 1]).Append('\n');
             o.Append("man\tname\tcorner\tdist_m\tcrowd\tdrawn\tdressed\tnote\toutfit\n");
             var rows = new System.Collections.Generic.List<(double, string)>();
