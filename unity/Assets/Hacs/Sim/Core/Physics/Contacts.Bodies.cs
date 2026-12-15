@@ -129,6 +129,59 @@ namespace Hacs.Sim.Physics
 
         private static double[][] CapsuleEnds(Fighter fighter, in BodyCapsule part) => Capsules.CapsuleEnds(fighter, part.Capsule);
 
+        // The room a bound keeps over the reach it clears (m): far over the rounding of a few dozen additions, far under anything that touches.
+        private const double BodiesClearRoom = 1e-6;
+
+        /// <summary>
+        /// Whether every part PUSH_PAIRS pairs (the trunk, the head, the shoulders) of one body is clear of every one of the other's: each is within
+        /// a ball (round its pelvis, as far as its furthest end of those parts) and the balls are further apart than the parts' reaches
+        /// together, by BodiesClearRoom. Then no pair's gap is under its reach (the gap is at least the balls' gap), and pushApart's pair loop
+        /// would pass every pair by without a write. False if a part is missing (the loop says what that means).
+        /// </summary>
+        private static bool BodiesClear(Fighter first, Fighter second, OrderedMap<string, CapsuleCacheList> firstCapsules, OrderedMap<string, CapsuleCacheList> secondCapsules, ref PartsMemo firstParts, ref PartsMemo secondParts)
+        {
+            BodyCapsule trunk1 = PartOf(first, firstCapsules, "trunk", ref firstParts);
+            BodyCapsule head1 = PartOf(first, firstCapsules, "head", ref firstParts);
+            BodyCapsule trunk2 = PartOf(second, secondCapsules, "trunk", ref secondParts);
+            BodyCapsule head2 = PartOf(second, secondCapsules, "head", ref secondParts);
+            if (trunk1.Missing || head1.Missing || trunk2.Missing || head2.Missing) return false;
+            BodyCapsule shoulders1 = new BodyCapsule(ShoulderCapsule(first));
+            BodyCapsule shoulders2 = new BodyCapsule(ShoulderCapsule(second));
+            double[] x1 = first.X;
+            double[] x2 = second.X;
+            int pelvis = P.Pelvis * 3;
+            double ball1 = BallRound(x1, pelvis, trunk1, head1, shoulders1);
+            double ball2 = BallRound(x2, pelvis, trunk2, head2, shoulders2);
+            double reach1 = Js.Max(Js.Max(trunk1.Radius, head1.Radius * first.Body.Gear.HeadBulk), shoulders1.Radius);
+            double reach2 = Js.Max(Js.Max(trunk2.Radius, head2.Radius * second.Body.Gear.HeadBulk), shoulders2.Radius);
+            double dx = x1[pelvis] - x2[pelvis];
+            double dy = x1[pelvis + 1] - x2[pelvis + 1];
+            double dz = x1[pelvis + 2] - x2[pelvis + 2];
+            double apart = JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
+            // (NaN anywhere: the comparison is false, the loop runs.)
+            return apart - ball1 - ball2 >= reach1 + reach2 + BodiesClearRoom;
+        }
+
+        // The furthest any end of the three parts' axes is from the pelvis (m).
+        private static double BallRound(double[] x, int pelvis, in BodyCapsule trunk, in BodyCapsule head, in BodyCapsule shoulders)
+        {
+            double far = 0;
+            for (int part = 0; part < 3; part += 1)
+            {
+                BodyCapsule capsule = part == 0 ? trunk : part == 1 ? head : shoulders;
+                for (int end = 0; end < 2; end += 1)
+                {
+                    int at = (end == 0 ? capsule.A : capsule.B) * 3;
+                    double dx = x[at] - x[pelvis];
+                    double dy = x[at + 1] - x[pelvis + 1];
+                    double dz = x[at + 2] - x[pelvis + 2];
+                    double gap = JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
+                    if (gap > far || double.IsNaN(gap)) far = gap;
+                }
+            }
+            return far;
+        }
+
         /// <summary>
         /// physics.js:8621 pushApart. Bodies meet: trunks, shoulders and heads cannot overlap. The push is shared by inverse mass,
         /// so a heavy fighter moves a light one; and a charge that arrives fast hands its momentum over in a collision. The body
@@ -153,6 +206,8 @@ namespace Hacs.Sim.Physics
             int pairs = RunsUnder(world, first) || RunsUnder(world, second) ? PushAndLegPairCount : PushPairCount;
             double[] segmentPair = world.Engine.Physics.SegmentPair;
             PartsMemo firstParts = default, secondParts = default;
+            // Bodies whose trunks, heads and shoulders cannot reach each other (told by a bound with room to spare) touch in no pair: the loop is skipped.
+            if (pairs == PushPairCount && BodiesClear(first, second, firstCapsules, secondCapsules, ref firstParts, ref secondParts)) pairs = 0;
             for (int pair = 0; pair < pairs; pair += 1) // js-for-of
             {
                 string firstKey = PairKey(pair, false);
