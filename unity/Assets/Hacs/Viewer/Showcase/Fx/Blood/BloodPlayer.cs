@@ -204,9 +204,22 @@ namespace Hacs.Viewer.Showcase.Blood
 
         private FrameBuffer _aheadBuffer;
         private double[][] _aheadX, _aheadV;
-        private int _aheadFrame = -1, _aheadBatches, _aheadNext, _aheadLeft;
-        private readonly System.Threading.ManualResetEventSlim _aheadDone = new System.Threading.ManualResetEventSlim(true);
+        private int _aheadFrame = -1, _aheadNext;
         private System.Threading.WaitCallback _aheadWork;
+
+        // (round 32, the rare long blood frame: a worker below normal priority on a busy machine was put aside by the system while it held a batch of
+        // 32 men, and the main thread waited on it, once 324 ms.) Each man is now taken alone and made into the maker's own arrays; he is put in by
+        // whoever finishes him first (a man's state goes free, being made, being put in, in: <see cref="_aheadState"/>, the frame's generation times
+        // four plus that). The main thread, when it must have the frame, makes every man not yet in itself, the one a stalled worker holds among
+        // them: it never waits on a worker but for the few copies of a man being put in. A late worker's man is dropped (its state is of a frame done).
+        private int[] _aheadState;
+        private int _aheadGen;
+        private const int Free = 0, Making = 1, Putting = 2, In = 3;
+        [ThreadStatic] private static double[] _ownX, _ownV;
+        [ThreadStatic] private static BoneFrame[] _ownFrames;
+
+        /// <summary>(round 32, tests) Milliseconds a worker sleeps after taking a man: a worker the system has put aside.</summary>
+        public static int StallForTest;
 
         /// <summary>
         /// (round 30, the live frame's tail) A live battle's run: the frame whose men were made ahead (on the viewer's workers, since the last draw)
@@ -229,12 +242,22 @@ namespace Hacs.Viewer.Showcase.Blood
         /// <summary>Whether a frame's men are being made ahead.</summary>
         public bool Ahead => _aheadFrame >= 0;
 
-        /// <summary>Wait for the men being made ahead, and drop them (a seek, a reset, the player let go).</summary>
+        /// <summary>Drop the men being made ahead (a seek, a reset, the player let go): none not yet put in is put in after this.</summary>
         public void Settle()
         {
             if (_aheadFrame < 0) return;
-            TakeBatches();
-            _aheadDone.Wait();
+            int g = _aheadGen * 4;
+            for (int id = 0; id < _aheadState.Length; id++)
+            {
+                var spin = new System.Threading.SpinWait();
+                while (true)
+                {
+                    int s = System.Threading.Volatile.Read(ref _aheadState[id]);
+                    if (s == g + In) break;
+                    if (s == g + Putting) { spin.SpinOnce(); continue; }
+                    if (System.Threading.Interlocked.CompareExchange(ref _aheadState[id], g + In, s) == s) break;
+                }
+            }
             _aheadFrame = -1;
         }
 
@@ -247,47 +270,77 @@ namespace Hacs.Viewer.Showcase.Blood
                 _aheadX = new double[men][];
                 _aheadV = new double[men][];
                 for (int i = 0; i < men; i++) { _aheadX[i] = new double[45]; _aheadV[i] = new double[45]; }
+                _aheadState = new int[men];
+                for (int i = 0; i < men; i++) _aheadState[i] = In;
             }
             int frame = Frame + 1;
             Source.ReadFrame(frame, _aheadBuffer);
             _aheadFrame = frame;
-            _aheadBatches = (men + Batch - 1) / Batch;
-            _aheadLeft = _aheadBatches;
-            if (_aheadBatches == 0) { _aheadDone.Set(); System.Threading.Interlocked.Exchange(ref _aheadNext, 0); return; }
-            _aheadDone.Reset();
-            // (the batch counter last: a worker of an earlier frame's that starts late takes this frame's batches, all set by then)
+            // (the men's states of the new generation, then the generation, then the counter: a worker takes a man only by his state's being free in its generation)
+            int gen = (_aheadGen + 1) & 0x0FFFFFFF;
+            for (int id = 0; id < men; id++) System.Threading.Volatile.Write(ref _aheadState[id], gen * 4 + Free);
+            System.Threading.Volatile.Write(ref _aheadGen, gen);
             System.Threading.Interlocked.Exchange(ref _aheadNext, 0);
-            int workers = Math.Min(ViewerWorkers.BloodAheadWorkers, _aheadBatches);
-            for (int w = 0; w < workers; w++) ViewerWorkers.Queue(_aheadWork ??= _ => TakeBatches(), null);
+            if (men == 0) return;
+            int workers = Math.Min(ViewerWorkers.BloodAheadWorkers, men);
+            for (int w = 0; w < workers; w++) ViewerWorkers.Queue(_aheadWork ??= _ => TakeMen(true), null);
         }
 
-        /// <summary>Men's batches taken until none is left (a worker's, and the main thread's when it must wait: it helps).</summary>
-        private void TakeBatches()
+        /// <summary>Free men taken one by one until none is left (a worker's, and the main thread's first when it must have the frame).</summary>
+        private void TakeMen(bool worker)
         {
+            int gen = System.Threading.Volatile.Read(ref _aheadGen), g = gen * 4, frame = _aheadFrame;
             while (true)
             {
-                int batch = System.Threading.Interlocked.Increment(ref _aheadNext) - 1;
-                if (batch >= _aheadBatches) return;
-                int end = Math.Min(World.Count, (batch + 1) * Batch);
-                for (int id = batch * Batch; id < end; id++) AheadMan(id);
-                if (System.Threading.Interlocked.Decrement(ref _aheadLeft) == 0) _aheadDone.Set();
+                int id = System.Threading.Interlocked.Increment(ref _aheadNext) - 1;
+                if (id >= _aheadState.Length || System.Threading.Volatile.Read(ref _aheadGen) != gen) return;
+                if (System.Threading.Interlocked.CompareExchange(ref _aheadState[id], g + Making, g + Free) != g + Free) continue;
+                if (worker && StallForTest > 0) System.Threading.Thread.Sleep(StallForTest);
+                MakeOwn(id, frame);
+                if (System.Threading.Interlocked.CompareExchange(ref _aheadState[id], g + Putting, g + Making) != g + Making) continue;
+                PutOwn(id);
+                System.Threading.Volatile.Write(ref _aheadState[id], g + In);
             }
         }
 
-        /// <summary>A man's part of the frame made ahead: into the ahead arrays and his spare bone frames (nothing the draw reads is written).</summary>
-        private void AheadMan(int id)
+        /// <summary>A man's part of the frame made ahead, into the maker's own arrays (nothing another thread reads is written).</summary>
+        private void MakeOwn(int id, int frame)
         {
-            double[] x = _aheadX[id];
-            Move(_aheadFrame, _aheadBuffer.Particles, id, World.X[id], x, _aheadV[id]);
-            if (_rigs[id] != null) Bones(id, x, _previous[id]);
+            double[] x = _ownX ??= new double[45], v = _ownV ??= new double[45];
+            Move(frame, _aheadBuffer.Particles, id, World.X[id], x, v);
+            if (_rigs[id] != null) Bones(id, x, _ownFrames ??= new BoneFrame[Rig.BoneCount]);
+        }
+
+        /// <summary>The maker's man put in: into the ahead arrays and his spare bone frames.</summary>
+        private void PutOwn(int id)
+        {
+            Array.Copy(_ownX, _aheadX[id], 45);
+            Array.Copy(_ownV, _aheadV[id], 45);
+            if (_rigs[id] != null) Array.Copy(_ownFrames, _previous[id], Rig.BoneCount);
         }
 
         /// <summary>The frame made ahead taken in (its men's arrays swapped in) and finished.</summary>
         private void FinishAhead()
         {
-            TakeBatches();
-            _aheadDone.Wait();
-            int frame = _aheadFrame;
+            TakeMen(false);
+            // (the men a worker still holds: made here too, and put in by whichever is first)
+            int g = _aheadGen * 4, frame = _aheadFrame;
+            for (int id = 0; id < _aheadState.Length; id++)
+            {
+                bool made = false;
+                var spin = new System.Threading.SpinWait();
+                while (true)
+                {
+                    int s = System.Threading.Volatile.Read(ref _aheadState[id]);
+                    if (s == g + In) break;
+                    if (s == g + Putting) { spin.SpinOnce(); continue; }
+                    if (!made) { MakeOwn(id, frame); made = true; continue; }
+                    if (System.Threading.Interlocked.CompareExchange(ref _aheadState[id], g + Putting, s) != s) continue;
+                    PutOwn(id);
+                    System.Threading.Volatile.Write(ref _aheadState[id], g + In);
+                    break;
+                }
+            }
             _aheadFrame = -1;
             KnowPieces();
             for (int id = 0; id < World.Count; id++)
