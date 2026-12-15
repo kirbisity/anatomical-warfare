@@ -17,6 +17,8 @@ Nothing needs Unity running. `Tools~` is ignored by Unity and the dotnet-sim pro
     cd unity/Tools~/monobench/cli && dotnet build -c Release -o ../cliout               # the same harness on .NET (CoreCLR): cliout/MonoBenchCli.exe <repo root> n=510 camera=1 steps=120
                                                                                           # (its mode=hash output equals Mono's apart from the first line)
 
+`warm` and `steps` are STEPS in the probe run but, in the live run, `warm` is TICKS of 6 steps each (the host's MostSteps) and `steps` is steps: `warm=300` puts the live window at step ~1818, not 300. To compare the probe's phases with the live tick at the same point of the battle, give `pwarm=<steps>` (the probe's warm-up, default `warm`): the live run prints "live window starts at step N"; use `pwarm=N`. `probe=0` skips the probe run (live run only).
+
 `battle=sandbox` makes it the player's `-hacsBattle sandboxN` instead (N gladiators in the Colosseum through the sandbox entry; the default is the custom battle); the probe prints `LargeBattle`/`TableOn` and the live run's GC counts.
 
 `n` is the man count (BigBattleBench's custom file: England against Japan, through the host's start packet); `camera=1` sends the watching camera's view

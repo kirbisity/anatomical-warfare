@@ -139,7 +139,7 @@ namespace Hacs.MonoBench
 
         public static int Main2(string repo, string[] args)
         {
-            int n = 510, steps = 120, warm = 10, prof = 0; bool camera = true; string mode = "probe";
+            int n = 510, steps = 120, warm = 10, prof = 0, pwarm = -1; bool noProbe = false; bool camera = true; string mode = "probe";
             foreach (string a in args)
             {
                 string[] kv = a.Split('=');
@@ -149,6 +149,8 @@ namespace Hacs.MonoBench
                 else if (kv[0] == "warm") warm = int.Parse(kv[1]);
                 else if (kv[0] == "camera") camera = kv[1] == "1";
                 else if (kv[0] == "mode") mode = kv[1];
+                else if (kv[0] == "pwarm") pwarm = int.Parse(kv[1]);
+                else if (kv[0] == "probe") noProbe = kv[1] == "0";
                 else if (kv[0] == "prof") prof = int.Parse(kv[1]);
                 else if (kv[0] == "battle") Sandbox = kv[1] == "sandbox";
                 else if (kv[0] == "typed") Typed = kv[1] == "1";
@@ -178,9 +180,10 @@ namespace Hacs.MonoBench
                 sampler.Start();
             }
             double think = 0, step = 0;
-            for (int s = 0; s < warm + steps; s++)
+            int pw = pwarm >= 0 ? pwarm : warm, ps = noProbe ? 0 : steps; if (noProbe) pw = 0;
+            for (int s = 0; s < pw + ps; s++)
             {
-                if (s == warm) probe.Reset();
+                if (s == pw) probe.Reset();
                 long t0 = Stopwatch.GetTimestamp();
                 if (sampler != null) sampler.Tag = tagThink;
                 SimStep.ThinkStep(play, world, host.Command, host.Orders.Orders, SimStep.Step, host.Hooks);
@@ -188,11 +191,11 @@ namespace Hacs.MonoBench
                 if (sampler != null) sampler.Tag = 0;
                 Stepping.Step(world, SimStep.Step, probe);
                 long t2 = Stopwatch.GetTimestamp();
-                if (s >= warm) { think += (t1 - t0) * 1000.0 / Stopwatch.Frequency; step += (t2 - t1) * 1000.0 / Stopwatch.Frequency; }
+                if (s >= pw) { think += (t1 - t0) * 1000.0 / Stopwatch.Frequency; step += (t2 - t1) * 1000.0 / Stopwatch.Frequency; }
             }
-            double per = 1.0 / steps;
+            double per = 1.0 / Math.Max(1, ps);
             var o = new StringBuilder();
-            o.Append("fighters ").Append(world.Fighters.Count).Append(", ").Append(steps).Append(" steps after ").Append(warm).Append(" warm-up\n");
+            o.Append("fighters ").Append(world.Fighters.Count).Append(", ").Append(ps).Append(" steps after ").Append(pw).Append(" warm-up\n");
             o.Append("total (think + step) ms/step ").Append(F((think + step) * per)).Append("\n");
             o.Append("| ThinkStep | ").Append(F(think * per)).Append(" |\n");
             for (int i = 0; i < Stepping.StepPhaseCount; i++) if (probe.StepMs[i] * per >= 0.005) o.Append("| step ").Append((StepPhase)i).Append(" | ").Append(F(probe.StepMs[i] * per)).Append(" |\n");
@@ -204,7 +207,7 @@ namespace Hacs.MonoBench
             for (int i = 0; i < 3; i++) Tick(live, i, view);
             int tick = 3;
             for (int w = 0; w < warm; w++) Tick(live, tick++, view);
-            int steps1 = live.Host.Host.Steps;
+            int steps1 = live.Host.Host.Steps; Console.WriteLine("live window starts at step " + steps1);
             int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
             var sw = Stopwatch.StartNew();
             if (sampler != null) sampler.Tag = tagLive;

@@ -162,6 +162,76 @@ namespace Hacs.Sim.Physics
             return apart - ball1 - ball2 >= reach1 + reach2 + BodiesClearRoom;
         }
 
+        /// <summary>
+        /// Which of PUSH_PAIRS' seven pairs of parts (bit k for pair k) are clear of each other by their balls: each part's axis (its two ends, as WriteCapsuleEnds
+        /// has them) lies in a ball at its middle, and two parts further apart than their balls and their reach together, by BodiesClearRoom, are further
+        /// apart than their reach, so pushApart's loop would pass the pair by with no write. 0 (none told clear) if a part is missing.
+        /// </summary>
+        private static int PartsClear(Fighter first, Fighter second, OrderedMap<string, CapsuleCacheList> firstCapsules, OrderedMap<string, CapsuleCacheList> secondCapsules, ref PartsMemo firstParts, ref PartsMemo secondParts)
+        {
+            BodyCapsule trunk1 = PartOf(first, firstCapsules, "trunk", ref firstParts);
+            BodyCapsule head1 = PartOf(first, firstCapsules, "head", ref firstParts);
+            BodyCapsule trunk2 = PartOf(second, secondCapsules, "trunk", ref secondParts);
+            BodyCapsule head2 = PartOf(second, secondCapsules, "head", ref secondParts);
+            if (trunk1.Missing || head1.Missing || trunk2.Missing || head2.Missing) return 0;
+            BodyCapsule shoulders1 = new BodyCapsule(ShoulderCapsule(first));
+            BodyCapsule shoulders2 = new BodyCapsule(ShoulderCapsule(second));
+            PartBall t1 = BallOf(first, trunk1), h1 = BallOf(first, head1), s1 = BallOf(first, shoulders1);
+            PartBall t2 = BallOf(second, trunk2), h2 = BallOf(second, head2), s2 = BallOf(second, shoulders2);
+            // (The radius a pair meets at: the head's in the gear it wears, as the loop has it.)
+            double headReach1 = head1.Radius * first.Body.Gear.HeadBulk;
+            double headReach2 = head2.Radius * second.Body.Gear.HeadBulk;
+            int clear = 0;
+            // PUSH_PAIRS: trunk-trunk, head-head, head-trunk, trunk-head, shoulders-trunk, trunk-shoulders, shoulders-shoulders.
+            if (BallsClear(t1, t2, trunk1.Radius + trunk2.Radius)) clear |= 1;
+            if (BallsClear(h1, h2, headReach1 + headReach2)) clear |= 2;
+            if (BallsClear(h1, t2, headReach1 + trunk2.Radius)) clear |= 4;
+            if (BallsClear(t1, h2, trunk1.Radius + headReach2)) clear |= 8;
+            if (BallsClear(s1, t2, shoulders1.Radius + trunk2.Radius)) clear |= 16;
+            if (BallsClear(t1, s2, trunk1.Radius + shoulders2.Radius)) clear |= 32;
+            if (BallsClear(s1, s2, shoulders1.Radius + shoulders2.Radius)) clear |= 64;
+            return clear;
+        }
+
+        private struct PartBall
+        {
+            public double X, Y, Z, Half;
+        }
+
+        // A part's axis as WriteCapsuleEnds writes it (its a end, and its b end, scaled by bLength where that is set), the ball round the axis's middle.
+        private static PartBall BallOf(Fighter fighter, in BodyCapsule part)
+        {
+            double[] x = fighter.X;
+            int aAt = part.A * 3;
+            int bAt = part.B * 3;
+            double ax = x[aAt], ay = x[aAt + 1], az = x[aAt + 2];
+            double bx, by, bz;
+            double? bLength = part.Capsule.BLength;
+            if (bLength.HasValue && bLength.Value != 0 && !double.IsNaN(bLength.Value))
+            {
+                double along = bLength.Value;
+                bx = ax + (x[bAt] - ax) * along;
+                by = ay + (x[bAt + 1] - ay) * along;
+                bz = az + (x[bAt + 2] - az) * along;
+            }
+            else
+            {
+                bx = x[bAt];
+                by = x[bAt + 1];
+                bz = x[bAt + 2];
+            }
+            double lx = bx - ax, ly = by - ay, lz = bz - az;
+            return new PartBall { X = (ax + bx) / 2, Y = (ay + by) / 2, Z = (az + bz) / 2, Half = JsMath.Sqrt(lx * lx + ly * ly + lz * lz) / 2 };
+        }
+
+        // (NaN anywhere: the comparison is false, the pair is not told clear.)
+        private static bool BallsClear(in PartBall one, in PartBall two, double reach)
+        {
+            double dx = one.X - two.X, dy = one.Y - two.Y, dz = one.Z - two.Z;
+            double apart = JsMath.Sqrt(dx * dx + dy * dy + dz * dz);
+            return apart - one.Half - two.Half >= reach + BodiesClearRoom;
+        }
+
         // The furthest any end of the three parts' axes is from the pelvis (m).
         private static double BallRound(double[] x, int pelvis, in BodyCapsule trunk, in BodyCapsule head, in BodyCapsule shoulders)
         {
@@ -207,9 +277,18 @@ namespace Hacs.Sim.Physics
             double[] segmentPair = world.Engine.Physics.SegmentPair;
             PartsMemo firstParts = default, secondParts = default;
             // Bodies whose trunks, heads and shoulders cannot reach each other (told by a bound with room to spare) touch in no pair: the loop is skipped.
-            if (pairs == PushPairCount && BodiesClear(first, second, firstCapsules, secondCapsules, ref firstParts, ref secondParts)) pairs = 0;
+            int clearPairs = 0;
+            if (pairs == PushPairCount)
+            {
+                if (BodiesClear(first, second, firstCapsules, secondCapsules, ref firstParts, ref secondParts)) pairs = 0;
+                else clearPairs = PartsClear(first, second, firstCapsules, secondCapsules, ref firstParts, ref secondParts);
+            }
+            // (A pair that touched pushed particles about: the balls were drawn before it, and tell nothing of the pairs after.)
+            bool pushed = false;
             for (int pair = 0; pair < pairs; pair += 1) // js-for-of
             {
+                // (A pair of parts told clear by their balls, with nothing moved since they were drawn: the loop would pass it by with no write.)
+                if (!pushed && ((clearPairs >> pair) & 1) != 0) continue;
                 string firstKey = PairKey(pair, false);
                 string secondKey = PairKey(pair, true);
                 BodyCapsule one = PartOf(first, firstCapsules, firstKey, ref firstParts);
@@ -223,6 +302,7 @@ namespace Hacs.Sim.Physics
                 // A head meets another in whatever it wears (a great helm is a can well wider than the head).
                 double reach = one.Radius * (firstKey == "head" ? first.Body.Gear.HeadBulk : 1) + two.Radius * (secondKey == "head" ? second.Body.Gear.HeadBulk : 1);
                 if (distance >= reach || distance < 1e-9) continue;
+                pushed = true;
                 if (placed)
                 {
                     if (first.UnposedAt == world.Steps) first.PoseOverlapAt = world.Steps;

@@ -576,6 +576,27 @@ namespace Hacs.Sim.Physics
             foreach (string key in attacker.Contacts) if (key.StartsWith(prefix, System.StringComparison.Ordinal) && !GuardKey(key)) attacker.Contacts.Remove(key); // js-for-of
         }
 
+        /// <summary>
+        /// Whether any contact the man remembers could be with this defender: a key starts with the defender's id and a colon (`id:limb:part`). Where none does,
+        /// what is asked of his contacts with him (a key to remove, the keys to search) finds nothing and changes nothing, and its key is not made. True
+        /// (it may) for an id that is not a whole number below 2^53, and for a long run of digits.
+        /// </summary>
+        private static bool MayRemember(OrderedSet<string> contacts, double id)
+        {
+            if (!(id >= 0 && id < 9007199254740992.0 && System.Math.Floor(id) == id)) return true;
+            long want = (long)id;
+            for (int slot = 0; slot < contacts.Slots; slot += 1)
+            {
+                if (!contacts.TryAt(slot, out string key) || key == null) continue;
+                long digits = 0;
+                int at = 0;
+                while (at < key.Length && key[at] >= '0' && key[at] <= '9' && at < 16) { digits = digits * 10 + (key[at] - '0'); at += 1; }
+                if (at == 0) continue;
+                if (at == 16 || (at < key.Length && key[at] == ':' && digits == want)) return true;
+            }
+            return false;
+        }
+
         /// <summary>physics.js:8373 collideStriker: one striker of the attacker against the defender.</summary>
         private static void CollideStriker(World world, Fighter attacker, Fighter defender, Striker striker, double time)
         {
@@ -598,7 +619,7 @@ namespace Hacs.Sim.Physics
                     to != null ? to[0] : ends[bAt], to != null ? to[1] : ends[bAt + 1], to != null ? to[2] : ends[bAt + 2]);
                 if (gap - striker.Radius > defender.ReachBound.Value)
                 {
-                    if (attacker.Contacts.Count != 0)
+                    if (attacker.Contacts.Count != 0 && MayRemember(attacker.Contacts, defender.Id))
                     {
                         string prefixOut = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
                         if (defender.Shield != null && defender.State != "out") attacker.Contacts.Remove(prefixOut + "shield");
@@ -620,7 +641,7 @@ namespace Hacs.Sim.Physics
             // (The prefix is a string made of numbers and names, with no side effect: made when first asked, and at once when he remembers anything to search.)
             string prefix = null;
             bool touching = false;
-            if (attacker.Contacts.Count != 0)
+            if (attacker.Contacts.Count != 0 && MayRemember(attacker.Contacts, defender.Id))
             {
                 prefix = Js.NumberToString(defender.Id) + ":" + striker.Key + ":";
                 foreach (string key in attacker.Contacts) // js-for-of
