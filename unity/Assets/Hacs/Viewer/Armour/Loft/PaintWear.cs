@@ -116,6 +116,47 @@ namespace Hacs.Viewer
         {
             if (!(amount > 0) || regions == null || bindPoints == null) return;
             spec = spec ?? PageSpec;
+            Marks(positions, normals, regions, bindPoints, amount, spec, (vertex, mud, grime, fray, sweat, sun) => WornColour(colors, vertex * 3, mud, grime, fray, sweat, sun, spec));
+        }
+
+        /// <summary>
+        /// (crowd dress) <see cref="Wear"/>'s marks of each worn vertex, kept: a build painted in several colourings wears the same marks, worked out once.
+        /// Null where Wear does nothing.
+        /// </summary>
+        public sealed class WearMarks
+        {
+            public double Amount;
+            public readonly List<int> Vertices = new List<int>();
+            public readonly List<double> Values = new List<double>();
+        }
+
+        public static WearMarks MarksOf(float[] positions, float[] normals, string[] regions, D3[] bindPoints, double amount, Spec spec = null)
+        {
+            if (!(amount > 0) || regions == null || bindPoints == null) return null;
+            spec = spec ?? PageSpec;
+            var marks = new WearMarks { Amount = amount };
+            Marks(positions, normals, regions, bindPoints, amount, spec, (vertex, mud, grime, fray, sweat, sun) =>
+            {
+                marks.Vertices.Add(vertex);
+                marks.Values.Add(mud); marks.Values.Add(grime); marks.Values.Add(fray); marks.Values.Add(sweat); marks.Values.Add(sun);
+            });
+            return marks;
+        }
+
+        /// <summary>(crowd dress) The kept marks laid on <paramref name="colors"/>: what <see cref="Wear"/> would do with the same marks.</summary>
+        public static void Apply(float[] colors, WearMarks marks, Spec spec = null)
+        {
+            if (marks == null) return;
+            spec = spec ?? PageSpec;
+            for (int k = 0; k < marks.Vertices.Count; k++)
+                WornColour(colors, marks.Vertices[k] * 3, marks.Values[k * 5], marks.Values[k * 5 + 1], marks.Values[k * 5 + 2], marks.Values[k * 5 + 3], marks.Values[k * 5 + 4], spec);
+        }
+
+        private delegate void MarkOf(int vertex, double mud, double grime, double fray, double sweat, double sun);
+
+        // (wearCloth's sums, each worn vertex's marks handed on in the vertices' order)
+        private static void Marks(float[] positions, float[] normals, string[] regions, D3[] bindPoints, double amount, Spec spec, MarkOf mark)
+        {
             float[] above = HeightsAboveHem(positions, regions, spec.HemReach);
             D3 neck = bindPoints[P.Neck];
             D3[] shoulders = { bindPoints[P.LShoulder], bindPoints[P.RShoulder] };
@@ -151,7 +192,7 @@ namespace Hacs.Viewer
                 double sweat = amount * spec.Sweat * Math.Min(1, Math.Max(armpit, Math.Max(collar, back))) * (0.6 + 0.4 * blotch);
                 // Sun: a little everywhere, most on the faces turned up.
                 double sun = amount * spec.Fade * (spec.FadeAll + (1 - spec.FadeAll) * JsMath.Pow(Math.Max(0, ny), 1.5));
-                WornColour(colors, vertex * 3, mud, amount * spec.Grime, fray, sweat, sun, spec);
+                mark(vertex, mud, amount * spec.Grime, fray, sweat, sun);
             }
         }
 

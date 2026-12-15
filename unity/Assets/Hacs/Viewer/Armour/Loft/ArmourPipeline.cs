@@ -71,9 +71,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The man's lofted armour, built, fitted and finished: the arrays the renderer takes. <paramref name="rig"/>: his sex's base mesh.</summary>
-        public static FitFinal Build(BodyRecord body, ArmourDress dress, BaseRig rig)
+        public static FitFinal Build(BodyRecord body, ArmourDress dress, BaseRig rig, LoftDetail detail = null)
         {
-            FitMesh mesh = Fitted(body, dress, rig, out ArmourParts parts);
+            FitMesh mesh = Fitted(body, dress, rig, out ArmourParts parts, detail);
             FitFinishInputs.LoftJoints(body, rig, out D3[] points, out BoneFrame[] frames);
             var inputs = new FitFinishInputs
             {
@@ -85,13 +85,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The build and the fit (loftbody.js :4939-6181): the pieces lofted, the base skin added (G5a's neck under the head), the pieces fitted to it.</summary>
-        public static FitMesh Fitted(BodyRecord body, ArmourDress dress, BaseRig rig, out ArmourParts parts)
+        public static FitMesh Fitted(BodyRecord body, ArmourDress dress, BaseRig rig, out ArmourParts parts, LoftDetail detail = null)
         {
-            ArmourMesh built = ArmourBuild.Pieces(body, dress, rig);
+            ArmourMesh built = ArmourBuild.Pieces(body, dress, rig, detail);
             FitMesh mesh = FitFromBuild.Mesh(built, out FitPart[] partList);
             parts = new ArmourParts(built, partList, dress, Spec);
             FitBaseSkin.Add(mesh, body, rig, parts, partList, Spec);
-            FitCloth.Run(mesh, partList, parts, Spec, Js2.Truthy(dress.Look.Get("armor")));
+            FitCloth.Run(mesh, partList, parts, Spec, Js2.Truthy(dress.Look.Get("armor")), detail);
             FitBoards.RidePieces(mesh);
             ArmourLoft.RelayDecals(mesh);
             FitBoards.CapsFollow(mesh, Spec);

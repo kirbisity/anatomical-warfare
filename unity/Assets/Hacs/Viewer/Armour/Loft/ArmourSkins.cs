@@ -90,6 +90,33 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The plan of <see cref="Paint(BodyRecord, BaseRig, PaintPlan, FitFinal)"/> (main thread), from the man's <see cref="ArmourPipeline.DressOf(DressInputs)"/>.</summary>
+        /// <summary>
+        /// (crowd dress) <paramref name="first"/>'s build painted to another plan of the same dress: only the colours made again (the roles, the wear, the
+        /// polymer darkening); the masks and parts are the regions', the same, and shared. The same as <see cref="Paint(BodyRecord, BaseRig, PaintPlan, FitFinal)"/>
+        /// over first's build would give. Null where that is not so: a kit that grows gear onto the build, or a matte that differs.
+        /// </summary>
+        /// <param name="marks">The wear's marks of the build, kept for its next paint: made here when it holds none of this plan's amount.</param>
+        public static ArmourPaint Repaint(ArmourPaint first, BodyRecord body, BaseRig rig, PaintPlan plan, ref ClothWear.WearMarks marks)
+        {
+            if (first == null || KitGear.Carries(plan.Kind) || KitGear.Carries(first.Kind) || plan.Matte != first.Matte) return null;
+            FitFinal final = first.Final;
+            var paint = new ArmourPaint
+            {
+                Final = final, Dress = plan.Dress, Palette = plan.Palette, Matte = plan.Matte, Kind = plan.Kind, Lacquer = plan.Lacquer, Cord = plan.Cord,
+                SteelMask = first.SteelMask, SkinMask = first.SkinMask, Parts = first.Parts,
+            };
+            paint.Colors = PaintRoles.Colors(final.Regions, paint.Palette, new R128Color(plan.SkinHex));
+            if (!(plan.Wear > 0)) { ArmourFinish.Darken(paint); return paint; }
+            if (marks == null || marks.Amount != plan.Wear)
+            {
+                D3[] bindPoints = BaseBody.BindJointsOf(rig, Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
+                marks = ClothWear.MarksOf(final.Positions, final.Normals, final.Regions, bindPoints, plan.Wear);
+            }
+            ClothWear.Apply(paint.Colors, marks);
+            ArmourFinish.Darken(paint);
+            return paint;
+        }
+
         public static PaintPlan Plan(DressInputs record, ArmourDress dress, int skinHex, int cornerHex)
         {
             if (dress == null || !DressTables.Get(out Tables t, out MemoTables memo)) return null;

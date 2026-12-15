@@ -218,6 +218,20 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
   do not keep). So a look's soft hanging part, such as a kettle hat's mail coif or a bascinet's aventail, hangs as its stiff baked
   cylinder under the brim, instead of being laid over the head as on a lead. That is his real kit, not a second helmet: the dress draws no headgear.
   `-hacsCrowdBare` turns the dress off.
+- **The crowd dress's cost (w4k).** custom500's 28 dress builds took 40.8 s of one thread. FitCloth was 25.5 s of that, mostly the page's
+  atan2/sin/cos run for every pair of a ring's points. Shared fixes, the same output bit for bit (the body and armour goldens unchanged):
+  - FitCloth: the exact wrapped angle only near the span's edge; the along passes copy only their own piece; the reach scan reuses one
+    stamped grid of cells and one list, and works out each sample's leg, arm and side once; IsLeg without substrings.
+  - FitBoards.PieceRadius: the exact turn only for the points that could be nearest.
+  - FitLayers.Surface: its scratch collections reused.
+  Crowd only (leads pass no `LoftDetail`, so their path is untouched):
+  - A coarser loft: half the sides and rings, and the skin sampled 3 times as far apart (`-hacsCrowdSides/-hacsCrowdRows/-hacsCrowdSampling`).
+  - A group's later paints recolour the first: the masks, parts, mesh arrays and wear marks are shared (`ArmourSkins.Repaint`,
+    `SplitMeshes.Repainted`, `ClothWear.MarksOf/Apply`).
+  Together, on the Mac with one worker: 40.8 s to 4.9-5.5 s for custom500's dress (shared fixes alone: 19.5-21 s). At load it builds on
+  `LoadWorkers` threads (half the cores, at most 8; `-hacsCrowdLoadWorkers`).
+  `-hacsCrowdProfile` logs each step's time; `-hacsCrowdDetailAB` builds the other detail too, so BigBattleProof can show the same frame both
+  ways.
 - **Crowd faces near the camera.** A crowd head is the template's coarse lattice painted from the face's thumbnail (`painted: true`, face.js
   :654-662), which reads as a smooth ball at a few metres. `HeadRendererCrowdFaces.cs`: a crowd man whose head stands `CrowdFacePixels` (24,
   with `LodBand`; `-hacsCrowdFacePixels`) tall or more is drawn in his template's photo head instead, as a lead's (full lattice, the face's

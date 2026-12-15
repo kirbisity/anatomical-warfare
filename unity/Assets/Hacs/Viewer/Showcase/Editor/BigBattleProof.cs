@@ -92,6 +92,16 @@ namespace Hacs.Viewer.Showcase.Editor
             if (_opened < 0) _opened = EditorApplication.timeSinceStartup;
             // (-proofParts: after each still, the same view with the kit (helmets, weapons) left out, then with the armour left out, two frames apart: which
             // draw a shape belongs to; each with a close-up of the nearest dressed man's head)
+            if (_detailPhase > 0)
+            {
+                // (-proofDetailAB: the same view a few frames on with the crowd's dresses at the other loft detail)
+                if (++_partsWait < 3) return;
+                _partsWait = 0;
+                Capture(dir, viewer, _partsName + "-otherdetail", log: false);
+                viewer.Bodies.SwapCrowdDetail();
+                _detailPhase = 0;
+                return;
+            }
             if (_facePhase > 0)
             {
                 // (-proofFaces: the same view a few frames on with every crowd man in his painted head, the round before's)
@@ -126,6 +136,13 @@ namespace Hacs.Viewer.Showcase.Editor
                 _partsWait = 0;
                 DrawParts.Kit = false;
             }
+            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDetailAB") >= 0)
+            {
+                _partsName = name;
+                _detailPhase = 1;
+                _partsWait = 0;
+                viewer.Bodies.SwapCrowdDetail();
+            }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofFaces") >= 0)
             {
                 _partsName = name;
@@ -136,7 +153,7 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
-        private static int _partsPhase, _partsWait, _facePhase, _focus = -1;
+        private static int _partsPhase, _partsWait, _facePhase, _detailPhase, _focus = -1;
         private static double _faceWas;
         /// <summary>Which way the shoulders' cross turns: -proofFaceSign -1 flips it.</summary>
         private static float FaceSign => ShowcaseCapture.Argument("-proofFaceSign") == "-1" ? -1f : 1f;
@@ -243,6 +260,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 File.WriteAllText(Path.Combine(dir, name + ".men.txt"), focus + CrowdLog(viewer));
                 File.WriteAllText(Path.Combine(dir, name + ".paints.txt"), viewer.Bodies.CrowdDressPaints());
+                if (BodyRenderer.Profile) File.WriteAllText(Path.Combine(dir, name + ".profile.txt"), BodyRenderer.ProfileReport());
             }
             Debug.Log("[bigproof] still " + name);
         }

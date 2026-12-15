@@ -57,6 +57,24 @@ namespace Hacs.Viewer
             public SplitPart[] Parts;
         }
 
+        /// <summary>(crowd dress) <paramref name="d"/> with its paint made again from <paramref name="colors"/>, as <see cref="Prepare"/> makes it; the rest shared.</summary>
+        public static SplitData Repainted(SplitData d, string name, float[] colors, float[] occlusion, Func<float, float> linear)
+        {
+            var paint = new Color[d.Vertices];
+            for (int v = 0; v < d.Vertices; v++)
+            {
+                float alpha = occlusion != null ? occlusion[v] : 1f;
+                paint[v] = linear == null
+                    ? LookColor.ToLinear(new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], alpha))
+                    : new Color(linear(colors[v * 3]), linear(colors[v * 3 + 1]), linear(colors[v * 3 + 2]), alpha);
+            }
+            return new SplitData
+            {
+                Name = name, Vertices = d.Vertices, Points = d.Points, Turned = d.Turned, Bones = d.Bones, Weights = d.Weights, Paint = paint, Uv0 = d.Uv0, Bare = d.Bare,
+                Tangents = d.Tangents, Loose4 = d.Loose4, FallOff = d.FallOff, FallWay = d.FallWay, Loose = d.Loose, Triangles = d.Triangles, Parts = d.Parts,
+            };
+        }
+
         /// <summary>
         /// Everything of <see cref="Build"/> but the Unity mesh. <paramref name="linear"/>: the sRGB-to-linear curve for the paint (null: LookColor.ToLinear's,
         /// Unity's; a worker thread passes its own, plain C#).
