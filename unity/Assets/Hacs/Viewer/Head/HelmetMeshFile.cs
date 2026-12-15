@@ -62,6 +62,13 @@ namespace Hacs.Viewer
         /// <summary>Let go of the inflated file a lazy file holds while its pieces are read (a battle's men bound); read again if a piece is asked for later.</summary>
         public void Settle() { lock (_gate) { _inflated = null; _idle = 0; if (PackedAgain != null && _packed != null) _packed = null; } }
 
+        /// <summary>
+        /// (mac/crowdlooks) The packed file taken back now, on this thread, if <see cref="Settle"/> let it go: <see cref="PackedAgain"/> reads Resources, which
+        /// is the main thread's alone, and the pieces may next be read on workers (HelmetLooks.Warm). A second battle's open (after the menu's backdrop fight
+        /// settled the file) read it on a worker: "Load can only be called from the main thread", and the battle's viewer never opened.
+        /// </summary>
+        public void Unsettle() { lock (_gate) { if (_packed == null && _inflated == null && PackedAgain != null) _packed = PackedAgain(); } }
+
         private int _idle;
         /// <summary>A frame gone by (HelmetDresser.Draw): the inflated file let go once <paramref name="frames"/> frames have passed with no piece read, so the
         /// men bound over a fight's first frames read it once, not a frame each.</summary>
