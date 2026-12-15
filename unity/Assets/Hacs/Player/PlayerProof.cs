@@ -189,6 +189,7 @@ namespace Hacs.Player
             _frames.Clear();
             _liveMs.Clear();
             FrameCost.Reset();
+            AppliedCost.Reset();
             int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
             long peakUnity = Profiler.GetTotalAllocatedMemoryLong();
             WorkingSet(out double ws0, out double peakWs);
@@ -243,6 +244,9 @@ namespace Hacs.Player
                 _frames.Count, Ms(sorted, 0.5), Ms(sorted, 0.95), Ms(sorted, 0.99), sorted.Count > 0 ? sorted[sorted.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", meanFrame, p50 > 0 ? 1000.0 / p50 : 0, meanFrame > 0 ? 1000.0 / meanFrame : 0));
             Out("frames over 16.7 ms: " + Over(_frames, 16.7f) + ", over 33 ms: " + Over(_frames, 33f) + " (of " + _frames.Count + ")");
             Out(string.Format(CultureInfo.InvariantCulture, "main thread per frame, mean ms: {0:F2} in all, of which {1:F2} the live watch (packets applied, tick sent), {2:F2} the rest (script, render, present); script parts, mean/worst ms: {3}", meanFrame, meanLive, meanFrame - meanLive, FrameCost.Summary()));
+            // (round 27: the main thread's time on the work each applied sim frame brings, and the worker counts in force)
+            Out(AppliedCost.Summary());
+            Out(ViewerWorkers.Describe());
             if (cs != null)
                 Out(string.Format(CultureInfo.InvariantCulture, "the sim's own steps, on its worker thread (CSharpSim.TickMs): {0} ticks, mean {1:F2} ms, p50 {2}, p95 {3}, p99 {4}, max {5}; cut by the budget {6}",
                     ticks.Count, ticks.Count > 0 ? tickSum / ticks.Count : 0, Ms(ticks, 0.5), Ms(ticks, 0.95), Ms(ticks, 0.99), ticks.Count > 0 ? ticks[ticks.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", cs.Cuts - cuts0));

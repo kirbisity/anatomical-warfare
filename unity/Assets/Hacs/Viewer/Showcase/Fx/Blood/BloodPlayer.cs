@@ -108,7 +108,7 @@ namespace Hacs.Viewer.Showcase.Blood
             _stepFrame = frame;
             // (round 26: each man's move and bone frames are his own: on the viewer's workers, a few men to a batch, when there are many; the same
             // numbers, as each man's are made by the same calls)
-            if (World.Count >= ParallelFrom && !ViewerWorkers.AsBefore)
+            if (World.Count >= ParallelFrom && ViewerWorkers.BloodThreads > 1 && !ViewerWorkers.AsBefore)
                 System.Threading.Tasks.Parallel.For(0, (World.Count + Batch - 1) / Batch, ViewerWorkers.InFrame, _manBatch ??= ManBatch);
             else
                 for (int id = 0; id < World.Count; id++) Man(id);
