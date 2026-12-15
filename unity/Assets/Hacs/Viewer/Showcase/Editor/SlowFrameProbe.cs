@@ -67,6 +67,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 Profiler.enabled = true;
                 _recording = true;
                 Debug.Log("[slowprobe] recording from frame " + Time.frameCount);
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-uiCensus") >= 0) Debug.Log(UiCensus());
                 return;
             }
             int first = ProfilerDriver.firstFrameIndex, last = ProfilerDriver.lastFrameIndex;
@@ -158,6 +159,38 @@ namespace Hacs.Viewer.Showcase.Editor
         private static void Add(Dictionary<string, double> d, string key, double ms) { d.TryGetValue(key, out double was); d[key] = was + ms; }
 
         private static string P(List<float> sorted, double q) => sorted.Count == 0 ? "n/a" : sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))].ToString("F1", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// (round 31, -uiCensus) The UI Toolkit documents in the scene at the battle: each one's object and component on or off, its panel settings and
+        /// sort order, its root's display and visibility, and the elements under it (all, shown, text elements).
+        /// </summary>
+        public static string UiCensus()
+        {
+            var s = new StringBuilder("[uicensus] UI documents during the battle (frame " + Time.frameCount + ")\n");
+            foreach (var doc in UnityEngine.Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var root = doc.rootVisualElement;
+                int all = 0, shown = 0, texts = 0;
+                if (root != null) Count(root, true, ref all, ref shown, ref texts);
+                s.Append("  ").Append(doc.gameObject.name).Append(" (scene ").Append(doc.gameObject.scene.name).Append("): object ").Append(doc.gameObject.activeInHierarchy ? "on" : "off")
+                    .Append(", component ").Append(doc.enabled ? "on" : "off").Append(", panel settings ").Append(doc.panelSettings != null ? doc.panelSettings.name : "none")
+                    .Append(", sort ").Append(doc.sortingOrder.ToString(CultureInfo.InvariantCulture)).Append(", in a panel ").Append(root?.panel != null ? "yes" : "no")
+                    .Append(", root display ").Append(root != null ? root.resolvedStyle.display.ToString() : "-").Append(", visibility ").Append(root != null ? root.resolvedStyle.visibility.ToString() : "-")
+                    .Append("; elements ").Append(all).Append(", shown ").Append(shown).Append(", text ").Append(texts).Append('\n');
+            }
+            foreach (var settings in Resources.FindObjectsOfTypeAll<UnityEngine.UIElements.PanelSettings>())
+                s.Append("  panel settings ").Append(settings.name).Append(": scale mode ").Append(settings.scaleMode).Append(", target texture ").Append(settings.targetTexture != null ? settings.targetTexture.name : "none").Append('\n');
+            return s.ToString();
+        }
+
+        private static void Count(UnityEngine.UIElements.VisualElement e, bool shownAbove, ref int all, ref int shown, ref int texts)
+        {
+            all++;
+            bool here = shownAbove && e.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None;
+            if (here) shown++;
+            if (e is UnityEngine.UIElements.TextElement) texts++;
+            for (int i = 0; i < e.hierarchy.childCount; i++) Count(e.hierarchy[i], here, ref all, ref shown, ref texts);
+        }
 
         public static string Report()
         {

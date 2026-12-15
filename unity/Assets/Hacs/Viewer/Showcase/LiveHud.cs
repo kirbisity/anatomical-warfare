@@ -51,7 +51,7 @@ namespace Hacs.Viewer.Showcase
         {
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
             // (a copy: the clip points it at a texture, and the asset is not to be changed by Play)
-            _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale, not asked of the screen every frame)
             _doc.sortingOrder = 10;
             Build();
         }
