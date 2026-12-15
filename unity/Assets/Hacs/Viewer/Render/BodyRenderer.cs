@@ -17,7 +17,7 @@ namespace Hacs.Viewer
     /// the pipeline builds (slice G4-W1: <see cref="ArmourSkins"/>) is drawn in it instead of his bare skin, on the same bones, a call a part in
     /// <c>Hacs/Armour</c>, his cloth swaying by his <see cref="ClothSwing"/> and the wind (Kit/SWAY-HOOK.md); one it does not draw yet keeps his bare skin.
     /// </summary>
-    public sealed class BodyRenderer : IDisposable
+    public sealed partial class BodyRenderer : IDisposable
     {
         /// <summary>A seek re-plays this many recorded frames before the one drawn, so each bone's twist (rig.js coherentFrames) is carried in as played.</summary>
         public const int WarmFrames = 30;
@@ -59,7 +59,18 @@ namespace Hacs.Viewer
             /// </summary>
             public int TinySkin = -1;
             public double[] TinyInverses;
-            public bool Tiny, PosedTiny;
+            public bool Tiny;
+            /// <summary>(mac/crowdlooks) Which bones' inverses he was last posed with (<see cref="With"/>: his own skin's, his tiny body's, his dress's).</summary>
+            public int PosedWith;
+            /// <summary>
+            /// (mac/crowdlooks) A crowd man's dress (<see cref="CrowdDress"/>): his group's index (-1 none), the bone inverses that fit the group's dressed
+            /// body to him, whether he was drawn in it in the last frame, and the colour his tiny body takes once his group is dressed.
+            /// </summary>
+            public int DressGroup = -1;
+            public double[] DressInverses;
+            public bool Dressed;
+            public Vector4 TinyColour;
+            public bool HasTinyColour;
         }
 
         /// <summary>A skin drawn for one or more men: a lead's own, or a crowd template's (with its far body); an armoured lead's, a material a submesh.</summary>
@@ -70,6 +81,14 @@ namespace Hacs.Viewer
             /// <summary>(round 12) The crowd men drawn on this skin's far body while tiny, its own among them (empty for a skin no one shares so).</summary>
             public int[] TinyMen = Array.Empty<int>();
             public Material[] Materials;
+            /// <summary>(mac/crowdlooks) A crowd dress group's skin: its men drawn on it while <see cref="Man.Dressed"/>, its far body in its painted colours.</summary>
+            public bool Dress;
+            /// <summary>
+            /// (mac/crowdlooks) A crowd template's skin painted in his clothes' colours by bone (<see cref="StandInTint"/>), drawn in the armour's cloth
+            /// material while his dress is made (or where the pipeline cannot make it); <see cref="Tiny"/>: its far body unpainted, for the tiny men it carries.
+            /// </summary>
+            public bool StandIn;
+            public Mesh Tiny;
         }
 
         private readonly Material _material;
@@ -138,6 +157,9 @@ namespace Hacs.Viewer
         public ArmourSkin ArmourOf(int i) => Lofted(i) ? _men[i].Armour : null;
         public string ArmourNote(int i) => Lofted(i) ? _men[i].ArmourNote : null;
 
+        /// <summary>Whether crowd man <paramref name="i"/> was drawn in his dressed crowd body in the last <see cref="Draw"/>.</summary>
+        public bool CrowdDressOf(int i) => Lofted(i) && _men[i].Dressed && !_men[i].Draw.Culled;
+
         /// <summary>The colour fighter <paramref name="i"/>'s bare skin reaches the shader with (_Color: linear, <see cref="LookColor"/>).</summary>
         public Vector4 ColourOf(int i) => Lofted(i) ? _men[i].Colour : Vector4.zero;
 
@@ -198,6 +220,7 @@ namespace Hacs.Viewer
             var templates = new Dictionary<int, int>();
             var templateMeshes = new Dictionary<int, LoftMesh>();
             var ownFrames = new BoneFrame[Rig.BoneCount];
+            bool standIn = crowded && DressCrowd && _armourShader != null;
             // (slice G4-W1d: the lofted armour's build and fit, nearly all of an armoured lead's cost at open, is made for every lead at once on worker threads while this thread lofts the skins)
             long t = LoadLap.Now;
             Task<FitFinal>[] ahead = BuildArmourAhead(source, crowded, redLead, blueLead);
@@ -267,7 +290,15 @@ namespace Hacs.Viewer
                         skin = skins.Count;
                         templates.Add(template, skin);
                         templateMeshes.Add(template, crowdSkin);
-                        skins.Add(new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
+                        bool painted = standIn && MachineOf(of) == MachineKind.None && ApeOf(of) == null;
+                        skins.Add(painted
+                            ? new Skin
+                            {
+                                Near = BodyMeshes.WithArmourStreams(BodyMeshes.Of(crowdSkin, of.Name + " (crowd)", StandInTint(crowdSkin.SkinIndex, crowdSkin.Vertices, of))),
+                                Far = BodyMeshes.WithArmourStreams(BodyMeshes.Of(far, of.Name + " (far)", StandInTint(far.SkinIndex, far.Vertices, of))),
+                                StandIn = true,
+                            }
+                            : new Skin { Near = BodyMeshes.Of(crowdSkin, of.Name + " (crowd)"), Far = BodyMeshes.Of(far, of.Name + " (far)") });
                         t = LoadLap.Add("bodies: crowd meshes", t);
                         men.Add(new List<int>());
                         Vertices += crowdSkin.Vertices + far.Vertices;
@@ -287,8 +318,10 @@ namespace Hacs.Viewer
                 _skins[s] = skins[s];
             }
             t = LoadLap.Add("bodies: rigs", t);
-            ShareTinySkins(source, templates, templateMeshes);
+            ShareTinySkins(source, templates, templateMeshes, lofted);
             t = LoadLap.Add("bodies: shared far bodies", t);
+            PlanCrowdDress(source);
+            t = LoadLap.Add("bodies: crowd dress groups", t);
             if (_skins.Length == 0) { LoadLap.Add("bodies", began); return; }
             _boneRows = new float[n * RowsPerMan * 4];
             // (No graphics device, -nographics: the men are posed and chosen as ever, and nothing is sent to be drawn.)
@@ -338,7 +371,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(round 12) Each crowd man's shared far body for when he is small: the first template of his sex, his bones stretched to it.</summary>
-        private void ShareTinySkins(IFrameSource source, Dictionary<int, int> templates, Dictionary<int, LoftMesh> templateMeshes)
+        private void ShareTinySkins(IFrameSource source, Dictionary<int, int> templates, Dictionary<int, LoftMesh> templateMeshes, Dictionary<int, (LoftMesh Skin, FarMesh Far)> lofted)
         {
             // (the far body's vertices are white, Hacs/Skinned taking the man's own colour from his instance: its shape alone is shared, a man's sex's)
             var proxies = new Dictionary<bool, int>();
@@ -363,7 +396,13 @@ namespace Hacs.Viewer
                 man.TinySkin = proxy;
                 (tiny[proxy] ??= new List<int>()).Add(i);
             }
-            for (int s = 0; s < _skins.Length; s++) if (tiny[s] != null) _skins[s].TinyMen = tiny[s].ToArray();
+            for (int s = 0; s < _skins.Length; s++)
+            {
+                if (tiny[s] == null) continue;
+                _skins[s].TinyMen = tiny[s].ToArray();
+                // (mac/crowdlooks: a painted far body is its own man's colours; the tiny men it carries are drawn on it unpainted, each in his own colour)
+                if (_skins[s].StandIn) _skins[s].Tiny = BodyMeshes.Of(lofted[ProxyTemplate(s, templates)].Far, "tiny body");
+            }
         }
 
         private static int ProxyTemplate(int skin, Dictionary<int, int> templates)
@@ -501,6 +540,7 @@ namespace Hacs.Viewer
             GeometryUtility.CalculateFrustumPlanes(camera, _planes);
             double scale = CrowdLod.ScreenScale(camera.pixelHeight, camera.fieldOfView);
             Vector3 eye = camera.transform.position;
+            DressFrameBegin();
             for (int i = 0; i < _men.Length; i++)
             {
                 Man man = _men[i];
@@ -519,13 +559,16 @@ namespace Hacs.Viewer
                 if (man.Draw.Culled)
                 {
                     man.Stale = true;
+                    man.Dressed = false;
                     continue;
                 }
                 double px = CrowdLod.ScreenPx(scale, man.HeightM, distance);
                 man.Tiny = TinyOn && man.TinySkin >= 0 && DrawnTiny(man.Crowd, man.Draw.Far, px);
                 if (man.Tiny) TinyMen++;
-                // (a man crossing the tiny line is posed at once, his bones for the skin he is drawn on now)
-                if (BudgetOn && man.Tiny == man.PosedTiny && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
+                // (mac/crowdlooks: a crowd man whose group's dress is made is drawn in it, near or far; one not yet made asks for it, the nearest first)
+                man.Dressed = !man.Tiny && DressReady(man, distance);
+                // (a man crossing the tiny line, or into his dress, is posed at once, his bones for the skin he is drawn on now)
+                if (BudgetOn && With(man) == man.PosedWith && !CrowdLod.PoseNow(Budget, px, fallen, man.Stale, safe: false, _viewFrame, i)) continue;
                 man.Stale = false;
                 _posed.CopyFighter(frame, i);
                 Pose(man, frame, i);
@@ -535,6 +578,7 @@ namespace Hacs.Viewer
             // (a robot dog's load is posed, for what the dog carries along its arm and gun, but nothing of him is drawn as a man)
             for (int i = 0; i < _men.Length; i++) if (_men[i] != null && _men[i].Machine == MachineKind.Dog) _culled[i] = true;
             if (_bones != null) _bones.SetData(_boneRows);
+            PumpCrowdDress();
             for (int s = 0; s < _skins.Length; s++)
             {
                 Skin skin = _skins[s];
@@ -579,8 +623,8 @@ namespace Hacs.Viewer
         private void Pose(Man man, FrameBuffer frame, int i)
         {
             Bones(man, frame, i);
-            man.PosedTiny = man.Tiny;
-            Skinning.BoneMatrices(man.Frames, man.Tiny ? man.TinyInverses : man.Inverses, _matrices, 0, _scratch);
+            man.PosedWith = With(man);
+            Skinning.BoneMatrices(man.Frames, man.Tiny ? man.TinyInverses : man.Dressed ? man.DressInverses : man.Inverses, _matrices, 0, _scratch);
             float[] rows = _boneRows;
             int to = i * RowsPerMan * 4;
             for (int bone = 0; bone < Rig.BoneCount; bone++)
@@ -634,13 +678,16 @@ namespace Hacs.Viewer
             {
                 int i = men[k];
                 Man man = _men[i];
-                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot || man.Tiny) continue;
+                if (_culled[i] || man.Draw.Far != far || man.Draw.Shadow != shadow || man.Machine == MachineKind.Robot || man.Tiny || man.Dressed != skin.Dress) continue;
                 if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
                 _bases[_count] = i * Rig.BoneCount;
-                // (the armour's paint is in its vertex colours, the skin's too)
-                _colours[_count] = skin.Materials != null ? Vector4.one : man.Colour;
+                // (the armour's paint is in its vertex colours, the skin's too; a dressed crowd's far body likewise)
+                _colours[_count] = skin.Materials != null || skin.StandIn ? Vector4.one : man.Colour;
                 _count++;
             }
+            // (mac/crowdlooks: the men first, then the tiny men, who may be drawn on a mesh and material of their own)
+            Flush(skin, mesh, shadow);
+            if (far && skin.Tiny != null) mesh = skin.Tiny;
             // (round 12: the tiny men this skin's far body carries, their own skin's and others')
             int[] tiny = far ? skin.TinyMen : Array.Empty<int>();
             for (int k = 0; k < tiny.Length; k++)
@@ -648,16 +695,16 @@ namespace Hacs.Viewer
                 int i = tiny[k];
                 Man man = _men[i];
                 if (_culled[i] || !man.Tiny || man.Draw.Shadow != shadow) continue;
-                if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow);
+                if (_count == InstanceBatch.MaxPerCall) Flush(skin, mesh, shadow, tiny: true);
                 _bases[_count] = i * Rig.BoneCount;
-                // (the armour's paint is in its vertex colours, the skin's too)
-                _colours[_count] = skin.Materials != null ? Vector4.one : man.Colour;
+                // (the armour's paint is in its vertex colours, the skin's too; mac/crowdlooks: a tiny crowd man takes his clothes' colour)
+                _colours[_count] = skin.Materials != null ? Vector4.one : man.HasTinyColour ? man.TinyColour : man.Colour;
                 _count++;
             }
-            Flush(skin, mesh, shadow);
+            Flush(skin, mesh, shadow, tiny: true);
         }
 
-        private void Flush(Skin skin, Mesh mesh, bool shadow)
+        private void Flush(Skin skin, Mesh mesh, bool shadow, bool tiny = false)
         {
             if (_count == 0) return;
             if (_bones != null)
@@ -665,7 +712,30 @@ namespace Hacs.Viewer
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                if (skin.Materials == null) { if (DrawParts.Bodies) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true); }
+                if (skin.StandIn && !tiny)
+                {
+                    // (mac/crowdlooks) a crowd template's painted stand-in, in the dress's far material (its colours the vertices'), no swing
+                    _block.SetVectorArray(SwingId, NoSwing);
+                    _block.SetVectorArray(HemId, NoSwing);
+                    _block.SetFloat(ClockId, 0f);
+                    _block.SetFloat(SoftId, 0f);
+                    _block.SetFloat(WetId, 0f);
+                    if (DrawParts.Bodies) Graphics.DrawMeshInstanced(mesh, 0, DressFarMaterial(), _identity, _count, _block, shadows, true);
+                }
+                else if (skin.Dress)
+                {
+                    // (mac/crowdlooks) a crowd's dress, many men on one skin: no swing of its own (crowdview.js: none on a crowd's body); near, a call a
+                    // part; far, its simplified body in one call of the armour's cloth material, its paint in its vertex colours (Hacs/Skinned's
+                    // showcase form draws only the instance's colour)
+                    _block.SetVectorArray(SwingId, NoSwing);
+                    _block.SetVectorArray(HemId, NoSwing);
+                    _block.SetFloat(ClockId, 0f);
+                    _block.SetFloat(SoftId, 0f);
+                    _block.SetFloat(WetId, 0f);
+                    if (mesh != skin.Near) { if (DrawParts.Bodies) Graphics.DrawMeshInstanced(mesh, 0, DressFarMaterial(), _identity, _count, _block, shadows, true); }
+                    else for (int s = 0; s < skin.Materials.Length && DrawParts.Armour; s++) Graphics.DrawMeshInstanced(mesh, s, skin.Materials[s], _identity, _count, _block, shadows, true);
+                }
+                else if (skin.Materials == null) { if (DrawParts.Bodies) Graphics.DrawMeshInstanced(mesh, 0, _material, _identity, _count, _block, shadows, true); }
                 else
                 {
                     // an armoured lead (his skin is his alone): his swing, and a call a part
@@ -679,7 +749,7 @@ namespace Hacs.Viewer
                 }
             }
             Instances += _count;
-            Calls += skin.Materials?.Length ?? 1;
+            Calls += skin.Materials != null && mesh == skin.Near ? skin.Materials.Length : 1;
             _count = 0;
         }
 
@@ -689,9 +759,11 @@ namespace Hacs.Viewer
             {
                 Destroy(skin.Near);
                 Destroy(skin.Far);
+                Destroy(skin.Tiny);
                 if (skin.Materials != null) foreach (Material material in skin.Materials) Destroy(material);
             }
             _skins = Array.Empty<Skin>();
+            ReleaseCrowdDress();
             _bones?.Release();
             _bones = null;
         }

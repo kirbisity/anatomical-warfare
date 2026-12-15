@@ -40,7 +40,30 @@ namespace Hacs.Viewer
     public static class SplitMeshes
     {
         public static SplitMesh Build(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts, SwayAttributes sway = null, float[] occlusion = null, bool[] skin = null)
+            => Upload(Prepare(name, vertices, positions, normals, skinIndex, skinWeight, colors, uvs, parts, sway, occlusion, skin, null));
+
+        /// <summary>(mac/crowdlooks) A split mesh's arrays, made by <see cref="Prepare"/> (plain data: any thread) for <see cref="Upload"/> (the main thread's).</summary>
+        public sealed class SplitData
         {
+            public string Name;
+            public int Vertices;
+            public Vector3[] Points, Turned;
+            public List<Vector4> Bones, Weights;
+            public Color[] Paint;
+            public Vector2[] Uv0, Bare;
+            public Vector4[] Tangents, Loose4, FallOff, FallWay;
+            public Vector2[] Loose;
+            public List<int[]> Triangles;
+            public SplitPart[] Parts;
+        }
+
+        /// <summary>
+        /// Everything of <see cref="Build"/> but the Unity mesh. <paramref name="linear"/>: the sRGB-to-linear curve for the paint (null: LookColor.ToLinear's,
+        /// Unity's; a worker thread passes its own, plain C#).
+        /// </summary>
+        public static SplitData Prepare(string name, int vertices, float[] positions, float[] normals, int[] skinIndex, float[] skinWeight, float[] colors, float[] uvs, SplitParts parts, SwayAttributes sway, float[] occlusion, bool[] skin, Func<float, float> linear)
+        {
+            var d = new SplitData { Name = name, Vertices = vertices };
             var points = new Vector3[vertices];
             var turned = new Vector3[vertices];
             var bones = new List<Vector4>(vertices);
@@ -53,7 +76,10 @@ namespace Hacs.Viewer
                 turned[v] = new Vector3(normals[v * 3], normals[v * 3 + 1], -normals[v * 3 + 2]);
                 bones.Add(new Vector4(skinIndex[v * 4], skinIndex[v * 4 + 1], skinIndex[v * 4 + 2], skinIndex[v * 4 + 3]));
                 weights.Add(new Vector4(skinWeight[v * 4], skinWeight[v * 4 + 1], skinWeight[v * 4 + 2], skinWeight[v * 4 + 3]));
-                paint[v] = LookColor.ToLinear(new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], occlusion != null ? occlusion[v] : 1f));
+                float alpha = occlusion != null ? occlusion[v] : 1f;
+                paint[v] = linear == null
+                    ? LookColor.ToLinear(new Color(colors[v * 3], colors[v * 3 + 1], colors[v * 3 + 2], alpha))
+                    : new Color(linear(colors[v * 3]), linear(colors[v * 3 + 1]), linear(colors[v * 3 + 2]), alpha);
                 if (uv0 != null) uv0[v] = new Vector2(uvs[v * 2], uvs[v * 2 + 1]);
             }
             var lists = new List<int[]>();
@@ -70,25 +96,20 @@ namespace Hacs.Viewer
             Add(SplitRole.Cloth, null, parts.Cloth);
             Add(SplitRole.Foil, null, parts.Foil);
             Add(SplitRole.Worn, null, parts.Worn);
-
-            var mesh = new Mesh { name = name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            mesh.vertices = points;
-            mesh.normals = turned;
-            mesh.colors = paint;
-            if (uv0 != null)
-            {
-                mesh.uv = uv0;
-                mesh.tangents = Tangents(points, turned, uv0, lists);
-            }
-            mesh.SetUVs(2, bones);
-            mesh.SetUVs(3, weights);
+            d.Points = points;
+            d.Turned = turned;
+            d.Bones = bones;
+            d.Weights = weights;
+            d.Paint = paint;
+            d.Uv0 = uv0;
+            if (uv0 != null) d.Tangents = Tangents(points, turned, uv0, lists);
             // (uv1.x 1 on bare skin, which the showcase shader lights as skin: _SkinInUv1, HacsUrp.hlsl; set on every mesh, zeros where none is skin,
             // for the reason the sway channels are)
             // (round 17: uv1.y how far inside a narrow opening of the garment a cloth point is, ClothOpenings, whose back face the showcase darkens)
             var bare = new Vector2[vertices];
             float[] opening = ClothOpenings.Of(positions, vertices, lists, parts.Cloth);
             for (int v = 0; v < vertices; v++) bare[v] = new Vector2(skin != null && skin[v] ? 1f : 0f, opening[v]);
-            mesh.SetUVs(1, bare);
+            d.Bare = bare;
             // (every sway channel is set, zeros where the part has none: a channel the mesh lacks is fed whatever the GPU's empty stream holds, on
             // Metal not zeros, and Hacs/Armour's fall would push the vertices off along their normals; see HorseTackRenderer.NoSway)
             var none = new Vector4[vertices];
@@ -96,34 +117,60 @@ namespace Hacs.Viewer
             {
                 var loose = new Vector2[vertices];
                 for (int v = 0; v < vertices; v++) loose[v] = new Vector2(sway.Sway != null ? sway.Sway[v] : 0f, sway.Air != null ? sway.Air[v] : 0f);
-                mesh.SetUVs(4, loose);
+                d.Loose = loose;
             }
-            else mesh.SetUVs(4, none);
+            else d.Loose4 = none;
             if (sway != null && sway.FallOff != null && sway.FallWay != null)
             {
-                mesh.SetUVs(5, Mirrored(sway.FallOff, vertices));
-                mesh.SetUVs(6, Mirrored(sway.FallWay, vertices));
+                d.FallOff = Mirrored(sway.FallOff, vertices);
+                d.FallWay = Mirrored(sway.FallWay, vertices);
             }
             else
             {
-                mesh.SetUVs(5, none);
-                mesh.SetUVs(6, none);
+                d.FallOff = none;
+                d.FallWay = none;
             }
-            mesh.subMeshCount = lists.Count;
-            for (int s = 0; s < lists.Count; s++)
+            var triangles = new List<int[]>(lists.Count);
+            foreach (int[] indices in lists)
             {
-                int[] indices = lists[s];
-                var triangles = new int[indices.Length];
+                var wound = new int[indices.Length];
                 for (int t = 0; t < indices.Length; t += 3)
                 {
-                    triangles[t] = indices[t];
-                    triangles[t + 1] = indices[t + 2];
-                    triangles[t + 2] = indices[t + 1];
+                    wound[t] = indices[t];
+                    wound[t + 1] = indices[t + 2];
+                    wound[t + 2] = indices[t + 1];
                 }
-                mesh.SetTriangles(triangles, s, false);
+                triangles.Add(wound);
             }
+            d.Triangles = triangles;
+            d.Parts = list.ToArray();
+            return d;
+        }
+
+        /// <summary>The Unity mesh of <see cref="Prepare"/>'s arrays (the main thread).</summary>
+        public static SplitMesh Upload(SplitData d)
+        {
+            int vertices = d.Vertices;
+            var mesh = new Mesh { name = d.Name, indexFormat = vertices > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.vertices = d.Points;
+            mesh.normals = d.Turned;
+            mesh.colors = d.Paint;
+            if (d.Uv0 != null)
+            {
+                mesh.uv = d.Uv0;
+                mesh.tangents = d.Tangents;
+            }
+            mesh.SetUVs(2, d.Bones);
+            mesh.SetUVs(3, d.Weights);
+            mesh.SetUVs(1, d.Bare);
+            if (d.Loose != null) mesh.SetUVs(4, d.Loose);
+            else mesh.SetUVs(4, d.Loose4);
+            mesh.SetUVs(5, d.FallOff);
+            mesh.SetUVs(6, d.FallWay);
+            mesh.subMeshCount = d.Triangles.Count;
+            for (int s = 0; s < d.Triangles.Count; s++) mesh.SetTriangles(d.Triangles[s], s, false);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
-            return new SplitMesh { Mesh = mesh, Parts = list.ToArray() };
+            return new SplitMesh { Mesh = mesh, Parts = d.Parts };
         }
 
         /// <summary>Four floats a vertex (x, y, z, w) with z mirrored.</summary>
