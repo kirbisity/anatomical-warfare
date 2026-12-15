@@ -259,6 +259,59 @@ namespace Hacs.Sim
         }
 
         /// <summary>
+        /// An exact early-out for <see cref="ShieldContact"/> (no source counterpart; a port-side speed-up with no effect on any result): true only
+        /// when the segment (a = <paramref name="x"/>[<paramref name="ia"/>], b = <paramref name="x"/>[<paramref name="ib"/>], three doubles each)
+        /// of this radius is proved clear of the shield, so ShieldContact would return null; false whenever there is any doubt (then the caller
+        /// runs ShieldContact as before). It reads, never writes.
+        /// The proof. Every point the measure puts on the shield (its `on`) lies within <c>rs</c> of the disc's centre: a flat disc's by the
+        /// clamp to its radius; a curved rectangle's because on it the offset from the centre is up*rise + curve*((cos-1)*normal + sin*across),
+        /// of length sqrt(rise^2 + chord^2) with |rise| at most tall/2 and chord at most the arc, width/2 (the frame unit and square, checked).
+        /// If the whole segment is further than rs + radius + margin from the centre then, for every sample: (1) one outside the outline has
+        /// depth radius - |p - on| &lt; 0; (2) one inside it and in front has height = |p - on| (the offset is along the outward direction there:
+        /// a flat disc's by construction, a curved one's because the rise is unclamped and `on` is the nearest point of the cylinder), more
+        /// than radius, so depth &lt; 0; (3) one inside and behind counts only if another sample is inside and in front (`through`), and
+        /// then the straight segment between the two crosses the shield's surface (a convex disc, or a wedge narrower than a half turn
+        /// over a strip), a point nearer the centre than rs, a contradiction. So no depth is above 0 and ShieldContact returns null. The
+        /// margin (2 cm, against rounding of about 1e-15) covers the 1e-3 inside threshold and every rounding; a NaN anywhere fails the
+        /// final comparison, so it never skips.
+        /// </summary>
+        public static bool ShieldClear(double[] x, int ia, int ib, ShieldDisc shield, double radius)
+        {
+            ShieldSpec spec = shield.Spec;
+            if (spec == null || !shield.Radius.HasValue) return false;
+            double[] n = shield.Normal;
+            double[] c = shield.Centre;
+            double nn = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+            if (!(Math.Abs(nn - 1) < 1e-6)) return false;
+            double rs = shield.Radius.Value;
+            if (Shaped(shield))
+            {
+                double[] up = shield.Up;
+                double[] across = shield.Across;
+                double curve = N(spec.Curve);
+                double tall = N(spec.Height);
+                double wide = N(spec.Width);
+                if (!(curve > 0) || !(wide / 2 / curve < 1.5) || !(tall > 0) || !(wide > 0)) return false;
+                double uu = up[0] * up[0] + up[1] * up[1] + up[2] * up[2];
+                double aa = across[0] * across[0] + across[1] * across[1] + across[2] * across[2];
+                double un = up[0] * n[0] + up[1] * n[1] + up[2] * n[2];
+                double ua = up[0] * across[0] + up[1] * across[1] + up[2] * across[2];
+                double an = across[0] * n[0] + across[1] * n[1] + across[2] * n[2];
+                if (!(Math.Abs(uu - 1) < 1e-6 && Math.Abs(aa - 1) < 1e-6 && Math.Abs(un) < 1e-6 && Math.Abs(ua) < 1e-6 && Math.Abs(an) < 1e-6)) return false;
+                rs = JsMath.Sqrt(tall * tall / 4 + wide * wide / 4);
+            }
+            double ax = x[ia * 3], ay = x[ia * 3 + 1], az = x[ia * 3 + 2];
+            double lx = x[ib * 3] - ax, ly = x[ib * 3 + 1] - ay, lz = x[ib * 3 + 2] - az;
+            double ll = lx * lx + ly * ly + lz * lz;
+            double cx = c[0] - ax, cy = c[1] - ay, cz = c[2] - az;
+            double t = ll > 0 ? (cx * lx + cy * ly + cz * lz) / ll : 0;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            double dx = cx - lx * t, dy = cy - ly * t, dz = cz - lz * t;
+            double limit = rs + (radius > 0 ? radius : 0) + 0.02;
+            return dx * dx + dy * dy + dz * dz > limit * limit;
+        }
+
+        /// <summary>
         /// shieldContact(a, b, shield, radius) (weapons.js:2042): a segment of this radius against a shield, sampled along it; null if clear.
         /// The source's sample arrays (module scratch, :2028-2032) are this call's own.
         /// </summary>
