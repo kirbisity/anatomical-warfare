@@ -167,6 +167,8 @@ namespace Hacs.Viewer
             ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
         /// <summary>(w4l) The crowd men whose feet are dressed (drawn while near).</summary>
         public int CrowdFeet { get; private set; }
+        /// <summary>(w4m) The distinct crowd shoe meshes made at the load.</summary>
+        public int CrowdShoes { get; private set; }
         public HandsFeetDress DressOf(int i) => i < _men.Length ? _men[i]?.Dress : null;
         /// <summary>The meshes kept (for tests).</summary>
         public IEnumerable<Mesh> Meshes() { foreach (Mesh m in _meshes.Values) yield return m; foreach (Mesh m in _shoes.Values) yield return m; }
@@ -186,6 +188,7 @@ namespace Hacs.Viewer
             Release();
             _bodies = bodies;
             CrowdFeet = 0;
+            CrowdShoes = 0;
             _men = new Man[source.FighterCount];
             _draws = false;
             BaseRig[] rigs = BaseRig.Shared();
@@ -247,6 +250,7 @@ namespace Hacs.Viewer
                 _men[i] = man;
                 _draws = true;
             }
+            MakeCrowdShoes();
         }
 
         private static int HexOf(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
@@ -406,21 +410,79 @@ namespace Hacs.Viewer
         {
             HandsFeetDress d = man.Dress;
             char side = s == 0 ? 'l' : 'r';
-            Footwear.Fit? fit = man.AnkleFits[s];
-            //
-            Footwear.Fit? rounded = fit.HasValue
-                ? new Footwear.Fit { V = HandForm.Round(fit.Value.V * 500) / 500, Front = HandForm.Round(fit.Value.Front * 500) / 500, Back = HandForm.Round(fit.Value.Back * 500) / 500, Inner = HandForm.Round(fit.Value.Inner * 500) / 500, Outer = HandForm.Round(fit.Value.Outer * 500) / 500 }
-                : (Footwear.Fit?)null;
-            string key = "foot|" + d.FeetKind + "|" + side + "|" + d.Ground.ToString("R") + "|" + d.Design.Point + "," + d.Design.Lames + "," + d.Design.Rivets + "," + d.Design.Laced + "," + d.Design.Socks
-                + "|" + (d.Heels == null ? "-" : d.Heels.Point + "," + d.Heels.Platform + "," + d.Heels.Pitch + "," + d.Heels.Straps + "," + d.Heels.Round + "," + d.Heels.Block)
-                + "|" + (rounded.HasValue ? rounded.Value.V + "," + rounded.Value.Front + "," + rounded.Value.Back + "," + rounded.Value.Inner + "," + rounded.Value.Outer : "nofit")
-                + "|" + d.Palette.Upper + "," + d.Palette.Accent + "," + d.Palette.Skin + "," + d.Palette.Gold + "," + d.Palette.Trim + "|" + d.Stuff + "|" + d.SteelHex;
+            string key = ShoeKey(man, s, out Footwear.Fit? rounded);
             if (_shoes.TryGetValue(key, out Mesh mesh) && mesh != null) return mesh;
             Footwear.Parts parts = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side, d.Ground, rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
             mesh = MakeFoot(parts, d, d.FeetKind + " " + side);
             Built++;
             _shoes[key] = mesh;
             return mesh;
+        }
+
+        /// <summary>A shoe mesh's key (what it is made of: kind, side, ground, design, heels, the fit to 2 mm, colours) and the rounded fit it is made on.</summary>
+        private static string ShoeKey(Man man, int s, out Footwear.Fit? rounded)
+        {
+            HandsFeetDress d = man.Dress;
+            char side = s == 0 ? 'l' : 'r';
+            Footwear.Fit? fit = man.AnkleFits[s];
+            //
+            rounded = fit.HasValue
+                ? new Footwear.Fit { V = HandForm.Round(fit.Value.V * 500) / 500, Front = HandForm.Round(fit.Value.Front * 500) / 500, Back = HandForm.Round(fit.Value.Back * 500) / 500, Inner = HandForm.Round(fit.Value.Inner * 500) / 500, Outer = HandForm.Round(fit.Value.Outer * 500) / 500 }
+                : (Footwear.Fit?)null;
+            string key = "foot|" + d.FeetKind + "|" + side + "|" + d.Ground.ToString("R") + "|" + d.Design.Point + "," + d.Design.Lames + "," + d.Design.Rivets + "," + d.Design.Laced + "," + d.Design.Socks
+                + "|" + (d.Heels == null ? "-" : d.Heels.Point + "," + d.Heels.Platform + "," + d.Heels.Pitch + "," + d.Heels.Straps + "," + d.Heels.Round + "," + d.Heels.Block)
+                + "|" + (rounded.HasValue ? rounded.Value.V + "," + rounded.Value.Front + "," + rounded.Value.Back + "," + rounded.Value.Inner + "," + rounded.Value.Outer : "nofit")
+                + "|" + d.Palette.Upper + "," + d.Palette.Accent + "," + d.Palette.Skin + "," + d.Palette.Gold + "," + d.Palette.Trim + "|" + d.Stuff + "|" + d.SteelHex;
+            return key;
+        }
+
+        /// <summary>
+        /// (w4m) The crowd's shoes made at the load, not at the first frame that shows them (that frame took 216 ms on custom250): each distinct
+        /// shoe's parts on worker threads, its mesh on this thread, and every crowd man given his. The leads' stay made as they are first drawn.
+        /// </summary>
+        private void MakeCrowdShoes()
+        {
+            var keys = new List<string>();
+            var first = new List<(Man Man, int Side, Footwear.Fit? Rounded)>();
+            var index = new Dictionary<string, int>();
+            var wants = new List<(Man Man, int Side, int Shoe)>();
+            foreach (Man man in _men)
+            {
+                if (man == null || !man.Crowd || !man.Feet) continue;
+                for (int s = 0; s < 2; s++)
+                {
+                    string key = ShoeKey(man, s, out Footwear.Fit? rounded);
+                    if (!index.TryGetValue(key, out int at))
+                    {
+                        if (_shoes.TryGetValue(key, out Mesh made) && made != null) { man.Shoes[s] = made; continue; }
+                        index[key] = at = keys.Count;
+                        keys.Add(key);
+                        first.Add((man, s, rounded));
+                    }
+                    wants.Add((man, s, at));
+                }
+            }
+            if (keys.Count == 0) return;
+            long t = LoadLap.Now;
+            var parts = new Footwear.Parts[keys.Count];
+            System.Threading.Tasks.Parallel.For(0, keys.Count, k =>
+            {
+                HandsFeetDress d = first[k].Man.Dress;
+                parts[k] = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, first[k].Side == 0 ? 'l' : 'r', d.Ground, first[k].Rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
+            });
+            t = LoadLap.Add("hands and feet: crowd shoes' parts (worker threads)", t);
+            var meshes = new Mesh[keys.Count];
+            for (int k = 0; k < keys.Count; k++)
+            {
+                HandsFeetDress d = first[k].Man.Dress;
+                meshes[k] = MakeFoot(parts[k], d, d.FeetKind + " " + (first[k].Side == 0 ? 'l' : 'r'));
+                parts[k] = null;
+                Built++;
+                _shoes[keys[k]] = meshes[k];
+            }
+            foreach ((Man man, int side, int shoe) in wants) man.Shoes[side] = meshes[shoe];
+            CrowdShoes = keys.Count;
+            LoadLap.Add("hands and feet: crowd shoes' meshes", t);
         }
 
         private void Keep(MeshKey key, Mesh mesh)

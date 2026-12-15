@@ -239,7 +239,8 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
     blond and red among them, on the page too. `HairColours.PeoplesDark` draws one whose kit's or faction's hair custom (haircustoms.js
     KIT_HAIR, FACTION_HAIR) is Japanese, Korean or Chinese, Jurchen, steppe or American in the dark colours his named men are authored in.
   - Feet: a crowd man near the camera wears his kit's footwear (`HandsFeetRenderer`, footwear.js through `Footwear`, already the leads'), on
-    the unmeasured ankle (ANKLE_FIT), the meshes shared by kind, design and colours; his far body keeps G1's foot (`-hacsCrowdFeet 0`: G1's foot throughout). His hands stay G1's balls.
+    the unmeasured ankle (ANKLE_FIT), the meshes shared by kind, design and colours and made at the load (w4m: `MakeCrowdShoes`, the parts on worker threads; made at the first
+    frame that showed them they took one frame 216 ms on custom250); his far body keeps G1's foot (`-hacsCrowdFeet 0`: G1's foot throughout). His hands stay G1's balls.
 - **Crowd faces near the camera.** A crowd head is the template's coarse lattice painted from the face's thumbnail (`painted: true`, face.js
   :654-662), which reads as a smooth ball at a few metres. `HeadRendererCrowdFaces.cs`: a crowd man whose head stands `CrowdFacePixels` (24,
   with `LodBand`; `-hacsCrowdFacePixels`) tall or more is drawn in his template's photo head instead, as a lead's (full lattice, the face's

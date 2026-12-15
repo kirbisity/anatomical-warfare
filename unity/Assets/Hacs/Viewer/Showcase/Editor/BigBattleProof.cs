@@ -262,7 +262,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     foreach (Texture t in Resources.FindObjectsOfTypeAll<Texture>()) { all += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t); textures++; }
                     focus += "memory (" + EditorUserBuildSettings.activeBuildTarget + "): face maps " + viewer.Heads.FaceMapsMemory() + "; every texture loaded " + textures + ", "
                         + (all / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB\n";
-                    if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
+                    if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.CrowdShoes + " crowd shoes made at the load, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
                     focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")\n";
                 }
                 File.WriteAllText(Path.Combine(dir, name + ".men.txt"), focus + CrowdLog(viewer));
