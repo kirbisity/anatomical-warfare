@@ -32,6 +32,10 @@ namespace Hacs.Viewer.Showcase.Editor
         private static readonly Dictionary<string, double> Workers = new Dictionary<string, double>(), WorkersSlow = new Dictionary<string, double>();
         private static readonly Dictionary<int, List<float>> ByArrived = new Dictionary<int, List<float>>();
         private static int _slow;
+        // (w4m) the longest frame taken: its time, its index among those taken, the realtime it was taken up at, and its marker paths
+        private static float _worstMs;
+        private static int _worstAt = -1;
+        private static Dictionary<string, double> _worstPaths;
 
         /// <summary>Read the command line once (BigBattleProof.Run's editor, after the reload into play).</summary>
         public static void Configure()
@@ -123,6 +127,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (frameMs <= 0) continue;
                 _taken++;
                 Frames.Add(frameMs);
+                if (frameMs > _worstMs) { _worstMs = frameMs; _worstAt = _taken; _worstPaths = paths; }
                 bool slow = frameMs > Slow;
                 if (slow) _slow++;
                 foreach (var kv in paths) { Add(AllMs, kv.Key, kv.Value); if (slow) Add(SlowMs, kv.Key, kv.Value); }
@@ -200,6 +205,12 @@ namespace Hacs.Viewer.Showcase.Editor
             int n = Math.Max(1, Frames.Count), slow = Math.Max(1, _slow);
             s.Append("[slowprobe] ").Append(Frames.Count).Append(" frames profiled (main thread's frame time, profiler on): p50 ").Append(P(sorted, 0.5)).Append(" ms, p95 ").Append(P(sorted, 0.95))
                 .Append(", p99 ").Append(P(sorted, 0.99)).Append("; ").Append(_slow).Append(" over 16.7 ms\n");
+            if (_worstPaths != null)
+            {
+                s.Append("  the longest frame: ").Append(_worstMs.ToString("F1", CultureInfo.InvariantCulture)).Append(" ms, the ").Append(_worstAt).Append("th taken; its marker paths over 1 ms:\n");
+                foreach (var kv in _worstPaths.Where(kv => kv.Value >= 1).OrderByDescending(kv => kv.Value).Take(40))
+                    s.Append("    ").Append(kv.Value.ToString("F2", CultureInfo.InvariantCulture).PadLeft(8)).Append("  ").Append(kv.Key).Append('\n');
+            }
             s.Append("  by sim frames arrived in the frame (BattleViewer's marker; -1: none seen): frames, mean ms, p95 ms\n");
             foreach (var kv in ByArrived.OrderBy(kv => kv.Key))
             {
