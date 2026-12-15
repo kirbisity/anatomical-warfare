@@ -61,7 +61,20 @@ namespace Hacs.MonoBench
             public bool Hashing;
         }
 
-        private static bool Typed;
+        private static bool Typed, Sandbox;
+
+        /// <summary>The player's -hacsBattle sandboxN request (Player/BigBattle.cs): N gladiators, half to a side, in the Colosseum, through the host's entry path.</summary>
+        private static string SandboxEntry(int n)
+        {
+            string[] gl = { "murmillo", "secutor", "retiarius" };
+            var red = new StringBuilder("["); var blue = new StringBuilder("[");
+            for (int i = 0; i < n / 2; i++)
+            {
+                if (i > 0) { red.Append(','); blue.Append(','); }
+                red.Append('"').Append(gl[i % 3]).Append('"'); blue.Append('"').Append(gl[(i + 1) % 3]).Append('"');
+            }
+            return "{\"mode\":\"sandbox\",\"red\":" + red.Append(']') + ",\"blue\":" + blue.Append(']') + ",\"place\":\"colosseum\"}";
+        }
 
         private static Run Start(LiveHostData data, int n, bool hashing)
         {
@@ -92,7 +105,8 @@ namespace Hacs.MonoBench
                 run.Host.SoundRent = () => frame;
                 run.Host.SoundSend = f => { };
             }
-            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":{\"mode\":\"custom\",\"battle\":" + CustomFile(n / 2) + "},\"seed\":1,\"playAs\":-1}");
+            string entryJson = Sandbox ? SandboxEntry(n) : "{\"mode\":\"custom\",\"battle\":" + CustomFile(n / 2) + "}";
+            byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entryJson + ",\"seed\":1,\"playAs\":-1}");
             run.Host.Receive(LivePackets.Start, start, start.Length);
             if (run.Errors.Count > 0) throw new Exception("start: " + run.Errors[0]);
             return run;
@@ -136,12 +150,13 @@ namespace Hacs.MonoBench
                 else if (kv[0] == "camera") camera = kv[1] == "1";
                 else if (kv[0] == "mode") mode = kv[1];
                 else if (kv[0] == "prof") prof = int.Parse(kv[1]);
+                else if (kv[0] == "battle") Sandbox = kv[1] == "sandbox";
                 else if (kv[0] == "typed") Typed = kv[1] == "1";
             }
             string view = camera ? CameraView : "{}";
             string simRoot = Path.Combine(repo, "unity", "Assets", "Hacs", "Sim");
             var data = new LiveHostData(name => File.ReadAllText(Path.Combine(simRoot, "Data", name)), path => File.ReadAllText(Path.Combine(repo, "assets", path)));
-            Console.WriteLine("### custom" + n + " typed=" + (Typed ? 1 : 0) + " camera=" + (camera ? 1 : 0) + " mode=" + mode + " " + (Type.GetType("Mono.Runtime") != null ? "Mono" : "CoreCLR"));
+            Console.WriteLine("### " + (Sandbox ? "sandbox" : "custom") + n + " typed=" + (Typed ? 1 : 0) + " camera=" + (camera ? 1 : 0) + " mode=" + mode + " " + (Type.GetType("Mono.Runtime") != null ? "Mono" : "CoreCLR"));
             if (mode == "hash") return Hash(data, n, steps, view);
             if (mode == "micro") return Micro(steps);
 
@@ -149,6 +164,7 @@ namespace Hacs.MonoBench
             Run run = Start(data, n, false);
             SimHost host = run.Host.Host; World world = run.Host.World; ControlPlay play = data.Play;
             Tick(run, 0, view);
+            Console.WriteLine("LargeBattle=" + world.LargeBattle + " TableOn=" + Hacs.Sim.Physics.TableDuelFns.TableOn(world));
             var probe = new Probe();
             Sampler sampler = null; int tagThink = 0, tagLive = 0;
             if (prof > 0)
@@ -189,11 +205,13 @@ namespace Hacs.MonoBench
             int tick = 3;
             for (int w = 0; w < warm; w++) Tick(live, tick++, view);
             int steps1 = live.Host.Host.Steps;
+            int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
             var sw = Stopwatch.StartNew();
             if (sampler != null) sampler.Tag = tagLive;
             while (live.Host.Host.Steps - steps1 < steps) Tick(live, tick++, view);
             if (sampler != null) { sampler.Tag = 0; sampler.Stop(); }
             Console.WriteLine("live host ms/step " + F(sw.Elapsed.TotalMilliseconds / (live.Host.Host.Steps - steps1)));
+            Console.WriteLine("GC during live run: gen0 " + (GC.CollectionCount(0) - gc0) + " gen1 " + (GC.CollectionCount(1) - gc1) + " gen2 " + (GC.CollectionCount(2) - gc2) + " heap MB " + (GC.GetTotalMemory(false) / 1048576));
             if (sampler != null) Console.Write(sampler.Report(prof));
             return 0;
         }

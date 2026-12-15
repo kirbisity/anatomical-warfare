@@ -306,7 +306,7 @@ namespace Hacs.Sim.Physics
             // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
             if (fighter.Punch != null && fighter.Punch.Spec.Bash == true && fighter.Shield != null)
             {
-                ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter);
+                ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter, world.Engine.Physics.Vec);
                 ShieldSpec spec = fighter.Shield.Spec;
                 double reach = (spec.Shape != null ? N(spec.Height) / 2 : N(spec.Radius)) * 0.75;
                 double[] face = V3.Add(shield.Centre, V3.Scale(shield.Normal, 0.02));
@@ -529,7 +529,7 @@ namespace Hacs.Sim.Physics
             double bound = Js.Min(cfg.BodyReach, JsMath.Sqrt(furthest) + fattest);
             if (fighter.Shield != null && fighter.State != "out")
             {
-                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, fighter);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, fighter, world.Engine.Physics.Vec);
                 bound = Js.Max(bound, From(disc.Centre, hips) + N(disc.Radius) + 0.012);
             }
             if (fighter.State == "up")
@@ -642,7 +642,7 @@ namespace Hacs.Sim.Physics
             ShieldDisc shadow = null;
             if (defender.Shield != null && defender.State != "out")
             {
-                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender);
+                ShieldDisc disc = WeaponPose.ShieldDisc(world.Tables, defender, world.Engine.Physics.Vec);
                 ShieldContactResult hit = Weapons.ShieldContact(sa, sb, disc, striker.Radius + 0.012);
                 string shieldKey = prefix + "shield";
                 if (hit != null)
