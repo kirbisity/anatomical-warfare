@@ -713,7 +713,7 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsSkySunDir", new Vector4(toSun.x, toSun.y, toSun.z, l.SkyCloud));
             Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
             _ambientHave = false;
-            _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0;
+            _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0; _probeAgain = false; _probeRetries = 0;
             viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
@@ -776,9 +776,10 @@ namespace Hacs.Viewer.Showcase
             // (slice V2: a watched bout does not start a retake on its close shot, held while the men are meeting: the take of V1 that began as they closed ran its faces (each the
             // wood drawn once more, 25 to 33 ms) into the knockout's slow motion. It waits for the shot alongside.)
             bool sliced = Live != null && !ProbeSync && _probeTaken;
-            bool due = sliced
+            // (round 15: a take left out is taken again at once, _probeAgain, a few times a place: HarmonicsOf)
+            bool due = (_probeAgain && _probeWait == 0) || (sliced
                 ? _probeWait == 0 && !Live.MomentPlaying && (Live.Played || _shot != ShotKind.LowClose) && (want - _probeAt).sqrMagnitude > LiveProbeMove * LiveProbeMove
-                : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f;
+                : _probeAge >= Mathf.Max(4f, Profile.ProbeEvery) || (want - _probeAt).sqrMagnitude > 4f);
             if (due)
             {
                 probe.transform.position = want;
@@ -787,8 +788,10 @@ namespace Hacs.Viewer.Showcase
                 probe.timeSlicingMode = sliced ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.NoTimeSlicing;
                 // (a new place's first take starts from black, not from the last place's picture, which its ground would mirror into it: on the iPhone target the
                 // sweep's edoMansion, taken after cajamarca, went NaN whole where taken alone it was sound)
+                if (_probePlace != Shown) _probeRetries = 0;
                 ProbeTarget(_probePlace != Shown);
                 _probePlace = Shown;
+                _probeAgain = false;
                 _probeId = probe.RenderProbe();
                 ProbeTakes++;
                 _probeAge = 0;
@@ -914,6 +917,10 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>A take whose texels' mean passes this is blown out (a clear noon sky's mean is near 1; the sun's disc is a few texels) and is left out.</summary>
         public const float ProbeBlownMean = 64f;
+        /// <summary>The retakes a place is given at once after a take left out (then the usual schedule).</summary>
+        public const int ProbeRetries = 3;
+        private int _probeRetries;
+        private bool _probeAgain;
         /// <summary>The takes left out as blown out.</summary>
         public int ProbeBlown { get; private set; }
         /// <summary>The last take's texels: their mean and brightest (the largest channel), and the probe's format (the reports).</summary>
@@ -957,6 +964,9 @@ namespace Hacs.Viewer.Showcase
                 ProbeBlown++;
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
                 probe.intensity = 0f;   // (the renderers that blend the probe themselves see none of it; the next take sets it back)
+                // (round 15: and taken again at once, a few times a place: on the iPhone target edoMansion's one take after colosseum came back NaN whole, the
+                // take after it sound, and with no retake due for seconds the place drew its whole capture on the look's colours, 58% darker than the Mac)
+                if (_probeRetries < ProbeRetries) { _probeRetries++; _probeAgain = true; }
                 ProbeTarget(true);      // (and its picture cleared: a renderer drawn into the next take still mirrors the probe, and an infinite texel times 0 is NaN)
                 return;
             }
