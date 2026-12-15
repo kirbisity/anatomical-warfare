@@ -229,6 +229,7 @@ namespace Hacs.Viewer.Showcase
         {
             if (!_begun) return;
             _begun = false;
+            if (_probeTarget != null) { if (probe != null && probe.realtimeTexture == _probeTarget) probe.realtimeTexture = null; _probeTarget.Release(); DestroyImmediate(_probeTarget); _probeTarget = null; }
             ShaderLookup.Override = null;
             Shader.SetGlobalFloat(Hacs.Viewer.Env.EnvGlobals.HacsLook, _hacsLookBefore);
             Shader.SetGlobalVector("_HacsAirTone", Vector4.zero);
@@ -772,6 +773,7 @@ namespace Hacs.Viewer.Showcase
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
                 probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
                 probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                ProbeTarget(true);
                 probe.RenderProbe();
                 _probeDue = 2;
             }
@@ -833,6 +835,10 @@ namespace Hacs.Viewer.Showcase
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
                 probe.timeSlicingMode = sliced ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                // (a new place's first take starts from black, not from the last place's picture, which its ground would mirror into it: on the iPhone target the
+                // sweep's edoMansion, taken after cajamarca, went NaN whole where taken alone it was sound)
+                ProbeTarget(_probePlace != Shown);
+                _probePlace = Shown;
                 _probeId = probe.RenderProbe();
                 ProbeTakes++;
                 _probeAge = 0;
@@ -862,14 +868,60 @@ namespace Hacs.Viewer.Showcase
             ShowcaseLook l = LookHere(_lookHere1);
             if (!_ambientHave || !Profile.Probes)
             {
+                // (the look's three colours made into Unity's own nine harmonics of them (Trilight's), then given outright (AmbientMode.Custom), cleared first: on the
+                // iPhone target URP's Terrain/Lit was not lit by Trilight's harmonics but by a stale flat green-white (the same with the three set black), so the
+                // snow of edoMansion drew grey-white, 9% brighter than on the Mac with the probe off; and harmonics given equal to those Unity already holds are not
+                // sent on, hence the clear between. The Mac draws as before)
                 RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
                 RenderSettings.ambientSkyColor = l.AmbientSky * Profile.AmbientFill;
                 RenderSettings.ambientEquatorColor = l.AmbientEquator * Profile.AmbientFill;
                 RenderSettings.ambientGroundColor = l.AmbientGround * Profile.AmbientFill;
+                SphericalHarmonicsL2 trilight = RenderSettings.ambientProbe;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
+                RenderSettings.ambientProbe = new SphericalHarmonicsL2();
+                RenderSettings.ambientProbe = trilight;
                 return;
             }
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Custom;
             RenderSettings.ambientProbe = _ambient * Profile.AmbientFill;
+        }
+
+        private RenderTexture _probeTarget;
+        private string _probePlace;
+
+        /// <summary>
+        /// The probe's picture as a cube of our own, half floats on every target, cleared to black when made (and when <paramref name="clear"/>). Left to Unity, the
+        /// picture was B10G11R11 on the iPhone target (half floats on the Mac) and its first contents undefined: the probe's first take is drawn while the probe is
+        /// itself the mirror of what it draws (the ground blends it), so on the iPhone target edoMansion's snow mirrored that undefined picture into its own take,
+        /// the whole lower half of the cube at the format's top in green (65024), the take left out as blown and the place kept the ambient without it (32% brighter
+        /// than the Mac); and the blown picture, still mirrored at intensity 0 (infinite times 0), blew the next places' takes in turn.
+        /// </summary>
+        private void ProbeTarget(bool clear)
+        {
+            if (probe == null) return;
+            int size = Mathf.Max(16, probe.resolution);
+            if (_probeTarget == null || _probeTarget.width != size)
+            {
+                if (_probeTarget != null) { _probeTarget.Release(); DestroyImmediate(_probeTarget); }
+                _probeTarget = new RenderTexture(size, size, 16, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+                {
+                    name = "Showcase probe", hideFlags = HideFlags.DontSave, dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = false,
+                };
+                _probeTarget.Create();
+                clear = true;
+            }
+            if (clear)
+            {
+                RenderTexture was = RenderTexture.active;
+                for (int mip = 0; mip < _probeTarget.mipmapCount; mip++)
+                    for (int face = 0; face < 6; face++)
+                    {
+                        Graphics.SetRenderTarget(_probeTarget, mip, (CubemapFace)face);
+                        GL.Clear(true, true, Color.clear);
+                    }
+                RenderTexture.active = was;
+            }
+            if (probe.realtimeTexture != _probeTarget) probe.realtimeTexture = _probeTarget;
         }
 
         private void ReadProbe()
@@ -950,13 +1002,16 @@ namespace Hacs.Viewer.Showcase
             // round 6 found the cause, the HDRI's sun past half's top, now held by Hacs/Showcase/SkyPanorama): left out, kept as a safety net. The mirror is the bare
             // sky until a sound take comes, and the probe is switched off meanwhile: the renderers that blend it themselves (URP Lit, the gladiators' kit) read
             // its infinite texels times an intensity of 0 as not a number, and drew white)
-            if (n > 0 && sum / n > ProbeBlownMean)
+            // (a take whose texels are more than a hundredth not numbers is left out the same: in half floats a NaN stays NaN, and a take made the scene's mirror
+            // with it put NaN into every next take, the four places after edoMansion on the iPhone target with no ambient at all)
+            if (n > 0 && sum / n > ProbeBlownMean || n < 0.99f * 6 * side * side)
             {
                 ProbeBlown++;
                 // (said in the log, the device's console included: FIRST-RUN's probe check. A few, not every take)
                 if (ProbeBlown <= 5) Debug.LogWarning("[probe] take " + ProbeTakes + " blown out (texels' mean " + (sum / n).ToString("0") + ", brightest " + brightest.ToString("0") + ", " + ProbeTexels.format + "), left out; " + Shown);
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
                 probe.enabled = false;   // (the next take switches it back on)
+                ProbeTarget(true);       // (and its picture cleared: a renderer drawn into the next take still mirrors the probe, and an infinite texel times 0 is NaN)
                 return;
             }
             if (probe.realtimeTexture != null)
