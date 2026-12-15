@@ -63,6 +63,11 @@ namespace Hacs.Viewer
             public FighterInfo Of;
             public FaceRecord Theirs;
             public readonly List<Man> Men = new List<Man>();
+            /// <summary>(w4o) Its shape and hair cards made ahead on a worker (<see cref="StartCrowdAhead"/>); read only once <see cref="Ready"/> is set.</summary>
+            public HeadGeometry Geometry;
+            public HairMesh Cards;
+            public HeadArrays Arrays;
+            public volatile bool Ready, Made;
         }
 
         private readonly Dictionary<int, Pending> _pending = new Dictionary<int, Pending>();
@@ -90,6 +95,7 @@ namespace Hacs.Viewer
         public int CrowdHeadsPending => _pending.Count;
         private readonly List<HeadMesh> _owned = new List<HeadMesh>();
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, ResourceRequest> _loads = new Dictionary<string, ResourceRequest>();
         /// <summary>(lane 6) The last fight's face maps: taken back if this fight's faces use them, unloaded at the next build (a phone holds only its battle's faces).</summary>
         private Dictionary<string, Texture2D> _stale = new Dictionary<string, Texture2D>();
         private readonly Matrix4x4[] _matrices = new Matrix4x4[InstanceBatch.MaxPerCall];
@@ -200,6 +206,8 @@ namespace Hacs.Viewer
             _ = HairStyles.Keys; // (the styles' table made here, before the workers read it)
             System.Threading.Tasks.Parallel.For(0, templates.Count, k =>
             {
+                // (w4o: one made ahead is taken as it is: the same pure build)
+                if (pendings[k].Ready) { geometries[k] = pendings[k].Geometry; cards[k] = pendings[k].Cards; return; }
                 FighterInfo of = pendings[k].Of;
                 geometries[k] = HeadGeometries.Build(_data, pendings[k].Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
                 cards[k] = HairCardsOf(geometries[k], pendings[k].Theirs);
@@ -207,21 +215,41 @@ namespace Hacs.Viewer
             t = LoadLap.Add("heads: crowd shaped and their hair cards (worker threads)", t);
             for (int k = 0; k < templates.Count; k++)
             {
-                Pending pending = pendings[k];
-                FighterInfo of = pending.Of;
-                HeadMesh shared = Make(geometries[k], pending.Theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name);
-                t = LoadLap.Add("heads: crowd meshes", t);
-                shared.Hair = MakeHair(cards[k], geometries[k], pending.Theirs, shared, "crowd " + of.Name, crowd: true);
+                MakeCrowdMeshes(templates[k], pendings[k], geometries[k], cards[k], ref t);
                 cards[k] = null;
-                t = LoadLap.Add("heads: crowd hair meshes", t);
-                _templates[templates[k]] = shared;
-                _owned.Add(shared);
-                foreach (Man man in pending.Men) man.Head = shared;
-                _pending.Remove(templates[k]);
             }
         }
 
-        private HeadMesh Make(HeadGeometry g, FaceRecord record, bool female, string name)
+        /// <summary>A crowd template's head and hair meshes from its shape and cards (this thread); every man wearing it gets it.</summary>
+        private void MakeCrowdMeshes(int template, Pending pending, HeadGeometry geometry, HairMesh cards, ref long t)
+        {
+            FighterInfo of = pending.Of;
+            HeadMesh shared = Make(geometry, pending.Theirs, of.Body.Has(BodyRecord.Female), "crowd " + of.Name, pending.Ready ? pending.Arrays : null);
+            t = LoadLap.Add("heads: crowd meshes", t);
+            shared.Hair = MakeHair(cards, geometry, pending.Theirs, shared, "crowd " + of.Name, crowd: true);
+            t = LoadLap.Add("heads: crowd hair meshes", t);
+            _templates[template] = shared;
+            _owned.Add(shared);
+            foreach (Man man in pending.Men) man.Head = shared;
+            pending.Made = true;
+            pending.Geometry = null;
+            pending.Cards = null;
+            pending.Arrays = null;
+            _pending.Remove(template);
+        }
+
+        /// <summary>(w4o) A head's mesh arrays in Unity's axes (pure, any thread): a crowd photo head's are made on its worker with its shape.</summary>
+        private sealed class HeadArrays
+        {
+            public Vector3[] Points, Normals;
+            public Vector4[] Tangents, Skirt;
+            public Vector2[] Uvs;
+            public Color[] Colours;
+            public int[] Near, Far;
+            public Bounds Bounds;
+        }
+
+        private static HeadArrays ArraysOf(HeadGeometry g)
         {
             int n = g.Vertices;
             var points = new Vector3[n];
@@ -229,9 +257,12 @@ namespace Hacs.Viewer
             var tangents = new Vector4[n];
             var uvs = new Vector2[n];
             var colours = new Color[n];
+            Vector3 low = n > 0 ? new Vector3(float.MaxValue, float.MaxValue, float.MaxValue) : Vector3.zero, high = n > 0 ? -low : Vector3.zero;
             for (int v = 0; v < n; v++)
             {
                 points[v] = new Vector3(g.Positions[v * 3], g.Positions[v * 3 + 1], -g.Positions[v * 3 + 2]);
+                low = Vector3.Min(low, points[v]);
+                high = Vector3.Max(high, points[v]);
                 normals[v] = new Vector3(g.Normals[v * 3], g.Normals[v * 3 + 1], -g.Normals[v * 3 + 2]);
                 // (A mirror turns the bitangent's handedness: the sign turns with it.)
                 tangents[v] = new Vector4(g.Tangents[v * 4], g.Tangents[v * 4 + 1], -g.Tangents[v * 4 + 2], -g.Tangents[v * 4 + 3]);
@@ -242,12 +273,6 @@ namespace Hacs.Viewer
                 var paint = new Color(g.Colours[v * 3], g.Colours[v * 3 + 1], g.Colours[v * 3 + 2], 1f - thin);
                 colours[v] = g.Painted ? LookColor.ToLinear(paint) : paint;
             }
-            var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
-            mesh.vertices = points;
-            mesh.normals = normals;
-            mesh.tangents = tangents;
-            mesh.uv = uvs;
-            mesh.colors = colours;
             // (round 16) uv1: on a photo head's skull, 2 + how far down the skirt the vertex is (LatticeHead.SkirtShares) and the neck's normal its
             // column lands on (Unity axes), for the showcase's feather of the head into the neck (HacsUrpForward: _HeadFeather); zeros on the ears,
             // the closing ring and every painted head
@@ -257,14 +282,32 @@ namespace Hacs.Viewer
                 for (int v = 0; v < g.SkullVertices; v++)
                     if (lattice.SkirtNeckNormals[v * 3 + 1] != 0f || lattice.SkirtNeckNormals[v * 3] != 0f || lattice.SkirtNeckNormals[v * 3 + 2] != 0f)
                         skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], -lattice.SkirtNeckNormals[v * 3 + 2]);
-            mesh.SetUVs(1, skirt);
-            bool far = g.Far != null;
-            mesh.subMeshCount = far ? 2 : 1;
+            var bounds = new Bounds();
+            bounds.SetMinMax(low, high);
             // submesh 0: the near triangles and the ears; submesh 1: the coarse triangles and the ears
-            mesh.SetTriangles(Wound(g.Near, g.Ears), 0, false);
-            if (far) mesh.SetTriangles(Wound(g.Far, g.Ears), 1, false);
-            mesh.RecalculateBounds();
-            Vertices += n;
+            return new HeadArrays
+            {
+                Points = points, Normals = normals, Tangents = tangents, Uvs = uvs, Colours = colours, Skirt = skirt, Bounds = bounds,
+                Near = Wound(g.Near, g.Ears), Far = g.Far != null ? Wound(g.Far, g.Ears) : null,
+            };
+        }
+
+        private HeadMesh Make(HeadGeometry g, FaceRecord record, bool female, string name, HeadArrays made = null)
+        {
+            HeadArrays a = made ?? ArraysOf(g);
+            var mesh = new Mesh { name = "head " + name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(a.Points);
+            mesh.SetNormals(a.Normals);
+            mesh.SetTangents(a.Tangents);
+            mesh.SetUVs(0, a.Uvs);
+            mesh.SetColors(a.Colours);
+            mesh.SetUVs(1, a.Skirt);
+            bool far = a.Far != null;
+            mesh.subMeshCount = far ? 2 : 1;
+            mesh.SetTriangles(a.Near, 0, false);
+            if (far) mesh.SetTriangles(a.Far, 1, false);
+            mesh.bounds = a.Bounds;
+            Vertices += g.Vertices;
             var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? g : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
@@ -288,10 +331,34 @@ namespace Hacs.Viewer
         {
             if (!_textures.TryGetValue(name, out Texture2D texture))
             {
-                if (!_stale.Remove(name, out texture)) texture = Resources.Load<Texture2D>("Faces/" + name);
+                if (_stale.Remove(name, out texture)) { }
+                else if (_loads.Remove(name, out ResourceRequest loading) && loading.isDone && loading.asset is Texture2D loaded) texture = loaded;
+                else texture = Resources.Load<Texture2D>("Faces/" + name);
                 _textures[name] = texture;
             }
             return texture;
+        }
+
+        /// <summary>The maps a cast's block takes, in its order: albedo, relief, rough, fine, detail, wrinkles, pores.</summary>
+        private string[] BlockMaps(FaceRecord record, bool female)
+        {
+            FaceCast cast = record.Cast;
+            string id = cast.FaceId ?? _data.FaceIds[cast.Face];
+            HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], id, female);
+            return new[] { id + "-albedo", "relief-" + (female ? "female" : "male") + "-" + shape.Relief, "rough", id + "-normal", "detail", "wrinkles", "pores" };
+        }
+
+        /// <summary>(w4o) Starts loading the maps of a cast not loaded yet, off this thread (a crowd photo head's, made when they are in); false once all are in.</summary>
+        private bool LoadingMaps(FaceRecord record, bool female)
+        {
+            bool waiting = false;
+            foreach (string name in BlockMaps(record, female))
+            {
+                if (_textures.ContainsKey(name) || _stale.ContainsKey(name)) continue;
+                if (!_loads.TryGetValue(name, out ResourceRequest loading)) _loads[name] = loading = Resources.LoadAsync<Texture2D>("Faces/" + name);
+                waiting |= !loading.isDone;
+            }
+            return waiting;
         }
 
         /// <summary>photoSkinMaterial's numbers for a cast, in a property block: the maps by the face's id, the tone, the detail, the hair's tint and the scalp.</summary>
@@ -300,15 +367,14 @@ namespace Hacs.Viewer
             FaceCast cast = record.Cast;
             var block = new MaterialPropertyBlock();
             block.SetFloat("_HeadFeather", 1f);  // (round 16: the showcase feathers the skirt into the neck; the parity face has no such uniform)
-            HeadShape shape = FaceBases.ShapeForCast(_data, _data.FaceSets[cast.Face], cast.FaceId ?? _data.FaceIds[cast.Face], female);
-            string id = cast.FaceId ?? _data.FaceIds[cast.Face];
-            block.SetTexture("_MainTex", Texture(id + "-albedo"));
-            block.SetTexture("_Relief", Texture("relief-" + (female ? "female" : "male") + "-" + shape.Relief));
-            block.SetTexture("_Rough", Texture("rough"));
-            block.SetTexture("_Fine", Texture(id + "-normal"));
-            block.SetTexture("_Detail", Texture("detail"));
-            block.SetTexture("_Wrinkle", Texture("wrinkles"));
-            block.SetTexture("_Pores", Texture("pores"));
+            string[] maps = BlockMaps(record, female);
+            block.SetTexture("_MainTex", Texture(maps[0]));
+            block.SetTexture("_Relief", Texture(maps[1]));
+            block.SetTexture("_Rough", Texture(maps[2]));
+            block.SetTexture("_Fine", Texture(maps[3]));
+            block.SetTexture("_Detail", Texture(maps[4]));
+            block.SetTexture("_Wrinkle", Texture(maps[5]));
+            block.SetTexture("_Pores", Texture(maps[6]));
             float neutral = (float)_data.Neutral;
             // (v13: a face colour tints the tone, and the hair's tint is worked against it so black hair stays black)
             Color32 tone = cast.Tone;
@@ -386,6 +452,10 @@ namespace Hacs.Viewer
         /// <summary>His painted hair's mean colour at his age (the look's and the grey, by <see cref="HairGrey"/>).</summary>
         public static Color HairAt(Color32 look, double age) => Color.Lerp(look, AgeGrey, (float)HairGrey(age));
 
+        private static readonly Unity.Profiling.ProfilerMarker MarkMakeCrowd = new Unity.Profiling.ProfilerMarker("Heads.MakeCrowd"),
+            MarkCrowdHair = new Unity.Profiling.ProfilerMarker("Heads.CrowdHair"), MarkCrowdFaces = new Unity.Profiling.ProfilerMarker("Heads.MakeCrowdFaces"),
+            MarkCrowdAhead = new Unity.Profiling.ProfilerMarker("Heads.CrowdAhead");
+
         /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
         public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)
         {
@@ -408,7 +478,8 @@ namespace Hacs.Viewer
                     if (man == null || man.Head != null || man.Template < 0 || bodies.Culled(i) || !bodies.HeadFrame(i, out _)) continue;
                     if (_pending.ContainsKey(man.Template) && _neededSet.Add(man.Template)) _needed.Add(man.Template);
                 }
-                MakeCrowd(_needed);
+                using (MarkMakeCrowd.Auto()) MakeCrowd(_needed);
+                using (MarkCrowdAhead.Auto()) CrowdAheadStep();
             }
             for (int i = 0; i < _men.Length; i++)
             {
@@ -448,8 +519,8 @@ namespace Hacs.Viewer
                 if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
-            DrawCrowdHair();
-            MakeCrowdFaces();
+            using (MarkCrowdHair.Auto()) DrawCrowdHair();
+            using (MarkCrowdFaces.Auto()) MakeCrowdFaces();
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
@@ -469,11 +540,13 @@ namespace Hacs.Viewer
             foreach (HeadMesh head in _owned) { Destroy(head.Mesh); ReleaseHair(head); }
             _owned.Clear();
             _templates.Clear();
+            StopCrowdAhead();
             _pending.Clear();
             ReleaseCrowdFaces();
             foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
             _stale = new Dictionary<string, Texture2D>(_textures);
             _textures.Clear();
+            _loads.Clear();
             _crowd = new Dictionary<HeadMesh, List<Matrix4x4>>();
             _men = Array.Empty<Man>();
             _drivenTo = -1;

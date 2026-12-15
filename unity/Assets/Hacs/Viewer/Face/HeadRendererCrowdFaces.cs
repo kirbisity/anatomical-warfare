@@ -30,6 +30,7 @@ namespace Hacs.Viewer
             public FighterInfo Of;
             public FaceRecord Theirs;
             public Task<HeadGeometry> Shape;
+            public HeadArrays Arrays;
             public HeadMesh Head;
             public bool Failed;
         }
@@ -60,7 +61,13 @@ namespace Hacs.Viewer
                 FaceData data = _data;
                 FighterInfo of = face.Of;
                 FaceRecord theirs = face.Theirs;
-                face.Shape = Task.Run(() => HeadGeometries.Build(data, theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true));
+                // (w4o: its mesh arrays made on the worker too, so the frame that makes it only hands them to the mesh)
+                face.Shape = Task.Run(() =>
+                {
+                    HeadGeometry g = HeadGeometries.Build(data, theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true);
+                    face.Arrays = ArraysOf(g);
+                    return g;
+                });
             }
             return null;
         }
@@ -74,8 +81,11 @@ namespace Hacs.Viewer
                 if (face.Head != null || face.Failed || face.Shape == null || !face.Shape.IsCompleted) continue;
                 try
                 {
+                    // (w4o: its maps loaded off this thread first, so the frame that makes it reads none from disk)
+                    if (LoadingMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female))) continue;
                     HeadGeometry g = face.Shape.Result;
-                    face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name);
+                    face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name, face.Arrays);
+                    face.Arrays = null;
                     _owned.Add(face.Head);
                     CrowdFacesMade++;
                 }
