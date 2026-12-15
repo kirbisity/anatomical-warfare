@@ -162,6 +162,12 @@ namespace Hacs.Viewer
         public int Cuts { get; private set; }
         public string BytesMeasure { get; private set; } = "none yet";
 
+        /// <summary>
+        /// (slice U-PERF) What the worker's world looked like every 100th tick of the run: the camera's view as the sim holds it (null: none), the men by
+        /// detail tier, those the view takes in, and the step's phase split is the bench's. Read by the proof (battle.txt) once the run is over.
+        /// </summary>
+        public readonly List<string> Census = new List<string>();
+
         // ---- the input as sent and what each status said, for the JS to fight again (Tools~/live/replay-ticks.mjs) ----
 
         private struct SentTick { public double Dt, Speed, RealNow; public int Flags; public string Json; public int Steps; public bool Cut; public string Hash; public double Ms; public int Gc; }
@@ -278,6 +284,7 @@ namespace Hacs.Viewer
                             making.BytesOwn = mine > 0;
                             making.Bytes = mine > 0 ? mine : grew >= 0 ? grew : -1;
                             making.Collections = GC.CollectionCount(0) - collections;
+                            if (++_censusTicks % 100 == 0) TakeCensus(host);
                         }
                     }
                     catch (Exception e) when (!(e is ThreadAbortException))
@@ -298,6 +305,37 @@ namespace Hacs.Viewer
                 _workerEnded = true;
                 _answered.Set();
             }
+        }
+
+        private int _censusTicks;
+
+        private void TakeCensus(LiveHost host)
+        {
+            Hacs.Sim.Engine.World world = host.World;
+            if (world == null) return;
+            var by = new SortedDictionary<string, int>();
+            int up = 0, inView = 0;
+            Hacs.Sim.Engine.View v = world.View;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Hacs.Sim.Engine.Fighter f = world.Fighters[i];
+                string d = f.Detail ?? "none";
+                by[d] = (by.TryGetValue(d, out int c) ? c : 0) + 1;
+                if (f.State == Hacs.Sim.Engine.FighterStates.Up) up++;
+                if (v != null && v.At != null && v.Eye != null)
+                {
+                    double dx = f.X[Hacs.Sim.P.Pelvis * 3] - v.Eye[0], dz = f.X[Hacs.Sim.P.Pelvis * 3 + 2] - v.Eye[1];
+                    if (dx * v.Ahead[0] + dz * v.Ahead[1] >= Math.Cos(Math.Min(Math.PI, v.Half + 0.3)) * Math.Sqrt(dx * dx + dz * dz)) inView++;
+                }
+            }
+            var o = new StringBuilder("step ").Append(host.Host.Steps).Append(": men ").Append(world.Fighters.Count).Append(", up ").Append(up).Append(", detail");
+            foreach (KeyValuePair<string, int> kv in by) o.Append(' ').Append(kv.Key).Append('=').Append(kv.Value);
+            o.Append(", in view cone ").Append(inView).Append(", large ").Append(world.LargeBattle).Append(", view ");
+            if (v == null) o.Append("none");
+            else o.Append("eye ").Append(v.Eye[0].ToString("F1", CultureInfo.InvariantCulture)).Append(',').Append(v.Eye[1].ToString("F1", CultureInfo.InvariantCulture))
+                .Append(" at ").Append(v.At != null ? v.At[0].ToString("F1", CultureInfo.InvariantCulture) + "," + v.At[1].ToString("F1", CultureInfo.InvariantCulture) : "?")
+                .Append(" half ").Append(v.Half.ToString("F2", CultureInfo.InvariantCulture));
+            lock (Census) Census.Add(o.ToString());
         }
 
         private void Hand(Answer answer)
