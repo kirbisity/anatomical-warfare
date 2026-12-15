@@ -50,6 +50,47 @@ namespace Hacs.Viewer.Showcase.Editor
         }
 
         /// <summary>
+        /// (w4p) -executeMethod with -hacsOut <folder>: a macOS player (Mono, no sidecar: the C# plays the fight), for measuring on the Mac
+        /// (PlayerProof's -hacsBattle with -slowProbe). The data files go into the app's Contents, Application.dataPath there. Exits non-zero on failure.
+        /// </summary>
+        public static void BuildMac()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "-hacsOut");
+            try
+            {
+                if (at < 0 || at + 1 >= args.Length) throw new ArgumentException("-hacsOut <folder> is needed for the Mac player");
+                Build(args[at + 1], BuildTarget.StandaloneOSX);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[build] failed: " + e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>
+        /// (w4p) The macOS plugin bundles with no binary in them (the repo keeps SteamAudio's macOS bundles empty): left out of the Mac player for its
+        /// build (the code signing step stops on a bundle without its executable), put back after. The game plays without Steam Audio there.
+        /// </summary>
+        private static List<PluginImporter> HollowMacPlugins()
+        {
+            var hollow = new List<PluginImporter>();
+            foreach (PluginImporter plugin in PluginImporter.GetAllImporters())
+            {
+                string path = plugin.assetPath;
+                if (!path.EndsWith(".bundle", StringComparison.OrdinalIgnoreCase) || !plugin.GetCompatibleWithPlatform(BuildTarget.StandaloneOSX)) continue;
+                string binaries = Path.Combine(Unity, path, "Contents", "MacOS");
+                if (Directory.Exists(binaries) && Directory.GetFiles(binaries).Length > 0) continue;
+                plugin.SetCompatibleWithPlatform(BuildTarget.StandaloneOSX, false);
+                plugin.SaveAndReimport();
+                hollow.Add(plugin);
+                Debug.Log("[build] left out of the Mac player, no binary in it: " + path);
+            }
+            return hollow;
+        }
+
+        /// <summary>
         /// -executeMethod, before a build in a worktree whose Library was copied from another (slice B4, after V3e's finding): the game's assets and
         /// Steam Audio imported again, forced, so the build gathers their scripts (a copied Library's builds had 13 "script is missing" lines and a
         /// silent player until one forced reimport). Exits non-zero on failure.
@@ -81,13 +122,16 @@ namespace Hacs.Viewer.Showcase.Editor
             return false;
         }
 
-        public static void Build(string output)
+        public static void Build(string output) => Build(output, BuildTarget.StandaloneWindows64);
+
+        public static void Build(string output, BuildTarget platform)
         {
+            bool mac = platform == BuildTarget.StandaloneOSX;
             output = Path.GetFullPath(output);
             string repo = Repo;
             if (output.StartsWith(repo, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("the build goes outside the repo: " + output);
             Directory.CreateDirectory(output);
-            string exe = Path.Combine(output, ExeName);
+            string exe = Path.Combine(output, mac ? Path.GetFileNameWithoutExtension(ExeName) + ".app" : ExeName);
 
             // the settings the player needs, put back after (ProjectSettings stays as the repo has it)
             NamedBuildTarget target = NamedBuildTarget.Standalone;
@@ -95,12 +139,13 @@ namespace Hacs.Viewer.Showcase.Editor
             FullScreenMode fullScreen = PlayerSettings.fullScreenMode;
             int width = PlayerSettings.defaultScreenWidth, height = PlayerSettings.defaultScreenHeight;
             bool resizable = PlayerSettings.resizableWindow, background = PlayerSettings.runInBackground;
-            bool il2cpp = Il2CppInstalled();
+            bool il2cpp = !mac && Il2CppInstalled();
             string tables = PolyHavenTables;
             RenderPipelineAsset pipelineBefore = GraphicsSettings.defaultRenderPipeline;
             List<UnityEngine.Object> shadersBefore = AlwaysIncluded();
             ScriptableRendererFeature decals = null;
             int instancing = -1;
+            List<PluginImporter> hollow = mac ? HollowMacPlugins() : new List<PluginImporter>();
             try
             {
                 // (the build refuses quality levels and a default pipeline of different kinds: the showcase level's URP is the default of the player, as the Showcase scene's own level sets it)
@@ -120,7 +165,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     scenes = Scenes,
                     locationPathName = exe,
-                    target = BuildTarget.StandaloneWindows64,
+                    target = platform,
                     options = BuildOptions.None,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
@@ -129,6 +174,7 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             finally
             {
+                foreach (PluginImporter plugin in hollow) { plugin.SetCompatibleWithPlatform(BuildTarget.StandaloneOSX, true); plugin.SaveAndReimport(); }
                 RemoveDecals(decals);
                 if (instancing >= 0) KeepInstancing(instancing);
                 AssetDatabase.DeleteAsset(tables);
@@ -144,11 +190,11 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.runInBackground = background;
             }
 
-            string data = Path.Combine(output, Path.GetFileNameWithoutExtension(ExeName) + "_Data");
+            string data = mac ? Path.Combine(exe, "Contents") : Path.Combine(output, Path.GetFileNameWithoutExtension(ExeName) + "_Data");
             string sidecar = Path.Combine(data, "StreamingAssets", "sidecar");
             // (slice B4: -hacsNoSidecar builds the player with no node.exe and no sidecar scripts, so a sidecar start in it could only fail: the
             // proof that the C# plays with no node, by absence)
-            bool withSidecar = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsNoSidecar") < 0;
+            bool withSidecar = !mac && Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsNoSidecar") < 0;
             if (withSidecar) PutSidecar(repo, sidecar);
             else
             {
