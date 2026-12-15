@@ -55,6 +55,8 @@ namespace Hacs.Player
             proof._play = Array.IndexOf(args, "-hacsPlay") >= 0;
             proof._noVsync = Array.IndexOf(args, "-hacsNoVsync") >= 0;
             proof._wav = Array.IndexOf(args, "-hacsWav") >= 0;
+            // (owner 2026-12-15: the automated runs on this machine make no sound. A proof is silent unless -hacsSound asks for it; -hacsWav records the mix and keeps it)
+            if (!proof._wav && Array.IndexOf(args, "-hacsSound") < 0) AudioListener.volume = 0f;
             FrameCost.On = true;
             int every = Array.IndexOf(args, "-hacsStills");
             if (every >= 0 && every + 1 < args.Length) float.TryParse(args[every + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._stillEvery);
