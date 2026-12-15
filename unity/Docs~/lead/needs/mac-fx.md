@@ -848,3 +848,29 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
     - `LiveJsFrames.Apply` calls `HacsAudio.Hear` with a fresh UTF-8 string per packet;
     - the sound packet's whole fighters list (510 men) is JSON, about 1 ms to read even on a worker. A binary form would cost the main thread nothing.
 - **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.
+
+## Round 27: worker overrides, the counts logged, the applied-frame work in the live summary (pilot-next e5ef28c0 merged)
+
+- **Command line** (read once; no rebuild needed):
+  - `-viewerWorkers N` (1 to 16) sets `ViewerWorkers.Count`. The default is processor count − 2, clamped to 1–4.
+  - `-bloodThreads N` (1 to 16) sets the blood step's split, main thread included. 1 runs it all on the main thread, with no `Parallel.For`. The default is min(2, workers).
+  - `-viewerWorkerPriority normal|below` sets the workers' priority. The default is below normal.
+- **Logged.**
+  - At a live battle's open, `BattleViewer.Open` logs `[viewer workers] N viewer worker(s), M blood thread(s), priority P; Environment.ProcessorCount X, SystemInfo.processorCount Y`.
+  - PlayerProof's battle.txt carries the same line, plus a new `applied-frame work on the main thread` line (`AppliedCost`). That line gives, over the measured frames:
+    - how many frames took in sim frames;
+    - the blood's main-thread ms per frame, its worst frame, and its steps with ms per step;
+    - the sound packets heard: ms per frame, worst, and ms per packet. This covers the UTF-8 decode in the pump and the hearing in `HacsAudio.Update`.
+- **Mac test** (live custom500, 30 s, M1 Pro; ProcessorCount 10 and SystemInfo 10, so the defaults are 4 workers and 2 blood threads). The machine was quiet for def1 only, so def2 against one1/one2 is the fair comparison:
+
+  | run | p50 | p95 | p99 | over 16.7 ms | blood ms/frame, per step | sound ms/frame | sim tick mean, real-time |
+  |---|---|---|---|---|---|---|---|
+  | def1, defaults (quiet Mac) | 7.10 | 14.19 | 18.18 | 71 of 3674 | 0.59, 3.36 | 0.06 | 81.9 ms, 0.36x |
+  | def2, defaults (busy Mac) | 15.68 | 40.20 | 45.38 | 702 of 1636 | 1.28, 3.44 | 0.15 | 82.7 ms, 0.34x |
+  | one1, `-viewerWorkers 1 -bloodThreads 1` (busy) | 15.04 | 43.43 | 49.09 | 705 of 1578 | 2.60, 6.47 | 0.16 | 80.4 ms, 0.35x |
+  | one2, the same (busy) | 15.88 | 44.07 | 50.51 | 736 of 1545 | 2.73, 6.53 | 0.15 | 79.1 ms, 0.36x |
+
+  - One blood thread doubles the step (3.4 to 6.5 ms) and adds about 1 ms to p99 and 3–4 ms to p95. The sim's ticks were 2–4% faster, which is within this Mac's noise.
+  - That is no clear rule, so the defaults stay. The quiet def1 run confirms round 26's quiet result with 2 blood threads (p95 14.2, p99 18.2).
+  - On the p50 frame the applied-frame work is small: blood 0.6 to 1.3 ms per frame mean, the sound under 0.2. The Mac's p50 is set elsewhere (render, GPU, machine load). The hub's new summary line will say whether that holds on Windows.
+- **Gate:** 922 total, 904 passed, 0 failed, 18 skipped, with `-nographics`.

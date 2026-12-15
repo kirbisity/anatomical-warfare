@@ -102,11 +102,13 @@ namespace Hacs.Viewer.Audio
         {
             HacsAudio audio = Current;
             if (audio == null || audio.Director == null) return;
+            long at = AppliedCost.Now;
             string text = Encoding.UTF8.GetString(payload, 0, length);
             if (!ParseAside || ViewerWorkers.AsBefore)
             {
                 try { audio.HearPacket(AudioJson.Parse(text)); }
                 catch (Exception e) { Debug.LogWarning("[audio] a sound packet could not be read: " + e.Message); }
+                AppliedCost.Hear(at, 1);
                 return;
             }
             // (round 26, the live frame's tail: a packet's JSON (500 men's heads and states) read on a viewer worker, not in the sim's Pump on the main
@@ -114,6 +116,7 @@ namespace Hacs.Viewer.Audio
             var heard = new Heard { Text = text };
             audio._heard.Enqueue(heard);
             ViewerWorkers.Queue(Parse, heard);
+            AppliedCost.Hear(at, 0);
         }
 
         /// <summary>(round 26) True: a sound packet's JSON is read on a viewer worker and heard at the next frame's start (false: at once, as before).</summary>
@@ -291,7 +294,13 @@ namespace Hacs.Viewer.Audio
         private void Update()
         {
             if (Director == null) return;
-            if (_heard.Count > 0) HearRead();
+            if (_heard.Count > 0)
+            {
+                long at = AppliedCost.Now;
+                int before = Packets;
+                HearRead();
+                AppliedCost.Hear(at, Packets - before);
+            }
             double now = AudioSettings.dspTime;
             float dt = Time.unscaledDeltaTime;
             Mix();

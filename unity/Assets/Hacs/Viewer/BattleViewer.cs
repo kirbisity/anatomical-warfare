@@ -248,6 +248,8 @@ namespace Hacs.Viewer
             Prepare();
             if (!keepIndex) _current = -1;
             _source = source;
+            // (round 27: the worker counts in force and the processor count the machine reports, once a live battle opens)
+            if (source != null && source.Live && !_workersLogged) { _workersLogged = true; Debug.Log(ViewerWorkers.Describe()); }
             _a = source.CreateBuffer();
             _b = source.CreateBuffer();
             _mix = source.CreateBuffer();
@@ -307,6 +309,7 @@ namespace Hacs.Viewer
                 // (round 26: an empty profiler marker names the sim frames that arrived since the last frame, for SlowFrameProbe's buckets)
                 int count = _source.FrameCount, arrived = _seenFrames < 0 ? 0 : Math.Max(0, count - _seenFrames);
                 _seenFrames = count;
+                AppliedCost.Frame(arrived);
                 Unity.Profiling.ProfilerMarker mark = MarkArrived[Math.Min(arrived, MarkArrived.Length - 1)];
                 mark.Begin();
                 mark.End();
@@ -381,6 +384,7 @@ namespace Hacs.Viewer
             new Unity.Profiling.ProfilerMarker(ArrivedMarker + "2"), new Unity.Profiling.ProfilerMarker(ArrivedMarker + "3+"),
         };
         private int _seenFrames = -1;
+        private static bool _workersLogged;
 
         private static readonly Unity.Profiling.ProfilerMarker MarkArenaFollow = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaFollow"),
             MarkArenaAir = new Unity.Profiling.ProfilerMarker("BattleViewer.ArenaAir"),
