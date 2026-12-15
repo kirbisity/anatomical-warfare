@@ -180,7 +180,7 @@ namespace Hacs.Viewer.Showcase.Editor
             if (camera == null || frame == null) return -1;
             int best = -1;
             double bestScore = double.MaxValue;
-            // (-proofFocus kind: a man of that outfit kind first, as commoner: the kind whose men's colours differ most)
+            // (-proofFocus kind: a man of that outfit kind first, as commoner: the kind whose men's colours differ most; female: a woman)
             string kind = ShowcaseCapture.Argument("-proofFocus");
             for (int i = 0; i < viewer.Source.FighterCount; i++)
             {
@@ -188,7 +188,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 Vector3 head = frame.Particle(i, Hacs.Sim.P.Head);
                 Vector3 v = camera.WorldToViewportPoint(head);
                 if (v.z < 1.2f || v.x < 0.15f || v.x > 0.85f || v.y < 0.15f || v.y > 0.85f) continue;
-                double score = v.z + (viewer.Bodies.CrowdDressOf(i) ? 0 : 100) + (kind == null || kind == "face" || viewer.Source.Fighter(i).Dress?.Kind == kind ? 0 : 1000);
+                double score = v.z + (viewer.Bodies.CrowdDressOf(i) ? 0 : 100) + (kind == null || kind == "face" || viewer.Source.Fighter(i).Dress?.Kind == kind
+                    || kind == "female" && viewer.Source.Fighter(i).Body != null && viewer.Source.Fighter(i).Body.Has(BodyRecord.Female) ? 0 : 1000);
                 if (kind == "face")
                 {
                     // (-proofFocus face: a crowd man with no helm, his face to the camera, nearest; in his photo head first where there are such)
@@ -256,6 +257,12 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     int near = 0;
                     for (int i = 0; i < viewer.Source.FighterCount; i++) if (viewer.Heads.CrowdFaceDrawn(i)) near++;
+                    long all = 0;
+                    int textures = 0;
+                    foreach (Texture t in Resources.FindObjectsOfTypeAll<Texture>()) { all += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t); textures++; }
+                    focus += "memory (" + EditorUserBuildSettings.activeBuildTarget + "): face maps " + viewer.Heads.FaceMapsMemory() + "; every texture loaded " + textures + ", "
+                        + (all / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB\n";
+                    if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
                     focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")\n";
                 }
                 File.WriteAllText(Path.Combine(dir, name + ".men.txt"), focus + CrowdLog(viewer));
