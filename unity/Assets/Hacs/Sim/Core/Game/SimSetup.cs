@@ -152,7 +152,9 @@ namespace Hacs.Game
                 if (armGenerals == null) throw new NotPortedException("sim.js:87 battlegeneral.js armGenerals (no ArmGeneralsCall handed in: it reads the content)");
                 armGenerals(world, setup.General?.Corner, setup.General?.Index ?? 0, level?.Custom ?? false, level?.Guards);
             }
-            world.LargeBattle = setup.LargeBattle ?? (level != null && level.Stage == null && TableDuelFns.LargeBattleOf(world));
+            // The sandbox's ring takes the large-battle tables too past TABLE_DUEL.from men (owner 2026-12-14, D-SANDBOX-LOD: its big fights change
+            // for speed, as the custom battle's did); a level's stage still never does.
+            world.LargeBattle = setup.LargeBattle ?? ((setup.Mode == "sandbox" || (level != null && level.Stage == null)) && TableDuelFns.LargeBattleOf(world));
             // :91 the quality tier the simulation's budget is read by (detailload.js SIM_BUDGET; none: 'high').
             world.SimQuality = setup.SimQuality ?? "high";
             // :93 where the men stand, and whether the blue side holds its ground (testbench.js's benches: Modes/BenchPosts.cs).
