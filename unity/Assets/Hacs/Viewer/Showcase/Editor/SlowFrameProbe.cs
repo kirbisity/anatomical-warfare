@@ -48,7 +48,18 @@ namespace Hacs.Viewer.Showcase.Editor
             if (w != null) _wait = double.Parse(w, CultureInfo.InvariantCulture);
             string roots = ShowcaseCapture.Argument("-slowProbeRoots");
             if (roots != null) { _roots = roots.Split(','); Chunk = 40; }
+            _alloc = Array.IndexOf(Environment.GetCommandLineArgs(), "-allocProbe") >= 0;
+            _stacks = Array.IndexOf(Environment.GetCommandLineArgs(), "-allocStacks") >= 0;
         }
+
+        // (round 33, -allocProbe) the managed allocations (GC.Alloc) of every thread, by the marker path they were made under: bytes over the frames taken
+        private static bool _alloc;
+        private static readonly Dictionary<string, double> AllocBy = new Dictionary<string, double>(), AllocThread = new Dictionary<string, double>();
+        private static double _allocSeconds;
+        // (-allocStacks) each GC.Alloc's call stack (the profiler's allocation call stacks on): bytes by thread and the stack's first frames of ours
+        private static bool _stacks;
+        private static readonly Dictionary<string, double> AllocStack = new Dictionary<string, double>();
+        private static readonly Dictionary<ulong, string> MethodOf = new Dictionary<ulong, string>();
 
         public static bool On => _on;
         public static bool Done => _on && _taken >= _want;
@@ -65,7 +76,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (Time.realtimeSinceStartupAsDouble < _readyAt) return;
                 ProfilerDriver.ClearAllFrames();
                 ProfilerDriver.profileEditor = false;
-                Profiler.enableAllocationCallstacks = false;
+                Profiler.enableAllocationCallstacks = _stacks;
                 ProfilerDriver.enabled = true;
                 Profiler.enabled = true;
                 _recording = true;
@@ -104,6 +115,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 {
                     using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(f, t, HierarchyFrameDataView.ViewModes.Default, HierarchyFrameDataView.columnTotalTime, false);
                     if (view == null || !view.valid) break;
+                    if (_alloc) Allocs(view, view.GetRootItemID(), "", 0, view.threadGroupName + "/" + view.threadName);
+                    if (_stacks) Stacks(f, t, view.threadGroupName + "/" + view.threadName);
                     if (t == 0)
                     {
                         frameMs = view.frameTimeMs;
@@ -125,6 +138,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 if (frameMs <= 0) continue;
                 _taken++;
+                _allocSeconds += frameMs / 1000.0;
                 Frames.Add(frameMs);
                 if (f != from)
                 {
@@ -162,6 +176,70 @@ namespace Hacs.Viewer.Showcase.Editor
                 string here = starts || path.Length == 0 ? name : path + " > " + name;
                 Add(into, here, view.GetItemColumnDataAsDouble(child, HierarchyFrameDataView.columnTotalTime));
                 Walk(view, child, here, into, starts ? 1 : level + 1, ref arrived, true);
+            }
+        }
+
+        /// <summary>Each item's own allocations (its total less its children's, GC.Alloc's own items counted in their marker's), by thread and the path's last four markers.</summary>
+        private static void Allocs(HierarchyFrameDataView view, int id, string path, int level, string thread)
+        {
+            if (level > 40) return;
+            var children = new List<int>();
+            view.GetItemChildren(id, children);
+            foreach (int child in children)
+            {
+                string name = view.GetItemName(child);
+                if (name == "GC.Alloc")
+                {
+                    // (one at the thread's root: made under no marker)
+                    if (level == 0) { double b = view.GetItemColumnDataAsDouble(child, HierarchyFrameDataView.columnGcMemory); Add(AllocBy, thread + " | (no marker)", b); Add(AllocThread, thread, b); }
+                    continue;
+                }
+                double total = view.GetItemColumnDataAsDouble(child, HierarchyFrameDataView.columnGcMemory);
+                if (total <= 0) continue;
+                string here = path.Length == 0 ? name : path + " > " + name;
+                var under = new List<int>();
+                view.GetItemChildren(child, under);
+                double own = total;
+                foreach (int u in under) if (view.GetItemName(u) != "GC.Alloc") own -= view.GetItemColumnDataAsDouble(u, HierarchyFrameDataView.columnGcMemory);
+                if (own > 0)
+                {
+                    string[] parts = here.Split(new[] { " > " }, StringSplitOptions.None);
+                    string key = thread + " | " + string.Join(" > ", parts.Skip(Math.Max(0, parts.Length - 4)));
+                    Add(AllocBy, key, own);
+                    Add(AllocThread, thread, own);
+                }
+                Allocs(view, child, here, level + 1, thread);
+            }
+        }
+
+        private static readonly List<ulong> Frames0 = new List<ulong>();
+
+        private static void Stacks(int frame, int thread, string name)
+        {
+            using RawFrameDataView raw = ProfilerDriver.GetRawFrameDataView(frame, thread);
+            if (raw == null || !raw.valid) return;
+            int alloc = raw.GetMarkerId("GC.Alloc");
+            if (alloc == FrameDataView.invalidMarkerId) return;
+            for (int i = 0; i < raw.sampleCount; i++)
+            {
+                if (raw.GetSampleMarkerId(i) != alloc) continue;
+                long bytes = raw.GetSampleMetadataCount(i) > 0 ? raw.GetSampleMetadataAsLong(i, 0) : 0;
+                raw.GetSampleCallstack(i, Frames0);
+                var parts = new List<string>();
+                foreach (ulong at in Frames0)
+                {
+                    if (!MethodOf.TryGetValue(at, out string m))
+                    {
+                        FrameDataView.MethodInfo info = raw.ResolveMethodInfo(at);
+                        m = info.methodName ?? "?";
+                        MethodOf[at] = m;
+                    }
+                    if (!m.Contains("Hacs")) { if (parts.Count == 0) continue; else break; }
+                    parts.Add(m.Length > 90 ? m.Substring(0, 90) : m);
+                    if (parts.Count == 3) break;
+                }
+                string key = name + " | " + (parts.Count == 0 ? "(no Hacs frame)" : string.Join(" < ", parts));
+                Add(AllocStack, key, bytes);
             }
         }
 
@@ -235,6 +313,23 @@ namespace Hacs.Viewer.Showcase.Editor
             foreach (var kv in AllMs.Where(kv => kv.Key.Contains("LiveWatch")).OrderByDescending(kv => kv.Value).Take(30))
                 s.Append("    ").Append((kv.Value / n).ToString("F2", CultureInfo.InvariantCulture).PadLeft(7)).Append(" | ")
                     .Append(((SlowMs.TryGetValue(kv.Key, out double v) ? v : 0) / slow).ToString("F2", CultureInfo.InvariantCulture).PadLeft(7)).Append("  ").Append(kv.Key).Append('\n');
+            if (_alloc)
+            {
+                double minutes = Math.Max(1e-6, _allocSeconds / 60.0);
+                s.Append("  managed allocations (GC.Alloc) over ").Append(_allocSeconds.ToString("F1", CultureInfo.InvariantCulture)).Append(" s of frames, MB a minute, by thread:\n");
+                foreach (var kv in AllocThread.OrderByDescending(kv => kv.Value).Take(20))
+                    s.Append("    ").Append((kv.Value / 1048576.0 / minutes).ToString("F1", CultureInfo.InvariantCulture).PadLeft(8)).Append("  ").Append(kv.Key).Append('\n');
+                s.Append("  managed allocations by thread and marker path (its last four), MB a minute:\n");
+                foreach (var kv in AllocBy.OrderByDescending(kv => kv.Value).Take(60))
+                    s.Append("    ").Append((kv.Value / 1048576.0 / minutes).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8)).Append("  ").Append(kv.Key).Append('\n');
+            }
+            if (_stacks)
+            {
+                double minutes = Math.Max(1e-6, _allocSeconds / 60.0);
+                s.Append("  managed allocations by thread and call stack (the first three of ours, innermost first), MB a minute:\n");
+                foreach (var kv in AllocStack.OrderByDescending(kv => kv.Value).Take(80))
+                    s.Append("    ").Append((kv.Value / 1048576.0 / minutes).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8)).Append("  ").Append(kv.Key).Append('\n');
+            }
             s.Append("  other threads' busy ms a frame (all | slow frames)\n");
             foreach (var kv in Workers.OrderByDescending(kv => kv.Value).Take(20))
                 s.Append("    ").Append((kv.Value / n).ToString("F2", CultureInfo.InvariantCulture).PadLeft(7)).Append(" | ")

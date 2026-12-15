@@ -53,6 +53,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 SlowFrameProbe.Tick();
                 // (round 31, -hudShots DIR: the HUD's and the menu's stills; the proof's end waits for them, and they end it)
                 if (HudShots.On) { HudShots.Tick(_target); if (HudShots.Done) Finish(0); return; }
+                // (round 33, -census: the managed heap the live battle holds when its battle.txt is written, after the seconds asked)
+                if (!_censused && File.Exists(Path.Combine(dir, "battle.txt")) && Array.IndexOf(Environment.GetCommandLineArgs(), "-census") >= 0) { _censused = true; LiveCensus(); }
                 if (File.Exists(Path.Combine(dir, "proof.ok"))) Finish(0);
                 else if (File.Exists(Path.Combine(dir, "proof.failed"))) Finish(1);
                 // (the proof's last still waits for the end of a frame a batch editor never draws to a screen: battle.txt written 10 s ago is the end)
@@ -298,6 +300,21 @@ namespace Hacs.Viewer.Showcase.Editor
             rows.Sort((a, b) => a.Item1.CompareTo(b.Item1));
             foreach ((double, string) r in rows) o.Append(r.Item2).Append('\n');
             return o.ToString();
+        }
+
+        private static bool _censused;
+
+        private static void LiveCensus()
+        {
+            var viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>();
+            var director = UnityEngine.Object.FindAnyObjectByType<ShowcaseDirector>();
+            var watch = UnityEngine.Object.FindAnyObjectByType<Hacs.Viewer.LiveWatch>();
+            long heap = UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong(), used = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            long live = GC.GetTotalMemory(true);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            HeapCensus.Result r = HeapCensus.Take(int.Parse(ShowcaseCapture.Argument("-censusDepth") ?? "3"), ("viewer", viewer), ("director", director), ("watch (the live sim)", watch));
+            Debug.Log($"[census] the live battle's end: mono heap {heap / 1048576.0:0} MB, used {used / 1048576.0:0} MB, live after a collection {live / 1048576.0:0} MB (the editor's own in it), collections so far {GC.CollectionCount(0)}; "
+                + $"reached from the viewer, the director, the live watch and the Hacs statics ({clock.ElapsedMilliseconds} ms to walk): {r.Report(int.Parse(ShowcaseCapture.Argument("-censusTop") ?? "60"))}");
         }
 
         private static void Finish(int code)

@@ -308,10 +308,19 @@ namespace Hacs.Viewer
             if (far) mesh.SetTriangles(a.Far, 1, false);
             mesh.bounds = a.Bounds;
             Vertices += g.Vertices;
-            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? g : null };
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? FitOnly(g) : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
         }
+
+        /// <summary>
+        /// (round 33, the heap) What a painted head is kept for once its mesh is made: its men's helmets fitted to it (HelmetDresser: its points, normals,
+        /// uvs and the skull's vertex count). Its lattice, tangents, colours and triangles, three quarters of it, are the mesh's now and left to the collector.
+        /// </summary>
+        private static HeadGeometry FitOnly(HeadGeometry g) => new HeadGeometry
+        {
+            Positions = g.Positions, Normals = g.Normals, Uvs = g.Uvs, SkullVertices = g.SkullVertices, Vertices = g.Vertices, Painted = g.Painted, Radius = g.Radius,
+        };
 
         private static int[] Wound(int[] first, int[] second)
         {
