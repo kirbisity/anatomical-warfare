@@ -265,13 +265,16 @@ namespace Hacs.Sim
         public static ShieldContactResult ShieldContact(double[] a, double[] b, ShieldDisc shield, double radius)
         {
             // A ball (a fist) is one point; a blade a point every 8 cm or so.
-            double length = V3.Length(V3.Sub(b, a));
+            // (V3.Length(V3.Sub(b, a)), the same operations without the array)
+            double lx = b[0] - a[0], ly = b[1] - a[1], lz = b[2] - a[2];
+            double length = JsMath.Sqrt(lx * lx + ly * ly + lz * lz);
             double samples = length < 1e-6 ? 0 : Js.Max(4, Js.Min(24, Math.Ceiling(length / 0.08)));
-            var sampleInside = new bool[25];
-            var sampleHeight = new double[25];
-            var sampleOn = new double[75];
-            var sampleOut = new double[75];
-            var sampleAt = new double[75];
+            // (the samples: this call's own, on the stack; every slot read was written first, indexes 0..samples)
+            Span<bool> sampleInside = stackalloc bool[25];
+            Span<double> sampleHeight = stackalloc double[25];
+            Span<double> sampleOn = stackalloc double[75];
+            Span<double> sampleOut = stackalloc double[75];
+            Span<double> sampleAt = stackalloc double[75];
             var m = new Measured();
             bool before = false;
             bool behind = false;

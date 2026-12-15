@@ -259,6 +259,39 @@ namespace Hacs.Sim.Physics
             return V3.Add(V3.Add(v, V3.Scale(t, q[3])), V3.Cross(u, t));
         }
 
+        /// <summary>
+        /// <see cref="ShieldDisc(Tables, Fighter)"/> with its temporaries (the elbow and hand points, the forearm, each product and difference) in
+        /// <paramref name="pool"/>'s slots, released before it returns. The same operations in the same order, so the same bits; the disc's own arrays
+        /// (Centre, Normal, Up, Across) are new, as a disc is kept (a contact's Away is its Normal).
+        /// </summary>
+        public static ShieldDisc ShieldDisc(Tables t, Fighter fighter, V3Pool pool)
+        {
+            int mark = pool.Mark();
+            ShieldSpec spec = fighter.Shield.Spec;
+            double[] elbow = pool.Point(fighter.X, P.LElbow);
+            double[] hand = pool.Point(fighter.X, P.LHand);
+            double[] forearm = pool.Normalize(pool.Sub(hand, elbow));
+            double[] forward = Yaw.Rotate(new double[] { 1, 0, 0 }, fighter.Yaw);
+            double[] normal = pool.Sub(forward, pool.Scale(forearm, V3.Dot(forward, forearm)));
+            normal = V3.Length(normal) > 1e-6 ? V3.Normalize(normal) : forward;
+            double[] up = pool.Sub(new double[] { 0, 1, 0 }, pool.Scale(normal, normal[1]));
+            up = V3.Length(up) > 1e-6 ? V3.Normalize(up) : new double[] { 0, 1, 0 };
+            if (fighter.ShieldPose == "wall" && fighter.Defence?.Name != "shieldBlock")
+            {
+                normal = forward;
+                up = new double[] { 0, 1, 0 };
+            }
+            if (fighter.ShieldPose == "roof" && fighter.Defence?.Name != "shieldBlock")
+            {
+                normal = V3.Normalize(V3.Add(new double[] { 0, 1, 0 }, V3.Scale(forward, t.Config.World.Shield.RoofTilt)));
+                up = V3.Normalize(V3.Sub(forward, V3.Scale(normal, V3.Dot(forward, normal))));
+            }
+            double[] across = V3.Cross(up, normal);
+            double[] centre = !string.IsNullOrEmpty(spec.Shape) ? V3.Add(hand, pool.Scale(normal, spec.Offset)) : V3.Add(pool.Lerp(elbow, hand, 0.55), pool.Scale(normal, spec.Offset));
+            pool.Release(mark);
+            return new ShieldDisc { Centre = centre, Normal = normal, Up = up, Across = across, Radius = Weapons.ShieldReach(spec), Spec = spec };
+        }
+
         /// <summary>physics.js:2081 shieldDisc(fighter): the shield's disc now, off the forearm towards where he faces (a wall's or a roof's when locked so).</summary>
         public static ShieldDisc ShieldDisc(Tables t, Fighter fighter)
         {
