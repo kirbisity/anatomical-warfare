@@ -250,7 +250,8 @@ namespace Hacs.Player
             if (cs != null)
                 Out(string.Format(CultureInfo.InvariantCulture, "the sim's own steps, on its worker thread (CSharpSim.TickMs): {0} ticks, mean {1:F2} ms, p50 {2}, p95 {3}, p99 {4}, max {5}; cut by the budget {6}",
                     ticks.Count, ticks.Count > 0 ? tickSum / ticks.Count : 0, Ms(ticks, 0.5), Ms(ticks, 0.95), Ms(ticks, 0.99), ticks.Count > 0 ? ticks[ticks.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", cs.Cuts - cuts0));
-            else
+            if (cs != null) lock (cs.Census) foreach (string c in cs.Census) Out("census " + c);
+            if (cs == null)
                 Out("the sim's own steps: not measurable here (the producer is " + live.Sim?.Producer + ", not the C# worker); the status's last tick " + (s1 != null ? s1.Ms.ToString("F2", CultureInfo.InvariantCulture) + " ms, of which stepping " + s1.SimMs.ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
             if (s1 != null) Out(string.Format(CultureInfo.InvariantCulture, "the world advanced {0:F1} s in {1:F1} s of wall time ({2:F2}x real time; below 1 the sim cannot keep up), {3} sim frames", s1.Time - world0, wall, wall > 0 ? (s1.Time - world0) / wall : 0, s1.Frames - frames0));
             Out("GC collections during the run: gen0 " + (GC.CollectionCount(0) - gc0) + ", gen1 " + (GC.CollectionCount(1) - gc1) + ", gen2 " + (GC.CollectionCount(2) - gc2));
