@@ -724,6 +724,7 @@ namespace Hacs.Viewer.Showcase
                 probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
                 probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
                 probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                probe.enabled = true;   // (a blown take on the place before may have switched it off; this take must draw)
                 ProbeTarget(true);
                 probe.RenderProbe();
                 _probeDue = 2;
