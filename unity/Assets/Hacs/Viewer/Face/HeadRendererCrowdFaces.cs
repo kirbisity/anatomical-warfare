@@ -31,6 +31,8 @@ namespace Hacs.Viewer
             public FaceRecord Theirs;
             public Task<HeadGeometry> Shape;
             public HeadArrays Arrays;
+            /// <summary>(w4p) Its block's map names, worked out once (asked each frame while its maps load).</summary>
+            public string[] Maps;
             public HeadMesh Head;
             public bool Failed;
         }
@@ -82,7 +84,7 @@ namespace Hacs.Viewer
                 try
                 {
                     // (w4o: its maps loaded off this thread first, so the frame that makes it reads none from disk)
-                    if (LoadingMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female))) continue;
+                    if (LoadingMaps(face.Maps ??= BlockMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female)))) continue;
                     HeadGeometry g = face.Shape.Result;
                     face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name, face.Arrays);
                     face.Arrays = null;

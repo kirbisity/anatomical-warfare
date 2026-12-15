@@ -349,10 +349,10 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(w4o) Starts loading the maps of a cast not loaded yet, off this thread (a crowd photo head's, made when they are in); false once all are in.</summary>
-        private bool LoadingMaps(FaceRecord record, bool female)
+        private bool LoadingMaps(string[] maps)
         {
             bool waiting = false;
-            foreach (string name in BlockMaps(record, female))
+            foreach (string name in maps)
             {
                 if (_textures.ContainsKey(name) || _stale.ContainsKey(name)) continue;
                 if (!_loads.TryGetValue(name, out ResourceRequest loading)) _loads[name] = loading = Resources.LoadAsync<Texture2D>("Faces/" + name);
@@ -478,8 +478,11 @@ namespace Hacs.Viewer
                     if (man == null || man.Head != null || man.Template < 0 || bodies.Culled(i) || !bodies.HeadFrame(i, out _)) continue;
                     if (_pending.ContainsKey(man.Template) && _neededSet.Add(man.Template)) _needed.Add(man.Template);
                 }
+                FrameCost.Part("heads");
                 using (MarkMakeCrowd.Auto()) MakeCrowd(_needed);
+                FrameCost.Part("heads: drawn men's made");
                 using (MarkCrowdAhead.Auto()) CrowdAheadStep();
+                FrameCost.Part("heads: made ahead");
             }
             for (int i = 0; i < _men.Length; i++)
             {
@@ -519,8 +522,11 @@ namespace Hacs.Viewer
                 if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
+            FrameCost.Part("heads: men");
             using (MarkCrowdHair.Auto()) DrawCrowdHair();
+            FrameCost.Part("heads: crowd hair");
             using (MarkCrowdFaces.Auto()) MakeCrowdFaces();
+            FrameCost.Part("heads: photo faces");
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
