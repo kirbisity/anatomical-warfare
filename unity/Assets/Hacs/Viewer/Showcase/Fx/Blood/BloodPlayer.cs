@@ -77,6 +77,7 @@ namespace Hacs.Viewer.Showcase.Blood
         /// <summary>Back to before frame 0.</summary>
         public void Reset()
         {
+            Settle();
             Blood.Clear();
             Blood.Random.Reset(Seed);
             foreach (BloodMarks marks in Marks) marks.Clear();
@@ -94,6 +95,12 @@ namespace Hacs.Viewer.Showcase.Blood
             frame = Math.Min(frame, Math.Min(Source.FrameCount, Wounds.Frames) - 1);
             if (frame < Frame) Reset();
             int ran = 0;
+            // (round 30: a frame being made ahead is the next one: finished first, or dropped when not wanted)
+            if (_aheadFrame >= 0)
+            {
+                if (_aheadFrame <= frame && (most <= 0 || ran < most)) { FinishAhead(); ran++; }
+                else Settle();
+            }
             while (Frame < frame && (most <= 0 || ran < most)) { Step(); ran++; }
         }
 
@@ -112,6 +119,12 @@ namespace Hacs.Viewer.Showcase.Blood
                 System.Threading.Tasks.Parallel.For(0, (World.Count + Batch - 1) / Batch, ViewerWorkers.InFrame, _manBatch ??= ManBatch);
             else
                 for (int id = 0; id < World.Count; id++) Man(id);
+            Rest(frame);
+        }
+
+        /// <summary>The step's part after the men's moves: the debris, the frame's events, the blood's own step (main thread: the ground is read from a texture).</summary>
+        private void Rest(int frame)
+        {
             for (int i = 0; i < Wounds.Pieces.Length; i++)
             {
                 WoundRecord.Piece piece = Wounds.Pieces[i];
@@ -154,26 +167,142 @@ namespace Hacs.Viewer.Showcase.Blood
         private void Man(int id)
         {
             int frame = _stepFrame;
-            float[] particles = _buffer.Particles;
-            double[] x = World.X[id], v = World.V[id];
+            double[] x = World.X[id];
+            Move(frame, _buffer.Particles, id, x, x, World.V[id]);
+            World.BloodLost[id] = Wounds.LostAt(id, frame);
+            if (_rigs[id] == null) return;
+            BoneFrame[] now3 = _previous[id];
+            Bones(id, x, now3);
+            _previous[id] = Frames[id];
+            Frames[id] = now3;
+            _hasFrames[id] = true;
+        }
+
+        /// <summary>A man's particles at <paramref name="frame"/> into <paramref name="into"/> and his velocity since <paramref name="from"/> (they may be one array).</summary>
+        private static void Move(int frame, float[] particles, int id, double[] from, double[] into, double[] v)
+        {
             int at = id * FrameBuffer.ParticleFloats;
             for (int k = 0; k < 45; k++)
             {
                 // (JS axes: the reader's z negated back, exact)
                 double now = k % 3 == 2 ? -particles[at + k] : particles[at + k];
-                v[k] = frame == 0 ? 0 : (now - x[k]) / Dt;
-                x[k] = now;
+                v[k] = frame == 0 ? 0 : (now - from[k]) / Dt;
+                into[k] = now;
             }
-            World.BloodLost[id] = Wounds.LostAt(id, frame);
-            if (_rigs[id] == null) return;
+        }
+
+        /// <summary>A man's bone frames for the particles <paramref name="x"/>, turned from his frames now, into <paramref name="into"/>.</summary>
+        private void Bones(int id, double[] x, BoneFrame[] into)
+        {
             D3[] points = _pointsHere ??= new D3[P.Count];
             for (int p = 0; p < P.Count; p++) points[p] = new D3(x[p * 3], x[p * 3 + 1], x[p * 3 + 2]);
-            BoneFrame[] now3 = _previous[id];
-            _rigs[id].BoneFrames(points, now3);
-            Rig.CoherentFrames(now3, _hasFrames[id] ? Frames[id] : null);
-            _previous[id] = Frames[id];
-            Frames[id] = now3;
-            _hasFrames[id] = true;
+            _rigs[id].BoneFrames(points, into);
+            Rig.CoherentFrames(into, _hasFrames[id] ? Frames[id] : null);
+        }
+
+        // ---- (round 30) a live battle's next frame's men, made ahead on the viewer's workers
+
+        private FrameBuffer _aheadBuffer;
+        private double[][] _aheadX, _aheadV;
+        private int _aheadFrame = -1, _aheadBatches, _aheadNext, _aheadLeft;
+        private readonly System.Threading.ManualResetEventSlim _aheadDone = new System.Threading.ManualResetEventSlim(true);
+        private System.Threading.WaitCallback _aheadWork;
+
+        /// <summary>
+        /// (round 30, the live frame's tail) A live battle's run: the frame whose men were made ahead (on the viewer's workers, since the last draw)
+        /// finished here (the debris, the events, the blood's step: the main thread's light part), and the next frame's men started ahead. One frame a
+        /// draw, as <see cref="RunTo"/> with one; the blood is shown a draw later than the men (the same frames, in the same order, the same numbers:
+        /// each man's are made by the same calls, into arrays of their own until the frame is finished).
+        /// </summary>
+        public void RunLive(int frame)
+        {
+            frame = Math.Min(frame, Math.Min(Source.FrameCount, Wounds.Frames) - 1);
+            if (frame < Frame) Reset();
+            if (_aheadFrame >= 0)
+            {
+                if (_aheadFrame <= frame) FinishAhead();
+                else Settle();
+            }
+            if (Frame < frame) StartAhead();
+        }
+
+        /// <summary>Whether a frame's men are being made ahead.</summary>
+        public bool Ahead => _aheadFrame >= 0;
+
+        /// <summary>Wait for the men being made ahead, and drop them (a seek, a reset, the player let go).</summary>
+        public void Settle()
+        {
+            if (_aheadFrame < 0) return;
+            TakeBatches();
+            _aheadDone.Wait();
+            _aheadFrame = -1;
+        }
+
+        private void StartAhead()
+        {
+            int men = World.Count;
+            if (_aheadBuffer == null)
+            {
+                _aheadBuffer = Source.CreateBuffer();
+                _aheadX = new double[men][];
+                _aheadV = new double[men][];
+                for (int i = 0; i < men; i++) { _aheadX[i] = new double[45]; _aheadV[i] = new double[45]; }
+            }
+            int frame = Frame + 1;
+            Source.ReadFrame(frame, _aheadBuffer);
+            _aheadFrame = frame;
+            _aheadBatches = (men + Batch - 1) / Batch;
+            _aheadLeft = _aheadBatches;
+            if (_aheadBatches == 0) { _aheadDone.Set(); System.Threading.Interlocked.Exchange(ref _aheadNext, 0); return; }
+            _aheadDone.Reset();
+            // (the batch counter last: a worker of an earlier frame's that starts late takes this frame's batches, all set by then)
+            System.Threading.Interlocked.Exchange(ref _aheadNext, 0);
+            int workers = Math.Min(ViewerWorkers.BloodAheadWorkers, _aheadBatches);
+            for (int w = 0; w < workers; w++) ViewerWorkers.Queue(_aheadWork ??= _ => TakeBatches(), null);
+        }
+
+        /// <summary>Men's batches taken until none is left (a worker's, and the main thread's when it must wait: it helps).</summary>
+        private void TakeBatches()
+        {
+            while (true)
+            {
+                int batch = System.Threading.Interlocked.Increment(ref _aheadNext) - 1;
+                if (batch >= _aheadBatches) return;
+                int end = Math.Min(World.Count, (batch + 1) * Batch);
+                for (int id = batch * Batch; id < end; id++) AheadMan(id);
+                if (System.Threading.Interlocked.Decrement(ref _aheadLeft) == 0) _aheadDone.Set();
+            }
+        }
+
+        /// <summary>A man's part of the frame made ahead: into the ahead arrays and his spare bone frames (nothing the draw reads is written).</summary>
+        private void AheadMan(int id)
+        {
+            double[] x = _aheadX[id];
+            Move(_aheadFrame, _aheadBuffer.Particles, id, World.X[id], x, _aheadV[id]);
+            if (_rigs[id] != null) Bones(id, x, _previous[id]);
+        }
+
+        /// <summary>The frame made ahead taken in (its men's arrays swapped in) and finished.</summary>
+        private void FinishAhead()
+        {
+            TakeBatches();
+            _aheadDone.Wait();
+            int frame = _aheadFrame;
+            _aheadFrame = -1;
+            KnowPieces();
+            for (int id = 0; id < World.Count; id++)
+            {
+                (World.X[id], _aheadX[id]) = (_aheadX[id], World.X[id]);
+                (World.V[id], _aheadV[id]) = (_aheadV[id], World.V[id]);
+                World.BloodLost[id] = Wounds.LostAt(id, frame);
+                if (_rigs[id] == null) continue;
+                BoneFrame[] now3 = _previous[id];
+                _previous[id] = Frames[id];
+                Frames[id] = now3;
+                _hasFrames[id] = true;
+            }
+            _stepFrame = frame;
+            Rest(frame);
         }
 
         private BoneFrame[] FramesOf(int id) => id >= 0 && id < Frames.Length && _hasFrames[id] ? Frames[id] : null;

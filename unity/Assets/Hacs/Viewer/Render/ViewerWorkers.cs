@@ -19,6 +19,18 @@ namespace Hacs.Viewer
         /// </summary>
         public static readonly bool AsBefore = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsFrameAsBefore") >= 0;
 
+        /// <summary>
+        /// (round 30) A live battle's blood: the next frame's men made ahead on the workers between draws (BloodPlayer.RunLive), unless
+        /// <c>-noBloodAhead</c> is on the command line (round 26's one frame a draw on the main thread, for before-and-after runs).
+        /// </summary>
+        public static readonly bool BloodAhead = Array.IndexOf(Environment.GetCommandLineArgs(), "-noBloodAhead") < 0;
+
+        /// <summary>
+        /// (round 30) The workers a live frame's blood is made ahead on: one (it has a whole draw to be done in; two at once took the sim's worker's
+        /// core on a quiet Mac), or <c>-bloodAheadWorkers N</c> (1 to 16). The main thread takes what is left when it must wait.
+        /// </summary>
+        public static readonly int BloodAheadWorkers = Argument("-bloodAheadWorkers", 1, 16) ?? 1;
+
         /// <summary>The cores the viewer's builds may use at once: the processor count less the main thread and the sim's worker, from 1 to 2.</summary>
         /// (round 27: <c>-viewerWorkers N</c> on the command line sets it, from 1 to 16, for trying counts on a machine without a rebuild)
         public static readonly int Count = Argument("-viewerWorkers", 1, 16) ?? Math.Max(1, Math.Min(2, Environment.ProcessorCount - 2));
@@ -49,7 +61,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>The counts in force and what the machine reports, for the log at a battle's open.</summary>
-        public static string Describe() => "[viewer workers] " + Count + " viewer worker(s), " + BloodThreads + " blood thread(s), priority " + Priority + "; Environment.ProcessorCount "
+        public static string Describe() => "[viewer workers] " + Count + " viewer worker(s), " + BloodThreads + " blood thread(s), priority " + Priority + (BloodAhead ? ", blood made ahead on " + BloodAheadWorkers : ", blood on the main thread") + "; Environment.ProcessorCount "
             + Environment.ProcessorCount + ", SystemInfo.processorCount " + UnityEngine.SystemInfo.processorCount + (AsBefore ? "; -hacsFrameAsBefore" : "");
 
         /// <summary>The same cap for a Parallel.For or ForEach.</summary>

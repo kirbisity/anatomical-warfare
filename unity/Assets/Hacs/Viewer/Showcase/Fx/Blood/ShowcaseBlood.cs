@@ -47,6 +47,9 @@ namespace Hacs.Viewer.Showcase.Blood
         private DecalProjector[] _stainsDry = Array.Empty<DecalProjector>();
         private int _stainsVersion = -1;
         private int[] _stainLevel = Array.Empty<int>();
+        // (round 30: whether each stain's projector stands out of the park, wet at i * 2 + 1, dry at i * 2: kept here, as reading the
+        // transform's position for every projector a frame (up to 3,200) was the blood draw's main cost after the step)
+        private bool[] _stainShown = Array.Empty<bool>();
         private int _poolTurn;
         private const int StainsReady = 192, StainsAFrame = 6;
         // (a projector a cell of the pools' atlas, made with it: a pool borrows its cell's while it shows)
@@ -102,7 +105,9 @@ namespace Hacs.Viewer.Showcase.Blood
             // (round 26: live, one frame of the record a draw: the sim's frames come two at a time, and the draw that took both was slow)
             long bloodAt = AppliedCost.Now;
             int stepsBefore = Player.Frame;
-            Player.RunTo(frame, source.Live && frame - Player.Frame < 30 && !ViewerWorkers.AsBefore ? 1 : 0);
+            // (round 30: and the next frame's men made ahead on the viewer's workers, between this draw and the next: BloodPlayer.RunLive)
+            if (source.Live && frame - Player.Frame < 30 && !ViewerWorkers.AsBefore && ViewerWorkers.BloodAhead) Player.RunLive(frame);
+            else Player.RunTo(frame, source.Live && frame - Player.Frame < 30 && !ViewerWorkers.AsBefore ? 1 : 0);
             if (source.Live) AppliedCost.Blood(bloodAt, Math.Max(0, Player.Frame - stepsBefore));
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood sim");
             float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
@@ -126,6 +131,7 @@ namespace Hacs.Viewer.Showcase.Blood
         private void Attach(IFrameSource source)
         {
             _source = source;
+            Player?.Settle();
             Player = null;
             HideAll();
             if (source == null) return;
@@ -170,6 +176,7 @@ namespace Hacs.Viewer.Showcase.Blood
             _stains = new DecalProjector[StainsReady];
             _stainsDry = new DecalProjector[StainsReady];
             _stainLevel = new int[StainsReady];
+            _stainShown = new bool[StainsReady * 2];
             for (int i = 0; i < StainsReady; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stainsDry[i] = Projector($"stain {i} dry", _stainMaterials[0]); _stainLevel[i] = -1; }
             PoolAtlas();
             // (round 4: the blood's once-a-run 10 to 14 ms frame was the first projector of each decal material turned on mid-fight (URP setting up that
@@ -486,19 +493,20 @@ namespace Hacs.Viewer.Showcase.Blood
                 Array.Resize(ref _stains, grown);
                 Array.Resize(ref _stainsDry, grown);
                 Array.Resize(ref _stainLevel, grown);
+                Array.Resize(ref _stainShown, grown * 2);
                 for (int i = old; i < grown; i++) { _stains[i] = Projector($"stain {i}", _stainMaterials[1]); _stainsDry[i] = Projector($"stain {i} dry", _stainMaterials[0]); _stainLevel[i] = -1; }
             }
             float[] m = b.StainMatrix, info = b.StainInfo;
             bool placed = b.StainsVersion == _stainsVersion && _stains.Length >= count;
             for (int i = 0; i < _stains.Length; i++)
             {
-                if (i >= count) { Park(_stains[i]); Park(_stainsDry[i]); continue; }
+                if (i >= count) { ParkStain(i, 1); ParkStain(i, 0); continue; }
                 int soak = info[i * 4 + 2] > 0.5f ? 1 : 0;
                 DecalProjector p = soak == 1 ? _stains[i] : _stainsDry[i];
-                Park(soak == 1 ? _stainsDry[i] : _stains[i]);
+                ParkStain(i, 1 - soak);
                 double wet = 1 - BloodLook.Smooth(6, 40, b.Clock - info[i * 4 + 3]);
                 int level = BloodLook.LevelOf(wet);
-                bool same = placed && Shown(p);
+                bool same = placed && _stainShown[i * 2 + soak];
                 // (a projector's properties are set only when they change: each set marks it for URP's decal system to take up again)
                 if (!same || _stainLevel[i] != level)
                 {
@@ -516,8 +524,17 @@ namespace Hacs.Viewer.Showcase.Blood
                 Vector3 forward = -normal;
                 p.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(forward, Vector3.Cross(forward, along / Mathf.Max(1e-6f, @long))));
                 p.size = new Vector3(2 * @long, 2 * wide, 0.2f);
+                _stainShown[i * 2 + soak] = true;
             }
             _stainsVersion = _stains.Length >= count ? b.StainsVersion : -1;
+        }
+
+        /// <summary>A stain's wet (1) or dry (0) projector parked, when it stands out.</summary>
+        private void ParkStain(int i, int wet)
+        {
+            if (!_stainShown[i * 2 + wet]) return;
+            (wet == 1 ? _stains[i] : _stainsDry[i]).transform.position = Parked;
+            _stainShown[i * 2 + wet] = false;
         }
 
         private void DrawPools()
@@ -632,6 +649,7 @@ namespace Hacs.Viewer.Showcase.Blood
             foreach (DecalProjector p in _stainsDry) if (p != null) Park(p);
             foreach (DecalProjector p in _pools) if (p != null) Park(p);
             foreach (DecalProjector p in _marks) if (p != null) Park(p);
+            Array.Clear(_stainShown, 0, _stainShown.Length);
             _stainsVersion = -1;
             Array.Fill(_poolVersion, -1);
             for (int i = 0; i < _poolCell.Length; i++) FreeCell(i);
