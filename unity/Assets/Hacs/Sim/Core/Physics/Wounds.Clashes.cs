@@ -68,14 +68,20 @@ namespace Hacs.Sim.Physics
                 || (RootsFeetPlaceholders.BrokenOpen(second) > 0 && first.Finisher != null && first.Finisher.Execution)) return;
             if (first.Weapon?.Held != true && first.OffWeapon?.Held != true) return;
             if (second.Weapon?.Held != true && second.OffWeapon?.Held != true) return;
-            List<Weapon> mine = Arms.HeldBlades(first);
-            for (int i = 0; i < mine.Count; i++)
+            // (heldBlades of each, without the lists: the weapon, then the off hand's, each if held; his is asked again for each of mine, as the loop did.)
+            Weapon mineMain = Arms.HeldMain(first);
+            Weapon mineOff = Arms.HeldOff(first);
+            for (int i = 0; i < (mineMain != null ? 1 : 0) + (mineOff != null ? 1 : 0); i++)
             {
-                List<Weapon> theirs = Arms.HeldBlades(second);
-                for (int j = 0; j < theirs.Count; j++)
+                Weapon mine = i == 0 && mineMain != null ? mineMain : mineOff;
+                Weapon theirMain = Arms.HeldMain(second);
+                Weapon theirOff = Arms.HeldOff(second);
+                int theirCount = (theirMain != null ? 1 : 0) + (theirOff != null ? 1 : 0);
+                for (int j = 0; j < theirCount; j++)
                 {
+                    Weapon theirs = j == 0 && theirMain != null ? theirMain : theirOff;
                     // A blade lost in an earlier clash this substep meets nothing more.
-                    if (mine[i].Held && theirs[j].Held) ClashWeapons(world, first, second, mine[i], theirs[j]);
+                    if (mine.Held && theirs.Held) ClashWeapons(world, first, second, mine, theirs);
                 }
             }
         }
@@ -114,6 +120,31 @@ namespace Hacs.Sim.Physics
             return new HiltMet { Closest = closest, Offset = V3.Sub(closest.OnFirst, closest.OnSecond), Distance = caught.Distance, Reach = caught.Reach, Of = fighter.Id };
         }
 
+        /// <summary>
+        /// Whether Hilt.GuardCatch(spec, hand, dir, from, to, radius) would find a bar of the guard within reach of the segment (`pair` at `seg`: from, then
+        /// the segment's far end 3 on), in the same arithmetic and unallocated. False for a weapon with no guard.
+        /// </summary>
+        private static bool GuardCatchesIn(WeaponSpec spec, double[] x, int hand, double[] dir, double[] pair, int seg, double radius)
+        {
+            TableMap<WeaponGuardPart> guard = spec.CrossGuard;
+            if (guard == null || guard.Count == 0) return false;
+            double fx = pair[seg], fy = pair[seg + 1], fz = pair[seg + 2];
+            double sx = pair[seg + 3] - fx, sy = pair[seg + 4] - fy, sz = pair[seg + 5] - fz;
+            double lengthSq = Js.Max(1e-12, sx * sx + sy * sy + sz * sz);
+            for (int i = 0; i < guard.Count; i++)
+            {
+                WeaponGuardPart part = guard.ValueAt(i);
+                double at = part.At;
+                double cx = x[hand] + dir[0] * at, cy = x[hand + 1] + dir[1] * at, cz = x[hand + 2] + dir[2] * at;
+                double t = Js.Min(1, Js.Max(0, ((cx - fx) * sx + (cy - fy) * sy + (cz - fz) * sz) / lengthSq));
+                double ox = cx - (fx + sx * t), oy = cy - (fy + sy * t), oz = cz - (fz + sz * t);
+                double distance = JsMath.Sqrt(ox * ox + oy * oy + oz * oz);
+                double reach = N(Hilt.GuardPartReach(part)) + N(spec.Radius) + radius;
+                if (distance < reach && distance > 1e-9) return true;
+            }
+            return false;
+        }
+
         /// <summary>clashWeapons' `ends(fighter, weapon)`: from half the blade's striking start to its tip.</summary>
         private static double[] BladeFrom(Tables t, Fighter fighter, Weapon weapon) =>
             V3.Add(RootsFeetPlaceholders.Point(fighter.X, Part(t, weapon.Main + "Hand")), V3.Scale(weapon.Dir, N(weapon.Spec.StrikeFrom) * 0.5));
@@ -144,7 +175,7 @@ namespace Hacs.Sim.Physics
             // Two blades with no guard to be caught on and no branches, clear of each other along their lines (the common case in a crowd):
             // told in numbers (the arithmetic of BladeFrom, ClosestBetween and the offset's length, unallocated), and the same as the full path
             // does on the same inputs: no hilt meeting to find, the clash forgotten, nothing else touched.
-            if (a.Spec.CrossGuard == null && b.Spec.CrossGuard == null && a.Spec.Brush == null && b.Spec.Brush == null
+            if (a.Spec.Brush == null && b.Spec.Brush == null
                 && (a.Main == "l" || a.Main == "r") && (b.Main == "l" || b.Main == "r"))
             {
                 double[] pair = world.Engine.Physics.SegmentPair;
@@ -170,7 +201,9 @@ namespace Hacs.Sim.Physics
                 pair[9] = tipB[0];
                 pair[10] = tipB[1];
                 pair[11] = tipB[2];
-                if (Contacts.SegmentsGap(pair) >= N(a.Spec.Radius) + N(b.Spec.Radius))
+                // (A guard that catches nothing of the other blade, in the arithmetic of Hilt.GuardCatch: the hilt meeting would be null.)
+                if (Contacts.SegmentsGap(pair) >= N(a.Spec.Radius) + N(b.Spec.Radius)
+                    && !GuardCatchesIn(a.Spec, handA, atA, a.Dir, pair, 6, N(b.Spec.Radius)) && !GuardCatchesIn(b.Spec, handB, atB, b.Dir, pair, 0, N(a.Spec.Radius)))
                 {
                     if (world.Clashing.Count != 0) world.Clashing.Remove(Js.NumberToString(first.Id) + (a == first.OffWeapon ? "o" : "") + ":" + Js.NumberToString(second.Id) + (b == second.OffWeapon ? "o" : ""));
                     return;
