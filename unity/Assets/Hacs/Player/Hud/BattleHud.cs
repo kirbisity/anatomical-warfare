@@ -39,7 +39,7 @@ namespace Hacs.Player
         {
             _lang = LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
-            _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            _doc.panelSettings = Hacs.Viewer.Showcase.HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale, not asked of the screen every frame)
             CjkFonts.Install(_doc.panelSettings);   // Chinese words need the font
             _doc.sortingOrder = 12;
             Build();

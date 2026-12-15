@@ -22,7 +22,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         static BigBattleProof()
         {
-            if (SessionState.GetBool(Flag, false)) { SlowFrameProbe.Configure(); EditorApplication.update += Tick; }
+            if (SessionState.GetBool(Flag, false)) { SlowFrameProbe.Configure(); HudShots.Configure(); EditorApplication.update += Tick; }
         }
 
         public static void Run()
@@ -50,6 +50,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (!Application.isPlaying) return;
                 Aim();
                 SlowFrameProbe.Tick();
+                // (round 31, -hudShots DIR: the HUD's and the menu's stills; the proof's end waits for them, and they end it)
+                if (HudShots.On) { HudShots.Tick(_target); if (HudShots.Done) Finish(0); return; }
                 if (File.Exists(Path.Combine(dir, "proof.ok"))) Finish(0);
                 else if (File.Exists(Path.Combine(dir, "proof.failed"))) Finish(1);
                 // (the proof's last still waits for the end of a frame a batch editor never draws to a screen: battle.txt written 10 s ago is the end)

@@ -63,7 +63,7 @@ namespace Hacs.Viewer.Showcase
         {
             _active = this;
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
-            _doc.panelSettings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
+            _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale)
             _doc.sortingOrder = 11;
             Build(KeptScheme());
         }

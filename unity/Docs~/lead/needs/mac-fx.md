@@ -929,3 +929,26 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
 - **Open question, the sim's real time.** Busy runs average the same in both builds (before 0.38x over 7 runs, after 0.38x over 10). The two quiet "after" runs, both with two ahead workers, were slower than the quiet "before" runs (0.37 and 0.45x against 0.46 to 0.52x). The Mac gave no quiet run with one worker. The hub should check it on Windows with `-noBloodAhead` against the default, and `-bloodAheadWorkers 1|2`.
 - Images: the recorded fights' blood path is unchanged (RunTo), and the stain cache is exact. The JS-exact blood goldens pass. FxCapture before against after differs only within its own run-to-run noise (the same build twice differs up to 6 levels of mean colour on fx15). The blood-pool stills (fx18) are the same to 2 pixels. There are no LOD changes.
 - Logs are in aw-logs/fx/r30/.
+
+## Round 31: UI Toolkit's flat 2 ms (UpdatePanels) in the live battle
+
+- Merged pilot-next 99f770a1 (w4h); it was a fast-forward.
+- What is live during a custom500 battle (`-uiCensus` on the slow probe): two documents.
+  - Showcase: LiveHud, 67 elements, 38 shown.
+  - The game flow's: BattleHud, 30 elements, 9 shown.
+  - Both are copies of LiveHud/LiveHudPanel. No menu or setup document is in the scene; the menu scene is unloaded.
+- Where the 2.03-2.11 ms went (deep profile under UIElementsUpdatePanels): 1.79 ms in RuntimePanel.Update > PanelSettings.ApplyPanelSettings > CacheDisplayRectAndScale > ResolveScale > Screen.dpi > EditorScreen.get_dpi. The HUD's panel asset is ConstantPhysicalSize, so every panel asks the screen's dpi every frame, and in the editor that goes through the game view.
+  - Layout, styles, bindings and scheduled actions together were about 0.05 ms. The HUD's per-frame style and text sets were not the cost.
+  - In a built player Screen.dpi is cheap. This cost is the editor's, and the editor is where the proofs and benches run.
+- Fix: the HUD's panel copies are made by `HudPanelScale.Load` (Showcase/HudPanelScale.cs), used by LiveHud, LiveTouch and the Battle Mode HUD (Player/Hud/BattleHud.cs, one line).
+  - Each copy becomes ConstantPixelSize at the scale ConstantPhysicalSize gives: the dpi over the reference dpi, times the asset's scale, or the fallback dpi when none is reported.
+  - The dpi is read again once a second and when the screen's size changes.
+  - Test `HudPanelScaleTests`: the copy's scale equals UI Toolkit's own ResolveScale of the asset at the editor's dpi, and the rule holds at 72 to 460 dpi.
+- UpdatePanels: 2.11 ms a frame before, 0.04 ms after (1,500 frames each, live custom500). RepaintPanels is unchanged at 0.17-0.24 ms.
+- custom500 60 s (busy Mac): p95 32.3 and 34.6 ms before, 31.8 after; frames over 16.7 ms 27% and 46% before, 23% after. One quiet "after" run gave p95 9.4 ms with 0.5% over, but there was no quiet "before" to pair it with.
+- Stills, `-hudShots DIR` (Showcase/Editor/HudShots.cs, BigBattleProof).
+  - Each document is drawn into its own texture and laid over the camera's frame, and each layer is also saved apart.
+  - The HUD's buttons are pressed as a player presses them: the battle, Pause, Resume, then the HUD's Menu back to the menu scene.
+  - Before and after: the same layout in every still. The cards, clock, PAUSED, the strength bar, the speed, Resume, Restart and Menu buttons, and the menu's cards and bar are all in the same places and sizes. Only the live content differs (the counts, the hit labels, the menu's moving backdrop).
+  - The stills are in aw-logs/fx/r31/shots-before and shots-after.
+- Unity is 6000.6.12f1 (the create-ui skill is written for 6000.7). Nothing here depends on 6000.7.
