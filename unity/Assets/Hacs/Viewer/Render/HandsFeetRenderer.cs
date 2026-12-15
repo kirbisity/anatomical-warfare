@@ -437,15 +437,22 @@ namespace Hacs.Viewer
         }
 
         /// <summary>
-        /// (w4m) The crowd's shoes made at the load, not at the first frame that shows them (that frame took 216 ms on custom250): each distinct
-        /// shoe's parts on worker threads, its mesh on this thread, and every crowd man given his. The leads' stay made as they are first drawn.
+        /// (w4m) The crowd's shoes made at the load, not at the first frame that shows them (that frame took 216 ms on custom250). (w4n) Built once a
+        /// shape: a shoe's geometry hangs on its kind, side, ground, design, heels, fit and stuff, its vertex colours on the man's palette (upper,
+        /// accent, skin, gold, trim), and footwear.js's colours are affine in each palette colour (a named colour, shaded towards black or white,
+        /// varied by a factor). So each shape is built with the palette all black and once with each of its colours white (worker threads), each
+        /// vertex's colour read as base + weight x colour, and a man's shoe is that shape in his palette: the same colours as his own build, to float
+        /// rounding (`-hacsCrowdShoeCheck` builds every shoe in full beside it and logs the largest difference). The leads' stay made as they are drawn.
         /// </summary>
         private void MakeCrowdShoes()
         {
             var keys = new List<string>();
-            var first = new List<(Man Man, int Side, Footwear.Fit? Rounded)>();
+            var first = new List<(Man Man, int Side)>();
             var index = new Dictionary<string, int>();
             var wants = new List<(Man Man, int Side, int Shoe)>();
+            var shapeIndex = new Dictionary<string, int>();
+            var shapes = new List<(HandsFeetDress Dress, int Side, Footwear.Fit? Rounded)>();
+            var shapeOf = new List<int>();
             foreach (Man man in _men)
             {
                 if (man == null || !man.Crowd || !man.Feet) continue;
@@ -457,32 +464,127 @@ namespace Hacs.Viewer
                         if (_shoes.TryGetValue(key, out Mesh made) && made != null) { man.Shoes[s] = made; continue; }
                         index[key] = at = keys.Count;
                         keys.Add(key);
-                        first.Add((man, s, rounded));
+                        first.Add((man, s));
+                        HandsFeetDress d = man.Dress;
+                        string shape = ShapeKey(d, s, rounded);
+                        if (!shapeIndex.TryGetValue(shape, out int sh)) { shapeIndex[shape] = sh = shapes.Count; shapes.Add((d, s, rounded)); }
+                        shapeOf.Add(sh);
                     }
                     wants.Add((man, s, at));
                 }
             }
             if (keys.Count == 0) return;
             long t = LoadLap.Now;
-            var parts = new Footwear.Parts[keys.Count];
-            System.Threading.Tasks.Parallel.For(0, keys.Count, k =>
+            // (each shape: probe 0 the palette all black, probe 1 + k colour k white; the accent and trim probed only where the man names them)
+            const int Probes = 6;
+            var probes = new Footwear.Parts[shapes.Count * Probes];
+            System.Threading.Tasks.Parallel.For(0, probes.Length, j =>
             {
-                HandsFeetDress d = first[k].Man.Dress;
-                parts[k] = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, first[k].Side == 0 ? 'l' : 'r', d.Ground, first[k].Rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
+                int sh = j / Probes, k = j % Probes - 1;
+                (HandsFeetDress d, int side, Footwear.Fit? rounded) = shapes[sh];
+                Footwear.Palette palette = Probe(d.Palette, k);
+                if (k >= 0 && !Probed(d.Palette, k)) return;
+                probes[j] = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side == 0 ? 'l' : 'r', d.Ground, rounded, false, palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
             });
-            t = LoadLap.Add("hands and feet: crowd shoes' parts (worker threads)", t);
+            t = LoadLap.Add("hands and feet: crowd shoe shapes (worker threads)", t);
+            // (each shape's vertex normals, once: the same for every palette)
+            var normals = new float[shapes.Count][][];
+            for (int sh = 0; sh < shapes.Count; sh++)
+            {
+                Footwear.Parts b = probes[sh * Probes];
+                normals[sh] = new float[b.List.Count][];
+                for (int q = 0; q < b.List.Count; q++) normals[sh][q] = Footwear.ComputeVertexNormals(b.List[q].Positions, b.List[q].Indices);
+            }
             var meshes = new Mesh[keys.Count];
+            double worst = 0;
             for (int k = 0; k < keys.Count; k++)
             {
-                HandsFeetDress d = first[k].Man.Dress;
-                meshes[k] = MakeFoot(parts[k], d, d.FeetKind + " " + (first[k].Side == 0 ? 'l' : 'r'));
-                parts[k] = null;
+                (Man man, int side) = first[k];
+                HandsFeetDress d = man.Dress;
+                int sh = shapeOf[k];
+                Footwear.Parts parts = Painted(probes, sh * Probes, d.Palette);
+                if (CrowdShoeCheck)
+                {
+                    Footwear.Parts own = Footwear.FootwearParts(d.FeetKind, d.Design, d.Heels, side == 0 ? 'l' : 'r', d.Ground, shapes[sh].Rounded, false, d.Palette, string.IsNullOrEmpty(d.Stuff) ? null : d.Stuff);
+                    worst = Math.Max(worst, Difference(own, parts));
+                }
+                meshes[k] = MakeFoot(parts, d, d.FeetKind + " " + (side == 0 ? 'l' : 'r'), normals[sh]);
                 Built++;
                 _shoes[keys[k]] = meshes[k];
             }
             foreach ((Man man, int side, int shoe) in wants) man.Shoes[side] = meshes[shoe];
             CrowdShoes = keys.Count;
-            LoadLap.Add("hands and feet: crowd shoes' meshes", t);
+            CrowdShoeShapes = shapes.Count;
+            LoadLap.Add("hands and feet: crowd shoes painted and their meshes", t);
+            if (CrowdShoeCheck) Debug.Log("[handsfeet] crowd shoes: " + keys.Count + " painted from " + shapes.Count + " shapes; the largest colour difference from their own builds " + worst.ToString("G3", System.Globalization.CultureInfo.InvariantCulture) + " (0..1)");
+        }
+
+        /// <summary>(w4n) `-hacsCrowdShoeCheck`: build each crowd shoe in full too and log how far its painted colours are from those.</summary>
+        public static bool CrowdShoeCheck = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdShoeCheck") >= 0;
+        /// <summary>(w4n) The distinct crowd shoe shapes built at the load.</summary>
+        public int CrowdShoeShapes { get; private set; }
+
+        /// <summary>A shoe's shape: its key without its colours, with whether the man names his own accent and trim (else they follow the upper, a fixed brown).</summary>
+        private static string ShapeKey(HandsFeetDress d, int s, Footwear.Fit? rounded)
+            => "shape|" + d.FeetKind + "|" + (s == 0 ? 'l' : 'r') + "|" + d.Ground.ToString("R") + "|" + d.Design.Point + "," + d.Design.Lames + "," + d.Design.Rivets + "," + d.Design.Laced + "," + d.Design.Socks
+               + "|" + (d.Heels == null ? "-" : d.Heels.Point + "," + d.Heels.Platform + "," + d.Heels.Pitch + "," + d.Heels.Straps + "," + d.Heels.Round + "," + d.Heels.Block)
+               + "|" + (rounded.HasValue ? rounded.Value.V + "," + rounded.Value.Front + "," + rounded.Value.Back + "," + rounded.Value.Inner + "," + rounded.Value.Outer : "nofit")
+               + "|" + d.Stuff + "|" + (d.Palette.Accent >= 0) + "|" + (d.Palette.Trim >= 0);
+
+        /// <summary>Probe <paramref name="k"/>'s palette: all black (k = -1), or colour k (upper, accent, skin, gold, trim) white; the accent and trim kept unnamed where the man's are.</summary>
+        private static Footwear.Palette Probe(Footwear.Palette own, int k)
+        {
+            var p = new Footwear.Palette { Upper = 0, Accent = own.Accent >= 0 ? 0 : -1, Skin = 0, Gold = 0, Trim = own.Trim >= 0 ? 0 : -1 };
+            switch (k)
+            {
+                case 0: p.Upper = 0xffffff; break;
+                case 1: p.Accent = 0xffffff; break;
+                case 2: p.Skin = 0xffffff; break;
+                case 3: p.Gold = 0xffffff; break;
+                case 4: p.Trim = 0xffffff; break;
+            }
+            return p;
+        }
+
+        private static bool Probed(Footwear.Palette own, int k) => k == 1 ? own.Accent >= 0 : k == 4 ? own.Trim >= 0 : true;
+
+        private static double[] Rgb(int hex) => new[] { ((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0 };
+
+        /// <summary>A shape's parts in <paramref name="palette"/>: each vertex colour the black probe's plus, for each colour, its weight (white's less black's) times it.</summary>
+        private static Footwear.Parts Painted(Footwear.Parts[] probes, int at, Footwear.Palette palette)
+        {
+            Footwear.Parts b = probes[at];
+            var colours = new double[5][];
+            int[] hexes = { palette.Upper, palette.Accent, palette.Skin, palette.Gold, palette.Trim };
+            for (int k = 0; k < 5; k++) colours[k] = probes[at + 1 + k] != null ? Rgb(hexes[k]) : null;
+            var parts = new Footwear.Parts { Triangles = b.Triangles, Rise = b.Rise, Finish = b.Finish, SoleStuff = b.SoleStuff };
+            for (int q = 0; q < b.List.Count; q++)
+            {
+                Footwear.Part bp = b.List[q];
+                var c = new float[bp.Colors.Length];
+                for (int i = 0; i < c.Length; i++)
+                {
+                    double v = bp.Colors[i];
+                    for (int k = 0; k < 5; k++)
+                        if (colours[k] != null) v += (probes[at + 1 + k].List[q].Colors[i] - (double)bp.Colors[i]) * colours[k][i % 3];
+                    c[i] = (float)v;
+                }
+                parts.List.Add(new Footwear.Part { Role = bp.Role, Positions = bp.Positions, Indices = bp.Indices, Colors = c });
+            }
+            return parts;
+        }
+
+        /// <summary>The largest colour difference between two builds of a shoe (infinite where their parts differ in shape).</summary>
+        private static double Difference(Footwear.Parts a, Footwear.Parts b)
+        {
+            if (a.List.Count != b.List.Count) return double.PositiveInfinity;
+            double most = 0;
+            for (int q = 0; q < a.List.Count; q++)
+            {
+                if (a.List[q].Colors.Length != b.List[q].Colors.Length || a.List[q].Role != b.List[q].Role) return double.PositiveInfinity;
+                for (int i = 0; i < a.List[q].Colors.Length; i++) most = Math.Max(most, Math.Abs(a.List[q].Colors[i] - b.List[q].Colors[i]));
+            }
+            return most;
         }
 
         private void Keep(MeshKey key, Mesh mesh)
@@ -596,15 +698,16 @@ namespace Hacs.Viewer
             return acc;
         }
 
-        private Mesh MakeFoot(Footwear.Parts parts, HandsFeetDress d, string name)
+        private Mesh MakeFoot(Footwear.Parts parts, HandsFeetDress d, string name, float[][] normals = null)
         {
             Accumulator acc = Accumulator.Take();
-            foreach (Footwear.Part part in parts.List)
+            for (int q = 0; q < parts.List.Count; q++)
             {
+                Footwear.Part part = parts.List[q];
                 Surface s = FootSurface(part.Role, d, parts.Finish);
                 // (a part drawn in its own vertex colours: the upper, the sole, the laces; the others in the role's colour)
                 bool vertexColours = s.Colour.r == 255 && s.Colour.g == 255 && s.Colour.b == 255;
-                acc.Add(part.Positions, Footwear.ComputeVertexNormals(part.Positions, part.Indices), vertexColours ? part.Colors : null, part.Indices, s);
+                acc.Add(part.Positions, normals != null ? normals[q] : Footwear.ComputeVertexNormals(part.Positions, part.Indices), vertexColours ? part.Colors : null, part.Indices, s);
             }
             return acc.Make(name);
         }
