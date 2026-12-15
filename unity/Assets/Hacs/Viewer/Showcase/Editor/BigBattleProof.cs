@@ -49,6 +49,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (EditorApplication.timeSinceStartup - SessionState.GetFloat(StartedKey, 0f) > timeout) { Debug.LogError("[bigproof] timed out"); Finish(1); return; }
                 if (!Application.isPlaying) return;
                 Aim();
+                Stills(dir);
                 SlowFrameProbe.Tick();
                 // (round 31, -hudShots DIR: the HUD's and the menu's stills; the proof's end waits for them, and they end it)
                 if (HudShots.On) { HudShots.Tick(_target); if (HudShots.Done) Finish(0); return; }
@@ -76,6 +77,63 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (camera.targetTexture == null && camera.cameraType == CameraType.Game
                     && (!camera.TryGetComponent(out UnityEngine.Rendering.Universal.UniversalAdditionalCameraData data) || data.renderType == UnityEngine.Rendering.Universal.CameraRenderType.Base))
                     camera.targetTexture = _target;
+        }
+
+        // ---- (mac/crowdlooks) -proofStills 20,34: the target saved as a jpg so many seconds after the battle opened, with a line a man of how he is drawn
+        private static double _opened = -1;
+        private static int _still;
+
+        private static void Stills(string dir)
+        {
+            string asked = ShowcaseCapture.Argument("-proofStills");
+            if (asked == null || _target == null) return;
+            var watch = UnityEngine.Object.FindAnyObjectByType<Hacs.Viewer.LiveWatch>();
+            BattleViewer viewer = watch != null ? watch.Viewer : null;
+            if (viewer == null || viewer.Source == null || viewer.Bodies == null) return;
+            if (_opened < 0) _opened = EditorApplication.timeSinceStartup;
+            string[] at = asked.Split(',');
+            if (_still >= at.Length) return;
+            double due = double.Parse(at[_still], System.Globalization.CultureInfo.InvariantCulture);
+            if (EditorApplication.timeSinceStartup - _opened < due) return;
+            string name = "still-" + at[_still].Trim() + "s";
+            _still++;
+            RenderTexture was = RenderTexture.active;
+            RenderTexture.active = _target;
+            var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
+            picture.Apply();
+            RenderTexture.active = was;
+            File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), picture.EncodeToJPG(90));
+            UnityEngine.Object.DestroyImmediate(picture);
+            File.WriteAllText(Path.Combine(dir, name + ".men.txt"), CrowdLog(viewer));
+            Debug.Log("[bigproof] still " + name);
+        }
+
+        /// <summary>Each man: his side, distance, whether he is a crowd man, how he was drawn (culled, far, tiny, near), whether he wears his lofted dress, and his outfit.</summary>
+        private static string CrowdLog(BattleViewer viewer)
+        {
+            var o = new System.Text.StringBuilder();
+            IFrameSource source = viewer.Source;
+            BodyRenderer bodies = viewer.Bodies;
+            Vector3 eye = viewer.ViewCamera != null ? viewer.ViewCamera.transform.position : Vector3.zero;
+            FrameBuffer frame = viewer.Drawn;
+            o.Append(bodies.CrowdDressSummary()).Append('\n');
+            var watch = UnityEngine.Object.FindAnyObjectByType<Hacs.Viewer.LiveWatch>();
+            if (watch != null && watch.Sim is CSharpSim cs) lock (cs.Census) if (cs.Census.Count > 0) o.Append("sim census (the AI's detail tiers; the viewer does not read them): ").Append(cs.Census[cs.Census.Count - 1]).Append('\n');
+            o.Append("man\tname\tcorner\tdist_m\tcrowd\tdrawn\tdressed\tnote\toutfit\n");
+            var rows = new System.Collections.Generic.List<(double, string)>();
+            for (int i = 0; i < source.FighterCount; i++)
+            {
+                FighterInfo info = source.Fighter(i);
+                double d = frame != null ? (frame.Particle(i, Hacs.Sim.P.Pelvis) - eye).magnitude : -1;
+                string drawn = !bodies.Lofted(i) ? "figure" : bodies.Culled(i) ? "culled" : bodies.DrawsTiny(i) ? "tiny" : bodies.Far(i) ? "far" : "near";
+                bool dressed = bodies.ArmourOf(i) != null || bodies.CrowdDressOf(i);
+                rows.Add((d, i + "\t" + info.Name + "\t" + info.Corner + "\t" + d.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "\t" + bodies.CrowdMan(i) + "\t" + drawn + "\t" + dressed
+                    + "\t" + (bodies.ArmourNote(i) ?? "") + "\t" + (info.Dress != null ? info.Dress.Kind + "/" + info.Dress.Design + "/" + info.Dress.Faction : "none")));
+            }
+            rows.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            foreach ((double, string) r in rows) o.Append(r.Item2).Append('\n');
+            return o.ToString();
         }
 
         private static void Finish(int code)

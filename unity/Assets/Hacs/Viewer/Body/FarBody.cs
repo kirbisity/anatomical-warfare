@@ -16,12 +16,20 @@ namespace Hacs.Viewer
         public const double FarCell = 0.1, FarColorStep = 0.12, FarHeadCell = 0.6;
 
         /// <summary>Simplify <paramref name="skin"/>, every vertex coloured <paramref name="colour"/> (rgb 0..1, float32 as the JS's Float32Array).</summary>
-        public static FarMesh Build(LoftMesh skin, float[] colour)
+        public static FarMesh Build(LoftMesh skin, float[] colour) =>
+            Simplify(skin.Vertices, skin.Positions, skin.Normals, skin.Indices, skin.SkinIndex, skin.SkinWeight, colour, 0);
+
+        /// <summary>
+        /// (mac/crowdlooks) A dressed crowd body simplified the same way, each vertex its own colour (<paramref name="colours"/>: rgb a vertex), so the
+        /// colour classes keep his clothes apart from his skin: the far body of a crowd man in his clothes.
+        /// </summary>
+        public static FarMesh BuildPainted(int count, float[] position, float[] normal, int[] indices, int[] skinIndex, float[] skinWeight, float[] colours) =>
+            Simplify(count, position, normal, indices, skinIndex, skinWeight, colours, 3);
+
+        /// <summary>The simplification; vertex v's colour is <paramref name="colours"/>[v * <paramref name="stride"/> + axis] (stride 0: one colour for all).</summary>
+        private static FarMesh Simplify(int count, float[] position, float[] normal, int[] indices, int[] skinIndex, float[] skinWeight, float[] colours, int stride)
         {
             double cell = FarCell, colorStep = FarColorStep;
-            float[] position = skin.Positions, normal = skin.Normals, skinWeight = skin.SkinWeight;
-            int[] skinIndex = skin.SkinIndex;
-            int count = skin.Vertices;
             var clusterOf = new int[count];
             var keys = new Dictionary<long, int>();
             var first = new List<int>();
@@ -35,7 +43,7 @@ namespace Hacs.Viewer
                 double size = skinIndex[vertex * 4] == Rig.Head ? cell * FarHeadCell : cell;
                 for (int axis = 0; axis < 3; axis++) key = key * 256 + (long)Math.Min(255, Math.Max(0, Math.Floor(position[vertex * 3 + axis] / size) + 128));
                 key = key * 32 + skinIndex[vertex * 4];
-                for (int axis = 0; axis < 3; axis++) key = key * colorLevels + (long)Math.Min(colorLevels - 1, Math.Floor(colour[axis] / colorStep));
+                for (int axis = 0; axis < 3; axis++) key = key * colorLevels + (long)Math.Min(colorLevels - 1, Math.Floor(colours[vertex * stride + axis] / colorStep));
                 key = key * 8 + facing;
                 key = key * 3 + 0;
                 if (!keys.TryGetValue(key, out int cluster))
@@ -64,7 +72,7 @@ namespace Hacs.Viewer
                 {
                     outPosition[cluster * 3 + axis] = (float)(outPosition[cluster * 3 + axis] + position[vertex * 3 + axis] / merged);
                     outNormal[cluster * 3 + axis] = (float)(outNormal[cluster * 3 + axis] + (double)normal[vertex * 3 + axis]);
-                    outColors[cluster * 3 + axis] = (float)(outColors[cluster * 3 + axis] + colour[axis] / merged);
+                    outColors[cluster * 3 + axis] = (float)(outColors[cluster * 3 + axis] + colours[vertex * stride + axis] / merged);
                 }
                 // His weights go to the bones the cluster keeps (those of its first vertex).
                 for (int slot = 0; slot < 4; slot++)
@@ -94,7 +102,6 @@ namespace Hacs.Viewer
             var seen = new HashSet<long>();
             var kept3 = new List<int>();
             long baseOf = total + 1;
-            int[] indices = skin.Indices;
             for (int corner = 0; corner + 2 < indices.Length; corner += 3)
             {
                 int a = clusterOf[indices[corner]], b = clusterOf[indices[corner + 1]], c = clusterOf[indices[corner + 2]];

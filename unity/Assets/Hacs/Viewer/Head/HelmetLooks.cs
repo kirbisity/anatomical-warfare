@@ -148,6 +148,7 @@ namespace Hacs.Viewer
             var unread = new List<int>();
             foreach (int p in pieces) if (File.Pieces[p].Unread) unread.Add(p);
             if (unread.Count == 0) return;
+            File.Unsettle();
             System.Threading.Tasks.Parallel.ForEach(unread, ViewerWorkers.Parallel, p => File.Pieces[p].Read());
         }
 

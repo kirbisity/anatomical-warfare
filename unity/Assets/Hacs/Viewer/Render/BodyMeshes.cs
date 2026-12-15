@@ -22,6 +22,10 @@ namespace Hacs.Viewer
         public static Mesh Of(FarMesh far, string name) =>
             Make(name, far.Vertices, far.Positions, far.Normals, far.Indices, far.SkinIndex, far.SkinWeight);
 
+        /// <summary>(mac/crowdlooks) A far body with a colour a vertex (linear multiples: a dressed crowd's far body in its clothes).</summary>
+        public static Mesh Of(FarMesh far, string name, float[] tint) =>
+            Make(name, far.Vertices, far.Positions, far.Normals, far.Indices, far.SkinIndex, far.SkinWeight, tint);
+
         private static Mesh Make(string name, int vertices, float[] positions, float[] normals, int[] indices, int[] skinIndex, float[] skinWeight, float[] tint = null)
         {
             // (Hacs/Skinned multiplies the man's colour by the vertex colour: white where the skin has none, so the stream is always there)
@@ -53,6 +57,21 @@ namespace Hacs.Viewer
             mesh.SetUVs(3, weights);
             mesh.triangles = triangles;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return mesh;
+        }
+
+        /// <summary>
+        /// (mac/crowdlooks) The streams <c>Hacs/Armour</c> reads beyond a body's (uv1 skin and opening, uv4-6 the cloth's sway), all zeros, for a body mesh
+        /// drawn in it: a stream the mesh lacks is fed whatever the GPU's empty stream holds (on Metal not zeros; SplitMeshes, HorseTackRenderer.NoSway).
+        /// </summary>
+        public static Mesh WithArmourStreams(Mesh mesh)
+        {
+            int n = mesh.vertexCount;
+            mesh.SetUVs(1, new Vector2[n]);
+            var none = new Vector4[n];
+            mesh.SetUVs(4, new Vector2[n]);
+            mesh.SetUVs(5, none);
+            mesh.SetUVs(6, none);
             return mesh;
         }
     }
