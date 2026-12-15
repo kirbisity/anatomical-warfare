@@ -93,6 +93,8 @@ namespace Hacs.Viewer
             /// <summary>The skin parts' colour (a per-man block for the Lambert material).</summary>
             public readonly MaterialPropertyBlock SkinBlock = new MaterialPropertyBlock();
             public float HandScale, FootScale;
+            /// <summary>(w4l) A crowd man: his feet only, on the unmeasured ankle (ANKLE_FIT), drawn while he is near (his far body keeps G1's foot).</summary>
+            public bool Crowd;
         }
 
         private readonly Material _material, _lambert;
@@ -113,6 +115,7 @@ namespace Hacs.Viewer
         private static readonly Unity.Profiling.ProfilerMarker MarkCollect = new Unity.Profiling.ProfilerMarker("HandsFeet.Collect");
         private readonly Dictionary<string, HandForm.Pose> _poses = new Dictionary<string, HandForm.Pose>();
         private Man[] _men = Array.Empty<Man>();
+        private BodyRenderer _bodies;
         private Color _skinTint = Color.white;
 
         /// <summary>The men's hands and bare feet tinted over their own skin colour (a showcase place's sun on them, with the bodies' own; white: as the record has them).</summary>
@@ -158,7 +161,12 @@ namespace Hacs.Viewer
 
         /// <summary>Whether this renderer draws fighter <paramref name="i"/>'s hands (and feet): G1's ball and foot are left out then.</summary>
         public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
-        public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet;
+        public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet && !(_men[i].Crowd && _bodies != null && _bodies.Far(i));
+        /// <summary>(w4l) Whether crowd men near the camera wear their footwear (`-hacsCrowdFeet 0`: G1's foot, for measuring its cost).</summary>
+        public static bool CrowdFeetOn = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdFeet") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
+            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+        /// <summary>(w4l) The crowd men whose feet are dressed (drawn while near).</summary>
+        public int CrowdFeet { get; private set; }
         public HandsFeetDress DressOf(int i) => i < _men.Length ? _men[i]?.Dress : null;
         /// <summary>The meshes kept (for tests).</summary>
         public IEnumerable<Mesh> Meshes() { foreach (Mesh m in _meshes.Values) yield return m; foreach (Mesh m in _shoes.Values) yield return m; }
@@ -176,6 +184,8 @@ namespace Hacs.Viewer
         private void BuildMen(IFrameSource source, BodyRenderer bodies)
         {
             Release();
+            _bodies = bodies;
+            CrowdFeet = 0;
             _men = new Man[source.FighterCount];
             _draws = false;
             BaseRig[] rigs = BaseRig.Shared();
@@ -185,12 +195,24 @@ namespace Hacs.Viewer
                 LoftMesh skin = bodies.LoftOf(i);
                 // render.js :2774: the hand and the foot meet the body AS BUILT (`built`: the armour's fitted mesh, its regions, its bones and weights), not the bare skin
                 FitFinal armour = bodies.ArmourOf(i)?.Paint.Final;
-                if (info.Dress == null || info.Body == null || info.Body.Base == null || skin == null || rigs == null) continue;
+                // (w4l) a crowd man has no skin of his own (his template's is instanced) nor a fighter's base record (his is CrowdBase): his feet are
+                // dressed all the same, on the unmeasured ankle
+                bool crowdMan = skin == null && bodies.CrowdMan(i) && CrowdFeetOn;
+                if (info.Dress == null || info.Body == null || (info.Body.Base == null && !crowdMan) || (skin == null && !crowdMan) || rigs == null) continue;
                 HandsFeetDress dress = HandsFeetDress.Resolve(info.Dress, info.Body, HexOf(MachineLook.SkinOf(info)), HexOf(info.CornerColour));
                 if (dress == null) continue;
                 var man = new Man { Dress = dress, Hands = dress.DrawsHands, Feet = true, HandScale = (float)dress.HandScale, FootScale = (float)dress.FootScale };
                 BodyRecord body = info.Body;
                 man.SkinBlock.SetVector(ColourId, SkinOf(dress.SkinHex));
+                if (crowdMan)
+                {
+                    CrowdFeet++;
+                    man.Hands = false;
+                    man.Crowd = true;
+                    _men[i] = man;
+                    _draws = true;
+                    continue;
+                }
                 D3[] bind = BaseBody.BindJointsOf(rigs[body.Has(BodyRecord.Female) ? 1 : 0], Rig.BindPoints(body), body.HeightM, body.Base.Apart, body.Base.WristToFist).Bind;
                 for (int s = 0; s < 2; s++)
                 {
@@ -250,7 +272,7 @@ namespace Hacs.Viewer
                     Mesh mesh = HandMesh(man, hand);
                     if (mesh != null) Place(mesh, in frames[armBone], frame.Particle(i, s == 0 ? P.LHand : P.RHand), man.HandScale, man.SkinBlock);
                 }
-            if (man.Feet)
+            if (man.Feet && !(man.Crowd && bodies.Far(i)))
                 for (int s = 0; s < 2; s++)
                 {
                     int footBone = s == 0 ? Rig.LFoot : Rig.RFoot;

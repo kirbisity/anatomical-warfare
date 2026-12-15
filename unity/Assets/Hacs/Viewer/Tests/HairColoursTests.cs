@@ -44,6 +44,34 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(Blond, knight.Body.Face.Cast.Paint);
         }
 
+        /// <summary>A soldier made on the spot (`look.hairDealt`), blond as cast.js may deal him.</summary>
+        private static FighterInfo Dealt(string kind, string faction)
+        {
+            FighterInfo man = Man("Kenta", kind, faction);
+            DressValue yes = new DressValue(DressKind.True);
+            man.Dress.Inputs = Object(new[] { "outfit", "look" }, new[] { man.Dress.Inputs.Get("outfit"), Object(new[] { "hairDealt" }, new[] { yes }) });
+            return man;
+        }
+
+        [Test]
+        public void ADealtAshigaru_AChineseAndAMongolSoldier_AreDark_ADealtKnightAndANamedManKeepTheirs()
+        {
+            foreach (FighterInfo man in new[] { Dealt("ashigaru", "japanese"), Dealt("mingSoldier", "chinese"), Dealt("mongolLancer", "steppe") })
+            {
+                Assert.IsTrue(HairColours.Apply(man), man.Dress.Kind);
+                Color32 paint = man.Body.Face.Cast.Paint;
+                Assert.Less(paint.r + paint.g + paint.b, 0x2a + 0x1a + 0x10 + 1, man.Dress.Kind + " drawn dark");
+                Assert.AreEqual(paint, man.Body.Face.Cast.Hair);
+                Assert.IsFalse(HairColours.Apply(man), "once");
+            }
+            FighterInfo knight = Dealt("knight", "knights");
+            Assert.IsFalse(HairColours.Apply(knight));
+            Assert.AreEqual(Blond, knight.Body.Face.Cast.Paint, "a knight's dealt colour stays");
+            FighterInfo named = Man("Custom Samurai", "ashigaru", "japanese");
+            Assert.IsFalse(HairColours.Apply(named));
+            Assert.AreEqual(Blond, named.Body.Face.Cast.Paint, "a man given his look (the builder's) keeps it");
+        }
+
         [Test]
         public void TheRetiarius_IsDrawnARomanCrop_TheRecordedStyleOfOthersStays()
         {

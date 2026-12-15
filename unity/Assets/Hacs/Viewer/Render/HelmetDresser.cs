@@ -32,6 +32,16 @@ namespace Hacs.Viewer
         private double[] _lookRadius = System.Array.Empty<double>();
         private ManFit[] _lookFits = System.Array.Empty<ManFit>();
         private bool[] _lookFitted = System.Array.Empty<bool>();
+        /// <summary>
+        /// (w4l) Whether crowd men's helmets are fitted to their template's head (`-hacsCrowdHelmetFit 1`). Off by default: the page's fit only lays
+        /// cloth out where the head stands through it, so a coif's or aventail's fall looks the same fitted or not (proof crowd-helmet-fit), and the
+        /// fits, made on the main thread as the templates' heads come, cost custom500 0.43x to 0.32x of real time on the Mac.
+        /// </summary>
+        public static bool CrowdFit = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsCrowdHelmetFit") is int at && at >= 0 && at + 1 < System.Environment.GetCommandLineArgs().Length
+            && System.Environment.GetCommandLineArgs()[at + 1] != "0";
+        /// <summary>(w4l) The crowd's helmet fits, one a template's head and pieces, and each crowd man's laid-mesh name for his.</summary>
+        private readonly System.Collections.Generic.Dictionary<string, ManFit> _crowdFits = new System.Collections.Generic.Dictionary<string, ManFit>();
+        private string[] _crowdLaidIds = System.Array.Empty<string>();
         // ---- a look's clear visor (HelmetLookDress.Visor), drawn see-through over its helmet
         private InstanceBatch[] _visor = System.Array.Empty<InstanceBatch>();
         private readonly Dictionary<string, InstanceBatch> _visors = new Dictionary<string, InstanceBatch>();
@@ -124,6 +134,8 @@ namespace Hacs.Viewer
             _lookRadius = new double[n];
             _lookFits = new ManFit[n];
             _lookFitted = new bool[n];
+            _crowdLaidIds = new string[n];
+            _crowdFits.Clear();
             _visor = new InstanceBatch[n];
             _lookRenderer?.ForgetLaid();
             if (_looks == null || !DressTables.Get(out Hacs.Sim.Engine.Tables t, out Hacs.Sim.Engine.MemoTables memo)) return;
@@ -264,7 +276,7 @@ namespace Hacs.Viewer
                 Vector3 pelvis = posed.Particle(i, Hacs.Sim.P.Pelvis);
                 HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
                 Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
-                ManFit fit = crowd ? null : FitOf(source, i, heads);
+                ManFit fit = crowd ? CrowdFitOf(source, i, heads, key) : FitOf(source, i, heads);
                 _renderer.Add(key, head, hips, HiddenOf(source, posed, i, frame, key), fit, _headJs, crowd, OpenTop(source, i));
             }
             _renderer.End();
@@ -289,7 +301,8 @@ namespace Hacs.Viewer
             Vector3 pelvis = posed.Particle(i, Hacs.Sim.P.Pelvis);
             HelmetPlacement.Hips(frames[Rig.Pelvis], new D3(pelvis.x, pelvis.y, -pelvis.z), _m);
             Matrix4x4 hips = HelmetMeshes.ToUnity(_m);
-            ManFit fit = bodies.CrowdMan(i) ? null : LookFitOf(source, i, heads, ratio);
+            bool crowdMan = bodies.CrowdMan(i);
+            ManFit fit = crowdMan ? CrowdLookFitOf(source, i, heads) : LookFitOf(source, i, heads, ratio);
             ulong hidden = HiddenOf(source, posed, i, frame, _lookRenderer.Meshes, _lookPieces[i]);
             if (_visor[i] != null && (hidden & (1UL << _lookRenderer.Meshes.GroupOf(_lookPieces[i][0]))) == 0)
             {
@@ -298,7 +311,52 @@ namespace Hacs.Viewer
                 _visor[i].Add(at, new Color32(255, 255, 255, 255));
                 if (!_visorsUsed.Contains(_visor[i])) _visorsUsed.Add(_visor[i]);
             }
-            _lookRenderer.AddPieces(_lookPieces[i], _lookNames[i] ??= "look#" + i, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
+            // (a crowd man's laid cloth is his template's fit in his colours: shared by every man of both, so it is one batch)
+            string laidId = crowdMan && fit != null ? _crowdLaidIds[i] : _lookNames[i] ??= "look#" + i;
+            _lookRenderer.AddPieces(_lookPieces[i], laidId, head, hips, hidden, fit, _headJs, true, _looks, _colours[i], _paintKeys[i], OpenTop(source, i));
+        }
+
+        /// <summary>
+        /// (w4l) A crowd man's helmet fit: his template's painted head (its coarse lattice, HeadRenderer.CrowdLatticeOf) fitted with his pieces once a
+        /// template, pieces and bake, and shared by every man of them, as his head and helmet are his template's scaled by his head. A coif or an
+        /// aventail is laid over it as a lead's is over his head, not left hanging as baked. Null until the template's head is made.
+        /// </summary>
+        private ManFit CrowdLookFitOf(IFrameSource source, int i, HeadRenderer heads)
+        {
+            if (!CrowdFit || _lookFitted[i]) return _lookFits[i];
+            HeadGeometry g = heads?.CrowdLatticeOf(i);
+            int template = heads?.TemplateOf(i) ?? -1;
+            if (g == null || template < 0 || _lookRadius[i] <= 0) return null;
+            _lookFitted[i] = true;
+            string key = "crowd#" + template + "#" + _lookRadius[i].ToString("R") + "#" + string.Join(",", _lookPieces[i]);
+            _crowdLaidIds[i] = key + "#" + _paintKeys[i];
+            if (!_crowdFits.TryGetValue(key, out ManFit shared))
+            {
+                double radius = source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius];
+                double ratio = radius / _lookRadius[i];
+                var points = new float[g.Positions.Length];
+                for (int k = 0; k < points.Length; k++) points[k] = (float)(g.Positions[k] / ratio);
+                shared = HelmetFit.Of(_looks.File, _lookPieces[i], new FitHead(points, g.Normals, g.Uvs, g.SkullVertices, true, radius / ratio));
+                _crowdFits[key] = shared;
+            }
+            return _lookFits[i] = shared;
+        }
+
+        /// <summary>(w4l) A crowd man on his template's replay pieces (<paramref name="key"/>): fitted to the template's head (his photo head where he is a lead, else his painted one) once.</summary>
+        private ManFit CrowdFitOf(IFrameSource source, int i, HeadRenderer heads, string key)
+        {
+            if (!CrowdFit || _fitted[i]) return _fits[i];
+            int template = source.Fighter(i).Template;
+            HeadGeometry g = heads?.GeometryOf(template) ?? heads?.CrowdLatticeOf(i);
+            if (g == null || template < 0) return null;
+            _fitted[i] = true;
+            if (!_crowdFits.TryGetValue(key, out ManFit shared))
+            {
+                double radius = source.Fighter(template).Body.Lengths[BodyRecord.HeadRadius];
+                shared = HelmetFit.Of(_renderer.Meshes.File, _renderer.PiecesOf(key), new FitHead(g.Positions, g.Normals, g.Uvs, g.SkullVertices, true, radius));
+                _crowdFits[key] = shared;
+            }
+            return _fits[i] = shared;
         }
 
         /// <summary>The fit of man <paramref name="i"/>'s look pieces to his head, made once: his head scaled by 1 / <paramref name="ratio"/> to the bake's (null: his head is not drawn here).</summary>

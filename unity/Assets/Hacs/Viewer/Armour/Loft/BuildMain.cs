@@ -640,7 +640,8 @@ namespace Hacs.Viewer
                 return rings;
             }
             bool skirted = Js2.Truthy(bottom.Get("skirt")) && female;
-            if (skirted) throw Unported("a skirt");
+            // :5427 a skirt: hung from the waist to most of the way down the thighs, of the kit's cloth
+            if (skirted) Loft(mesh, HungSkirt(SkirtRings(SkirtTo(0.85), Count(8), 0.5)), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             // :5429-5455 hakama worn long (LOFT.hakama): over the hips one piece from the waist to the crotch, pleated across the front, open at each side;
             // its cords tied round the waist over it, knotted in front (the board behind is laid with the robe, below)
             bool longHakama = bottom.Get("kind").AsString() == "hakama" && Js2.Truthy(bottom.Get("long"));

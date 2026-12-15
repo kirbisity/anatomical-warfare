@@ -232,6 +232,14 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
   `LoadWorkers` threads (half the cores, at most 8; `-hacsCrowdLoadWorkers`).
   `-hacsCrowdProfile` logs each step's time; `-hacsCrowdDetailAB` builds the other detail too, so BigBattleProof can show the same frame both
   ways.
+- **(w4l) The rest of a crowd man's looks.**
+  - A skirt (`bottom.skirt` on a woman: loftbody.js :5427) is lofted, hung from the waist to 0.85 of the thighs, so the female commoners'
+    dress groups are made (custom500: 30 of 30, was 28; no lead golden has a skirted woman).
+  - Hair: a soldier dealt his look on the spot (cast.js varyCharacter, `look.hairDealt`) is recorded with a colour drawn from every people's,
+    blond and red among them, on the page too. `HairColours.PeoplesDark` draws one whose kit's or faction's hair custom (haircustoms.js
+    KIT_HAIR, FACTION_HAIR) is Japanese, Korean or Chinese, Jurchen, steppe or American in the dark colours his named men are authored in.
+  - Feet: a crowd man near the camera wears his kit's footwear (`HandsFeetRenderer`, footwear.js through `Footwear`, already the leads'), on
+    the unmeasured ankle (ANKLE_FIT), the meshes shared by kind, design and colours; his far body keeps G1's foot (`-hacsCrowdFeet 0`: G1's foot throughout). His hands stay G1's balls.
 - **Crowd faces near the camera.** A crowd head is the template's coarse lattice painted from the face's thumbnail (`painted: true`, face.js
   :654-662), which reads as a smooth ball at a few metres. `HeadRendererCrowdFaces.cs`: a crowd man whose head stands `CrowdFacePixels` (24,
   with `LodBand`; `-hacsCrowdFacePixels`) tall or more is drawn in his template's photo head instead, as a lead's (full lattice, the face's
@@ -335,5 +343,11 @@ A man drawn in full moves his face as the page's `face.js` does, from the EXPR b
 
 The five pilots' (duel, staff, 2v2, mounted, sarhu60) helmets and head props are all baked: `helmetbake.mjs` runs `buildHeadgear` / `buildHeadProp` / `buildSwinging` for every man whose crowd template is himself (70 men; `crowdTemplates`), and a crowd man wears his template's pieces on his own head bone, scaled by his head radius over his template's (`HelmetDresser.KeyOf`). `hacs-helmets.bytes` is HHMB v2 (about 13.5 MB): each piece also carries its group's fit block (kind, position, scale, breadth, the war mask's point and axis, flags: war mask, mask piece, hangs, fitted, instanced) and, for a piece the fit moves, its points in double (the page transforms float32 geometry in double: points rounded to float32 in the head's frame measured 1e-8 off and failed the 1e-9 golden).
 - The fit is the page's own: `Head/HeadTuck.cs` (headtuck.js grid and rays), `Head/HelmetFit.cs` (headfit.js `fitHeadgear`: the seat's lift, the size's widening, cloth laid over the head; render.js `fitMasksToFace`), as a matrix a piece (lift, widen, mask drawn out) and a laid mesh where the cloth was laid. The head it measures is G5a's (`HeadRenderer.GeometryOf`: the skull and its photo atlas). Golden: `golden/helmetfit.mjs` runs the real `headfit.js` and `fitMasksToFace` on the lattice heads of 8 in-full men; `HelmetFitTests` holds seat, measures, widening, laid and seen counts and mask scale to 1e-9 and the points to float32.
-- A man drawn in full is fitted (`HelmetDresser.FitOf`); crowd men and closed helms are not, as on the page. G1's helm ellipsoid and crowd bobble are not drawn for a man with a baked helmet (`FigureRenderer._helmDrawn`).
+- A man drawn in full is fitted (`HelmetDresser.FitOf`); crowd men and closed helms are not, as on the page. (w4l) `-hacsCrowdHelmetFit 1` fits a
+  crowd man too: his template's painted head (`HeadRenderer.CrowdLatticeOf`, the coarse lattice kept with the template's head) fitted with his
+  pieces once a template, pieces and bake, shared by every man of them (`HelmetDresser.CrowdLookFitOf`, `CrowdFitOf`). Off by default: the page's
+  lay only moves cloth out where the head stands through it (headfit.js `layHeadgear`), so a coif's or an aventail's fall below the jaw, which no
+  head point reaches, keeps the bake's cone fitted or not, on a crowd man and a lead alike; and the fits, made on the main thread as the heads
+  come, took custom500 from 0.43x to 0.32x on the Mac. Open: a drape of the hanging part onto the neck and shoulders, which the page does not
+  have (for leads it would change the helmet goldens), and the fits made off the main thread. G1's helm ellipsoid and crowd bobble are not drawn for a man with a baked helmet (`FigureRenderer._helmDrawn`).
 - Not ported: `tuckHead` (drawing the head in under a helmet), the swinging of hanging pieces, the page's hair/eye/brow measures of the mask fit (the skull alone is measured), instanced meshes in the fit's grid (the page's headtuck skips them too), the Chinese helms' painted canvas sheets (a flat finish colour), `ExtrudeGeometry` uv (no map uses it).

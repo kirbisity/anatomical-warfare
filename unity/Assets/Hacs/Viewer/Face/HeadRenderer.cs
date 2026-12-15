@@ -47,6 +47,8 @@ namespace Hacs.Viewer
             public Vector3[] Points;
             public Color BaseSkin;
             public HeadGeometry Geometry;
+            /// <summary>(w4l) A crowd template's painted head as built (its coarse lattice): what its men's helmets are fitted to, once a template.</summary>
+            public HeadGeometry Lattice;
             /// <summary>(lane hair) His hair cards, or null.</summary>
             internal HairDraw Hair;
         }
@@ -114,6 +116,10 @@ namespace Hacs.Viewer
 
         /// <summary>The lattice head of fighter <paramref name="i"/> as built for him (HelmetFit measures it), or null: a crowd man's shared coarse head, a closed helm's, none.</summary>
         public HeadGeometry GeometryOf(int i) => i < _men.Length && _men[i] != null && !_men[i].Crowd ? _men[i].Head?.Geometry : null;
+
+        /// <summary>(w4l) A crowd man's template (-1: not a crowd man), and his template's painted head once it is made (null before, or for a lead).</summary>
+        public int TemplateOf(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd ? _men[i].Template : -1;
+        public HeadGeometry CrowdLatticeOf(int i) => i < _men.Length && _men[i] != null && _men[i].Crowd ? _men[i].Head?.Lattice : null;
 
         /// <summary>A crowd man's head radius over his template's (1 for the rest): the scale his helmet takes with his head.</summary>
         public double RatioOf(int i) => i < _men.Length && _men[i] != null ? _men[i].Ratio : 1;
@@ -259,7 +265,7 @@ namespace Hacs.Viewer
             if (far) mesh.SetTriangles(Wound(g.Far, g.Ears), 1, false);
             mesh.RecalculateBounds();
             Vertices += n;
-            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g };
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? g : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
         }
@@ -490,5 +496,20 @@ namespace Hacs.Viewer
 
         /// <summary>The face maps held for this fight (a test).</summary>
         public int FaceMapsHeld => _textures.Count;
+
+        /// <summary>(w4l) The face maps held and their memory (Profiler.GetRuntimeMemorySizeLong, as the build target imports them), and the largest's size and format.</summary>
+        public string FaceMapsMemory()
+        {
+            long bytes = 0, most = 0;
+            string largest = "";
+            foreach (KeyValuePair<string, Texture2D> pair in _textures)
+            {
+                if (pair.Value == null) continue;
+                long b = UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(pair.Value);
+                bytes += b;
+                if (b > most) { most = b; largest = pair.Key + " " + pair.Value.width + "x" + pair.Value.height + " " + pair.Value.format + " " + (b / 1048576.0).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " MB"; }
+            }
+            return _textures.Count + " maps, " + (bytes / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB (largest " + largest + ")";
+        }
     }
 }
