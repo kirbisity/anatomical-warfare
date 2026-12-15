@@ -201,8 +201,28 @@ The page's default body is `src/basebody.js`: a modelled human skin, with no hea
 - **Crowd men** (corrected, G9a): the page bakes a crowd template on the base body too, on its own coarser mesh: `buildLoftBody(body,
   { lowDetail: true, base: true })` (render.js :2705; `crowdBase` is true for the default style 'base') takes `baseRigOf(sex, true)`
   (loftbody.js :4944, `baseBodyMesh(sex, true)` basebody.js :346: 1420 points to place and 1846 drawn on a man, no family of builds, no
-  bone-heat weights). G2's crowd loft in `BodyRenderer` is the stand-in until the crowd is dressed (G9). The BASE block (v3) is still
-  recorded only for men drawn in full; the crowd mesh's record is HRPL v11's CROWD block (see G9a below).
+  bone-heat weights). The BASE block (v3) is still recorded only for men drawn in full; the crowd mesh's record is HRPL v11's CROWD
+  block (see G9a below).
+- **The crowd dressed (G9, done for male crowd men; mac/crowdlooks 2026-12-15).** `BodyRendererCrowdDress.cs`: the crowd men are grouped by
+  `DressKey` (sex, corner, flags, faction, second, the outfit without its paint, theme and colours, the accessories: crowdview.js
+  `crowdShapeKey`). Each group's dress is built once, on its first man's CROWD record (`BaseRig.SharedCrowd`, `ArmourPipeline.Build` on a
+  clone with `Base = CrowdBase`). All groups are built while the battle loads, on half the cores (`LoadWorkers`, at most 8), so the crowd
+  is dressed at the first frame and no dress thread runs in the battle. A group the load did not build gets one lowest-priority worker in the
+  battle (`-hacsCrowdDressLater`: all in the battle, as in w4i). Its men share it with their own bones stretched to it
+  (`Skinning.StretchedInverses`). The build is painted up to four times (`DressVariants`, `-hacsCrowdVariants N`): the men are split by their
+  own colours (the outfit's chosen colours, their skin), and each lot is painted in its middle man's colours over the same build. The meshes
+  are made on the main thread (one paint a frame in the battle). Near men draw the split parts; far men draw a simplified painted body with the armour
+  shader. A man whose group is not built yet draws G2's crowd loft as a stand-in, painted per bone in his colours. **Gaps:** the female
+  crowd men's dresses fail with "the lofted armour does not draw a skirt yet", so they keep the painted stand-in (the skirt is not ported).
+  Helmets stay HelmetDresser's, drawn on crowd men without the head fit (HelmetFit needs the man's drawn head geometry, which crowd heads
+  do not keep). So a look's soft hanging part, such as a kettle hat's mail coif or a bascinet's aventail, hangs as its stiff baked
+  cylinder under the brim, instead of being laid over the head as on a lead. That is his real kit, not a second helmet: the dress draws no headgear.
+  `-hacsCrowdBare` turns the dress off.
+- **Crowd faces near the camera.** A crowd head is the template's coarse lattice painted from the face's thumbnail (`painted: true`, face.js
+  :654-662), which reads as a smooth ball at a few metres. `HeadRendererCrowdFaces.cs`: a crowd man whose head stands `CrowdFacePixels` (24,
+  with `LodBand`; `-hacsCrowdFacePixels`) tall or more is drawn in his template's photo head instead, as a lead's (full lattice, the face's
+  maps, `_full` with its block), made once a template the first time one of its men comes near (shape on a worker, mesh and maps on the main
+  thread, one a frame). Crowd hair cards stay the painted head's.
 - **Left out.** `neckUnderHead` (it needs the drawn head: G5, with `NECK_JOIN.photoHead` and `HEAD_SKULL` = [0.94, 1.06, 0.86], which the
   golden pins to `photoHead = false`), uvs and skin textures, the slosh, and clothes fitting.
 - **Source quirks, carried.** A trunk point blended into an arm is thinned about the trunk's axis, not the arm's; `shoulderPlus` reads
