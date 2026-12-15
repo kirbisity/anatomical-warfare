@@ -71,6 +71,23 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         }
 
         [Test]
+        public void TheSkiesHoldWithinAHalfFloatSoTheProbeNeverTakesAnInfiniteSun()
+        {
+            // (iOS round 8 follow-up: the Dust sky's sun at 117,248 decoded infinite from ASTC HDR on the iPhone target, and the probe's take of it went NaN)
+            Assert.Less(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Most, 65504f);
+            Assert.IsTrue(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Applies("Assets/ThirdParty/PolyHaven/kloofendal_43d_clear_puresky/kloofendal_43d_clear_puresky_4k.hdr"));
+            Assert.IsTrue(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Applies("Assets/ThirdParty/PolyHaven/x/x.EXR"));
+            Assert.IsFalse(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Applies("Assets/ThirdParty/PolyHaven/x/x_diff_2k.jpg"));
+            Assert.IsFalse(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Applies("Assets/Elsewhere/x.hdr"));
+            Color sun = global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Held(new Color(117248f, 58624f, 29312f, 1f));
+            Assert.AreEqual(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Most, sun.r, 1e-2f);
+            Assert.AreEqual(0.5f, sun.g / sun.r, 1e-4f, "the sun's hue is kept");
+            Assert.AreEqual(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Most, global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Held(new Color(float.PositiveInfinity, 1f, 1f, 1f)).r);
+            Assert.AreEqual(global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Most, global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Held(new Color(1f, float.NaN, 1f, 1f)).g);
+            Assert.AreEqual(new Color(0.5f, 2f, 300f, 1f), global::Hacs.Viewer.Showcase.Editor.SkyHdrClamp.Held(new Color(0.5f, 2f, 300f, 1f)), "a sky's ordinary texel is as it was");
+        }
+
+        [Test]
         public void TheWoodsFarTreesAreImpostorsBakedFromItsOwnModels()
         {
             // (round 14: the impostor's shader, and the wood's shader's bake pass it is baked with; the PC's impostors past the whole trees' reach; the phone as round 13)
