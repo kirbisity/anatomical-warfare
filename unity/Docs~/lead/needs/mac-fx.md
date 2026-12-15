@@ -898,3 +898,34 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - Classic: the mean colour of every shot is the same to 0.1 of 255 on each channel. 95% of pixels are equal, nearly all the rest are 1 level off, and a few edge pixels differ more (texture compression).
   - Official: every shot is within 1% (worst sarhu60 f420 close, 96.5 against 95.6 red). That is texture-format noise. The flagship's stale ambient was a 9% shift.
 - Not affected, so PlaceView is unchanged and the Mac images are untouched. Logs and images are in aw-logs/fx/r29/ (mac0/ios0 classic, mac1/ios1 official).
+
+## Round 30: the 500-man battle's slow-frame tail (viewer side)
+
+- Merged pilot-next 240e6a63 (w4g); it was a fast-forward.
+- Measured with the live PlayerProof custom500 (BigBattleProof) and `-slowProbe`, plus a deep profile rooted at BattleViewer.Update.
+  - FxBench `-replay custom500 -look -1`: the replay is seeked, so the blood runs whole and there is no live tail. Draw was 7.0 ms and render 28.7 ms at 1600x900 on a busy Mac (GPU). It has no `-slowProbe`, because the probe waits for a live watch.
+- What the slow frames spent their time on (Mac, busy state, live, 2,189 frames profiled):
+  - BattleViewer.Update was +3.2 ms over the frame mean in slow frames. Most of it was the blood: BloodPlayer.RunTo, each man's move and bone frames for all 500 men every sim frame, 3.3 to 3.9 ms a step, a step a draw while frames arrive. Frames that took in two sim frames averaged 29 ms against 19 ms.
+  - Render submit was +2.2 to +3.6 ms (GPU and driver; another lane's Unity draws on the same GPU).
+  - Bodies +0.7 to +1.1 ms, Heads +0.3 ms.
+  - GC: CollectIncremental 0.2 to 0.3 ms a frame. That is not a tail cause now, at 80 to 145 collections a minute in both builds.
+  - UI Toolkit UpdatePanels costs 2 ms on every frame, but only +0.1 to +0.2 ms more in slow frames, so it is not a tail cause.
+  - The blood draw's DrawStains read every stain projector's transform position each frame (up to 3,200): 0.64 ms a frame in the deep profile.
+- Fixes, both in Showcase/Fx/Blood:
+  1. **Blood made ahead** (`BloodPlayer.RunLive`, live only). The next frame's men (move, velocity, bone frames) are made on a viewer worker between draws, into arrays of their own. The next draw swaps them in and finishes the step on the main thread: the debris, the events and the blood's own step, which reads the ground texture. The main thread helps when the worker has not finished. Each man is made by the same calls, so the numbers are the same in the same order; the blood shows one draw (about 16 ms) after the men. The step's main-thread cost went from 3.2 to 3.9 ms to 0.4 to 0.5 ms; per frame, from 0.9 to 1.9 ms to 0.1 to 0.24 ms.
+     - Switches: `-noBloodAhead` gives round 26's one step a draw on the main thread. `-bloodAheadWorkers N` sets the workers; the default is 1, since it has a whole draw to finish in.
+     - Recorded fights, captures and seeks run as before (RunTo).
+     - New test `MenMadeAheadAreTheSame`: bit for bit against RunTo at every frame, at the end, and after a seek back while a frame is ahead.
+  2. **Stain projectors' shown state kept in a bool array** instead of read from each transform every frame. DrawStains went from 0.64 to 0.02 ms (deep profile).
+- Live custom500, 60 s, before against after on one Mac, alternating runs. The Mac switches between a quiet state (p50 about 8 ms) and a busy one (p50 15 to 19 ms) that does not follow the build, so runs are grouped by state. "Over 16.7" is the share of frames over 16.7 ms.
+
+| state | build | p50 | p95 | p99 | over 16.7 | GC/min | sim real time |
+|---|---|---|---|---|---|---|---|
+| quiet | before (fb1, fb4, qb7, qb9) | 7.9-8.4 | 14.8-16.4 | 19.3-21.8 | 2.4-4.6% | 109-145 | 0.46-0.52x |
+| quiet | after, 2 ahead workers (fa1, fa4) | 7.7-7.8 | 12.3-13.2 | 16.6-19.5 | 1.0-2.2% | 102-120 | 0.37, 0.45x |
+| busy | before (gb5, gb6, qb8) | 17.5-19.6 | 37.4-40.1 | 43.2-46.7 | 55-65% | 106-107 | 0.40-0.41x |
+| busy | after, 1 ahead worker (g1w5, g1w6, qa7, qa8, qa9) | 15.2-16.4 | 30.4-37.8 | 37.3-49.2 | 32-47% | 94-113 | 0.35-0.42x |
+
+- **Open question, the sim's real time.** Busy runs average the same in both builds (before 0.38x over 7 runs, after 0.38x over 10). The two quiet "after" runs, both with two ahead workers, were slower than the quiet "before" runs (0.37 and 0.45x against 0.46 to 0.52x). The Mac gave no quiet run with one worker. The hub should check it on Windows with `-noBloodAhead` against the default, and `-bloodAheadWorkers 1|2`.
+- Images: the recorded fights' blood path is unchanged (RunTo), and the stain cache is exact. The JS-exact blood goldens pass. FxCapture before against after differs only within its own run-to-run noise (the same build twice differs up to 6 levels of mean colour on fx15). The blood-pool stills (fx18) are the same to 2 pixels. There are no LOD changes.
+- Logs are in aw-logs/fx/r30/.

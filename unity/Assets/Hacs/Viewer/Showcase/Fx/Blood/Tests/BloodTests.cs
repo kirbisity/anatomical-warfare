@@ -167,5 +167,65 @@ namespace Hacs.Viewer.Showcase.Blood.Tests
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.AreEqual(0, allocated, "bytes allocated running frames 31-400");
         }
+
+        /// <summary>
+        /// (round 30) The live run, each frame's men made ahead on the viewer's workers and finished at the next call, is the same as the frame run
+        /// whole: after every call the frames run so far, then at the end, every man's particles, velocity, bone frames and marks and the blood's
+        /// drops, stains and pools, bit for bit.
+        /// </summary>
+        [Test]
+        public void MenMadeAheadAreTheSame()
+        {
+            Fight fight = Array.Find(Gold.fights, f => f.name == "duel-sengoku");
+            BloodPlayer whole = Player(fight), live = Player(fight);
+            for (int frame = 0; frame <= 400; frame++)
+            {
+                live.RunLive(frame);
+                if (live.Frame < 0) continue;
+                whole.RunTo(live.Frame);
+                Same(whole, live, "frame " + live.Frame);
+            }
+            live.RunTo(400);
+            whole.RunTo(400);
+            Assert.IsFalse(live.Ahead);
+            Same(whole, live, "the end");
+            // (a seek back while a frame is being made: dropped, and the run again from the start the same)
+            live.RunLive(401);
+            Assert.IsTrue(live.Ahead);
+            live.RunLive(120);
+            whole.RunTo(120);
+            live.RunTo(120);
+            Same(whole, live, "after a seek back");
+        }
+
+        private static void Same(BloodPlayer a, BloodPlayer b, string where)
+        {
+            Assert.AreEqual(a.Frame, b.Frame, where + ": frame");
+            Assert.AreEqual(a.Blood.DropCount, b.Blood.DropCount, where + ": drops");
+            Assert.AreEqual(a.Blood.StainCount, b.Blood.StainCount, where + ": stains");
+            for (int man = 0; man < a.World.Count; man++)
+            {
+                for (int k = 0; k < 45; k++)
+                {
+                    Assert.AreEqual(a.World.X[man][k], b.World.X[man][k], $"{where}: man {man} x[{k}]");
+                    Assert.AreEqual(a.World.V[man][k], b.World.V[man][k], $"{where}: man {man} v[{k}]");
+                }
+                Assert.AreEqual(a.World.BloodLost[man], b.World.BloodLost[man], $"{where}: man {man} blood lost");
+                if (a.Frames[man] != null)
+                    for (int bone = 0; bone < a.Frames[man].Length; bone++)
+                    {
+                        Assert.AreEqual(a.Frames[man][bone].X, b.Frames[man][bone].X, $"{where}: man {man} bone {bone} x");
+                        Assert.AreEqual(a.Frames[man][bone].Y, b.Frames[man][bone].Y, $"{where}: man {man} bone {bone} y");
+                        Assert.AreEqual(a.Frames[man][bone].Origin, b.Frames[man][bone].Origin, $"{where}: man {man} bone {bone} origin");
+                    }
+                Assert.AreEqual(a.Marks[man].Count, b.Marks[man].Count, $"{where}: man {man} marks");
+                for (int i = 0; i < a.Marks[man].Count * BloodMarks.Stride; i++) Assert.AreEqual(a.Marks[man].Data[i], b.Marks[man].Data[i], $"{where}: man {man} mark number {i}");
+            }
+            int pools = 0;
+            foreach (BloodSim.Pool pool in a.Blood.Pools) if (pool.Active) pools++;
+            int poolsB = 0;
+            foreach (BloodSim.Pool pool in b.Blood.Pools) if (pool.Active) poolsB++;
+            Assert.AreEqual(pools, poolsB, where + ": pools");
+        }
     }
 }
