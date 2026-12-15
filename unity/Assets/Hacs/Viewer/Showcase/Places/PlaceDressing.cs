@@ -631,16 +631,23 @@ namespace Hacs.Viewer.Showcase.Places
         {
             // the container port, Yokohama, 2:15 a.m.: stacks of containers, a gantry crane at the quay, the quay's edge and the black water, lamps on tall masts
             string[] boxes = { "container-red", "container-blue", "container-green", "container-grey" };
-            for (int row = 0; row < 3; row++)
+            // (round 15: the stacks stood on the near side, behind the cameras, so the shots saw only the cranes' legs on a bare floor: now two rows the whole way
+            // across the far side, the cranes stepped back 4 m behind them to the quay, and three rows down each flank, end-on to the fight; none at a mast's foot)
+            void Stack(float x, float z, float yaw)
+            {
+                if (!Free(x, z, 3.5f)) return;
+                if (Mathf.Abs(Mathf.Abs(x) - (_hx + 2f)) < 4f && Mathf.Abs(Mathf.Abs(z) - (_hz + 6f)) < 4f) return;   // (a mast stands there)
+                Kit.Begin("container stack");
+                int high = 1 + Pick(4);
+                for (int h = 0; h < high; h++) Kit.Box(boxes[Pick(boxes.Length)], On(x, z) + Vector3.up * (h * 2.6f), new Vector3(6.06f, 2.59f, 2.44f), yaw);
+            }
+            for (int row = 0; row < 2; row++)
                 for (float x = -_hx - 40f; x < _hx + 40f; x += 6.4f)
-                {
-                    float z = -_hz - 8f - row * 3f;
-                    if (!Free(x, z, 3.5f)) continue;
-                    Kit.Begin("container stack");
-                    int high = 1 + Pick(4);
-                    for (int h = 0; h < high; h++) Kit.Box(boxes[Pick(boxes.Length)], On(x, z) + Vector3.up * (h * 2.6f), new Vector3(6.06f, 2.59f, 2.44f), 0f);
-                }
-            for (int k = 0; k < 2; k++) Crane(-_hx * 0.5f + k * _hx * 1.2f, _hz + 18f);
+                    Stack(x, _hz + 7f + row * 2.8f, 0f);
+            for (int side = -1; side <= 1; side += 2)
+                for (int col = 0; col < 3; col++)
+                    for (float z = -_hz - 12f; z < _hz + 4f; z += 6.4f) Stack(side * (_hx + 8f + col * 2.8f), z, 90f);
+            for (int k = 0; k < 2; k++) Crane(-_hx * 0.5f + k * _hx * 1.2f, _hz + 22f);
             Kit.Begin("quay edge", low: true);
             Kit.Box("concrete", new Vector3(0, -3.5f, _hz + (float)PlaceDress.Keep + 22f - 0.5f), new Vector3(400f, 3.6f, 1f), 0f);
             Kit.Begin("sea", low: true, cast: false);
@@ -1251,7 +1258,10 @@ namespace Hacs.Viewer.Showcase.Places
             Vector3 p = On(x, z);
             Kit.Pole("steel", p, p + Vector3.up * 14f, 0.18f, 0.12f, 6);
             Kit.Box("steel", p + Vector3.up * 14f, new Vector3(2.2f, 0.4f, 0.6f), 0f);
-            Lamp(x, z, new Color(1f, 0.72f, 0.4f), 40f, 13.8f, spot: true);  // (a sodium floodlight: a spot down from the mast head, its pool reaching the fight)
+            // (a sodium floodlight: a spot down from the mast head, its pool reaching the fight. Round 15: the near masts aim past the fight, at the far stacks,
+            // their reach and cones opened, so the containers the shots look at stand in light, not black against the sky; the fight stays well inside the cone)
+            Vector3 aim = z < 0f ? new Vector3(0f, 1f, _hz + 4f) : new Vector3(0f, 1f, 0f);
+            Lamp(x, z, new Color(1f, 0.72f, 0.4f), 48f, 13.8f, spot: true, aim: aim, cone: 110f);
         }
 
         private void Fences(float from)
@@ -1354,13 +1364,13 @@ namespace Hacs.Viewer.Showcase.Places
         /// </summary>
         public const float FloodShare = 0.5f;
 
-        private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; public bool Spot; }
+        private struct LampAt { public Vector3 At; public Color Colour; public float Range;  public float Intensity; public bool Spot; public Vector3 Aim; public float Cone; }
         private readonly System.Collections.Generic.List<LampAt> _planLamps = new System.Collections.Generic.List<LampAt>();
 
-        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false, float share = 1f)
+        private void Lamp(float x, float z, Color colour, float range, float high = 2.2f, bool spot = false, float share = 1f, Vector3? aim = null, float cone = 80f)
         {
             if (_planLamps.Count >= 4) return;   // (the phone's budget: four real-time lamps at most)
-            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = share * 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot });
+            _planLamps.Add(new LampAt { At = new Vector3(x, _ground(x, z) + high, z), Colour = colour, Range = range, Intensity = share * 2.2f * Mathf.Clamp(high * high / (2.2f * 2.2f), 1f, 16f), Spot = spot, Aim = aim ?? new Vector3(0f, 1f, 0f), Cone = cone });
             _lights++;
         }
 
@@ -1375,10 +1385,10 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 // (a floodlight: a spot straight down from the truss, its cone a little wider than the ring)
                 light.type = LightType.Spot;
-                light.spotAngle = 80f;
-                light.innerSpotAngle = 45f;
+                light.spotAngle = l.Cone;
+                light.innerSpotAngle = l.Cone * 0.56f;
                 // (aimed at the fight's middle, a metre up: the floods and the masts light the men, not the floor under the lamp)
-                Vector3 to = new Vector3(0f, 1f, 0f) - l.At;
+                Vector3 to = l.Aim - l.At;
                 go.transform.localRotation = to.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(to.normalized) : Quaternion.Euler(90f, 0f, 0f);
             }
             light.color = l.Colour;
