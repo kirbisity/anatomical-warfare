@@ -95,6 +95,12 @@ Shader "Hacs/Showcase/Forest"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            // (round 15: the lamps, torches and floodlights too. Without these the kit drawn in this shader (the places' boxes, the port's containers and cranes, the
+            // subway's walls, the arena's stands) took the sun and the ambient only, so the Night family's lamps lit the floor (its Terrain) and the men (URP Lit) and
+            // left every built thing black against the sky)
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP   // (the phone renderer is Forward+)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };

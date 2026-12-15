@@ -5,23 +5,23 @@ using UnityEngine;
 namespace Hacs.Viewer.Showcase.Editor
 {
     /// <summary>
-    /// The HDR pictures (the skies' .hdr and .exr) held at <see cref="Most"/> on the iPhone, as they are imported for it.
+    /// The HDR pictures (the skies' .hdr and .exr) held at <see cref="Most"/> on every target, as they are imported.
     /// The Dust family's sky, kloofendal_43d_clear_puresky, has its sun at 117,248, past a half float's 65,504. On the iPhone target the sky is ASTC HDR
     /// (IosTextureImport) and the phone's shaders work in half floats: the reflection probe's take of that sun, and its blur of it, came out infinite and then
-    /// NaN. The take was left out and the place kept a sky-only ambient (edoMansion 32% brighter than the Mac in round 8's w3p sweep, the sky's NaN carried in by
-    /// the probe's picture from the place before), and mobei's own takes were NaN whole. Held at 1,000 (round 14b: 60,000 still went NaN in the blur's sums),
-    /// the sun is as white on the phone's screen; what it gives up is the part of its light the probe's blur leaks into the ambient, which the PC keeps
-    /// (the PC's import is untouched: BC6H, float shaders).
+    /// NaN, the take left out and the place kept a sky-only ambient (round 14b: 60,000 still went NaN in the blur's sums, 1,000 does not). On the PC the same
+    /// sun, blurred into the probe's small level, leaked its light into the ambient the probe gives (mobei's light from above 4.05 against the phone's 3.0),
+    /// against ShowcaseDirector.HarmonicsOf's own rule that the sun is the direct light's (its Light). Round 15 (the hub's call): held on every target, so the
+    /// probe's ambient is the sky's and the PC and the phone agree; the sun is as white on the screen.
     /// </summary>
     public sealed class SkyHdrClamp : AssetPostprocessor
     {
-        /// <summary>The brightest texel kept on the iPhone: far under half's 65,504, so the probe's blur, summing many texels, stays finite.</summary>
+        /// <summary>The brightest texel kept: far under half's 65,504, so the probe's blur, summing many texels, stays finite on the phone.</summary>
         public const float Most = 1000f;
 
-        private const int Version = 2;
+        private const int Version = 3;
         public override uint GetVersion() => Version;
 
-        /// <summary>The pictures it holds: the HDR files in the Mac's art folders (IosTextureImport.Folders), imported for the iPhone.</summary>
+        /// <summary>The pictures it holds: the HDR files in the Mac's art folders (IosTextureImport.Folders).</summary>
         public static bool Applies(string path)
         {
             if (string.IsNullOrEmpty(path)) return false;
@@ -43,7 +43,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private void OnPostprocessTexture(Texture2D texture)
         {
-            if (context.selectedBuildTarget != BuildTarget.iOS || !Applies(assetPath)) return;
+            if (!Applies(assetPath)) return;
             int held = 0;
             for (int mip = 0; mip < texture.mipmapCount; mip++)
             {

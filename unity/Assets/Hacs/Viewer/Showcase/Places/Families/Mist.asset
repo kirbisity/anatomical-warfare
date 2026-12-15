@@ -92,7 +92,7 @@ MonoBehaviour:
   Gobo: 1
   KeptLook: mist-look.json
   HazeFollow: 1
-  RootLight: 1.1917132
+  RootLight: 1.244479
   PhoneCaps:
     GrassShare: 0.25
     MarchSteps: 24

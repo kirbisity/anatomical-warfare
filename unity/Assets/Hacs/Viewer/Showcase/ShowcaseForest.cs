@@ -27,14 +27,14 @@ namespace Hacs.Viewer.Showcase
         /// cards, baked from the whole model at load); nearer, the whole model within <see cref="FullTrees"/> and the asset's own far self beyond, all their needles kept.
         /// The phone keeps round 13's thinned selves.
         /// </summary>
-        public float ImpostorFrom = 22f;
+        public float ImpostorFrom = 18f;
         /// <summary>The phone's <see cref="FullTrees"/> (round 13's).</summary>
         public float FullTreesPhone = 8f;
         /// <summary>
         /// Round 13: the share of the look's tufts the PC sows in each ring (near, mid, far, farthest: <see cref="GrassNear"/> and on), each kept tuft widened by its share
         /// to the power of minus <see cref="GrassFuller"/>: the near ground keeps most, where the cameras look down on it.
         /// </summary>
-        public Vector4 GrassKeep = new Vector4(0.6f, 0.3f, 0.1f, 0.1f);
+        public Vector4 GrassKeep = new Vector4(0.6f, 0.22f, 0.06f, 0.06f);
         /// <summary>The phone's shares (round 13's, which the PC had then).</summary>
         public Vector4 GrassKeepPhone = new Vector4(0.35f, 0.12f, 0.045f, 0.045f);
         public float GrassFuller = 0.3f;
@@ -214,7 +214,7 @@ namespace Hacs.Viewer.Showcase
                 Model[] tallFar = Set("pine_tree_01@_far|fir_tree_01@_far"), youngFar = Set("pine_sapling_medium@_far|fir_sapling_medium@_far"), smallHalf = Set("fir_sapling~2");
                 tallLevels = new[] { tall, tallFar, tallFar, tallFar, tallFar, Impostors(tall) };
                 youngLevels = new[] { young, youngFar, youngFar, youngFar, youngFar, Impostors(young) };
-                smallLevels = new[] { small, small, smallHalf, smallHalf, smallHalf, Impostors(small) };
+                smallLevels = new[] { small, smallHalf, smallHalf, smallHalf, smallHalf, Impostors(small) };
             }
             var trunks = new List<Vector3>();
             var planted = viewer.Plants?.Trees;
@@ -296,7 +296,7 @@ namespace Hacs.Viewer.Showcase
             // (round 13: the ferns and shrubs thinned by distance as the trees are, their fronds and twigs: the PC's whole to 18 m, then one in two and four;
             // the phone's one in three near, then six, twelve and 24)
             Model[][] Leafy(string id) => pc
-                ? new[] { Models(plant, _ => leafy, id), Models(plant, _ => leafy, id), Models(plant, _ => leafy, id + "~2"), Models(plant, _ => leafy, id + "~4"), Models(plant, _ => leafy, id + "~4") }
+                ? new[] { Models(plant, _ => leafy, id), Models(plant, _ => leafy, id + "~2"), Models(plant, _ => leafy, id + "~3"), Models(plant, _ => leafy, id + "~6"), Models(plant, _ => leafy, id + "~6") }
                 : new[] { Models(plant, _ => leafy, id + "~3"), Models(plant, _ => leafy, id + "~6"), Models(plant, _ => leafy, id + "~12"), Models(plant, _ => leafy, id + "~24"), Models(plant, _ => leafy, id + "~24") };
             Model[][] ferns = Leafy("fern_02"), shrubs = Leafy("shrub_02");
             Sow(ferns[0], look.Ferns, 1.5f, 0.5f, 0.8f, 1.9f, true, ferns);

@@ -117,6 +117,32 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     so one bad take spoiled the next places' (the sweep's edoMansion after cajamarca, then mobei, catalaunian, carrhae).
   - With the probe off, URP Terrain/Lit on the iPhone target was lit by a stale green-white ambient under Trilight. `ApplyAmbient` now gives Trilight's own
     harmonics as Custom (cleared first: an equal assignment is not sent on). The Mac draws the same as before.
+- Round 15 (2026-12-14):
+  - The sun leak, stopped on every target. `SkyHdrClamp` (version 3) now holds every HDR sky at 1,000 on every import, not on the iPhone's
+    only. On the PC, mobei's ambient from above went from 4.1 to 3.1 and carrhae's the same. The Dust root light was re-stored (4.278 to
+    4.204), and Mist and Field moved under 5%. The visible sky, bloom and steel were checked in the before/after (proof 44): no place had its
+    sun disc in frame, and no place lost highlight pixels. Colosseum is unchanged to the pixel. Mobei and carrhae on the Mac's phone are now
+    1.0% and 0.6% from the iPhone target.
+  - The 29-place phone sweep on both targets: every place within 2.0% (sengoku the most), edoMansion 66.7 vs 66.5, and no NaN.
+  - A blown or NaN probe take is now taken again at once, up to `ProbeRetries` (3) times a place, live sliced takes included.
+    - Before: the take was left out and nothing was due for seconds. On the iPhone target, edoMansion's one take after colosseum came back
+      NaN whole while the next was sound, so the capture drew on the look's colours, 58% dark.
+    - The retry count is reset on each new place, so one bad place does not leave the next without a probe.
+  - The wood's Wide (proof 45): impostors from 18 m (were 22), and the far grass and small plants thinned.
+    - Sengoku PC: Tracking 9.23M to 5.89M, Wide 12.8M to 8.24M.
+    - The wood battle measured 7.95M stood.
+  - The three weakest places from a fresh contact sheet: the port, the subway and the stadium, the Night family. All three had one cause:
+    `Hacs/Showcase/Forest`, the shader the place kit is drawn in, had no additional-light keywords. Only the floor (Terrain) and the men
+    (URP Lit) took the lamps, so every container, crane, wall and stand drew black.
+    - The shader now has `_ADDITIONAL_LIGHTS(_VERTEX)`, `_ADDITIONAL_LIGHT_SHADOWS` and `_CLUSTER_LIGHT_LOOP` (the phone renderer is
+      Forward+).
+    - Daylight places are unchanged (nothing else moved in the PC sheet).
+    - The subway is now a lit platform (25 to 154 mean). The stadium's ropes and posts take the floods.
+  - The port (proof 46):
+    - The container stacks stood on the near side, behind the cameras. They are now two rows across the far side and three down each flank,
+      none at a mast's foot. The cranes moved back 4 m to the quay.
+    - The near masts aim past the fight at the far stacks, with a 110-degree cone and 48 m reach.
+    - The containers now read in colour, but dimly at 25-30 m under the night fog. Still the weakest of the three.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
