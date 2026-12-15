@@ -249,6 +249,8 @@ namespace Hacs.Player
             // (round 27: the main thread's time on the work each applied sim frame brings, and the worker counts in force)
             Out(AppliedCost.Summary());
             Out(ViewerWorkers.Describe());
+            // (w4p: -slowProbe, the 5 longest frames with their parts, Stopwatch laps that work in any build)
+            if (FrameCost.Longest) Out(FrameCost.LongestFrames());
             if (cs != null)
                 Out(string.Format(CultureInfo.InvariantCulture, "the sim's own steps, on its worker thread (CSharpSim.TickMs): {0} ticks, mean {1:F2} ms, p50 {2}, p95 {3}, p99 {4}, max {5}; cut by the budget {6}",
                     ticks.Count, ticks.Count > 0 ? tickSum / ticks.Count : 0, Ms(ticks, 0.5), Ms(ticks, 0.95), Ms(ticks, 0.99), ticks.Count > 0 ? ticks[ticks.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", cs.Cuts - cuts0));

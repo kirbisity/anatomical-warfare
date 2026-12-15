@@ -340,6 +340,7 @@ namespace Hacs.Viewer
             FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
             FrameCost.Skip();
+            FrameCost.Part(null);
             Lapped?.Invoke(null);
             // (lane 5, round 8, by the hub's leave: each part of the frame after the showcase's a profiler marker and a bench lap (Lapped); FrameCost keeps
             // its own laps, "arena" and "bodies" as before and "heads+figures" for the rest; no behaviour change)
@@ -374,7 +375,11 @@ namespace Hacs.Viewer
         /// </summary>
         public static Action<string> Lapped;
 
-        private static void Section(string name) => Lapped?.Invoke(name);
+        private static void Section(string name)
+        {
+            FrameCost.Part(name);   // (w4p: the parts of a long frame, in any build)
+            Lapped?.Invoke(name);
+        }
 
         /// <summary>(round 26) The empty markers' names (this, then 0, 1, 2 or 3+): the sim frames that arrived in a live frame.</summary>
         public const string ArrivedMarker = "Hacs.SimFramesArrived.";
