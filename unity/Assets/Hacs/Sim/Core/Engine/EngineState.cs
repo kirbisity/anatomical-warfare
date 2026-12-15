@@ -233,7 +233,7 @@ namespace Hacs.Sim.Engine
         {
             if (!(id >= 0 && id < 1048576 && System.Math.Floor(id) == id)) return Js.NumberToString(id);
             int at = (int)id;
-            if (at >= _texts.Length) System.Array.Resize(ref _texts, System.Math.Max(at + 1, _texts.Length * 2));
+            if (at >= _texts.Length) System.Array.Resize(ref _texts, Js.Max(at + 1, _texts.Length * 2));
             return _texts[at] ?? (_texts[at] = Js.NumberToString(id));
         }
     }
