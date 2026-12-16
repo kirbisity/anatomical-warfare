@@ -11,6 +11,12 @@ namespace Hacs.Sim.Engine
     /// </summary>
     public sealed partial class Fighter
     {
+        // What GlovedFistsCached answered for the kit's kind and design last (perf lane P-MELEE3; Contacts.Strikers asks once a substep): the answer is
+        // a function of the kit (and the world's tables), so it holds while the kit's kind text (by reference) and design are what they were. Internal:
+        // no codec or probe sees it.
+        internal bool FistsKnown, FistsGloved;
+        internal string FistsKind;
+        internal double FistsDesign;
     }
 
     /// <summary>A distance constraint (physics.js:2284 `{ i, j, rest, compliance }`). Fields: Fighter.Fields.g.cs.</summary>

@@ -135,11 +135,16 @@ namespace Hacs.MonoBench
             public void After(World world, SubstepPhase phase, in Substep substep) { SubMs[(int)phase] += (Stopwatch.GetTimestamp() - _st) * 1000.0 / Stopwatch.Frequency; if (Sampler != null) Sampler.Tag = StepTags[(int)StepPhase.Substeps]; }
         }
 
+        // (GC.GetTotalAllocatedBytes is .NET 5+; this library is netstandard2.1, so it is asked by name: 0 where the runtime has none, as Mono.)
+        private static readonly System.Reflection.MethodInfo TotalAllocatedBytes = typeof(GC).GetMethod("GetTotalAllocatedBytes", new[] { typeof(bool) });
+
+        private static long TotalAllocated() => TotalAllocatedBytes == null ? 0 : (long)TotalAllocatedBytes.Invoke(null, new object[] { false });
+
         private static string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
 
         public static int Main2(string repo, string[] args)
         {
-            int n = 510, steps = 120, warm = 10, prof = 0, pwarm = -1; bool noProbe = false; bool camera = true; string mode = "probe";
+            int n = 510, steps = 120, warm = 10, prof = 0, pwarm = -1; bool noProbe = false, noLive = false; bool camera = true; string mode = "probe";
             foreach (string a in args)
             {
                 string[] kv = a.Split('=');
@@ -151,6 +156,7 @@ namespace Hacs.MonoBench
                 else if (kv[0] == "mode") mode = kv[1];
                 else if (kv[0] == "pwarm") pwarm = int.Parse(kv[1]);
                 else if (kv[0] == "probe") noProbe = kv[1] == "0";
+                else if (kv[0] == "live") noLive = kv[1] == "0";
                 else if (kv[0] == "prof") prof = int.Parse(kv[1]);
                 else if (kv[0] == "battle") Sandbox = kv[1] == "sandbox";
                 else if (kv[0] == "typed") Typed = kv[1] == "1";
@@ -177,13 +183,13 @@ namespace Hacs.MonoBench
                 for (int i = 0; i < probe.StepTags.Length; i++) probe.StepTags[i] = sampler.TagId("step " + (StepPhase)i);
                 for (int i = 0; i < probe.SubTags.Length; i++) probe.SubTags[i] = sampler.TagId("substep " + (SubstepPhase)i);
                 tagThink = sampler.TagId("think"); tagLive = sampler.TagId("live host tick (step + frame write)");
-                sampler.Start();
             }
             double think = 0, step = 0;
+            long bytes0 = 0;
             int pw = pwarm >= 0 ? pwarm : warm, ps = noProbe ? 0 : steps; if (noProbe) pw = 0;
             for (int s = 0; s < pw + ps; s++)
             {
-                if (s == pw) probe.Reset();
+                if (s == pw) { probe.Reset(); if (sampler != null) sampler.Start(); bytes0 = TotalAllocated(); }
                 long t0 = Stopwatch.GetTimestamp();
                 if (sampler != null) sampler.Tag = tagThink;
                 SimStep.ThinkStep(play, world, host.Command, host.Orders.Orders, SimStep.Step, host.Hooks);
@@ -197,11 +203,13 @@ namespace Hacs.MonoBench
             var o = new StringBuilder();
             o.Append("fighters ").Append(world.Fighters.Count).Append(", ").Append(ps).Append(" steps after ").Append(pw).Append(" warm-up\n");
             o.Append("total (think + step) ms/step ").Append(F((think + step) * per)).Append("\n");
+            o.Append("allocated KB/step ").Append(F((TotalAllocated() - bytes0) * per / 1024)).Append(" (all threads; 0 on Mono)\n");
             o.Append("| ThinkStep | ").Append(F(think * per)).Append(" |\n");
             for (int i = 0; i < Stepping.StepPhaseCount; i++) if (probe.StepMs[i] * per >= 0.005) o.Append("| step ").Append((StepPhase)i).Append(" | ").Append(F(probe.StepMs[i] * per)).Append(" |\n");
             for (int i = 0; i < Stepping.SubstepPhaseCount; i++) if (probe.SubMs[i] * per >= 0.005) o.Append("|   substeps: ").Append((SubstepPhase)i).Append(" | ").Append(F(probe.SubMs[i] * per)).Append(" |\n");
             Console.Write(o.ToString());
 
+            if (noLive) { if (sampler != null) { sampler.Stop(); Console.Write(sampler.Report(prof)); } return 0; }
             // The live run: a fresh host ticked as the player's is (frame written each step).
             Run live = Start(data, n, false);
             for (int i = 0; i < 3; i++) Tick(live, i, view);

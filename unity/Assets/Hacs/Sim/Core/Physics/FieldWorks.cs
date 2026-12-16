@@ -891,11 +891,19 @@ namespace Hacs.Sim.Physics
                 double cell = Js.Min(field.Size[0] / field.Cells[0], field.Size[1] / field.Cells[1]);
                 double steps = Js.Max(1, Math.Ceiling(stretch / cell));
                 double before = GroundHeightAlong(field, from, to, t0);
+                // (Each read as GroundHeightAlong makes it, with what does not change from one to the next taken out of the loop: the box's and size's numbers, the
+                // way's offsets, and the length of a step, `stretch / steps`, which is the same number each time it is divided out.)
+                double[] heights = field.Heights;
+                double cellsU = field.Cells[0], cellsV = field.Cells[1];
+                double boxU = field.Box.X[0], boxV = field.Box.Z[0], sizeU = field.Size[0], sizeV = field.Size[1];
+                double fromU = from[0], fromV = from[1], wayU = to[0] - from[0], wayV = to[1] - from[1];
+                double stepLength = stretch / steps;
                 for (int k = 1; k <= steps; k += 1)
                 {
-                    double here = GroundHeightAlong(field, from, to, t0 + ((t1 - t0) * k) / steps);
-                    double grade = (here - before) / (stretch / steps);
-                    total += (stretch / steps) * (grade > 0 ? FieldWorksSpec.Climb.Up * grade : -FieldWorksSpec.Climb.Down * grade);
+                    double t = t0 + ((t1 - t0) * k) / steps;
+                    double here = Terrain.FieldHeight(heights, cellsU, cellsV, (fromU + wayU * t - boxU) / sizeU, (fromV + wayV * t - boxV) / sizeV);
+                    double grade = (here - before) / stepLength;
+                    total += stepLength * (grade > 0 ? FieldWorksSpec.Climb.Up * grade : -FieldWorksSpec.Climb.Down * grade);
                     before = here;
                 }
             }
