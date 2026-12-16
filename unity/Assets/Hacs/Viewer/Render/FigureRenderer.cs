@@ -71,6 +71,7 @@ namespace Hacs.Viewer
                 if (arms) _arms.Add(frame, i);
             }
             if (arms) _arms.End();
+            HandsFeet?.End();
             _limbs.Flush(); _balls.Flush(); _discs.Flush(); _boxes.Flush();
         }
 

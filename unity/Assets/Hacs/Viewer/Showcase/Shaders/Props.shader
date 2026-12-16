@@ -27,6 +27,7 @@ Shader "Hacs/Showcase/Props"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma multi_compile_local_vertex _ _SHOE_PAINT
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_INST_COLOR
             #define HACS_PASS_FORWARD

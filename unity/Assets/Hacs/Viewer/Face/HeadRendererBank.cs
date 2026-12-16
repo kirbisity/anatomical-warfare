@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Hacs.Viewer
+{
+    /// <summary>
+    /// (w4s, the renderer cut) The crowd's painted heads in one call a lattice, not one a template. A crowd man is nearly always his own template, so
+    /// instancing by template drew one head a call (465 calls for 465 heads at custom500's busiest frame). Every painted head of a sex is the same
+    /// coarse lattice and ears, the same triangles: only its points, normals, tangents and paint differ. So each template's vertices go once into a
+    /// bank (a GPU buffer a lattice, at the template's slot), and every painted head of that lattice is drawn from one mesh of its triangles, instanced,
+    /// each instance reading its own template's vertices at its slot (Hacs/Showcase/Face's _HEAD_BANK: SV_VertexID into _HeadBank). The vertices are
+    /// the template mesh's own, so a head draws as before. Off where the face shader has no _HEAD_BANK (the parity look), with no graphics device, or
+    /// with <c>-hacsHeadBank 0</c>; a template that does not fit a bank (a lattice of another shape, a full bank) is drawn by itself as before.
+    /// </summary>
+    public sealed partial class HeadRenderer
+    {
+        /// <summary>Whether the crowd's painted heads are drawn from banks (<c>-hacsHeadBank 0</c>: one call a template, as before).</summary>
+        public static bool HeadBankOn = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsHeadBank") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
+            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct BankVertex
+        {
+            public Vector3 Point, Normal;
+            public Vector4 Tangent, Colour;
+        }
+
+        private const int BankStride = 14 * sizeof(float);
+
+        /// <summary>One lattice's bank: its triangles' mesh, its templates' vertices one after another, and this frame's instances.</summary>
+        internal sealed class Bank
+        {
+            public Mesh Mesh;
+            public int Vertices, Capacity, Used;
+            public int[] Triangles;
+            public GraphicsBuffer Buffer;
+            /// <summary>Templates deposited since the last upload (their slots from <see cref="StagedFrom"/> on) and their vertices.</summary>
+            public int Staged, StagedFrom;
+            public BankVertex[] Staging = Array.Empty<BankVertex>();
+            public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>();
+            public readonly List<float> Slots = new List<float>();
+        }
+
+        private readonly List<Bank> _banks = new List<Bank>();
+        private Material _bankMaterial;
+        private MaterialPropertyBlock _bankBlock;
+        private readonly float[] _slots = new float[InstanceBatch.MaxPerCall];
+        // (the crowd's templates of each sex at the build: a bank's size)
+        private readonly int[] _bankWants = new int[2];
+        private static readonly int HeadBankId = Shader.PropertyToID("_HeadBank"), HeadSlotId = Shader.PropertyToID("_HeadSlot");
+
+        /// <summary>The banks' templates and their calls in the last frame (the proof).</summary>
+        public int BankedTemplates { get; private set; }
+        public int BankCalls { get; private set; }
+        /// <summary>The crowd's painted heads drawn in the last frame from their own template's mesh (no bank), their calls, and the photo heads' calls.</summary>
+        public int PaintedCalls { get; private set; }
+        public int PhotoCalls { get; private set; }
+
+        /// <summary>(w4s) The last frame's head calls by kind, and the banks (the proof, RenderProbe).</summary>
+        public string CallsSaid()
+        {
+            long bytes = 0;
+            var sizes = new System.Text.StringBuilder();
+            foreach (Bank bank in _banks)
+            {
+                bytes += (long)bank.Capacity * bank.Vertices * BankStride;
+                sizes.Append(sizes.Length > 0 ? ", " : "").Append(bank.Used).Append('/').Append(bank.Capacity).Append(" of ").Append(bank.Vertices).Append(" vertices");
+            }
+            return "head calls " + Calls + " for " + Instances + " heads: banked " + BankCalls + ", painted alone " + PaintedCalls + ", photo " + PhotoCalls + ", leads "
+                + (Calls - BankCalls - PaintedCalls - PhotoCalls) + "; hair " + HairCalls + " calls; banks " + _banks.Count + (_banks.Count > 0 ? " (" + sizes + ", "
+                + (bytes / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB)" : "");
+        }
+
+        /// <summary>Whether this renderer draws painted heads from banks: the painted material's shader has _HEAD_BANK, and there is a graphics device.</summary>
+        private bool Banks()
+        {
+            if (_bankMaterial != null) return true;
+            if (!HeadBankOn || _painted == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !SystemInfo.supportsInstancing) return false;
+            Shader shader = _painted.shader;
+            if (shader == null || !shader.keywordSpace.FindKeyword("_HEAD_BANK").isValid) return false;
+            _bankMaterial = new Material(_painted) { name = _painted.name + " (head bank)", enableInstancing = true };
+            _bankMaterial.EnableKeyword(new LocalKeyword(shader, "_HEAD_BANK"));
+            _bankBlock = new MaterialPropertyBlock();
+            return true;
+        }
+
+        /// <summary>A painted template's head put in its lattice's bank, from the arrays its mesh was made of (before they are given back); false when it fits none.</summary>
+        private bool Deposit(HeadMesh head, HeadArrays a, bool female)
+        {
+            if (!head.Painted || head.HasFar || !Banks()) return false;
+            int n = a.Points.Length;
+            Bank bank = null;
+            foreach (Bank b in _banks)
+                if (b.Vertices == n && SameTriangles(b.Triangles, a.Near)) { bank = b; break; }
+            if (bank == null)
+            {
+                // (a sex's lattice is one bank; a lattice of another shape is not expected: a few at most, the rest drawn alone)
+                if (_banks.Count >= 4) return false;
+                // (the crowd's templates of both sexes: their lattices may be the same)
+                int wants = Math.Max(1, _bankWants[0] + _bankWants[1] - BankedTemplates);
+                var mesh = UnityEngine.Object.Instantiate(head.Mesh);
+                mesh.name = "head bank " + n;
+                // (the batch is culled by its matrices times this: a little over one head's, for the others' shapes)
+                Bounds bounds = head.Mesh.bounds;
+                bounds.Expand(bounds.size * 0.25f);
+                mesh.bounds = bounds;
+                bank = new Bank
+                {
+                    Mesh = mesh, Vertices = n, Capacity = wants, Triangles = (int[])a.Near.Clone(),
+                    Buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, wants * n, BankStride) { name = "head bank " + n },
+                };
+                _banks.Add(bank);
+            }
+            if (bank.Used >= bank.Capacity) return false;
+            // (w4s: staged, and the frame's new slots, one after another, sent in one SetData before the banks are drawn: a SetData a template, 500 on
+            // the frame the warm render made the crowd's heads, had Metal copy the whole buffer each time, seconds)
+            int at = bank.Staged * n;
+            if (bank.Staging.Length < at + n) Array.Resize(ref bank.Staging, Math.Max(at + n, Math.Min(bank.Capacity * n, Math.Max(2 * (at + n), 16 * n))));
+            for (int v = 0; v < n; v++)
+            {
+                Color c = a.Colours[v];
+                bank.Staging[at + v] = new BankVertex { Point = a.Points[v], Normal = a.Normals[v], Tangent = a.Tangents[v], Colour = new Vector4(c.r, c.g, c.b, c.a) };
+            }
+            if (bank.Staged == 0) bank.StagedFrom = bank.Used;
+            bank.Staged++;
+            int slot = bank.Used++;
+            head.Bank = bank;
+            head.Slot = slot * n;
+            BankedTemplates++;
+            return true;
+        }
+
+        private static bool SameTriangles(int[] a, int[] b)
+        {
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        /// <summary>A painted head this frame: into its bank's instances, or its template's own list.</summary>
+        private void QueuePainted(HeadMesh head, Matrix4x4 matrix)
+        {
+            if (head.Bank != null && HeadBankOn)
+            {
+                head.Bank.Matrices.Add(matrix);
+                head.Bank.Slots.Add(head.Slot);
+                return;
+            }
+            if (!_crowd.TryGetValue(head, out List<Matrix4x4> list)) _crowd[head] = list = new List<Matrix4x4>();
+            list.Add(matrix);
+        }
+
+        private void DrawBanks()
+        {
+            foreach (Bank bank in _banks)
+            {
+                if (bank.Staged > 0)
+                {
+                    bank.Buffer.SetData(bank.Staging, 0, bank.StagedFrom * bank.Vertices, bank.Staged * bank.Vertices);
+                    bank.Staged = 0;
+                    // (a large staging, the load's, let go; the few a frame after keep a small one)
+                    if (bank.Staging.Length > 32 * bank.Vertices) bank.Staging = Array.Empty<BankVertex>();
+                }
+                List<Matrix4x4> list = bank.Matrices;
+                for (int from = 0; from < list.Count; from += InstanceBatch.MaxPerCall)
+                {
+                    int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
+                    list.CopyTo(from, _matrices, 0, count);
+                    bank.Slots.CopyTo(from, _slots, 0, count);
+                    _bankBlock.SetBuffer(HeadBankId, bank.Buffer);
+                    _bankBlock.SetFloatArray(HeadSlotId, _slots);
+                    if (DrawParts.Heads) Graphics.DrawMeshInstanced(bank.Mesh, 0, _bankMaterial, _matrices, count, _bankBlock, ShadowCastingMode.On, true);
+                    Instances += count;
+                    Calls++;
+                    BankCalls++;
+                }
+                list.Clear();
+                bank.Slots.Clear();
+            }
+        }
+
+        private void ReleaseBanks()
+        {
+            foreach (Bank bank in _banks)
+            {
+                bank.Buffer?.Release();
+                Destroy(bank.Mesh);
+            }
+            _banks.Clear();
+            BankedTemplates = 0;
+            _bankWants[0] = _bankWants[1] = 0;
+        }
+    }
+}

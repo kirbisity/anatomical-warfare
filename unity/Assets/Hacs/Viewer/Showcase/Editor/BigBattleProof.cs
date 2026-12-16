@@ -104,6 +104,19 @@ namespace Hacs.Viewer.Showcase.Editor
                 _detailPhase = 0;
                 return;
             }
+            if (_cutPhase > 0)
+            {
+                // (w4s, -proofCutAB: the same view a frame or two on with the crowd's painted heads and shoes drawn as before the renderer cut, a call a
+                // template and a mesh a man)
+                if (++_partsWait < 2) return;
+                _partsWait = 0;
+                Capture(dir, viewer, _partsName + "-before-cut", log: false);
+                File.WriteAllText(Path.Combine(dir, _partsName + "-before-cut.calls.txt"), "renderer cut off: " + viewer.Heads?.CallsSaid() + "; " + viewer.Figures?.HandsFeet?.CallsSaid() + "\n");
+                HeadRenderer.HeadBankOn = true;
+                HandsFeetRenderer.ShoesByShape = true;
+                _cutPhase = 0;
+                return;
+            }
             if (_facePhase > 0)
             {
                 // (-proofFaces: the same view a few frames on with every crowd man in his painted head, the round before's)
@@ -145,6 +158,14 @@ namespace Hacs.Viewer.Showcase.Editor
                 _partsWait = 0;
                 viewer.Bodies.SwapCrowdDetail();
             }
+            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofCutAB") >= 0)
+            {
+                _partsName = name;
+                _cutPhase = 1;
+                _partsWait = 0;
+                HeadRenderer.HeadBankOn = false;
+                HandsFeetRenderer.ShoesByShape = false;
+            }
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofFaces") >= 0)
             {
                 _partsName = name;
@@ -155,7 +176,7 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
-        private static int _partsPhase, _partsWait, _facePhase, _detailPhase, _focus = -1;
+        private static int _partsPhase, _partsWait, _facePhase, _detailPhase, _cutPhase, _focus = -1;
         private static double _faceWas;
         /// <summary>Which way the shoulders' cross turns: -proofFaceSign -1 flips it.</summary>
         private static float FaceSign => ShowcaseCapture.Argument("-proofFaceSign") == "-1" ? -1f : 1f;
@@ -249,6 +270,34 @@ namespace Hacs.Viewer.Showcase.Editor
                 wide.Apply();
                 File.WriteAllBytes(Path.Combine(dir, name + "-wide.jpg"), wide.EncodeToJPG(90));
                 UnityEngine.Object.DestroyImmediate(wide);
+                // (w4s: the feet of the nearest crowd man whose dressed feet are in the picture, a square of the head close-up's size round them, scaled up to 480 px)
+                int feetOf = _focus;
+                float nearest = float.MaxValue;
+                for (int i = 0; i < viewer.Source.FighterCount; i++)
+                {
+                    if (!viewer.Bodies.CrowdMan(i) || viewer.Bodies.Culled(i) || viewer.Figures?.HandsFeet == null || !viewer.Figures.HandsFeet.DrawsFeet(i)) continue;
+                    Vector3 vp = camera.WorldToViewportPoint((viewer.Drawn.Particle(i, Hacs.Sim.P.LFoot) + viewer.Drawn.Particle(i, Hacs.Sim.P.RFoot)) * 0.5f);
+                    if (vp.z < 1.2f || vp.x < 0.1f || vp.x > 0.9f || vp.y < 0.1f || vp.y > 0.9f || vp.z >= nearest) continue;
+                    nearest = vp.z;
+                    feetOf = i;
+                }
+                Vector3 fa = camera.WorldToViewportPoint((viewer.Drawn.Particle(feetOf, Hacs.Sim.P.LFoot) + viewer.Drawn.Particle(feetOf, Hacs.Sim.P.RFoot)) * 0.5f);
+                int fx = Mathf.Clamp((int)(fa.x * _target.width - side / 2), 0, _target.width - (int)side);
+                int fy = Mathf.Clamp((int)(fa.y * _target.height - side / 2), 0, _target.height - (int)side);
+                var feet = new Texture2D((int)side, (int)side, TextureFormat.RGB24, false);
+                feet.SetPixels(picture.GetPixels(fx, fy, (int)side, (int)side));
+                feet.Apply();
+                var feetUp = RenderTexture.GetTemporary(480, 480);
+                Graphics.Blit(feet, feetUp);
+                RenderTexture.active = feetUp;
+                var feetBig = new Texture2D(480, 480, TextureFormat.RGB24, false);
+                feetBig.ReadPixels(new Rect(0, 0, 480, 480), 0, 0);
+                feetBig.Apply();
+                RenderTexture.active = was;
+                RenderTexture.ReleaseTemporary(feetUp);
+                File.WriteAllBytes(Path.Combine(dir, name + "-feet.jpg"), feetBig.EncodeToJPG(90));
+                UnityEngine.Object.DestroyImmediate(feet);
+                UnityEngine.Object.DestroyImmediate(feetBig);
             }
             UnityEngine.Object.DestroyImmediate(picture);
             if (log)
@@ -266,6 +315,8 @@ namespace Hacs.Viewer.Showcase.Editor
                         + (all / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB\n";
                     if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.CrowdShoes + " crowd shoes made at the load from " + viewer.Figures.HandsFeet.CrowdShoeShapes + " shapes, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
                     focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")\n";
+                    // (w4s) the frame's calls by kind
+                    focus += "renderer cut: " + viewer.Heads.CallsSaid() + (viewer.Figures?.HandsFeet != null ? "; " + viewer.Figures.HandsFeet.CallsSaid() : "") + "\n";
                 }
                 File.WriteAllText(Path.Combine(dir, name + ".men.txt"), focus + CrowdLog(viewer));
                 File.WriteAllText(Path.Combine(dir, name + ".paints.txt"), viewer.Bodies.CrowdDressPaints());

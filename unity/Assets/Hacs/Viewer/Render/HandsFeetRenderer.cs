@@ -14,7 +14,7 @@ namespace Hacs.Viewer
     /// bone frame with its origin at the hand or foot point (render.js :2784, :2790), as the page's attachments are, and mirrored in z as the bodies are.
     /// A man it has no dress for (no outfit in the record, a boxer's gloved fists) keeps G1's ball or foot.
     /// </summary>
-    public sealed class HandsFeetRenderer : IDisposable
+    public sealed partial class HandsFeetRenderer : IDisposable
     {
         /// <summary>wardrobe.js HAND_CACHE: the postures (and turns, and blends) kept before the oldest goes, the steps of a blend, the steps of a turn.</summary>
         public const int CacheMost = 240, BlendSteps = 3, TurnSteps = 16;
@@ -95,6 +95,10 @@ namespace Hacs.Viewer
             public float HandScale, FootScale;
             /// <summary>(w4l) A crowd man: his feet only, on the unmeasured ankle (ANKLE_FIT), drawn while he is near (his far body keeps G1's foot).</summary>
             public bool Crowd;
+            /// <summary>(w4s) A crowd man's shoes drawn by shape (null: his own meshes), his palette's row in the crowd's, and his skin's colour (linear).</summary>
+            public readonly ShoeShape[] Shaped = new ShoeShape[2];
+            public int PaletteSlot = -1;
+            public Vector4 Skin;
         }
 
         private readonly Material _material, _lambert;
@@ -126,7 +130,7 @@ namespace Hacs.Viewer
             {
                 if (_skinTint == value) return;
                 _skinTint = value;
-                foreach (Man man in _men) if (man != null) man.SkinBlock.SetVector(ColourId, SkinOf(man.Dress.SkinHex));
+                foreach (Man man in _men) if (man != null) { man.Skin = SkinOf(man.Dress.SkinHex); man.SkinBlock.SetVector(ColourId, man.Skin); }
             }
         }
 
@@ -135,7 +139,8 @@ namespace Hacs.Viewer
 
         /// <summary>Meshes drawn in the last frame, and the meshes (postures, turns, blends and shoes) built and kept.</summary>
         public int Instances { get; private set; }
-        public int Calls => Instances;
+        /// <summary>(w4s) The draw calls of the last frame (two a hand or foot drawn alone: its skin and the rest; two a shoe shape's batch).</summary>
+        public int Calls { get; private set; }
         public int Cached => _meshes.Count + _shoes.Count;
         /// <summary>Meshes built since the renderer was made (a hold seen for the first time builds one).</summary>
         public int Built { get; private set; }
@@ -206,7 +211,8 @@ namespace Hacs.Viewer
                 if (dress == null) continue;
                 var man = new Man { Dress = dress, Hands = dress.DrawsHands, Feet = true, HandScale = (float)dress.HandScale, FootScale = (float)dress.FootScale };
                 BodyRecord body = info.Body;
-                man.SkinBlock.SetVector(ColourId, SkinOf(dress.SkinHex));
+                man.Skin = SkinOf(dress.SkinHex);
+                man.SkinBlock.SetVector(ColourId, man.Skin);
                 if (crowdMan)
                 {
                     CrowdFeet++;
@@ -280,13 +286,18 @@ namespace Hacs.Viewer
                 for (int s = 0; s < 2; s++)
                 {
                     int footBone = s == 0 ? Rig.LFoot : Rig.RFoot;
+                    if (man.Shaped[s] != null && ShoesByShape)
+                    {
+                        QueueShoe(man.Shaped[s], man, Matrix(in frames[footBone], frame.Particle(i, s == 0 ? P.LFoot : P.RFoot), man.FootScale));
+                        continue;
+                    }
                     Mesh mesh = man.Shoes[s];
                     if (mesh == null) mesh = man.Shoes[s] = ShoeMesh(man, s);
                     if (mesh != null) Place(mesh, in frames[footBone], frame.Particle(i, s == 0 ? P.LFoot : P.RFoot), man.FootScale, man.SkinBlock);
                 }
         }
 
-        private void Place(Mesh mesh, in BoneFrame frame, Vector3 at, float scale, MaterialPropertyBlock skin)
+        private static Matrix4x4 Matrix(in BoneFrame frame, Vector3 at, float scale)
         {
             // The JS matrix (x, y, z, origin: render.js frameMatrix, and the group's uniform scale) in Unity's axes: S M S, the z mirror S.
             var m = new Matrix4x4();
@@ -294,18 +305,26 @@ namespace Hacs.Viewer
             m.SetColumn(1, new Vector4((float)frame.Y.X * scale, (float)frame.Y.Y * scale, -(float)frame.Y.Z * scale, 0));
             m.SetColumn(2, new Vector4(-(float)frame.Z.X * scale, -(float)frame.Z.Y * scale, (float)frame.Z.Z * scale, 0));
             m.SetColumn(3, new Vector4(at.x, at.y, at.z, 1));
+            return m;
+        }
+
+        private void Place(Mesh mesh, in BoneFrame frame, Vector3 at, float scale, MaterialPropertyBlock skin)
+        {
+            Matrix4x4 m = Matrix(in frame, at, scale);
             Instances++;
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             // (submesh 0 is the skin, lit as the body is (Lambert, the man's colour); submesh 1 the rest, as the props are)
             if (!DrawParts.Bodies) return;
-            if (_lambert != null) Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true);
+            if (_lambert != null) { Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true); Calls++; }
             Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
+            Calls++;
         }
 
         public void Begin()
         {
             Instances = 0;
+            Calls = 0;
             if (!_made.IsEmpty) using (MarkCollect.Auto()) Collect();
         }
 
@@ -513,9 +532,14 @@ namespace Hacs.Viewer
                 _shoes[keys[k]] = meshes[k];
             }
             foreach ((Man man, int side, int shoe) in wants) man.Shoes[side] = meshes[shoe];
+            t = LoadLap.Add("hands and feet: crowd shoes painted and their meshes", t);
+            // (w4s: and each shape's mesh and paint, the crowd's palettes: drawn by shape, instanced)
+            var shaped = new List<(Man Man, int Side, int Shape)>(wants.Count);
+            foreach ((Man man, int side, int shoe) in wants) shaped.Add((man, side, shapeOf[shoe]));
+            MakeShoeShapes(probes, Probes, shapes, normals, shaped);
+            LoadLap.Add("hands and feet: crowd shoe shapes' meshes and paint", t);
             CrowdShoes = keys.Count;
             CrowdShoeShapes = shapes.Count;
-            LoadLap.Add("hands and feet: crowd shoes painted and their meshes", t);
             if (CrowdShoeCheck) Debug.Log("[handsfeet] crowd shoes: " + keys.Count + " painted from " + shapes.Count + " shapes; the largest colour difference from their own builds " + worst.ToString("G3", System.Globalization.CultureInfo.InvariantCulture) + " (0..1)");
         }
 
@@ -784,6 +808,7 @@ namespace Hacs.Viewer
         private void Release()
         {
             _generation++;
+            ReleaseShoeShapes();
             foreach (Mesh mesh in _meshes.Values) DestroyMesh(mesh);
             foreach (Mesh mesh in _shoes.Values) DestroyMesh(mesh);
             _meshes.Clear();
