@@ -173,6 +173,18 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     lens.
   - Proofs 49 (Agincourt) and 50 (custom500: no regression; its own close shot also had a man in the lens before).
   - P-PLACE had not reached pilot-next (ed8397b5), so the doubled-obstacles check was not done.
+- Round 18 (2026-12-16): the battle camera's main-thread cost. Fixed in `ShowcaseDirector` and the new `ShotGrid`.
+  - The cause: round 17's pair search, clearance and line-of-sight checks scanned all the men every frame (about 2 ms a frame at
+    custom500, worst 13-57 ms).
+  - `ShotGrid` is the viewer's own level grid (up to 64x64 cells, at least 4 m each), built once a frame with no allocation after the
+    first. The pair search, the local spread, the clearance and the line of sight now look only at the cells near the pair or the lens.
+  - The pair, the spread and the clearance are re-worked every `ShotEvery` (5) frames, or at once on a cut or when the pair is lost; the
+    lens eases between. The check that keeps the eased lens out of the men still runs every frame, through the grid.
+  - No per-frame allocations in the shot code (the turn angles are a static array).
+  - `ShotMeter` times `PlaceShot` and logs "[shotcost]" every 10 s.
+  - Mac release player, custom500, 3 runs of 60 s: camera 1.95-2.41 ms mean before, 0.113-0.122 ms after; p50 17.1-18.1 ms before,
+    14.4-15.6 after; p95 23.5-25.3 before, 20.9-22.6 after. The sim speed did not change on the Mac (0.33-0.40x before, 0.31-0.33x after).
+  - Proof 51: the round 17 framing is kept (Agincourt about 0:10, 0:30 and 0:45; custom500 about 0:20 and 0:40).
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
