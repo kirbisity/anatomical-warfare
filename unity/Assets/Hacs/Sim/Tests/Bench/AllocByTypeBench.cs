@@ -124,6 +124,58 @@ namespace Hacs.Sim.Tests.Bench
             }
         }
 
+        /// <summary>
+        /// What the live host holds after a full collection at a step (HACS_BENCH_WARM, default 1200) of the custom battle: the whole retained heap, and
+        /// what dropping each reference field of every fighter and of the world frees, one after another (in the order of the fields, so a share of
+        /// what two fields hold goes to the first). Explicit: a measurement; it breaks the world it measures.
+        /// </summary>
+        [TestCase(510), Timeout(1800000)]
+        public void RetainedHeapIsNamedByWhatHoldsIt(int n)
+        {
+            int target = int.TryParse(Environment.GetEnvironmentVariable("HACS_BENCH_WARM"), out int w0) && w0 > 0 ? w0 : 1200;
+            var run = BigBattleBench.Start(n);
+            int tick = 0;
+            while (run.Host.Host.Steps < target) BigBattleBench.Tick(run, tick++, BigBattleBench.CameraView);
+            var o = new StringBuilder();
+            long total = GC.GetTotalMemory(true);
+            o.Append("### retained heap, custom").Append(n).Append(" at step ").Append(run.Host.Host.Steps).Append(": ").Append((total / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture)).Append(" MB (the process: tables, code and everything)\n");
+            World world = run.Host.World;
+            var freed = new List<KeyValuePair<string, long>>();
+            long last = total;
+            void Drop(string label, Action drop)
+            {
+                drop();
+                long now = GC.GetTotalMemory(true);
+                if (last - now > 0) freed.Add(new KeyValuePair<string, long>(label, last - now));
+                last = now;
+            }
+            foreach (var f in typeof(Fighter).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            {
+                if (f.FieldType.IsValueType) continue;
+                var field = f;
+                Drop("Fighter." + f.Name + " (all men)", () => { for (int i = 0; i < world.Fighters.Count; i++) field.SetValue(world.Fighters[i], null); });
+            }
+            foreach (var f in typeof(World).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+            {
+                if (f.FieldType.IsValueType || f.Name == "Fighters") continue;
+                var field = f;
+                Drop("World." + f.Name, () => field.SetValue(world, null));
+            }
+            // (The host's own: its recording, frames, packets and the rest it keeps, dropped the same way.)
+            foreach (var f in typeof(LiveHost).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance))
+            {
+                if (f.FieldType.IsValueType) continue;
+                var field = f;
+                Drop("LiveHost." + f.Name, () => field.SetValue(run.Host, null));
+            }
+            freed.Sort((a, b) => b.Value.CompareTo(a.Value));
+            for (int i = 0; i < freed.Count && i < 25; i++) o.Append("  ").Append(freed[i].Key).Append(": ").Append((freed[i].Value / 1048576.0).ToString("0.00", CultureInfo.InvariantCulture)).Append(" MB\n");
+            o.Append("  left after all of that: ").Append((last / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture)).Append(" MB\n");
+            Console.WriteLine(o.ToString());
+            string path = Environment.GetEnvironmentVariable("HACS_BENCH_OUT");
+            if (!string.IsNullOrEmpty(path)) System.IO.File.AppendAllText(path, o + "\n");
+        }
+
         private static string SandboxEntry(int n)
         {
             string[] gl = { "murmillo", "secutor", "retiarius" };
