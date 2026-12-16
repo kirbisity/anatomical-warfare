@@ -1393,7 +1393,9 @@ namespace Hacs.Viewer.Showcase
             if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
+            ShotMeter.Start();
             PlaceShot(v);
+            ShotMeter.Stop();
             LiveFx(v);
             Breathe(v.ViewCamera);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx");
@@ -1462,38 +1464,33 @@ namespace Hacs.Viewer.Showcase
             // not met and the shot is the wide of both)
             ShotKind shot = _shot;
             float trackSpread = spread;
-            if (frame.FighterCount > 2 && !keepOut)
+            bool battle = frame.FighterCount > 2 && !keepOut;
+            // (round 18: the men in a grid built once a frame (the viewer's own, ShotGrid), and the pair, its men about it and the lens's clearance looked at again
+            // only every ShotEvery frames, the lens eased between: round 17 scanned all 500 men several times a frame and pairs of them once, 5 to 7 ms a frame
+            // on the main thread at custom500, the sim's thread starved)
+            bool fresh = false;
+            if (battle)
             {
-                float held = PairGap(frame, source, _pairA, _pairB);
-                float best = float.MaxValue; int ba = -1, bb = -1;
-                for (int i = 0; i < frame.FighterCount; i++)
-                {
-                    if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out || source.Fighter(i).Corner != 0) continue;
-                    Vector3 pi = frame.Particle(i, P.Pelvis);
-                    for (int j = 0; j < frame.FighterCount; j++)
-                    {
-                        if (FrameFlags.State(frame.Flags[j]) == FrameFlags.Out || source.Fighter(j).Corner == 0) continue;
-                        float d = Flat(frame.Particle(j, P.Pelvis) - pi).sqrMagnitude;
-                        if (d < best) { best = d; ba = i; bb = j; }
-                    }
-                }
-                if (ba >= 0)
-                {
-                    best = Mathf.Sqrt(best);
-                    if (held < 0f || best < held - 1f) { _pairA = ba; _pairB = bb; held = best; }
-                    a = _pairA; b = _pairB;
-                    if (held > EngagedGap && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;
-                    // (the shot alongside stands off by the men about the pair, not by the whole field's spread: 37 m of it put the lens 60 m back)
-                    Vector3 m = (frame.Particle(a, P.Pelvis) + frame.Particle(b, P.Pelvis)) * 0.5f;
-                    trackSpread = 0f;
-                    for (int i = 0; i < frame.FighterCount; i++)
-                    {
-                        if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
-                        float d = Flat(frame.Particle(i, P.Pelvis) - m).magnitude;
-                        if (d < LocalReach) trackSpread = Mathf.Max(trackSpread, d);
-                    }
-                }
+                _grid.Build(frame, source);
+                fresh = _snapShot || ++_shotTick >= ShotEvery || PairGap(frame, _pairA, _pairB) < 0f;
+                if (fresh) _shotTick = 0;
             }
+            if (battle && fresh)
+            {
+                float held = PairGap(frame, _pairA, _pairB);
+                float best = _grid.NearestFoes(frame, EngagedGap * 2f, out int ba, out int bb);
+                if (ba >= 0 && (held < 0f || best < held - 1f)) { _pairA = ba; _pairB = bb; held = best; }
+                _engaged = held >= 0f && held <= EngagedGap;
+                _trackSpread = _pairA >= 0 && held >= 0f ? _grid.ReachAbout(frame, (frame.Particle(_pairA, P.Pelvis) + frame.Particle(_pairB, P.Pelvis)) * 0.5f, LocalReach) : spread;
+            }
+            if (battle && _pairA >= 0 && PairGap(frame, _pairA, _pairB) >= 0f)
+            {
+                a = _pairA; b = _pairB;
+                if (!_engaged && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;
+                // (the shot alongside stands off by the men about the pair, not by the whole field's spread: 37 m of it put the lens 60 m back)
+                trackSpread = _trackSpread;
+            }
+            else if (battle && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;   // (no foes within twice EngagedGap: not met)
             Vector3 pa2 = a >= 0 ? frame.Particle(a, P.Pelvis) : centre, pb2 = b >= 0 ? frame.Particle(b, P.Pelvis) : centre + Vector3.right;
             Vector3 axis = Flat(pb2 - pa2);
             if (axis.sqrMagnitude < 1e-4f) axis = Vector3.right;
@@ -1573,10 +1570,14 @@ namespace Hacs.Viewer.Showcase
             if (Live != null) eye = ClearEye(mid + Vector3.up * 1.0f, eye, _snapShot);
             // (round 17: a battle's shot stands clear of the men: outside every man's reach (a horse's, his lance's and banner's with it) and the lens's near plane,
             // turned about the pair or lifted where a man stands in the line of sight; agincourt's close shot stood among the archers, a banner across the lens)
-            bool battle = frame.FighterCount > 2 && !keepOut;
             // (and its close shots from a little over the men's shoulders, not from their knees: the nearest men's bodies go under the frame)
             if (battle && shot != ShotKind.Wide) eye.y = Mathf.Max(eye.y, GroundAt(eye) + BattleEyeHeight);
-            if (battle) eye = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide);
+            if (battle)
+            {
+                // (round 18: the clearance found every ShotEvery frames, kept as the move it made the eye, and that move put on the shot's eye between)
+                if (fresh || shot != _clearShot) { _clearMove = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide) - eye; _clearShot = shot; }
+                eye += _clearMove;
+            }
             if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _snapShot = false; }
             else
             {
@@ -1618,6 +1619,46 @@ namespace Hacs.Viewer.Showcase
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
 
+        /// <summary>
+        /// Round 18: the shots' own cost on the main thread (PlaceShot: the pair, the clearance, the line of sight, the lens): ms a frame, mean and worst, and the
+        /// managed heap's growth across it (the Mono heap moves in 4 KB steps: frames it grew in). Said in the log every 10 s of play, "[shotcost]", and readable.
+        /// </summary>
+        public static class ShotMeter
+        {
+            private static readonly System.Diagnostics.Stopwatch Watch = new System.Diagnostics.Stopwatch();
+            private static long _heap, _sumTicks, _worstTicks, _grewBytes;
+            private static int _frames, _grew, _gc;
+            private static float _said;
+            public static double MeanMs => _frames > 0 ? _sumTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / _frames : 0;
+            public static double WorstMs => _worstTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            public static int Frames => _frames;
+            public static int GrewFrames => _grew;
+
+            public static void Start()
+            {
+                _gc = System.GC.CollectionCount(0);
+                _heap = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+                Watch.Restart();
+            }
+
+            public static void Stop()
+            {
+                Watch.Stop();
+                long ticks = Watch.ElapsedTicks;
+                _sumTicks += ticks; if (ticks > _worstTicks) _worstTicks = ticks; _frames++;
+                if (System.GC.CollectionCount(0) == _gc)
+                {
+                    long grew = UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() - _heap;
+                    if (grew > 0) { _grew++; _grewBytes += grew; }
+                }
+                if (Time.unscaledTime - _said >= 10f)
+                {
+                    _said = Time.unscaledTime;
+                    Debug.Log("[shotcost] " + _frames + " frames: " + MeanMs.ToString("0.000") + " ms mean, " + WorstMs.ToString("0.00") + " ms worst; the heap grew in " + _grew + " frames (" + (_grewBytes / 1024) + " KB)");
+                }
+            }
+        }
+
         /// <summary>A battle's shots: farther apart than this (m), the nearest foes have not met, and the shot is the wide of both armies.</summary>
         public const float EngagedGap = 10f;
         /// <summary>A battle's shot alongside stands off by the men within this (m) of the pair it frames.</summary>
@@ -1633,28 +1674,38 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A battle's close shots' lens over the ground at the least (m).</summary>
         public const float BattleEyeHeight = 1.9f;
 
-        private static float ReachOf(IFrameSource source, int i, float near) => (source.Fighter(i).Horse != null ? MountedReach : FootReach) + near;
+        /// <summary>A battle's shots look again at the pair and the lens's clearance every this many frames (the lens eased between).</summary>
+        public const int ShotEvery = 5;
+        private int _shotTick;
+        private bool _engaged;
+        private float _trackSpread;
+        private Vector3 _clearMove;
+        private ShotKind _clearShot = ShotKind.Orbit;
+        private readonly ShotGrid _grid = new ShotGrid();
+        private static readonly float[] Turns = { 20f, -20f, 40f, -40f, 60f, -60f };
 
-        /// <summary>The man whose reach the eye is inside, deepest first (-1: none), and how deep.</summary>
-        private static int Intruder(FrameBuffer frame, IFrameSource source, Vector3 eye, float near, out float depth, out Vector3 at)
+        /// <summary>The man whose reach the eye is inside, deepest first (-1: none), and how deep: only the men of the grid's cells about the eye.</summary>
+        private int Intruder(FrameBuffer frame, Vector3 eye, float near, out float depth, out Vector3 at)
         {
             int worst = -1; depth = 0f; at = Vector3.zero;
-            for (int i = 0; i < frame.FighterCount; i++)
+            _grid.Around(eye.x, eye.z, MountedReach + near);
+            for (int k = 0; k < _grid.FoundCount; k++)
             {
+                int i = _grid.Found[k];
                 Vector3 p = frame.Particle(i, P.Pelvis);
                 if (eye.y - p.y > OverMan) continue;
-                float d = Flat(eye - p).magnitude, r = ReachOf(source, i, near);
+                float d = Flat(eye - p).magnitude, r = (_grid.Mounted[i] ? MountedReach : FootReach) + near;
                 if (r - d > depth) { depth = r - d; worst = i; at = p; }
             }
             return worst;
         }
 
         /// <summary>The eye pushed out of every man's reach, each pass from the deepest (level, away from him); lifted over them where passes do not do it.</summary>
-        private static Vector3 OutOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, float near)
+        private Vector3 OutOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, float near)
         {
             for (int pass = 0; pass < 8; pass++)
             {
-                int who = Intruder(frame, source, eye, near, out float depth, out Vector3 p);
+                int who = Intruder(frame, eye, near, out float depth, out Vector3 p);
                 if (who < 0) return eye;
                 Vector3 away = Flat(eye - p);
                 if (away.sqrMagnitude < 1e-4f) away = Vector3.back;
@@ -1665,38 +1716,41 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>Out of the men's reach as <see cref="OutOfMen"/>; where the passes leave it among them (a press of men), drawn back from the aim a metre at a time
         /// (up to 10), and only then lifted over them.</summary>
-        private static Vector3 OutOfMenBack(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, float near)
+        private Vector3 OutOfMenBack(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, float near)
         {
             eye = OutOfMen(frame, source, eye, near);
-            if (Intruder(frame, source, eye, near, out _, out _) < 0) return eye;
+            if (Intruder(frame, eye, near, out _, out _) < 0) return eye;
             Vector3 back = Flat(eye - aim);
             if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
             back.Normalize();
             for (int step = 1; step <= 10; step++)
             {
                 Vector3 tried = OutOfMen(frame, source, eye + back * step, near);
-                if (Intruder(frame, source, tried, near, out _, out _) < 0) return tried;
+                if (Intruder(frame, tried, near, out _, out _) < 0) return tried;
             }
-            if (Intruder(frame, source, eye, near, out _, out Vector3 last) >= 0) eye.y = Mathf.Max(eye.y, last.y + OverMan + 0.1f);
+            if (Intruder(frame, eye, near, out _, out Vector3 last) >= 0) eye.y = Mathf.Max(eye.y, last.y + OverMan + 0.1f);
             return eye;
         }
 
         /// <summary>Whether a man other than the pair stands in the line from the eye to the aim (his body or a pole he carries within half a metre of it, below his top).</summary>
-        private static bool Blocked(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b)
+        private bool Blocked(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b)
         {
             Vector3 line = aim - eye;
             Vector3 flat = Flat(line);
             float length = flat.magnitude;
             if (length < 0.5f) return false;
             Vector3 way = flat / length;
-            for (int i = 0; i < frame.FighterCount; i++)
+            // (only the men of the cells about the line: its box, a horse's half-width wider)
+            _grid.Box(Mathf.Min(eye.x, aim.x) - 1.2f, Mathf.Min(eye.z, aim.z) - 1.2f, Mathf.Max(eye.x, aim.x) + 1.2f, Mathf.Max(eye.z, aim.z) + 1.2f);
+            for (int k = 0; k < _grid.FoundCount; k++)
             {
+                int i = _grid.Found[k];
                 if (i == a || i == b) continue;
                 Vector3 p = frame.Particle(i, P.Pelvis);
                 float along = Vector3.Dot(Flat(p - eye), way);
                 if (along <= 0f || along > length - 0.8f) continue;
                 float off = Flat(p - eye - way * along).magnitude;
-                if (off > (source.Fighter(i).Horse != null ? 1.1f : 0.55f)) continue;
+                if (off > (_grid.Mounted[i] ? 1.1f : 0.55f)) continue;
                 float rayY = eye.y + line.y * (along / length);
                 if (rayY < p.y + OverMan - 1.2f) return true;
             }
@@ -1707,12 +1761,12 @@ namespace Hacs.Viewer.Showcase
         /// A battle's eye clear of the men: out of their reach; where a man stands in the line of sight, the shot turned about the aim (20, 40, 60 degrees
         /// either way, at its distance) to the first clear side, else lifted until the line passes over the heads.
         /// </summary>
-        private static Vector3 ClearOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b, float near, bool sight)
+        private Vector3 ClearOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b, float near, bool sight)
         {
             eye = OutOfMenBack(frame, source, eye, aim, near);
             if (!sight || !Blocked(frame, source, eye, aim, a, b)) return eye;
             Vector3 arm = eye - aim;
-            foreach (float turn in new[] { 20f, -20f, 40f, -40f, 60f, -60f })
+            foreach (float turn in Turns)
             {
                 Vector3 tried = OutOfMenBack(frame, source, aim + Quaternion.Euler(0f, turn, 0f) * arm, aim, near);
                 if (!Blocked(frame, source, tried, aim, a, b)) return tried;
@@ -1723,7 +1777,7 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>How far apart the pair framed last stands now (m), or -1 where one of them is out or gone.</summary>
-        private static float PairGap(FrameBuffer frame, IFrameSource source, int a, int b)
+        private static float PairGap(FrameBuffer frame, int a, int b)
         {
             if (a < 0 || b < 0 || a >= frame.FighterCount || b >= frame.FighterCount) return -1f;
             if (FrameFlags.State(frame.Flags[a]) == FrameFlags.Out || FrameFlags.State(frame.Flags[b]) == FrameFlags.Out) return -1f;
