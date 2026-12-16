@@ -78,6 +78,7 @@ namespace Hacs.Viewer
             if (Sim == null && _startFailure == null) Begin();
             if (Sim == null) return;
             Sim.Pump();
+            FrameCost.Lap("live pump");
             LiveJsFrames bout = Sim.Frames;
             if (bout != null && bout != Shown && bout.Opened && bout.Failure == null)
             {
@@ -87,6 +88,7 @@ namespace Hacs.Viewer
                 Script?.Rewind();
                 Opened?.Invoke(this);
             }
+            FrameCost.Lap("live open");
             if (Shown != null && !double.IsNaN(_keyAt) && Shown.Statuses >= _awaitStatuses)
             {
                 KeyLatencyMs.Add((Now - _keyAt) * 1000);
@@ -125,10 +127,13 @@ namespace Hacs.Viewer
                 }
                 double keyAt = Pad.Keys.OldestPending;
                 int statuses = Shown.Statuses;
+                FrameCost.Lap("live feel+keys");
                 bool sent = Pad.Tick(Sim, dt, speed, now);
+                FrameCost.Lap("live tick");
                 if (sent && !double.IsNaN(keyAt) && double.IsNaN(_keyAt)) { _keyAt = keyAt; _awaitStatuses = statuses + 1; }
                 if (sent && Lockstep && !Sim.WaitStatus(5000) && Sim.Failure == null) UnityEngine.Debug.LogError("[live] a tick's answer took over 5 s");
                 if (sent && Lockstep) Sim.Pump();
+                FrameCost.Lap("live pump");
                 // (the follow camera, from his newest state; held while paused, as the page's cameraDt is 0)
                 Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
                 Pad.Step(Shown.Player, now, speed > 0 ? dt : 0);
