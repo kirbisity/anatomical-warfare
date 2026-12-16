@@ -1571,6 +1571,12 @@ namespace Hacs.Viewer.Showcase
 
             // (slice V1: the live watch's camera stands where it sees the men: a side of them the wood leaves open, at the shot's own height and distance)
             if (Live != null) eye = ClearEye(mid + Vector3.up * 1.0f, eye, _snapShot);
+            // (round 17: a battle's shot stands clear of the men: outside every man's reach (a horse's, his lance's and banner's with it) and the lens's near plane,
+            // turned about the pair or lifted where a man stands in the line of sight; agincourt's close shot stood among the archers, a banner across the lens)
+            bool battle = frame.FighterCount > 2 && !keepOut;
+            // (and its close shots from a little over the men's shoulders, not from their knees: the nearest men's bodies go under the frame)
+            if (battle && shot != ShotKind.Wide) eye.y = Mathf.Max(eye.y, GroundAt(eye) + BattleEyeHeight);
+            if (battle) eye = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide);
             if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _snapShot = false; }
             else
             {
@@ -1580,6 +1586,7 @@ namespace Hacs.Viewer.Showcase
                 _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
             }
             Vector3 eyeAt = _eye;
+            if (battle) eyeAt = OutOfMen(frame, source, eyeAt, camera.nearClipPlane);
             if (Live != null)
             {
                 // (slice LS3, the live watch's faults of LS2 mended: the lens never down among the ferns (a metre and a bit over the ground), kept clear of the trunks by the page's arm
@@ -1593,6 +1600,13 @@ namespace Hacs.Viewer.Showcase
             camera.fieldOfView = fov;
             if (Live != null) LiveDrama(camera, _aim);
 
+            if (battle)
+            {
+                // (round 17: a battle's pair both sharp: the focus on their midpoint (the aim), a smaller stop, and on the close shots a shorter lens, about 3 m
+                // deep at 4 m; the wide's middle of the field as deep, its near men no longer a smear)
+                if (shot != ShotKind.Wide) focal = Mathf.Min(focal, BattleFocal);
+                aperture = Mathf.Max(aperture, BattleAperture);
+            }
             if (_dof != null)
             {
                 _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(camera.transform.position, _aim)));
@@ -1609,6 +1623,104 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A battle's shot alongside stands off by the men within this (m) of the pair it frames.</summary>
         public const float LocalReach = 8f;
         private int _pairA = -1, _pairB = -1;
+
+        /// <summary>A battle's close shots' lens (mm) and stop at the least: the pair the shot frames both in focus.</summary>
+        public const float BattleFocal = 50f, BattleAperture = 8f;
+        /// <summary>How near the lens may come to a man on foot, and to a mounted man (m, level, before the near plane): his body, his arms, a pole he carries.</summary>
+        public const float FootReach = 1.8f, MountedReach = 3.2f;
+        /// <summary>Above a man's pelvis by more than this (m) the lens clears him, his banner's top included.</summary>
+        public const float OverMan = 3.2f;
+        /// <summary>A battle's close shots' lens over the ground at the least (m).</summary>
+        public const float BattleEyeHeight = 1.9f;
+
+        private static float ReachOf(IFrameSource source, int i, float near) => (source.Fighter(i).Horse != null ? MountedReach : FootReach) + near;
+
+        /// <summary>The man whose reach the eye is inside, deepest first (-1: none), and how deep.</summary>
+        private static int Intruder(FrameBuffer frame, IFrameSource source, Vector3 eye, float near, out float depth, out Vector3 at)
+        {
+            int worst = -1; depth = 0f; at = Vector3.zero;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                Vector3 p = frame.Particle(i, P.Pelvis);
+                if (eye.y - p.y > OverMan) continue;
+                float d = Flat(eye - p).magnitude, r = ReachOf(source, i, near);
+                if (r - d > depth) { depth = r - d; worst = i; at = p; }
+            }
+            return worst;
+        }
+
+        /// <summary>The eye pushed out of every man's reach, each pass from the deepest (level, away from him); lifted over them where passes do not do it.</summary>
+        private static Vector3 OutOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, float near)
+        {
+            for (int pass = 0; pass < 8; pass++)
+            {
+                int who = Intruder(frame, source, eye, near, out float depth, out Vector3 p);
+                if (who < 0) return eye;
+                Vector3 away = Flat(eye - p);
+                if (away.sqrMagnitude < 1e-4f) away = Vector3.back;
+                eye += away.normalized * (depth + 0.05f);
+            }
+            return eye;
+        }
+
+        /// <summary>Out of the men's reach as <see cref="OutOfMen"/>; where the passes leave it among them (a press of men), drawn back from the aim a metre at a time
+        /// (up to 10), and only then lifted over them.</summary>
+        private static Vector3 OutOfMenBack(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, float near)
+        {
+            eye = OutOfMen(frame, source, eye, near);
+            if (Intruder(frame, source, eye, near, out _, out _) < 0) return eye;
+            Vector3 back = Flat(eye - aim);
+            if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
+            back.Normalize();
+            for (int step = 1; step <= 10; step++)
+            {
+                Vector3 tried = OutOfMen(frame, source, eye + back * step, near);
+                if (Intruder(frame, source, tried, near, out _, out _) < 0) return tried;
+            }
+            if (Intruder(frame, source, eye, near, out _, out Vector3 last) >= 0) eye.y = Mathf.Max(eye.y, last.y + OverMan + 0.1f);
+            return eye;
+        }
+
+        /// <summary>Whether a man other than the pair stands in the line from the eye to the aim (his body or a pole he carries within half a metre of it, below his top).</summary>
+        private static bool Blocked(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b)
+        {
+            Vector3 line = aim - eye;
+            Vector3 flat = Flat(line);
+            float length = flat.magnitude;
+            if (length < 0.5f) return false;
+            Vector3 way = flat / length;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (i == a || i == b) continue;
+                Vector3 p = frame.Particle(i, P.Pelvis);
+                float along = Vector3.Dot(Flat(p - eye), way);
+                if (along <= 0f || along > length - 0.8f) continue;
+                float off = Flat(p - eye - way * along).magnitude;
+                if (off > (source.Fighter(i).Horse != null ? 1.1f : 0.55f)) continue;
+                float rayY = eye.y + line.y * (along / length);
+                if (rayY < p.y + OverMan - 1.2f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// A battle's eye clear of the men: out of their reach; where a man stands in the line of sight, the shot turned about the aim (20, 40, 60 degrees
+        /// either way, at its distance) to the first clear side, else lifted until the line passes over the heads.
+        /// </summary>
+        private static Vector3 ClearOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b, float near, bool sight)
+        {
+            eye = OutOfMenBack(frame, source, eye, aim, near);
+            if (!sight || !Blocked(frame, source, eye, aim, a, b)) return eye;
+            Vector3 arm = eye - aim;
+            foreach (float turn in new[] { 20f, -20f, 40f, -40f, 60f, -60f })
+            {
+                Vector3 tried = OutOfMenBack(frame, source, aim + Quaternion.Euler(0f, turn, 0f) * arm, aim, near);
+                if (!Blocked(frame, source, tried, aim, a, b)) return tried;
+            }
+            Vector3 lifted = eye;
+            for (int step = 0; step < 8 && Blocked(frame, source, lifted, aim, a, b); step++) lifted.y += 0.5f;
+            return lifted;
+        }
 
         /// <summary>How far apart the pair framed last stands now (m), or -1 where one of them is out or gone.</summary>
         private static float PairGap(FrameBuffer frame, IFrameSource source, int a, int b)

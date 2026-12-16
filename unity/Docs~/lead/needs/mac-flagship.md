@@ -160,6 +160,19 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     - That gives no grass, no dressing and no overcast sky, only the default washed haze.
     - The same fault shows at Mobei, Carrhae and Catalaunian (proof 48).
     - The fix is the hub's: send the level's place in the header for every place the showcase stands, `PlaceLevels.Keys`.
+- Round 17 (2026-12-16): in a battle (more than two men) the shots stand clear of the men. Fixed in `ShowcaseDirector`.
+  - The problem, at Agincourt: round 16's nearest-foes close shot stood among the archers, with a banner across the lens and a man's arm
+    in the frame.
+  - The lens stays outside every man's reach plus the near plane: `FootReach` 1.8 m, `MountedReach` 3.2 m, `OverMan` 3.2 m.
+    - It is pushed out from the deepest man first.
+    - Then it is drawn back from the aim a metre at a time.
+    - Only then is it lifted.
+  - A man standing in the line of sight turns the shot about the aim (20, 40 or 60 degrees either way), or else lifts it.
+  - The close shots stand at least 1.9 m over the ground.
+  - Depth of field: the focus stays on the pair's midpoint. Every battle shot stops down to f/8 at the least. The close shots use a 50 mm
+    lens.
+  - Proofs 49 (Agincourt) and 50 (custom500: no regression; its own close shot also had a man in the lens before).
+  - P-PLACE had not reached pilot-next (ed8397b5), so the doubled-obstacles check was not done.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
