@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Hacs.Sim.Foundation;
 
@@ -53,6 +54,64 @@ namespace Hacs.Viewer
     /// </summary>
     public static class HeadLattice
     {
+        /// <summary>
+        /// (w4r, the photo heads' garbage) A build's working arrays, kept and used again by the next build. Its in-between arrays (the half lattice, the
+        /// mirrored and own points, the skirt's wall, the ground's mix) are every build's: each thread has its own, one for each lattice size (<see cref="LocalFor"/>). With
+        /// <see cref="Outputs"/> the head's own arrays are taken from it too, so the head is only good until the scratch is given back: a crowd photo
+        /// head's, whose shape is dropped once its mesh has it. Every array taken is written whole by its build before it is read (or cleared first).
+        /// </summary>
+        public sealed class Scratch
+        {
+            public bool Outputs;
+            internal double[] Half, Unit, Own, Wall, HalfMixed, Mixed, Scaled, Final, FinalUnit, Uvs, Colors;
+            internal float[] WallNormals, Normals, Tangents, LiftSum, LiftWeight, LiftA, LiftB, LiftResult, SkirtShares, SkirtNeck;
+            internal float[] Positions32, Normals32, Tangents32, Uvs32, Colours32, SkullColours, Residual, Table;
+            internal int[] Sides;
+            internal readonly List<int> SidesFound = new List<int>();
+
+            /// <summary>The slot's array if it is <paramref name="n"/> long, else a new one put in the slot.</summary>
+            internal static T[] Take<T>(ref T[] slot, int n)
+            {
+                if (slot == null || slot.Length != n) slot = new T[n];
+                return slot;
+            }
+        }
+
+        [ThreadStatic] private static Scratch[] _locals;
+
+        /// <summary>This thread's scratch for the in-between arrays (never for a head's own), one for each sex's lattice, coarse or whole, so their sizes do not trade places.</summary>
+        internal static Scratch LocalFor(bool female, bool coarse)
+        {
+            Scratch[] locals = _locals ??= new Scratch[4];
+            int k = (female ? 1 : 0) + (coarse ? 2 : 0);
+            return locals[k] ??= new Scratch();
+        }
+
+        // (w4r) the triangles of a lattice, the same for every head of its size: made once, read only
+        private static readonly ConcurrentDictionary<(int, int), int[]> IndicesMade = new ConcurrentDictionary<(int, int), int[]>();
+        private static readonly ConcurrentDictionary<(int, int, int, int, int), int[]> ThinnedMade = new ConcurrentDictionary<(int, int, int, int, int), int[]>();
+
+        private static int[] SidesInto(List<int> sides, Scratch ws)
+        {
+            int[] into = Scratch.Take(ref ws.Sides, sides.Count);
+            sides.CopyTo(into);
+            return into;
+        }
+
+        private static int[] IndicesOf(int rowCount, int stride)
+        {
+            if (!IndicesMade.TryGetValue((rowCount, stride), out int[] made)) IndicesMade[(rowCount, stride)] = made = LatticeIndices(rowCount, stride);
+            return made;
+        }
+
+        private static int[] FarIndicesOf(double[] rows, int stride)
+        {
+            LipRows(rows, PhotoHead.MouthRowAt, out int upper, out int lower);
+            var key = (rows.Length, stride, Far, upper, lower);
+            if (!ThinnedMade.TryGetValue(key, out int[] made)) ThinnedMade[key] = made = ThinnedIndices(rows.Length, stride, Far, new[] { upper, lower });
+            return made;
+        }
+
         public const double FaceSpan = 0.2, JitterRows = 0.05, JitterRound = 0.9, LidAt = 0.88;
         public const int Coarse = 2, Far = 2;
         private const double SkirtSteep = 2, SkirtInset = 0.05, SkirtLean = 0.7, SkirtCover = 0.015, SkirtLit = 0.08;
@@ -69,10 +128,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>mirrorLattice: a half lattice's points (rows x columns x 3) as the whole one's (rows x (2 columns - 1) x 3), the back's seam at both ends.</summary>
-        public static double[] MirrorLattice(double[] half, int rows, int columns)
+        public static double[] MirrorLattice(double[] half, int rows, int columns) => MirrorLattice(half, rows, columns, null);
+
+        /// <summary><see cref="MirrorLattice(double[], int, int)"/> into <paramref name="into"/> (every element written), or a new array.</summary>
+        public static double[] MirrorLattice(double[] half, int rows, int columns, double[] into)
         {
             int stride = columns * 2 - 1;
-            var whole = new double[rows * stride * 3];
+            double[] whole = into ?? new double[rows * stride * 3];
             for (int r = 0; r < rows; r++)
             {
                 for (int c = 0; c < stride; c++)
@@ -167,10 +229,14 @@ namespace Hacs.Viewer
         }
 
         /// <summary>gridNormals: each point's normal, its triangles' normals summed by their area, the seam's two columns and each pole's row made one. <paramref name="points"/>: x, y, z a point.</summary>
-        public static float[] GridNormals(double[] points, int rowCount, int stride)
+        public static float[] GridNormals(double[] points, int rowCount, int stride) => GridNormals(points, rowCount, stride, null);
+
+        /// <summary><see cref="GridNormals(double[], int, int)"/> into <paramref name="into"/> (cleared first: the normals are summed), or a new array.</summary>
+        public static float[] GridNormals(double[] points, int rowCount, int stride, float[] into)
         {
             int count = points.Length / 3;
-            var normals = new float[count * 3];
+            float[] normals = into ?? new float[count * 3];
+            if (into != null) Array.Clear(into, 0, into.Length);
             void Add(int vertex, double nx, double ny, double nz)
             {
                 normals[vertex * 3] = (float)(normals[vertex * 3] + nx);
@@ -230,10 +296,13 @@ namespace Hacs.Viewer
         }
 
         /// <summary>gridTangents: each point's tangent for the normal map (x, y, z and the bitangent's sign, -1): the way round the head squared to the point's normal.</summary>
-        public static float[] GridTangents(double[] points, float[] normals, int rowCount, int stride)
+        public static float[] GridTangents(double[] points, float[] normals, int rowCount, int stride) => GridTangents(points, normals, rowCount, stride, null);
+
+        /// <summary><see cref="GridTangents(double[], float[], int, int)"/> into <paramref name="into"/> (every element written), or a new array.</summary>
+        public static float[] GridTangents(double[] points, float[] normals, int rowCount, int stride, float[] into)
         {
             int count = points.Length / 3;
-            var tangents = new float[count * 4];
+            float[] tangents = into ?? new float[count * 4];
             for (int row = 0; row < rowCount; row++)
             {
                 int from = Math.Min(rowCount - 2, Math.Max(1, row));
@@ -283,11 +352,15 @@ namespace Hacs.Viewer
         }
 
         /// <summary>groundLift: how far a head's own points stand out past the points they were mixed from, as a ground table's entries (polars + 1 by azimuths).</summary>
-        public static float[] GroundLift(double[] from, double[] to, int polars, int azimuths)
+        public static float[] GroundLift(double[] from, double[] to, int polars, int azimuths) => GroundLift(from, to, polars, azimuths, null);
+
+        /// <summary><see cref="GroundLift(double[], double[], int, int)"/> in a scratch's arrays (the result too: read once by the caller), or new ones.</summary>
+        internal static float[] GroundLift(double[] from, double[] to, int polars, int azimuths, Scratch ws)
         {
             int rows = polars + 1;
-            var sum = new float[rows * azimuths];
-            var weight = new float[rows * azimuths];
+            float[] sum = ws != null ? Scratch.Take(ref ws.LiftSum, rows * azimuths) : new float[rows * azimuths];
+            float[] weight = ws != null ? Scratch.Take(ref ws.LiftWeight, rows * azimuths) : new float[rows * azimuths];
+            if (ws != null) { Array.Clear(sum, 0, sum.Length); Array.Clear(weight, 0, weight.Length); }
             int count = from.Length / 3;
             for (int vertex = 0; vertex < count; vertex++)
             {
@@ -310,7 +383,7 @@ namespace Hacs.Viewer
                     weight[index] = (float)(weight[index] + share);
                 }
             }
-            var lift = new float[sum.Length];
+            float[] lift = ws != null ? Scratch.Take(ref ws.LiftA, sum.Length) : new float[sum.Length];
             for (int i = 0; i < lift.Length; i++) lift[i] = weight[i] > 1e-6 ? (float)(sum[i] / weight[i]) : float.NaN;
             double Around(float[] table, int r, int c, bool own)
             {
@@ -328,11 +401,12 @@ namespace Hacs.Viewer
             bool AnyNaN(float[] a) { foreach (float v in a) if (float.IsNaN(v)) return true; return false; }
             for (int pass = 0; pass < rows && AnyNaN(lift); pass++)
             {
-                var next = new float[lift.Length];
+                // (w4r: the two scratch arrays in turn; each pass writes every entry of the other from the last)
+                float[] next = ws == null ? new float[lift.Length] : lift == ws.LiftA ? Scratch.Take(ref ws.LiftB, lift.Length) : ws.LiftA;
                 for (int i = 0; i < lift.Length; i++) next[i] = float.IsNaN(lift[i]) ? (float)Around(lift, i / azimuths, i % azimuths, false) : lift[i];
                 lift = next;
             }
-            var result = new float[lift.Length];
+            float[] result = ws != null ? Scratch.Take(ref ws.LiftResult, lift.Length) : new float[lift.Length];
             for (int i = 0; i < lift.Length; i++) result[i] = float.IsNaN(lift[i]) ? 0f : (float)Around(lift, i / azimuths, i % azimuths, true);
             return result;
         }
@@ -360,8 +434,10 @@ namespace Hacs.Viewer
         /// buildLatticeHead on the cast path: <paramref name="weights"/> his set's shares of the bases (over the data's bases), <paramref name="residual"/> his face's own
         /// head over the half lattice or null, <paramref name="jitter"/> width, eyeRow, mouthRow, <paramref name="morph"/> the body's (null: none), <paramref name="radius"/> the head's.
         /// </summary>
-        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true, bool drawn = false)
+        public static LatticeHead Build(FaceData data, double radius, MorphWeights? morph, double[] weights, float[] residual, double[] jitter, bool coarse, bool female, bool lid = true, bool drawn = false, Scratch scratch = null)
         {
+            Scratch ws = scratch ?? LocalFor(female, coarse);
+            bool outs = scratch != null && scratch.Outputs;
             FaceData.Lattice lattice = data.Lattices[female ? 1 : 0];
             double[] skull = data.Skull;
             double[] shares = LatticeShares(data, lattice, weights);
@@ -383,7 +459,7 @@ namespace Hacs.Viewer
             int stride = dus.Length;
             int fullColumns = lattice.Dus.Length;
             // his shares of the bases, and what his own face adds to that mix
-            var half = new double[keptRows.Count * keptColumns.Count * 3];
+            double[] half = Scratch.Take(ref ws.Half, keptRows.Count * keptColumns.Count * 3);
             for (int r = 0; r < keptRows.Count; r++)
             {
                 for (int c = 0; c < keptColumns.Count; c++)
@@ -396,7 +472,7 @@ namespace Hacs.Viewer
                     }
                 }
             }
-            double[] unit = MirrorLattice(half, keptRows.Count, keptColumns.Count);
+            double[] unit = MirrorLattice(half, keptRows.Count, keptColumns.Count, Scratch.Take(ref ws.Unit, keptRows.Count * (keptColumns.Count * 2 - 1) * 3));
             int count = unit.Length / 3;
             for (int v = 0; v < count; v++) { unit[v * 3] /= skull[0]; unit[v * 3 + 1] /= skull[1]; unit[v * 3 + 2] /= skull[2]; }
             // his own proportions
@@ -411,7 +487,7 @@ namespace Hacs.Viewer
             int eyeRow = NearestRow(marks.EyeRow), mouthRow = NearestRow(marks.MouthRow);
             double perRow = (unit[(eyeRow * stride + middle) * 3 + 1] - unit[(mouthRow * stride + middle) * 3 + 1]) / (rows[mouthRow] - rows[eyeRow]);
             double jitterWidth = jitter != null ? jitter[0] : 0, jitterEye = jitter != null ? jitter[1] : 0, jitterMouth = jitter != null ? jitter[2] : 0;
-            var own = new double[unit.Length];
+            double[] own = Scratch.Take(ref ws.Own, unit.Length);
             for (int v = 0; v < count; v++)
             {
                 double du = dus[v % stride];
@@ -423,7 +499,7 @@ namespace Hacs.Viewer
                 own[v * 3 + 1] = unit[v * 3 + 1] + perRow * lift * front;
                 own[v * 3 + 2] = unit[v * 3 + 2] * (1 + widen);
             }
-            var finalUnit = new double[own.Length];
+            double[] finalUnit = outs ? Scratch.Take(ref ws.FinalUnit, own.Length) : new double[own.Length];
             for (int v = 0; v < count; v++)
             {
                 double x = own[v * 3], y = own[v * 3 + 1], z = own[v * 3 + 2];
@@ -438,7 +514,7 @@ namespace Hacs.Viewer
                 }
                 else { finalUnit[v * 3] = x; finalUnit[v * 3 + 1] = y; finalUnit[v * 3 + 2] = z; }
             }
-            var final = new double[finalUnit.Length];
+            double[] final = outs ? Scratch.Take(ref ws.Final, finalUnit.Length) : new double[finalUnit.Length];
             for (int v = 0; v < count; v++)
             {
                 final[v * 3] = finalUnit[v * 3] * skull[0] * radius;
@@ -514,7 +590,8 @@ namespace Hacs.Viewer
                 }
             }
             // the skirt's own surface run on past its last ring in the neck's direction, for the normals there
-            double[] wall = (double[])final.Clone();
+            double[] wall = Scratch.Take(ref ws.Wall, final.Length);
+            Array.Copy(final, wall, final.Length);
             if (skirted)
             {
                 int ringRow = rows.Length - 2, closing = rows.Length - 1;
@@ -559,8 +636,8 @@ namespace Hacs.Viewer
                 }
             }
             // texture coordinates, and the per-vertex paint: the body's marks and the face's shadow
-            var uvs = new double[count * 2];
-            var colors = new double[count * 3];
+            double[] uvs = outs ? Scratch.Take(ref ws.Uvs, count * 2) : new double[count * 2];
+            double[] colors = outs ? Scratch.Take(ref ws.Colors, count * 3) : new double[count * 3];
             for (int v = 0; v < count; v++)
             {
                 double du = dus[v % stride];
@@ -580,7 +657,9 @@ namespace Hacs.Viewer
                 colors[v * 3 + 2] = Math.Min(1, pb * (1 - shade));
             }
             // the hair's ground: the lattices' own, mixed as they are
-            var table = new float[lattice.Table[0].Length];
+            // (w4r: read here only, for the ears' place: the scratch's, cleared, as it is summed)
+            float[] table = Scratch.Take(ref ws.Table, lattice.Table[0].Length);
+            Array.Clear(table, 0, table.Length);
             for (int b = 0; b < shares.Length; b++)
             {
                 double share = shares[b];
@@ -588,7 +667,7 @@ namespace Hacs.Viewer
             }
             if (residual != null)
             {
-                var halfMixed = new double[keptRows.Count * keptColumns.Count * 3];
+                double[] halfMixed = Scratch.Take(ref ws.HalfMixed, keptRows.Count * keptColumns.Count * 3);
                 for (int r = 0; r < keptRows.Count; r++)
                     for (int c = 0; c < keptColumns.Count; c++)
                         for (int axis = 0; axis < 3; axis++)
@@ -597,27 +676,30 @@ namespace Hacs.Viewer
                             for (int b = 0; b < shares.Length; b++) sum = sum + shares[b] * lattice.Half[b][(keptRows[r] * fullColumns + keptColumns[c]) * 3 + axis];
                             halfMixed[(r * keptColumns.Count + c) * 3 + axis] = sum;
                         }
-                double[] mixed = MirrorLattice(halfMixed, keptRows.Count, keptColumns.Count);
-                var scaled = new double[own.Length];
+                double[] mixed = MirrorLattice(halfMixed, keptRows.Count, keptColumns.Count, Scratch.Take(ref ws.Mixed, own.Length));
+                double[] scaled = Scratch.Take(ref ws.Scaled, own.Length);
                 for (int v = 0; v < count; v++) { scaled[v * 3] = own[v * 3] * skull[0]; scaled[v * 3 + 1] = own[v * 3 + 1] * skull[1]; scaled[v * 3 + 2] = own[v * 3 + 2] * skull[2]; }
-                float[] lift = GroundLift(mixed, scaled, data.Polars, data.Azimuths);
+                float[] lift = GroundLift(mixed, scaled, data.Polars, data.Azimuths, ws);
                 for (int index = 0; index < table.Length; index++) table[index] = (float)(table[index] + lift[index]);
             }
             // where the ears sit and which vertices are the head's sides
-            var sides = new List<int>();
+            List<int> sides = ws.SidesFound;
+            sides.Clear();
             for (int v = 0; v < count; v++)
             {
                 double du = Math.Abs(dus[v % stride]);
                 double row = rows[v / stride];
                 if (du >= EarRound0 && du <= EarRound1 && row >= EarRows0 && row <= EarRows1) sides.Add(v);
             }
-            float[] normals = GridNormals(final, rows.Length, stride);
+            float[] normals = GridNormals(final, rows.Length, stride, outs ? Scratch.Take(ref ws.Normals, final.Length) : null);
             float[] skirtShares = null, skirtNeck = null;
             if (skirted)
             {
                 int last = rows.Length - 2;
-                skirtShares = new float[count];
-                skirtNeck = new float[count * 3];
+                // (w4r: an outputs scratch's, cleared: the closing ring's are not written and stay zero)
+                skirtShares = outs ? Scratch.Take(ref ws.SkirtShares, count) : new float[count];
+                skirtNeck = outs ? Scratch.Take(ref ws.SkirtNeck, count * 3) : new float[count * 3];
+                if (outs) { Array.Clear(skirtShares, 0, count); Array.Clear(skirtNeck, 0, count * 3); }
                 // (every row's, by its atlas row: negative above the jaw line, where the photo's own neck under the chin is)
                 for (int row = 0; row <= last; row++)
                     for (int column = 0; column < stride; column++)
@@ -626,7 +708,7 @@ namespace Hacs.Viewer
                         skirtShares[v] = (float)((rows[row] - rows[lidRow]) / (rows[last] - rows[lidRow]));
                         for (int axis = 0; axis < 3; axis++) skirtNeck[v * 3 + axis] = (float)landing[column].Normal[axis];
                     }
-                float[] wallNormals = GridNormals(wall, rows.Length, stride);
+                float[] wallNormals = GridNormals(wall, rows.Length, stride, Scratch.Take(ref ws.WallNormals, wall.Length));
                 Array.Copy(wallNormals, normals, (last + 1) * stride * 3);
                 for (int row = lidRow + 1; row <= last; row++)
                 {
@@ -658,27 +740,22 @@ namespace Hacs.Viewer
                 Normals = normals,
                 SkirtShares = skirtShares,
                 SkirtNeckNormals = skirtNeck,
-                Tangents = GridTangents(final, normals, rows.Length, stride),
+                Tangents = GridTangents(final, normals, rows.Length, stride, outs ? Scratch.Take(ref ws.Tangents, count * 4) : null),
                 Uvs = uvs,
                 Colors = colors,
-                Indices = LatticeIndices(rows.Length, stride),
-                FarIndices = coarse ? null : ThinnedIndices(rows.Length, stride, Far, LipRowsOf(rows, PhotoHead.MouthRowAt)),
+                // (w4r: the same triangles for every head of this lattice, made once and shared, read only)
+                Indices = IndicesOf(rows.Length, stride),
+                FarIndices = coarse ? null : FarIndicesOf(rows, stride),
                 MouthY = finalUnit[(mouthRow * stride + middle) * 3 + 1] * skull[1],
                 EarZ = earZ,
                 Rows = rows.Length,
                 Stride = stride,
                 LidRow = lid ? lidRow : rows.Length - 1,
                 Coarse = coarse,
-                Sides = sides.ToArray(),
+                Sides = outs ? SidesInto(sides, ws) : sides.ToArray(),
                 Unit = finalUnit,
                 RowValues = rows,
             };
-        }
-
-        private static int[] LipRowsOf(double[] rows, double mouthRow)
-        {
-            LipRows(rows, mouthRow, out int upper, out int lower);
-            return new[] { upper, lower };
         }
     }
 }

@@ -31,11 +31,20 @@ namespace Hacs.Viewer
             public FaceRecord Theirs;
             public Task<HeadGeometry> Shape;
             public HeadArrays Arrays;
+            /// <summary>(w4r) The scratch its shape was built in (its arrays are the shape's), given back once its mesh is made.</summary>
+            public HeadLattice.Scratch Scratch;
             /// <summary>(w4p) Its block's map names, worked out once (asked each frame while its maps load).</summary>
             public string[] Maps;
             public HeadMesh Head;
             public bool Failed;
         }
+
+        // (w4r, the photo heads' garbage) the scratches photo heads were built in, given back once their meshes are made: the next ones are built in them
+        private const int ScratchesKept = 4, PhotoBuildsAtOnce = 2;
+        private static int _photoBuilding;
+        // (one bag a sex: their lattices' sizes differ, and a scratch's arrays fit the one it was last used for)
+        private static readonly System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch>[] PhotoScratches =
+            { new System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch>(), new System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch>() };
 
         private readonly Dictionary<int, CrowdFace> _crowdFaces = new Dictionary<int, CrowdFace>();
 
@@ -58,20 +67,32 @@ namespace Hacs.Viewer
             man.Near = man.Pixels >= edge;
             if (!man.Near || !_crowdFaces.TryGetValue(man.Template, out CrowdFace face) || face.Failed) return null;
             if (face.Head != null) return face.Head;
-            if (face.Shape == null)
+            // (w4r: at most PhotoBuildsAtOnce shaped at a time, so a turn onto the crowd does not start tens at once, each in a scratch of its own;
+            // the rest are asked again next frame. The test is outside the block, so a man left waiting makes no closure.)
+            if (face.Shape == null && _photoBuilding < PhotoBuildsAtOnce)
             {
+                System.Threading.Interlocked.Increment(ref _photoBuilding);
                 FaceData data = _data;
                 FighterInfo of = face.Of;
                 FaceRecord theirs = face.Theirs;
                 // (round 33: the task's own copy of the face, so its closure is made here, once a template, not at every call for every crowd man a frame,
                 // as one over the method's own face was)
                 CrowdFace made = face;
+                bool female = of.Body.Has(BodyRecord.Female);
                 // (w4o: its mesh arrays made on the worker too, so the frame that makes it only hands them to the mesh)
                 face.Shape = Task.Run(() =>
                 {
-                    HeadGeometry g = HeadGeometries.Build(data, theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true);
-                    made.Arrays = ArraysOf(g);
-                    return g;
+                    try
+                    {
+                        using var shaping = MarkPhotoShape.Auto();
+                        // (w4r: built in a scratch an earlier photo head gave back, its own arrays too: the shape is dropped once its mesh has it)
+                        if (!PhotoScratches[female ? 1 : 0].TryTake(out HeadLattice.Scratch scratch)) scratch = new HeadLattice.Scratch { Outputs = true };
+                        HeadGeometry g = HeadGeometries.Build(data, theirs, female, of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true, scratch: scratch);
+                        using (MarkPhotoArrays.Auto()) made.Arrays = ArraysOf(g);
+                        made.Scratch = scratch;
+                        return g;
+                    }
+                    finally { System.Threading.Interlocked.Decrement(ref _photoBuilding); }
                 });
             }
             return null;
@@ -94,6 +115,10 @@ namespace Hacs.Viewer
                     // (round 33, the heap: a photo head's shape is the mesh's now; nothing reads a crowd face's after: its men's helmets
                     // are fitted to the template's painted head, and a crowd face has no expressions)
                     face.Head.Geometry = null;
+                    // (w4r: nothing holds the shape now: its scratch serves the next photo head)
+                    System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch> scratches = PhotoScratches[face.Of.Body.Has(BodyRecord.Female) ? 1 : 0];
+                    if (face.Scratch != null && scratches.Count < ScratchesKept) scratches.Add(face.Scratch);
+                    face.Scratch = null;
                     _owned.Add(face.Head);
                     CrowdFacesMade++;
                 }

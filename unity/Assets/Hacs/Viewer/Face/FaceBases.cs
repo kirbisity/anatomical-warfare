@@ -55,11 +55,15 @@ namespace Hacs.Viewer
         }
 
         /// <summary>faceHeadResidual: a reference face's residual over the half lattice (rows x columns x 3, head radii), float32 as the JS's Float32Array; null for an id that has none.</summary>
-        public static float[] Residual(FaceData data, string faceId)
+        public static float[] Residual(FaceData data, string faceId) => Residual(data, faceId, null);
+
+        /// <summary>(w4r) <see cref="Residual(FaceData, string)"/> into a scratch's array (cleared first: it is summed), or a new one.</summary>
+        internal static float[] Residual(FaceData data, string faceId, HeadLattice.Scratch ws)
         {
             if (faceId == null || !data.HeadCoefficients.TryGetValue(faceId, out double[] coefficients)) return null;
             int size = data.HeadRows * data.HeadColumns * 3;
-            var residual = new float[size];
+            float[] residual = ws != null ? HeadLattice.Scratch.Take(ref ws.Residual, size) : new float[size];
+            if (ws != null) Array.Clear(residual, 0, size);
             for (int c = 0; c < coefficients.Length; c++)
             {
                 double k = coefficients[c];

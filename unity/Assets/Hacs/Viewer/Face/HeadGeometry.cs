@@ -26,6 +26,7 @@ namespace Hacs.Viewer
     public static class HeadGeometries
     {
         private const int EarWidth = 12, EarHeight = 10;
+        private static readonly Unity.Profiling.ProfilerMarker MarkLattice = new Unity.Profiling.ProfilerMarker("Heads.Lattice");
         public const int EarVertices = (EarWidth + 1) * (EarHeight + 1);
 
         /// <summary>The sphere's triangles (r128 SphereGeometry(1, 12, 10)), and its vertices (x, y, z, then the normals) as float32.</summary>
@@ -249,29 +250,35 @@ namespace Hacs.Viewer
         /// <see cref="FaceMorph.HeadPointDrawn"/> (a crowd head: its black hair painted as <see cref="HeadRenderer.DrawnHair"/>); false, the page's (the parity tests'). Every head
         /// wears the sculpted ears (<see cref="SculptedEar"/>, PARITY D60).
         /// </summary>
-        public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted, bool drawn = false)
+        public static HeadGeometry Build(FaceData data, FaceRecord record, bool female, double radius, bool painted, bool drawn = false, HeadLattice.Scratch scratch = null)
         {
+            // (w4r) the lattice's in-between arrays from this thread's scratch; with an outputs scratch (a crowd photo head's) the head's own too
+            HeadLattice.Scratch ws = scratch ?? HeadLattice.LocalFor(female, painted);
+            bool outs = scratch != null && scratch.Outputs;
             FaceCast cast = record.Cast;
             string set = data.FaceSets[cast.Face];
             if (cast.FaceId == null) cast.FaceId = data.FaceIds[cast.Face];
             HeadShape shape = FaceBases.ShapeForCast(data, set, cast.FaceId, female);
-            float[] residual = !painted ? FaceBases.Residual(data, shape.Residual) : null;
+            float[] residual = !painted ? FaceBases.Residual(data, shape.Residual, ws) : null;
             MorphWeights morph = FaceMorph.Weights(female, record.Morph);
-            LatticeHead skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted);
+            LatticeHead skull;
+            using (MarkLattice.Auto()) skull = HeadLattice.Build(data, radius, morph, shape.Weights, residual, cast.Jitter, painted, female, drawn: drawn && !painted, scratch: ws);
             int sv = skull.Vertices;
             double[] skullAxes = data.Skull;
             var geometry = new HeadGeometry { Skull = skull, SkullVertices = sv, Vertices = sv + 2 * SculptedEarVertices, Painted = painted, Radius = radius, Near = skull.Indices, Far = skull.FarIndices };
             int n = geometry.Vertices;
-            geometry.Positions = new float[n * 3];
-            geometry.Normals = new float[n * 3];
-            geometry.Tangents = new float[n * 4];
-            geometry.Uvs = new float[n * 2];
-            geometry.Colours = new float[n * 3];
+            // (every element of these is written below: the skull's, then each ear's)
+            geometry.Positions = outs ? HeadLattice.Scratch.Take(ref ws.Positions32, n * 3) : new float[n * 3];
+            geometry.Normals = outs ? HeadLattice.Scratch.Take(ref ws.Normals32, n * 3) : new float[n * 3];
+            geometry.Tangents = outs ? HeadLattice.Scratch.Take(ref ws.Tangents32, n * 4) : new float[n * 4];
+            geometry.Uvs = outs ? HeadLattice.Scratch.Take(ref ws.Uvs32, n * 2) : new float[n * 2];
+            geometry.Colours = outs ? HeadLattice.Scratch.Take(ref ws.Colours32, n * 3) : new float[n * 3];
             for (int k = 0; k < sv * 3; k++) geometry.Positions[k] = (float)skull.Positions[k];
             Array.Copy(skull.Normals, geometry.Normals, sv * 3);
             Array.Copy(skull.Tangents, geometry.Tangents, sv * 4);
             for (int k = 0; k < sv * 2; k++) geometry.Uvs[k] = (float)skull.Uvs[k];
-            var skullColours = new float[sv * 3];
+            // (a photo head's are only copied: the scratch's; a painted head's are read by its paint, a new array)
+            float[] skullColours = painted ? new float[sv * 3] : HeadLattice.Scratch.Take(ref ws.SkullColours, sv * 3);
             for (int k = 0; k < skullColours.Length; k++) skullColours[k] = (float)skull.Colors[k];
             Array.Copy(skullColours, geometry.Colours, skullColours.Length);
             var ears = new System.Collections.Generic.List<int>();

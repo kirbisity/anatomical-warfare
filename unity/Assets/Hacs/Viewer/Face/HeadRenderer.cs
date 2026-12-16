@@ -247,16 +247,38 @@ namespace Hacs.Viewer
             public Color[] Colours;
             public int[] Near, Far;
             public Bounds Bounds;
+            public bool Painted;
         }
 
+        // (w4r, the photo heads' garbage) the mesh arrays given back once a mesh has copied them, kept by their vertex count (a sex's lattice, coarse or whole)
+        private const int ArraysKept = 8;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, System.Collections.Concurrent.ConcurrentBag<HeadArrays>> ArraysBySize =
+            new System.Collections.Concurrent.ConcurrentDictionary<int, System.Collections.Concurrent.ConcurrentBag<HeadArrays>>();
+
+        private static System.Collections.Concurrent.ConcurrentBag<HeadArrays> ArraysOfSize(int n)
+        {
+            if (!ArraysBySize.TryGetValue(n, out System.Collections.Concurrent.ConcurrentBag<HeadArrays> bag))
+                bag = ArraysBySize.GetOrAdd(n, new System.Collections.Concurrent.ConcurrentBag<HeadArrays>());
+            return bag;
+        }
+
+        private static void GiveBack(HeadArrays a)
+        {
+            System.Collections.Concurrent.ConcurrentBag<HeadArrays> bag = ArraysOfSize(a.Points.Length);
+            if (bag.Count < ArraysKept) bag.Add(a);
+        }
+
+        /// <summary>A head's mesh arrays in Unity's axes (any thread), in arrays given back by an earlier mesh where there are some of its size; every element written.</summary>
         private static HeadArrays ArraysOf(HeadGeometry g)
         {
             int n = g.Vertices;
-            var points = new Vector3[n];
-            var normals = new Vector3[n];
-            var tangents = new Vector4[n];
-            var uvs = new Vector2[n];
-            var colours = new Color[n];
+            if (!ArraysOfSize(n).TryTake(out HeadArrays a)) a = new HeadArrays();
+            a.Painted = g.Painted;
+            Vector3[] points = HeadLattice.Scratch.Take(ref a.Points, n);
+            Vector3[] normals = HeadLattice.Scratch.Take(ref a.Normals, n);
+            Vector4[] tangents = HeadLattice.Scratch.Take(ref a.Tangents, n);
+            Vector2[] uvs = HeadLattice.Scratch.Take(ref a.Uvs, n);
+            Color[] colours = HeadLattice.Scratch.Take(ref a.Colours, n);
             Vector3 low = n > 0 ? new Vector3(float.MaxValue, float.MaxValue, float.MaxValue) : Vector3.zero, high = n > 0 ? -low : Vector3.zero;
             for (int v = 0; v < n; v++)
             {
@@ -276,7 +298,8 @@ namespace Hacs.Viewer
             // (round 16) uv1: on a photo head's skull, 2 + how far down the skirt the vertex is (LatticeHead.SkirtShares) and the neck's normal its
             // column lands on (Unity axes), for the showcase's feather of the head into the neck (HacsUrpForward: _HeadFeather); zeros on the ears,
             // the closing ring and every painted head
-            var skirt = new Vector4[n];
+            Vector4[] skirt = HeadLattice.Scratch.Take(ref a.Skirt, n);
+            Array.Clear(skirt, 0, n);
             LatticeHead lattice = g.Skull;
             if (!g.Painted && lattice?.SkirtShares != null)
                 for (int v = 0; v < g.SkullVertices; v++)
@@ -284,12 +307,11 @@ namespace Hacs.Viewer
                         skirt[v] = new Vector4(2f + lattice.SkirtShares[v], lattice.SkirtNeckNormals[v * 3], lattice.SkirtNeckNormals[v * 3 + 1], -lattice.SkirtNeckNormals[v * 3 + 2]);
             var bounds = new Bounds();
             bounds.SetMinMax(low, high);
+            a.Bounds = bounds;
             // submesh 0: the near triangles and the ears; submesh 1: the coarse triangles and the ears
-            return new HeadArrays
-            {
-                Points = points, Normals = normals, Tangents = tangents, Uvs = uvs, Colours = colours, Skirt = skirt, Bounds = bounds,
-                Near = Wound(g.Near, g.Ears), Far = g.Far != null ? Wound(g.Far, g.Ears) : null,
-            };
+            a.Near = Wound(g.Near, g.Ears, a.Near);
+            a.Far = g.Far != null ? Wound(g.Far, g.Ears, a.Far) : null;
+            return a;
         }
 
         private HeadMesh Make(HeadGeometry g, FaceRecord record, bool female, string name, HeadArrays made = null)
@@ -307,6 +329,8 @@ namespace Hacs.Viewer
             mesh.SetTriangles(a.Near, 0, false);
             if (far) mesh.SetTriangles(a.Far, 1, false);
             mesh.bounds = a.Bounds;
+            // (the mesh has copied them: the arrays serve the next head's)
+            GiveBack(a);
             Vertices += g.Vertices;
             var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? FitOnly(g) : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
@@ -322,9 +346,9 @@ namespace Hacs.Viewer
             Positions = g.Positions, Normals = g.Normals, Uvs = g.Uvs, SkullVertices = g.SkullVertices, Vertices = g.Vertices, Painted = g.Painted, Radius = g.Radius,
         };
 
-        private static int[] Wound(int[] first, int[] second)
+        private static int[] Wound(int[] first, int[] second, int[] into = null)
         {
-            var triangles = new int[first.Length + second.Length];
+            int[] triangles = into != null && into.Length == first.Length + second.Length ? into : new int[first.Length + second.Length];
             int at = 0;
             foreach (int[] list in new[] { first, second })
                 for (int t = 0; t < list.Length; t += 3)
@@ -463,7 +487,9 @@ namespace Hacs.Viewer
 
         private static readonly Unity.Profiling.ProfilerMarker MarkMakeCrowd = new Unity.Profiling.ProfilerMarker("Heads.MakeCrowd"),
             MarkCrowdHair = new Unity.Profiling.ProfilerMarker("Heads.CrowdHair"), MarkCrowdFaces = new Unity.Profiling.ProfilerMarker("Heads.MakeCrowdFaces"),
-            MarkCrowdAhead = new Unity.Profiling.ProfilerMarker("Heads.CrowdAhead");
+            MarkCrowdAhead = new Unity.Profiling.ProfilerMarker("Heads.CrowdAhead"),
+            MarkPhotoShape = new Unity.Profiling.ProfilerMarker("Heads.PhotoShape"), MarkPhotoArrays = new Unity.Profiling.ProfilerMarker("Heads.PhotoArrays"),
+            MarkAheadShape = new Unity.Profiling.ProfilerMarker("Heads.AheadShape");
 
         /// <summary>Draw the heads of the men drawn this frame, set on their head bones as <paramref name="bodies"/> last posed them.</summary>
         public void Draw(IFrameSource source, BodyRenderer bodies, Camera camera)

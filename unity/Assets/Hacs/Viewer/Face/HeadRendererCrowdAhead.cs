@@ -45,6 +45,7 @@ namespace Hacs.Viewer
                     {
                         (int template, Pending p) = work[k];
                         if (p.Made || cancel.IsCancellationRequested) return;
+                        using var shaping = MarkAheadShape.Auto();
                         FighterInfo of = p.Of;
                         HeadGeometry g = HeadGeometries.Build(data, p.Theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: true, drawn: true);
                         p.Cards = HairCardsOf(g, p.Theirs);
