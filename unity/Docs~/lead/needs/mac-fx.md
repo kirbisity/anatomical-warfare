@@ -1043,3 +1043,47 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - The 147 ms frame in a custom250 before-run (frame 4024, 140 ms of rest) was not seen again in six after-runs, but it was not attributed either.
   - The 30-46 ms frames that remain are the GPU's.
 - Logs: aw-logs/fx/r34 (player/dev500, dev250, dev500b, dev250b with `-renderProbe`; player/before-*, after-*).
+
+## Round 35: a warm render at load, the counts, and Direct3D 11 first on Windows
+
+- **Warm render** (`Viewer/Render/WarmRender.cs`, off with `-noWarmRender`):
+  - Once the live battle's first frame is in, the battle camera draws 6 frames into an off-screen HDR target, two from each of three poses: far (the whole army in view), mid, and close.
+  - Every LOD bucket is drawn: near, far and tiny. The player sees none of it, and the camera's own target is put back after.
+  - The aim is that culling, per-draw and constant-buffer heaps reach their peak before the battle starts. This answers the hub's D3D12 ReserveScratchMemory frames.
+  - Load cost on the Mac player: custom500 1.65-1.85 s, custom250 0.99-1.04 s.
+- **Counts** (RenderProbe, dev player, `-renderProbe`):
+  - ProfilerRecorder render counters plus the viewer's own calls and instances per kind.
+  - The far warm pose drew 7747 draw calls, 1170 SetPass, 4448 shadow casters and 69.6 M triangles.
+  - The battle's frame with the most draw calls had 5709 draw calls (5410 in the no-warm run). So the warm frame is above the battle's peak.
+  - The same peak frame per kind, as calls (instances): bodies 172 (471), heads 465 (465), helmets 61 (469), figures 72 (2413), of which hands and feet 58.
+  - "Batches" (the SRP Batcher counter) reads 0 on Metal.
+  - The counters lag a frame: pose 0's first frame reads 0.
+- **Before/after on the Mac release player**, 3 runs each:
+
+  | run | max (ms) | p99 (ms) |
+  |---|---|---|
+  | custom500 before | 41.7, 33.6, 38.3 | 29.2, 26.5, 28.4 |
+  | custom500 after | 47.1, 34.6, 35.9 | 27.7, 28.3, 27.1 |
+  | custom250 before | 38.2, 38.5, 43.0 | 32.2, 30.2, 32.4 |
+  | custom250 after | 39.8, 37.6, 37.0 | 30.0, 29.9, 29.1 |
+
+  The longest frames are still mostly "the rest" (20-38 ms). On Metal the warm render changes nothing clear. The heaps it targets are D3D12's, so the test is the hub's.
+- **Windows graphics APIs:**
+  - PlayerBuild.Build sets StandaloneWindows64 to Direct3D11, then Direct3D12, for the build only (SetUseDefaultGraphicsAPIs false, then SetGraphicsAPIs).
+  - The old setting is put back in the finally block, and no ProjectSettings line is committed.
+  - The editor may still keep the list in ProjectSettings' m_BuildTargetGraphicsAPIs. Restore that as churn.
+- **D3D12 audit**, with a verdict for each:
+  - **GPU Resident Drawer and BatchRendererGroup:** not used. The drawer mode is 0 in both URP assets, and no code uses BRG. Safe.
+  - **Compute shaders:** none. There are no `.compute` files. Blood and steel run on the CPU and on plain draws. Safe.
+  - **Steel cube command buffer:** SetRenderTarget to a cube face, clear, view-projection, then DrawMesh. All of this is D3D11-level. Safe. Watch the face orientation: Variant 3 was matched on Metal, and D3D's y flip on render textures differs. Compare the steel.
+  - **StructuredBuffer in vertex shaders and procedural instancing** (skinned bones, grass, forest, horse, armour; `#pragma target 4.5`): needs feature level 11.0, which D3D11 has. Safe.
+  - **Render-texture formats:** ARGBHalf, DefaultHDR, R16G16B16A16_SFloat, and an ARGBHalf cube with a 24-bit depth buffer. All are D3D11 formats. Safe.
+  - **Texture formats:** no per-platform ASTC overrides for Standalone; the default is BC/DXT. Safe.
+  - **SV_ semantics:** SV_POSITION, SV_Target, SV_InstanceID and SV_IsFrontFace only. No wave intrinsics and no SV_RenderTargetArrayIndex. Safe.
+  - **URP settings:** Forward+, SRP Batcher, HDR at the default precision, and the decals added at build time. None of these needs DX12. Render Graph runs on D3D11.
+- **For the hub's side-by-side frames on Windows**, D3D11 against D3D12:
+  - a duel: the default Showcase duel, a close shot with skin and the steel;
+  - custom500 from the camera near the crowd, in the battle's first seconds and again about 30 s in;
+  - a steel-heavy place: agincourt, with plate knights in the open air;
+  - blood pools: custom250 after about 40 s, at the camera's own place.
+- Logs: aw-logs/fx/r35 (player/dev-warm-custom500 and dev-nowarm-custom500 with `-renderProbe`; player/before-*, after-*).

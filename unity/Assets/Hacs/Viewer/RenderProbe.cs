@@ -68,6 +68,7 @@ namespace Hacs.Viewer
             if (_recorders == null) Start();
             _frames++;
             Timing(frame);
+            MostCalls(frame);
             for (int i = 0; i < _recorders.Length; i++)
             {
                 double v = _recorders[i].Valid ? _recorders[i].LastValue / 1e6 : 0;
@@ -91,11 +92,51 @@ namespace Hacs.Viewer
             KeptTop[at] = top;
         }
 
+        // ---- (round 35) the engine's draw counters and the viewer's own calls by kind: at the warm frames and at the battle's frame with the most draw calls
+        private static readonly string[] CounterNames = { "Draw Calls Count", "Batches Count", "SetPass Calls Count", "Visible Skinned Meshes Count", "Shadow Casters Count", "Triangles Count", "Vertices Count", "Render Textures Count" };
+        private static ProfilerRecorder[] _counters;
+        private static long _mostCalls = -1;
+        private static string _mostAt;
+        /// <summary>The viewer whose calls are counted (BattleViewer sets it).</summary>
+        public static BattleViewer Viewer;
+
+        /// <summary>The last frame's counters and the viewer's calls (instances) by kind.</summary>
+        public static string Counts(BattleViewer viewer)
+        {
+            if (_counters == null)
+            {
+                _counters = new ProfilerRecorder[CounterNames.Length];
+                for (int i = 0; i < CounterNames.Length; i++) _counters[i] = ProfilerRecorder.StartNew(ProfilerCategory.Render, CounterNames[i], 1);
+            }
+            var s = new StringBuilder();
+            for (int i = 0; i < CounterNames.Length; i++)
+                s.Append(CounterNames[i].Replace(" Count", "").ToLowerInvariant()).Append(' ').Append(_counters[i].Valid ? _counters[i].LastValue.ToString(CultureInfo.InvariantCulture) : "n/a").Append(", ");
+            if (viewer != null)
+            {
+                s.Append("the viewer's calls (instances): bodies ").Append(viewer.Bodies?.Calls).Append(" (").Append(viewer.Bodies?.Instances).Append(")");
+                s.Append(", heads ").Append(viewer.Heads?.Calls).Append(" (").Append(viewer.Heads?.Instances).Append(")");
+                s.Append(", helmets ").Append(viewer.Helmets?.Calls).Append(" (").Append(viewer.Helmets?.Instances).Append(")");
+                s.Append(", figures ").Append(viewer.Figures?.Calls).Append(" (").Append(viewer.Figures?.Instances).Append(")");
+                s.Append(" of which hands and feet ").Append(viewer.Figures?.HandsFeet?.Calls);
+                s.Append(", horses ").Append(viewer.Horses?.Calls).Append(" (").Append(viewer.Horses?.Instances).Append(")");
+            }
+            return s.ToString();
+        }
+
+        private static void MostCalls(int frame)
+        {
+            if (_counters == null) Counts(null);
+            long calls = _counters[0].Valid ? _counters[0].LastValue : 0;
+            if (calls <= _mostCalls) return;
+            _mostCalls = calls;
+            _mostAt = "frame " + frame + ": " + Counts(Viewer);
+        }
+
         /// <summary>The battle's frames begin (FrameCost.Reset): the load's are dropped.</summary>
         public static void Reset()
         {
             if (_recorders == null) return;
-            _frames = 0; _kept = 0; _gpuKept = 0; _gpuSeen = 0; _gpuSum = 0;
+            _mostCalls = -1; _mostAt = null; _frames = 0; _kept = 0; _gpuKept = 0; _gpuSeen = 0; _gpuSum = 0;
             Array.Clear(_sum, 0, _sum.Length); Array.Clear(_worst, 0, _worst.Length);
         }
 
@@ -142,6 +183,7 @@ namespace Hacs.Viewer
             for (int k = 0; k < _gpuKept; k++)
                 s.AppendLine().Append("    ").Append(GpuMs[k].ToString("F1", ic).PadLeft(6)).Append(" | ").Append(GpuRender[k].ToString("F1", ic)).Append(" | ").Append(GpuMain[k].ToString("F1", ic))
                     .Append(" | ").Append(GpuWait[k].ToString("F1", ic)).Append("  read at frame ").Append(GpuAt[k]);
+            s.AppendLine().Append("  the battle's frame with the most draw calls, ").Append(_mostAt ?? "none");
             s.AppendLine().Append("  each marker's worst frame against its mean (the 30 with the most over their mean):");
             var idx = new List<int>();
             for (int i = 0; i < _names.Length; i++) idx.Add(i);

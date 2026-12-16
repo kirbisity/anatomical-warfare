@@ -146,6 +146,7 @@ namespace Hacs.Viewer.Showcase.Editor
             ScriptableRendererFeature decals = null;
             int instancing = -1;
             List<PluginImporter> hollow = mac ? HollowMacPlugins() : new List<PluginImporter>();
+            (bool Default, UnityEngine.Rendering.GraphicsDeviceType[] Apis)? apisWere = null;
             try
             {
                 // (the build refuses quality levels and a default pipeline of different kinds: the showcase level's URP is the default of the player, as the Showcase scene's own level sets it)
@@ -161,6 +162,16 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.defaultScreenHeight = 900;
                 PlayerSettings.resizableWindow = true;
                 PlayerSettings.runInBackground = true;
+                // (round 35, the hub's Windows runs: D3D12 grew its scratch heaps in the battle, 14-37 ms inside the culling (ReserveScratchMemory); D3D11 had
+                // most of those frames gone and ran a little faster. The Windows player asks for Direct3D 11 first, then 12. Set for the build, as the window's
+                // size is; the project's own list is put back after the build.)
+                if (platform == BuildTarget.StandaloneWindows64)
+                {
+                    apisWere = (PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64), PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64));
+                    PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+                    PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
+                    Debug.Log("[build] Windows graphics APIs: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)));
+                }
                 // (round 34: a development player times its GPU frames, FrameTimingManager, for RenderProbe)
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0) PlayerSettings.enableFrameTimingStats = true;
                 var options = new BuildPlayerOptions
@@ -177,6 +188,11 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             finally
             {
+                if (apisWere.HasValue)
+                {
+                    if (apisWere.Value.Apis.Length > 0) PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, apisWere.Value.Apis);
+                    PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, apisWere.Value.Default);
+                }
                 foreach (PluginImporter plugin in hollow) { plugin.SetCompatibleWithPlatform(BuildTarget.StandaloneOSX, true); plugin.SaveAndReimport(); }
                 RemoveDecals(decals);
                 if (instancing >= 0) KeepInstancing(instancing);
