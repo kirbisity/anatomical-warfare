@@ -977,3 +977,40 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - Probe's longest game frame (ms): before 71, 59, 102 and 181; after 74 and 101 quiet, 167 (the second frame of the run) busy. The 101 was BattleViewer.Heads (73 ms). One busy after-run's 1,251 ms frame was the EditorLoop.
   - The proof's "max" (2.1-4.1 s) is the first frame's load in every run, before and after.
 - Logs: aw-logs/fx/r32.
+
+## Round 33: the GC pauses (heap and allocations)
+
+- Merged mac/crowdlooks 55e6b267c. It was a fast-forward.
+- New tools:
+  - `-census` on BigBattleProof: HeapCensus at the live battle's end (`-censusDepth`, `-censusTop`).
+  - `-allocProbe` on SlowFrameProbe: GC.Alloc by thread and marker path, in MB a minute. `-allocStacks` adds each allocation's call stack.
+  - FrameCost's longest-frames section now ends with "frames a collection ran in": the count a minute, their mean and worst ms against the other frames' mean, and so the pause.
+- The heap at the end of a live custom500 in the editor: 547 MB reached from the viewer.
+  - Crowd photo heads keep their whole HeadGeometry, which nothing reads after the mesh is made: 142 MB.
+  - Painted crowd templates keep their whole lattice head for the helmet fit: the skull lattice 122 MB, and the triangles, tangents and colours about 50 MB more.
+  - viewer._source._chunks, the live source (hub), is 8-64 MB. CSharpSim's statics are 27 MB.
+- Fix, in HeadRenderer:
+  - A crowd photo head drops its geometry once its mesh is made.
+  - A painted head keeps only what the helmet fit reads (`FitOnly`: positions, normals, uvs, the skull's vertex count and the radius).
+  - After: 144-195 MB from the viewer in the editor census.
+- Allocations, live custom500 in the editor, MB a minute:
+  - the sim's thread about 3,000-3,200 (no markers). The call stacks put the most in AiFns.LineBlocked/ShotFouled/FindClearMark, CrowdGridFns.CrowdFirst, HrplWriter, Roots and Pose.DesiredPose closures. This is the hub's.
+  - the thread pool 345-590: crowd photo heads built by HeadLattice.Build, HeadGeometries.Build and ArraysOf in CrowdFaceOf's task (the crowd lane's).
+  - the main thread 170-190, of which LiveWatch.Update (hub) is 110-126, HacsAudio 17, Heads 28 and Figures 6.
+  - the two viewer workers about 32 each.
+  - With call stacks on, the totals read far lower. Their shares are only good as a ranking.
+- Fixed: HeadRenderer.CrowdFaceOf's task captured the method's own `face`, so its closure was allocated on every call, for every crowd man, every frame. It is now made once a template.
+- Mac player, custom500 60 s, 3 runs each alternated, same build apart from the head changes (aw-builds/fx-r33-before and -after):
+
+| | mono heap peak MB | GCs a minute | pause, mean ms | GC frame worst ms | p99 ms | max ms (after the start's ~237) |
+|---|---|---|---|---|---|---|
+| before | 888 / 953 / 971 | 91 / 87 / 104 | 8.6 / 7.4 / 10.1 | 84.8 / 49.2 / 53.7 | 28.3 / 30.2 / 30.8 | 84.8 / 49.2 / 53.7 |
+| after | 484 / 519 / 568 | 133 / 128 / 132 | 8.0 / 7.8 / 9.0 | 51.1 / 62.6 / 67.8 | 27.9 / 28.9 / 28.9 | 51.1 / 62.6 / 67.8 |
+
+- Reading:
+  - The heap fell by about 400 MB (45%), and each collection's pause stayed about 8 ms.
+  - Collections came about 45% more often. Boehm collects after an allocation of a share of its heap, so a smaller heap under the same allocation rate collects sooner. GC time a minute went from about 0.83 s to about 1.08 s.
+  - The long frames did not change.
+  - The pauses come from the allocation rate, and 85-90% of it is the sim's thread. Cutting the sim's allocations is the lever; the viewer's heap is not.
+  - The trimmed heap is kept for the phone's memory. It can be undone for the Mac if the hub prefers fewer collections until the sim allocates less.
+- Logs: aw-logs/fx/r33 (census1-2, stacks1, alloc3, player/before1-3, after1-3).

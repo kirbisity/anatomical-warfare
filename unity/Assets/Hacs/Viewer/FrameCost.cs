@@ -23,7 +23,7 @@ namespace Hacs.Viewer
         {
             if (!On) return;
             long t = Watch.ElapsedTicks;
-            if (Longest && _frameAt != 0) Keep((t - _frameAt) * 1000.0 / Stopwatch.Frequency);
+            if (Longest && _frameAt != 0) { double ms = (t - _frameAt) * 1000.0 / Stopwatch.Frequency; Keep(ms); Collected(ms, System.GC.CollectionCount(0) - _gcAt); }
             for (int i = 0; i < _count; i++) { Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; Last[i] = Now[i]; Now[i] = 0; }
             for (int i = 0; i < _partCount; i++) PartNow[i] = 0;
             _frames++;
@@ -59,6 +59,17 @@ namespace Hacs.Viewer
                 PartNow[at] += (t - _partAt) * 1000.0 / Stopwatch.Frequency;
             }
             _partAt = t;
+        }
+
+        // (round 33) the frames a collection ran in, against the rest: the pause is about the difference of their times
+        private static int _gcFrames, _plainFrames;
+        private static double _gcSum, _gcWorst, _plainSum, _seconds;
+
+        private static void Collected(double ms, int collections)
+        {
+            _seconds += ms / 1000.0;
+            if (collections > 0) { _gcFrames++; _gcSum += ms; if (ms > _gcWorst) _gcWorst = ms; }
+            else { _plainFrames++; _plainSum += ms; }
         }
 
         /// <summary>The frame just ended (<paramref name="ms"/>, one Begin to the next) kept if it is among the longest.</summary>
@@ -101,6 +112,12 @@ namespace Hacs.Viewer
                 for (int i = 0; i < _partCount; i++) if (KeptParts[k, i] >= 0.5) s.Append(PartNames[i]).Append(' ').Append(KeptParts[k, i].ToString("F1", ic)).Append("  ");
                 s.Append("| the rest (render submit, present, HUD, engine) ").Append(System.Math.Max(0, KeptMs[k] - laps).ToString("F1", ic));
             }
+            double plain = _plainSum / System.Math.Max(1, _plainFrames);
+            s.AppendLine();
+            s.Append("frames a collection ran in: ").Append(_gcFrames).Append(" (").Append((_gcFrames / System.Math.Max(1e-6, _seconds / 60)).ToString("F1", ic)).Append(" a minute), mean ")
+                .Append((_gcSum / System.Math.Max(1, _gcFrames)).ToString("F1", ic)).Append(" ms, worst ").Append(_gcWorst.ToString("F1", ic)).Append(" ms; the other frames' mean ")
+                .Append(plain.ToString("F1", ic)).Append(" ms (a collection's pause: about ").Append((_gcSum / System.Math.Max(1, _gcFrames) - plain).ToString("F1", ic)).Append(" ms on the mean, ")
+                .Append((_gcWorst - plain).ToString("F1", ic)).Append(" at the worst)");
             return s.ToString();
         }
 
@@ -136,6 +153,6 @@ namespace Hacs.Viewer
             return s.ToString();
         }
 
-        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; }
+        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; _gcFrames = _plainFrames = 0; _gcSum = _gcWorst = _plainSum = _seconds = 0; }
     }
 }

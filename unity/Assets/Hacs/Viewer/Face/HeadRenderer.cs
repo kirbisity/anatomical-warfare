@@ -308,10 +308,19 @@ namespace Hacs.Viewer
             if (far) mesh.SetTriangles(a.Far, 1, false);
             mesh.bounds = a.Bounds;
             Vertices += g.Vertices;
-            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? g : null };
+            var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? FitOnly(g) : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
             return head;
         }
+
+        /// <summary>
+        /// (round 33, the heap) What a painted head is kept for once its mesh is made: its men's helmets fitted to it (HelmetDresser: its points, normals,
+        /// uvs and the skull's vertex count). Its lattice, tangents, colours and triangles, three quarters of it, are the mesh's now and left to the collector.
+        /// </summary>
+        private static HeadGeometry FitOnly(HeadGeometry g) => new HeadGeometry
+        {
+            Positions = g.Positions, Normals = g.Normals, Uvs = g.Uvs, SkullVertices = g.SkullVertices, Vertices = g.Vertices, Painted = g.Painted, Radius = g.Radius,
+        };
 
         private static int[] Wound(int[] first, int[] second)
         {
@@ -349,10 +358,10 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(w4o) Starts loading the maps of a cast not loaded yet, off this thread (a crowd photo head's, made when they are in); false once all are in.</summary>
-        private bool LoadingMaps(FaceRecord record, bool female)
+        private bool LoadingMaps(string[] maps)
         {
             bool waiting = false;
-            foreach (string name in BlockMaps(record, female))
+            foreach (string name in maps)
             {
                 if (_textures.ContainsKey(name) || _stale.ContainsKey(name)) continue;
                 if (!_loads.TryGetValue(name, out ResourceRequest loading)) _loads[name] = loading = Resources.LoadAsync<Texture2D>("Faces/" + name);
@@ -478,8 +487,11 @@ namespace Hacs.Viewer
                     if (man == null || man.Head != null || man.Template < 0 || bodies.Culled(i) || !bodies.HeadFrame(i, out _)) continue;
                     if (_pending.ContainsKey(man.Template) && _neededSet.Add(man.Template)) _needed.Add(man.Template);
                 }
+                FrameCost.Part("heads");
                 using (MarkMakeCrowd.Auto()) MakeCrowd(_needed);
+                FrameCost.Part("heads: drawn men's made");
                 using (MarkCrowdAhead.Auto()) CrowdAheadStep();
+                FrameCost.Part("heads: made ahead");
             }
             for (int i = 0; i < _men.Length; i++)
             {
@@ -519,8 +531,11 @@ namespace Hacs.Viewer
                 if (HairLevel(px) == 0) SwingHair(man.Head.Hair, matrix, Time.deltaTime);
                 DrawHair(man.Head.Hair, matrix, px, null);
             }
+            FrameCost.Part("heads: men");
             using (MarkCrowdHair.Auto()) DrawCrowdHair();
+            FrameCost.Part("heads: crowd hair");
             using (MarkCrowdFaces.Auto()) MakeCrowdFaces();
+            FrameCost.Part("heads: photo faces");
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;

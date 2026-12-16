@@ -31,6 +31,8 @@ namespace Hacs.Viewer
             public FaceRecord Theirs;
             public Task<HeadGeometry> Shape;
             public HeadArrays Arrays;
+            /// <summary>(w4p) Its block's map names, worked out once (asked each frame while its maps load).</summary>
+            public string[] Maps;
             public HeadMesh Head;
             public bool Failed;
         }
@@ -61,11 +63,14 @@ namespace Hacs.Viewer
                 FaceData data = _data;
                 FighterInfo of = face.Of;
                 FaceRecord theirs = face.Theirs;
+                // (round 33: the task's own copy of the face, so its closure is made here, once a template, not at every call for every crowd man a frame,
+                // as one over the method's own face was)
+                CrowdFace made = face;
                 // (w4o: its mesh arrays made on the worker too, so the frame that makes it only hands them to the mesh)
                 face.Shape = Task.Run(() =>
                 {
                     HeadGeometry g = HeadGeometries.Build(data, theirs, of.Body.Has(BodyRecord.Female), of.Body.Lengths[BodyRecord.HeadRadius], painted: false, drawn: true);
-                    face.Arrays = ArraysOf(g);
+                    made.Arrays = ArraysOf(g);
                     return g;
                 });
             }
@@ -82,10 +87,13 @@ namespace Hacs.Viewer
                 try
                 {
                     // (w4o: its maps loaded off this thread first, so the frame that makes it reads none from disk)
-                    if (LoadingMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female))) continue;
+                    if (LoadingMaps(face.Maps ??= BlockMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female)))) continue;
                     HeadGeometry g = face.Shape.Result;
                     face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name, face.Arrays);
                     face.Arrays = null;
+                    // (round 33, the heap: a photo head's shape is the mesh's now; nothing reads a crowd face's after: its men's helmets
+                    // are fitted to the template's painted head, and a crowd face has no expressions)
+                    face.Head.Geometry = null;
                     _owned.Add(face.Head);
                     CrowdFacesMade++;
                 }
