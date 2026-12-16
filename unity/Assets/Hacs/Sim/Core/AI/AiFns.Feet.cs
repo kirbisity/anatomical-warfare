@@ -189,7 +189,10 @@ namespace Hacs.Sim.AI
                 Fighter other = foes[i];
                 double thereX = other.Mount != null ? other.Mount.At[0] : HipX(other);
                 double thereZ = other.Mount != null ? other.Mount.At[1] : HipZ(other);
-                double distance = JsMath.Hypot(thereX - atX, thereZ - atZ);
+                // (One clearly past the nearest yet cannot be nearer: skipped by the square of its offset, a margin far above Hypot's rounding; a NaN goes on.)
+                double offX = thereX - atX, offZ = thereZ - atZ, past = best * (1 + 1e-9);
+                if (offX * offX + offZ * offZ > past * past) continue;
+                double distance = JsMath.Hypot(offX, offZ);
                 if (distance < best)
                 {
                     foe = foes[i];

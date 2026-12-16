@@ -1099,6 +1099,32 @@ namespace Hacs.Sim.Engine
         public OrderedMap<string, CapsuleCacheList> ByKey;
         [Js(Undefined = true)] public CapsuleCacheList Shoulders;
         [Js(Undefined = true)] public List<CapsuleCacheList> BladeList;
+
+        // The trunk's and the head's capsules found in ByKey once (perf lane P-MELEE3): ByKey is built once with the cache and never changed, so a second
+        // lookup finds what the first did. Internal, so no codec or probe sees them; read against the map they were found in, not kept past another.
+        private OrderedMap<string, CapsuleCacheList> _lookedIn;
+        private CapsuleCacheList _trunk, _head;
+
+        /// <summary>`byKey.get('trunk')` (null if none), found once.</summary>
+        internal CapsuleCacheList TrunkCapsule()
+        {
+            if (!ReferenceEquals(_lookedIn, ByKey)) Look();
+            return _trunk;
+        }
+
+        /// <summary>`byKey.get('head')` (null if none), found once.</summary>
+        internal CapsuleCacheList HeadCapsule()
+        {
+            if (!ReferenceEquals(_lookedIn, ByKey)) Look();
+            return _head;
+        }
+
+        private void Look()
+        {
+            _trunk = ByKey.TryGetValue("trunk", out CapsuleCacheList trunk) ? trunk : null;
+            _head = ByKey.TryGetValue("head", out CapsuleCacheList head) ? head : null;
+            _lookedIn = ByKey;
+        }
     }
 
     /// <summary>world.fighters[].burning: 14 keys.</summary>

@@ -290,6 +290,29 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
+        /// GlovedFistsCached for his kit, as last answered when the kit is as it was: with no `gloves` of his own, the answer is the kit's kind and design's
+        /// (the text by reference, the design by value), nothing else of his; a NaN design is never the same, and asks again.
+        /// </summary>
+        private static bool FistsGloved(World world, Fighter fighter)
+        {
+            IOutfitInputs inputs = fighter.Body.Inputs;
+            if (inputs.Gloves.Kind == JsKind.Undefined)
+            {
+                Hacs.Sim.Body.BodyOutfit outfit = inputs.Outfit;
+                string kind = outfit?.Kind;
+                double design = outfit?.Design ?? 0;
+                if (fighter.FistsKnown && ReferenceEquals(kind, fighter.FistsKind) && design == fighter.FistsDesign) return fighter.FistsGloved;
+                bool gloved = Outfits.GlovedFistsCached(world.Tables, world.Memo, inputs, world.Engine.Physics.FistsSeen);
+                fighter.FistsKnown = true;
+                fighter.FistsKind = kind;
+                fighter.FistsDesign = design;
+                fighter.FistsGloved = gloved;
+                return gloved;
+            }
+            return Outfits.GlovedFistsCached(world.Tables, world.Memo, inputs, world.Engine.Physics.FistsSeen);
+        }
+
+        /// <summary>
         /// physics.js:8162 strikers: what of the attacker can hit. Both gloves always (they block and push), and the limb of a
         /// strike in flight: an elbow or knee as a ball, a kick as the shin from knee to foot.
         /// </summary>
@@ -297,7 +320,7 @@ namespace Hacs.Sim.Physics
         {
             CfgWorld cfg = W(world);
             // (fistsOf(body).radius: the gloved or the bare radius, which the kit's set says, remembered per kit.)
-            double fist = Outfits.GlovedFistsCached(world.Tables, world.Memo, fighter.Body.Inputs, world.Engine.Physics.FistsSeen) ? cfg.Fists.Gloved.Radius : cfg.Fists.Bare.Radius;
+            double fist = FistsGloved(world, fighter) ? cfg.Fists.Gloved.Radius : cfg.Fists.Bare.Radius;
             // (The list is the world's scratch: refilled per attacker, read by the loop that asked, never kept.)
             List<Striker> list = world.Engine.Physics.StrikerList;
             list.Clear();

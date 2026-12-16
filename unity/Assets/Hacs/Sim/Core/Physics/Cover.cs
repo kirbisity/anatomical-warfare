@@ -160,9 +160,15 @@ namespace Hacs.Sim.Physics
             {
                 double weighed = 0;
                 double open = 0;
+                // (Within sight only, by how near: a man whose offset's square is clearly past sight's is skipped before the tests and the Hypot, which
+                // would only have skipped him after them; a NaN offset fails this test and goes the long way.)
+                double sightLimit = !coming && spec.Sight > 0 && spec.Sight < 1e9 ? spec.Sight * (1 + 1e-9) : double.PositiveInfinity;
+                sightLimit *= sightLimit;
                 for (int index = 0; index < everyone.Count; index += 1)
                 {
                     Fighter enemy = everyone[index];
+                    double offsetX = enemy.X[P.Pelvis * 3] - at[0], offsetZ = enemy.X[P.Pelvis * 3 + 2] - at[1];
+                    if (offsetX * offsetX + offsetZ * offsetZ > sightLimit) continue;
                     if (!(ShotPending.Hostile(enemy, fighter) && enemy.Dormant != true && enemy.Hidden != true && ShotPending.InFight(enemy))) continue;
                     fromOf[0] = enemy.X[P.Pelvis * 3];
                     fromOf[1] = enemy.X[P.Pelvis * 3 + 2];

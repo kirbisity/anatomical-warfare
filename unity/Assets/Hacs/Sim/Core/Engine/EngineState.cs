@@ -222,6 +222,8 @@ namespace Hacs.Sim.Engine
         public readonly LineWayTest LineWay = new LineWayTest();
         /// <summary>A man's id as the text Js.NumberToString makes of it, made once (the contact and clash keys are built of it every substep).</summary>
         public readonly IdTextMemo IdTexts = new IdTextMemo();
+        /// <summary>AiFns.KnotKept's men of a knot (and the sort's second array): read at once, never kept.</summary>
+        public double[] KeptFrom, KeptTo;
     }
 
     /// <summary>Js.NumberToString of a man's id, kept for the whole numbers a man's id is (any other number is made each time, as before).</summary>

@@ -108,7 +108,7 @@ namespace Hacs.Sim.Physics
             {
                 if (!memo.HasTrunk)
                 {
-                    memo.Trunk = byKey.TryGetValue(key, out CapsuleCacheList trunk) ? trunk : null;
+                    memo.Trunk = ReferenceEquals(fighter.CapsuleCache.ByKey, byKey) ? fighter.CapsuleCache.TrunkCapsule() : byKey.TryGetValue(key, out CapsuleCacheList trunk) ? trunk : null;
                     memo.HasTrunk = true;
                 }
                 return new BodyCapsule(memo.Trunk);
@@ -117,7 +117,7 @@ namespace Hacs.Sim.Physics
             {
                 if (!memo.HasHead)
                 {
-                    memo.Head = byKey.TryGetValue(key, out CapsuleCacheList head) ? head : null;
+                    memo.Head = ReferenceEquals(fighter.CapsuleCache.ByKey, byKey) ? fighter.CapsuleCache.HeadCapsule() : byKey.TryGetValue(key, out CapsuleCacheList head) ? head : null;
                     memo.HasHead = true;
                 }
                 return new BodyCapsule(memo.Head);

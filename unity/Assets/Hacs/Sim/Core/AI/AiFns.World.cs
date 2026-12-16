@@ -159,11 +159,34 @@ namespace Hacs.Sim.AI
             double[] left = { JsMath.Sin(fighter.Yaw), JsMath.Cos(fighter.Yaw) };
             double strafe = 0;
             double hold = 0;
-            List<double> near = MenAround(d, world, world.Engine.Ai.NearGrid, x, z, room);
-            int count = near != null ? near.Count : world.Fighters.Count;
+            // (In a think: the men the grid holds near, gathered unsorted and kept only where not provably `room` or more away, those then sorted into index
+            // order as the grid gives them; the rest would have been skipped after their Hypot.)
+            List<double> near = MenAround(d, world, world.Engine.Ai.NearGrid, x, z, room, false);
+            double[] picked = null;
+            int count = world.Fighters.Count;
+            if (near != null)
+            {
+                AiScratch scratch = world.Engine.Ai.Scratch;
+                int most = near.Count;
+                double[] from = scratch.KeptFrom, to = scratch.KeptTo;
+                if (from == null || from.Length < most) from = scratch.KeptFrom = new double[most < 256 ? 256 : most * 2];
+                if (to == null || to.Length < from.Length) to = scratch.KeptTo = new double[from.Length];
+                double reachLimit = room > 0 && room < 1e9 ? room * (1 + 1e-9) : double.PositiveInfinity;
+                reachLimit *= reachLimit;
+                int kept = 0;
+                for (int n = 0; n < most; n++)
+                {
+                    Fighter mate = world.Fighters[(int)near[n]];
+                    double offX = HipX(mate) - x, offZ = HipZ(mate) - z;
+                    if (offX * offX + offZ * offZ > reachLimit) continue;
+                    from[kept++] = near[n];
+                }
+                picked = Js.SortedInPlace(from, to, kept);
+                count = kept;
+            }
             for (int n = 0; n < count; n++)
             {
-                Fighter mate = world.Fighters[near != null ? (int)near[n] : n];
+                Fighter mate = world.Fighters[picked != null ? (int)picked[n] : n];
                 if (mate == fighter || mate.Corner != fighter.Corner || mate.State != "up" || mate.Mount != null || mate.Dormant == true || mate.Hidden == true) continue;
                 double dx = HipX(mate) - x;
                 double dz = HipZ(mate) - z;

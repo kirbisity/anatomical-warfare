@@ -296,9 +296,19 @@ namespace Hacs.Sim.AI
                 }
             }
             List<double> seen = walked ? new List<double>() : MenAround(d, world, state.SightGrid, x, z, spec.Sight, false);
+            // (A man clearly farther than the nearest yet found, or than his sight, cannot be taken nearer nor equal: skipped by the square of his offset,
+            // with a margin far above the roundings of Hypot, before the tests and the Hypot. A NaN offset fails the test and goes the long way.)
+            bool sightBounded = spec.Sight > 0 && spec.Sight < 1e9;
             for (int k = 0; k < seen.Count; k += 1)
             {
                 Fighter enemy = fighters[(int)seen[k]];
+                if (sightBounded)
+                {
+                    double within = nearestApart < spec.Sight ? nearestApart : spec.Sight;
+                    double lim = within * (1 + 1e-9);
+                    double offX = HipX(enemy) - x, offZ = HipZ(enemy) - z;
+                    if (offX * offX + offZ * offZ > lim * lim) continue;
+                }
                 if (!KnotEnemy(enemy, fighter)) continue;
                 double apart = JsMath.Hypot(HipX(enemy) - x, HipZ(enemy) - z);
                 if (apart < nearestApart || (apart == nearestApart && seen[k] < nearestIndex))
@@ -314,21 +324,57 @@ namespace Hacs.Sim.AI
             double reach = spec.Group + spec.GroupFade;
             var ours = new Knot(d);
             ours.Add(1, StrengthNow(d, t, fighter));
-            List<double> mine = MenAround(d, world, state.NearGrid, x, z, reach);
-            for (int k = 0; k < mine.Count; k += 1)
+            // (The men of each knot, in index order as before: gathered, kept only where the weight is not provably 0, and those sorted.)
+            double[] mine;
+            int minePicked = KnotKept(d, world, fighter, state.NearGrid, x, z, reach, false, out mine);
+            for (int k = 0; k < minePicked; k += 1)
             {
                 Fighter other = fighters[(int)mine[k]];
-                if (other != fighter && other.Corner == fighter.Corner && other.Dormant != true) ours.Add(KnotWeight(d, other, x, z), StrengthNow(d, t, other));
+                ours.Add(KnotWeight(d, other, x, z), StrengthNow(d, t, other));
             }
             var theirs = new Knot(d);
-            List<double> knot = MenAround(d, world, state.NearGrid, middleX, middleZ, reach);
-            for (int k = 0; k < knot.Count; k += 1)
+            double[] knot;
+            int knotPicked = KnotKept(d, world, fighter, state.NearGrid, middleX, middleZ, reach, true, out knot);
+            for (int k = 0; k < knotPicked; k += 1)
             {
                 Fighter enemy = fighters[(int)knot[k]];
-                if (KnotEnemy(enemy, fighter)) theirs.Add(KnotWeight(d, enemy, middleX, middleZ), StrengthNow(d, t, enemy));
+                theirs.Add(KnotWeight(d, enemy, middleX, middleZ), StrengthNow(d, t, enemy));
             }
             // (As much of theirs as can get at him where he stands, on the works: physics/cover.js exposureOf.)
             return StandingWeighed(d, ours.Weighed(), theirs.Weighed() * (works ? CoverFns.ExposureOf(world, fighter, man => StrengthNow(d, t, man)) : 1), nearestApart);
+        }
+
+        /// <summary>
+        /// The men a knot round (x, z) counts, in index order: those the near grid holds within `reach` plus its slack's cells whom the knot takes
+        /// (his own side awake and not himself; or, `enemies`, the ones standingFear weighs), less those provably farther than `reach` from (x, z),
+        /// whose KnotWeight is 0 and whom Add then ignores. Put sorted into `kept` (the think's scratch, valid until the next call); the count returned.
+        /// </summary>
+        private static int KnotKept(AiData d, World world, Fighter fighter, FloorGrid grid, double x, double z, double reach, bool enemies, out double[] kept)
+        {
+            AiStanding spec = d.Ai.Ai.Standing;
+            List<Fighter> fighters = world.Fighters;
+            List<double> found = MenAround(d, world, grid, x, z, reach, false);
+            AiScratch scratch = world.Engine.Ai.Scratch;
+            int most = found.Count;
+            double[] from = scratch.KeptFrom, to = scratch.KeptTo;
+            if (from == null || from.Length < most) { from = scratch.KeptFrom = new double[most < 256 ? 256 : most * 2]; }
+            if (to == null || to.Length < from.Length) to = scratch.KeptTo = new double[from.Length];
+            // (A weight is 0 from `apart` >= group + groupFade: skipped past that, by 1e-9 over, where Hypot's rounding cannot reach.)
+            bool bounded = spec.GroupFade > 0 && spec.Group + spec.GroupFade > 0 && spec.Group + spec.GroupFade < 1e9;
+            double lim = bounded ? (spec.Group + spec.GroupFade) * (1 + 1e-9) : double.PositiveInfinity;
+            double limSquared = lim * lim;
+            int n = 0;
+            for (int k = 0; k < most; k += 1)
+            {
+                double index = found[k];
+                Fighter other = fighters[(int)index];
+                double offX = HipX(other) - x, offZ = HipZ(other) - z;
+                if (offX * offX + offZ * offZ > limSquared) continue;
+                if (enemies ? !KnotEnemy(other, fighter) : !(other != fighter && other.Corner == fighter.Corner && other.Dormant != true)) continue;
+                from[n++] = index;
+            }
+            kept = Js.SortedInPlace(from, to, n);
+            return n;
         }
 
         /// <summary>
