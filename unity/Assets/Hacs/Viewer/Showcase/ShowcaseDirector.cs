@@ -1456,6 +1456,44 @@ namespace Hacs.Viewer.Showcase
                     if (d < best) { best = d; b = i; }
                 }
             }
+            // (a battle, more than two men: the shots frame the nearest pair of foes, where the armies meet, not the first man of the red army and his nearest foe:
+            // at Agincourt that pair stood 40 m apart, the shot alongside aimed at the empty ground between the armies from 55 m off and the close shot at one pike's
+            // end. The pair held until another is a metre nearer, so the camera does not hunt along the line; while no pair is within EngagedGap the armies have
+            // not met and the shot is the wide of both)
+            ShotKind shot = _shot;
+            float trackSpread = spread;
+            if (frame.FighterCount > 2 && !keepOut)
+            {
+                float held = PairGap(frame, source, _pairA, _pairB);
+                float best = float.MaxValue; int ba = -1, bb = -1;
+                for (int i = 0; i < frame.FighterCount; i++)
+                {
+                    if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out || source.Fighter(i).Corner != 0) continue;
+                    Vector3 pi = frame.Particle(i, P.Pelvis);
+                    for (int j = 0; j < frame.FighterCount; j++)
+                    {
+                        if (FrameFlags.State(frame.Flags[j]) == FrameFlags.Out || source.Fighter(j).Corner == 0) continue;
+                        float d = Flat(frame.Particle(j, P.Pelvis) - pi).sqrMagnitude;
+                        if (d < best) { best = d; ba = i; bb = j; }
+                    }
+                }
+                if (ba >= 0)
+                {
+                    best = Mathf.Sqrt(best);
+                    if (held < 0f || best < held - 1f) { _pairA = ba; _pairB = bb; held = best; }
+                    a = _pairA; b = _pairB;
+                    if (held > EngagedGap && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;
+                    // (the shot alongside stands off by the men about the pair, not by the whole field's spread: 37 m of it put the lens 60 m back)
+                    Vector3 m = (frame.Particle(a, P.Pelvis) + frame.Particle(b, P.Pelvis)) * 0.5f;
+                    trackSpread = 0f;
+                    for (int i = 0; i < frame.FighterCount; i++)
+                    {
+                        if (FrameFlags.State(frame.Flags[i]) == FrameFlags.Out) continue;
+                        float d = Flat(frame.Particle(i, P.Pelvis) - m).magnitude;
+                        if (d < LocalReach) trackSpread = Mathf.Max(trackSpread, d);
+                    }
+                }
+            }
             Vector3 pa2 = a >= 0 ? frame.Particle(a, P.Pelvis) : centre, pb2 = b >= 0 ? frame.Particle(b, P.Pelvis) : centre + Vector3.right;
             Vector3 axis = Flat(pb2 - pa2);
             if (axis.sqrMagnitude < 1e-4f) axis = Vector3.right;
@@ -1466,7 +1504,7 @@ namespace Hacs.Viewer.Showcase
 
             Vector3 eye, aim;
             float fov, aperture, focal, weight;
-            switch (_shot)
+            switch (shot)
             {
                 case ShotKind.LowClose:
                 {
@@ -1487,7 +1525,7 @@ namespace Hacs.Viewer.Showcase
                 case ShotKind.Tracking:
                 {
                     // alongside the fight, as it moves: the camera follows with a lag, looking a little ahead of the pair
-                    float d = Mathf.Max(6.5f, spread * 1.6f + 5f);
+                    float d = Mathf.Max(6.5f, trackSpread * 1.6f + 5f);
                     aim = mid + Vector3.up * 0.1f;
                     eye = mid + side * d + Vector3.up * 0.2f;
                     fov = 38f; aperture = 2.8f; focal = 55f; weight = 0.9f;
@@ -1537,7 +1575,7 @@ namespace Hacs.Viewer.Showcase
             else
             {
                 // (slice V1: the live close shot follows the men's turning about each other as gently as the shot alongside: at 0.12 s it whipped round them)
-                float smooth = _shot == ShotKind.Tracking || _shot == ShotKind.Wide ? 0.45f : Live != null ? 0.4f : 0.12f;
+                float smooth = shot == ShotKind.Tracking || shot == ShotKind.Wide ? 0.45f : Live != null ? 0.4f : 0.12f;
                 _eye = Vector3.SmoothDamp(_eye, eye, ref _eyeVelocity, smooth, float.MaxValue, Time.unscaledDeltaTime);
                 _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
             }
@@ -1565,6 +1603,20 @@ namespace Hacs.Viewer.Showcase
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
+
+        /// <summary>A battle's shots: farther apart than this (m), the nearest foes have not met, and the shot is the wide of both armies.</summary>
+        public const float EngagedGap = 10f;
+        /// <summary>A battle's shot alongside stands off by the men within this (m) of the pair it frames.</summary>
+        public const float LocalReach = 8f;
+        private int _pairA = -1, _pairB = -1;
+
+        /// <summary>How far apart the pair framed last stands now (m), or -1 where one of them is out or gone.</summary>
+        private static float PairGap(FrameBuffer frame, IFrameSource source, int a, int b)
+        {
+            if (a < 0 || b < 0 || a >= frame.FighterCount || b >= frame.FighterCount) return -1f;
+            if (FrameFlags.State(frame.Flags[a]) == FrameFlags.Out || FrameFlags.State(frame.Flags[b]) == FrameFlags.Out) return -1f;
+            return Flat(frame.Particle(b, P.Pelvis) - frame.Particle(a, P.Pelvis)).magnitude;
+        }
 
         // ---- the flagship's cut (slice F1)
 
