@@ -347,18 +347,18 @@ namespace Hacs.Sim.AI
         /// <summary>
         /// The men a knot round (x, z) counts, in index order: those the near grid holds within `reach` plus its slack's cells whom the knot takes
         /// (his own side awake and not himself; or, `enemies`, the ones standingFear weighs), less those provably farther than `reach` from (x, z),
-        /// whose KnotWeight is 0 and whom Add then ignores. Put sorted into `kept` (the think's scratch, valid until the next call); the count returned.
+        /// whose KnotWeight is 0 and whom Add then ignores. The grid's own list is gathered sorted, as before (it is left so, in the grid); the
+        /// kept ones put in `kept` (the think's scratch, valid until the next call), the count returned.
         /// </summary>
         private static int KnotKept(AiData d, World world, Fighter fighter, FloorGrid grid, double x, double z, double reach, bool enemies, out double[] kept)
         {
             AiStanding spec = d.Ai.Ai.Standing;
             List<Fighter> fighters = world.Fighters;
-            List<double> found = MenAround(d, world, grid, x, z, reach, false);
+            List<double> found = MenAround(d, world, grid, x, z, reach);
             AiScratch scratch = world.Engine.Ai.Scratch;
             int most = found.Count;
-            double[] from = scratch.KeptFrom, to = scratch.KeptTo;
+            double[] from = scratch.KeptFrom;
             if (from == null || from.Length < most) { from = scratch.KeptFrom = new double[most < 256 ? 256 : most * 2]; }
-            if (to == null || to.Length < from.Length) to = scratch.KeptTo = new double[from.Length];
             // (A weight is 0 from `apart` >= group + groupFade: skipped past that, by 1e-9 over, where Hypot's rounding cannot reach.)
             bool bounded = spec.GroupFade > 0 && spec.Group + spec.GroupFade > 0 && spec.Group + spec.GroupFade < 1e9;
             double lim = bounded ? (spec.Group + spec.GroupFade) * (1 + 1e-9) : double.PositiveInfinity;
@@ -373,7 +373,7 @@ namespace Hacs.Sim.AI
                 if (enemies ? !KnotEnemy(other, fighter) : !(other != fighter && other.Corner == fighter.Corner && other.Dormant != true)) continue;
                 from[n++] = index;
             }
-            kept = Js.SortedInPlace(from, to, n);
+            kept = from;
             return n;
         }
 

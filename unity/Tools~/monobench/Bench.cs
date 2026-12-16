@@ -135,14 +135,10 @@ namespace Hacs.MonoBench
             public void After(World world, SubstepPhase phase, in Substep substep) { SubMs[(int)phase] += (Stopwatch.GetTimestamp() - _st) * 1000.0 / Stopwatch.Frequency; if (Sampler != null) Sampler.Tag = StepTags[(int)StepPhase.Substeps]; }
         }
 
-        private static long TotalAllocated()
-        {
-#if NET5_0_OR_GREATER
-            return GC.GetTotalAllocatedBytes(false);
-#else
-            return 0;
-#endif
-        }
+        // (GC.GetTotalAllocatedBytes is .NET 5+; this library is netstandard2.1, so it is asked by name: 0 where the runtime has none, as Mono.)
+        private static readonly System.Reflection.MethodInfo TotalAllocatedBytes = typeof(GC).GetMethod("GetTotalAllocatedBytes", new[] { typeof(bool) });
+
+        private static long TotalAllocated() => TotalAllocatedBytes == null ? 0 : (long)TotalAllocatedBytes.Invoke(null, new object[] { false });
 
         private static string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
 

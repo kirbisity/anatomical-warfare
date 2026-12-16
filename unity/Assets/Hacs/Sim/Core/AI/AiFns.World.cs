@@ -159,18 +159,17 @@ namespace Hacs.Sim.AI
             double[] left = { JsMath.Sin(fighter.Yaw), JsMath.Cos(fighter.Yaw) };
             double strafe = 0;
             double hold = 0;
-            // (In a think: the men the grid holds near, gathered unsorted and kept only where not provably `room` or more away, those then sorted into index
-            // order as the grid gives them; the rest would have been skipped after their Hypot.)
-            List<double> near = MenAround(d, world, world.Engine.Ai.NearGrid, x, z, room, false);
+            // (In a think: the men the grid holds near, in index order as the grid gives them, kept only where not provably `room` or more away; the rest
+            // would have been skipped after their Hypot. The grid's list is gathered sorted, as before: it is left so, in the grid.)
+            List<double> near = MenAround(d, world, world.Engine.Ai.NearGrid, x, z, room);
             double[] picked = null;
             int count = world.Fighters.Count;
             if (near != null)
             {
                 AiScratch scratch = world.Engine.Ai.Scratch;
                 int most = near.Count;
-                double[] from = scratch.KeptFrom, to = scratch.KeptTo;
+                double[] from = scratch.KeptFrom;
                 if (from == null || from.Length < most) from = scratch.KeptFrom = new double[most < 256 ? 256 : most * 2];
-                if (to == null || to.Length < from.Length) to = scratch.KeptTo = new double[from.Length];
                 double reachLimit = room > 0 && room < 1e9 ? room * (1 + 1e-9) : double.PositiveInfinity;
                 reachLimit *= reachLimit;
                 int kept = 0;
@@ -181,7 +180,7 @@ namespace Hacs.Sim.AI
                     if (offX * offX + offZ * offZ > reachLimit) continue;
                     from[kept++] = near[n];
                 }
-                picked = Js.SortedInPlace(from, to, kept);
+                picked = from;
                 count = kept;
             }
             for (int n = 0; n < count; n++)
