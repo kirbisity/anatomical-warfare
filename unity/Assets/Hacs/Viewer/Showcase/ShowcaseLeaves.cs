@@ -73,6 +73,7 @@ namespace Hacs.Viewer.Showcase
             _moteMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
             _moteMaterial.EnableKeyword("_GLOW");
             _moteMaterial.SetFloat("_Glow", 1);
+            _moteMaterial.SetFloat("_MoteSize", MoteKind.Size);
             _moteMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
             _moteMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             _moteMaterial.SetFloat("_ZWrite", 0);

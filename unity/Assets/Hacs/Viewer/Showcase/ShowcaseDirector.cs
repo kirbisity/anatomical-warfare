@@ -1092,7 +1092,10 @@ namespace Hacs.Viewer.Showcase
             // (lane 4: a stood place's Terrain and dressing are lit albedo under the URP sun and sky, where the families' grades were set on the viewer's darker
             // drawn land. Was -1: the white ground it answered was the layers' tint read sRGB over a linear mean (PlaceGround.Layers, fixed); 0 now. A hall (the subway,
             // the arena) is lit by its own lamps under the root's grade, not the sky: it keeps the root's exposure)
-            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
+            // (round 19: a bare land (no place named, P-PLACE not landed) is drawn in the classic look, no open air's meter or film over it: the field's grade, set for
+            // that meter, blew Carrhae's sand to white. Its own stop down)
+            float bare = _stage == null && !OpenAir && string.IsNullOrEmpty(Shown) ? BareExposure : 0f;
+            _switchAdjust.postExposure.Override(_exposureBase + _meter + _key + bare + (_stage == null ? 0f : Places.PlaceDress.For(_stage.Key).Indoor ? HallExposure : StageExposure));
             // (the sun's glint is drawn at the sun: far along its way from the camera. Parented to the sun's object alone it sat at the world's middle, the pale disc of F1 and F2)
             if (_flare != null) _flare.transform.position = camera.transform.position - sun.transform.forward * 1500f;
         }
@@ -1479,7 +1482,13 @@ namespace Hacs.Viewer.Showcase
             {
                 float held = PairGap(frame, _pairA, _pairB);
                 float best = _grid.NearestFoes(frame, EngagedGap * 2f, out int ba, out int bb);
-                if (ba >= 0 && (held < 0f || best < held - 1f)) { _pairA = ba; _pairB = bb; held = best; }
+                if (ba >= 0 && (held < 0f || best < held - 1f))
+                {
+                    // (round 19: a new pair far from where the lens looks is cut to, not swung to: the eased swing across the field was the whole frame's smear)
+                    Vector3 to = (frame.Particle(ba, P.Pelvis) + frame.Particle(bb, P.Pelvis)) * 0.5f;
+                    if (_pairA >= 0 && !_snapShot && Flat(to - _aim).magnitude > CutAway && Time.unscaledTime - _cutAt >= ShotHold) _snapShot = true;
+                    _pairA = ba; _pairB = bb; held = best;
+                }
                 _engaged = held >= 0f && held <= EngagedGap;
                 _trackSpread = _pairA >= 0 && held >= 0f ? _grid.ReachAbout(frame, (frame.Particle(_pairA, P.Pelvis) + frame.Particle(_pairB, P.Pelvis)) * 0.5f, LocalReach) : spread;
             }
@@ -1488,13 +1497,32 @@ namespace Hacs.Viewer.Showcase
                 a = _pairA; b = _pairB;
                 if (!_engaged && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;
                 // (the shot alongside stands off by the men about the pair, not by the whole field's spread: 37 m of it put the lens 60 m back)
-                trackSpread = _trackSpread;
+                // (round 19: eased toward the spread looked at every ShotEvery frames, not stepped to it: its steps were the lens's dolly kicks)
+                if (_snapShot) { _spreadShown = _trackSpread; _spreadVelocity = 0f; }
+                _spreadShown = Mathf.SmoothDamp(_spreadShown, _trackSpread, ref _spreadVelocity, 0.4f, float.MaxValue, Time.unscaledDeltaTime);
+                trackSpread = _spreadShown;
             }
             else if (battle && (shot == ShotKind.Tracking || shot == ShotKind.LowClose || shot == ShotKind.OverShoulder)) shot = ShotKind.Wide;   // (no foes within twice EngagedGap: not met)
+            // (round 19: a battle's shot changing between the wide and the pair's shots is a cut, not a 20 m swoop)
+            if (battle && shot != _drawnShot && _drawnShot != ShotKind.Orbit) _snapShot = true;
+            _drawnShot = battle ? shot : ShotKind.Orbit;
+            bool snapNow = _snapShot;
             Vector3 pa2 = a >= 0 ? frame.Particle(a, P.Pelvis) : centre, pb2 = b >= 0 ? frame.Particle(b, P.Pelvis) : centre + Vector3.right;
             Vector3 axis = Flat(pb2 - pa2);
             if (axis.sqrMagnitude < 1e-4f) axis = Vector3.right;
             axis.Normalize();
+            if (battle)
+            {
+                // (round 19: a battle's pair stand a metre or two apart and turn about each other, and the shots stand off to the side of the line between them: that
+                // line, followed as it was, swung the lens round them several times a second. It is followed at most AxisTurn degrees a second, either way along it)
+                if (_snapShot || _axisShown == Vector3.zero) _axisShown = axis;
+                else
+                {
+                    if (Vector3.Dot(axis, _axisShown) < 0f) axis = -axis;
+                    _axisShown = Vector3.RotateTowards(_axisShown, axis, AxisTurn * Mathf.Deg2Rad * Time.unscaledDeltaTime, 0f).normalized;
+                }
+                axis = _axisShown;
+            }
             Vector3 side = new Vector3(axis.z, 0, -axis.x);   // to the right of a man looking down the axis
             Vector3 mid = (pa2 + pb2) * 0.5f;
             Camera camera = v.ViewCamera;
@@ -1575,10 +1603,30 @@ namespace Hacs.Viewer.Showcase
             if (battle)
             {
                 // (round 18: the clearance found every ShotEvery frames, kept as the move it made the eye, and that move put on the shot's eye between)
-                if (fresh || shot != _clearShot) { _clearMove = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide) - eye; _clearShot = shot; }
-                eye += _clearMove;
+                if (fresh || shot != _clearShot)
+                {
+                    // (round 19: the clearance kept while it still clears: found again each time, it hopped between the sides and the steps back that cleared a moving press,
+                    // and the eased lens chased it through the men)
+                    Vector3 kept = eye + _clearMove;
+                    bool keep = !snapNow && shot == _clearShot && Intruder(frame, kept, camera.nearClipPlane, out _, out _) < 0 && (shot == ShotKind.Wide || !Blocked(frame, source, kept, aim, a, b));
+                    if (!keep) { _clearMove = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide) - eye; _clearShot = shot; }
+                }
+                // (round 19: the clearance's move eased toward as well: stepped every ShotEvery frames it kicked the lens's spring a few times a second)
+                if (snapNow) { _clearShown = _clearMove; _clearVelocity = Vector3.zero; }
+                _clearShown = Vector3.SmoothDamp(_clearShown, _clearMove, ref _clearVelocity, 0.25f, float.MaxValue, Time.unscaledDeltaTime);
+                eye += _clearShown;
             }
-            if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _snapShot = false; }
+            // (round 19: a battle's lens whose new place is farther than EyeCutAway from where it stands is cut there: eased, it flew 15 m at 25 m/s)
+            if (battle && !_snapShot && (eye - _eye).magnitude > EyeCutAway) _snapShot = true;
+            bool snapped = _snapShot;
+            if (_snapShot) { _eye = eye; _aim = aim; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero; _snapShot = false; _cutAt = Time.unscaledTime; }
+            else if (battle)
+            {
+                // (round 19: a battle's lens and aim both eased as springs, their speeds carried from frame to frame: the aim's share-a-frame chase started each re-pick's
+                // swing at its fastest, a jerk every few frames, and the close shot's 0.12 s whipped the lens round the men)
+                _eye = Vector3.SmoothDamp(_eye, eye, ref _eyeVelocity, shot == ShotKind.Wide ? 0.6f : 0.45f, float.MaxValue, Time.unscaledDeltaTime);
+                _aim = Vector3.SmoothDamp(_aim, aim, ref _aimVelocity, 0.35f, float.MaxValue, Time.unscaledDeltaTime);
+            }
             else
             {
                 // (slice V1: the live close shot follows the men's turning about each other as gently as the shot alongside: at 0.12 s it whipped round them)
@@ -1587,7 +1635,21 @@ namespace Hacs.Viewer.Showcase
                 _aim = Vector3.Lerp(_aim, aim, 1f - Mathf.Pow(0.001f, Time.unscaledDeltaTime));
             }
             Vector3 eyeAt = _eye;
-            if (battle) eyeAt = OutOfMen(frame, source, eyeAt, camera.nearClipPlane);
+            // (round 19: the eased lens kept out of the men every frame. In a press (men all about the lens, a few metres apart) the level pushes alone left it up to
+            // 1.7 m inside a man at custom250, and threw it metres about from frame to frame. It is lifted over the heads of the men whose reach it is in, eased up
+            // within a tenth of a second and let down over a second, and only then pushed out of the reach of any man it is still not over)
+            if (battle)
+            {
+                float lift = LiftOver(frame, eyeAt, camera.nearClipPlane);
+                if (snapped) { _liftShown = lift; _liftVelocity = 0f; }
+                else _liftShown = Mathf.SmoothDamp(_liftShown, lift, ref _liftVelocity, lift > _liftShown ? 0.08f : 1f, float.MaxValue, Time.unscaledDeltaTime);
+                eyeAt.y += _liftShown;
+                // (lifted near the pair, the lens looked straight down on them: drawn back from the aim until it looks down no steeper than MaxPitch)
+                Vector3 back = Flat(eyeAt - _aim);
+                float level = back.magnitude, needed = (eyeAt.y - _aim.y) / Mathf.Tan(MaxPitch * Mathf.Deg2Rad);
+                if (level > 1e-3f && level < needed) eyeAt += back / level * (needed - level);
+                eyeAt = OutOfMen(frame, source, eyeAt, camera.nearClipPlane);
+            }
             if (Live != null)
             {
                 // (slice LS3, the live watch's faults of LS2 mended: the lens never down among the ferns (a metre and a bit over the ground), kept clear of the trunks by the page's arm
@@ -1599,7 +1661,36 @@ namespace Hacs.Viewer.Showcase
             t.position = eyeAt;
             t.rotation = Quaternion.LookRotation(_aim - eyeAt, Vector3.up);
             camera.fieldOfView = fov;
-            if (Live != null) LiveDrama(camera, _aim);
+            // (round 19: no drama push in a battle: the moment it pushes in on is any man's of hundreds, and the push took the lens into the men, past the keep-out)
+            if (Live != null && !battle) LiveDrama(camera, _aim);
+            // (round 19: the lens's step this frame, as the screen sees it: its turn, and its move across the line of sight at the aim's distance)
+            {
+                Vector3 fwd = t.forward;
+                float seen = Mathf.Max(1f, Vector3.Distance(t.position, _aim));
+                Vector3 moved = t.position - _lastLens;
+                Vector3 across = moved - fwd * Vector3.Dot(moved, fwd);
+                float step = Vector3.Angle(_lastLensFwd, fwd) + Mathf.Atan2(across.magnitude, seen) * Mathf.Rad2Deg;
+                bool cut = snapped || _lastLensFwd == Vector3.zero;
+                _lastLens = t.position; _lastLensFwd = fwd;
+                if (!cut) ShotMeter.Jerk(Mathf.Abs(step - _lastStep));
+                _lastStep = cut ? 0f : step;
+                // (round 19: the camera's motion blur reads the last frame's view: on a cut, or a step larger than a camera pans, the whole frame smeared. Off for that frame;
+                // a battle's blur is the small one, a quarter of the shutter's and 2% of the screen at most)
+                if (_motionBlur != null)
+                {
+                    _motionBlur.active = Profile.MotionBlur && !cut && step <= BlurStep;
+                    if (battle)
+                    {
+                        if (!_blurLowered) { _blurIntensity = _motionBlur.intensity.value; _blurClamp = _motionBlur.clamp.value; _blurLowered = true; }
+                        _motionBlur.intensity.Override(Mathf.Min(_motionBlur.intensity.value, BattleBlur));
+                        _motionBlur.clamp.Override(Mathf.Min(_blurClamp, BattleBlurClamp));
+                    }
+                    else if (_blurLowered) { _motionBlur.intensity.Override(_blurIntensity); _motionBlur.clamp.Override(_blurClamp); _blurLowered = false; }
+                }
+                ShotMeter.Step(step, cut, _motionBlur != null && _motionBlur.active);
+                // (and whether the lens as drawn stands inside a man's reach: the keep-out's own check)
+                if (battle) { Intruder(frame, t.position, camera.nearClipPlane, out float deep, out _); ShotMeter.Inside(deep); }
+            }
 
             if (battle)
             {
@@ -1654,8 +1745,38 @@ namespace Hacs.Viewer.Showcase
                 if (Time.unscaledTime - _said >= 10f)
                 {
                     _said = Time.unscaledTime;
-                    Debug.Log("[shotcost] " + _frames + " frames: " + MeanMs.ToString("0.000") + " ms mean, " + WorstMs.ToString("0.00") + " ms worst; the heap grew in " + _grew + " frames (" + (_grewBytes / 1024) + " KB)");
+                    Debug.Log("[shotcost] " + _frames + " frames: " + MeanMs.ToString("0.000") + " ms mean, " + WorstMs.ToString("0.00") + " ms worst; the heap grew in " + _grew + " frames (" + (_grewBytes / 1024) + " KB)"
+                        + "; lens steps: " + _cuts + " cuts, " + _over1 + " frames over 1 deg, " + _over3 + " over 3 deg, worst " + _worstStep.ToString("0.0") + " deg (blurred: " + _blurredOver3 + " over 3 deg, worst " + _worstBlurred.ToString("0.0") + "); blur off " + _blurOff + " frames; lens inside a man's reach " + _inside + " frames (" + _insideDeep + " over 0.5 m, deepest " + _deepest.ToString("0.00") + " m); jerks (the step changed by 1.5 deg) " + _jerks);
                 }
+            }
+
+            private static int _jerks;
+            /// <summary>Round 19: how much the lens's step changed from the last frame's (deg): over 1.5, a jerk.</summary>
+            public static void Jerk(float change) { if (change > 1.5f) _jerks++; }
+            private static int _inside, _insideDeep;
+            private static float _deepest;
+            /// <summary>Round 19: how deep inside a man's reach the drawn lens stood this frame (m; 0: clear).</summary>
+            public static void Inside(float depth)
+            {
+                if (depth > 0.05f) _inside++;
+                if (depth > 0.5f) _insideDeep++;
+                if (depth > _deepest) _deepest = depth;
+            }
+            private static int _cuts, _over1, _over3, _blurredOver3, _blurOff;
+            private static float _worstStep, _worstBlurred;
+            /// <summary>Round 19: how far the lens moved on the screen this frame (deg: its turn plus its move across the line to the aim), whether it was a cut, and whether
+            /// the camera's motion blur was on for it.</summary>
+            public static void Step(float deg, bool cut, bool blurred)
+            {
+                if (cut) { _cuts++; }
+                else
+                {
+                    if (deg > 1f) _over1++;
+                    if (deg > 3f) _over3++;
+                    if (deg > _worstStep) _worstStep = deg;
+                }
+                if (blurred) { if (deg > 3f) _blurredOver3++; if (deg > _worstBlurred) _worstBlurred = deg; }
+                else _blurOff++;
             }
         }
 
@@ -1682,7 +1803,27 @@ namespace Hacs.Viewer.Showcase
         private Vector3 _clearMove;
         private ShotKind _clearShot = ShotKind.Orbit;
         private readonly ShotGrid _grid = new ShotGrid();
+        private Vector3 _lastLens, _lastLensFwd, _aimVelocity, _clearShown, _clearVelocity;
+        private float _spreadShown, _spreadVelocity, _lastStep;
+        private Vector3 _axisShown;
+        private float _liftShown, _liftVelocity;
+        private float _cutAt = -100f, _blurIntensity, _blurClamp;
+        private bool _blurLowered;
+        private ShotKind _drawnShot = ShotKind.Orbit;
+        /// <summary>Round 19: a battle's new pair farther than this (m) from where the lens looks is cut to; nearer, eased to.</summary>
+        public const float CutAway = 8f, EyeCutAway = 10f;
+        /// <summary>Round 19: how fast a battle's shot follows the turning of the line between its pair (deg/s).</summary>
+        public const float AxisTurn = 25f;
+        /// <summary>Round 19: the steepest a battle's lens looks down on its aim (deg).</summary>
+        public const float MaxPitch = 35f;
+        /// <summary>Round 19: the exposure (stops) a bare land's look is moved by, off the open air.</summary>
+        public const float BareExposure = -0.6f;
+        /// <summary>Round 19: the lens's step on the screen (deg a frame) over which its motion blur is off for the frame: a cut or a whip, not a pan.</summary>
+        public const float BlurStep = 2f;
+        /// <summary>Round 19: a battle's camera motion blur: intensity (a share of the frame's own motion) and its longest smear (a share of the screen).</summary>
+        public const float BattleBlur = 0.25f, BattleBlurClamp = 0.02f;
         private static readonly float[] Turns = { 20f, -20f, 40f, -40f, 60f, -60f };
+        private int _clearTurn = -1;
 
         /// <summary>The man whose reach the eye is inside, deepest first (-1: none), and how deep: only the men of the grid's cells about the eye.</summary>
         private int Intruder(FrameBuffer frame, Vector3 eye, float near, out float depth, out Vector3 at)
@@ -1698,6 +1839,23 @@ namespace Hacs.Viewer.Showcase
                 if (r - d > depth) { depth = r - d; worst = i; at = p; }
             }
             return worst;
+        }
+
+        /// <summary>Round 19: how far (m) the eye must rise to stand over the heads (and poles) of every man whose reach it is inside: 0 where it is in none.</summary>
+        private float LiftOver(FrameBuffer frame, Vector3 eye, float near)
+        {
+            float need = 0f;
+            _grid.Around(eye.x, eye.z, MountedReach + near);
+            for (int k = 0; k < _grid.FoundCount; k++)
+            {
+                int i = _grid.Found[k];
+                Vector3 p = frame.Particle(i, P.Pelvis);
+                if (eye.y - p.y > OverMan) continue;
+                float r = (_grid.Mounted[i] ? MountedReach : FootReach) + near;
+                if (Flat(eye - p).sqrMagnitude >= r * r) continue;
+                need = Mathf.Max(need, p.y + OverMan + 0.1f - eye.y);
+            }
+            return need;
         }
 
         /// <summary>The eye pushed out of every man's reach, each pass from the deepest (level, away from him); lifted over them where passes do not do it.</summary>
@@ -1763,13 +1921,20 @@ namespace Hacs.Viewer.Showcase
         /// </summary>
         private Vector3 ClearOfMen(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, int a, int b, float near, bool sight)
         {
-            eye = OutOfMenBack(frame, source, eye, aim, near);
-            if (!sight || !Blocked(frame, source, eye, aim, a, b)) return eye;
             Vector3 arm = eye - aim;
-            foreach (float turn in Turns)
+            // (round 19: the turn found last tried first, so the shot does not hop between turns every few frames)
+            if (sight && _clearTurn >= 0)
             {
-                Vector3 tried = OutOfMenBack(frame, source, aim + Quaternion.Euler(0f, turn, 0f) * arm, aim, near);
-                if (!Blocked(frame, source, tried, aim, a, b)) return tried;
+                Vector3 kept = OutOfMenBack(frame, source, aim + Quaternion.Euler(0f, Turns[_clearTurn], 0f) * arm, aim, near);
+                if (!Blocked(frame, source, kept, aim, a, b)) return kept;
+            }
+            eye = OutOfMenBack(frame, source, eye, aim, near);
+            _clearTurn = -1;
+            if (!sight || !Blocked(frame, source, eye, aim, a, b)) return eye;
+            for (int k = 0; k < Turns.Length; k++)
+            {
+                Vector3 tried = OutOfMenBack(frame, source, aim + Quaternion.Euler(0f, Turns[k], 0f) * arm, aim, near);
+                if (!Blocked(frame, source, tried, aim, a, b)) { _clearTurn = k; return tried; }
             }
             Vector3 lifted = eye;
             for (int step = 0; step < 8 && Blocked(frame, source, lifted, aim, a, b); step++) lifted.y += 0.5f;
@@ -1947,7 +2112,7 @@ namespace Hacs.Viewer.Showcase
             if (Touch != null) { if (Application.isPlaying) Destroy(Touch.gameObject); else DestroyImmediate(Touch.gameObject); Touch = null; }
             if (!on)
             {
-                if (_motionBlur != null) { _motionBlur.clamp.Override(0.06f); _motionBlur.intensity.Override(0.5f); }
+                if (_motionBlur != null) { _motionBlur.clamp.Override(0.06f); _motionBlur.intensity.Override(0.5f); _blurLowered = false; }
                 _liveShots = false;
                 SetShot(ShotKind.Orbit);
                 if (viewer.ReplayCount > 0) viewer.Open(0);
@@ -1956,7 +2121,7 @@ namespace Hacs.Viewer.Showcase
             SetCut(null);
             // (slice V1: the live game's motion blur is the page's own 'subtle' (motionblur.js: a shutter of 1/120 s, a smear of 2.5% of the screen at most); the flagship clip's
             // 6% smeared the whole picture whenever the live camera moved to a new shot)
-            if (_motionBlur != null) _motionBlur.clamp.Override(0.025f);
+            if (_motionBlur != null) { _motionBlur.clamp.Override(0.025f); _blurLowered = false; }
             Live = gameObject.AddComponent<LiveWatch>();
             Live.Viewer = viewer;
             Live.Fight = fight;
