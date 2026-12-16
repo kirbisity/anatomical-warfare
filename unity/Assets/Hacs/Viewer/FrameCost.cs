@@ -23,7 +23,7 @@ namespace Hacs.Viewer
         {
             if (!On) return;
             long t = Watch.ElapsedTicks;
-            if (Longest && _frameAt != 0) { double ms = (t - _frameAt) * 1000.0 / Stopwatch.Frequency; Keep(ms); Collected(ms, System.GC.CollectionCount(0) - _gcAt); }
+            if (Longest && _frameAt != 0) { double ms = (t - _frameAt) * 1000.0 / Stopwatch.Frequency; Keep(ms); Collected(ms, System.GC.CollectionCount(0) - _gcAt); if (RenderProbe.On) RenderProbe.Frame(ms, _frames); }
             for (int i = 0; i < _count; i++) { Sum[i] += Now[i]; if (Now[i] > Worst[i]) Worst[i] = Now[i]; Last[i] = Now[i]; Now[i] = 0; }
             for (int i = 0; i < _partCount; i++) PartNow[i] = 0;
             _frames++;
@@ -153,6 +153,6 @@ namespace Hacs.Viewer
             return s.ToString();
         }
 
-        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; _gcFrames = _plainFrames = 0; _gcSum = _gcWorst = _plainSum = _seconds = 0; }
+        public static void Reset() { for (int i = 0; i < Most; i++) { Now[i] = 0; Sum[i] = 0; Worst[i] = 0; } _frames = 0; _kept = 0; _frameAt = 0; _gcFrames = _plainFrames = 0; _gcSum = _gcWorst = _plainSum = _seconds = 0; if (RenderProbe.On) RenderProbe.Reset(); }
     }
 }
