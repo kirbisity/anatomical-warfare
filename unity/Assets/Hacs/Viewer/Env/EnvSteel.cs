@@ -114,13 +114,60 @@ namespace Hacs.Viewer.Env
             AppliedCost.Steel(since, n);
         }
 
+        /// <summary>
+        /// (round 34, the player's long frames under ArenaAir: a sliced face shot by Camera.RenderToCubemap was 13-29 ms in the Mac player, the main thread
+        /// waiting on the render thread inside it) The sky's ball drawn into the cube's faces by a command buffer: no camera, no render pipeline, nothing waited
+        /// on; the same ball, material and faces. <c>-steelCamera</c> shoots it with the camera as round 33 did, for before-and-after runs.
+        /// </summary>
+        public static readonly bool CameraShots = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-steelCamera") >= 0;
+        private CommandBuffer _draw;
+
+        private void ShootBall(int faces)
+        {
+            if (CameraShots)
+            {
+                _ballObject.SetActive(true);
+                Shoot(_ballCamera, faces);
+                _ballObject.SetActive(false);
+                return;
+            }
+            long since = AppliedCost.Now;
+            Draw(faces, Variant);
+            int n = 0;
+            for (int f = faces; f != 0; f &= f - 1) n++;
+            AppliedCost.Steel(since, n);
+        }
+
+        /// <summary>The faces' looks and ups, Unity's cube faces in order (+x, -x, +y, -y, +z, -z).</summary>
+        private static readonly Vector3[] Looks = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+        private static readonly Vector3[] Ups = { Vector3.up, Vector3.up, Vector3.back, Vector3.forward, Vector3.up, Vector3.up };
+        // (the ups turned over and x mirrored: what matched Camera.RenderToCubemap's faces, read back, to a half float's step)
+        private const int Variant = 3;
+
+        private void Draw(int faces, int variant)
+        {
+            _draw ??= new CommandBuffer { name = "Hacs steel cube" };
+            _draw.Clear();
+            Matrix4x4 projection = Matrix4x4.Perspective(90f, 1f, 0.05f, 50f);
+            for (int f = 0; f < 6; f++)
+            {
+                if ((faces & (1 << f)) == 0) continue;
+                Vector3 up = (variant & 1) != 0 ? -Ups[f] : Ups[f];
+                Matrix4x4 view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.LookAt(Vector3.zero, Looks[f], up).inverse;
+                if ((variant & 2) != 0) view = Matrix4x4.Scale(new Vector3(-1, 1, 1)) * view;
+                _draw.SetRenderTarget(_cube, 0, (CubemapFace)f);
+                _draw.ClearRenderTarget(true, true, Color.black);
+                _draw.SetViewProjectionMatrices(view, projection);
+                _draw.DrawMesh(_ball, Matrix4x4.identity, _material, 0, 0);
+            }
+            Graphics.ExecuteCommandBuffer(_draw);
+        }
+
         /// <summary>(round 32) Once a frame, before drawing: the next face of a bake asked for in play, and the map published after the sixth.</summary>
         public void Step()
         {
             if (_sliceFace < 0) return;
-            _ballObject.SetActive(true);
-            Shoot(_ballCamera, 1 << _sliceFace);
-            _ballObject.SetActive(false);
+            ShootBall(1 << _sliceFace);
             if (++_sliceFace < 6) return;
             _sliceFace = -1;
             Publish(_sliceSize);
@@ -158,9 +205,7 @@ namespace Hacs.Viewer.Env
                 return;
             }
             _sliceFace = -1;
-            _ballObject.SetActive(true);
-            Shoot(_ballCamera, 63);
-            _ballObject.SetActive(false);
+            ShootBall(63);
             Publish(size);
         }
 

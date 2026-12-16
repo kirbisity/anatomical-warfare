@@ -161,12 +161,15 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.defaultScreenHeight = 900;
                 PlayerSettings.resizableWindow = true;
                 PlayerSettings.runInBackground = true;
+                // (round 34: a development player times its GPU frames, FrameTimingManager, for RenderProbe)
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0) PlayerSettings.enableFrameTimingStats = true;
                 var options = new BuildPlayerOptions
                 {
                     scenes = Scenes,
                     locationPathName = exe,
                     target = platform,
-                    options = BuildOptions.None,
+                    // (round 34: -hacsDevelopment builds a development player, its profiler markers readable by ProfilerRecorder: RenderProbe's -renderProbe)
+                    options = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0 ? BuildOptions.Development : BuildOptions.None,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("the player build " + report.summary.result + ": " + report.summary.totalErrors + " errors");

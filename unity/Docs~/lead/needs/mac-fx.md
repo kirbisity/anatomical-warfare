@@ -1014,3 +1014,32 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - The pauses come from the allocation rate, and 85-90% of it is the sim's thread. Cutting the sim's allocations is the lever; the viewer's heap is not.
   - The trimmed heap is kept for the phone's memory. It can be undone for the Mac if the hub prefers fewer collections until the sim allocates less.
 - Logs: aw-logs/fx/r33 (census1-2, stacks1, alloc3, player/before1-3, after1-3).
+
+## Round 34: the long frames with no script in them ("the rest")
+
+- Merged pilot-next 936b1d32 (w4r). It was a fast-forward.
+- New tools:
+  - `-renderProbe` (Viewer/RenderProbe.cs, from FrameCost; written by PlayerProof). It reads ProfilerRecorder on every engine marker whose name says render, shader, pipeline, upload, load, present or wait, on every thread. For the 5 longest frames it lists their markers, and for every marker its worst frame against its mean.
+  - It also gives the GPU's 8 longest frames and its mean (FrameTimingManager).
+  - It needs a development player: PlayerBuild `-hacsDevelopment` builds one with frame timing stats on.
+- What the rest is (development Mac player, custom500 and custom250, two runs each):
+  - **Compiles:** none in the battle. Shader.CreateGPUProgram (212 ms once) and the texture uploads (Gfx.UploadTexture, 15 ms) come in the load's frames, before the battle's are counted.
+  - **The steel's sliced bake:** one face shot by Camera.RenderToCubemap took 13-29 ms in custom250 and up to 18 ms in custom500 in the player, against about 1 ms in the editor. The main thread waits on the render thread inside it (Gfx.WaitForPresentOnGfxThread 28 ms in that frame).
+  - **Present waits:** the other long frames (32-46 ms, every script lap under 4 ms) are the main thread waiting on the GPU. In them Gfx.WaitForPresentOnGfxThread is 15-21 ms and "Wait for nextDrawable" up to 18 ms. The GPU's longest frames were 24-34 ms, against a 13-15 ms frame at p50. These are GPU-bound frames; a GPU capture (Xcode Metal) is what would say which pass.
+- Fix (EnvSteel): the sky's ball is drawn into the cube's faces by a command buffer: no camera, no render pipeline, nothing waited on. The faces' views were matched to Camera.RenderToCubemap's by reading both back: worst difference one half-float step (0.00049) over 73,728 numbers.
+  - The bake is still sliced, one face a frame in play; the load's is whole.
+  - `-steelCamera` shoots it with the camera as before, for before-and-after runs on one build.
+- Release Mac player (aw-builds/fx-r34), three runs each, alternated with `-steelCamera`:
+
+| | max ms | p99 ms | the 3 longest frames' rest, ms | steel worst ms a frame | load s |
+|---|---|---|---|---|---|
+| custom500 before | 234.5 (frame 1) / 42.4 / 33.9 | 28.1 / 28.0 / 28.2 | 59.8-30.2 / 17.8-25.4 / 20.1-26.6 | 9.6 / 18.1 / 0.5 | 27.2 (cold) / 17.6 / 18.3 |
+| custom500 after | 33.5 / 34.6 / 37.5 | 28.2 / 28.7 / 27.8 | 20.5-27.3 / 11.0-18.3 / 10.2-26.4 | 0.1 / 0.1 / 0.1 | 18.9 / 19.3 / 19.1 |
+| custom250 before | 36.6 / 42.8 / 147.0 | 30.5 / 29.2 / 28.9 | 25.6-28.3 / 29.5-38.2 / 29.7-140.3 | 17.5 / 14.4 / 9.3 | 14.9 / 15.0 / 14.4 |
+| custom250 after | 36.5 / 43.4 / 46.3 | 31.1 / 29.9 / 30.0 | 25.4-29.8 / 33.8-36.4 / 35.1-40.8 | 0.1 / 0.1 / 0.1 | 14.5 / 14.3 / 14.8 |
+
+- Reading:
+  - The steel's frame is gone (9-18 ms to 0.1 ms) and the load is the same.
+  - The 147 ms frame in a custom250 before-run (frame 4024, 140 ms of rest) was not seen again in six after-runs, but it was not attributed either.
+  - The 30-46 ms frames that remain are the GPU's.
+- Logs: aw-logs/fx/r34 (player/dev500, dev250, dev500b, dev250b with `-renderProbe`; player/before-*, after-*).
