@@ -47,6 +47,7 @@ namespace Hacs.Viewer
 
         private readonly Playback _playback = new Playback();
         private readonly OrbitRig _rig = new OrbitRig();
+        private readonly WarmRender _warm = new WarmRender();
         private IFrameSource[] _loaded;
         private IFrameSource _source;
         private FrameBuffer _a, _b, _mix;
@@ -339,6 +340,7 @@ namespace Hacs.Viewer
             _rig.Place(viewCamera.transform);
             FrameCost.Lap("frames");
             AfterCameraPlaced?.Invoke(this);
+            _warm.Place(this, _source, _mix);   // (round 35: a live battle's first frames drawn from where the whole army is seen, off the screen)
             FrameCost.Skip();
             FrameCost.Part(null);
             Lapped?.Invoke(null);
