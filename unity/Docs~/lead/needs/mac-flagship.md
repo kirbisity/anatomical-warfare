@@ -143,6 +143,23 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
       none at a mast's foot. The cranes moved back 4 m to the quay.
     - The near masts aim past the fight at the far stacks, with a 110-degree cone and 48 m reach.
     - The containers now read in colour, but dimly at 25-30 m under the night fog. Still the weakest of the three.
+- Round 16 (2026-12-15): the hub's Agincourt battle in the Windows player (w4t) showed a washed-out empty field. There were two causes.
+  - The battle camera (fixed in `ShowcaseDirector.PlaceShot`).
+    - The duel shots framed the first red man and his nearest foe. At Agincourt those two stood 40 m apart.
+    - So the tracking shot aimed at the empty ground between the armies from 55 m off: it stood off by the whole field's spread, which is 37 m.
+    - The close shot framed one pike's end.
+    - Now, in a battle (more than two men), the shots frame the nearest pair of foes. The pair is held until another pair is 1 m nearer.
+    - While no pair is within `EngagedGap` (10 m), the shot is the wide view of both armies.
+    - The tracking shot now stands off by the men within `LocalReach` (8 m) of that pair. Duels are unchanged.
+    - Proof 47.
+  - The place, in the sim; not changed here.
+    - `Sim/Core/Game/Frames/HrplHeaderRecords.cs:127` `PlaceDrawn` passes only ring, field, sarhu and sengoku.
+    - `:219` writes an empty place for any other place.
+    - So a live battle's header names no place at Agincourt, Catalaunian, Mobei, Carrhae and the rest. In the viewer, `ArenaView` and
+      `PlaceView.Build` draw a bare land, and the director stands no stage and applies no place look.
+    - That gives no grass, no dressing and no overcast sky, only the default washed haze.
+    - The same fault shows at Mobei, Carrhae and Catalaunian (proof 48).
+    - The fix is the hub's: send the level's place in the header for every place the showcase stands, `PlaceLevels.Keys`.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
