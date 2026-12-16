@@ -185,6 +185,30 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   - Mac release player, custom500, 3 runs of 60 s: camera 1.95-2.41 ms mean before, 0.113-0.122 ms after; p50 17.1-18.1 ms before,
     14.4-15.6 after; p95 23.5-25.3 before, 20.9-22.6 after. The sim speed did not change on the Mac (0.33-0.40x before, 0.31-0.33x after).
   - Proof 51: the round 17 framing is kept (Agincourt about 0:10, 0:30 and 0:45; custom500 about 0:20 and 0:40).
+- Round 19 (2026-12-16): three look faults from the hub's w4x stills. Fixed in `ShowcaseDirector`, `PlaceLookApplier`, the mote shader.
+  - The smear at custom500. The camera's motion blur reads the last frame's view, and the battle lens made large steps: cuts
+    (`SetShot`, the live watch's shot changes), the eased swing to a new pair, the clearance's hops, and the pair's line turning.
+    - The blur is now off for any frame that is a cut or whose lens step is over `BlurStep` (2 degrees). A battle's blur is
+      `BattleBlur` 0.25 and `BattleBlurClamp` 2% of the screen.
+    - A new pair more than `CutAway` (8 m) from the aim, a change between the wide and the pair's shots, and a lens target more than
+      `EyeCutAway` (10 m) off are cuts.
+    - The aim is a spring like the eye. The spread, the clearance's move and the pair's line (`AxisTurn` 25 deg/s) are eased.
+      The clearance is kept while it still clears.
+    - The lens-step series has no 5-frame period (autocorrelation falls off smoothly).
+  - The ashigaru in the lens at custom250. Two causes. The live drama push (`LiveDrama`) ran after the keep-out and pushed the lens
+    toward any man's moment; it is off in battles. And in a press the level pushes left the eased lens inside men. Now the lens is
+    lifted over the heads of the men whose reach it is in (`LiftOver`), drawn back so it looks down no steeper than `MaxPitch` 35
+    degrees, then pushed.
+  - The bright dots: the field's motes (8 mm, added, up to 3x white against the sun) landed whole on a pixel when smaller than one.
+    `Leaf.shader` now spreads a mote's light by its share of the pixel and caps it at 0.6. The white flecks in the grass are the
+    field's flowers, by design.
+  - Carrhae washed out. `PlaceLookApplier.Resolve("")` gave the ring hall's data. Its PLACE_LIGHT fog read as an 87 m mist (0.045/m
+    extinction) for the volumetric march over the whole frame. An empty place now resolves as the field (`BarePlace`). A bare land
+    off the open air is also exposed `BareExposure` (-0.6 stops) down. Mobei, Agincourt and Catalaunian are checked too.
+  - Editor proofs, the lens per frame. custom250 (about 5,500 frames): steps over 3 degrees with blur on, 1555 to 0; worst step 177
+    to 47 degrees; lens inside a man's reach, 8 frames after (none over 0.5 m). Carrhae (about 6,700 frames): blurred steps over 3
+    degrees 831 to 0; lens inside a man's reach 229 frames (149 over 0.5 m, deepest 1.67 m) to 1 (0.10 m).
+  - Proofs 52 (custom500), 53 (custom250), 54 (Carrhae, Mobei, Agincourt, Catalaunian).
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

@@ -87,8 +87,14 @@ namespace Hacs.Viewer.Showcase.Places
         private static PlaceTableData Data => _data ??= Table != null ? Table.ToData() : PlaceTableData.Default();
 
         /// <summary>A place resolved (under <see cref="Level"/>'s weather when the level is fought there), at <see cref="Tier"/>.</summary>
+        /// <summary>Round 19: what a land whose record names no place (a battle's header before P-PLACE) is resolved as: the open field, not the ring's hall.</summary>
+        public const string BarePlace = "field";
+
         public static ResolvedLook Resolve(string place)
         {
+            // (round 19: an empty place resolved as the ring's hall: its PLACE_LIGHT fog read as an 87 m mist, the march's haze over the whole frame (Carrhae and
+            // Mobei white), and the hall's lamps. A bare land is lit as the open field's day)
+            if (string.IsNullOrEmpty(place)) place = BarePlace;
             // (round 24: the place asked for a frame, its key not joined again: the last one kept; a level, tier or table change forgets it)
             if (_lastSet && string.Equals(place, _lastPlace, StringComparison.Ordinal)) return _last;
             string key = (place ?? "") + "|" + _level + "|" + (int)Tier;
