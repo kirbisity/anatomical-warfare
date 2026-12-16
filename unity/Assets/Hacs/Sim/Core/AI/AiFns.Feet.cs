@@ -228,7 +228,9 @@ namespace Hacs.Sim.AI
                 return false;
             }
             double[] at = Fighters.Point(fighter.X, P.Pelvis);
-            var enemies = new List<Fighter>();
+            // (The world's scratch list: refilled here, read below, never kept.)
+            List<Fighter> enemies = world.Engine.Ai.Scratch.Enemies;
+            enemies.Clear();
             for (int i = 0; i < world.Fighters.Count; i++) if (FoeOf(d, world.Tables, fighter, world.Fighters[i]) && world.Fighters[i].State == "up") enemies.Add(world.Fighters[i]);
             bool attackingMe = false;
             for (int i = 0; i < enemies.Count && !attackingMe; i++) attackingMe = enemies[i].Punch != null && enemies[i].Punch.Target == fighter.Id;
@@ -242,10 +244,10 @@ namespace Hacs.Sim.AI
                 if (debris.Kind == "weapon" && named?.Ranged == true && Ranged.AmmoLeft(fighter, new Weapon { Spec = named }) <= 0) return null;
                 double mine = Flat(debris.X, at);
                 double theirs = double.PositiveInfinity;
-                for (int i = 0; i < enemies.Count; i++) theirs = Js.Min(theirs, Flat(debris.X, Fighters.Point(enemies[i].X, P.Pelvis)));
+                for (int i = 0; i < enemies.Count; i++) theirs = Js.Min(theirs, JsMath.Hypot(debris.X[0] - enemies[i].X[P.Pelvis * 3], debris.X[2] - enemies[i].X[P.Pelvis * 3 + 2]));
                 if (mine > spec.MaxDistance || (mine > spec.AtFeet && mine > theirs - spec.Margin)) return null;
                 double nearest = double.PositiveInfinity;
-                for (int i = 0; i < enemies.Count; i++) nearest = Js.Min(nearest, Flat(at, Fighters.Point(enemies[i].X, P.Pelvis)));
+                for (int i = 0; i < enemies.Count; i++) nearest = Js.Min(nearest, JsMath.Hypot(at[0] - enemies[i].X[P.Pelvis * 3], at[2] - enemies[i].X[P.Pelvis * 3 + 2]));
                 if (named?.Ranged == true && nearest < (t.Moves.Styles["handgun"].Ranged.Flee ?? 2.4)) return null;
                 if (debris.Kind == "shield" && (nearest < spec.ShieldClear || attackingMe || wantsWeapon)) return null;
                 return mine;

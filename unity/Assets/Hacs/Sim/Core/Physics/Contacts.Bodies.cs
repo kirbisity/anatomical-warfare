@@ -308,11 +308,23 @@ namespace Hacs.Sim.Physics
                     if (first.UnposedAt == world.Steps) first.PoseOverlapAt = world.Steps;
                     if (second.UnposedAt == world.Steps) second.PoseOverlapAt = world.Steps;
                 }
-                double[][] firstEnds = CapsuleEnds(first, one);
-                double[][] secondEnds = CapsuleEnds(second, two);
-                Closest closest = ClosestBetween(firstEnds[0], firstEnds[1], secondEnds[0], secondEnds[1]);
-                double[] offset = V3.Sub(closest.OnFirst, closest.OnSecond);
-                double[] normal = V3.Scale(offset, 1 / distance);
+                // (CapsuleEnds' ends, in the world's pool and given back once the closest points are made; the offset between them in numbers.)
+                V3Pool endsVec = world.Engine.Physics.Vec;
+                int endsMark = endsVec.Mark();
+                double[] firstA = endsVec.Point(first.X, (int)one.A);
+                double[] firstB = endsVec.Point(first.X, (int)one.B);
+                double firstLength = one.Capsule.BLength ?? 0;
+                if (firstLength != 0 && !double.IsNaN(firstLength)) firstB = endsVec.Lerp(firstA, firstB, firstLength);
+                double[] secondA = endsVec.Point(second.X, (int)two.A);
+                double[] secondB = endsVec.Point(second.X, (int)two.B);
+                double secondLength = two.Capsule.BLength ?? 0;
+                if (secondLength != 0 && !double.IsNaN(secondLength)) secondB = endsVec.Lerp(secondA, secondB, secondLength);
+                Closest closest = ClosestBetween(firstA, firstB, secondA, secondB);
+                endsVec.Release(endsMark);
+                double nearX = closest.OnFirst[0] - closest.OnSecond[0];
+                double nearY = closest.OnFirst[1] - closest.OnSecond[1];
+                double nearZ = closest.OnFirst[2] - closest.OnSecond[2];
+                double[] normal = { nearX * (1 / distance), nearY * (1 / distance), nearZ * (1 / distance) };
                 // Body against body (trunk or shoulders, the trunk's mass either way): the deepest touch is the crash, after the loop.
                 if (BodyPart(firstKey) && BodyPart(secondKey))
                 {
@@ -391,7 +403,7 @@ namespace Hacs.Sim.Physics
             if (walker.State != "up" || walker.Crawling == true || walker.Mount != null || walker.Air == true || !Footing.LyingLow(world.Tables.Config, world.Memo, lying) || lying.Mount != null) return;
             if (world.Fighters.Count > cfg.Tiers.Full && walker.Player != true && lying.Player != true) return;
             if (RunsUnder(world, walker) || RunsUnder(world, lying)) return;
-            string key = "trod:" + Js.NumberToString(walker.Id) + ":" + Js.NumberToString(lying.Id);
+            string key = "trod:" + world.Engine.Ai.Scratch.IdTexts.Of(walker.Id) + ":" + world.Engine.Ai.Scratch.IdTexts.Of(lying.Id);
             if (world.Bumps == null) { world.Bumps = new OrderedMap<string, double>(); }
             if (world.Time - (world.Bumps.TryGetValue(key, out double last) ? last : double.NegativeInfinity) < cfg.Crash.Cooldown) return;
             OrderedMap<string, CapsuleCacheList> legs = walker.CapsuleCache.ByKey;

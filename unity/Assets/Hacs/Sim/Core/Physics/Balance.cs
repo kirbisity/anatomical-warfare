@@ -23,8 +23,9 @@ namespace Hacs.Sim.Physics
                 // Heard: a weapon's stroke whooshing through the air, at its fastest.
                 if (RootsFeetPlaceholders.Ear(world))
                 {
-                    List<Weapon> blades = Arms.HeldBlades(fighter);
-                    for (int b = 0; b < blades.Count; b += 1) SoundLog.TrackSwing(world, fighter, blades[b], Arms.StrokeOf(fighter, blades[b]));
+                    Arms.HeldPair(fighter, out Weapon bladeFirst, out Weapon bladeSecond);
+                    if (bladeFirst != null) SoundLog.TrackSwing(world, fighter, bladeFirst, Arms.StrokeOf(fighter, bladeFirst));
+                    if (bladeSecond != null) SoundLog.TrackSwing(world, fighter, bladeSecond, Arms.StrokeOf(fighter, bladeSecond));
                     SoundLog.TrackPunchSwing(world, fighter);
                 }
                 if (fighter.Mount != null) Mounted.KeepSeat(world, fighter);

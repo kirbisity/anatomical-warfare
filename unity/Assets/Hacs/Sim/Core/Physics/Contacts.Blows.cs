@@ -197,9 +197,13 @@ namespace Hacs.Sim.Physics
             // A blow to the arm that holds a weapon jars the grip.
             if (Arms.Blocking(capsule.Key))
             {
-                List<Weapon> held = Arms.HeldBlades(defender);
-                for (int k = 0; k < held.Count; k += 1) // js-for-of
-                    if (capsule.Key.StartsWith(held[k].Main, System.StringComparison.Ordinal)) Arms.StrainGrip(world, defender, impulse * world.Tables.Weapons.Blades.ArmHitShare, V3.Scale(normal, -1), held[k], weaponGiven: true);
+                Arms.HeldPair(defender, out Weapon heldFirst, out Weapon heldSecond);
+                for (int k = 0; k < 2; k += 1) // js-for-of
+                {
+                    Weapon held = k == 0 ? heldFirst : heldSecond;
+                    if (held == null) break;
+                    if (capsule.Key.StartsWith(held.Main, System.StringComparison.Ordinal)) Arms.StrainGrip(world, defender, impulse * world.Tables.Weapons.Blades.ArmHitShare, V3.Scale(normal, -1), held, weaponGiven: true);
+                }
             }
             PushBack(world, attacker, defender, capsule, closest, contactPoint, normal, impulse, harm, blocked, spec, Recoil(spec.Limb.Substring(1), side), time, simEvent);
             world.Events.Add(simEvent);

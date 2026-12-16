@@ -37,6 +37,18 @@ namespace Hacs.Sim.Physics
             return off != null ? (main != null ? new List<Weapon> { main, off } : new List<Weapon> { off }) : main != null ? new List<Weapon> { main } : new List<Weapon>();
         }
 
+        /// <summary>
+        /// HeldBlades as two locals: the blades in his hands, held, in the list's order (the weapon, then the off hand's; `first` is null for none,
+        /// `second` null unless there are two): what a caller that only reads the blades in turn takes, with no list made.
+        /// </summary>
+        public static void HeldPair(Fighter fighter, out Weapon first, out Weapon second)
+        {
+            Weapon main = Held(fighter.Weapon) ? fighter.Weapon : null;
+            Weapon off = Held(fighter.OffWeapon) ? fighter.OffWeapon : null;
+            first = main ?? off;
+            second = main != null ? off : null;
+        }
+
         /// <summary>bladeFor(fighter, spec) (physics.js:452): the off hand's blade for a blade move of that hand, else the weapon.</summary>
         public static Weapon BladeFor(Fighter fighter, MoveSpec spec)
         {

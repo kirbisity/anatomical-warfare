@@ -268,6 +268,9 @@ namespace Hacs.Sim.Armour
             }
         }
 
+        /// <summary>The pieces drawn on a part, in the order drawn (the list itself, not to be written): what PiecesAt filters, for a caller that walks it from the last drawn without a list made.</summary>
+        public static List<CoverPiece> PieceList(ArmourCover cover, string part) => ListOf(cover, part);
+
         /// <summary>The pieces over a place `t` along a part, outermost (last drawn) first; empty where nothing is drawn over it.</summary>
         public static List<CoverPiece> PiecesAt(ArmourCover cover, string part, double t)
         {
@@ -293,14 +296,17 @@ namespace Hacs.Sim.Armour
             const int steps = 40;
             for (int step = 0; step < steps; step += 1)
             {
-                List<CoverPiece> over = PiecesAt(cover, part, (step + 0.5) / steps);
+                // (PiecesAt's filter and reverse, walked from the last drawn.)
+                double at = (step + 0.5) / steps;
+                List<CoverPiece> drawn = ListOf(cover, part);
                 CoverPiece found = null;
-                for (int i = 0; i < over.Count && found == null; i++) if (IsArmour(armour, over[i].Material) || (cover.Quilted && over[i].Material == "cloth")) found = over[i];
+                for (int i = drawn.Count - 1; i >= 0 && found == null; i--)
+                    if (at >= drawn[i].From && at <= drawn[i].To && (IsArmour(armour, drawn[i].Material) || (cover.Quilted && drawn[i].Material == "cloth"))) found = drawn[i];
                 if (found != null)
                 {
-                    int at = materials.IndexOf(found.Material);
-                    if (at < 0) { materials.Add(found.Material); counts.Add(1); }
-                    else counts[at] += 1;
+                    int slot = materials.IndexOf(found.Material);
+                    if (slot < 0) { materials.Add(found.Material); counts.Add(1); }
+                    else counts[slot] += 1;
                 }
             }
             // [most] = entries.sort((a, b) => b[1] - a[1]): stable, so the first of the greatest count.

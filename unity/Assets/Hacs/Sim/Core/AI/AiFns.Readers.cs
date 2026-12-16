@@ -157,17 +157,18 @@ namespace Hacs.Sim.AI
             Side side = null;
             if (world.Sides != null) world.Sides.TryGetValue(fighter.Corner, out side);
             if (side?.Broken == null || side.Broken.Count == 0) return 0;
-            double[] at = { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
-            double[] front = side.Rear != null ? new[] { -side.Rear[0], -side.Rear[1] } : null;
+            double atX = fighter.X[P.Pelvis * 3], atZ = fighter.X[P.Pelvis * 3 + 2];
+            bool hasFront = side.Rear != null;
+            double frontX = hasFront ? -side.Rear[0] : 0, frontZ = hasFront ? -side.Rear[1] : 0;
             double seen = 0;
             foreach (double[] other in side.Broken) // js-for-of
             {
-                double[] off = { other[0] - at[0], other[1] - at[1] };
-                double apart = JsMath.Hypot(off[0], off[1]);
+                double offX = other[0] - atX, offZ = other[1] - atZ;
+                double apart = JsMath.Hypot(offX, offZ);
                 // (Himself, if he is one of them.)
                 if (apart < 1e-6 || apart > reach) continue;
                 double near = apart <= spec.Close ? 1 : 1 - (apart - spec.Close) / (reach - spec.Close);
-                bool behind = front != null && off[0] * front[0] + off[1] * front[1] < -spec.BehindFrom;
+                bool behind = hasFront && offX * frontX + offZ * frontZ < -spec.BehindFrom;
                 seen += near * (behind ? spec.Behind : 1);
             }
             return seen;

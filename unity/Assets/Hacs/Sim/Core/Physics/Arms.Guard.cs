@@ -201,12 +201,25 @@ namespace Hacs.Sim.Physics
             return over?.Material ?? "bare";
         }
 
+        /// <summary>`piecesAt(cover, name, along).length > 0`: whether any piece is drawn over the place.</summary>
+        private static bool AnyPieceAt(ArmourCover cover, string part, double along)
+        {
+            List<CoverPiece> pieces = Coverage.PieceList(cover, part);
+            for (int i = 0; i < pieces.Count; i++) if (along >= pieces[i].From && along <= pieces[i].To) return true;
+            return false;
+        }
+
         /// <summary>`piecesAt(cover, name, along).find((piece) => armour.includes(piece.material) || (cover.quilted && piece.material === 'cloth'))`.</summary>
         private static CoverPiece Outermost(Tables t, SideCover cover, string name, double along)
         {
-            List<CoverPiece> pieces = Coverage.PiecesAt(cover.Cover, ListPart(name), along);
-            for (int i = 0; i < pieces.Count; i++)
-                if (IsArmour(t, pieces[i].Material) || cover.Cover.Quilted && pieces[i].Material == "cloth") return pieces[i];
+            // (PiecesAt's filter and reverse, walked from the last drawn: the first that is armour or quilted cloth.)
+            List<CoverPiece> pieces = Coverage.PieceList(cover.Cover, ListPart(name));
+            for (int i = pieces.Count - 1; i >= 0; i--)
+            {
+                CoverPiece piece = pieces[i];
+                if (!(along >= piece.From && along <= piece.To)) continue;
+                if (IsArmour(t, piece.Material) || cover.Cover.Quilted && piece.Material == "cloth") return piece;
+            }
             return null;
         }
 
@@ -259,8 +272,8 @@ namespace Hacs.Sim.Physics
                 CoverPiece over = null;
                 if (CoverHas(cover, name))
                 {
-                    List<CoverPiece> pieces = Coverage.PiecesAt(cover.Cover, ListPart(name), along.Value);
-                    for (int i = 0; i < pieces.Count && over == null; i++) if (IsArmour(t, pieces[i].Material)) over = pieces[i];
+                    List<CoverPiece> pieces = Coverage.PieceList(cover.Cover, ListPart(name));
+                    for (int i = pieces.Count - 1; i >= 0 && over == null; i--) if (along.Value >= pieces[i].From && along.Value <= pieces[i].To && IsArmour(t, pieces[i].Material)) over = pieces[i];
                 }
                 if (over != null)
                 {
@@ -273,7 +286,7 @@ namespace Hacs.Sim.Physics
             if (named != null && cover != null && part != "head" && part != "trunk" && named.Worn != true && !atHand)
             {
                 string name = NameOf(part);
-                bool drawn = along == null ? Coverage.CoveredShare(t, cover.Cover, ListPart(name), any: true) >= 0.5 : Coverage.PiecesAt(cover.Cover, ListPart(name), along.Value).Count > 0;
+                bool drawn = along == null ? Coverage.CoveredShare(t, cover.Cover, ListPart(name), any: true) >= 0.5 : AnyPieceAt(cover.Cover, ListPart(name), along.Value);
                 if (CoverHas(cover, name) && !drawn) return Uncovered(t, gear, part);
             }
             if (named == null && cover != null && part != "head")

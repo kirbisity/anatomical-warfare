@@ -214,6 +214,50 @@ namespace Hacs.Sim.Engine
         /// <summary>FinisherFns.NearOrAll's men round a point: the crowd grid's, then as Fighters. Valid until the next NearOrAll.</summary>
         public readonly List<Physics.ICrowdFighter> NearCrowd = new List<Physics.ICrowdFighter>();
         public readonly List<Fighter> NearMen = new List<Fighter>();
+        /// <summary>AiFns.ShotFouled's men round the mark (the crowd grid's): read at once, never kept.</summary>
+        /// <summary>AiFns.GoForWeapon's men to reckon with: refilled per call.</summary>
+        public readonly List<Fighter> Enemies = new List<Fighter>();
+        public readonly List<Physics.ICrowdFighter> ShotNear = new List<Physics.ICrowdFighter>();
+        /// <summary>AiFns.LineBlocked's test, made once (a delegate a call otherwise): set for the look, read by the grid's walk, never kept.</summary>
+        public readonly LineWayTest LineWay = new LineWayTest();
+        /// <summary>A man's id as the text Js.NumberToString makes of it, made once (the contact and clash keys are built of it every substep).</summary>
+        public readonly IdTextMemo IdTexts = new IdTextMemo();
+    }
+
+    /// <summary>Js.NumberToString of a man's id, kept for the whole numbers a man's id is (any other number is made each time, as before).</summary>
+    internal sealed class IdTextMemo
+    {
+        private string[] _texts = new string[64];
+
+        public string Of(double id)
+        {
+            if (!(id >= 0 && id < 1048576 && System.Math.Floor(id) == id)) return Js.NumberToString(id);
+            int at = (int)id;
+            if (at >= _texts.Length) System.Array.Resize(ref _texts, (int)Js.Max(at + 1, _texts.Length * 2));
+            return _texts[at] ?? (_texts[at] = Js.NumberToString(id));
+        }
+    }
+
+    /// <summary>
+    /// AiFns.LineBlocked's `inWay(man)`: whether a comrade of <see cref="Fighter"/> stands on the line from (AtX, AtZ) along (AheadX, AheadY, AheadZ) within
+    /// <see cref="Reach"/> and <see cref="LineOfFire"/>. The look's numbers are set, then <see cref="Test"/> (one delegate for the world) is walked.
+    /// </summary>
+    internal sealed class LineWayTest
+    {
+        public Fighter Fighter;
+        public double AtX, AtY, AtZ, AheadX, AheadY, AheadZ, LeftX, LeftZ, Reach, LineOfFire;
+        public readonly System.Func<Physics.ICrowdFighter, bool> Test;
+
+        public LineWayTest() { Test = InWay; }
+
+        private bool InWay(Physics.ICrowdFighter crowd)
+        {
+            var mate = (Fighter)crowd;
+            if (mate == Fighter || mate.Corner != Fighter.Corner || mate.State == "out") return false;
+            double ox = mate.X[P.Pelvis * 3] - AtX, oy = mate.X[P.Pelvis * 3 + 1] - AtY, oz = mate.X[P.Pelvis * 3 + 2] - AtZ;
+            double along = ox * AheadX + oy * AheadY + oz * AheadZ;
+            return along > 0.1 && along < Reach && System.Math.Abs(ox * LeftX + oy * 0 + oz * LeftZ) < LineOfFire;
+        }
     }
 
     /// <summary>
