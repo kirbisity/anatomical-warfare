@@ -133,11 +133,15 @@ namespace Hacs.Viewer
             }
         }
 
+        // (w4s: drawn a call a man as before. Instanced by template they were the same calls, a crowd man being nearly always his own template (48
+        // calls for 48 photo heads at custom500), and the photo face's instanced variant, compiled the first time two men of one template came near,
+        // cost a 0.3 to 1.8 s frame on the Mac player)
         private void DrawCrowdFace(HeadMesh face, Matrix4x4 matrix)
         {
             if (DrawParts.Heads) Graphics.DrawMesh(face.Mesh, matrix, _full, 0, null, 0, face.Block, ShadowCastingMode.On, true);
             Instances++;
             Calls++;
+            PhotoCalls++;
         }
 
         private void ReleaseCrowdFaces()

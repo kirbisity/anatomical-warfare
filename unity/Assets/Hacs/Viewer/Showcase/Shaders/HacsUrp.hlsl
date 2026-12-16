@@ -4,6 +4,10 @@
 // A shader file defines, before including this:
 //   HACS_SKINNED     the vertex is skinned by _Bones
 //   HACS_INST_COLOR  the colour is per instance (_Color, instanced)
+// and these local keywords, where the shader declares them:
+//   _HEAD_BANK       (w4s) a crowd's painted head: its vertex (point, normal, tangent, paint) read from _HeadBank at its instance's _HeadSlot + SV_VertexID
+//                    (HeadRenderer's banks: one mesh of a lattice's triangles draws every template's head of that lattice)
+//   _SHOE_PAINT      (w4s) a crowd shoe: its colour its shape's per-vertex paint (_ShoeWeights) in its man's palette (_ShoePalettes at _ShoeMan)
 //   HACS_PASS_FORWARD / _SHADOW / _DEPTH / _NORMALS  the pass it is included for
 // and, for the forward pass, a function  void HacsSurface(Varyings i, inout HacsSurf s)  between this file's types and HacsUrpForward.hlsl.
 #ifndef HACS_URP_INCLUDED
@@ -22,6 +26,16 @@
 #ifdef HACS_SKINNED
 StructuredBuffer<float4> _Bones;
 #endif
+#ifdef _HEAD_BANK
+struct HacsBankVertex { float3 p; float3 n; float4 t; float4 c; };
+StructuredBuffer<HacsBankVertex> _HeadBank;
+#endif
+#ifdef _SHOE_PAINT
+// (a vertex's paint, seven rows: the black palette's colour, then what white in each of the upper, accent, skin, gold, trim and steel adds; a man's
+// palette, six rows: those colours, sRGB)
+StructuredBuffer<float4> _ShoeWeights;
+StructuredBuffer<float4> _ShoePalettes;
+#endif
 
 UNITY_INSTANCING_BUFFER_START(Props)
 #ifdef HACS_INST_COLOR
@@ -29,6 +43,12 @@ UNITY_INSTANCING_BUFFER_START(Props)
 #endif
 #ifdef HACS_SKINNED
     UNITY_DEFINE_INSTANCED_PROP(float, _BoneBase)
+#endif
+#ifdef _HEAD_BANK
+    UNITY_DEFINE_INSTANCED_PROP(float, _HeadSlot)
+#endif
+#ifdef _SHOE_PAINT
+    UNITY_DEFINE_INSTANCED_PROP(float, _ShoeMan)
 #endif
 UNITY_INSTANCING_BUFFER_END(Props)
 
@@ -48,6 +68,9 @@ struct Attributes
 #ifdef HACS_SKINNED
     float4 bones      : TEXCOORD2;
     float4 weights    : TEXCOORD3;
+#endif
+#if defined(_HEAD_BANK) || defined(_SHOE_PAINT)
+    uint vertexID     : SV_VertexID;
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -152,6 +175,28 @@ void HacsSkin(Attributes a, inout float3 p, inout float3 n, inout float4 tan)
     float4 q = float4(p, 1);
     p = float3(dot(r0, q), dot(r1, q), dot(r2, q));
     n = float3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
+#elif defined(_HEAD_BANK)
+    HacsBankVertex v = _HeadBank[(uint)UNITY_ACCESS_INSTANCED_PROP(Props, _HeadSlot) + a.vertexID];
+    p = v.p;
+    n = v.n;
+    tan = v.t;
+#endif
+}
+
+// (w4s) the vertex's colour: the mesh's, or a banked head's paint, or a crowd shoe's in its man's palette (as HandsFeetRenderer paints and makes
+// one: the sRGB sum to 8 bits a channel, then linear)
+float4 HacsColour(Attributes a)
+{
+#if defined(_HEAD_BANK)
+    return _HeadBank[(uint)UNITY_ACCESS_INSTANCED_PROP(Props, _HeadSlot) + a.vertexID].c;
+#elif defined(_SHOE_PAINT)
+    uint w = a.vertexID * 7u, m = (uint)UNITY_ACCESS_INSTANCED_PROP(Props, _ShoeMan) * 6u;
+    float3 c = _ShoeWeights[w].rgb;
+    [unroll] for (uint k = 0; k < 6; k++) c += _ShoeWeights[w + 1u + k].rgb * _ShoePalettes[m + k].rgb;
+    c = round(saturate(c) * 255.0) / 255.0;
+    return float4(SRGBToLinear(c), _ShoeWeights[w].a);
+#else
+    return a.color;
 #endif
 }
 
@@ -171,7 +216,7 @@ Varyings ForwardVertex(Attributes a)
     o.positionCS = TransformWorldToHClip(o.positionWS);
     o.uv = a.uv;
     o.uv1 = a.uv1;
-    o.color = a.color;
+    o.color = HacsColour(a);
     o.tangentWS = float4(TransformObjectToWorldDir(tan.xyz, false), tan.w * GetOddNegativeScale());
 #ifdef HACS_FINISH
     o.restOS = a.positionOS.xyz;

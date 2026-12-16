@@ -236,7 +236,8 @@ const generated = {}; // the files this writes: name -> text
 #endif
 }
 `;
-  generated['Face.shader'] = gen('Hacs/Showcase/Face', '', '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
+  // (w4s: _HEAD_BANK, a crowd's painted heads drawn from HeadRenderer's banks, every pass: see HacsUrp.hlsl)
+  generated['Face.shader'] = gen('Hacs/Showcase/Face', `${I}#pragma multi_compile_local_vertex _ _HEAD_BANK`, '', '', { include: 'HacsFaceSurf.g.hlsl', properties: propertiesOf(p), pragmas: `${I}#pragma multi_compile _ _PAINTED\n` });
 }
 
 // ---- Hacs/Helm (HacsHelm.shader): the helmets, plumes, crests and scabbards
@@ -527,7 +528,7 @@ ${I}    s.smoothness = 0.3;`),
 ${I}    s.albedo = i.color.rgb * lerp(float3(1, 1, 1), side, i.color.a);
 ${I}    s.metallic = saturate(i.uv.y);
 ${I}    s.smoothness = saturate(i.uv.x) * 0.93;
-${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`),
+${I}    s.coat = s.metallic > 0.5 ? 0.5 : 0;`, { pragmas: `${I}#pragma multi_compile_local_vertex _ _SHOE_PAINT\n` }),  // (w4s: _SHOE_PAINT, the crowd's shoes by shape: see HacsUrp.hlsl)
   // the ground: the painted speckle with a broad patchiness, and a detail normal made of the speckle's own light and dark (a height), so that it catches the sun
   'Ground.shader': gen('Hacs/Showcase/Ground', `${I}#define HACS_INST_COLOR`, '',
 `${I}    float2 uv = i.uv.xy;

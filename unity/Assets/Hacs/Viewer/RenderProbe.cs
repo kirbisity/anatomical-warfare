@@ -119,6 +119,9 @@ namespace Hacs.Viewer
                 s.Append(", figures ").Append(viewer.Figures?.Calls).Append(" (").Append(viewer.Figures?.Instances).Append(")");
                 s.Append(" of which hands and feet ").Append(viewer.Figures?.HandsFeet?.Calls);
                 s.Append(", horses ").Append(viewer.Horses?.Calls).Append(" (").Append(viewer.Horses?.Instances).Append(")");
+                // (w4s, mac/crowdlooks: the heads' and the hands' and feet's calls by kind)
+                if (viewer.Heads != null) s.Append("; ").Append(viewer.Heads.CallsSaid());
+                if (viewer.Figures?.HandsFeet != null) s.Append("; ").Append(viewer.Figures.HandsFeet.CallsSaid());
             }
             return s.ToString();
         }

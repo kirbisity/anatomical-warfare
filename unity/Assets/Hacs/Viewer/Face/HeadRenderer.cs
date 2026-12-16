@@ -51,6 +51,9 @@ namespace Hacs.Viewer
             public HeadGeometry Lattice;
             /// <summary>(lane hair) His hair cards, or null.</summary>
             internal HairDraw Hair;
+            /// <summary>(w4s) A painted template's bank and its first vertex there (null: drawn from its own mesh).</summary>
+            internal Bank Bank;
+            internal int Slot;
         }
 
         private readonly Material _full, _painted;
@@ -169,6 +172,7 @@ namespace Hacs.Viewer
                     {
                         _pending.Add(template, pending = new Pending { Of = of, Theirs = theirs });
                         queued.Add(template);
+                        _bankWants[of.Body.Has(BodyRecord.Female) ? 1 : 0]++;
                     }
                     man.Crowd = true;
                     man.Template = template;
@@ -329,11 +333,13 @@ namespace Hacs.Viewer
             mesh.SetTriangles(a.Near, 0, false);
             if (far) mesh.SetTriangles(a.Far, 1, false);
             mesh.bounds = a.Bounds;
-            // (the mesh has copied them: the arrays serve the next head's)
-            GiveBack(a);
             Vertices += g.Vertices;
             var head = new HeadMesh { Mesh = mesh, Painted = g.Painted, HasFar = far, Radius = g.Radius, Geometry = g.Painted ? null : g, Lattice = g.Painted ? FitOnly(g) : null };
             if (!g.Painted) head.Block = Block(record, female, g.Scalp);
+            // (w4s: a painted head's vertices into its lattice's bank too, drawn with the rest of the crowd's in one call)
+            else Deposit(head, a, female);
+            // (the mesh and the bank have copied them: the arrays serve the next head's)
+            GiveBack(a);
             return head;
         }
 
@@ -496,6 +502,7 @@ namespace Hacs.Viewer
         {
             Instances = 0;
             Calls = 0;
+            BankCalls = PaintedCalls = PhotoCalls = 0;
             HairCalls = 0;
             HairTriangles = 0;
             foreach (List<Matrix4x4> list in _crowd.Values) list.Clear();
@@ -537,11 +544,7 @@ namespace Hacs.Viewer
                     man.Pixels = PixelsOf(man.Head.Radius * man.Ratio, matrix, camera);
                     HeadMesh face = CrowdFaceOf(man);
                     if (face != null) DrawCrowdFace(face, matrix);
-                    else
-                    {
-                        if (!_crowd.TryGetValue(man.Head, out List<Matrix4x4> list)) _crowd[man.Head] = list = new List<Matrix4x4>();
-                        list.Add(matrix);
-                    }
+                    else QueuePainted(man.Head, matrix);
                     QueueCrowdHair(man.Head, matrix, man.Pixels);
                     continue;
                 }
@@ -562,6 +565,7 @@ namespace Hacs.Viewer
             FrameCost.Part("heads: crowd hair");
             using (MarkCrowdFaces.Auto()) MakeCrowdFaces();
             FrameCost.Part("heads: photo faces");
+            DrawBanks();
             foreach (KeyValuePair<HeadMesh, List<Matrix4x4>> pair in _crowd)
             {
                 List<Matrix4x4> list = pair.Value;
@@ -572,6 +576,7 @@ namespace Hacs.Viewer
                     if (DrawParts.Heads) Graphics.DrawMeshInstanced(pair.Key.Mesh, 0, _painted, _matrices, count, null, ShadowCastingMode.On, true);
                     Instances += count;
                     Calls++;
+                    PaintedCalls++;
                 }
             }
         }
@@ -584,6 +589,7 @@ namespace Hacs.Viewer
             StopCrowdAhead();
             _pending.Clear();
             ReleaseCrowdFaces();
+            ReleaseBanks();
             foreach (Texture2D old in _stale.Values) ResourceBytes.Release(old);
             _stale = new Dictionary<string, Texture2D>(_textures);
             _textures.Clear();
