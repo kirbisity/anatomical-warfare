@@ -214,14 +214,11 @@ namespace Hacs.Game.Frames
                 }
                 else arena.Ground = 0xff6e7a4au;
             }
-            // (G8, v5: the place the page draws; `place ?? world.place ?? (ring ? 'ring' : '')`, '' unless the viewer draws it, its features then not recorded)
+            // (G8, v5; port departure, D61/D54: the header carries the real place name for every place, so the viewer can stand up its own
+            // place. Features are recorded exactly as before: dropped only for the four places the page draws itself (PlaceDrawn).)
             string place = spec.Place ?? floor.Place ?? (arena.Ring ? "ring" : "");
-            if (!PlaceDrawn(place)) arena.Place = "";
-            else
-            {
-                arena.Place = place;
-                arena.Features = new List<HrplFeature>();
-            }
+            arena.Place = place;
+            if (PlaceDrawn(place)) arena.Features = new List<HrplFeature>();
             return arena;
         }
 
