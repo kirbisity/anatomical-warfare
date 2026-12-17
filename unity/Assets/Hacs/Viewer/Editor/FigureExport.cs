@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Editor
     /// as it is submitted (<see cref="DrawTap"/>), in millimetres, Y up, his feet on y = 0, one OBJ group a part (and a binary STL of it all), with a front
     /// and a three-quarter preview of the frame from the game and a README.
     ///   Unity -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.FigureExport.Run -figureOut DIR
-    ///       [-figureFight duel] [-figureKind knight] [-figureFrame N] [-figureName sallet-knight]
+    ///       [-figureFight duel | -figureSeed S (a sallet knight versus fought here)] [-figureKind knight] [-figureFrame N] [-figureName sallet-knight] [-figurePair]
     /// The frame, unless given, is the one the rules below like best: he is up (not down or out), his pelvis near its highest, both feet on the ground,
     /// both hands well above his pelvis (the weapon held up), the foe at least 2.4 m off, the pelvis still. Needs a graphics device (no -nographics);
     /// exits the editor itself. -figureList logs every replay's men and their outfits.
@@ -24,6 +24,8 @@ namespace Hacs.Viewer.Editor
     public static class FigureExport
     {
         private const int Width = 1200, Height = 1600;
+        /// <summary>Editor ticks a newly opened fight is drawn before its previews.</summary>
+        private const int WarmTicks = 60;
 
         public static void List()
         {
@@ -49,10 +51,19 @@ namespace Hacs.Viewer.Editor
             string name = Argument("-figureName") ?? "sallet-knight";
             Directory.CreateDirectory(outDir);
             BattleViewer viewer = OpenScene();
-            int replay = -1;
-            for (int r = 0; r < viewer.ReplayCount; r++) if (viewer.ReplayName(r) == fight) replay = r;
-            if (replay < 0) throw new InvalidOperationException("no replay " + fight);
-            viewer.Open(replay);
+            if (Argument("-figureSeed") != null)
+            {
+                // (a versus fought here: sallet knight against sallet knight at that seed, FigureHalfSword)
+                int seed = int.Parse(Argument("-figureSeed"), CultureInfo.InvariantCulture);
+                fight = "versus-" + seed;
+                viewer.Open(FigureHalfSword.Fight(seed).Frames);
+            }
+            else
+            {
+                int replay = Replay(viewer, fight);
+                if (replay < 0) throw new InvalidOperationException("no replay " + fight);
+                viewer.Open(replay);
+            }
             viewer.Playback.Playing = false;
             viewer.Official = true;
             IFrameSource source = viewer.Source;
@@ -90,8 +101,18 @@ namespace Hacs.Viewer.Editor
             };
             bool pairOut = Array.IndexOf(Environment.GetCommandLineArgs(), "-figurePair") >= 0;
             var sink = new Sink(man * Rig.BoneCount, pairOut && foe >= 0 ? foe * Rig.BoneCount : -1);
+            int warm = WarmTicks;
             RunPerTick(() =>
             {
+                if (warm > 0)
+                {
+                    // (drawn for a while first, so the men's own skins, armour and helmets, made off the main thread, are in before the tap)
+                    warm--;
+                    viewer.Playback.SeekFrame(frame);
+                    viewer.DrawFrame();
+                    System.Threading.Thread.Sleep(20);
+                    return true;
+                }
                 if (views.Count == 0)
                 {
                     viewer.AfterCameraPlaced = null;
@@ -133,6 +154,11 @@ namespace Hacs.Viewer.Editor
             public Vector3 Pelvis, Facing;
             public float Sole;
             public string Reach = "?";
+            /// <summary>The fight drawn, where it is not one of the viewer's replays (a versus fought here); a side view too; the previews' file name.</summary>
+            public IFrameSource Source;
+            public bool Side;
+            public string FilePrefix;
+            public string FileName => FilePrefix ?? (Foe >= 0 ? "duel-" : "") + Fight + "-frame" + Frame;
         }
 
         /// <summary>
@@ -167,6 +193,138 @@ namespace Hacs.Viewer.Editor
                 if (best.TryGetValue(k, out Pose pose)) poses.Add(pose);
                 else Debug.Log("[figure] no " + k + " pose in " + string.Join(",", fights));
             }
+            RenderPoses(viewer, poses, outDir, done: _ =>
+            {
+                var readme = new StringBuilder();
+                readme.AppendLine("# Sallet knight pose options");
+                readme.AppendLine();
+                readme.AppendLine("Previews only (no mesh): front and three-quarter of each pose, from the game's viewer, by Hacs.Viewer.Editor.FigureExport.Poses (mac/figure-export).");
+                readme.AppendLine("Reach: the sword's farthest point from the vertical line through his pelvis, flat (mm); the smaller, the easier it prints.");
+                readme.AppendLine("Two-figure options (duel-*.png): the knight and his foe, the camera across the line between them; -figurePair keeps both men in the export, each part's group named knight-* or foe-*.");
+                readme.AppendLine("Re-export: aw-unity <aw-figure worktree> <log> -executeMethod Hacs.Viewer.Editor.FigureExport.Run -figureOut ~/Documents/unix_workspace/aw-logs/figure -figureFight F -figureFrame N (needs graphics, no -nographics).");
+                readme.AppendLine();
+                foreach (Pose pose in poses)
+                    if (pose.Foe >= 0)
+                        readme.AppendLine("- duel-" + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png: TWO FIGURES, " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; " + pose.Why
+                            + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + " -figurePair`");
+                    else
+                    readme.AppendLine("- " + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png" + (pose.Kind.StartsWith("lunge") ? " / -side.png" : "") + ": " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; sword reach " + pose.Reach + " mm; " + pose.Why
+                        + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + "`");
+                File.WriteAllText(Path.Combine(outDir, "README.md"), readme.ToString());
+            });
+        }
+
+        /// <summary>
+        /// -figureHalfSword: sallet knight against sallet knight (versus, "plate" both sides) fought on the C# sim at each seed of -figureSeeds (default
+        /// 1-8; <see cref="FigureHalfSword"/>), every frame where the sim has one or both men at the half-sword (his weapon gripped at the half, or his
+        /// AI's half-sword hold) weighed: both up, 0.6 to 1.3 m apart, both gripped at the half best, the blades touching, a point at the other's visor
+        /// or armpit; the best -figureTake (3) frames, 60 frames apart or more, rendered front, three-quarter and side as halfsword-SEED-frameN-*.png,
+        /// with README lines added (or replaced) under "Half-sword pairs" in -figureOut's README.md.
+        /// </summary>
+        public static void HalfSwordPoses()
+        {
+            string outDir = Argument("-figureOut") ?? throw new ArgumentException("-figureOut <dir> is required");
+            int take = int.Parse(Argument("-figureTake") ?? "3", CultureInfo.InvariantCulture);
+            var seeds = new List<int>();
+            foreach (string part in (Argument("-figureSeeds") ?? "1-8").Split(','))
+            {
+                string[] r = part.Split('-');
+                for (int k = int.Parse(r[0]); k <= int.Parse(r[r.Length - 1]); k++) seeds.Add(k);
+            }
+            Directory.CreateDirectory(outDir);
+            BattleViewer viewer = OpenScene();
+            var found = new List<Pose>();
+            var log = new StringBuilder();
+            foreach (int seed in seeds)
+            {
+                FigureHalfSword.Fought fought = FigureHalfSword.Fight(seed);
+                int gripped = 0, held = 0;
+                foreach (byte[] h in fought.Half) foreach (byte b in h) { if ((b & 2) != 0) gripped++; if ((b & 1) != 0) held++; }
+                string line = "seed " + seed + ": " + fought.Frames.FrameCount + " frames, half-sword taken " + fought.Takes + " times, man-frames gripped at the half " + gripped + ", held by the AI " + held;
+                Debug.Log("[figure] " + line);
+                log.AppendLine(line);
+                ScanHalfSword(fought, found);
+            }
+            found.Sort((x, y) => y.Score.CompareTo(x.Score));
+            var poses = new List<Pose>();
+            foreach (Pose p in found)
+            {
+                if (poses.Count >= take) break;
+                bool near = false;
+                foreach (Pose q in poses) if (q.Fight == p.Fight && Mathf.Abs(q.Frame - p.Frame) < 60) near = true;
+                if (!near) poses.Add(p);
+            }
+            File.WriteAllText(Path.Combine(outDir, "halfsword-scan.txt"), log.ToString() + found.Count + " frames passed the rules\n");
+            if (poses.Count == 0) { Debug.Log("[figure] no half-sword pair frame in seeds " + string.Join(",", seeds)); EditorApplication.Exit(0); return; }
+            RenderPoses(viewer, poses, outDir, done: _ =>
+            {
+                string path = Path.Combine(outDir, "README.md");
+                string text = File.Exists(path) ? File.ReadAllText(path) : "# Sallet knight pose options\n";
+                int cut = text.IndexOf("\n## Half-sword pairs", StringComparison.Ordinal);
+                if (cut >= 0) text = text.Substring(0, cut + 1);
+                var o = new StringBuilder(text.TrimEnd('\n')).Append("\n\n## Half-sword pairs (sallet knight against sallet knight)\n\n");
+                o.Append("Fought fresh on the C# sim: the versus entry, Noble Knight (roster key plate: Gothic plate, sallet, longsword) on both sides, the AI on both, one fight a seed. ");
+                o.Append("Half-sword is the sim's own state, read from the world each step (the weapon gripped at the half: the off hand on the blade; and the AI's half-sword hold), not guessed from the hands. ");
+                o.Append("Previews front, three-quarter (45 degrees) and side (90: along the line between them).\n");
+                o.Append("Re-export: aw-unity <aw-figure worktree> <log> -executeMethod Hacs.Viewer.Editor.FigureExport.Run -figureOut ~/Documents/unix_workspace/aw-logs/figure -figureSeed S -figureFrame N -figurePair (needs graphics).\n\n");
+                foreach (Pose p in poses)
+                    o.Append("- ").Append(p.FileName).Append("-front.png / -threequarter.png / -side.png: seed ").Append(p.Fight.Substring("versus-".Length)).Append(", frame ").Append(p.Frame)
+                        .Append("; ").Append(p.Kind).Append("; ").Append(p.Why).Append(". Re-export: `-figureSeed ").Append(p.Fight.Substring("versus-".Length)).Append(" -figureFrame ").Append(p.Frame).Append(" -figurePair`\n");
+                File.WriteAllText(path, o.ToString());
+            });
+        }
+
+        private static void ScanHalfSword(FigureHalfSword.Fought fought, List<Pose> into)
+        {
+            IFrameSource source = fought.Frames;
+            FrameBuffer f = source.CreateBuffer();
+            int a = 0, b = -1;
+            for (int i = 1; i < source.FighterCount && b < 0; i++) if (source.Fighter(i).Corner != source.Fighter(a).Corner) b = i;
+            if (b < 0) return;
+            float sole = float.MaxValue;
+            for (int i = 0; i < source.FrameCount; i++)
+            {
+                source.ReadFrame(i, f);
+                sole = Mathf.Min(sole, Mathf.Min(Mathf.Min(f.Particle(a, P.LFoot).y, f.Particle(a, P.RFoot).y), Mathf.Min(f.Particle(b, P.LFoot).y, f.Particle(b, P.RFoot).y)));
+            }
+            string fight = "versus-" + fought.Seed;
+            for (int i = 10; i < source.FrameCount && i < fought.Half.Count; i++)
+            {
+                byte[] h = fought.Half[i];
+                bool gripA = (h[a] & 2) != 0, gripB = (h[b] & 2) != 0, holdA = (h[a] & 1) != 0, holdB = (h[b] & 1) != 0;
+                if (!gripA && !gripB) continue;
+                source.ReadFrame(i, f);
+                if (FrameFlags.State(f.Flags[a]) != FrameFlags.Up || FrameFlags.State(f.Flags[b]) != FrameFlags.Up) continue;
+                Vector3 pa = f.Particle(a, P.Pelvis), pb = f.Particle(b, P.Pelvis);
+                float gap = Flat(pb - pa).magnitude;
+                if (gap < 0.6f || gap > 1.3f) continue;
+                if (!WeaponPlacement.Weapon(f.MainArms, a * 9, out Matrix4x4 wa) || !WeaponPlacement.Weapon(f.MainArms, b * 9, out Matrix4x4 wb)) continue;
+                Vector3 ga = wa.GetColumn(3), gb = wb.GetColumn(3), da = ((Vector3)wa.GetColumn(1)).normalized, db = ((Vector3)wb.GetColumn(1)).normalized;
+                float blades = SegmentGap(ga + da * 0.25f, ga + da * 1.1f, gb + db * 0.25f, gb + db * 1.1f);
+                // (where each point goes: the nearest of the other's visor (head), throat (neck) and armpits (shoulders))
+                float Aim(Vector3 tip, int other) => Mathf.Min((tip - f.Particle(other, P.Head)).magnitude, Mathf.Min((tip - f.Particle(other, P.Neck)).magnitude,
+                    Mathf.Min((tip - f.Particle(other, P.LShoulder)).magnitude, (tip - f.Particle(other, P.RShoulder)).magnitude)));
+                float aimA = Aim(ga + da * 1.1f, b), aimB = Aim(gb + db * 1.1f, a);
+                float feet = Mathf.Max(Mathf.Max(f.Particle(a, P.LFoot).y, f.Particle(a, P.RFoot).y), Mathf.Max(f.Particle(b, P.LFoot).y, f.Particle(b, P.RFoot).y)) - sole;
+                bool planted = feet < 0.08f;
+                int both = (gripA ? 1 : 0) + (gripB ? 1 : 0);
+                float aim = Mathf.Min(gripA ? aimA : 9f, gripB ? aimB : 9f);
+                float score = both * 2f + (blades < 0.05f ? 1f : blades < 0.15f ? 0.4f : 0f) - aim * 1.5f - Mathf.Abs(gap - 0.9f) + (planted ? 0.8f : 0f);
+                Vector3 mid = (pa + pb) * 0.5f;
+                Vector3 across = Vector3.Cross(Vector3.up, Flat(pb - pa)).normalized;
+                if (Vector3.Dot(across, -Flat(mid)) < 0f) across = -across;
+                string why = string.Format(CultureInfo.InvariantCulture,
+                    "{0:0.00} m apart (pelvis to pelvis); blades {1:0.00} m apart at the nearest{2}; points {3:0.00} m (red) and {4:0.00} m (blue) from the other's visor, throat or armpit; feet {5}",
+                    gap, blades, blades < 0.05f ? " (TOUCHING)" : "", aimA, aimB, planted ? "all down" : "not all down (" + feet.ToString("0.00", CultureInfo.InvariantCulture) + " m)");
+                string what = both == 2 ? "both at the half-sword" : (gripA ? "red" : "blue") + " at the half-sword, the other " + ((gripA ? holdB : holdA) ? "taking it" : "with his whole sword");
+                into.Add(new Pose { Fight = fight, Frame = i, Man = a, Foe = b, Kind = what, Score = score, Pelvis = mid, Facing = across, Sole = sole, Why = why, Source = source, Side = true,
+                    FilePrefix = "halfsword-" + fought.Seed + "-frame" + i });
+            }
+        }
+
+        /// <summary>Each pose's previews (front, three-quarter; a side where asked), the tap first for his sword's reach; <paramref name="done"/> then, and the editor left.</summary>
+        private static void RenderPoses(BattleViewer viewer, List<Pose> poses, string outDir, Action<List<Pose>> done)
+        {
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             viewer.ViewCamera.targetTexture = target;
             viewer.ViewCamera.aspect = Width / (float)Height;
@@ -174,8 +332,8 @@ namespace Hacs.Viewer.Editor
             foreach (Pose pose in poses)
             {
                 steps.Enqueue((pose, "tap", 0f)); steps.Enqueue((pose, "front", pose.Foe >= 0 ? 0f : 12f)); steps.Enqueue((pose, "threequarter", 45f));
-                // (a thrust points at the front lens: from the side too, where it reads)
-                if (pose.Kind.StartsWith("lunge")) steps.Enqueue((pose, "side", 90f));
+                // (a thrust points at the front lens: from the side too, where it reads; a pair asked for its side)
+                if (pose.Kind.StartsWith("lunge") || pose.Side) steps.Enqueue((pose, "side", 90f));
             }
             (Pose Pose, string View, float Turn) now = default;
             viewer.AfterCameraPlaced = v =>
@@ -212,6 +370,7 @@ namespace Hacs.Viewer.Editor
             };
             Sink sink = null;
             string open = null;
+            int warm = 0;
             RunPerTick(() =>
             {
                 if (steps.Count == 0)
@@ -219,26 +378,26 @@ namespace Hacs.Viewer.Editor
                     viewer.AfterCameraPlaced = null;
                     viewer.ViewCamera.targetTexture = null;
                     target.Release();
-                    var readme = new StringBuilder();
-                    readme.AppendLine("# Sallet knight pose options");
-                    readme.AppendLine();
-                    readme.AppendLine("Previews only (no mesh): front and three-quarter of each pose, from the game's viewer, by Hacs.Viewer.Editor.FigureExport.Poses (mac/figure-export).");
-                    readme.AppendLine("Reach: the sword's farthest point from the vertical line through his pelvis, flat (mm); the smaller, the easier it prints.");
-                    readme.AppendLine("Two-figure options (duel-*.png): the knight and his foe, the camera across the line between them; -figurePair keeps both men in the export, each part's group named knight-* or foe-*.");
-                    readme.AppendLine("Re-export: aw-unity <aw-figure worktree> <log> -executeMethod Hacs.Viewer.Editor.FigureExport.Run -figureOut ~/Documents/unix_workspace/aw-logs/figure -figureFight F -figureFrame N (needs graphics, no -nographics).");
-                    readme.AppendLine();
-                    foreach (Pose pose in poses)
-                        if (pose.Foe >= 0)
-                            readme.AppendLine("- duel-" + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png: TWO FIGURES, " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; " + pose.Why
-                                + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + " -figurePair`");
-                        else
-                        readme.AppendLine("- " + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png" + (pose.Kind.StartsWith("lunge") ? " / -side.png" : "") + ": " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; sword reach " + pose.Reach + " mm; " + pose.Why
-                            + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + "`");
-                    File.WriteAllText(Path.Combine(outDir, "README.md"), readme.ToString());
+                    done(poses);
                     return false;
                 }
-                now = steps.Dequeue();
-                if (open != now.Pose.Fight) { viewer.Open(Replay(viewer, now.Pose.Fight)); viewer.Playback.Playing = false; viewer.Official = true; open = now.Pose.Fight; }
+                now = steps.Peek();
+                if (open != now.Pose.Fight)
+                {
+                    if (now.Pose.Source != null) viewer.Open(now.Pose.Source); else viewer.Open(Replay(viewer, now.Pose.Fight));
+                    viewer.Playback.Playing = false; viewer.Official = true; open = now.Pose.Fight;
+                    warm = WarmTicks;
+                }
+                if (warm > 0)
+                {
+                    // (a fight just opened: drawn for a while first, so the men's own skins, armour and helmets, made off the main thread, are in)
+                    warm--;
+                    viewer.Playback.SeekFrame(now.Pose.Frame);
+                    viewer.DrawFrame();
+                    System.Threading.Thread.Sleep(20);
+                    return true;
+                }
+                steps.Dequeue();
                 viewer.Playback.SeekFrame(now.Pose.Frame);
                 viewer.SnapCamera();
                 if (now.View == "tap")
@@ -255,7 +414,7 @@ namespace Hacs.Viewer.Editor
                 RenderTexture.active = target;
                 shot.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
                 RenderTexture.active = null;
-                string path = Path.Combine(outDir, (now.Pose.Foe >= 0 ? "duel-" : "") + now.Pose.Fight + "-frame" + now.Pose.Frame + "-" + now.View + ".png");
+                string path = Path.Combine(outDir, now.Pose.FileName + "-" + now.View + ".png");
                 File.WriteAllBytes(path, shot.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(shot);
                 Debug.Log("[figure] " + now.Pose.Kind + " " + path + " reach " + now.Pose.Reach + " mm; " + now.Pose.Why);
@@ -650,7 +809,7 @@ namespace Hacs.Viewer.Editor
             readme.AppendLine();
             readme.AppendLine("- Fight: the replay '" + fight + "', frame " + frame + ".");
             readme.AppendLine("- Why this frame: " + because + ".");
-            readme.AppendLine("- Units: millimetres, at real scale. Y up, the lowest point (the sabatons' soles) on y = 0, his pelvis over x = z = 0. Right-handed (Unity's z turned about).");
+            readme.AppendLine("- Units: millimetres, at real scale. Y up, the lowest point (the sabatons' soles) on y = 0, " + (pair >= 0 ? "the middle between the two men's pelvises" : "his pelvis") + " over x = z = 0. Right-handed (Unity's z turned about)." + (pair >= 0 ? " Two men: groups knight-* (the first knight) and foe-* (his opponent)." : ""));
             readme.AppendLine(string.Format(CultureInfo.InvariantCulture, "- Size: {0:0} mm wide (x), {1:0} mm tall (y), {2:0} mm deep (z); {3} triangles.", max.x - min.x, max.y - min.y, max.z - min.z, triangles));
             readme.AppendLine("- Files: " + name + ".obj (one object and group a part), " + name + ".stl (binary, all parts in one), " + name + "-front.png and " + name + "-threequarter.png (the frame in the game), " + name + "-parts.txt (every mesh drawn that frame, kept or left).");
             readme.AppendLine("- Not watertight: the parts are the game's open shells (plates, cloth, the loft), overlapping where they are worn. Repair and thicken before printing.");
