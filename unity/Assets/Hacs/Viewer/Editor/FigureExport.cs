@@ -88,7 +88,8 @@ namespace Hacs.Viewer.Editor
                 t.LookAt(look);
                 v.ViewCamera.fieldOfView = 58f;
             };
-            var sink = new Sink(man * Rig.BoneCount);
+            bool pairOut = Array.IndexOf(Environment.GetCommandLineArgs(), "-figurePair") >= 0;
+            var sink = new Sink(man * Rig.BoneCount, pairOut && foe >= 0 ? foe * Rig.BoneCount : -1);
             RunPerTick(() =>
             {
                 if (views.Count == 0)
@@ -96,7 +97,7 @@ namespace Hacs.Viewer.Editor
                     viewer.AfterCameraPlaced = null;
                     viewer.ViewCamera.targetTexture = null;
                     target.Release();
-                    Write(outDir, name, sink, at, man, foe, ground, frame, fight, info, because);
+                    Write(outDir, name, sink, at, man, pairOut ? foe : -1, foe, ground, frame, fight, info, because);
                     return false;
                 }
                 now = views.Dequeue();
@@ -120,6 +121,336 @@ namespace Hacs.Viewer.Editor
                 Debug.Log("[figure] " + path);
                 return true;
             });
+        }
+
+        // ---- pose options (previews only)
+
+        private sealed class Pose
+        {
+            public string Fight, Kind, Why;
+            public int Frame, Man, Foe = -1;
+            public float Score = float.MinValue;
+            public Vector3 Pelvis, Facing;
+            public float Sole;
+            public string Reach = "?";
+        }
+
+        /// <summary>
+        /// -figurePoses: up to four guards of the man (the given frame, a high guard over or beside the shoulder, a half-sword grip, a lunge or strike) scanned
+        /// over the fights of -figureFights (default duel,staff,2v2), each rendered front and three-quarter into -figureOut with a README line: no mesh written.
+        ///   -executeMethod Hacs.Viewer.Editor.FigureExport.Poses -figureOut DIR [-figureFights duel,staff,2v2] [-figureKind knight] [-figureGuard duel:34]
+        /// </summary>
+        public static void Poses()
+        {
+            string outDir = Argument("-figureOut") ?? throw new ArgumentException("-figureOut <dir> is required");
+            string kind = Argument("-figureKind") ?? "knight";
+            string[] fights = (Argument("-figureFights") ?? "duel,staff,2v2").Split(',');
+            string[] guard = (Argument("-figureGuard") ?? "duel:34").Split(':');
+            Directory.CreateDirectory(outDir);
+            BattleViewer viewer = OpenScene();
+            var best = new Dictionary<string, Pose>();
+            foreach (string fight in fights)
+            {
+                int replay = Replay(viewer, fight);
+                if (replay < 0) { Debug.LogWarning("[figure] no replay " + fight); continue; }
+                viewer.Open(replay);
+                IFrameSource source = viewer.Source;
+                int man = -1;
+                for (int i = 0; i < source.FighterCount && man < 0; i++) if (source.Fighter(i).Dress != null && source.Fighter(i).Dress.Kind == kind) man = i;
+                if (man < 0) continue;
+                ScanPoses(source, fight, man, best, fight == guard[0] ? int.Parse(guard[1]) : -1);
+                ScanPairs(source, fight, man, best);
+            }
+            var poses = new List<Pose>();
+            foreach (string k in new[] { "guard", "high", "halfsword", "lunge", "pair:bind", "pair:parry", "pair:guards" })
+            {
+                if (best.TryGetValue(k, out Pose pose)) poses.Add(pose);
+                else Debug.Log("[figure] no " + k + " pose in " + string.Join(",", fights));
+            }
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            viewer.ViewCamera.targetTexture = target;
+            viewer.ViewCamera.aspect = Width / (float)Height;
+            var steps = new Queue<(Pose Pose, string View, float Turn)>();
+            foreach (Pose pose in poses)
+            {
+                steps.Enqueue((pose, "tap", 0f)); steps.Enqueue((pose, "front", pose.Foe >= 0 ? 0f : 12f)); steps.Enqueue((pose, "threequarter", 45f));
+                // (a thrust points at the front lens: from the side too, where it reads)
+                if (pose.Kind.StartsWith("lunge")) steps.Enqueue((pose, "side", 90f));
+            }
+            (Pose Pose, string View, float Turn) now = default;
+            viewer.AfterCameraPlaced = v =>
+            {
+                // (the others moved 500 m off for the previews, so nobody stands in front of him)
+                Alone(v.Drawn, now.Pose.Man, now.Pose.Foe);
+                bool pair = now.Pose.Foe >= 0;
+                Vector3 look = new Vector3(now.Pose.Pelvis.x, now.Pose.Sole + 0.95f, now.Pose.Pelvis.z);
+                float far = pair ? 3.6f : 2.7f, half = pair ? 1.7f : 1.3f;
+                // (the lens kept inside the ring's ropes: along each bearing within 40 degrees of the view's, as far as 2.7 m or to 0.25 m short of the
+                // ropes; the bearing that lets it stand farthest, the view's own when ties; the angle opened to fit him nearer)
+                ArenaInfo arena = v.Source.Arena;
+                Vector3 way = Quaternion.Euler(0f, now.Turn, 0f) * now.Pose.Facing;
+                float room = 0f, bestScore = float.MinValue;
+                // (a side view may come from either side: the one with room)
+                for (int side = 0; side < (now.View == "side" ? 2 : 1); side++)
+                for (float d = -40f; d <= 40f; d += 5f)
+                {
+                    Vector3 w = Quaternion.Euler(0f, (side == 0 ? now.Turn : -now.Turn) + d, 0f) * now.Pose.Facing;
+                    float r = far;
+                    if (arena != null && arena.HalfX > 0f && arena.HalfZ > 0f)
+                    {
+                        float tx = Mathf.Abs(w.x) > 1e-4f ? ((w.x > 0 ? arena.HalfX : -arena.HalfX) - look.x) / w.x : 99f;
+                        float tz = Mathf.Abs(w.z) > 1e-4f ? ((w.z > 0 ? arena.HalfZ : -arena.HalfZ) - look.z) / w.z : 99f;
+                        r = Mathf.Clamp(Mathf.Min(tx, tz) - 0.25f, 1.4f, far);
+                    }
+                    float score = r - Mathf.Abs(d) * 0.006f;
+                    if (score > bestScore) { bestScore = score; way = w; room = r; }
+                }
+                Transform t = v.ViewCamera.transform;
+                t.position = look + way * room + Vector3.up * 0.25f;
+                v.ViewCamera.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(half / room) * Mathf.Rad2Deg, 55f, 85f);
+                t.LookAt(look);
+            };
+            Sink sink = null;
+            string open = null;
+            RunPerTick(() =>
+            {
+                if (steps.Count == 0)
+                {
+                    viewer.AfterCameraPlaced = null;
+                    viewer.ViewCamera.targetTexture = null;
+                    target.Release();
+                    var readme = new StringBuilder();
+                    readme.AppendLine("# Sallet knight pose options");
+                    readme.AppendLine();
+                    readme.AppendLine("Previews only (no mesh): front and three-quarter of each pose, from the game's viewer, by Hacs.Viewer.Editor.FigureExport.Poses (mac/figure-export).");
+                    readme.AppendLine("Reach: the sword's farthest point from the vertical line through his pelvis, flat (mm); the smaller, the easier it prints.");
+                    readme.AppendLine("Two-figure options (duel-*.png): the knight and his foe, the camera across the line between them; -figurePair keeps both men in the export, each part's group named knight-* or foe-*.");
+                    readme.AppendLine("Re-export: aw-unity <aw-figure worktree> <log> -executeMethod Hacs.Viewer.Editor.FigureExport.Run -figureOut ~/Documents/unix_workspace/aw-logs/figure -figureFight F -figureFrame N (needs graphics, no -nographics).");
+                    readme.AppendLine();
+                    foreach (Pose pose in poses)
+                        if (pose.Foe >= 0)
+                            readme.AppendLine("- duel-" + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png: TWO FIGURES, " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; " + pose.Why
+                                + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + " -figurePair`");
+                        else
+                        readme.AppendLine("- " + pose.Fight + "-frame" + pose.Frame + "-front.png / -threequarter.png" + (pose.Kind.StartsWith("lunge") ? " / -side.png" : "") + ": " + pose.Kind + "; fight '" + pose.Fight + "', frame " + pose.Frame + "; sword reach " + pose.Reach + " mm; " + pose.Why
+                            + ". Re-export: `-figureFight " + pose.Fight + " -figureFrame " + pose.Frame + "`");
+                    File.WriteAllText(Path.Combine(outDir, "README.md"), readme.ToString());
+                    return false;
+                }
+                now = steps.Dequeue();
+                if (open != now.Pose.Fight) { viewer.Open(Replay(viewer, now.Pose.Fight)); viewer.Playback.Playing = false; viewer.Official = true; open = now.Pose.Fight; }
+                viewer.Playback.SeekFrame(now.Pose.Frame);
+                viewer.SnapCamera();
+                if (now.View == "tap")
+                {
+                    sink = new Sink(now.Pose.Man * Rig.BoneCount);
+                    DrawTap.Sink = sink;
+                    try { viewer.DrawFrame(); } finally { DrawTap.Sink = null; }
+                    now.Pose.Reach = Reach(sink, viewer.Source, now.Pose);
+                    return true;
+                }
+                viewer.DrawFrame();
+                viewer.ViewCamera.Render();
+                var shot = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
+                RenderTexture.active = target;
+                shot.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                RenderTexture.active = null;
+                string path = Path.Combine(outDir, (now.Pose.Foe >= 0 ? "duel-" : "") + now.Pose.Fight + "-frame" + now.Pose.Frame + "-" + now.View + ".png");
+                File.WriteAllBytes(path, shot.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(shot);
+                Debug.Log("[figure] " + now.Pose.Kind + " " + path + " reach " + now.Pose.Reach + " mm; " + now.Pose.Why);
+                return true;
+            });
+        }
+
+        /// <summary>Every man but <paramref name="man"/> moved 500 m along x in the frame about to be drawn (his particles, weapons and shields).</summary>
+        private static void Alone(FrameBuffer f, int man, int also = -1)
+        {
+            const float Away = 500f;
+            for (int o = 0; o < f.FighterCount; o++)
+            {
+                if (o == man || o == also) continue;
+                for (int p = 0; p < P.Count; p++) f.Particles[o * P.Count * 3 + p * 3] += Away;
+                f.Main[o * 6] += Away; f.Main[o * 6 + 3] += Away;
+                f.Off[o * 6] += Away; f.Off[o * 6 + 3] += Away;
+                f.ShieldCentre[o * 3] += Away;
+                f.MainArms[o * 9] += Away;
+                f.OffArms[o * 9] += Away;
+            }
+        }
+
+        private static int Replay(BattleViewer viewer, string fight)
+        {
+            for (int r = 0; r < viewer.ReplayCount; r++) if (viewer.ReplayName(r) == fight) return r;
+            return -1;
+        }
+
+        /// <summary>The sword's farthest drawn point from the vertical through his pelvis, flat, in mm (his weapon pieces: the kit nearest him, within 1.8 m).</summary>
+        private static string Reach(Sink sink, IFrameSource source, Pose pose)
+        {
+            FrameBuffer at = source.CreateBuffer();
+            source.ReadFrame(pose.Frame, at);
+            float far = 0f;
+            foreach (Part p in sink.Parts)
+            {
+                if (p.Skinned || GroupOf(p) != "weapon" || p.Triangles == null || p.Triangles.Length == 0) continue;
+                Vector3 centre = Vector3.zero;
+                foreach (int i in p.Triangles) centre += p.Vertices[i];
+                centre /= p.Triangles.Length;
+                float mine = Flat(centre - pose.Pelvis).magnitude;
+                bool his = mine < 1.8f;
+                for (int o = 0; o < source.FighterCount && his; o++) if (o != pose.Man && Flat(centre - at.Particle(o, P.Pelvis)).magnitude < mine) his = false;
+                if (!his) continue;
+                foreach (int i in p.Triangles) far = Mathf.Max(far, Flat(p.Vertices[i] - pose.Pelvis).magnitude);
+            }
+            return far > 0f ? (far * 1000f).ToString("0", CultureInfo.InvariantCulture) : "?";
+        }
+
+        /// <summary>
+        /// Two-figure moments of the man and his nearest foe: a bind (the blades within 4 cm of each other, no harm done near), a strike meeting a parry (a
+        /// steel-on-steel meeting between them, no harm), both on guard facing each other close (1.2 to 2.2 m, blades up, feet down). Both up, at most 2.5 m
+        /// apart, nobody hurt within 8 frames. The pose's pelvis and facing are the pair's middle and the way across their line.
+        /// </summary>
+        private static void ScanPairs(IFrameSource source, string fight, int man, Dictionary<string, Pose> best)
+        {
+            FrameBuffer f = source.CreateBuffer();
+            int corner = source.Fighter(man).Corner;
+            var hurt = new HashSet<int>();
+            var steel = new Dictionary<int, int>();
+            foreach (FightEvent e in source.Events)
+            {
+                if (e.Harm > 0f) for (int d = -8; d <= 8; d++) hurt.Add(e.Frame + d);
+                if ((e.Impact & FightEvent.SteelOnSteel) != 0 && (e.A == man || e.B == man)) steel[e.Frame] = e.A == man ? e.B : e.A;
+            }
+            float sole = float.MaxValue;
+            for (int i = 0; i < source.FrameCount; i++)
+            {
+                source.ReadFrame(i, f);
+                sole = Mathf.Min(sole, Mathf.Min(f.Particle(man, P.LFoot).y, f.Particle(man, P.RFoot).y));
+            }
+            for (int i = 30; i < source.FrameCount - 1; i++)
+            {
+                if (hurt.Contains(i)) continue;
+                source.ReadFrame(i, f);
+                if (FrameFlags.State(f.Flags[man]) != FrameFlags.Up) continue;
+                Vector3 pelvis = f.Particle(man, P.Pelvis);
+                int foe = -1; float gap = 99f;
+                for (int o = 0; o < source.FighterCount; o++)
+                {
+                    if (o == man || source.Fighter(o).Corner == corner || FrameFlags.State(f.Flags[o]) != FrameFlags.Up) continue;
+                    float d = Flat(f.Particle(o, P.Pelvis) - pelvis).magnitude;
+                    if (d < gap) { gap = d; foe = o; }
+                }
+                if (foe < 0 || gap > 2.5f || gap < 0.9f) continue;
+                // (nobody else within 1.5 m of either: a third man would be cut out of the print and stand in the picture's way)
+                bool crowded = false;
+                for (int o = 0; o < source.FighterCount; o++)
+                    if (o != man && o != foe && FrameFlags.State(f.Flags[o]) != FrameFlags.Out
+                        && Mathf.Min(Flat(f.Particle(o, P.Pelvis) - pelvis).magnitude, Flat(f.Particle(o, P.Pelvis) - f.Particle(foe, P.Pelvis)).magnitude) < 1.5f) crowded = true;
+                if (crowded) continue;
+                if (!WeaponPlacement.Weapon(f.MainArms, man * 9, out Matrix4x4 a) || !WeaponPlacement.Weapon(f.MainArms, foe * 9, out Matrix4x4 b)) continue;
+                Vector3 ga = a.GetColumn(3), gb = b.GetColumn(3), da = ((Vector3)a.GetColumn(1)).normalized, db = ((Vector3)b.GetColumn(1)).normalized;
+                float blades = SegmentGap(ga + da * 0.2f, ga + da * 0.95f, gb + db * 0.2f, gb + db * 0.8f);
+                float feet = Mathf.Max(f.Particle(man, P.LFoot).y, f.Particle(man, P.RFoot).y) - sole;
+                float footFoe = Mathf.Max(f.Particle(foe, P.LFoot).y, f.Particle(foe, P.RFoot).y) - sole;
+                bool planted = feet < 0.08f && footFoe < 0.08f;
+                float riseA = Mathf.Asin(Mathf.Clamp(da.y, -1f, 1f)) * Mathf.Rad2Deg, riseB = Mathf.Asin(Mathf.Clamp(db.y, -1f, 1f)) * Mathf.Rad2Deg;
+                Vector3 mid = (pelvis + f.Particle(foe, P.Pelvis)) * 0.5f;
+                Vector3 across = Vector3.Cross(Vector3.up, Flat(f.Particle(foe, P.Pelvis) - pelvis)).normalized;
+                // (across: the side of the line the arena's middle is on, so the lens stands inside the ring)
+                if (Vector3.Dot(across, -Flat(mid)) < 0f) across = -across;
+                string why = string.Format(CultureInfo.InvariantCulture, "{0:0.00} m apart (pelvis to pelvis); blades {1:0.00} m apart at the nearest{2}; blades rising {3:0} and {4:0} deg; feet {5}",
+                    gap, blades, blades < 0.04f ? " (TOUCHING)" : "", riseA, riseB, planted ? "all down" : "not all down");
+                void Offer(string k, float score, string what)
+                {
+                    foreach (var kv in best)
+                        if (kv.Key != k && kv.Key.StartsWith("pair:") && kv.Value.Fight == fight && Mathf.Abs(kv.Value.Frame - i) < 40) return;
+                    if (best.TryGetValue(k, out Pose had) && had.Score >= score) return;
+                    best[k] = new Pose { Fight = fight, Frame = i, Man = man, Foe = foe, Kind = what + " (with " + source.Fighter(foe).Name + ")", Score = score, Pelvis = mid, Facing = across, Sole = sole, Why = why };
+                }
+                if (blades < 0.04f && riseA > -10f && riseB > -10f)
+                    Offer("pair:bind", (planted ? 1f : 0f) - gap * 0.5f - blades * 5f, "bind: blades crossed");
+                if (steel.TryGetValue(i, out int other) && other == foe)
+                    Offer("pair:parry", (planted ? 1f : 0f) - gap * 0.5f, "a strike meeting a parry (steel on steel this frame)");
+                if (planted && gap > 1.2f && gap < 2.2f && riseA > 15f && riseB > 15f && blades > 0.1f)
+                    Offer("pair:guards", -Mathf.Abs(gap - 1.6f) + (riseA + riseB) / 180f, "both on guard, facing each other");
+            }
+        }
+
+        /// <summary>The nearest two segments come (sampled: 24 steps each way).</summary>
+        private static float SegmentGap(Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i <= 24; i++)
+            {
+                Vector3 p = Vector3.Lerp(a0, a1, i / 24f), d = b1 - b0;
+                float t = Mathf.Clamp01(Vector3.Dot(p - b0, d) / Mathf.Max(1e-6f, d.sqrMagnitude));
+                best = Mathf.Min(best, (p - (b0 + d * t)).magnitude);
+            }
+            return best;
+        }
+
+        private static void ScanPoses(IFrameSource source, string fight, int man, Dictionary<string, Pose> best, int guardFrame)
+        {
+            FrameBuffer f = source.CreateBuffer(), next = source.CreateBuffer();
+            float sole = float.MaxValue, top = 0f;
+            for (int i = 0; i < source.FrameCount; i++)
+            {
+                source.ReadFrame(i, f);
+                sole = Mathf.Min(sole, Mathf.Min(f.Particle(man, P.LFoot).y, f.Particle(man, P.RFoot).y));
+                top = Mathf.Max(top, f.Particle(man, P.Pelvis).y);
+            }
+            top -= sole;
+            // (frames he strikes or is struck: none within 8 frames of a meeting he is in, so nothing mid-hit)
+            var hit = new HashSet<int>();
+            foreach (FightEvent e in source.Events)
+                if (e.B == man && e.Harm > 0f) for (int d = -8; d <= 8; d++) hit.Add(e.Frame + d);
+            int corner = source.Fighter(man).Corner;
+            for (int i = 30; i < source.FrameCount - 1; i++)
+            {
+                source.ReadFrame(i, f);
+                source.ReadFrame(i + 1, next);
+                if (FrameFlags.State(f.Flags[man]) != FrameFlags.Up || hit.Contains(i)) continue;
+                if (!FrameFlags.HasMain(f.Flags[man]) || !WeaponPlacement.Weapon(f.MainArms, man * 9, out Matrix4x4 sword)) continue;
+                Vector3 pelvis = f.Particle(man, P.Pelvis);
+                float hip = pelvis.y - sole;
+                Vector3 lf = f.Particle(man, P.LFoot), rf = f.Particle(man, P.RFoot);
+                float footL = lf.y - sole, footR = rf.y - sole, apart = Flat(lf - rf).magnitude;
+                float nearest = 99f; Vector3 toFoe = Vector3.forward; float foeOff = 99f;
+                for (int o = 0; o < source.FighterCount; o++)
+                {
+                    if (o == man || FrameFlags.State(f.Flags[o]) == FrameFlags.Out) continue;
+                    float d = Flat(f.Particle(o, P.Pelvis) - pelvis).magnitude;
+                    nearest = Mathf.Min(nearest, d);
+                    if (source.Fighter(o).Corner != corner && d < foeOff) { foeOff = d; toFoe = Flat(f.Particle(o, P.Pelvis) - pelvis).normalized; }
+                }
+                if (nearest < 1.3f) continue;
+                float moving = (next.Particle(man, P.Pelvis) - pelvis).magnitude / source.FrameSeconds;
+                Vector3 blade = ((Vector3)sword.GetColumn(1)).normalized, grip = sword.GetColumn(3);
+                Vector3 tip = grip + blade * 0.95f;
+                float rise = Mathf.Asin(Mathf.Clamp(blade.y, -1f, 1f)) * Mathf.Rad2Deg;
+                float shoulder = (f.Particle(man, P.LShoulder).y + f.Particle(man, P.RShoulder).y) * 0.5f;
+                float reach = Flat(tip - pelvis).magnitude;
+                Vector3 lh = f.Particle(man, P.LHand), rh = f.Particle(man, P.RHand);
+                // (the hand farther up the blade: how far along it from the grip, and how far off its line)
+                Vector3 up = Vector3.Dot(lh - grip, blade) > Vector3.Dot(rh - grip, blade) ? lh : rh;
+                float along = Vector3.Dot(up - grip, blade), off = (up - grip - blade * along).magnitude;
+                bool planted = Mathf.Max(footL, footR) < 0.06f;
+                string common = string.Format(CultureInfo.InvariantCulture, "feet {0:0.00}/{1:0.00} m up, {2:0.00} m apart; pelvis {3:0.00} m (highest {4:0.00}); blade rising {5:0} deg; grip {6:0.00} m vs shoulders {7:0.00} m; nearest man {8:0.00} m; pelvis moving {9:0.00} m/s",
+                    footL, footR, apart, hip, top, rise, grip.y - sole, shoulder - sole, nearest, moving);
+                void Offer(string k, float score, string what)
+                {
+                    if (best.TryGetValue(k, out Pose had) && had.Score >= score) return;
+                    best[k] = new Pose { Fight = fight, Frame = i, Man = man, Kind = what, Score = score, Pelvis = pelvis, Facing = toFoe, Sole = sole, Why = common };
+                }
+                if (i == guardFrame) Offer("guard", float.MaxValue, "low guard, blade raised diagonally (the first export's frame)");
+                if (planted && moving < 1.2f && grip.y > shoulder - 0.08f && rise > 40f)
+                    Offer("high", (grip.y - shoulder) * 2f + rise / 90f - reach * 0.8f - moving * 0.2f, "high guard (vom Tag): grip at or over the shoulder, blade up");
+                if (along > 0.28f && off < 0.07f && Mathf.Max(footL, footR) < 0.1f)
+                    Offer("halfsword", along - off * 3f - reach * 0.3f, "half-sword: a hand " + (along * 100f).ToString("0", CultureInfo.InvariantCulture) + " cm up the blade");
+                if (apart > 0.7f && Mathf.Min(footL, footR) < 0.05f && Vector3.Dot(Flat(blade).normalized, toFoe) > 0.7f && Mathf.Abs(rise) < 35f && Vector3.Dot(Flat(tip - pelvis), toFoe) > 0.6f)
+                    Offer("lunge", apart + Vector3.Dot(Flat(tip - pelvis), toFoe) * 0.5f - (hip > top * 0.97f ? 0.2f : 0f), "lunge / thrust: wide stance, the point driven at the foe");
+            }
         }
 
         // ---- the frame
@@ -191,9 +522,9 @@ namespace Hacs.Viewer.Editor
         private sealed class Sink : DrawTap.ISink
         {
             public readonly List<Part> Parts = new List<Part>();
-            private readonly int _firstBone;
+            private readonly int _firstBone, _foeBone;
             private readonly List<Vector4> _bones = new List<Vector4>(), _weights = new List<Vector4>();
-            public Sink(int firstBone) { _firstBone = firstBone; }
+            public Sink(int firstBone, int foeBone = -1) { _firstBone = firstBone; _foeBone = foeBone; }
 
             public void Rigid(Mesh mesh, int submesh, Matrix4x4 matrix, string what)
             {
@@ -207,7 +538,7 @@ namespace Hacs.Viewer.Editor
             public void Skinned(Mesh mesh, int submesh, float[] rows, int firstBone, string what)
             {
                 // (only his own: every other man of the call is someone else)
-                if (firstBone != _firstBone || mesh == null || submesh >= mesh.subMeshCount) return;
+                if ((firstBone != _firstBone && firstBone != _foeBone) || mesh == null || submesh >= mesh.subMeshCount) return;
                 Vector3[] v = Read(mesh, what);
                 if (v == null) return;
                 mesh.GetUVs(2, _bones);
@@ -244,9 +575,10 @@ namespace Hacs.Viewer.Editor
 
         // ---- the files
 
-        private static void Write(string dir, string name, Sink sink, FrameBuffer at, int man, int foe, float ground, int frame, string fight, FighterInfo info, string because)
+        private static void Write(string dir, string name, Sink sink, FrameBuffer at, int man, int pair, int foe, float ground, int frame, string fight, FighterInfo info, string because)
         {
             Vector3 pelvis = at.Particle(man, P.Pelvis), foePelvis = foe >= 0 ? at.Particle(foe, P.Pelvis) : new Vector3(1e6f, 0, 0);
+            // (a pair: both men's, each part named for its man; the third and other men's left by distance as before)
             var kept = new List<(string Group, Part Part)>();
             var log = new StringBuilder();
             foreach (Part p in sink.Parts)
@@ -258,16 +590,21 @@ namespace Hacs.Viewer.Editor
                 foreach (int i in used) centre += p.Vertices[i];
                 centre /= used.Count;
                 float mine = Flat(centre - pelvis).magnitude, theirs = Flat(centre - foePelvis).magnitude;
-                bool his = p.Skinned || (mine < 1.6f && mine < theirs);
+                bool foes = pair >= 0 && (p.Skinned ? p.FirstBone == pair * Rig.BoneCount : theirs < mine && theirs < 1.6f);
+                bool his = foes || (p.Skinned ? p.FirstBone == man * Rig.BoneCount : mine < 1.6f && mine < theirs);
+                if (his && !p.Skinned)
+                    for (int o = 0; o < at.FighterCount; o++)
+                        if (o != man && o != pair && Flat(centre - at.Particle(o, P.Pelvis)).magnitude < Mathf.Min(mine, theirs)) his = false;
                 log.AppendFormat(CultureInfo.InvariantCulture, "{0} {1} [{2}] sub {3}: {4} tris, centre {5:0.00} m from him, {6:0.00} from the foe{7}\n", his ? "kept" : "left", p.What, p.Mesh, p.Submesh, p.Triangles.Length / 3, mine, theirs, p.Skinned ? " (skinned)" : "");
-                if (his) foreach (var split in Split(p, at, man)) kept.Add(split);
+                if (his) foreach (var split in Split(p, at, foes ? pair : man)) kept.Add(pair >= 0 ? ((foes ? "foe-" : "knight-") + split.Group, split.Part) : split);
             }
             File.WriteAllText(Path.Combine(dir, name + "-parts.txt"), log.ToString());
             if (kept.Count == 0) throw new InvalidOperationException("nothing of his was drawn");
             // millimetres, his pelvis over the origin, the lowest point on y = 0; OBJ's right-handed axes: Unity's z turned about (the winding turned with it)
             float lowest = float.MaxValue;
             foreach (var (_, p) in kept) foreach (int i in p.Triangles) lowest = Mathf.Min(lowest, p.Vertices[i].y);
-            Vector3 origin = new Vector3(pelvis.x, lowest, pelvis.z);
+            Vector3 centreOf = pair >= 0 ? (pelvis + foePelvis) * 0.5f : pelvis;
+            Vector3 origin = new Vector3(centreOf.x, lowest, centreOf.z);
             Vector3 Out(Vector3 v) { v -= origin; return new Vector3(v.x * 1000f, v.y * 1000f, -v.z * 1000f); }
             kept.Sort((x, y) => string.CompareOrdinal(x.Group, y.Group));
             var obj = new StringBuilder();
