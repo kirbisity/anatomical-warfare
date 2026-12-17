@@ -36,6 +36,7 @@ namespace Hacs.Viewer
         public void Add(in Matrix4x4 matrix, Color32 colour)
         {
             if (_count == MaxPerCall) Flush();
+            DrawTap.Sink?.Rigid(_mesh, 0, matrix, "kit:" + (_material != null ? _material.name : ""));
             _matrices[_count] = matrix;
             _colours[_count] = LookColor.ToLinear(new Vector4(colour.r / 255f, colour.g / 255f, colour.b / 255f, 1f));
             _count++;

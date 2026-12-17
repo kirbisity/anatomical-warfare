@@ -554,6 +554,7 @@ namespace Hacs.Viewer
                 man.Pixels = px;
                 double edge = LodPixels * (1 + (man.Far ? LodBand : -LodBand));
                 man.Far = man.Head.HasFar && px < edge;
+                DrawTap.Sink?.Rigid(man.Head.Mesh, 0, matrix, "head");
                 if (DrawParts.Heads) Graphics.DrawMesh(man.Head.Mesh, matrix, _full, 0, null, man.Far ? 1 : 0, man.Head.Block, ShadowCastingMode.On, true);
                 Instances++;
                 Calls++;
@@ -573,6 +574,7 @@ namespace Hacs.Viewer
                 {
                     int count = Math.Min(InstanceBatch.MaxPerCall, list.Count - from);
                     list.CopyTo(from, _matrices, 0, count);
+                    if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Rigid(pair.Key.Mesh, 0, _matrices[k], "head:painted");
                     if (DrawParts.Heads) Graphics.DrawMeshInstanced(pair.Key.Mesh, 0, _painted, _matrices, count, null, ShadowCastingMode.On, true);
                     Instances += count;
                     Calls++;
