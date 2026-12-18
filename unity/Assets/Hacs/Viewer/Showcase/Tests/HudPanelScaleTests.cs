@@ -89,5 +89,48 @@ namespace Hacs.Viewer.Showcase.Tests
                         Assert.GreaterOrEqual(scale, Mathf.Min(dpiScale, Mathf.Min(width / HudPanelScale.LeastWidth, height / HudPanelScale.LeastHeight)) - 1e-5f, at + ": not below the dpi's scale but for the cap");
                     }
         }
+
+        // (mac/ui-fit, the hub's call) the touch controls are finger targets: whatever the screen-height rule does to the HUD, each at least Apple's
+        // 44 pt. A point is the device's native scale in pixels (3 on these iPhones, 2 on the iPad); the rule itself knows only the dpi.
+        [TestCase(1179, 2556, 460f, 3f, TestName = "TouchTargets_iPhone15_portrait")]
+        [TestCase(2556, 1179, 460f, 3f, TestName = "TouchTargets_iPhone15_landscape")]
+        [TestCase(1290, 2796, 460f, 3f, TestName = "TouchTargets_iPhone15ProMax_portrait")]
+        [TestCase(2796, 1290, 460f, 3f, TestName = "TouchTargets_iPhone15ProMax_landscape")]
+        [TestCase(2048, 2732, 264f, 2f, TestName = "TouchTargets_iPadPro12_portrait")]
+        [TestCase(2732, 2048, 264f, 2f, TestName = "TouchTargets_iPadPro12_landscape")]
+        public void TouchTargetsAtLeast44Points(int width, int height, float dpi, float pixelsPerPoint)
+        {
+            PanelSettings asset = Resources.Load<PanelSettings>("LiveHud/LiveHudPanel");
+            float scale = HudPanelScale.ScaleFor(dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, width, height, LiveTouch.LeastTarget);
+            float hud = HudPanelScale.ScaleFor(dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, width, height);
+            Assert.GreaterOrEqual(scale, hud - 1e-6f, "never smaller than the HUD around them");
+
+            // every control as drawn (the buttons scheme: all of them), its smallest side in the panel's units
+            var go = new GameObject("touch targets test");
+            try
+            {
+                LiveTouch touch = go.AddComponent<LiveTouch>();
+                var host = new VisualElement();
+                touch.HostIn(host);
+                touch.Build(TouchControls.Buttons);
+                float least = float.MaxValue;
+                int controls = 0;
+                touch.Root.Query<VisualElement>().ForEach(e =>
+                {
+                    bool target = e.name == "touch-stick" || (e is Label && e.name != null && e.name.StartsWith("touch-"));
+                    if (!target) return;
+                    controls++;
+                    least = Mathf.Min(least, e.style.width.value.value, e.style.height.value.value);
+                });
+                Assert.Greater(controls, 4, "the stick and the buttons were found");
+                Assert.AreEqual(LiveTouch.LeastTarget, least, 1e-4f, "LeastTarget is the smallest control side");
+                float points = least * scale / pixelsPerPoint;
+                Assert.GreaterOrEqual(points, 44f - 1e-3f, $"{width}x{height} at {dpi} dpi: the smallest control is {points:0.#} pt");
+
+                // (the screen-height rule alone would not hold them on the phones: the floor does)
+                TestContext.WriteLine($"{width}x{height} at {dpi}: {points:0.#} pt; at the HUD's own scale {least * hud / pixelsPerPoint:0.#} pt");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
     }
 }

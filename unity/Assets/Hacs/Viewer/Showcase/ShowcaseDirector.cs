@@ -2131,11 +2131,13 @@ namespace Hacs.Viewer.Showcase
             Live.Pad.Ground = GroundAt;
             Hud = gameObject.AddComponent<LiveHud>();
             Hud.Watch = Live;
-            // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's)
+            // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's. mac/ui-fit: not a child of this object, whose UIDocument
+            // is the HUD's: a UIDocument under another's GameObject joins that one's panel, and the controls were drawn at the HUD's scale, not their own
+            // constant physical size (in the editor, UIDocument's assertion on their own panel asset). In this object's scene, ended with it above)
             if (LiveTouch.Wanted)
             {
                 var touch = new GameObject("LiveTouch");
-                touch.transform.SetParent(transform, false);
+                if (gameObject.scene.IsValid()) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(touch, gameObject.scene);
                 Touch = touch.AddComponent<LiveTouch>();
                 Touch.Watch = Live;
             }
