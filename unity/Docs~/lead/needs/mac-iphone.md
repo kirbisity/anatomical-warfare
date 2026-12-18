@@ -434,3 +434,7 @@ Command line alternative for step 6, once a team is set: `xcodebuild -project Un
 | A reimport on every checkout when this merges | all | `IosTextureImport`'s version makes each Library reimport the 783 pictures once (the metas already carry the result). |
 
 No hub-side C# failed to compile for iOS: IL2CPP built every assembly (Sim, Menu, Player, Viewer, Steam Audio's scripts) with no error.
+
+## Orientation (mac/ui-fit, 2026-12-18)
+
+- Phones: fights locked to landscape (hub call, 2026-12-18); the owner can overrule on the device run. Build-only in `PlayerBuild.BuildIos` (the whole app, menus too: Info.plist UISupportedInterfaceOrientations = LandscapeLeft, LandscapeRight); ProjectSettings untouched. The touch attack row is not wrapped.

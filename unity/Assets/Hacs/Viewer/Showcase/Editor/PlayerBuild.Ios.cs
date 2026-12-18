@@ -98,7 +98,10 @@ namespace Hacs.Viewer.Showcase.Editor
                 PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
                 PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
                 PlayerSettings.iOS.targetOSVersionString = IosMinimumVersion;
-                // (a battle is wide: landscape only, either way up)
+                // (a battle is wide: landscape only, either way up; for the build only, put back below, ProjectSettings untouched. The hub's call,
+                // 2026-12-18: on phones the fights are landscape-only (the touch controls' attack row needs about 424 of the panel's 370 units in
+                // portrait, and it is not wrapped); the whole app is locked, the menus with it, the one Info.plist setting
+                // UISupportedInterfaceOrientations = LandscapeLeft and LandscapeRight. The owner can overrule on the device run)
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
                 PlayerSettings.allowedAutorotateToPortrait = false;
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
