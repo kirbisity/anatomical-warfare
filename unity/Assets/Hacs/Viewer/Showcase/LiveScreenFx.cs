@@ -339,17 +339,19 @@ namespace Hacs.Viewer.Showcase
                     label.EnableInClassList("bone", tone == "bone");
                     label.style.display = DisplayStyle.Flex;
                     int slot = used - 1;
+                    float px = screen.x / cam.pixelWidth * panel.width, py = (cam.pixelHeight - screen.y) / cam.pixelHeight * panel.height;
+                    if (ProofShift.TryGetValue(icon.Fighter, out Vector2 shift)) { px += shift.x; py += shift.y; }
                     if (slot < 16)
                     {
                         _iconLabel[slot] = label;
-                        _iconLeft[slot] = screen.x / cam.pixelWidth * panel.width;
-                        _iconTop[slot] = (cam.pixelHeight - screen.y) / cam.pixelHeight * panel.height - icon.Rank * LiveFeel.IconStep;
+                        _iconLeft[slot] = px;
+                        _iconTop[slot] = py - icon.Rank * LiveFeel.IconStep;
                         float wide = label.resolvedStyle.width;
                         _iconWidth[slot] = float.IsNaN(wide) || wide <= 0 ? 14f + word.Length * 9.5f : wide;
                         _iconMan[slot] = icon.Fighter; _iconRank[slot] = icon.Rank;
                     }
-                    label.style.left = screen.x / cam.pixelWidth * panel.width;
-                    label.style.top = (cam.pixelHeight - screen.y) / cam.pixelHeight * panel.height - icon.Rank * LiveFeel.IconStep;
+                    label.style.left = px;
+                    label.style.top = py - icon.Rank * LiveFeel.IconStep;
                     label.style.opacity = opacity;
                     float scale = (float)LiveFeel.IconScale(age);
                     label.style.scale = new Scale(new Vector3(scale, scale, 1f));
@@ -384,6 +386,9 @@ namespace Hacs.Viewer.Showcase
                 for (int k = 1; k < n; k++) if (_t[k] != _iconTop[_order[k]]) { _iconLabel[_order[k]].style.top = _t[k]; _iconTop[_order[k]] = _t[k]; IconsLifted++; }
             }
         }
+
+        /// <summary>(mac/hud-legible, proof only: HudShots -hudBadges) a man's badges drawn this far (panel units) from his body part, to stand them on a HUD panel; empty in play.</summary>
+        public readonly Dictionary<int, Vector2> ProofShift = new Dictionary<int, Vector2>();
 
         private readonly List<Rect> _keepOut = new List<Rect>();
         /// <summary>(mac/hud-legible) Plates moved off the HUD's panels or onto the screen this frame (the tests and the proof read it).</summary>

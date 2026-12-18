@@ -106,38 +106,37 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
-        // (mac/hud-legible, -hudBadges: two hit badges (DOWN, KNOCKED OFF) put on the man drawn nearest the bottom strip and two on the man nearest the
-        // top bars, just before the first still, as the moments would put them: the proof of the badges kept off the HUD's panels)
+        // (mac/hud-legible, -hudBadges: two hit badges (KNOCKED OFF, DOWN) put on one man and two on another just before the first still, as the moments
+        // would put them, each pair stood on a HUD panel (LiveScreenFx.ProofShift): one on the speed and Menu strip, one on the strength bar. Without
+        // the clamp they are drawn over the panels; with it, lifted off them)
         private static bool _badged;
         private static bool Badged => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hudBadges") >= 0;
 
         private static void Badges(RenderTexture frame)
         {
             LiveWatch live = Object.FindAnyObjectByType<LiveWatch>();
+            LiveHud hud = Object.FindAnyObjectByType<LiveHud>();
             Camera cam = live != null && live.Viewer != null ? live.Viewer.ViewCamera : null;
             FrameBuffer drawn = live != null && live.Viewer != null ? live.Viewer.Drawn : null;
-            if (cam == null || drawn == null) { Debug.LogWarning("[hudshots] no camera for the badges"); return; }
-            // (the targets in the camera's pixels, from the bottom: the speed strip's middle and the strength bar's)
-            float scale = cam.pixelHeight / 720f, low = 30f * scale, high = cam.pixelHeight - 96f * scale;
-            int bottom = -1, top = -1;
-            float bottomOff = float.MaxValue, topOff = float.MaxValue;
-            for (int f = 0; f < drawn.FighterCount; f++)
+            if (cam == null || drawn == null || hud == null || hud.Fx == null || hud.Root == null) { Debug.LogWarning("[hudshots] no camera or HUD for the badges"); return; }
+            Rect panel = hud.Root.layout;
+            // (the targets in the panel's units: the bottom-centre of a badge on the Pause button, and on the strength bar's right half)
+            var targets = new[] { new Vector2(panel.width * 0.5f + 10f, panel.height - 16f), new Vector2(panel.width * 0.62f, 100f) };
+            int placed = 0;
+            for (int f = 0; f < drawn.FighterCount && placed < targets.Length; f++)
             {
                 Vector3 at = drawn.Particle(f, 0);
                 at.y += 0.25f;
                 Vector3 s = cam.WorldToScreenPoint(at);
-                if (s.z <= 0 || s.x < cam.pixelWidth * 0.35f || s.x > cam.pixelWidth * 0.65f) continue;
-                if (Mathf.Abs(s.y - low) < bottomOff) { bottomOff = Mathf.Abs(s.y - low); bottom = f; }
-                if (Mathf.Abs(s.y - high) < topOff) { topOff = Mathf.Abs(s.y - high); top = f; }
-            }
-            double now = live.Now - 0.5;
-            foreach (int f in new[] { bottom, top })
-            {
-                if (f < 0) continue;
+                if (s.z <= 0) continue;
+                var point = new Vector2(s.x / cam.pixelWidth * panel.width, (cam.pixelHeight - s.y) / cam.pixelHeight * panel.height);
+                hud.Fx.ProofShift[f] = targets[placed] - point;
+                double now = live.Now - 0.5;
                 live.Feel.IconList.Add(new LiveFeel.Icon { Kind = "accessory", Fighter = f, Particle = 0, Start = now });
                 live.Feel.IconList.Add(new LiveFeel.Icon { Kind = "knockdown", Fighter = f, Particle = 0, Start = now + 0.01 });
+                Debug.Log("[hudshots] badges on man " + f + " stood at " + targets[placed]);
+                placed++;
             }
-            Debug.Log("[hudshots] badges on " + bottom + " (bottom, " + bottomOff + " px off) and " + top + " (top, " + topOff + " px off)");
         }
 
         private static readonly List<(PanelSettings Settings, bool Touch)> Scaled = new List<(PanelSettings, bool)>();
