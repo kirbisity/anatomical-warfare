@@ -447,6 +447,58 @@ namespace Hacs.Sim.Tests
             Assert.That(Link.Current.Mistake, Is.EqualTo("earlyFire"));
         }
 
+        private static void AssertGuide(TutorialView v, string guide)
+        {
+            Assert.That(v.Guide, Is.EqualTo(guide));
+            Assert.That(v.GuideRange, Is.GreaterThan(0));
+            foreach (double[] a in new[] { v.GuideShotCentre, v.GuideEnemyCentre, v.GuideEnemyFacing })
+            {
+                Assert.That(a, Is.Not.Null);
+                Assert.That(a.Length, Is.EqualTo(2));
+                Assert.That(double.IsFinite(a[0]) && double.IsFinite(a[1]), Is.True);
+            }
+            Assert.That(v.GuideEnemyFacing[0] * v.GuideEnemyFacing[0] + v.GuideEnemyFacing[1] * v.GuideEnemyFacing[1], Is.EqualTo(1).Within(1e-6));
+        }
+
+        [Test]
+        public void AMistakeHeld_PublishesItsGuideData_AndClearsItAfter()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "fire");
+            Assert.That(Link.Current.Guide, Is.Null);
+            run.Tick(0.05, FireAction(run, false));
+            Assert.That(Link.Current.Mistake, Is.EqualTo("earlyFire"));
+            AssertGuide(Link.Current, "range");
+            Assert.That(Link.Current.GuideRange, Is.EqualTo(new BattleWatch(HostData.Value.Ai, run.Host.World, GeneralOf(run)).Range));
+            Link.RequestDismiss();
+            run.Tick(0.05);
+            Assert.That(Link.Current.Mistake, Is.Null);
+            Assert.That(Link.Current.Guide, Is.Null);
+            Assert.That(Link.Current.GuideRange, Is.EqualTo(0));
+            Assert.That(Link.Current.GuideShotCentre, Is.Null);
+            Assert.That(Link.Current.GuideEnemyCentre, Is.Null);
+            Assert.That(Link.Current.GuideEnemyFacing, Is.Null);
+        }
+
+        [Test]
+        public void AnEarlyCharge_PublishesTheFlankGuide_AndClearsItAfter()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "charge");
+            World world = run.Host.World;
+            int general = GeneralOf(run);
+            int victim = world.Fighters.FindIndex(f => f.Corner == "blue");
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "landed", Attacker = general, Defender = victim, Effects = new List<string>() });
+            run.Tick(0.05);
+            Assert.That(Link.Current.Mistake, Is.EqualTo("earlyCharge"));
+            AssertGuide(Link.Current, "flank");
+            Link.RequestDismiss();
+            run.Tick(0.05);
+            Assert.That(Link.Current.Mistake, Is.Null);
+            Assert.That(Link.Current.Guide, Is.Null);
+            Assert.That(Link.Current.GuideEnemyCentre, Is.Null);
+        }
+
         [Test]
         public void TheChargeStep_LetsTheGunsGo_AndCompletesWhenTheSpearmenAreBeaten()
         {
