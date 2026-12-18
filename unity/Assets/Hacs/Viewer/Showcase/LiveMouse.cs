@@ -25,13 +25,21 @@ namespace Hacs.Viewer.Showcase
         /// <summary>gesture.js GESTURE.holdFrom: s held still before a press is a hold, not a click.</summary>
         public const float HoldFrom = 0.3f;
 
+        /// <summary>The display's scale against the web's CSS px (Screen.dpi / 96; 1 when the dpi is unknown).</summary>
+        public static float DisplayScale => UnityEngine.Screen.dpi > 0f ? UnityEngine.Screen.dpi / 96f : 1f;
+
+        /// <summary>DragFrom in screen px on this display: the web's 14 CSS px times <see cref="DisplayScale"/> (DragFrom itself stays in web px).</summary>
+        public static float DragFromPx => DragFrom * DisplayScale;
+
 #if ENABLE_INPUT_SYSTEM
         /// <summary>Set by the HUD side: true for a screen point (px, top-left origin) over a HUD control, whose click is the control's and no blow.</summary>
         public static Func<Vector2, bool> OverUi;
 
         private static bool _down, _moved;
         private static Vector2 _from;
-        private static double _at;
+        private static double _at;   // (real time, s: a slowed playback does not stretch the hold)
+        private static readonly int[] Particles = { 0, 1, 8, 13, 14 };
+        private static readonly double[] Tap = new double[2];
         private static LiveWatch _watch;
         private static readonly double[][] Figure = { new double[2], new double[2], new double[2], new double[2], new double[2], new double[2] };
 
@@ -53,14 +61,14 @@ namespace Hacs.Viewer.Showcase
                 _down = OverUi == null || !OverUi(new Vector2(at.x, Screen2Top(at.y)));
                 _moved = false;
                 _from = at;
-                _at = now;
+                _at = Time.realtimeSinceStartupAsDouble;
             }
-            else if (_down && (at - _from).magnitude > DragFrom) _moved = true;
+            else if (_down && (at - _from).magnitude > DragFromPx) _moved = true;
             // (any other button down with it: the view's, never a blow)
             if (_down && (mouse.rightButton.isPressed || mouse.middleButton.isPressed)) _moved = true;
             if (!mouse.leftButton.wasReleasedThisFrame || !_down) return;
             _down = false;
-            if (_moved || now - _at >= HoldFrom) return;
+            if (_moved || Time.realtimeSinceStartupAsDouble - _at >= HoldFrom) return;
             Click(keys, now, at);
         }
 
@@ -79,16 +87,16 @@ namespace Hacs.Viewer.Showcase
             int foe = bout.Status != null && bout.Status.Lock >= 0 && bout.Status.Lock != me ? bout.Status.Lock : bout.FighterCount == 2 ? 1 - me : -1;
             if (foe < 0 || foe >= frame.FighterCount) return;
             // (Hacs.Sim.P's order: 0 head, 1 neck, 8 pelvis, 13 and 14 the feet; screen px, y down, as the pointer is read here)
-            int[] particles = { 0, 1, 8, 13, 14 };
-            for (int i = 0; i < particles.Length; i++)
+            for (int i = 0; i < Particles.Length; i++)
             {
-                Vector3 s = cam.WorldToScreenPoint(frame.Particle(foe, particles[i]));
+                Vector3 s = cam.WorldToScreenPoint(frame.Particle(foe, Particles[i]));
                 if (s.z <= 0) return;
                 Figure[i][0] = s.x;
                 Figure[i][1] = cam.pixelHeight - s.y;
             }
-            double[] tap = { at.x, cam.pixelHeight - at.y };
-            FightUiPlace place = FightUi.PlaceOnHim(tap, Figure[0], Figure[1], Figure[2], Figure[3], Figure[4]);
+            Tap[0] = at.x;
+            Tap[1] = cam.pixelHeight - at.y;
+            FightUiPlace place = FightUi.PlaceOnHim(Tap, Figure[0], Figure[1], Figure[2], Figure[3], Figure[4]);
             if (place == null) return;
             string key = HostPad.ClickKey(place.Zone, place.Side);
             keys.Press(key, now);
