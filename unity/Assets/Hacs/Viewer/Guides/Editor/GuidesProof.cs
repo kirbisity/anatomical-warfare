@@ -13,7 +13,7 @@ namespace Hacs.Viewer.Guides.Editor
     /// (mac/tutorial-guides) Stills of the battle tutorial's ground guides in the live game, in a batch editor with graphics: the menu opened and Play
     /// entered, the battle part of the tutorial started as the menu starts it, its steps skipped to the fire step, and the volley loosed at once
     /// (H: Fire at will, the spearmen still far off), so the run stops on its own 'earlyFire' mistake and the range ring is drawn; that guide's still
-    /// from the battle camera and from high over it. Then the mistake put away, the steps skipped to the charge, and the flank road drawn (forced:
+    /// from the battle camera. Then the mistake put away, the steps skipped to the charge, and the flank road drawn (forced:
     /// riding into an unbroken line is not scripted here) and its stills. Each camera that draws to the screen draws into a target instead (a batch
     /// editor has none).
     /// <c>Unity -batchmode -projectPath unity -executeMethod Hacs.Viewer.Guides.Editor.GuidesProof.Run -guidesProof DIR</c>
@@ -23,8 +23,7 @@ namespace Hacs.Viewer.Guides.Editor
     {
         private const string Flag = "hacs.guides.proof", StartedKey = "hacs.guides.proof.started";
         private const string MenuScene = "Assets/Hacs/Menu/Scenes/Menu.unity";
-        private static RenderTexture _target, _overTarget;
-        private static Camera _over;
+        private static RenderTexture _target;
         private static int _phase;
         private static double _phaseAt = -1;
         private static string _log = "";
@@ -147,8 +146,6 @@ namespace Hacs.Viewer.Guides.Editor
                 + (guides != null && guides.Shown == GuidePlan.Range ? ", ring at " + guides.RingCentre + " r " + guides.RingRadius + ", line to " + guides.LineEnd : "")
                 + (guides != null && guides.Shown == GuidePlan.Flank && guides.Road != null ? ", road " + string.Join(" ", Array.ConvertAll(guides.Road, p => p.ToString("F1"))) : ""));
             Save(_target, name + "-battle-camera");
-            Save(_overTarget, name + "-overview");
-            if (guides != null) Over(guides);
         }
 
         private static void Save(RenderTexture target, string name)
@@ -166,45 +163,14 @@ namespace Hacs.Viewer.Guides.Editor
             Say("wrote " + path);
         }
 
-        /// <summary>Each camera that draws to the screen draws into the target; the overview camera (made once the guides are) sits high over the guide.</summary>
+        /// <summary>Each camera that draws to the screen draws into the target.</summary>
         private static void Aim()
         {
             if (_target == null) _target = new RenderTexture(1600, 900, 24) { name = "guides proof" };
             foreach (Camera camera in Camera.allCameras)
-                if (camera != _over && camera.targetTexture == null && camera.cameraType == CameraType.Game
+                if (camera.targetTexture == null && camera.cameraType == CameraType.Game
                     && (!camera.TryGetComponent(out UnityEngine.Rendering.Universal.UniversalAdditionalCameraData data) || data.renderType == UnityEngine.Rendering.Universal.CameraRenderType.Base))
                     camera.targetTexture = _target;
-            TutorialGuides guides = UnityEngine.Object.FindAnyObjectByType<TutorialGuides>();
-            if (guides != null && guides.Shown != null) Over(guides);
-        }
-
-        /// <summary>A camera high over the guide shown, looking down at it slantwise (main.js drawBattleGuide's overview, roughly).</summary>
-        private static void Over(TutorialGuides guides)
-        {
-            BattleViewer viewer = UnityEngine.Object.FindAnyObjectByType<BattleViewer>();
-            if (viewer == null || viewer.ViewCamera == null) return;
-            if (_over == null)
-            {
-                _overTarget = new RenderTexture(1600, 900, 24) { name = "guides proof overview" };
-                var go = new GameObject("guides proof overview camera");
-                _over = go.AddComponent<Camera>();
-                _over.CopyFrom(viewer.ViewCamera);
-                _over.targetTexture = _overTarget;
-                _over.depth = viewer.ViewCamera.depth - 1;
-            }
-            Vector2 middle;
-            float extent;
-            if (guides.Shown == GuidePlan.Range) { middle = Vector2.Lerp(guides.RingCentre, guides.LineEnd, 0.4f); extent = guides.RingRadius * 2.2f; }
-            else
-            {
-                Vector2 lo = guides.Road[0], hi = guides.Road[0];
-                foreach (Vector2 p in guides.Road) { lo = Vector2.Min(lo, p); hi = Vector2.Max(hi, p); }
-                middle = (lo + hi) * 0.5f;
-                extent = Mathf.Max(16f, Mathf.Max(hi.x - lo.x, hi.y - lo.y)) * 1.2f;
-            }
-            var target = new Vector3(middle.x, 0f, middle.y);
-            Vector3 from = target + new Vector3(0f, extent * 1.1f, -extent * 0.75f);
-            _over.transform.SetPositionAndRotation(from, Quaternion.LookRotation(target - from, Vector3.up));
         }
 
         private static void Finish(int code)

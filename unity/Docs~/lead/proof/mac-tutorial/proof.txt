@@ -1,0 +1,10 @@
+starting the tutorial's battle part: True
+live: 27 men, step line
+at the fire step
+H pressed (Fire at will), the spearmen far off
+the run's mistake: earlyFire
+range: guide shown range, ring at (-17.80, 0.16) r 14, line to (-3.86, 1.45)
+wrote /Users/yanlinzhu/Documents/unix_workspace/aw-crowd/unity/Docs~/lead/proof/mac-tutorial/range-battle-camera.jpg
+at the charge step
+flank: guide shown flank, road (-17.1, 0.0) (-16.0, -11.2) (10.3, -8.7) (17.2, -8.0) (16.5, -0.5) (11.6, 3.0)
+wrote /Users/yanlinzhu/Documents/unix_workspace/aw-crowd/unity/Docs~/lead/proof/mac-tutorial/flank-battle-camera.jpg

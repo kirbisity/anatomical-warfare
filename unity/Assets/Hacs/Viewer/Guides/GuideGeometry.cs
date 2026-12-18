@@ -16,7 +16,7 @@ namespace Hacs.Viewer.Guides
         /// <summary>The road's band under its chevrons: dark, see-through.</summary>
         public static readonly Color32 RoadBand = new Color32(25, 14, 2, 110);
 
-        public const float RingWidth = 0.45f, RoadWidth = 1.1f, LineWidth = 0.3f;
+        public const float RingWidth = 0.6f, RoadWidth = 1.1f, LineWidth = 0.35f;
         /// <summary>The gold's share of a band's width (the rest is its dark edges).</summary>
         public const float GoldShare = 0.6f;
         /// <summary>How high over the ground a guide lies (m): clear of the ground's own mesh between two samples, so the two never fight.</summary>
