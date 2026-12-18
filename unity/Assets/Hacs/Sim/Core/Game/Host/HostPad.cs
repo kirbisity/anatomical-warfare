@@ -348,7 +348,95 @@ namespace Hacs.Game.Host
             else if (key == HostSpec.FinalChargeKey && CanFinalCharge(fighter)) OrderFinalCharge();
             else if (OrderKind(key) != null) OrderSide(OrderKind(key));
             else if (key == "[" || key == "]") ChooseOrderGroup(key == "]" ? 1 : -1);
-            else if (KeyMove(key) != null) Command(KeyMove(key));
+            else if (key.StartsWith(ClickPrefix, StringComparison.Ordinal)) Click(key);
+            else if (KeyMove(key) != null && !ArmedKey(fighter, key)) Command(KeyMove(key));
+        }
+
+        // ---- the armed man's attack keys and the mouse's click (P-INPUT) -------------------------------------------------------------------
+        //
+        // The page's attack keys (KEYS, main.js 3122) are the fists' and the kicks'; its weapon's blows are thrown by a tap on the man (touch.js, fightui
+        // target.js strikeAt), which picks the move of his style that answers the place tapped (FightUi.Target) and asks for it (kit.js throwMove: a
+        // request on the orders). A man with a weapon in his hands asks for his weapon's blows on the hand keys the same way: J a thrust at his body, K a
+        // cut from above at his head, U a cut at his head from his right and Y one from his left (the screen's sides); the kicks, the knees and the
+        // elbows stay theirs. A click of the mouse is the page's tap: the viewer sends the place it landed as a key `click-<zone>-<l|m|r>`.
+
+        private const string ClickPrefix = "click-";
+
+        /// <summary>
+        /// A man with a weapon strikes with it on the hand keys (J K U Y). Off, the keys are the page's table as it is, which the recorded key logs (the
+        /// sidecar's sessions, started as a named fight) were made with and must replay to: LiveHost turns it on for a game's start (an `entry`).
+        /// </summary>
+        public bool WeaponKeys;
+
+        /// <summary>The name of the key a click on <paramref name="zone"/> (head, body, legs) and the screen's <paramref name="side"/> (-1, 0, 1) goes out under.</summary>
+        public static string ClickKey(string zone, int side) => ClickPrefix + zone + (side < 0 ? "-l" : side > 0 ? "-r" : "-m");
+
+        private string _askZone;
+        private int _askSide, _askAgain;
+        private double _askAt;
+        private string _strikesStyle;
+        private List<FightUiMove> _strikes;
+
+        /// <summary>The place an armed man's hand key asks for: its zone and the screen's side (false: the key is the page's own).</summary>
+        private static bool PlaceOfKey(string key, out string zone, out int side)
+        {
+            zone = null;
+            side = 0;
+            switch (key)
+            {
+                case "j": zone = "body"; return true;
+                case "k": zone = "head"; return true;
+                case "u": zone = "head"; side = 1; return true;
+                case "y": zone = "head"; side = -1; return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>An attack key of a man with a weapon in his hands, asked as a tap on his man is (true if it was asked).</summary>
+        private bool ArmedKey(Fighter fighter, string key)
+        {
+            if (!WeaponKeys || fighter.Weapon == null || !fighter.Weapon.Held) return false;
+            return PlaceOfKey(key, out string zone, out int side) && Ask(zone, side);
+        }
+
+        private void Click(string key)
+        {
+            string[] parts = key.Split('-');
+            if (parts.Length != 3 || !FightParts.Has(parts[1])) return;
+            Ask(parts[1], parts[2] == "l" ? -1 : parts[2] == "r" ? 1 : 0);
+        }
+
+        /// <summary>fightui/kit.js viewSign: 1 if his +z side is on the screen's right (the view behind him), -1 if on its left; side-on, 1.</summary>
+        private double ViewSign(Fighter fighter)
+        {
+            if (!_hasView) return 1;
+            double across = JsMath.Sin(fighter.Yaw) * _viewRight[0] + JsMath.Cos(fighter.Yaw) * _viewRight[1];
+            return Math.Abs(across) < 0.05 ? 1 : across < 0 ? -1 : 1;
+        }
+
+        /// <summary>fightui/target.js strikeAt over kit.js throwMove: a tap on a zone of his man, on a side of the screen: the style's best move for it, asked for.</summary>
+        private bool Ask(string zone, int screenSide)
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return false;
+            if (_strikes == null || _strikesStyle != fighter.Style)
+            {
+                _strikesStyle = fighter.Style;
+                _strikes = new List<FightUiMove>();
+                List<FightUiMove> all = FightUi.Moves(_k.C, _world.Tables, fighter.Style);
+                for (int i = 0; i < all.Count; i++) if (Spec(all[i].Move)?.Kind == "strike") _strikes.Add(all[i]);
+            }
+            double now = _world.Time;
+            int again = _askZone == zone && _askSide == screenSide && now - _askAt < FightUi.AgainWithin ? _askAgain + 1 : 0;
+            FightUiPick pick = FightUi.Target(_strikes, zone, screenSide * ViewSign(fighter), again);
+            if (pick == null) return false;
+            _askZone = zone;
+            _askSide = screenSide;
+            _askAt = now;
+            _askAgain = again;
+            if (fighter.Walking == true) SetWalking(false);
+            _orders.Requests.Add(new ControlRequest { Move = pick.Move, Zone = pick.Zone, Strength = "quick", At = now });
+            return true;
         }
 
         private bool CanCommand(Fighter fighter) => CommandFns.CanCommand(_k.Ai, _world, fighter);

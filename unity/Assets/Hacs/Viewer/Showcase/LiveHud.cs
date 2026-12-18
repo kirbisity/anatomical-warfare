@@ -336,6 +336,9 @@ namespace Hacs.Viewer.Showcase
             try { map = JsonUtility.FromJson<KeyMap>(json); } catch (Exception) { return; }
             if (map.others != null) foreach (KeyMapOther o in map.others) AddKey(Cap(o.key), o.label);
             if (map.attacks != null) foreach (KeyMapAttack a in map.attacks) AddKey(Cap(a.key), a.label);
+            // (slice P-INPUT: a man holding a weapon strikes with it on these hand keys, as a tap on him does (HostPad.ArmedKey); the click is the page's tap)
+            AddKey("J K U Y", "With a weapon: thrust, cut from above, cut from the right, cut from the left");
+            AddKey("Click", "Strike where you click on him (a drag or the right button turns the view)");
         }
 
         private void AddKey(string cap, string label)
