@@ -91,5 +91,18 @@ namespace Hacs.Menu.Setup
 
         /// <summary>The setup of a custom battle on <paramref name="map"/> between the two factions.</summary>
         public MusterSheet Custom(string map, string red, string blue) => MusterSheet.ForCustom(_content, map, red, blue);
+
+        /// <summary>
+        /// The setup of a custom battle on <paramref name="map"/> in <paramref name="weather"/> (one of <see cref="WeathersOf"/>; null: the content's default), the two
+        /// factions each with allies fighting beside them (at most <see cref="MaxAllies"/> a side; their men are in the side's army).
+        /// </summary>
+        public MusterSheet Custom(string map, string red, string blue, string weather, IReadOnlyList<string> redAllies, IReadOnlyList<string> blueAllies) =>
+            MusterSheet.ForCustom(_content, map, red, blue, weather, redAllies, blueAllies);
+
+        /// <summary>The weathers the ground <paramref name="map"/> offers (none where it has no weathers of its own), the content's default first.</summary>
+        public CustomWeathers WeathersOf(string map) => CustomWeathers.Of(_content, map);
+
+        /// <summary>The most allies a side may have (custombattle.js CUSTOM_BATTLE.allies).</summary>
+        public int MaxAllies => (int)_content.Custom.C["allies"].Number();
     }
 }
