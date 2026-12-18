@@ -11,11 +11,20 @@ namespace Hacs.Viewer.Showcase
     /// is made a ConstantPixelSize panel whose scale is the one ConstantPhysicalSize gives (the dpi over the reference dpi, times the asset's scale;
     /// the fallback dpi when the screen reports none), and the dpi is read again once a second and when the screen's size changes (a window moved to
     /// another display), not every frame.
+    /// (mac/ui-fit) That scale then grows with the screen's height above the reference height (1080: a 1440p screen at 100% draws the HUD at
+    /// 1.33x, a 2160p one at 2x), never shrinks below the dpi's own scale, and is capped so the HUD always has at least the room it has on a
+    /// 1080p screen at 150% (1280x720 of its own pixels): <see cref="Fitted"/>. The rule is in proportions only, no table of resolutions.
     /// </summary>
     public sealed class HudPanelScale : MonoBehaviour
     {
         /// <summary>Seconds between the dpi's readings.</summary>
         public const float Every = 1f;
+
+        /// <summary>The screen height the HUD is drawn 1:1 at (times the dpi's scale).</summary>
+        public const float ReferenceHeight = 1080f;
+
+        /// <summary>The least room the HUD has, in its own pixels: a 1080p screen at Windows' 150% (1920/1.5 by 1080/1.5).</summary>
+        public const float LeastWidth = 1280f, LeastHeight = 720f;
 
         private sealed class Kept { public PanelSettings Settings; public float ReferenceDpi, FallbackDpi, Scale; }
         private readonly List<Kept> _kept = new List<Kept>();
@@ -38,6 +47,19 @@ namespace Hacs.Viewer.Showcase
             return d == 0f || referenceDpi == 0f ? scale : scale / (referenceDpi / d);
         }
 
+        /// <summary>
+        /// The HUD's scale on a <paramref name="width"/> by <paramref name="height"/> screen from the dpi's scale (<see cref="PixelScale"/>): the dpi's
+        /// scale times the height over <see cref="ReferenceHeight"/> (not below 1), then capped so the panel keeps <see cref="LeastWidth"/> by
+        /// <see cref="LeastHeight"/> of its own pixels (times the asset's scale, <paramref name="assetScale"/>). A screen of no size: the dpi's scale.
+        /// </summary>
+        public static float Fitted(float dpiScale, float assetScale, float width, float height)
+        {
+            if (width <= 0f || height <= 0f) return dpiScale;
+            float grown = dpiScale * Mathf.Max(1f, height / ReferenceHeight);
+            float cap = assetScale * Mathf.Min(width / LeastWidth, height / LeastHeight);
+            return Mathf.Min(grown, cap);
+        }
+
         private void Keep(PanelSettings settings)
         {
             _kept.RemoveAll(k => k.Settings == null);
@@ -52,10 +74,11 @@ namespace Hacs.Viewer.Showcase
         {
             if (_kept.Count == 0 || Time.unscaledTime < _next && Screen.width == _width && Screen.height == _height) return;
             _next = Time.unscaledTime + Every;
+            bool resized = Screen.width != _width || Screen.height != _height;
             _width = Screen.width;
             _height = Screen.height;
             float dpi = Screen.dpi;
-            if (dpi == _dpi) return;
+            if (dpi == _dpi && !resized) return;
             _dpi = dpi;
             for (int i = _kept.Count - 1; i >= 0; i--)
             {
@@ -66,7 +89,7 @@ namespace Hacs.Viewer.Showcase
 
         private static void Apply(Kept kept, float dpi)
         {
-            float scale = PixelScale(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale);
+            float scale = Fitted(PixelScale(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale), kept.Scale, Screen.width, Screen.height);
             if (kept.Settings.scale != scale) kept.Settings.scale = scale;
         }
     }

@@ -68,11 +68,11 @@ namespace Hacs.Viewer.Showcase.Editor
                 copy.clearColor = true;
                 copy.colorClearValue = new Color(0, 0, 0, 0);
                 // (the panel's own scale rule kept: HudPanelScale's copies are ConstantPixelSize at the screen's dpi already; mac/ui-fit -hudDpi N: the
-                // scale they take on a screen of N dpi, as Windows reports its display scaling: 96 at 100%, 120 at 125%, 144 at 150%)
+                // scale they take on a screen of N dpi and the still's size, as Windows reports its display scaling: 96 at 100%, 120 at 125%, 144 at 150%)
                 if (Dpi > 0f && copy.scaleMode == PanelScaleMode.ConstantPixelSize && doc.panelSettings.name.StartsWith("LiveHudPanel"))
                 {
                     PanelSettings asset = Resources.Load<PanelSettings>("LiveHud/LiveHudPanel");
-                    copy.scale = HudPanelScale.PixelScale(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale);
+                    copy.scale = HudPanelScale.Fitted(HudPanelScale.PixelScale(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale), asset.scale, frame.width, frame.height);
                 }
                 doc.panelSettings = copy;
                 Copies.Add(copy);

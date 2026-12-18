@@ -29,3 +29,18 @@ Sheets
 - menus-before-after.jpg: before / after at both sizes. "After" is the patch applied locally only.
 - versus-zoom-before-after.jpg
 - hud-four-settings.jpg
+
+Round 2 (the hub's call): the HUD's size follows the screen's height
+- HudPanelScale.Fitted(dpiScale, assetScale, width, height) = min(dpiScale * max(1, height / 1080), assetScale * min(width / 1280, height / 720)).
+  - Windows dpi stays on top, as before.
+  - The HUD grows with height above 1080p and never shrinks below the dpi's own scale.
+  - The cap keeps at least 1280x720 of HUD pixels, which is the room at 1080p 150%.
+  - Proportions only, no resolution table.
+- A resize now re-applies the scale even when the dpi has not changed.
+- Scales before -> after:
+  - 1920x1080 at 96 / 120 / 144: 1 / 1.25 / 1.5 (unchanged)
+  - 2560x1440 at 96 / 120 / 144: 1 / 1.25 / 1.5 -> 1.333 / 1.667 / 2
+  - 3840x2160 at 96 / 144: 1 / 1.5 -> 2 / 3
+- Fit check (UiFit via HudShots, custom100, 3 stills each, 8 settings): 0 HUD texts cut.
+  One exception: at 2560x1440 at 144, one "BROKEN" body mark over a man at the top edge sat 0.9 px past the screen. That mark follows the man in the world; it is not a HUD frame.
+- Sheet: hud-height-scale-before-after.jpg.
