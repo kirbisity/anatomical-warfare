@@ -27,6 +27,8 @@ namespace Hacs.Viewer.Showcase.Editor
 
         public static void Configure() => _dir = ShowcaseCapture.Argument("-hudShots");
 
+        private static float Dpi => float.TryParse(ShowcaseCapture.Argument("-hudDpi"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) ? d : 0f;
+
         /// <summary>Each editor tick in Play; <paramref name="frame"/> is the target the cameras draw into.</summary>
         public static void Tick(RenderTexture frame)
         {
@@ -65,7 +67,13 @@ namespace Hacs.Viewer.Showcase.Editor
                 copy.targetTexture = layer;
                 copy.clearColor = true;
                 copy.colorClearValue = new Color(0, 0, 0, 0);
-                // (the panel's own scale rule kept: HudPanelScale's copies are ConstantPixelSize at the screen's dpi already)
+                // (the panel's own scale rule kept: HudPanelScale's copies are ConstantPixelSize at the screen's dpi already; mac/ui-fit -hudDpi N: the
+                // scale they take on a screen of N dpi, as Windows reports its display scaling: 96 at 100%, 120 at 125%, 144 at 150%)
+                if (Dpi > 0f && copy.scaleMode == PanelScaleMode.ConstantPixelSize && doc.panelSettings.name.StartsWith("LiveHudPanel"))
+                {
+                    PanelSettings asset = Resources.Load<PanelSettings>("LiveHud/LiveHudPanel");
+                    copy.scale = HudPanelScale.PixelScale(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale);
+                }
                 doc.panelSettings = copy;
                 Copies.Add(copy);
                 Layers[doc] = layer;
@@ -92,8 +100,13 @@ namespace Hacs.Viewer.Showcase.Editor
             var docs = new List<UIDocument>();
             foreach (var kv in Layers) if (kv.Key != null && kv.Key.isActiveAndEnabled) docs.Add(kv.Key);
             docs.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+            var fit = new System.Text.StringBuilder();
             foreach (UIDocument doc in docs)
             {
+                // (mac/ui-fit: each shown text that does not fit its frame, named in fit.txt)
+                List<string> cut = UiFit.Check(doc.rootVisualElement);
+                fit.Append("== ").Append(name).Append(' ').Append(doc.name).Append(" (scale ").Append(doc.panelSettings.scale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append("): ").Append(cut.Count).Append(" not fitting\n");
+                foreach (string line in cut) fit.Append("  ").Append(line).Append('\n');
                 Texture2D layer = Read(Layers[doc]);
                 File.WriteAllBytes(Path.Combine(_dir, name + "-layer-" + doc.name.Replace(' ', '_') + ".png"), layer.EncodeToPNG());
                 Color32[] over = layer.GetPixels32();
@@ -107,6 +120,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 Object.DestroyImmediate(layer);
             }
+            File.AppendAllText(Path.Combine(_dir, "fit.txt"), fit.ToString());
             image.SetPixels32(under);
             File.WriteAllBytes(Path.Combine(_dir, name + ".png"), image.EncodeToPNG());
             Object.DestroyImmediate(image);
