@@ -19,11 +19,12 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The watching camera's nearest, and its farthest on a small field (m: WATCH_CAM minDistance, maxDistance; a field's spread allows more).</summary>
         public const float WatchNearest = 1.1f, WatchFarthest = 12f;
         /// <summary>
-        /// Click versus drag, P-INPUT's rule (the page's touch.js and gesture.js): a left press let go within <see cref="TapSeconds"/> and moved
-        /// <see cref="DragPixels"/> page px or less is a tap, decided on release (in play LiveMouse strikes with it; here it never turns the camera);
-        /// a left move past DragPixels is a drag for good and belongs to the view. The right and middle buttons are the view's only: they turn from the first move.
+        /// Click versus drag is P-INPUT's rule, and <see cref="LiveMouse"/> decides it (the page's touch.js and gesture.js); this reads its numbers. A left
+        /// press let go before <see cref="TapSeconds"/> and moved <see cref="DragPixels"/> screen px or less is a tap, decided on release: in play LiveMouse
+        /// strikes with it and the camera does nothing; watching it is this camera's tap on a man. A left move past DragPixels is a drag for good and turns the
+        /// view, and is never a click. The right and middle buttons are the view's only: they turn from the first move.
         /// </summary>
-        public const float DragPixels = 14f, TapSeconds = 0.3f;
+        public const float DragPixels = LiveMouse.DragFrom, TapSeconds = LiveMouse.HoldFrom;
         /// <summary>watchcam.js WATCH_CAM: a second tap within doubleMs and doubleNear px of the first is a double tap.</summary>
         public const float DoubleSeconds = 0.38f, DoubleNear = 34f;
         /// <summary>Watching, the mouse's camera is given back to the battle's shots after this long (s) with no drag, wheel or tap.</summary>
@@ -56,8 +57,8 @@ namespace Hacs.Viewer.Showcase
         private Vector2 _pressAt, _last, _tapAt;
         private float _pressTime, _tapTime;
 
-        /// <summary>Whether a press moved from <paramref name="from"/> to <paramref name="to"/> (screen pixels) is a drag: the click-versus-drag rule.</summary>
-        public bool IsDrag(Vector2 from, Vector2 to) => (to - from).magnitude > DragPixels * PagePixel;
+        /// <summary>Whether a press moved from <paramref name="from"/> to <paramref name="to"/> (screen px, as LiveMouse reads them) is a drag: the click-versus-drag rule.</summary>
+        public static bool IsDrag(Vector2 from, Vector2 to) => (to - from).magnitude > DragPixels;
 
         /// <summary>Whether the press held now has become a drag (a click let go now would not be one).</summary>
         public bool Dragging => _dragging || _viewDown;
@@ -76,7 +77,8 @@ namespace Hacs.Viewer.Showcase
             else if (p.Down && _down)
             {
                 // (a press is no drag until it has moved DragPixels: then the whole of its move turns the camera, none of it lost to the threshold)
-                if (!_dragging && IsDrag(_pressAt, p.Position)) _dragging = true;
+                // (another button held with it: the view's, never a tap, as LiveMouse has it)
+                if (!_dragging && (IsDrag(_pressAt, p.Position) || p.View)) _dragging = true;
                 if (_dragging)
                 {
                     Vector2 d = (p.Position - _last) / Mathf.Max(1e-3f, PagePixel);
@@ -89,7 +91,7 @@ namespace Hacs.Viewer.Showcase
             else if (!p.Down && _down)
             {
                 _down = false;
-                if (!_dragging && now - _pressTime <= TapSeconds)
+                if (!_dragging && now - _pressTime < TapSeconds)
                 {
                     g.TapAt = p.Position;
                     if (_hadTap && now - _tapTime < DoubleSeconds && (p.Position - _tapAt).magnitude < DoubleNear * PagePixel) { g.Tap = 2; _hadTap = false; }

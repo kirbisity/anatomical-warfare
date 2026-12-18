@@ -2203,6 +2203,8 @@ namespace Hacs.Viewer.Showcase
             Live.FixedDt = fixedDt;
             Live.Pad.Ground = GroundAt;
             Hud = gameObject.AddComponent<LiveHud>();
+            // (round 21: a click on the HUD is the HUD's: LiveMouse strikes with no click over it)
+            LiveMouse.OverUi = OverUi;
             Hud.Watch = Live;
             // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's)
             if (LiveTouch.Wanted)
@@ -2452,7 +2454,7 @@ namespace Hacs.Viewer.Showcase
         // ---- round 21: the mouse's camera
 
         private readonly MouseCamera _mouse = new MouseCamera();
-        /// <summary>Round 21: the mouse's gestures (P-INPUT's left-click attack reads <see cref="MouseCamera.Dragging"/> and <see cref="MouseCamera.IsDrag"/>: a drag never attacks).</summary>
+        /// <summary>Round 21: the mouse's camera gestures (the click-versus-drag rule is <see cref="LiveMouse"/>'s: it strikes on a tap in play, this turns on a drag).</summary>
         public MouseCamera Mouse => _mouse;
         /// <summary>Round 21: the mouse turns and zooms the camera (off in a batch run: the proofs and captures place it themselves).</summary>
         public bool MouseInput { get => _mouseInput ?? !Application.isBatchMode; set => _mouseInput = value; }
@@ -2490,13 +2492,29 @@ namespace Hacs.Viewer.Showcase
         private bool _pressSeen, _hudPress;
 
         /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
-        private bool OverHud(Vector2 at)
+        private bool OverHud(Vector2 at) => OverUi(new Vector2(at.x, Screen.height - at.y));
+
+        /// <summary>
+        /// Round 21: whether a screen point (px, top-left origin: <see cref="LiveMouse.OverUi"/>'s) is over a HUD control or panel (the HUD's Keys, Menu,
+        /// the speeds, its cards; the touch controls): an element under it, below the HUD's full-screen root, that is a button or draws a background. Its
+        /// click is the control's: no blow (LiveMouse), no tap on a man and no turn (MouseCamera).
+        /// </summary>
+        public bool OverUi(Vector2 topLeft)
         {
-            var panel = Hud != null && Hud.Root != null ? Hud.Root.panel : null;
-            if (panel == null) return false;
-            Vector2 local = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, new Vector2(at.x, Screen.height - at.y));
-            var picked = panel.Pick(local);
-            return picked != null && picked != Hud.Root;
+            return Over(Hud != null ? Hud.Root : null, topLeft) || Over(Touch != null ? Touch.Root : null, topLeft);
+        }
+
+        private static bool Over(UnityEngine.UIElements.VisualElement root, Vector2 topLeft)
+        {
+            var panel = root?.panel;
+            if (panel == null || root.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None) return false;
+            Vector2 local = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, topLeft);
+            for (var e = panel.Pick(local); e != null && e != root; e = e.parent)
+            {
+                if (!root.Contains(e)) return false;
+                if (e is UnityEngine.UIElements.Button || e.resolvedStyle.backgroundColor.a > 0.05f || e.resolvedStyle.backgroundImage.texture != null) return true;
+            }
+            return false;
         }
 
         /// <summary>

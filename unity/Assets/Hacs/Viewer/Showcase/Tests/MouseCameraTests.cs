@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Tests
             MouseCamera.Gesture g = m.Step(Down(102, 101), 0.05f);
             Assert.That(g.Yaw, Is.EqualTo(0f));
             Assert.That(g.Pitch, Is.EqualTo(0f));
-            Assert.That(m.IsDrag(new Vector2(100, 100), new Vector2(102, 101)), Is.False);
+            Assert.That(MouseCamera.IsDrag(new Vector2(100, 100), new Vector2(102, 101)), Is.False);
             Assert.That(m.Step(Up(102, 101), 0.1f).Tap, Is.EqualTo(1));
         }
 
@@ -79,11 +79,12 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
-        public void TheDragThresholdIsInPagePixels()
+        public void TheRuleIsLiveMousesOwn()
         {
-            var m = new MouseCamera { PagePixel = 2f };
-            Assert.That(m.IsDrag(Vector2.zero, new Vector2(28f, 0f)), Is.False);
-            Assert.That(m.IsDrag(Vector2.zero, new Vector2(29f, 0f)), Is.True);
+            Assert.That(MouseCamera.DragPixels, Is.EqualTo(LiveMouse.DragFrom));
+            Assert.That(MouseCamera.TapSeconds, Is.EqualTo(LiveMouse.HoldFrom));
+            Assert.That(MouseCamera.IsDrag(Vector2.zero, new Vector2(14f, 0f)), Is.False);
+            Assert.That(MouseCamera.IsDrag(Vector2.zero, new Vector2(14.5f, 0f)), Is.True);
         }
     }
 }

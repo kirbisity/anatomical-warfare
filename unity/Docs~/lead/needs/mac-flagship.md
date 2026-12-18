@@ -245,6 +245,12 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     - The right and middle buttons are the view's only: they turn it from the first move.
     - `ShowcaseDirector.Mouse.Dragging` is there for the left-click attack. A press that starts on the HUD is left to the HUD.
   - Off in batch runs (`MouseInput`), so the proofs and captures are unchanged. `MouseCameraTests` holds the gestures.
+  - With the hub's P-INPUT (w5a), `LiveMouse` decides click versus drag and `MouseCamera` reads its numbers (`DragFrom`, `HoldFrom`).
+    - In play a tap is LiveMouse's blow, and the camera only turns on a drag.
+    - Watching, LiveMouse does nothing and the tap is the camera's.
+  - `LiveMouse.OverUi` is the director's `OverUi`. A point counts as over the UI when, under the HUD's or the touch controls' root, it
+    is on a button or on an element that draws a background: Keys, Menu, the speeds, the cards. The camera's presses use the same test.
+  - The legend's two new rows (J K U Y with a weapon, Click) are in `HudWords` (`keys.armed`, `keys.clickCap`, `keys.click`) with Chinese.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
