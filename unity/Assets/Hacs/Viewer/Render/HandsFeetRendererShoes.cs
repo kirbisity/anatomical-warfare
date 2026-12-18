@@ -193,6 +193,7 @@ namespace Hacs.Viewer
                     Instances += count;
                     if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !DrawParts.Bodies) continue;
                     list.CopyTo(from, _shapeMatrices, 0, count);
+                    if (DrawTap.Sink != null) for (int k = 0; k < count; k++) { if (shape.Skin) DrawTap.Sink.Rigid(shape.Mesh, 0, _shapeMatrices[k], "feet:skin"); DrawTap.Sink.Rigid(shape.Mesh, 1, _shapeMatrices[k], "feet:shoe"); }
                     ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (shape.Skin)
                     {

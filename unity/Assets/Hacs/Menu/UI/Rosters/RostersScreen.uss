@@ -216,6 +216,7 @@
     -unity-font-style: bold;
     font-size: 11px;
     color: var(--fg);
+    white-space: normal;
 }
 
 .roster-note {

@@ -211,6 +211,8 @@ namespace Hacs.Game.Host
             }
             int hashEvery = request.Has("hashEvery") && !request["hashEvery"].IsNull ? request["hashEvery"].Int() : 60;
             var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, command, NodeOr(request, "orders"), hashEvery);
+            // (P-INPUT: a game's start has the armed man's weapon on his hand keys; a named fight keeps the page's keys, the recorded sessions' own)
+            host.Pad.WeaponKeys = entry != null;
             _bouts += 1;
             var bout = new Bout
             {
