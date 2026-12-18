@@ -316,6 +316,7 @@ namespace Hacs.Viewer
             ShadowCastingMode shadows = _shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             // (submesh 0 is the skin, lit as the body is (Lambert, the man's colour); submesh 1 the rest, as the props are)
             if (!DrawParts.Bodies) return;
+            DrawTap.Sink?.Rigid(mesh, 0, m, "handsfeet");
             if (_lambert != null) { Graphics.DrawMesh(mesh, m, _lambert, 0, null, 0, skin, shadows, true); Calls++; }
             Graphics.DrawMesh(mesh, m, _material, 0, null, 1, _block, shadows, true);
             Calls++;

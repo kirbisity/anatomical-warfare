@@ -235,6 +235,7 @@ namespace Hacs.Viewer
                     _bankBlock.SetBuffer(HeadBoundsId, bank.Bounds);
                     _bankBlock.SetFloat(HeadVerticesId, bank.Vertices);
                     _bankBlock.SetFloatArray(HeadSlotId, _slots);
+                    if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Rigid(bank.Mesh, 0, _matrices[k], "head:bank");
                     if (DrawParts.Heads) Graphics.DrawMeshInstanced(bank.Mesh, 0, _bankMaterial, _matrices, count, _bankBlock, ShadowCastingMode.On, true);
                     Instances += count;
                     Calls++;
