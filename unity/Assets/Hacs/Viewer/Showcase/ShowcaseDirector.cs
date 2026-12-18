@@ -1608,7 +1608,7 @@ namespace Hacs.Viewer.Showcase
                     // (round 19: the clearance kept while it still clears: found again each time, it hopped between the sides and the steps back that cleared a moving press,
                     // and the eased lens chased it through the men)
                     Vector3 kept = eye + _clearMove;
-                    bool keep = !snapNow && shot == _clearShot && Intruder(frame, kept, camera.nearClipPlane, out _, out _) < 0 && (shot == ShotKind.Wide || !Blocked(frame, source, kept, aim, a, b));
+                    bool keep = !snapNow && shot == _clearShot && Clear(frame, kept, camera.nearClipPlane) && (shot == ShotKind.Wide || !Blocked(frame, source, kept, aim, a, b));
                     if (!keep) { _clearMove = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide) - eye; _clearShot = shot; }
                 }
                 // (round 19: the clearance's move eased toward as well: stepped every ShotEvery frames it kicked the lens's spring a few times a second)
@@ -1689,7 +1689,7 @@ namespace Hacs.Viewer.Showcase
                 }
                 ShotMeter.Step(step, cut, _motionBlur != null && _motionBlur.active);
                 // (and whether the lens as drawn stands inside a man's reach: the keep-out's own check)
-                if (battle) { Intruder(frame, t.position, camera.nearClipPlane, out float deep, out _); ShotMeter.Inside(deep); }
+                if (battle) { Intruder(frame, t.position, camera.nearClipPlane, out float deep, out _); ShotMeter.Inside(deep); ShotMeter.Shaft(ShaftGap(t.position)); }
             }
 
             if (battle)
@@ -1746,10 +1746,20 @@ namespace Hacs.Viewer.Showcase
                 {
                     _said = Time.unscaledTime;
                     Debug.Log("[shotcost] " + _frames + " frames: " + MeanMs.ToString("0.000") + " ms mean, " + WorstMs.ToString("0.00") + " ms worst; the heap grew in " + _grew + " frames (" + (_grewBytes / 1024) + " KB)"
-                        + "; lens steps: " + _cuts + " cuts, " + _over1 + " frames over 1 deg, " + _over3 + " over 3 deg, worst " + _worstStep.ToString("0.0") + " deg (blurred: " + _blurredOver3 + " over 3 deg, worst " + _worstBlurred.ToString("0.0") + "); blur off " + _blurOff + " frames; lens inside a man's reach " + _inside + " frames (" + _insideDeep + " over 0.5 m, deepest " + _deepest.ToString("0.00") + " m); jerks (the step changed by 1.5 deg) " + _jerks);
+                        + "; lens steps: " + _cuts + " cuts, " + _over1 + " frames over 1 deg, " + _over3 + " over 3 deg, worst " + _worstStep.ToString("0.0") + " deg (blurred: " + _blurredOver3 + " over 3 deg, worst " + _worstBlurred.ToString("0.0") + "); blur off " + _blurOff + " frames; lens inside a man's reach " + _inside + " frames (" + _insideDeep + " over 0.5 m, deepest " + _deepest.ToString("0.00") + " m); jerks (the step changed by 1.5 deg) " + _jerks
+                        + "; long things (shafts, poles) within 0.5 m of the lens " + _shaftNear + " frames, within 1 m " + _shaftClose + ", nearest " + (_shaftLeast < float.MaxValue ? _shaftLeast.ToString("0.00") : "-") + " m (keep-out " + (ShaftKeepOut ? "on" : "off") + ")");
                 }
             }
 
+            private static int _shaftNear, _shaftClose;
+            private static float _shaftLeast = float.MaxValue;
+            /// <summary>Round 20: how near (m) the drawn lens stood to any man's long thing (shaft, pole, flag) this frame.</summary>
+            public static void Shaft(float gap)
+            {
+                if (gap < 0.5f) _shaftNear++;
+                if (gap < 1f) _shaftClose++;
+                if (gap < _shaftLeast) _shaftLeast = gap;
+            }
             private static int _jerks;
             /// <summary>Round 19: how much the lens's step changed from the last frame's (deg): over 1.5, a jerk.</summary>
             public static void Jerk(float change) { if (change > 1.5f) _jerks++; }
@@ -1841,6 +1851,50 @@ namespace Hacs.Viewer.Showcase
             return worst;
         }
 
+        /// <summary>Round 20: how near the lens may come to a long thing (m, before the near plane), and the more a flag's cloth takes about its pole.</summary>
+        public const float ShaftClear = 0.6f, ClothClear = 0.6f;
+        /// <summary>Round 20: a long thing nearer than this (m) to the line of sight, on its near part, blocks it.</summary>
+        public const float ShaftSight = 0.25f;
+        /// <summary>Round 20: whether the lens keeps clear of the men's long things (<c>-hacsShaftsFree</c> on the command line turns it off: the before stills).</summary>
+        public static readonly bool ShaftKeepOut = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsShaftsFree") < 0;
+
+        /// <summary>Round 20: whether the eye is out of every man's reach and every long thing's clearance.</summary>
+        private bool Clear(FrameBuffer frame, Vector3 eye, float near)
+            => Intruder(frame, eye, near, out _, out _) < 0 && (!ShaftKeepOut || ShaftInside(eye, near, out _, out _) <= 0f);
+
+        /// <summary>Round 20: how deep (m) the eye is inside the clearance of the long thing it is deepest in (0: none), and that thing's nearest point.</summary>
+        private float ShaftInside(Vector3 eye, float near, out float depth, out Vector3 from)
+        {
+            depth = 0f; from = eye;
+            if (_grid.LongestShaft <= 0f) return 0f;
+            _grid.Around(eye.x, eye.z, _grid.LongestShaft + ShaftClear + ClothClear + near);
+            for (int k = 0; k < _grid.FoundCount; k++)
+            {
+                int i = _grid.Found[k];
+                for (int j = 0; j < _grid.Shafts[i]; j++)
+                {
+                    Vector3 c = _grid.NearestOnShaft(i, j, eye);
+                    float r = ShaftClear + near + (_grid.Cloth[i * 2 + j] ? ClothClear : 0f), d = (eye - c).magnitude;
+                    if (r - d > depth) { depth = r - d; from = c; }
+                }
+            }
+            return depth;
+        }
+
+        /// <summary>Round 20: how near (m) the eye stands to any long thing (float.MaxValue: none within reach): the meter's.</summary>
+        private float ShaftGap(Vector3 eye)
+        {
+            float least = float.MaxValue;
+            if (_grid.LongestShaft <= 0f) return least;
+            _grid.Around(eye.x, eye.z, _grid.LongestShaft + 1f);
+            for (int k = 0; k < _grid.FoundCount; k++)
+            {
+                int i = _grid.Found[k];
+                for (int j = 0; j < _grid.Shafts[i]; j++) least = Mathf.Min(least, (eye - _grid.NearestOnShaft(i, j, eye)).magnitude);
+            }
+            return least;
+        }
+
         /// <summary>Round 19: how far (m) the eye must rise to stand over the heads (and poles) of every man whose reach it is inside: 0 where it is in none.</summary>
         private float LiftOver(FrameBuffer frame, Vector3 eye, float near)
         {
@@ -1864,7 +1918,16 @@ namespace Hacs.Viewer.Showcase
             for (int pass = 0; pass < 8; pass++)
             {
                 int who = Intruder(frame, eye, near, out float depth, out Vector3 p);
-                if (who < 0) return eye;
+                if (who < 0)
+                {
+                    // (round 20: and out of the clearance of every long thing near it, from the nearest point of the deepest: a pike's or a banner's pole
+                    // runs metres past its man's reach, and filled the frame at agincourt and custom500)
+                    if (!ShaftKeepOut || ShaftInside(eye, near, out float into, out Vector3 from) <= 0f) return eye;
+                    Vector3 off = eye - from;
+                    if (off.sqrMagnitude < 1e-6f) off = Vector3.up;
+                    eye += off.normalized * (into + 0.02f);
+                    continue;
+                }
                 Vector3 away = Flat(eye - p);
                 if (away.sqrMagnitude < 1e-4f) away = Vector3.back;
                 eye += away.normalized * (depth + 0.05f);
@@ -1877,14 +1940,14 @@ namespace Hacs.Viewer.Showcase
         private Vector3 OutOfMenBack(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, float near)
         {
             eye = OutOfMen(frame, source, eye, near);
-            if (Intruder(frame, eye, near, out _, out _) < 0) return eye;
+            if (Clear(frame, eye, near)) return eye;
             Vector3 back = Flat(eye - aim);
             if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
             back.Normalize();
             for (int step = 1; step <= 10; step++)
             {
                 Vector3 tried = OutOfMen(frame, source, eye + back * step, near);
-                if (Intruder(frame, tried, near, out _, out _) < 0) return tried;
+                if (Clear(frame, tried, near)) return tried;
             }
             if (Intruder(frame, eye, near, out _, out Vector3 last) >= 0) eye.y = Mathf.Max(eye.y, last.y + OverMan + 0.1f);
             return eye;
@@ -1899,11 +1962,18 @@ namespace Hacs.Viewer.Showcase
             if (length < 0.5f) return false;
             Vector3 way = flat / length;
             // (only the men of the cells about the line: its box, a horse's half-width wider)
-            _grid.Box(Mathf.Min(eye.x, aim.x) - 1.2f, Mathf.Min(eye.z, aim.z) - 1.2f, Mathf.Max(eye.x, aim.x) + 1.2f, Mathf.Max(eye.z, aim.z) + 1.2f);
+            // (round 20: wider by the longest long thing: a pike crosses the line from a man metres off it)
+            float wide = Mathf.Max(1.2f, ShaftKeepOut ? _grid.LongestShaft : 0f);
+            _grid.Box(Mathf.Min(eye.x, aim.x) - wide, Mathf.Min(eye.z, aim.z) - wide, Mathf.Max(eye.x, aim.x) + wide, Mathf.Max(eye.z, aim.z) + wide);
+            // (round 20: a long thing across the line on its near part, the lens's side of the pair: there it fills the frame; by the pair it is a stroke across them)
+            float span = line.magnitude, nearPart = Mathf.Min(span - 1.5f, Mathf.Max(3f, span * 0.6f)) / span;
             for (int k = 0; k < _grid.FoundCount; k++)
             {
                 int i = _grid.Found[k];
                 if (i == a || i == b) continue;
+                if (ShaftKeepOut)
+                    for (int j = 0; j < _grid.Shafts[i]; j++)
+                        if (_grid.ShaftToSegment(i, j, eye, aim, out float at) < ShaftSight + (_grid.Cloth[i * 2 + j] ? ClothClear : 0f) && at < nearPart) return true;
                 Vector3 p = frame.Particle(i, P.Pelvis);
                 float along = Vector3.Dot(Flat(p - eye), way);
                 if (along <= 0f || along > length - 0.8f) continue;

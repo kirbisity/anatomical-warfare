@@ -209,6 +209,20 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     to 47 degrees; lens inside a man's reach, 8 frames after (none over 0.5 m). Carrhae (about 6,700 frames): blurred steps over 3
     degrees 831 to 0; lens inside a man's reach 229 frames (149 over 0.5 m, deepest 1.67 m) to 1 (0.10 m).
   - Proofs 52 (custom500), 53 (custom250), 54 (Carrhae, Mobei, Agincourt, Catalaunian).
+- Round 20 (2026-12-18): pikes and banner poles in the battle camera's keep-out (the hub's Agincourt 0:31 and a custom500 still).
+  - `ShotGrid` now holds each man's long things as segments, from what the viewer draws: the main and off hand's weapon
+    (`FrameBuffer.Main`/`Off` tail to tip) where its kind is at least `ShotGrid.LongThing` (1.6 m) long or flies a flag (its kind's name:
+    banner, standard, flag, nobori, guidon, pennon). Seen in the runs: longSpear, lance, banner, pike, yari, nagaeYari, pitchfork.
+  - The lens keeps `ShaftClear` (0.6 m) plus the near plane from each segment near it, and `ClothClear` (0.6 m) more from a flag's pole.
+    The per-frame keep-out (`OutOfMen`) pushes it out from the nearest point, and the clearance found every `ShotEvery` frames must clear
+    them too. Only the grid's cells near the lens are read.
+  - The line of sight: a long thing of a man other than the pair within `ShaftSight` (0.25 m; more for a flag) of the line, on its near
+    part (the lens's side, up to 60% of the way and at least 1.5 m short of the pair), blocks it, so the shot turns.
+  - `-hacsShaftsFree` turns it off (the before runs). `[shotcost]` now says how near the lens came to a long thing.
+  - Editor proofs, 45 s each, before and after: Agincourt, custom500, Pavia. No frame had a shaft within 0.5 m of the lens in either
+    (the hub's moment did not recur in these runs). The nearest: Agincourt 3.17 to 1.75 m, custom500 0.74 to 0.70 m (the clearance),
+    Pavia 0.61 to 1.02 m. Camera cost: 0.037 to 0.035 ms, 0.136 to 0.134 ms, 0.047 to 0.049 ms mean.
+  - Proof 55.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside
