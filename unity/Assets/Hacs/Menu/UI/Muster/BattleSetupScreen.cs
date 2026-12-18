@@ -28,6 +28,7 @@ namespace Hacs.Menu.UI
         private TextField _name, _code;
         private VisualElement _kept;
         private string _picked;
+        private CustomTools _tools;
 
         /// <param name="saves">The saved sides of this setup (SideSaves), or null for a screen without them.</param>
         public BattleSetupScreen(MusterSheet sheet, Strings strings, string title, SideSaves saves = null)
@@ -97,6 +98,14 @@ namespace Hacs.Menu.UI
             play.Add(_plays[0]);
             play.Add(_plays[1]);
             panel.Add(play);
+
+            if (sheet.IsCustom)
+            {
+                // a custom battle's own tools: the weather, a random army by tier and budget, the unit editor (fed, armour, women)
+                _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit);
+                _tools.Changed += () => { PickPlay(Sheet.PlayAs); Refresh(); _tools.Update(); };
+                panel.Add(_tools);
+            }
 
             if (_saves != null) BuildSaves(panel);
 
@@ -279,6 +288,7 @@ namespace Hacs.Menu.UI
             SetupKit.Mark(_erase, false);
             EndGeneral();
             foreach (KeyValuePair<string, Button> each in _unitButtons) SetupKit.Mark(each.Value, each.Key == key); // js-for-of
+            _tools?.Update();
         }
 
         // The tabs say each side's men and cost; the floor is drawn again; Fight is lit when both sides have men.

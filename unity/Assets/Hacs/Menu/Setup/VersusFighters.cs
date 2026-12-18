@@ -113,6 +113,9 @@ namespace Hacs.Menu.Setup
         /// <summary>The store of saved sides and fighters over the content (the screen hands PlayerPrefs in as <paramref name="read"/> and <paramref name="write"/>).</summary>
         public MyFighters Saves(Func<string> read, Action<string> write) => new MyFighters(this, new SavedSetupStore(_content, read, write));
 
+        /// <summary>The character creator over these fighters, keeping what it makes in <paramref name="mine"/> (<see cref="Saves"/>), where the versus lists find it.</summary>
+        public FighterCreator Creator(MyFighters mine) => new FighterCreator(this, mine, _content);
+
         /// <summary>The roster fighter at <paramref name="index"/> as a saved fighter (what Save this fighter keeps).</summary>
         public SavedFighter Saved(int index)
         {

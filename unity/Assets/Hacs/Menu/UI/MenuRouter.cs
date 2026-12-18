@@ -257,7 +257,7 @@ namespace Hacs.Menu.UI
         private VisualElement _overlay;
 
         /// <summary>The loading card over the menu while the live scene loads (the live scene's own card takes over there, LiveGameFlow).</summary>
-        private void ShowLoading(string title) => Overlay(title, "Loading…", false);
+        private void ShowLoading(string title) => Overlay(title, _strings.T("load.loading") + "…", false);
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 
@@ -308,7 +308,8 @@ namespace Hacs.Menu.UI
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
-            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, fighters.Saves(ReadSaved, WriteSaved), Sheets(), stage: VersusStage.Kept, kits: fighters.Kits);
+            MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
+            var screen = new VersusScreen(_strings, fighters, Environment.TickCount, mine, Sheets(), stage: VersusStage.Kept, kits: fighters.Kits, creator: fighters.Creator(mine));
             screen.Back += Back;
             screen.Fought += (red, blue) =>
             {
@@ -463,7 +464,7 @@ namespace Hacs.Menu.UI
                 {
                     try
                     {
-                        MusterSheet sheet = Desk.Custom(map, red, blue);
+                        MusterSheet sheet = Desk.Custom(map, red, blue, picker.Weather, picker.RedAllies, picker.BlueAllies);
                         ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
                     }
                     catch (Exception e)
