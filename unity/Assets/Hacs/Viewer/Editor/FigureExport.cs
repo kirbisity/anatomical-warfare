@@ -21,7 +21,7 @@ namespace Hacs.Viewer.Editor
     /// both hands well above his pelvis (the weapon held up), the foe at least 2.4 m off, the pelvis still. Needs a graphics device (no -nographics);
     /// exits the editor itself. -figureList logs every replay's men and their outfits.
     /// </summary>
-    public static class FigureExport
+    public static partial class FigureExport
     {
         private const int Width = 1200, Height = 1600;
         /// <summary>Editor ticks a newly opened fight is drawn before its previews.</summary>
@@ -697,7 +697,7 @@ namespace Hacs.Viewer.Editor
             public void Skinned(Mesh mesh, int submesh, float[] rows, int firstBone, string what)
             {
                 // (only his own: every other man of the call is someone else)
-                if ((firstBone != _firstBone && firstBone != _foeBone) || mesh == null || submesh >= mesh.subMeshCount) return;
+                if ((_firstBone >= 0 && firstBone != _firstBone && firstBone != _foeBone) || mesh == null || submesh >= mesh.subMeshCount) return;
                 Vector3[] v = Read(mesh, what);
                 if (v == null) return;
                 mesh.GetUVs(2, _bones);

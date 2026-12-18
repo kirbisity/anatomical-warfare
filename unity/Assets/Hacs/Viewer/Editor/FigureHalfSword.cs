@@ -31,12 +31,15 @@ namespace Hacs.Viewer.Editor
 
         public static string Entry(string red, string blue) => "{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"" + blue + "\"]}";
 
-        public static Fought Fight(int seed, string red = "plate", string blue = "plate", int most = MostFrames)
+        public static Fought Fight(int seed, string red = "plate", string blue = "plate", int most = MostFrames) => Fight(seed, Entry(red, blue), most, null);
+
+        /// <summary>A versus (or any game entry) fought at <paramref name="seed"/>; <paramref name="each"/> is handed the world and the frame just drawn after every step.</summary>
+        public static Fought Fight(int seed, string entry, int most, Action<World, int> each)
         {
             var rx = new LiveReceiver { Name = "figure" };
             var fought = new Fought { Seed = seed };
             var host = new LiveHost(CSharpSim.Data, () => 0, (kind, payload, length) => rx.Apply(kind, payload, length), RecordedJsFrames.RebuiltVersion);
-            byte[] start = Encoding.UTF8.GetBytes(LiveStart.Json(Entry(red, blue), seed, -1));
+            byte[] start = Encoding.UTF8.GetBytes(LiveStart.Json(entry, seed, -1));
             rx.Sent();
             host.Receive(LivePackets.Start, start, start.Length);
             if (rx.Failure != null) throw new InvalidOperationException(rx.Failure);
@@ -62,6 +65,7 @@ namespace Hacs.Viewer.Editor
                 last = half;
                 // (one frame a step: the frame this step drew is the newest)
                 while (fought.Half.Count < rx.Frames.FrameCount) fought.Half.Add(half);
+                each?.Invoke(world, rx.Frames.FrameCount - 1);
                 if (host.Ended != null) break;
             }
             fought.Frames = rx.Frames;
