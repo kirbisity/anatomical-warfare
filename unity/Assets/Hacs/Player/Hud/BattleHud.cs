@@ -48,6 +48,7 @@ namespace Hacs.Player
         private void OnDisable()
         {
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            Hacs.Viewer.Showcase.HudKeepOut.Clear(this);
             _doc = null;
         }
 
@@ -70,6 +71,31 @@ namespace Hacs.Player
             l.style.unityFontStyleAndWeight = FontStyle.Bold;
             parent.Add(l);
             return l;
+        }
+
+        /// <summary>
+        /// (mac/hud-legible) The army counts over the field: on a dark plate with a rim, the words outlined and shadowed, so they read on any ground
+        /// (Carrhae's bright sand, snow, dark grass). The plate's left or right edge takes the side's colour in <see cref="Update"/>.
+        /// </summary>
+        public static readonly Color CountPlate = new Color(0.06f, 0.05f, 0.04f, 0.8f);
+
+        private static Label Legible(Label l)
+        {
+            l.style.backgroundColor = CountPlate;
+            l.style.paddingLeft = l.style.paddingRight = 8;
+            l.style.paddingTop = l.style.paddingBottom = 2;
+            l.style.borderTopLeftRadius = l.style.borderTopRightRadius = l.style.borderBottomLeftRadius = l.style.borderBottomRightRadius = 3;
+            l.style.unityTextOutlineWidth = 0.5f;
+            l.style.unityTextOutlineColor = new Color(0f, 0f, 0f, 0.9f);
+            l.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), blurRadius = 2f, color = new Color(0f, 0f, 0f, 0.85f) };
+            return l;
+        }
+
+        private static void SideEdge(Label l, Color side, bool left)
+        {
+            l.style.borderLeftWidth = left ? 3 : 0;
+            l.style.borderRightWidth = left ? 0 : 3;
+            l.style.borderLeftColor = l.style.borderRightColor = side;
         }
 
         private static Button Pill(VisualElement parent, string text, Action click)
@@ -106,12 +132,16 @@ namespace Hacs.Player
             VisualElement labels = Box(_bar);
             labels.style.flexDirection = FlexDirection.Row;
             labels.style.justifyContent = Justify.SpaceBetween;
-            _mineText = Words(labels, "");
-            _theirsText = Words(labels, "");
+            _mineText = Legible(Words(labels, "", 14));
+            _theirsText = Legible(Words(labels, "", 14));
+            labels.style.marginBottom = 3;
             VisualElement strip = Box(_bar);
             strip.style.flexDirection = FlexDirection.Row;
             strip.style.height = 12;
             strip.style.backgroundColor = new Color(0.1f, 0.09f, 0.08f, 0.85f);
+            // (mac/hud-legible: a dark rim so the bar's edge reads on bright sand and on snow)
+            strip.style.borderTopWidth = strip.style.borderBottomWidth = strip.style.borderLeftWidth = strip.style.borderRightWidth = 1;
+            strip.style.borderTopColor = strip.style.borderBottomColor = strip.style.borderLeftColor = strip.style.borderRightColor = new Color(0.04f, 0.035f, 0.03f, 0.9f);
             _fillMine = Box(strip);
             _fillTheirs = Box(strip);
             _fillMine.style.height = _fillTheirs.style.height = Length.Percent(100);
@@ -158,6 +188,10 @@ namespace Hacs.Player
             buttons.style.flexDirection = FlexDirection.Row;
             Pill(buttons, W("again"), GoAgain).name = "battle-again";
             Pill(buttons, W("menu"), GoMenu).name = "battle-menu";
+
+            // (mac/hud-legible: the hit badges are kept off the strength bar, the orders and the summary)
+            Hacs.Viewer.Showcase.HudKeepOut.Set(this, new Hacs.Viewer.Showcase.HudKeepOut.Zone(_bar), new Hacs.Viewer.Showcase.HudKeepOut.Zone(_orders, true),
+                new Hacs.Viewer.Showcase.HudKeepOut.Zone(_summary));
         }
 
         // ---- the buttons ----------------------------------------------------------------------------------------------------------
@@ -213,6 +247,8 @@ namespace Hacs.Player
             _fillTheirs.style.backgroundColor = theirs;
             _mineText.text = W("yourSide") + "  " + r.Mine.Fit + " / " + r.Mine.Start;
             _theirsText.text = r.Theirs.Fit + " / " + r.Theirs.Start + "  " + W("enemy");
+            SideEdge(_mineText, mine, true);
+            SideEdge(_theirsText, theirs, false);
 
             // the orders: live only while he commands; the standing one lit
             _orders.style.display = watch.Played && !over ? DisplayStyle.Flex : DisplayStyle.None;
