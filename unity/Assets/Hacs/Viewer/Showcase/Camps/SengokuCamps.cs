@@ -256,11 +256,12 @@ namespace Hacs.Viewer.Showcase.Camps
         /// <summary>Set every cloth's acceleration for the clock <paramref name="time"/> (s).</summary>
         public void Step(double time)
         {
-            EnvPlace place = EnvPlaces.Place(Place);
+            // (the one weather's wind: the place's, times the weather it is drawn under (its own, a level's or a preset's), as the open air's EnvRig blows it)
             EnvWind w = EnvPlaces.WindOf(Place);
-            if (place == null || w == null) return;
-            double mean = w.Speed * place.OwnWeather.Wind * WindGain;
-            double gust = Math.Min(1, w.Gust + place.OwnWeather.Gust);
+            EnvWeather weather = Hacs.Viewer.Showcase.Places.PlaceLookApplier.Resolve(Place)?.Data?.Weather ?? EnvPlaces.Place(Place)?.OwnWeather;
+            if (weather == null || w == null) return;
+            double mean = w.Speed * weather.Wind * WindGain;
+            double gust = Math.Min(1, w.Gust + weather.Gust);
             foreach (Held h in _cloths)
             {
                 if (h.Cloth == null) continue;

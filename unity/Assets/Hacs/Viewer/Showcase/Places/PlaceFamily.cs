@@ -22,14 +22,6 @@ namespace Hacs.Viewer.Showcase.Places
     /// The cookie is the shadow of the stand's solids, so it is put on only where they stand.</summary>
     public enum PlaceGoboKind { None = 0, Canopy = 1, Awning = 2 }
 
-    /// <summary>What a family puts up for a weather's fall (`FallKind`: snow, rain, ash, dust): a prefab (a VFX Graph or a particle system), placed round the camera.</summary>
-    [Serializable]
-    public struct PlaceFallEffect
-    {
-        public string Kind;
-        public GameObject Prefab;
-    }
-
     /// <summary>A family's scanned ground for a role of the land's near map (grass, dry, soil, rock: LandPlace's colours), as a Unity TerrainLayer.</summary>
     [Serializable]
     public struct PlaceGroundLayer
@@ -51,8 +43,8 @@ namespace Hacs.Viewer.Showcase.Places
     /// A family of places (PLAN-PLACES sections 3 and 5): tuned once, on its root (the flagship it was made from), and lent to every place of it, which moves from it only
     /// by what its own data says (PlaceLookResolver's deltas). From the family come the look (the sun's colour response, the ambient, the march's air, the gobo, the
     /// fog colour: a <see cref="ShowcaseLook"/>), its post (a Volume profile), the sky, the kept look file the live loop tunes it by, the scanned ground, the plants,
-    /// the fall's effects and what the iPhone tier caps. L0 makes three (Dust, Mist, Field) from today's flagship values (PlaceLookBuilder); their
-    /// slices fill the ground, plants and effects.
+    /// and what the iPhone tier caps (a weather's fall is the one weather's, Fx/WeatherFx, for every family: WeatherPresets). L0 makes three (Dust, Mist, Field) from today's flagship values (PlaceLookBuilder); their
+    /// slices fill the ground and plants.
     /// </summary>
     [CreateAssetMenu(menuName = "Hacs/Place family", fileName = "PlaceFamily")]
     public sealed class PlaceFamily : ScriptableObject
@@ -76,7 +68,6 @@ namespace Hacs.Viewer.Showcase.Places
         public float RootLight;
         /// <summary>The iPhone tier's caps (PLAN-PLACES section 5).</summary>
         public PlaceCaps PhoneCaps = PlaceCaps.For(PlaceTier.Phone);
-        public PlaceFallEffect[] Effects = Array.Empty<PlaceFallEffect>();
         public PlaceGroundLayer[] Ground = Array.Empty<PlaceGroundLayer>();
         public PlacePlant[] Plants = Array.Empty<PlacePlant>();
 

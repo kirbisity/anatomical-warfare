@@ -144,7 +144,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
 
         /// <summary>
         /// -placeOut DIR [-placeTier phone] [-placeKeys a,b,...] [-placeFight duel-field] [-placeFrame 150 | -placeFrames 150,240] [-placeLevel key] [-placeShots Tracking,Wide]
-        /// [-placePasses bare,before,after] [-size WxH] [-off ...] [-set ...]: each place's still from each shot (place-KEY-TIER-SHOT.png), a sheet a shot
+        /// [-placePasses bare,before,after] [-placeWeathers k1,k2|all] [-size WxH] [-off ...] [-set ...]: each place's still from each shot (place-KEY-TIER-SHOT.png), a sheet a shot
         /// (contact-TIER-SHOT.png, the keys in render.js's order, six to a row) and the legend with each frame's cost (contact-TIER.txt); a folder a pass.
         /// </summary>
         public static void ContactSheet()
@@ -155,14 +155,22 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             string[] passes = (Argument("-placePasses") ?? (Argument("-placeBare") == "1" ? "bare" : "after")).Split(',');
             // (-placeFrames 150,240,330: each pass at each frame, a folder a frame (f150, ...): blows looked for without a session a frame)
             string[] frames = (Argument("-placeFrames") ?? Argument("-placeFrame") ?? "150").Split(',');
-            int at = 0, total = passes.Length * frames.Length;
+            // (-placeWeathers snow,dawn,...: each pass and frame under each weather key, a folder a key (w-KEY): a custom battle's pick of the one weather's presets,
+            // PlaceLookApplier.WeatherKey; "all": the keys of the first place's presets; none: each place under its own weather)
+            string weatherList = Argument("-placeWeathers");
+            string[] weathers = weatherList == "all" ? new List<string>(WeatherPresets.Keys((Argument("-placeKeys") ?? "").Split(',')[0])).ToArray() : weatherList?.Split(',') ?? new string[] { null };
+            int at = 0, total = passes.Length * frames.Length * weathers.Length;
             void Next()
             {
-                if (at >= total) { EditorApplication.Exit(0); return; }
-                string pass = passes[at / frames.Length], frame = frames[at % frames.Length];
+                if (at >= total) { PlaceLookApplier.WeatherKey = null; EditorApplication.Exit(0); return; }
+                string weather = weathers[at % weathers.Length];
+                int run = at / weathers.Length;
+                string pass = passes[run / frames.Length], frame = frames[run % frames.Length];
                 at++;
                 string dir = passes.Length > 1 ? Path.Combine(outDir, pass) : outDir;
                 if (frames.Length > 1) dir = Path.Combine(dir, "f" + frame);
+                if (weather != null) dir = Path.Combine(dir, "w-" + weather);
+                PlaceLookApplier.WeatherKey = weather;
                 ContactSheetPass(dir, pass, int.Parse(frame), Next);
             }
             Next();
@@ -254,7 +262,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                     PlaceStage standing = director.Stage;
                     ResolvedLook r = PlaceLookApplier.Resolve(place);
                     legend.Append(row + 1).Append('.').Append(column + 1).Append(' ').Append(place).Append(": ").Append(r.Family).Append(r.Interim ? " (standing in for " + r.Planned + ")" : "")
-                        .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "")
+                        .Append(r.IsRoot ? ", the root" : "").Append(", look ").Append(r.RootLook).Append(", ").Append(r.Data.Source).Append(r.Data.Open ? " " + r.Data.WeatherName : "").Append(r.Preset != null ? " (preset " + r.Preset.Key + ")" : "")
                         .Append(", sun ").Append(r.Data.SunElevation.ToString("0.#")).Append(" deg, visibility ").Append(r.Data.Visibility.ToString("0")).Append(" m")
                         .Append(standing != null ? (standing.Land != null ? ", its land (the lie, then the source's relief to its reach)" : ", a level floor and the " + standing.Family + " family's hills")
                             + (standing.Terrain != null ? ", near and far Terrains, " + standing.Terrain.terrainData.terrainLayers.Length + " layers in " + PlaceGround.LandOf(place, standing.Family).Name + "'s colours" : "")

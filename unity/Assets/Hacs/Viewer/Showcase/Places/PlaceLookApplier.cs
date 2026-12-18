@@ -30,6 +30,24 @@ namespace Hacs.Viewer.Showcase.Places
             set { _level = value; Forget(); }
         }
 
+        /// <summary>
+        /// The weather key the bout is fought in (a custom battle's pick: level.Data["weather"]["town"]["name"], custombattle.js :303; null: each place under its own
+        /// weather). The place it names is drawn under that key's preset of the one weather (<see cref="WeatherPresets.For"/>); an unknown key is the place's default.
+        /// </summary>
+        public static string WeatherKey
+        {
+            get => _weatherKey;
+            set { if (_weatherKey == value) return; _weatherKey = value; Forget(); }
+        }
+
+        /// <summary>Takes the bout's weather key from its level's data (<see cref="WeatherPresets.KeyOf"/>: defensive; null data or no key is each place's own weather).</summary>
+        public static void PickFrom(Hacs.Content.LevelPlain levelData) => WeatherKey = WeatherPresets.KeyOf(levelData);
+
+        /// <summary>The preset <paramref name="place"/> is drawn under now: <see cref="WeatherKey"/>'s on it, or a mode's town weather, or null (its own weather).</summary>
+        public static WeatherPreset PresetFor(string place) => Resolve(place)?.Preset;
+
+        private static string _weatherKey;
+
         /// <summary>The A/B's "before": every look as it was before the place families (ShowcaseLooks.Spec, the old ForPlace rule, the old kept file rule).</summary>
         public static bool Bypass
         {
@@ -97,11 +115,14 @@ namespace Hacs.Viewer.Showcase.Places
             if (string.IsNullOrEmpty(place)) place = BarePlace;
             // (round 24: the place asked for a frame, its key not joined again: the last one kept; a level, tier or table change forgets it)
             if (_lastSet && string.Equals(place, _lastPlace, StringComparison.Ordinal)) return _last;
-            string key = (place ?? "") + "|" + _level + "|" + (int)Tier;
+            string key = (place ?? "") + "|" + _level + "|" + (int)Tier + "|" + _weatherKey;
             if (_resolved.TryGetValue(key, out ResolvedLook r)) { _lastPlace = place; _last = r; _lastSet = true; return r; }
             LevelEntry level = _level != null ? PlaceLevels.Level(_level) : null;
             ModeEntry mode = _level != null && level == null ? PlaceLevels.Mode(_level) : null;
-            if (level != null && level.Scene == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
+            // (the bout's pick of the one weather's presets: a custom battle's weather key on its ground)
+            WeatherPreset picked = _weatherKey != null ? WeatherPresets.For(place, _weatherKey) : null;
+            if (picked != null) r = PlaceLookResolver.ResolvePreset(place, picked, Tier, Data);
+            else if (level != null && level.Scene == place) r = PlaceLookResolver.ResolveLevel(_level, Tier, Data);
             else if (mode != null && mode.Place == place) r = PlaceLookResolver.ResolveMode(_level, Tier, Data);
             else r = PlaceLookResolver.Resolve(place, Tier, null, Data);
             _resolved[key] = r;

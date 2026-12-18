@@ -75,15 +75,18 @@ namespace Hacs.Viewer.Showcase.Fx
             return s;
         }
 
-        /// <summary>The weather for <paramref name="place"/>: its own (the place table's data), or the forced one.</summary>
+        /// <summary>
+        /// The weather for <paramref name="place"/>: the one weather's fall and wind as the place is drawn (its own weather, a level's, or a preset's: PlaceLookApplier's
+        /// resolved data), or the forced fall (a capture's) in the place's wind. No place builds a fall of its own.
+        /// </summary>
         public static WeatherPlan PlanFor(string place)
         {
             int most = ShowcaseQuality.Spec.WeatherMost;
-            if (!string.IsNullOrEmpty(Forced)) return WeatherRules.Plan(Forced, 1.0, 0.6, 0.3, 1.0, most);
-            if (string.IsNullOrEmpty(place)) return default;
-            Places.PlaceData d = Places.PlaceLookApplier.Resolve(place)?.Data;
+            Places.PlaceData d = string.IsNullOrEmpty(place) && string.IsNullOrEmpty(Forced) ? null : Places.PlaceLookApplier.Resolve(place)?.Data;
+            Hacs.Viewer.Env.EnvWind w = d?.Wind;
+            // (a forced fall with no place's wind: the capture's breeze, as it was)
+            if (!string.IsNullOrEmpty(Forced)) return w != null && w.Speed > 0 ? WeatherRules.Plan(Forced, 1.0, w.X, w.Z, Mathf.Min(1f, (float)w.Speed), most) : WeatherRules.Plan(Forced, 1.0, 0.6, 0.3, 1.0, most);
             if (d == null) return default;
-            Hacs.Viewer.Env.EnvWind w = d.Wind;
             string fall = d.FallKind ?? d.Weather?.FallKind;
             return WeatherRules.Plan(fall, d.FallShare ?? d.Weather?.FallShare, w != null ? w.X : 0, w != null ? w.Z : 0, w != null ? w.Speed : 0, most);
         }

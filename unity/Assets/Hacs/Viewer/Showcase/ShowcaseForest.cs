@@ -978,11 +978,19 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Queue the grass for this frame and set the wind (the fight's clock, so a frame of the clip is the same every time).</summary>
         public void Draw(float seconds, ForestLook look)
         {
-            // (the wind blows across the sun's way, so the grass's lit rims move in the shafts)
-            var wind = new Vector2(0.8f, 0.6f);
+            // (the one weather's wind way, the place's (the JS's z mirrored); its strength the wood's own look.Wind)
+            var wind = WindWay("sengoku");
             Shader.SetGlobalVector("_HacsWind", new Vector4(wind.x, seconds, wind.y, look.Wind));
             foreach (Batch b in _grass)
                 Graphics.DrawMeshInstancedProcedural(b.Mesh, 0, b.Material, b.Bounds, b.Count, b.Block, ShadowCastingMode.Off, true, 0, null, LightProbeUsage.Off);
+        }
+
+        /// <summary>The way the one weather's wind blows at <paramref name="place"/> in Unity's axes (x, z), unit: the place's wind (wind.js PLACE_WIND) with the JS's z mirrored.</summary>
+        public static Vector2 WindWay(string place)
+        {
+            Hacs.Viewer.Env.EnvWind w = Hacs.Viewer.Env.EnvPlaces.WindOf(place);
+            var way = w != null ? new Vector2((float)w.X, -(float)w.Z) : new Vector2(0.8f, 0.6f);
+            return way.sqrMagnitude > 1e-6f ? way.normalized : new Vector2(0.8f, 0.6f);
         }
 
         public void Destroy()
