@@ -7,8 +7,9 @@ namespace Hacs.Menu.UI
 {
     /// <summary>
     /// Deadliest Warrior (src/menu.js versus), the basic Unity version (D61): two corners, red and blue, each a list of the roster's fighters (name,
-    /// short line of kit) with a Random button; Fight starts the bout with the two picked. Built in code from the shared theme's colours: the
-    /// character creator, a fighter's kit adjustments, My fighters and fighter codes are left for later slices.
+    /// short line of kit) with a Random button; Fight starts the bout with the two picked. Each corner also has a fighter's kit (riding, armour, weapons: a
+    /// <see cref="VersusKitPanel"/>), My fighters and fighter codes, and the screen the character creator (a <see cref="VersusCreatorPanel"/>: Make a fighter).
+    /// Built in code from the shared theme's colours.
     /// </summary>
     public sealed class VersusScreen : IDisposable
     {
@@ -30,11 +31,14 @@ namespace Hacs.Menu.UI
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
         private readonly VersusKits _kits;
+        private readonly VersusCreatorPanel _creator;
+        private readonly Button _create;
 
+        /// <param name="creator">The character creator (Make a fighter), or null for a screen without it; needs <paramref name="mine"/> too.</param>
         /// <param name="kits">What each fighter brings (riding, armour, adjusting his weapons: a <see cref="VersusKitPanel"/> in each corner), or null for a screen without.</param>
         /// <param name="mine">The saved fighters (My fighters), or null for a screen without them.</param>
         /// <param name="portraits">The portrait sheets (each pick's picture, as the rosters show it), or null for a screen without pictures.</param>
-        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null, VersusKits kits = null)
+        public VersusScreen(Strings strings, VersusFighters fighters, int seed, MyFighters mine = null, PortraitSheets portraits = null, VersusStage stage = null, VersusKits kits = null, FighterCreator creator = null)
         {
             Stage = stage ?? new VersusStage();
             _kits = kits;
@@ -54,7 +58,15 @@ namespace Hacs.Menu.UI
             _back.clicked += () => Back?.Invoke();
             _back.style.alignSelf = Align.FlexStart;
             _back.style.flexShrink = 0;
-            Root.Add(_back);
+            var top = new VisualElement { name = "top" };
+            top.style.flexDirection = FlexDirection.Row;
+            top.style.justifyContent = Justify.SpaceBetween;
+            top.style.flexShrink = 0;
+            top.Add(_back);
+            _create = Flat("create-fighter");
+            _create.style.display = creator == null || mine == null ? DisplayStyle.None : DisplayStyle.Flex;
+            top.Add(_create);
+            Root.Add(top);
 
             var row = new VisualElement { name = "corners" };
             row.style.flexDirection = FlexDirection.Row;
@@ -99,6 +111,19 @@ namespace Hacs.Menu.UI
             Keep(1, Stage.Blue);
             _strings.LangChanged += Bind;
             Bind();
+
+            if (creator != null && mine != null)
+            {
+                _creator = new VersusCreatorPanel(strings, fighters, creator);
+                _creator.MineChanged += () => { foreach (Corner corner in _corners) corner.ShowKeptList(); };
+                _creator.Saved += (name, corner) =>
+                {
+                    FighterPick made = mine.Kept(name);
+                    if (made != null) PickKept(corner, made);
+                };
+                _create.clicked += () => _creator.Open();
+                Root.Add(_creator.Root);
+            }
         }
 
         public VisualElement Root { get; }
@@ -143,11 +168,19 @@ namespace Hacs.Menu.UI
         /// <summary>What a corner fights with now.</summary>
         public FighterPick Choice(int corner) => _corners[corner].Choice;
 
-        public void Dispose() => _strings.LangChanged -= Bind;
+        /// <summary>The character creator's panel (tests): null for a screen without one.</summary>
+        public VersusCreatorPanel Creator => _creator;
+
+        public void Dispose()
+        {
+            _strings.LangChanged -= Bind;
+            _creator?.Dispose();
+        }
 
         private void Bind()
         {
             _back.text = _strings.T("common.back");
+            _create.text = CreatorWords.Of(_strings, "create");
             _fight.text = _strings.T("menu.versus.fight");
             _panel.Bind();
             _randomFight.Refresh();
@@ -378,6 +411,8 @@ namespace Hacs.Menu.UI
                 _code.value = "";
                 PickKept(fighter);
             }
+
+            public void ShowKeptList() => ShowKept();
 
             private void ShowKept()
             {
