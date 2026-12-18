@@ -60,6 +60,7 @@ namespace Hacs.Viewer.Showcase
         private void OnDisable()
         {
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            HudKeepOut.Clear(this);
             _fx?.Destroy(); _fx = null;
             _doc = null;
         }
@@ -150,6 +151,9 @@ namespace Hacs.Viewer.Showcase
                 int player = i - 1;
                 modes.Add(_modes[i] = MakeButton(modeLabels[i], () => Watch?.Play(player)));
             }
+            // (mac/hud-legible: the hit badges are kept off the cards, the clock, the controls' strip and the key legend)
+            HudKeepOut.Set(this, new HudKeepOut.Zone(_cards[0].Root), new HudKeepOut.Zone(_cards[1].Root), new HudKeepOut.Zone(_clock),
+                new HudKeepOut.Zone(_controls, true), new HudKeepOut.Zone(_keys));
         }
 
         private static VisualElement Add(VisualElement parent, string cls)

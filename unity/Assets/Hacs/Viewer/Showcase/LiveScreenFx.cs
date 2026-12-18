@@ -356,6 +356,7 @@ namespace Hacs.Viewer.Showcase
                 }
             }
             Spread(Mathf.Min(used, 16));
+            KeepOff(Mathf.Min(used, 16), panel);
             for (int i = used; i < _labels.Count; i++) if (_labels[i].style.display != DisplayStyle.None) _labels[i].style.display = DisplayStyle.None;
             IconsNow = used;
         }
@@ -380,7 +381,33 @@ namespace Hacs.Viewer.Showcase
                     for (int b = a; b < shown; b++) if (_iconMan[b] == man && _iconRank[b] == rank) { _order[n] = b; _l[n] = _iconLeft[b]; _t[n] = _iconTop[b]; _w[n] = _iconWidth[b]; n++; }
                 if (n < 2) continue;
                 Declutter(_l, _t, _w, LiveFeel.IconStep, n);
-                for (int k = 1; k < n; k++) if (_t[k] != _iconTop[_order[k]]) { _iconLabel[_order[k]].style.top = _t[k]; IconsLifted++; }
+                for (int k = 1; k < n; k++) if (_t[k] != _iconTop[_order[k]]) { _iconLabel[_order[k]].style.top = _t[k]; _iconTop[_order[k]] = _t[k]; IconsLifted++; }
+            }
+        }
+
+        private readonly List<Rect> _keepOut = new List<Rect>();
+        /// <summary>(mac/hud-legible) Plates moved off the HUD's panels or onto the screen this frame (the tests and the proof read it).</summary>
+        public int IconsKeptOff;
+
+        // (mac/hud-legible) each plate kept on the screen and off the HUD's panels (HudKeepOut): its box is its anchor's bottom centre (translate -50% -100%)
+        private void KeepOff(int shown, Rect panel)
+        {
+            IconsKeptOff = 0;
+            if (shown == 0) return;
+            HudKeepOut.Collect(_keepOut);
+            HudKeepOut.ToPanel(_keepOut, panel.width, panel.height);
+            var screen = new Rect(0, 0, panel.width, panel.height);
+            for (int i = 0; i < shown; i++)
+            {
+                Label label = _iconLabel[i];
+                float high = label.resolvedStyle.height;
+                if (float.IsNaN(high) || high <= 0) high = 22f;
+                var box = new Rect(_iconLeft[i] - _iconWidth[i] / 2, _iconTop[i] - high, _iconWidth[i], high);
+                Rect at = HudKeepOut.Place(box, screen, _keepOut);
+                if (at.position == box.position) continue;
+                label.style.left = _iconLeft[i] = at.center.x;
+                label.style.top = _iconTop[i] = at.yMax;
+                IconsKeptOff++;
             }
         }
 
