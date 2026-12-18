@@ -257,7 +257,7 @@ namespace Hacs.Menu.UI
         private VisualElement _overlay;
 
         /// <summary>The loading card over the menu while the live scene loads (the live scene's own card takes over there, LiveGameFlow).</summary>
-        private void ShowLoading(string title) => Overlay(title, "Loading…", false);
+        private void ShowLoading(string title) => Overlay(title, _strings.T("load.loading") + "…", false);
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 
@@ -464,7 +464,7 @@ namespace Hacs.Menu.UI
                 {
                     try
                     {
-                        MusterSheet sheet = Desk.Custom(map, red, blue);
+                        MusterSheet sheet = Desk.Custom(map, red, blue, picker.Weather, picker.RedAllies, picker.BlueAllies);
                         ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
                     }
                     catch (Exception e)

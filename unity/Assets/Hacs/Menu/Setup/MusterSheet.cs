@@ -38,8 +38,8 @@ namespace Hacs.Menu.Setup
 
         private readonly GameContent _content;
         private readonly string _battle;           // a battle card's key, or null for a custom battle
-        private readonly LevelPlain _file;         // a custom battle's file as the picker made it (the men are the sheet's)
-        private readonly ScenarioLevel _level;
+        private LevelPlain _file;                 // a custom battle's file as the picker made it (the men are the sheet's)
+        private ScenarioLevel _level;
         private readonly List<SetupUnit>[] _units = new List<SetupUnit>[2];
         private readonly List<MusterMan>[] _men = new List<MusterMan>[2];
         private readonly List<MusterMan>[] _start = new List<MusterMan>[2];
@@ -47,6 +47,10 @@ namespace Hacs.Menu.Setup
         private bool _costed;
         private int _serial = 1000;
         private readonly MusterMan[] _general = new MusterMan[2];   // each side's chosen general (a custom battle's), by the man himself so a take-away does not move him
+
+        private readonly bool[] _generated = new bool[2];       // a side the game rolled (not set up by hand): the enemy's is matched again when the player's changes
+        private readonly bool[] _startGenerated = new bool[2];
+        private readonly LevelPlain[] _edits = { LevelPlain.Object(), LevelPlain.Object() };   // each side's unit edits ({ unit: { fed?, armour?, women? } }), a custom battle's
 
         private MusterSheet(GameContent content, string battle, LevelPlain file, ScenarioLevel level, string title)
         {
@@ -98,7 +102,8 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>The setup of a custom battle on ground <paramref name="map"/> (a key of <see cref="CustomMaps"/>), the sides of factions <paramref name="red"/> and <paramref name="blue"/> (keys of <see cref="CustomFactions"/>).</summary>
-        public static MusterSheet ForCustom(GameContent content, string map, string red, string blue)
+        public static MusterSheet ForCustom(GameContent content, string map, string red, string blue, string weather = null,
+            IReadOnlyList<string> redAllies = null, IReadOnlyList<string> blueAllies = null)
         {
             if (content == null) throw new ArgumentNullException(nameof(content));
             CustomBattles custom = content.Custom;
@@ -106,7 +111,16 @@ namespace Hacs.Menu.Setup
             var factions = new OrderedMap<string, string>();
             factions["red"] = red;
             factions["blue"] = blue;
-            LevelPlain file = custom.ChangeBattle(custom.FirstBattle(), LevelPlain.Of(map), factions);
+            var allies = new OrderedMap<string, List<string>>();
+            if (redAllies != null) allies["red"] = new List<string>(redAllies);
+            if (blueAllies != null) allies["blue"] = new List<string>(blueAllies);
+            LevelPlain file = custom.ChangeBattle(custom.FirstBattle(), LevelPlain.Of(map), factions, allies.Count > 0 ? allies : null, string.IsNullOrEmpty(weather) ? null : LevelPlain.Of(weather));
+            // (a side given allies is rolled again, so their men are in it: the army of each of its factions, as the content rolls it)
+            for (int c = 0; c < 2; c++)
+            {
+                string corner = Corners[c];
+                if (allies.TryGetValue(corner, out List<string> given) && given.Count > 0) file = custom.RollSide(file, corner);
+            }
             return OfCustom(content, file);
         }
 
@@ -120,13 +134,25 @@ namespace Hacs.Menu.Setup
             {
                 sheet._units[c] = level.Units[Corners[c]];
                 sheet._men[c] = SetupMen.FileArmy(file, Corners[c]);
+                sheet._generated[c] = file["sides"][Corners[c]]["generated"].Truthy;
+                sheet._edits[c] = EditsIn(file, Corners[c]);
             }
             return sheet.Started();
         }
 
+        private static LevelPlain EditsIn(LevelPlain file, string corner)
+        {
+            LevelPlain edits = file["sides"][corner]["edits"];
+            return edits.Kind == LevelPlain.Kinds.Object ? edits : LevelPlain.Object();
+        }
+
         private MusterSheet Started()
         {
-            for (int c = 0; c < 2; c++) _start[c] = Copy(_men[c]);
+            for (int c = 0; c < 2; c++)
+            {
+                _start[c] = Copy(_men[c]);
+                _startGenerated[c] = _generated[c];
+            }
             return this;
         }
 
@@ -174,7 +200,7 @@ namespace Hacs.Menu.Setup
             {
                 if (IsCustom)
                 {
-                    LevelPlain file = SetupMen.CustomFile(_content, _file, _men[0], _men[1]);
+                    LevelPlain file = SetupMen.CustomFile(_content, _file, _men[0], _men[1], redEdits: _edits[0], blueEdits: _edits[1]);
                     for (int c = 0; c < 2; c++) _cost[c] = _men[c].Count == 0 ? 0 : _content.Custom.SideCost(file, Corners[c]);
                 }
                 else
@@ -205,6 +231,7 @@ namespace Hacs.Menu.Setup
             SetupUnit made = Unit(side, unit);
             if (!_content.Muster.InZone(_level, corner, new[] { x, z }) || Room(corner) < 1) return false;
             _men[side].Add(new MusterMan { Unit = made.Id, X = x, Z = z, Serial = _serial++ });
+            _generated[side] = false;
             _costed = false;
             return true;
         }
@@ -216,7 +243,7 @@ namespace Hacs.Menu.Setup
             SetupUnit made = Unit(side, unit);
             List<double[]> spots = _content.Muster.BoxFill(_level, corner, new[] { x0, z0 }, new[] { x1, z1 }, made, _men[0].Count, _men[1].Count);
             for (int i = 0; i < spots.Count; i++) _men[side].Add(new MusterMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
-            if (spots.Count > 0) _costed = false;
+            if (spots.Count > 0) { _costed = false; _generated[side] = false; }
             return spots.Count;
         }
 
@@ -233,6 +260,7 @@ namespace Hacs.Menu.Setup
             }
             if (best < 0) return false;
             _men[side].RemoveAt(best);
+            _generated[side] = false;
             _costed = false;
             return true;
         }
@@ -241,6 +269,7 @@ namespace Hacs.Menu.Setup
         public void Clear(string corner)
         {
             _men[Side(corner)].Clear();
+            _generated[Side(corner)] = false;
             _costed = false;
         }
 
@@ -249,6 +278,7 @@ namespace Hacs.Menu.Setup
         {
             int side = Side(corner);
             _men[side] = Copy(_start[side]);
+            _generated[side] = _startGenerated[side];
             _costed = false;
         }
 
@@ -299,7 +329,152 @@ namespace Hacs.Menu.Setup
         {
             int red = General("red"), blue = General("blue"), played = PlayAs == 1 ? blue : red;
             string lead = PlayAs == 1 ? "blue" : played >= 0 ? "red" : null;
-            return SetupMen.CustomFile(_content, _file, _men[0], _men[1], lead, played < 0 ? 0 : played, red, blue);
+            return SetupMen.CustomFile(_content, _file, _men[0], _men[1], lead, played < 0 ? 0 : played, red, blue, _edits[0], _edits[1], _generated[0], _generated[1]);
+        }
+
+        // ---- Weather, allies, a random army, unit edits (a custom battle's) ---------------------------------------------------------------------
+
+        /// <summary>The weathers the ground offers (none for a battle card or a ground without weathers of its own); the first is the content's default.</summary>
+        public CustomWeathers Weathers => IsCustom ? CustomWeathers.Of(_content, _file["map"].Text()) : CustomWeathers.Of(_content, "");
+
+        /// <summary>The weather the battle is fought in (a key of <see cref="Weathers"/>), or null for none.</summary>
+        public string Weather => IsCustom && _file["weather"].Kind == LevelPlain.Kinds.String ? _file["weather"].Text() : null;
+
+        /// <summary>Fights the battle in <paramref name="key"/> (one of <see cref="Weathers"/>); false for any other.</summary>
+        public bool SetWeather(string key)
+        {
+            if (!IsCustom || !Weathers.Has(key)) return false;
+            _file = _file.With(("weather", LevelPlain.Of(key)));
+            _level = _content.Custom.CustomLevelOf(_file).Level;
+            return true;
+        }
+
+        /// <summary>The factions fighting beside the side's own (a custom battle's allies), in the order given.</summary>
+        public IReadOnlyList<string> Allies(string corner)
+        {
+            var list = new List<string>();
+            Side(corner);
+            if (IsCustom && _file["allies"][corner].Kind == LevelPlain.Kinds.Array)
+                foreach (LevelPlain ally in _file["allies"][corner].Items) if (ally.Kind == LevelPlain.Kinds.String) list.Add(ally.Text()); // js-for-of
+            return list;
+        }
+
+        /// <summary>The tier of the armies the game rolls (0 levies to 1 elite), and the share of the player's cost the rolled enemy is given (BudgetRange).</summary>
+        public double Tier => IsCustom && _file["tier"].Kind == LevelPlain.Kinds.Number ? _file["tier"].Number() : 0;
+
+        public double BudgetScale => IsCustom && _file["budgetScale"].Kind == LevelPlain.Kinds.Number ? _file["budgetScale"].Number() : 1;
+
+        /// <summary>The least and most of the budget scale the content allows.</summary>
+        public (double Min, double Max) BudgetRange => (_content.Custom.C["budget"][0].Number(), _content.Custom.C["budget"][1].Number());
+
+        public void SetTier(double tier)
+        {
+            if (IsCustom) _file = _file.With(("tier", LevelPlain.Of(Math.Max(0, Math.Min(1, tier)))));
+        }
+
+        public void SetBudgetScale(double scale)
+        {
+            (double min, double max) = BudgetRange;
+            if (IsCustom) _file = _file.With(("budgetScale", LevelPlain.Of(Math.Max(min, Math.Min(max, scale)))));
+        }
+
+        /// <summary>
+        /// Rolls the side afresh as a random army of its factions at <see cref="Tier"/> (custombattle.js rollSide): the player's side as many men as it has, its
+        /// general the man played; the enemy rolled to cost what the player's side costs times <see cref="BudgetScale"/> (also when the player's is rolled and the
+        /// enemy was the game's own, not set up by hand). False for a battle card.
+        /// </summary>
+        public bool Roll(string corner)
+        {
+            Side(corner);
+            if (!IsCustom) return false;
+            Adopt(_content.Custom.RollSide(CustomFile(), corner));
+            return true;
+        }
+
+        // The sheet from a file the content made (a roll): its units, men, edits and generals, the man played, all as the file has them; a roll is where Reset goes back to.
+        private void Adopt(LevelPlain file)
+        {
+            CustomLevel level = _content.Custom.CustomLevelOf(file);
+            _file = file;
+            _level = level.Level;
+            for (int c = 0; c < 2; c++)
+            {
+                string corner = Corners[c];
+                _units[c] = level.Units[corner];
+                _men[c] = SetupMen.FileArmy(file, corner);
+                _generated[c] = file["sides"][corner]["generated"].Truthy;
+                _edits[c] = EditsIn(file, corner);
+                _general[c] = null;
+                LevelPlain men = file["sides"][corner]["men"];
+                for (int i = 0; i < men.Count && i < _men[c].Count; i++) if (men[i]["leads"].Truthy) { _general[c] = _men[c][i]; break; }
+            }
+            LevelPlain lead = file["lead"];
+            if (lead.Truthy && lead["corner"].Kind == LevelPlain.Kinds.String) PlayAs = lead["corner"].Text() == "blue" ? 1 : 0;
+            _costed = false;
+            Started();
+        }
+
+        /// <summary>
+        /// What the unit editor shows of <paramref name="unit"/> on the side as it stands now (its men as edited so far); null for a battle card, a unit the side lacks
+        /// or one with no man on the field (there is no man to read it from).
+        /// </summary>
+        public UnitEditView EditView(string corner, string unit)
+        {
+            int side = Side(corner);
+            if (!IsCustom || !HasUnit(side, unit)) return null;
+            LevelPlain file = CustomFile();
+            var made = _content.Custom.CustomLevelOf(file).Cast()[corner];
+            var view = new UnitEditView { Unit = unit };
+            var men = made.GetRange(0, 0); // (the unit's men, made as the battle makes them)
+            for (int i = 0; i < _men[side].Count && i < made.Count; i++) if (_men[side][i].Unit == unit) men.Add(made[i]); // js-for-of
+            if (men.Count == 0) return null;
+            var sample = men[0];
+            double[] range = _content.Editor.FedRange();
+            view.OnField = men.Count;
+            view.FedMin = range[0];
+            view.FedMax = range[1];
+            view.Fed = _content.Editor.FedOf(sample);
+            view.Women = UnitEditor.WomenOf(men);
+            ArmourSet worn = _content.Editor.KitArmourOf(sample);
+            view.ArmourKind = worn.Kind;
+            view.ArmourKey = worn.Key;
+            var choices = new List<UnitArmour>();
+            foreach (ArmourSet set in _content.Editor.ArmourChoices(_content.Custom.KitKindsOf(CustomBattles.SideFactions(file, corner)), sample)) // js-for-of
+                choices.Add(new UnitArmour(set.Kind, set.Key, set.Name, set.Kit));
+            view.Armours = choices;
+            view.Edited = _edits[side].Has(unit);
+            return view;
+        }
+
+        /// <summary>
+        /// Edits every man of <paramref name="unit"/> on the side (unitedit.js): <paramref name="fed"/> where he stands on the fed slider, <paramref name="armour"/> the kit he
+        /// wears, <paramref name="women"/> the share of them who are women (0 to 1); what is left null stays as the unit's edit had it. False for a battle card or a unit
+        /// the side lacks. The side's cost changes with it.
+        /// </summary>
+        public bool SetEdit(string corner, string unit, double? fed = null, UnitArmour armour = null, double? women = null)
+        {
+            int side = Side(corner);
+            if (!IsCustom || !HasUnit(side, unit)) return false;
+            LevelPlain was = _edits[side][unit];
+            var one = new List<(string, LevelPlain)>();
+            double? fedNow = fed ?? was["fed"].NumberOrNull, womenNow = women ?? was["women"].NumberOrNull;
+            if (fedNow != null) one.Add(("fed", LevelPlain.Of(fedNow.Value)));
+            if (armour != null) one.Add(("armour", LevelPlain.Object(("kind", LevelPlain.Of(armour.Kind)), ("key", LevelPlain.Of(armour.Key)))));
+            else if (was["armour"].Kind == LevelPlain.Kinds.Object) one.Add(("armour", was["armour"]));
+            if (womenNow != null) one.Add(("women", LevelPlain.Of(womenNow.Value)));
+            _edits[side] = _edits[side].With((unit, LevelPlain.Object(one.ToArray())));
+            _costed = false;
+            return true;
+        }
+
+        /// <summary>Puts the unit back as it was made.</summary>
+        public void ClearEdit(string corner, string unit)
+        {
+            int side = Side(corner);
+            var kept = new List<(string, LevelPlain)>();
+            foreach (string key in _edits[side].Keys) if (key != unit) kept.Add((key, _edits[side][key])); // js-for-of
+            _edits[side] = LevelPlain.Object(kept.ToArray());
+            _costed = false;
         }
 
         // ---- Saved sides (the saved setups slice) -----------------------------------------------------------------------------------------------
@@ -338,6 +513,7 @@ namespace Hacs.Menu.Setup
             int side = Side(corner);
             var men = new List<MusterMan>();
             _men[side] = men;
+            _generated[side] = false;
             _costed = false;
             double front = Front(corner);
             double sign = Muster.Sign(corner);
