@@ -223,6 +223,28 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     (the hub's moment did not recur in these runs). The nearest: Agincourt 3.17 to 1.75 m, custom500 0.74 to 0.70 m (the clearance),
     Pavia 0.61 to 1.02 m. Camera cost: 0.037 to 0.035 ms, 0.136 to 0.134 ms, 0.047 to 0.049 ms mean.
   - Proof 55.
+- Round 21 (2026-12-18): the mouse camera, as the page's (src/main.js 3266-3345, watchcam.js). `MouseCamera` reads the gestures and
+  `ShowcaseDirector` applies them.
+  - Before, the game had no mouse camera. The left button and the wheel did nothing in play or watching, outside the dev viewer's
+    own IMGUI orbit (`ShotKind.Orbit`).
+  - A one-pointer drag turns the orbit: yaw -dx * 0.008, pitch +dy * 0.006 (page pixels, y down; Retina counts 2 screen pixels a page
+    pixel), pitch held to -0.05..1.3. The wheel zooms by exp(deltaY * 0.002), and with ctrl held (a trackpad pinch) by
+    exp(deltaY * 0.015). One notch of the Input System's uniform scroll counts as the page's 100.
+  - In play, the drag and wheel go to the follow camera's own `Look` and `Zoom`, which keep the turn a while and ease back. The camera is
+    held at 1.6 to 12 m from what it looks at. Input is ignored while the man played is out; Unity has no hand-off yet, so this stands
+    in for `handOffHolds`.
+  - Watching (a watched duel or battle):
+    - A drag or the wheel takes the camera where it stands and pauses the battle's shots.
+    - A tap on a man (pickMan's stick figures) follows him. A tap on nobody lets him go. A double tap gives the camera back to the shots.
+    - After `IdleSeconds` (6 s) with no input the shots take it back, unless a followed man still stands.
+    - Zoom runs from 1.1 m to max(12, the field framed with slack).
+    - The shots resume eased from where the mouse left the lens.
+  - Click versus drag is P-INPUT's rule, kept in one place (`MouseCamera.IsDrag`, `DragPixels` 14 page px, `TapSeconds` 0.3).
+    - A left press let go within 0.3 s and moved 14 px or less is a tap. It never turns the camera, and in play the camera never acts on it.
+    - A left move past 14 px is a drag for good and turns the view.
+    - The right and middle buttons are the view's only: they turn it from the first move.
+    - `ShowcaseDirector.Mouse.Dragging` is there for the left-click attack. A press that starts on the HUD is left to the HUD.
+  - Off in batch runs (`MouseInput`), so the proofs and captures are unchanged. `MouseCameraTests` holds the gestures.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

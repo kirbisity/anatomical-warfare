@@ -1393,7 +1393,10 @@ namespace Hacs.Viewer.Showcase
                 float frameSeconds = Live.FixedDt > 0 ? Live.FixedDt : Mathf.Max(1e-3f, Time.unscaledDeltaTime);
                 _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
             }
-            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
+            // (round 21: the mouse's camera, as the page's: read once a frame, before the camera is placed)
+            MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
+            if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
+            if (WatchMouse(v, gesture)) { LiveFx(v); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             ShotMeter.Start();
@@ -2434,9 +2437,160 @@ namespace Hacs.Viewer.Showcase
                 LiveDrama(camera, Live.Pad.Target);
             }
             camera.fieldOfView = LivePad.Fov;
+            // (round 21: the follow camera no nearer than 1.6 m to what it looks at nor farther than 12 (main.js zoomView's play clamp), whatever the wheel made of it)
+            if (Live.Pad.Placed)
+            {
+                Vector3 back = camera.transform.position - Live.Pad.Target;
+                float far = back.magnitude, kept = Mathf.Clamp(far, MouseCamera.PlayNearest, MouseCamera.PlayFarthest);
+                if (far > 1e-3f && kept != far) camera.transform.position = Live.Pad.Target + back * (kept / far);
+            }
             if (_dofVolume != null) _dofVolume.weight = 0f;
             Meter(camera, _snapShot);
             _snapShot = false;
+        }
+
+        // ---- round 21: the mouse's camera
+
+        private readonly MouseCamera _mouse = new MouseCamera();
+        /// <summary>Round 21: the mouse's gestures (P-INPUT's left-click attack reads <see cref="MouseCamera.Dragging"/> and <see cref="MouseCamera.IsDrag"/>: a drag never attacks).</summary>
+        public MouseCamera Mouse => _mouse;
+        /// <summary>Round 21: the mouse turns and zooms the camera (off in a batch run: the proofs and captures place it themselves).</summary>
+        public bool MouseInput { get => _mouseInput ?? !Application.isBatchMode; set => _mouseInput = value; }
+        private bool? _mouseInput;
+        /// <summary>Round 21: whose the watching camera is: the battle's shots (Auto), the mouse's orbit about a point (Free), or about a man (Follow).</summary>
+        public enum MouseHold { Auto, Free, Follow }
+        public MouseHold Held { get; private set; } = MouseHold.Auto;
+        /// <summary>Round 21: the man a tap follows (-1: none).</summary>
+        public int Followed { get; private set; } = -1;
+        private float _mouseAt = -100f, _mouseYaw, _mousePitch, _mouseDistance;
+        private Vector3 _mouseTarget, _mouseTargetVelocity;
+
+        /// <summary>Round 21: the mouse this frame (the page's wheel deltaY: a notch of the Input System's uniform scroll is the page's 100).</summary>
+        private MouseCamera.Pointer ReadPointer()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) return default;
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            _mouse.PagePixel = Screen.dpi > 0f ? Mathf.Max(1f, Mathf.Round(Screen.dpi / 110f)) : 1f;
+            Vector2 at = mouse.position.ReadValue();
+            bool down = mouse.leftButton.isPressed;
+            // (a press that starts on the HUD is the HUD's: neither a turn of the camera nor a tap on a man)
+            if (down && !_pressSeen) _hudPress = OverHud(at);
+            _pressSeen = down;
+            return new MouseCamera.Pointer
+            {
+                Down = down && !_hudPress,
+                View = mouse.rightButton.isPressed || mouse.middleButton.isPressed,
+                Position = at,
+                Wheel = -mouse.scroll.ReadValue().y * 100f,
+                Ctrl = keys != null && keys.ctrlKey.isPressed,
+            };
+        }
+
+        private bool _pressSeen, _hudPress;
+
+        /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
+        private bool OverHud(Vector2 at)
+        {
+            var panel = Hud != null && Hud.Root != null ? Hud.Root.panel : null;
+            if (panel == null) return false;
+            Vector2 local = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, new Vector2(at.x, Screen.height - at.y));
+            var picked = panel.Pick(local);
+            return picked != null && picked != Hud.Root;
+        }
+
+        /// <summary>
+        /// Round 21: the played man's camera turned and zoomed by the mouse (main.js fightControls look and zoom: the follow camera's own Look and Zoom, kept
+        /// a while and eased back), and held while he dies (main.js handOffHolds: here, while the man played is out).
+        /// </summary>
+        private void PlayMouse(BattleViewer v, MouseCamera.Gesture g)
+        {
+            FrameBuffer frame = v.Drawn;
+            int me = Live.Pad.Player;
+            bool dying = frame != null && me >= 0 && me < frame.FighterCount && FrameFlags.State(frame.Flags[me]) == FrameFlags.Out;
+            if (dying) { _mouse.Cancel(); return; }
+            if (g.Yaw != 0f || g.Pitch != 0f) Live.Pad.Follow.Look(g.Yaw, g.Pitch, Live.Now);
+            if (g.Zoom != 1f) Live.Pad.Follow.Zoom(g.Zoom);
+        }
+
+        /// <summary>
+        /// Round 21: watching, the mouse's own camera (main.js 3266-3345 with watchcam.js): a drag turns it about what it looks at and the wheel zooms, the
+        /// battle's shots paused; a tap on a man follows him, a tap on nobody lets him go, a double tap gives the camera back to the shots, and so does
+        /// <see cref="MouseCamera.IdleSeconds"/> with no input. Whether it placed the camera this frame.
+        /// </summary>
+        private bool WatchMouse(BattleViewer v, MouseCamera.Gesture g)
+        {
+            FrameBuffer frame = v.Drawn;
+            Camera camera = v.ViewCamera;
+            // (the viewer's own orbit (ShotKind.Orbit) is turned by BattleViewer's controls already)
+            if (frame == null || camera == null || Cut != null || _shot == ShotKind.Orbit) { Held = MouseHold.Auto; return false; }
+            float now = Time.unscaledTime;
+            if (g.Tap == 2)
+            {
+                // (frameAll: the shots take the camera again from where it stands, eased back to their pair, not cut)
+                if (Held != MouseHold.Auto) GiveBack(camera);
+                return false;
+            }
+            if (g.Tap == 1)
+            {
+                int man = _mouse.ManAt(camera, frame, g.TapAt);
+                if (man >= 0) { Take(camera); Held = MouseHold.Follow; Followed = man; _mouseAt = now; }
+                else if (Held == MouseHold.Follow) { Held = MouseHold.Free; Followed = -1; _mouseAt = now; }
+            }
+            if (g.Yaw != 0f || g.Pitch != 0f || g.Zoom != 1f)
+            {
+                Take(camera);
+                _mouseYaw += g.Yaw;
+                _mousePitch = Mathf.Clamp(_mousePitch + g.Pitch, MouseCamera.PitchLeast, MouseCamera.PitchMost);
+                // (watchcam.js zoomLimits: 1.1 m to 12, or to the whole field framed with its slack where the men are strewn wider)
+                float spread = _trackSpread > 0f ? _trackSpread : 0f;
+                float most = Mathf.Max(MouseCamera.WatchFarthest, Mathf.Max(5.2f, 3.4f + spread * 2.2f) * 1.25f);
+                _mouseDistance = Mathf.Clamp(_mouseDistance * g.Zoom, MouseCamera.WatchNearest, most);
+                _mouseAt = now;
+            }
+            if (Held == MouseHold.Auto) return false;
+            if (Held == MouseHold.Follow && (Followed < 0 || Followed >= frame.FighterCount)) { Held = MouseHold.Free; Followed = -1; }
+            // (idle: the shots take it back; a man followed is kept while he stands, a man down given back as the idle runs out)
+            bool standing = Held == MouseHold.Follow && FrameFlags.State(frame.Flags[Followed]) != FrameFlags.Out;
+            if (!_mouse.Dragging && now - _mouseAt > MouseCamera.IdleSeconds && !standing) { GiveBack(camera); return false; }
+            if (Held == MouseHold.Follow)
+            {
+                Vector3 at = frame.Particle(Followed, P.Pelvis) + Vector3.up * 0.3f;
+                _mouseTarget = Vector3.SmoothDamp(_mouseTarget, at, ref _mouseTargetVelocity, 0.15f, float.MaxValue, Time.unscaledDeltaTime);
+            }
+            float flat = Mathf.Cos(_mousePitch) * _mouseDistance;
+            // (the page's orbit, JS axes x, y, z with z mirrored: yaw from +x toward the JS +z)
+            Vector3 eye = _mouseTarget + new Vector3(Mathf.Cos(_mouseYaw) * flat, Mathf.Sin(_mousePitch) * _mouseDistance, -Mathf.Sin(_mouseYaw) * flat);
+            eye.y = Mathf.Max(eye.y, GroundAt(eye) + (float)LivePad.Clearance);
+            camera.transform.position = eye;
+            camera.transform.rotation = Quaternion.LookRotation(_mouseTarget - eye, Vector3.up);
+            if (_dof != null) _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(eye, _mouseTarget)));
+            // (the battle's lens eased from here when the shots take it back)
+            _eye = eye; _aim = _mouseTarget; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
+            Meter(camera, false);
+            return true;
+        }
+
+        /// <summary>Round 21: the mouse takes the camera where it stands: its orbit read from the camera and what it looks at (takeCamera).</summary>
+        private void Take(Camera camera)
+        {
+            if (Held != MouseHold.Auto) return;
+            Vector3 eye = camera.transform.position;
+            Vector3 target = _shot != ShotKind.Orbit ? _aim : eye + camera.transform.forward * 6f;
+            Vector3 d = eye - target;
+            float dist = Mathf.Max(MouseCamera.WatchNearest, d.magnitude);
+            _mouseTarget = target; _mouseTargetVelocity = Vector3.zero;
+            _mouseYaw = Mathf.Atan2(-d.z, d.x);
+            _mousePitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(d.y / Mathf.Max(1e-3f, d.magnitude), -1f, 1f)), MouseCamera.PitchLeast, MouseCamera.PitchMost);
+            _mouseDistance = dist;
+            Held = MouseHold.Free;
+        }
+
+        /// <summary>Round 21: the camera given back to the battle's shots (frameAll), eased from where the mouse left it.</summary>
+        private void GiveBack(Camera camera)
+        {
+            Held = MouseHold.Auto; Followed = -1;
+            _eye = camera.transform.position; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
         }
 
         /// <summary>The live duel's HUD (slice LS4), up while the duel is live.</summary>
