@@ -31,6 +31,12 @@ namespace Hacs.Viewer.Showcase
 #endif
             ;
 
+        /// <summary>
+        /// (mac/ui-fit) The smallest side of a control, in the panel's units (a button's height): the finger target HudPanelScale holds at a third of an
+        /// inch or more (Apple's 44 pt and up), whatever the screen-height rule does to the rest of the HUD.
+        /// </summary>
+        public const float LeastTarget = ButtonHeight;
+
         private static LiveTouch _active;
         private readonly List<FightAction> _taps = new List<FightAction>();
         private readonly HashSet<FightAction> _held = new HashSet<FightAction>(), _sent = new HashSet<FightAction>();
@@ -63,7 +69,8 @@ namespace Hacs.Viewer.Showcase
         {
             _active = this;
             _doc = gameObject.GetComponent<UIDocument>() ?? gameObject.AddComponent<UIDocument>();
-            _doc.panelSettings = HudPanelScale.Load(gameObject);   // (round 31: its scale kept by HudPanelScale)
+            // (round 31: its scale kept by HudPanelScale; mac/ui-fit: its smallest control held at a finger's size or more)
+            _doc.panelSettings = HudPanelScale.Load(gameObject, LeastTarget);
             _doc.sortingOrder = 11;
             Build(KeptScheme());
         }
