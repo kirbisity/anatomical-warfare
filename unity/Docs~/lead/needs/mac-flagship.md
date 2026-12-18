@@ -251,6 +251,8 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
   - `LiveMouse.OverUi` is the director's `OverUi`. A point counts as over the UI when, under the HUD's or the touch controls' root, it
     is on a button or on an element that draws a background: Keys, Menu, the speeds, the cards. The camera's presses use the same test.
   - The legend's two new rows (J K U Y with a weapon, Click) are in `HudWords` (`keys.armed`, `keys.clickCap`, `keys.click`) with Chinese.
+  - With the hub's u-input: the drag test is `LiveMouse.DragFromPx` (the web's 14 CSS px times `DisplayScale`, Screen.dpi / 96) on
+    both sides, and the camera's turn rates count page px by the same scale. A 150% display drags past 21 screen px.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

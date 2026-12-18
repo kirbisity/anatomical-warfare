@@ -2473,7 +2473,7 @@ namespace Hacs.Viewer.Showcase
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null) return default;
             var keys = UnityEngine.InputSystem.Keyboard.current;
-            _mouse.PagePixel = Screen.dpi > 0f ? Mathf.Max(1f, Mathf.Round(Screen.dpi / 110f)) : 1f;
+            _mouse.PagePixel = LiveMouse.DisplayScale;
             Vector2 at = mouse.position.ReadValue();
             bool down = mouse.leftButton.isPressed;
             // (a press that starts on the HUD is the HUD's: neither a turn of the camera nor a tap on a man)

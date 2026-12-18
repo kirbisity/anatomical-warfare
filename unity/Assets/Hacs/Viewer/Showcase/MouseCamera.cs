@@ -49,7 +49,7 @@ namespace Hacs.Viewer.Showcase
             public bool Any => Yaw != 0f || Pitch != 0f || Zoom != 1f || Tap != 0;
         }
 
-        /// <summary>Screen pixels to a page pixel (a Retina screen's 2: the page's numbers are CSS pixels).</summary>
+        /// <summary>Screen pixels to a page pixel (the page's numbers are CSS pixels): the director sets it to <see cref="LiveMouse.DisplayScale"/>.</summary>
         public float PagePixel = 1f;
 
         private bool _down, _dragging, _hadTap, _viewDown;
@@ -57,8 +57,12 @@ namespace Hacs.Viewer.Showcase
         private Vector2 _pressAt, _last, _tapAt;
         private float _pressTime, _tapTime;
 
-        /// <summary>Whether a press moved from <paramref name="from"/> to <paramref name="to"/> (screen px, as LiveMouse reads them) is a drag: the click-versus-drag rule.</summary>
-        public static bool IsDrag(Vector2 from, Vector2 to) => (to - from).magnitude > DragPixels;
+        /// <summary>Whether a press moved from <paramref name="from"/> to <paramref name="to"/> (screen px) is a drag on this display: LiveMouse's
+        /// <see cref="LiveMouse.DragFromPx"/>, the web's 14 CSS px times the display's scale.</summary>
+        public static bool IsDrag(Vector2 from, Vector2 to) => (to - from).magnitude > LiveMouse.DragFromPx;
+
+        /// <summary>The same rule on a display of <paramref name="scale"/> (Screen.dpi / 96), for the tests.</summary>
+        public static bool IsDrag(Vector2 from, Vector2 to, float scale) => (to - from).magnitude > DragPixels * scale;
 
         /// <summary>Whether the press held now has become a drag (a click let go now would not be one).</summary>
         public bool Dragging => _dragging || _viewDown;
