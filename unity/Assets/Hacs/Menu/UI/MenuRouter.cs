@@ -251,7 +251,7 @@ namespace Hacs.Menu.UI
                 return false;
             }
             LiveLaunch.Request(request);
-            FindAnyObjectByType<MenuRouter>()?.ShowLoading(request.Title ?? request.Mode);
+            FindAnyObjectByType<MenuRouter>()?.ShowLoading(request.Title ?? request.Mode, request.Kicker, request.Line);
             SceneManager.LoadSceneAsync(LiveLaunch.LiveScene);
             return true;
         }
@@ -259,7 +259,11 @@ namespace Hacs.Menu.UI
         private VisualElement _overlay;
 
         /// <summary>The loading card over the menu while the live scene loads (the live scene's own card takes over there, LiveGameFlow).</summary>
-        private void ShowLoading(string title) => Overlay(title, _strings.T("load.loading") + "…", false);
+        private void ShowLoading(string title, string kicker = null, string line = null)
+        {
+            string about = (string.IsNullOrEmpty(kicker) ? "" : kicker + "\n") + (string.IsNullOrEmpty(line) ? "" : line + "\n");
+            Overlay(title, about + _strings.T("load.loading") + "…", false);
+        }
 
         private void ShowRefusal(string title, string why) => Overlay(title, why, true);
 
@@ -412,8 +416,51 @@ namespace Hacs.Menu.UI
         {
             if (BattleRoutes.For(key) == BattleRoute.LiveDuel) { OpenDuel(key); return; }
             GameRequest request = GameRequest.Battle(key);
-            if (_catalog.Battles.TryGetValue(key, out Battle battle)) request.Title = _strings.Name(battle.Title);
-            StartGame(request);
+            if (_catalog.Battles.TryGetValue(key, out Battle battle))
+            {
+                request.Title = _strings.Name(battle.Title);
+                LoadInfo.ForBattle(request, battle, _strings);   // the loading card's place and date and blurb (levelLoadInfo)
+            }
+            AskSide(request);
+        }
+
+        // main.js askSide: before a battle card starts, Play red / Play blue / Just watch; the answer is the request's PlayAs (the side the player controls, or none).
+        private void AskSide(GameRequest request, Func<SideChoice, GameRequest> build = null)
+        {
+            if (document == null) { StartGame(request); return; }
+            _overlay?.RemoveFromHierarchy();
+            _overlay = new VisualElement { name = "side-pick", pickingMode = PickingMode.Position };
+            _overlay.StretchToParentSize();
+            _overlay.style.backgroundColor = new Color(0.04f, 0.035f, 0.03f, 0.9f);
+            _overlay.style.justifyContent = Justify.Center;
+            _overlay.style.alignItems = Align.Center;
+            var head = new Label(request.Title ?? "") { name = "overlay-title" };
+            head.style.fontSize = 30;
+            head.style.color = new Color(0.93f, 0.86f, 0.7f);
+            var line = new Label(_strings.T("fight.pickSide")) { name = "overlay-line" };
+            line.style.fontSize = 15;
+            line.style.color = new Color(0.75f, 0.72f, 0.66f);
+            line.style.marginBottom = 14;
+            _overlay.Add(head);
+            _overlay.Add(line);
+            foreach (SideChoice choice in SidePick.Choices)
+            {
+                SideChoice picked = choice;
+                var button = new Button(() =>
+                {
+                    _overlay?.RemoveFromHierarchy();
+                    _overlay = null;
+                    StartGame(build != null ? build(picked) : SidePick.Apply(request, picked));
+                }) { name = "side-" + choice.ToString().ToLowerInvariant(), text = _strings.T(SidePick.WordKey(choice)) };
+                button.style.fontSize = 18;
+                button.style.minWidth = 220;
+                button.style.marginTop = 6;
+                _overlay.Add(button);
+            }
+            var cancel = new Button(() => { _overlay?.RemoveFromHierarchy(); _overlay = null; }) { name = "side-cancel", text = SetupWords.Of(_strings, "back") };
+            cancel.style.marginTop = 14;
+            _overlay.Add(cancel);
+            document.rootVisualElement.Add(_overlay);
         }
 
         // ---- The battle setup and the custom battle (slices S3, S4) -------------------------------------------------------------------------------
@@ -467,10 +514,18 @@ namespace Hacs.Menu.UI
                 };
                 picker.FightAsIs += sheet =>
                 {
-                    GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
-                    LastCustom.Keep(sheet.Save()); // remembered for the next visit, as a fight from the setup screen is
+                    int seed = Environment.TickCount & 0xFFFFF;
+                    GameRequest request = sheet.Request(seed);
                     request.Title = SetupWords.Of(_strings, "custom");
-                    StartGame(request);
+                    // the same side pick as a battle card's; the sheet takes the answer first (the file's lead follows the side played), and the fight is kept for the next visit
+                    AskSide(request, choice =>
+                    {
+                        sheet.PlayAs = SidePick.PlayAs(choice);
+                        LastCustom.Keep(sheet.Save());
+                        GameRequest asked = sheet.Request(seed);
+                        asked.Title = request.Title;
+                        return asked;
+                    });
                 };
                 picker.Chosen += sheet =>
                 {

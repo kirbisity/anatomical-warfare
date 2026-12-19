@@ -16,7 +16,7 @@ namespace Hacs.Menu.UI
         private readonly Strings _strings;
         private readonly FloorView _floor;
         private readonly Label _note;
-        private readonly Button[] _sides = new Button[2];
+        private readonly Button[] _sides = new Button[3];
         private readonly Button[] _plays = new Button[2];
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
@@ -160,8 +160,10 @@ namespace Hacs.Menu.UI
             play.Add(playWord);
             _plays[0] = SetupKit.Pill(W("red"), () => PickPlay(0), 13f);
             _plays[1] = SetupKit.Pill(W("blue"), () => PickPlay(1), 13f);
+            _plays[2] = SetupKit.Pill(W("watch"), () => PickPlay(MusterSheet.Watch), 13f);
             play.Add(_plays[0]);
             play.Add(_plays[1]);
+            play.Add(_plays[2]);
             panel.Add(play);
 
             if (sheet.IsCustom)
@@ -324,6 +326,7 @@ namespace Hacs.Menu.UI
             Sheet.PlayAs = side;
             SetupKit.Mark(_plays[0], side == 0);
             SetupKit.Mark(_plays[1], side == 1);
+            SetupKit.Mark(_plays[2], side == MusterSheet.Watch);
             _tools?.Refresh();
             _floor.Redraw();
         }

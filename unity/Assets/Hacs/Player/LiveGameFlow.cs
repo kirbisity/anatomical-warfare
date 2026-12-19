@@ -22,7 +22,7 @@ namespace Hacs.Player
 
         private LiveWatch _watch;
         private float _endedAt = -1f;
-        private GUIStyle _title, _line;
+        private GUIStyle _title, _line, _blurb;
         private Texture2D _shade;
 
         public LiveWatch Watch => _watch;
@@ -119,8 +119,20 @@ namespace Hacs.Player
             float scale = Mathf.Max(1f, Screen.height / 720f);
             _title ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(30 * scale), normal = { textColor = new Color(0.93f, 0.86f, 0.7f) } };
             _line ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(15 * scale), normal = { textColor = new Color(0.75f, 0.72f, 0.66f) } };
-            GUI.Label(new Rect(0, Screen.height * 0.42f, Screen.width, 50 * scale), session.Request?.Title ?? "", _title);
-            GUI.Label(new Rect(0, Screen.height * 0.42f + 54 * scale, Screen.width, 30 * scale), "Loading" + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
+            // the battle's place and date over the title and its blurb under it (main.js levelLoadInfo: kicker, title, line)
+            _blurb ??= new GUIStyle(_line) { wordWrap = true, alignment = TextAnchor.UpperCenter };
+            GameRequest request = session.Request;
+            float top = Screen.height * 0.36f;
+            if (!string.IsNullOrEmpty(request?.Kicker)) GUI.Label(new Rect(0, top, Screen.width, 30 * scale), request.Kicker, _line);
+            GUI.Label(new Rect(0, top + 30 * scale, Screen.width, 50 * scale), request?.Title ?? "", _title);
+            float below = top + 84 * scale;
+            if (!string.IsNullOrEmpty(request?.Line))
+            {
+                float width = Mathf.Min(Screen.width * 0.8f, 720f * scale);
+                GUI.Label(new Rect((Screen.width - width) / 2f, below, width, 90 * scale), request.Line, _blurb);
+                below += 96 * scale;
+            }
+            GUI.Label(new Rect(0, below, Screen.width, 30 * scale), "Loading" + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
         }
     }
 }

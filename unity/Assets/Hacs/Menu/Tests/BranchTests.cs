@@ -80,7 +80,7 @@ namespace Hacs.Menu.Tests
         [Test]
         public void ABattleGoesWhereThisPortHasAScreenForIt()
         {
-            Assert.That(BattleRoutes.For("sekigahara"), Is.EqualTo(BattleRoute.NotLive), "Sekigahara's card is in Duels, not live");
+            Assert.That(BattleRoutes.For("sekigahara"), Is.EqualTo(BattleRoute.None), "Sekigahara is a normal battle card now, no stale row in Duels");
             Assert.That(BattleRoutes.For("duel-colosseum"), Is.EqualTo(BattleRoute.LiveDuel));
             Assert.That(BattleRoutes.For("carrhae"), Is.EqualTo(BattleRoute.None));
         }

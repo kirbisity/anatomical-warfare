@@ -70,7 +70,15 @@ namespace Hacs.Menu.UI
             // The theme's own button look is not wanted: the plates and links are styled by HomeScreen.uss alone.
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
 
-            foreach (var plate in Plates) Wire(plate.Name, plate.Action);
+            foreach (var plate in Plates)
+            {
+                if (!Parked(plate.Action)) { Wire(plate.Name, plate.Action); continue; }
+                // ON HOLD (D53, D55): shown dimmed with "coming later", not a live button that refuses
+                Button parked = Root.Q<Button>(plate.Name);
+                parked.AddToClassList("parked");
+                parked.style.opacity = 0.45f;
+                parked.SetEnabled(false);
+            }
             foreach (var link in Links) Wire(link.Name, link.Action);
             foreach (VisualElement plate in Root.Query(className: "choice").ToList()) plate.Q<CornerBrackets>().GrowOn(plate, HoverCornerLength);
 
@@ -104,7 +112,7 @@ namespace Hacs.Menu.UI
             {
                 var (name, _, key) = Plates[i];
                 Button plate = Root.Q<Button>(name);
-                plate.Q<Label>(className: "kicker").userData = _strings.T(key + ".kicker").ToUpperInvariant();
+                plate.Q<Label>(className: "kicker").userData = _strings.T(Parked(Plates[i].Action) ? "menu.home.parked" : key + ".kicker").ToUpperInvariant();
                 // The last gate's plate is named by the game's own title for it (tname(LAST_GATE.title)), the others by their string.
                 plate.Q<Label>(className: "name").text = name == "gate" ? _strings.Name(_catalog.LastGateTitle) : _strings.T(key + ".title");
                 string note = _strings.T(key + ".text");
@@ -156,6 +164,10 @@ namespace Hacs.Menu.UI
             var lines = TextBalance.Lines(_titleText, text => _title.Measure(text, size, em, font), Mathf.Max(room, size));
             _title.Set(lines, size, HomeLayout.TitleLineHeight(width, height, lang), em, HomeLayout.TitleIndent(lang), font);
         }
+
+        /// <summary>A plate whose mode is on hold (the story, Last Stand Squad): shown parked.</summary>
+        public static bool Parked(HomeAction action) =>
+            action == HomeAction.Story ? GameModeKeys.OnHold(GameModeKeys.Story) : action == HomeAction.Gate && GameModeKeys.OnHold(GameModeKeys.LastGate);
 
         private void Wire(string name, HomeAction action) => Root.Q<Button>(name).clicked += () => Chosen?.Invoke(action);
 

@@ -16,7 +16,7 @@ namespace Hacs.Menu
 
     public static class Duels
     {
-        /// <summary>The duels in the order the screen shows them: the forest flagship, the Colosseum flagship, then Sekigahara, the battle, which the live path cannot run yet.</summary>
+        /// <summary>The duels in the order the screen shows them: the forest flagship, then the Colosseum flagship. (Sekigahara's battle is a normal battle card of its war now.)</summary>
         public static readonly IReadOnlyList<Duel> All = new[]
         {
             new Duel
@@ -32,14 +32,6 @@ namespace Hacs.Menu
                 Title = "Duel in the Colosseum", Kicker = "DUEL · 2 MEN",
                 Note = "A murmillo against a retiarius, on the sand under the awning.",
                 Red = "Murmillo", Blue = "Retiarius",
-            },
-            new Duel
-            {
-                Key = "sekigahara", Fight = null, Seed = 0, Live = false,
-                Title = "Sekigahara", Kicker = "BATTLE · 69 MEN",
-                Note = "The whole battle.",
-                Why = "Not live yet: the live game runs duels, and a battle of 69 men is a later slice.",
-                Red = "East", Blue = "West",
             },
         };
 
