@@ -49,6 +49,8 @@ float uHacsLook;
         // a bone's turn from the bind pose (mat3 of bindMatrixInverse * getBoneMatrix(i) * bindMatrix: the loft's bind matrix is the identity)
 
         
+        // (the surface's own: vert, as the showcase twin runs it, and uv1 handed on (z: how near cloth over plates lies to its edges, ClothOpenings.EdgeNearness))
+        
         // detailtex.js clothDetailMaterial: the cell a vertex's uv names (detailmaps.js clothCellOf: u below zero, the column in negative thousands, the row in
         // thousands) and the place in its tile, read with the unwrapped coordinates' gradients so the wrap at a tile's edge is seamless.
         void clothAtlas(float2 uv, out float3 normal, out float shade, out float roughness)
@@ -68,11 +70,19 @@ float uHacsLook;
 
         // The inside of cloth over plates (a back face of a _Fabric tile: the split skirt's panels swung open, a hem from below, an arm or neck hole): the
         // iron plates the rivets hold (the Ming dingjia's inside: small rectangular plates in rows, each row lapping over the one below like roof tiles,
-        // dull grey iron with some rust, a rivet at each plate's top). On the studs' own uv (the 96 mm tile, its rivets four across and four up), a plate
-        // two rivet columns wide and two rows tall (48 mm), each row half a plate along from the last and centred on a rivet column, so each plate's rivet
-        // is one of the studs outside; where the coat's shaping stretches the tile round (the skirt's flare: stretch, as the studs'), a plate is cut
-        // into as many as the stretch, so each stays near square, each with its own rivet. Drawn, not modelled: a shade down each plate, a dark seam under its lower edge and a thin one at its sides, the
-        // rivet a small dome; all of it fades to the plates' mean, plain dark iron, once a plate is under about ten pixels, so it never shimmers.
+        // dished, forged iron with some rust, a rivet at each plate's top). On the studs' own uv (the 96 mm tile, its rivets four across and four up), a
+        // plate two rivet columns wide and two rows tall (48 mm), each row half a plate along from the last and centred on a rivet column, so each plate's
+        // rivet is one of the studs outside; where the coat's shaping stretches the tile round (the skirt's flare: stretch, as the studs'), a plate is cut
+        // into as many as the stretch, so each stays near square, each with its own rivet. Drawn, not modelled (owner 12-19): each plate a shallow dish
+        // (its normal tilted as a bowl's, steeper at the rim, so light takes one rim and the far side of the hollow), its exposed lower edge ~2 mm thick
+        // (a rolled bevel catching the light, a bright worn line along it, the dark cast seam just past it on the plate below), a thinner lap at one side.
+        // The plates stop a margin short of every edge of the cloth (`edgeNear`, uv1.z: 1 - metres to the tile's own open edge / 0.25), whole plates
+        // dropped where any corner of one would come within EDGE_MARGIN of it, the lining (matte undyed linen) showing round them, as the plates of a
+        // real one are riveted inside with a margin of cloth. All of the plates' detail fades to their mean, plain dark iron, once a plate is under about
+        // ten pixels, so it never shimmers.
+        #define EDGE_REACH 0.25
+        #define EDGE_MARGIN 0.022
+        #define PLATE_METRES 0.048
         float insideHash(float2 c) { return frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453); }
         float insideNoise(float2 x)
         {
@@ -80,7 +90,7 @@ float uHacsLook;
             f = f * f * (3.0 - 2.0 * f);
             return lerp(lerp(insideHash(c), insideHash(c + float2(1, 0)), f.x), lerp(insideHash(c + float2(0, 1)), insideHash(c + float2(1, 1)), f.x), f.y);
         }
-        void brigandineInside(float2 uv, float stretch, inout float3 albedo, inout float3 normal, inout float metal, inout float rough, inout float occlusion)
+        void brigandineInside(float2 uv, float stretch, float edgeNear, inout float3 albedo, inout float3 normal, inout float metal, inout float rough, inout float occlusion)
         {
             float2 p = uv * 2.0;
             float row = floor(p.y);
@@ -88,24 +98,67 @@ float uHacsLook;
             float cut = max(1.0, round(stretch));
             float2 cell = float2(floor(p.x), row);
             float2 f = p - cell;
-            float detail = saturate(2.0 - max(fwidth(p.x) * cut, fwidth(p.y)) * 10.0);
+            float detail = saturate(2.0 - max(fwidth(uv.x) * cut, fwidth(uv.y)) * 20.0);
             cell.x = cell.x * 4.0 + floor(f.x * cut);
             f.x = frac(f.x * cut);
+
+            // the margin: the plates' field ends EDGE_MARGIN in from the cloth's edge, along a line as the edge runs (the distance is linear over
+            // each face; a whole plate dropped by its corners' distance broke on the faces' changing slope), the field's last plates bevelled where
+            // it cuts them and their shadow on the lining just past it; the way to the edge in the tile's own axes (the distance's gradient over uv)
+            float edgeMetres = (1.0 - saturate(edgeNear)) * EDGE_REACH;
+            float2 ux = ddx(uv), uy = ddy(uv);
+            float dx = ddx(edgeMetres), dy = ddy(edgeMetres);
+            float jac = ux.x * uy.y - ux.y * uy.x;
+            float2 toEdge = abs(jac) > 1e-14 ? -float2(dx * uy.y - dy * ux.y, dy * ux.x - dx * uy.x) / jac : float2(0, -1);
+            toEdge = dot(toEdge, toEdge) > 1e-12 ? normalize(toEdge) : float2(0, -1);
+            float aa = max(fwidth(edgeMetres), 2e-4);
+            bool margined = edgeNear > 0.0;
+            float plate = margined ? smoothstep(EDGE_MARGIN - aa, EDGE_MARGIN + aa, edgeMetres) : 1.0;
+            float rim = margined ? 1.0 - smoothstep(EDGE_MARGIN + 0.0004, EDGE_MARGIN + 0.0022, edgeMetres) : 0.0;
+            float cast = margined ? smoothstep(EDGE_MARGIN - 0.004, EDGE_MARGIN, edgeMetres) * (1.0 - plate) : 0.0;
+
             float tone = insideHash(cell) * 2.0 - 1.0;
             float rust = saturate((insideNoise(p * 2.3 + cell * 0.37) * 0.7 + insideHash(cell + 17.0) * 0.5 - 0.62) * 2.5);
-            float seamBelow = smoothstep(0.0, 0.07, f.y);
-            float seamSide = lerp(0.7, 1.0, smoothstep(0.0, 0.035, min(f.x, 1.0 - f.x)));
-            float shade = lerp(1.08, 0.8, f.y) * seamBelow * seamSide;
-            float2 toRivet = (f - float2(0.5, 0.86)) / 0.06;
-            float rivet = 1.0 - smoothstep(0.7, 1.0, length(toRivet));
-            float3 iron = float3(0.13, 0.13, 0.135), rusted = float3(0.2, 0.1, 0.05);
-            float3 near = lerp(iron * (1.0 + tone * 0.1), rusted, rust * 0.6) * lerp(shade, 1.15, rivet);
-            albedo = lerp(iron * 0.86, near, detail);
-            float2 tilt = float2(0.0, 0.22) + toRivet * rivet * 0.5;
-            normal = normalize(float3(tilt * detail, 1.0));
-            metal = lerp(0.7, 0.4, rust * detail);
-            rough = lerp(0.65, 0.85, rust * detail);
-            occlusion = 0.45 * lerp(1.0, seamBelow * 0.5 + 0.5, detail);
+            float pitting = insideNoise(p * 9.0 + cell * 1.7);
+
+            // the dish: a bowl over the plate, flat in the middle, steeper at the rim (height h = D (s^2 + s^4) / 2 in each axis, s = 2f - 1, so
+            // its slope per metre is D (s + 2 s^3) * 2 / the plate's size); seen from inside the hollow faces the eye, the normal tilts out to the rim
+            float2 s = f * 2.0 - 1.0;
+            float2 size = float2(PLATE_METRES / cut, PLATE_METRES);
+            float2 dish = -0.0035 * (s + 2.0 * s * s * s) * 2.0 / size;
+            // the exposed lower edge: a rolled bevel ~2 mm (its band in plate units), the plate's surface turning down to the plate below; the dark
+            // cast seam just past it, on the top of the plate below (f.y near 1); a thinner lap down the left side, its shadow on the right
+            float band = 0.0019 / PLATE_METRES;
+            float bevel = 1.0 - smoothstep(0.0, band, f.y);
+            float bevelSide = 1.0 - smoothstep(0.0, band * 0.6 * cut, f.x);
+            float seamBelow = smoothstep(1.0, 1.0 - band * 1.6, f.y);
+            float seamSide = smoothstep(1.0, 1.0 - band * cut, f.x);
+            float2 tilt = dish * (1.0 - bevel) + float2(0.0, -1.6) * bevel + float2(-1.0, 0.0) * bevelSide * (1.0 - bevel);
+            tilt = lerp(tilt, toEdge * 1.6, rim);
+            bevel = max(bevel, rim);
+            float2 toRivet = (f - float2(0.5, 0.8)) / float2(0.075 * cut, 0.075);
+            float rivet = 1.0 - smoothstep(0.75, 1.0, length(toRivet));
+            tilt = lerp(tilt, toRivet * 0.9, rivet);
+
+            float3 iron = float3(0.36, 0.36, 0.37), rusted = float3(0.24, 0.12, 0.06);
+            float3 clean = iron * (1.0 + tone * 0.12) * lerp(0.92, 1.04, pitting);
+            float3 near = lerp(clean, rusted, rust * 0.75);
+            near *= lerp(1.0, 1.3, max(bevel, bevelSide) * (1.0 - rust));
+            near *= lerp(1.0, 0.35, max(seamBelow, seamSide * 0.7));
+            near = lerp(near, iron * 1.15, rivet);
+            float3 plates = lerp(iron * 0.8, near, detail);
+            float plateMetal = lerp(lerp(0.82, 0.45, rust), 0.9, rivet);
+            float plateRough = lerp(lerp(0.58 + (pitting - 0.5) * 0.16, 0.85, rust), 0.42, rivet);
+            float plateOcc = lerp(0.6, 0.6 * lerp(1.0, 0.45, max(seamBelow, seamSide * 0.7)), detail);
+            float2 plateTilt = tilt * detail;
+
+            // the lining round them: undyed linen, matte, its weave and quilting the cloth's own normal
+            float3 linen = float3(0.30, 0.26, 0.19) * lerp(1.0, 0.45, cast * detail);
+            albedo = lerp(linen, plates, plate);
+            normal = normalize(lerp(normal, float3(plateTilt, 1.0), plate));
+            metal = plate * lerp(0.7, plateMetal, detail);
+            rough = lerp(0.92, lerp(0.62, plateRough, detail), plate);
+            occlusion = lerp(0.7, plateOcc, plate);
         }
 
         void surf(HacsInput IN, inout SurfaceOutputStandard o)
@@ -180,7 +233,7 @@ float uHacsLook;
                     albedo = lerp(tile * paint * stitched * (0.96 + 0.04 * weaveFade * over), tile * _CordA.rgb, stud);
                     rough = lerp(0.93, _Roughness * orm.g, stud);
                     metal = _Metallic * stud;
-                    if (IN.facing < 0) brigandineInside(IN.uv_MainTex, stretch, albedo, normal, metal, rough, occlusion);
+                    if (IN.facing < 0) brigandineInside(IN.uv_MainTex, stretch, IN.pbr.z, albedo, normal, metal, rough, occlusion);
                 }
             }
             else if (_Mode > 2.5)
@@ -209,7 +262,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     IN.uv_Albedo = i.uv.xy;
     IN.color = i.color;
     IN.vcolor = i.color;
-    IN.pbr = i.uv1.xy;
+    IN.pbr = i.uv1;
     IN.worldPos = i.positionWS;
     IN.facing = s.facing;
     SurfaceOutputStandard o = (SurfaceOutputStandard)0;

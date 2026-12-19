@@ -50,7 +50,8 @@ namespace Hacs.Viewer
             public Vector3[] Points, Turned;
             public List<Vector4> Bones, Weights;
             public Color[] Paint;
-            public Vector2[] Uv0, Bare;
+            public Vector2[] Uv0;
+            public Vector3[] Bare;
             public Vector4[] Tangents, Loose4, FallOff, FallWay;
             public Vector2[] Loose;
             public List<int[]> Triangles;
@@ -124,9 +125,14 @@ namespace Hacs.Viewer
             // (uv1.x 1 on bare skin, which the showcase shader lights as skin: _SkinInUv1, HacsUrp.hlsl; set on every mesh, zeros where none is skin,
             // for the reason the sway channels are)
             // (round 17: uv1.y how far inside a narrow opening of the garment a cloth point is, ClothOpenings, whose back face the showcase darkens)
-            var bare = new Vector2[vertices];
+            // (12-19: uv1.z how near a point of cloth over plates lies to its tile's own edges, ClothOpenings.EdgeNearness: the plates inside stop
+            // short of the hem, the slits and the holes)
+            var bare = new Vector3[vertices];
             float[] opening = ClothOpenings.Of(positions, vertices, lists, parts.Cloth);
-            for (int v = 0; v < vertices; v++) bare[v] = new Vector2(skin != null && skin[v] ? 1f : 0f, opening[v]);
+            float[] edge = null;
+            for (int k = 0; k < parts.Kinds.Length; k++)
+                if (SplitMaterials.FabricShell(parts.Kinds[k])) edge = ClothOpenings.EdgeNearness(positions, vertices, parts.Tiles[k], edge);
+            for (int v = 0; v < vertices; v++) bare[v] = new Vector3(skin != null && skin[v] ? 1f : 0f, opening[v], edge != null ? edge[v] : 0f);
             d.Bare = bare;
             // (every sway channel is set, zeros where the part has none: a channel the mesh lacks is fed whatever the GPU's empty stream holds, on
             // Metal not zeros, and Hacs/Armour's fall would push the vertices off along their normals; see HorseTackRenderer.NoSway)

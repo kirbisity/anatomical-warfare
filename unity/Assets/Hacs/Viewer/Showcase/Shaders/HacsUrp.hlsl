@@ -166,7 +166,7 @@ float uHacsLook;
 #endif
 #define tex2Dgrad(tex, uv, dx, dy) SAMPLE_TEXTURE2D_GRAD(tex, sampler##tex, uv, dx, dy)
 #define tex2Dlod(tex, uv) SAMPLE_TEXTURE2D_LOD(tex, sampler##tex, (uv).xy, (uv).w)
-struct HacsInput { float2 uv_MainTex; float2 uv_Albedo; float4 color; float4 vcolor; float2 pbr; float3 worldPos; half facing; };
+struct HacsInput { float2 uv_MainTex; float2 uv_Albedo; float4 color; float4 vcolor; float4 pbr; float3 worldPos; half facing; };
 struct SurfaceOutputStandard { half3 Albedo; half3 Normal; half3 Emission; half Metallic; half Smoothness; half Occlusion; half Alpha; };
 
 // Globals the look profile sets (ShowcaseDirector): what URP adds over the parity look's surfaces, each a switch.

@@ -106,5 +106,71 @@ namespace Hacs.Viewer
             }
             return share;
         }
+
+        /// <summary>How far (m) <see cref="EdgeNearness"/> measures in from an edge; past it a point is 0.</summary>
+        public const float EdgeReach = 0.25f;
+
+        /// <summary>
+        /// (12-19) How near each point of <paramref name="part"/> lies to that part's own open edges (its hem, a slit's cut, a neck or arm hole):
+        /// 1 - distance / <see cref="EdgeReach"/>, at least 0; zeros on every other point. Linear in the distance, so the GPU's interpolation across a
+        /// face keeps it a distance. Hacs/Armour reads it (uv1.z) inside cloth over plates: the plates stop a margin short of every edge of the
+        /// cloth, as a brigandine's are riveted inside it, its lining showing round them.
+        /// </summary>
+        public static float[] EdgeNearness(float[] positions, int count, int[] part, float[] into = null)
+        {
+            float[] near = into ?? new float[count];
+            if (part == null || part.Length == 0) return near;
+            var ids = new Dictionary<(int, int, int), int>();
+            var welded = new int[part.Length];
+            var at = new List<int>();
+            for (int k = 0; k < part.Length; k++)
+            {
+                int v = part[k];
+                var key = ((int)Math.Round(positions[v * 3] / Weld), (int)Math.Round(positions[v * 3 + 1] / Weld), (int)Math.Round(positions[v * 3 + 2] / Weld));
+                if (!ids.TryGetValue(key, out int id)) { id = at.Count; ids[key] = id; at.Add(v); }
+                welded[k] = id;
+            }
+            var edges = new Dictionary<long, int>();
+            void Count(int a, int b)
+            {
+                long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+                edges[key] = edges.TryGetValue(key, out int n) ? n + 1 : 1;
+            }
+            for (int t = 0; t + 2 < part.Length; t += 3)
+            {
+                int a = welded[t], b = welded[t + 1], c = welded[t + 2];
+                if (a == b || b == c || c == a) continue;
+                Count(a, b); Count(b, c); Count(c, a);
+            }
+            var segments = new List<float>();
+            foreach (KeyValuePair<long, int> e in edges)
+            {
+                if (e.Value != 1) continue;
+                int a = at[(int)(e.Key >> 32)], b = at[(int)(e.Key & 0xffffffff)];
+                for (int i = 0; i < 3; i++) segments.Add(positions[a * 3 + i]);
+                for (int i = 0; i < 3; i++) segments.Add(positions[b * 3 + i]);
+            }
+            var done = new float[at.Count];
+            for (int i = 0; i < at.Count; i++)
+            {
+                int v = at[i];
+                float px = positions[v * 3], py = positions[v * 3 + 1], pz = positions[v * 3 + 2];
+                float least = EdgeReach * EdgeReach;
+                for (int s = 0; s < segments.Count; s += 6)
+                {
+                    float ax = segments[s], ay = segments[s + 1], az = segments[s + 2];
+                    float ex = segments[s + 3] - ax, ey = segments[s + 4] - ay, ez = segments[s + 5] - az;
+                    float qx = px - ax, qy = py - ay, qz = pz - az;
+                    float along = ex * ex + ey * ey + ez * ez;
+                    float u = along > 1e-12f ? Math.Max(0f, Math.Min(1f, (qx * ex + qy * ey + qz * ez) / along)) : 0f;
+                    qx -= ex * u; qy -= ey * u; qz -= ez * u;
+                    float d = qx * qx + qy * qy + qz * qz;
+                    if (d < least) least = d;
+                }
+                done[i] = 1f - (float)Math.Sqrt(least) / EdgeReach;
+            }
+            for (int k = 0; k < part.Length; k++) near[part[k]] = done[welded[k]];
+            return near;
+        }
     }
 }

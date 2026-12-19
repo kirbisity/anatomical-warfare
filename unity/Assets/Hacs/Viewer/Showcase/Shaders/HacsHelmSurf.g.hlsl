@@ -91,7 +91,7 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     IN.uv_Albedo = i.uv.xy;
     IN.color = i.color;
     IN.vcolor = i.color;
-    IN.pbr = i.uv1.xy;
+    IN.pbr = i.uv1;
     IN.worldPos = i.positionWS;
     IN.facing = s.facing;
     SurfaceOutputStandard o = (SurfaceOutputStandard)0;
