@@ -51,6 +51,8 @@ namespace Hacs.Viewer.Env.Plants
             ["carrhae"] = new Kinds { Tall = -1, Shrub = 6, Foot = 5, Fern = 6, Sides = new[] { Side.Rocks, Side.Scrub, Side.Rocks, Side.Rocks } },
             // the Pearl River's heights, 1841: bamboo groves round the village fields, scrub before them (the paddies beyond, PlaceDress)
             ["pearlRiver"] = new Kinds { Tall = 11, Shrub = 2, Foot = 3, Fern = 7 },
+            // Sarhu, 1619: the pine and larch of Liaodong's hills, thaw scrub before them
+            ["sarhu"] = new Kinds { Tall = 1, Shrub = 2, Foot = 7, Fern = 7 },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>
