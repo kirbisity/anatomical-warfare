@@ -3502,6 +3502,7 @@ namespace Hacs.Sim
         [Js("stencil", Optional = true)] public readonly string Stencil;
         [Js("cord", Optional = true)] public readonly string Cord;
         [Js("matte", Optional = true)] public readonly bool? Matte;
+        [Js("bibo", Optional = true)] public readonly bool? Bibo;
         [Js("fur", Optional = true)] public readonly string Fur;
         [Js("steel", Optional = true)] public readonly string Steel;
         [Js("robot", Optional = true)] public readonly OutfitDesignArmorRobot Robot;
@@ -3541,6 +3542,7 @@ namespace Hacs.Sim
                     case "stencil": Stencil = v.IsNull ? null : v.Text(); break;
                     case "cord": Cord = v.IsNull ? null : v.Text(); break;
                     case "matte": Matte = v.IsNull ? (bool?)null : v.Bool(); break;
+                    case "bibo": Bibo = v.IsNull ? (bool?)null : v.Bool(); break;
                     case "fur": Fur = v.IsNull ? null : v.Text(); break;
                     case "steel": Steel = v.IsNull ? null : v.Text(); break;
                     case "robot": Robot = global::Hacs.Sim.OutfitDesignArmorRobot.Read(v, links); break;
@@ -3578,6 +3580,7 @@ namespace Hacs.Sim
             Stencil = b.Has("stencil") ? b.Stencil : a.Stencil;
             Cord = b.Has("cord") ? b.Cord : a.Cord;
             Matte = b.Has("matte") ? b.Matte : a.Matte;
+            Bibo = b.Has("bibo") ? b.Bibo : a.Bibo;
             Fur = b.Has("fur") ? b.Fur : a.Fur;
             Steel = b.Has("steel") ? b.Steel : a.Steel;
             Robot = b.Has("robot") ? b.Robot : a.Robot;
@@ -3629,6 +3632,7 @@ namespace Hacs.Sim
             Stencil = a.Stencil;
             Cord = a.Cord;
             Matte = a.Matte;
+            Bibo = a.Bibo;
             Fur = a.Fur;
             Steel = a.Steel;
             Robot = a.Robot;
@@ -3661,6 +3665,7 @@ namespace Hacs.Sim
                     case "stencil": Stencil = u ? default : (string)v; break;
                     case "cord": Cord = u ? default : (string)v; break;
                     case "matte": Matte = u ? default : (bool?)v; break;
+                    case "bibo": Bibo = u ? default : (bool?)v; break;
                     case "fur": Fur = u ? default : (string)v; break;
                     case "steel": Steel = u ? default : (string)v; break;
                     case "robot": Robot = u ? default : (OutfitDesignArmorRobot)v; break;
@@ -3695,6 +3700,7 @@ namespace Hacs.Sim
                 case "stencil":
                 case "cord":
                 case "matte":
+                case "bibo":
                 case "fur":
                 case "steel":
                 case "robot":
@@ -3730,6 +3736,7 @@ namespace Hacs.Sim
                 case "stencil": return Stencil;
                 case "cord": return Cord;
                 case "matte": return Matte;
+                case "bibo": return Bibo;
                 case "fur": return Fur;
                 case "steel": return Steel;
                 case "robot": return Robot;
