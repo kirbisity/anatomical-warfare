@@ -13,44 +13,54 @@ namespace Hacs.Menu.UI
     {
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
 
-        /// <summary>The corner's rating line: "Rating 87 · 12 oz silver (PPP) a season", its tooltip the web's "Fighting rating 87 (Maximus 100)".</summary>
+        /// <summary>
+        /// The corner's strength line, as the web draws it: the fighter's rating in stars (★★★☆☆) with the cost beside, the number behind the stars on hover (the
+        /// web's "Fighting rating 87 (Maximus 100)") and, for a touch screen, on a long press (the number stands in the line for a few seconds).
+        /// </summary>
         public sealed class RatingLine : Label
         {
+            private const long LongPressMs = 500, ShownMs = 3000;
             private readonly Strings _strings;
-            private readonly VersusMatch _match;
-            private int _index = -1;
+            private string _stars = "", _rating = "", _cost = "";
+            private bool _numberShown;
+            private IVisualElementScheduledItem _press, _hide;
 
-            public RatingLine(Strings strings, VersusMatch match)
+            public RatingLine(Strings strings)
             {
                 _strings = strings;
-                _match = match;
                 name = "fighter-rating";
                 style.color = Dim;
                 style.fontSize = 13;
                 style.marginBottom = 6;
                 style.whiteSpace = WhiteSpace.Normal;
+                RegisterCallback<PointerDownEvent>(_ =>
+                {
+                    if (_rating.Length == 0) return;
+                    _press?.Pause();
+                    _press = schedule.Execute(() => { _numberShown = true; Refresh(); (_hide = schedule.Execute(() => { _numberShown = false; Refresh(); })).ExecuteLater(ShownMs); });
+                    _press.ExecuteLater(LongPressMs);
+                });
+                RegisterCallback<PointerUpEvent>(_ => _press?.Pause());
+                RegisterCallback<PointerLeaveEvent>(_ => _press?.Pause());
             }
 
-            /// <summary>Shows the roster fighter at <paramref name="index"/> (-1: a saved or pasted man, who has no rating: the line is empty).</summary>
-            public void Show(int index)
+            /// <summary>Shows a fighter: his stars (0 for none), the rating behind them ("" where unrated) and his cost ("" for none: a saved or pasted man has none).</summary>
+            public void Show(int stars, string rating, string cost)
             {
-                _index = index;
+                _stars = VersusPicker.StarLine(stars);
+                _rating = rating ?? "";
+                _cost = cost ?? "";
+                _numberShown = false;
                 Refresh();
             }
 
             /// <summary>Rewrites the line in the language in force.</summary>
             public void Refresh()
             {
-                if (_index < 0 || _match == null)
-                {
-                    text = "";
-                    tooltip = "";
-                    return;
-                }
-                string rating = _match.RatingText(_index);
-                string cost = _strings.T("roster.units.price", One("n", _match.CostText(_index)));
-                text = rating.Length == 0 ? cost : _strings.T("roster.units.rating", One("n", rating)) + "  ·  " + cost;
-                tooltip = rating.Length == 0 ? "" : _strings.T("menu.versus.rating", One("rating", rating));
+                string price = _cost.Length == 0 ? "" : _strings.T("roster.units.price", One("n", _cost));
+                string strength = _numberShown ? _strings.T("roster.units.rating", One("n", _rating)) : _stars;
+                text = strength.Length == 0 ? price : price.Length == 0 ? strength : strength + "  \u00b7  " + price;
+                tooltip = _rating.Length == 0 ? "" : _strings.T("menu.versus.rating", One("rating", _rating));
             }
 
             private static System.Collections.Generic.Dictionary<string, string> One(string key, string value) =>

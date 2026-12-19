@@ -86,6 +86,9 @@ namespace Hacs.Menu.Setup
             return Of(_made);
         }
 
+        /// <summary>The content these fighters were made from (the picker reads regions, factions and cards from it).</summary>
+        public GameContent Content => _content;
+
         /// <summary>The rating, cost and Random fight of these fighters (<see cref="VersusMatch"/>).</summary>
         public VersusMatch Match => _match ??= new VersusMatch(_content, this);
 
