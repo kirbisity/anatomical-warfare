@@ -2218,6 +2218,8 @@ namespace Hacs.Viewer.Showcase
             }
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
+            // (U-WEATHER: a custom battle's weather, or null for each place's own, set before the viewer opens the bout and Opened applies the look)
+            Live.Opening += w => Places.PlaceLookApplier.WeatherKey = w.Shown?.WeatherKey;
             Live.Opened += w =>
             {
                 SetLook(ShowcaseLooks.For(w.Shown));
