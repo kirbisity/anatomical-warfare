@@ -55,6 +55,26 @@ namespace Hacs.Viewer.Showcase.Colosseum
         private Mesh _face, _boss;
         private Material _faceMaterial, _gilt;
         private int _scutum;
+        // (who is a gladiator: the scutum's painted face is laid over his shield only)
+        private bool[] _gladiator = new bool[0];
+
+        public const int None = 0, Murmillo = 1, Retiarius = 2;
+
+        /// <summary>Which gladiator a man is, from his own record: his outfit's kind (murmillo, retiarius), else his name or style; None for any other fighter. Only a record without
+        /// outfits at all (before HRPL v7) falls back on the two-man duel's order (the first a murmillo, the second a retiarius).</summary>
+        public static int RoleOf(FighterInfo info, int index, int count)
+        {
+            if (info == null) return None;
+            string kind = info.Dress != null ? info.Dress.Kind : "";
+            if (kind == "murmillo") return Murmillo;
+            if (kind == "retiarius") return Retiarius;
+            if (!string.IsNullOrEmpty(kind)) return None;
+            string text = (info.Style ?? "") + " " + (info.Name ?? "");
+            if (text.Contains("murmillo")) return Murmillo;
+            if (text.Contains("retiarius")) return Retiarius;
+            if (info.Dress == null && count == 2) return index == 0 ? Murmillo : Retiarius;
+            return None;
+        }
 
         public GladiatorKit(IFrameSource source, KitLook k)
         {
@@ -82,6 +102,8 @@ namespace Hacs.Viewer.Showcase.Colosseum
             Work(bronze, KitPaint.Repousse(k), new Vector2(k.EmbossAround, 1f / k.EmbossTall));
             grille.SetColor("_BaseColor", Color.white); grille.SetFloat("_Smoothness", 1f);
             Work(grille, KitPaint.Grille(k), Vector2.one);
+            _gladiator = new bool[source.FighterCount];
+            for (int g = 0; g < _gladiator.Length; g++) _gladiator[g] = RoleOf(source.Fighter(g), g, source.FighterCount) != None;
             for (int s = 0; s < source.Shields.Count; s++) if (source.Shields[s].Kind == "scutum") _scutum = s + 1;
             if (_scutum > 0)
             {
@@ -96,8 +118,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
             for (int i = 0; i < source.FighterCount; i++)
             {
                 FighterInfo info = source.Fighter(i);
-                string style = (info.Style ?? "") + " " + (info.Name ?? "");
-                bool murmillo = style.Contains("murmillo") || (source.FighterCount == 2 && i == 0), retiarius = !murmillo;
+                // (only a man who is a gladiator wears the kit: a knight or a samurai fought in the arena keeps his own)
+                int role = RoleOf(info, i, source.FighterCount);
+                if (role == None) continue;
+                bool murmillo = role == Murmillo;
                 BodyRecord body = info.Body;
                 if (body == null || body.Lengths == null) continue;
                 float head = (float)body.Lengths[BodyRecord.HeadRadius], hips = (float)body.Lengths[BodyRecord.HipSpan] * 0.5f;
@@ -261,7 +285,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
             if (_face != null && f != null)
                 for (int i = 0; i < f.ShieldKind.Length; i++)
                 {
-                    if (f.ShieldKind[i] != _scutum || !FrameFlags.HasShield(f.Flags[i]) || bodies.Culled(i)) continue;
+                    if (f.ShieldKind[i] != _scutum || i >= _gladiator.Length || !_gladiator[i] || !FrameFlags.HasShield(f.Flags[i]) || bodies.Culled(i)) continue;
                     var centre = new Vector3(f.ShieldCentre[i * 3], f.ShieldCentre[i * 3 + 1], f.ShieldCentre[i * 3 + 2]);
                     if (!WeaponPlacement.Shield(f.ShieldFacing, i * 3, centre, out Matrix4x4 held)) continue;
                     Graphics.DrawMesh(_face, held, _faceMaterial, 0, null, 0, null, ShadowCastingMode.Off, true);
