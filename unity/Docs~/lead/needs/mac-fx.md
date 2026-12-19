@@ -1087,3 +1087,29 @@ Gate 910, 892 passed, 0 failed, 18 skipped (the fit and split goldens among them
   - a steel-heavy place: agincourt, with plate knights in the open air;
   - blood pools: custom250 after about 40 s, at the camera's own place.
 - Logs: aw-logs/fx/r35 (player/dev-warm-custom500 and dev-nowarm-custom500 with `-renderProbe`; player/before-*, after-*).
+
+## Round 36: what the remaining long frames' "rest" is
+
+- **Measured on:** a Mac development player at custom500 with `-slowProbe -renderProbe`.
+  - RenderProbe now also reads the player loop's systems, UI Toolkit and TextCore markers, `Semaphore`, `WaitForJob`, and new `Hacs.<Class>.Update` markers on every MonoBehaviour Update and LateUpdate. The markers are ProfilerMarker, so they are stripped from release players.
+  - A development build now logs each shader variant it uploads (`GraphicsSettings.logWhenShaderIsCompiled`, set for the build only).
+  - Other lanes' Unity copies loaded the Mac heavily (load 10-35 on 10 cores). Runs taken then had 100-260 ms frames and p95 up to 40 ms, so they are not used. Every run below started with the 1-minute load under 4 (`quiet.sh`).
+- **What the rest is**, over 3+3+3 development runs, 5 longest frames each:
+  - **Present/GPU wait (most of them, 30-40 ms):** Gfx.WaitForPresentOnGfxThread 15-21 ms plus "Wait for nextDrawable", with the GPU's frame at 23-33 ms (FrameTimingManager). These come in the battle's first 100 frames and when the most men are in view: the GPU's own load, mostly shadows (4 cascades at 4096, soft) and about 3000 draw calls. That is renderer count, left for its own round.
+  - **The main thread's render submit:** RenderLoop 4-9 ms, of which Shadows.Draw is 3-7 ms and BatchRenderer.Flush 3-6 ms. Steady, not spikes.
+  - **GC.Collect:** 3-5 ms in a collection frame, about 94 a minute. Those frames average 21-22 ms against 14-15 ms for the others.
+  - **Script frames:** Update.ScriptRunBehaviourUpdate 25-28 ms, of which Hacs.LiveWatch.Update is up to 15.6 ms (the live tick waiting on the sim, with GC.Resize on the sim's threads). These are the sim's.
+  - **Ours, fixed: first-time shader variants in the fight.** After the warm render, every run still uploaded 6 variants at the first wound:
+    - URP/Lit INSTANCING_ON ShadowCaster and DepthNormals (the blood drops);
+    - the BloodDecal projector pass.
+    With the driver's cache warm they cost 0.2-1.6 ms. Cold, one run had a 262 ms frame (Shader.CreateGPUProgram 240 ms, frame 68) and a 50 ms frame (CreateGPUProgram 30 ms, at the first drops).
+- **Fix:** WarmRender.Warming and WarmAt tell the effects a warm frame is on. During those frames ShowcaseBlood moves its four decal keepers to the army's middle and draws one shadow-casting drop there, then parks the keepers again. After the fix: 0 variants uploaded after the warm render, in 3 of 3 runs (6 in each before).
+- **Before/after, Mac release player, custom500**, 3 runs each, interleaved, each started at load under 4:
+
+  | run | max (ms) | p99 (ms) | p95 (ms) | p50 (ms) |
+  |---|---|---|---|---|
+  | before | 47.7, 35.9, 45.4 | 23.7, 24.1, 25.0 | 19.2, 20.4, 19.4 | 14.4, 15.2, 14.3 |
+  | after | 39.1, 37.7, 30.6 | 23.9, 23.9, 22.9 | 20.3, 19.7, 19.1 | 15.5, 14.2, 14.5 |
+
+  The longest frames after are present waits in the first 100 frames and GC frames.
+- Logs: aw-logs/fx/r36 (player/qdev-*, pdev-*, adev-* development; rbefore-*, rafter-* release; the dev-*, before-* runs were taken under heavy load).

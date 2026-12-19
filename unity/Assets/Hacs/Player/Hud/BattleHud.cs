@@ -190,8 +190,11 @@ namespace Hacs.Player
         private static bool Ended(LiveWatch watch) =>
             watch.Shown != null && watch.Shown.Banner != null && !string.IsNullOrEmpty(watch.Shown.Banner.text) && !watch.MomentPlaying;
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.BattleHud.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             LiveWatch watch = Watch;
             BattleReading r = watch != null && watch.Sim is CSharpSim ? CSharpSim.Data.Battle : null;
             GamePhase phase = GameSession.Current.Phase;

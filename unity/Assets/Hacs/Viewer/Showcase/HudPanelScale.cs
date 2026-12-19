@@ -48,8 +48,11 @@ namespace Hacs.Viewer.Showcase
             Apply(kept, Screen.dpi);
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.HudPanelScale.LateUpdate");
+
         private void LateUpdate()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_kept.Count == 0 || Time.unscaledTime < _next && Screen.width == _width && Screen.height == _height) return;
             _next = Time.unscaledTime + Every;
             _width = Screen.width;

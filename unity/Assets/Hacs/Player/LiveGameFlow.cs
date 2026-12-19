@@ -56,8 +56,11 @@ namespace Hacs.Player
             if (_shade != null) Destroy(_shade);
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.LiveGameFlow.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             GameSession session = GameSession.Current;
             if (_watch == null) _watch = FindAnyObjectByType<LiveWatch>();
             if (_watch == null) return;

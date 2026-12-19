@@ -110,6 +110,7 @@ namespace Hacs.Viewer.Showcase.Blood
             else Player.RunTo(frame, source.Live && frame - Player.Frame < 30 && !ViewerWorkers.AsBefore ? 1 : 0);
             if (source.Live) AppliedCost.Blood(bloodAt, Math.Max(0, Player.Frame - stepsBefore));
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood sim");
+            WarmDraw();
             float ahead = Mathf.Clamp(seconds - (float)Player.Time, 0f, (float)BloodPlayer.Dt);
             DrawDrops(ahead);
             global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("blood drops");
@@ -185,6 +186,7 @@ namespace Hacs.Viewer.Showcase.Blood
             foreach (Material m in new[] { _poolMaterial, _markMaterial, _stainMaterials[0], _stainMaterials[1] })
             {
                 DecalProjector keeper = Projector("keeper " + m.name, m);
+                _keepers.Add(keeper);
                 keeper.transform.position = new Vector3(0f, -10000f, 0f);
                 keeper.size = new Vector3(0.01f, 0.01f, 0.01f);
                 keeper.fadeFactor = 0f;
@@ -477,6 +479,32 @@ namespace Hacs.Viewer.Showcase.Blood
             }
             var rp = new RenderParams(_dropMaterial) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = new Bounds(Vector3.zero, Vector3.one * 400f) };
             for (int from = 0; from < n; from += 1023) Graphics.RenderMeshInstanced(rp, _bead, 0, _beads, Mathf.Min(1023, n - from), from);
+        }
+
+        // (round 36: the warm render's frames (WarmRender) see a drop and each decal material once, at the army's middle, so the drops' instanced Lit
+        // variants (forward, depth-normals, shadow caster) and the decals' projector variant are made at the load, not at the first wound: with the driver's
+        // shader cache cold the first wound's frame was 30-240 ms of Shader.CreateGPUProgram. The keepers are moved there for the warm frames and parked after)
+        private readonly System.Collections.Generic.List<DecalProjector> _keepers = new System.Collections.Generic.List<DecalProjector>();
+        private bool _warmShown;
+        private readonly Matrix4x4[] _warmBead = new Matrix4x4[1];
+
+        private void WarmDraw()
+        {
+            bool warming = WarmRender.Warming;
+            if (warming != _warmShown)
+            {
+                _warmShown = warming;
+                foreach (DecalProjector k in _keepers)
+                {
+                    k.transform.SetPositionAndRotation(warming ? WarmRender.WarmAt + Vector3.up * 0.5f : Parked, warming ? Quaternion.LookRotation(Vector3.down) : Quaternion.identity);
+                    k.size = warming ? new Vector3(2f, 2f, 3f) : new Vector3(0.01f, 0.01f, 0.01f);
+                    k.fadeFactor = warming ? 1f : 0f;
+                }
+            }
+            if (!warming || _dropMaterial == null || _bead == null) return;
+            _warmBead[0] = Matrix4x4.TRS(WarmRender.WarmAt + Vector3.up * 1.5f, Quaternion.identity, Vector3.one * 0.2f);
+            var rp = new RenderParams(_dropMaterial) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = new Bounds(WarmRender.WarmAt, Vector3.one * 10f) };
+            Graphics.RenderMeshInstanced(rp, _bead, 0, _warmBead, 1);
         }
 
         private void DrawStains()
