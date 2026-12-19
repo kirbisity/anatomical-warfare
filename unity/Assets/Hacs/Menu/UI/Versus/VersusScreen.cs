@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace Hacs.Menu.UI
 {
     /// <summary>
-    /// Deadliest Warrior (src/menu.js versus), the basic Unity version (D61): two corners, red and blue, each a list of the roster's fighters (name,
-    /// short line of kit) with a Random button; Fight starts the bout with the two picked. Each corner also has a fighter's kit (riding, armour, weapons: a
+    /// Deadliest Warrior (src/menu.js versus): two corners, red and blue, each with region tabs, the region's faction tabs and the faction's portrait carousel
+    /// (a <see cref="CornerPicker"/>, opening on the faction's flagship), the fighter's name, stars and kit, and a Random button; Fight starts the bout with the two picked. Each corner also has a fighter's kit (riding, armour, weapons: a
     /// <see cref="VersusKitPanel"/>), My fighters and fighter codes, and the screen the character creator (a <see cref="VersusCreatorPanel"/>: Make a fighter).
     /// Built in code from the shared theme's colours.
     /// </summary>
@@ -27,6 +27,7 @@ namespace Hacs.Menu.UI
         private readonly System.Random _dice;
         private readonly VersusStagePanel _panel;
         private readonly VersusMatchPanel.RandomFightButton _randomFight;
+        private readonly VersusPicker _picker;
 
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
@@ -46,6 +47,7 @@ namespace Hacs.Menu.UI
             _portraits = portraits;
             _strings = strings;
             _fighters = fighters;
+            _picker = VersusPicker.Of(fighters);
             _dice = new System.Random(seed);
             Root = new VisualElement { name = "versus" };
             Root.StretchToParentSize();
@@ -104,9 +106,7 @@ namespace Hacs.Menu.UI
             Root.Add(_fight);
             Root.Add(_randomFight);
 
-            // the corners start with the home's old default (the plate knight against the Tosei samurai), else the list's first two
-            _corners[0].Pick(AtLeastZero(_fighters.IndexOf("plate")));
-            _corners[1].Pick(AtLeastZero(_fighters.IndexOf("tosei")));
+            // the corners start on the web's factions (England against the Japanese), each carousel on its faction's flagship
             Keep(0, Stage.Red);   // a return from a fight finds the last picks kept
             Keep(1, Stage.Blue);
             _strings.LangChanged += Bind;
@@ -142,11 +142,31 @@ namespace Hacs.Menu.UI
         /// <summary>The fighter picked in a corner (0 red, 1 blue), by index.</summary>
         public int Picked(int corner) => _corners[corner].Index;
 
-        /// <summary>Picks a fighter in a corner (what pressing him does).</summary>
+        /// <summary>Picks a roster fighter in a corner (his faction's carousel turns to him).</summary>
         public void Pick(int corner, int index) => _corners[corner].Pick(index);
 
         /// <summary>Random: draws a fighter for the corner.</summary>
         public void Randomise(int corner) => _corners[corner].Pick(_fighters.Draw(_dice.Next()));
+
+        /// <summary>
+        /// Opens the character creator seeded from a corner's fighter (the Copy button): set by whoever owns the creator (the DW-CREATE lane's
+        /// `FighterCreator.FromFighter(FighterPick)`, true where it took him). While unset the Copy button is hidden.
+        /// </summary>
+        public Func<FighterPick, bool> SeedCreator { get; set; }
+
+        /// <summary>The Copy button pressed on a corner: the creator opens on that corner's fighter. False where there is no creator or it would not take him.</summary>
+        public bool CopyFighter(int corner)
+        {
+            if (_creator == null || SeedCreator == null || !SeedCreator(_corners[corner].Choice)) return false;
+            _creator.Open();
+            return true;
+        }
+
+        /// <summary>The picker's structure (the regions, factions and cards the carousels turn through).</summary>
+        public VersusPicker Picker => _picker;
+
+        /// <summary>A corner's state: its faction, card and the fighter in his place (tests).</summary>
+        public PickerCorner State(int corner) => _corners[corner].State;
 
         /// <summary>
         /// Random fight: two fighters of about the same cost and period are drawn (the same two for the same seed), put in the corners, and the bout starts
@@ -221,17 +241,15 @@ namespace Hacs.Menu.UI
             return vs;
         }
 
-        // One corner: its colour and title, the fighter picked (name, faction, line of kit), Random, and the list.
+        // One corner: its colour and title, the picker (regions, factions, the faction's carousel), the fighter's name, stars and kit, Random, and My fighters.
         private sealed class Corner
         {
             private readonly VersusScreen _owner;
             private readonly int _side;
-            private readonly Label _title, _name, _line;
-            private readonly VisualElement _portrait;
-            private readonly Button _random;
-            private readonly Button[] _rows;
-            private readonly ScrollView _list;
-            private FighterPick _custom;
+            private readonly PickerCorner _state;
+            private readonly CornerPicker _tabs;
+            private readonly Label _title, _name, _line, _em, _period;
+            private readonly Button _random, _armour, _copy;
             private string _keptName;
             private readonly Label _note;
             private readonly VersusMatchPanel.RatingLine _rating;
@@ -243,18 +261,32 @@ namespace Hacs.Menu.UI
             {
                 _owner = owner;
                 _side = side;
+                _state = new PickerCorner(owner._picker, owner._picker.StartFactions[side]);
                 Color colour = side == 0 ? RedSide : BlueSide;
                 Root = new VisualElement { name = side == 0 ? "corner-red" : "corner-blue" };
                 Root.style.flexGrow = 1;
                 Root.style.flexBasis = 0;
+                Root.style.minWidth = 0;
                 Root.style.backgroundColor = Panel;
                 Root.style.borderTopWidth = 3;
                 Root.style.borderTopColor = colour;
                 Root.style.paddingTop = Root.style.paddingBottom = Root.style.paddingLeft = Root.style.paddingRight = 14;
 
+                // (the corner scrolls where the screen is short: the carousel, kit and My fighters are taller than the old list was)
+                var body = new ScrollView(ScrollViewMode.Vertical) { name = "corner-body" };
+                body.style.flexGrow = 1;
+                body.style.flexShrink = 1;
+                Root.Add(body);
+
                 _title = new Label { name = "corner-title" };
                 _title.style.color = colour;
                 _title.style.fontSize = 14;
+                _tabs = new CornerPicker(owner._strings, owner._picker, _state, owner._portraits);
+                _tabs.Changed += OnPicked;
+                _em = new Label { name = "fighter-em" };
+                _em.style.color = Dim;
+                _em.style.fontSize = 12;
+                _em.style.unityFontStyleAndWeight = FontStyle.Italic;
                 _name = new Label { name = "fighter-name" };
                 _name.style.color = Gold;
                 _name.style.fontSize = 26;
@@ -262,40 +294,44 @@ namespace Hacs.Menu.UI
                 _line.style.color = Dim;
                 _line.style.fontSize = 14;
                 _line.style.whiteSpace = WhiteSpace.Normal;
-                _line.style.marginBottom = 8;
+                _line.style.marginBottom = 4;
+                _period = new Label { name = "fighter-period" };
+                _period.style.color = Dim;
+                _period.style.fontSize = 12;
+                _period.style.marginBottom = 6;
                 _random = Flat("random");
-                _random.style.alignSelf = Align.FlexStart;
-                _random.style.marginBottom = 8;
                 _random.clicked += () => owner.Randomise(side);
+                _random.style.marginRight = 6;
+                _armour = Flat("armour");
+                _armour.clicked += OpenArmour;
+                _armour.style.marginRight = 6;
+                _copy = Flat("copy-fighter");
+                _copy.clicked += () => owner.CopyFighter(side);
+                var buttons = new VisualElement { name = "pick-buttons" };
+                buttons.style.flexDirection = FlexDirection.Row;
+                buttons.style.flexWrap = Wrap.Wrap;
+                buttons.style.marginBottom = 8;
+                buttons.Add(_random);
+                buttons.Add(_armour);
+                buttons.Add(_copy);
 
-                // the pick's portrait (the card sheet's cell, 300x380) beside his name and line, when the screen has the sheets
-                var head = new VisualElement { name = "pick" };
-                head.style.flexDirection = FlexDirection.Row;
-                head.style.alignItems = Align.FlexStart;
-                _portrait = new VisualElement { name = "portrait", pickingMode = PickingMode.Ignore };
-                _portrait.style.width = PortraitWidth;
-                _portrait.style.height = PortraitWidth * 380f / 300f;
-                _portrait.style.marginRight = 12;
-                _portrait.style.flexShrink = 0;
-                _portrait.style.display = owner._portraits == null ? DisplayStyle.None : DisplayStyle.Flex;
-                var words = new VisualElement();
-                words.style.flexGrow = 1;
-                words.style.flexShrink = 1;
-                words.Add(_name);
-                words.Add(_line);
-                head.Add(_portrait);
-                head.Add(words);
-                Root.Add(_title);
-                Root.Add(head);
-                _rating = new VersusMatchPanel.RatingLine(owner._strings, owner._fighters.Match);
-                Root.Add(_rating);
-                Root.Add(_random);
+                body.Add(_title);
+                body.Add(_tabs.Root);
+                body.Add(_em);
+                body.Add(_name);
+                _rating = new VersusMatchPanel.RatingLine(owner._strings);
+                body.Add(_rating);
+                body.Add(_line);
+                body.Add(_period);
+                body.Add(buttons);
 
                 if (owner._kits != null)
                 {
                     _kitPanel = new VersusKitPanel(owner._strings, owner._kits);
-                    _kitPanel.Adjusted += fighter => { PickKept(fighter); if (owner._mine != null) SaveThis(); };
-                    Root.Add(_kitPanel.Root);
+                    // An adjusted fighter stands in his card's place; he is kept in My fighters only when the player presses Keep (web: setFighter, not saveFighter).
+                    _kitPanel.Adjusted += fighter => { _state.Adjust(fighter); _kitPanel.Set(fighter); Redraw(); };
+                    body.Add(_kitPanel.Root);
+                    _kitPanel.Set(_state.Choice);
                 }
 
                 if (owner._mine != null)
@@ -313,44 +349,30 @@ namespace Hacs.Menu.UI
                     keptList.style.maxHeight = 72;
                     _kept = keptList.contentContainer;
                     keep.Add(keptList);
-                    var buttons = new VisualElement();
-                    buttons.style.flexDirection = FlexDirection.Row;
-                    buttons.style.flexWrap = Wrap.Wrap;
-                    buttons.Add(Small("save-fighter", SaveThis));
-                    buttons.Add(Small("delete-fighter", DeleteKept));
-                    buttons.Add(Small("copy-code", CopyCode));
-                    keep.Add(buttons);
+                    var keepButtons = new VisualElement();
+                    keepButtons.style.flexDirection = FlexDirection.Row;
+                    keepButtons.style.flexWrap = Wrap.Wrap;
+                    keepButtons.Add(Small("save-fighter", SaveThis));
+                    keepButtons.Add(Small("delete-fighter", DeleteKept));
+                    keepButtons.Add(Small("copy-code", CopyCode));
+                    keep.Add(keepButtons);
                     _code = new TextField { name = "fighter-code", value = "" };
                     keep.Add(_code);
                     keep.Add(Small("use-code", UseCode));
                     keep.Add(_note);
-                    Root.Add(keep);
+                    body.Add(keep);
                 }
-
-                var list = _list = new ScrollView(ScrollViewMode.Vertical) { name = "fighters" };
-                list.style.flexGrow = 1;
-                list.style.flexShrink = 1;
-                _rows = new Button[owner._fighters.Fighters.Count];
-                for (int i = 0; i < _rows.Length; i++)
-                {
-                    int at = i;
-                    Button row = Flat("fighter-" + owner._fighters.Fighters[i].Key);
-                    row.style.unityTextAlign = TextAnchor.MiddleLeft;
-                    row.style.borderTopWidth = row.style.borderLeftWidth = row.style.borderRightWidth = 0;
-                    row.style.fontSize = 14;
-                    row.clicked += () => Pick(at);
-                    _rows[i] = row;
-                    list.Add(row);
-                }
-                Root.Add(list);
             }
 
             public VisualElement Root { get; }
 
-            public int Index { get; private set; } = -1;
+            public PickerCorner State => _state;
 
-            /// <summary>What the corner fights with: a saved or pasted fighter, else the roster's one picked.</summary>
-            public FighterPick Choice => _kitPanel?.Pick ?? _custom ?? FighterPick.Roster(Index);
+            /// <summary>The roster fighter the corner has (his index in the roster), -1 where he stands on a card of his faction's own look, or a kept or pasted man does.</summary>
+            public int Index => _state.Custom == null ? _state.Card.Warrior : _state.Custom.Index;
+
+            /// <summary>What the corner fights with: what was chosen for him (kit), else the fighter in the card's place, else the card's.</summary>
+            public FighterPick Choice => _kitPanel?.Pick ?? _state.Choice;
 
             private static Button Small(string name, Action pressed)
             {
@@ -366,19 +388,32 @@ namespace Hacs.Menu.UI
 
             private string W(string key) => SetupWords.Of(_owner._strings, key);
 
-            private void Say(string text) => _note.text = text;
+            private void Say(string text) { if (_note != null) _note.text = text; }
 
-            public void PickKept(FighterPick fighter)
+            // A tab or the carousel moved the corner: its kit panel is handed the fighter now standing, and the words follow.
+            private void OnPicked()
             {
-                _custom = fighter;
-                _kitPanel?.Set(fighter);
+                _kitPanel?.Set(_state.Choice);
                 Show();
             }
 
-            // Save this fighter: the one shown (roster or saved or pasted) is kept under his title.
+            private void OpenArmour()
+            {
+                FighterPick pick = Choice;
+                ArmourPop.Open(_owner.Root, _owner._strings, _owner._portraits, _owner._picker.ArmourOf(pick), TitleShown());
+            }
+
+            public void PickKept(FighterPick fighter)
+            {
+                _state.PickKept(fighter);
+                _kitPanel?.Set(fighter);
+                Redraw();
+            }
+
+            // Save this fighter (the player's Keep): the one shown (roster, adjusted, saved or pasted) is kept under his title.
             private void SaveThis()
             {
-                string name = _owner._mine.Save(Choice);
+                string name = _state.Keep(_owner._mine, Choice);
                 if (name == null) { Say(W("saveFailed")); return; }
                 _keptName = name;
                 Say(W("fighterSaved"));
@@ -435,6 +470,10 @@ namespace Hacs.Menu.UI
             {
                 _title.text = _owner._strings.T(_side == 0 ? "menu.versus.red" : "menu.versus.blue");
                 _random.text = W("randomFighter");
+                _armour.text = _owner._strings.T("menu.versus.armour");
+                _armour.tooltip = _owner._strings.T("menu.versus.armourTitle");
+                _copy.text = _owner._strings.T("menu.versus.copy");
+                _copy.tooltip = _owner._strings.T("menu.versus.copyTitle");
                 if (_kept != null)
                 {
                     Root.Q<Label>("my-fighters-title").text = W("myFighters");
@@ -444,46 +483,53 @@ namespace Hacs.Menu.UI
                     Root.Q<Button>("use-code").text = W("useCode");
                     ShowKept();
                 }
-                for (int i = 0; i < _rows.Length; i++) _rows[i].text = _owner._strings.Name(_owner._fighters.Fighters[i].Name);
                 _kitPanel?.Bind();
+                Redraw();
+            }
+
+            /// <summary>A roster fighter put in the corner (his faction's carousel turns to him; a man no faction shows stands as his own).</summary>
+            public void Pick(int index)
+            {
+                if (index < 0 || index >= _owner._fighters.Fighters.Count) return;
+                if (_state.PickWarrior(_owner._fighters.Fighters[index].Key)) _kitPanel?.Set(_state.Choice);
+                else { _state.PickKept(FighterPick.Roster(index)); _kitPanel?.Set(FighterPick.Roster(index)); }
+                Redraw();
+            }
+
+            // The tabs and the carousel drawn again from the state, then the words.
+            private void Redraw()
+            {
+                _tabs.MadeTitle = _state.Custom != null ? _owner._mine?.TitleOf(_state.Custom) ?? _owner._fighters.Saved(_state.Custom.Index).Title : null;
+                _tabs.Refresh();
                 Show();
             }
 
-            public void Pick(int index)
-            {
-                if (index < 0 || index >= _rows.Length) return;
-                Index = index;
-                _custom = null;
-                _kitPanel?.Set(FighterPick.Roster(index));
-                Show();
-                if (_list.panel != null) _list.ScrollTo(_rows[index]);
-            }
+            private string TitleShown() => _state.Custom != null ? _owner._mine?.TitleOf(_state.Custom) ?? "" : _state.Card.Title;
 
             private void Show()
             {
-                for (int i = 0; i < _rows.Length; i++) _rows[i].style.backgroundColor = i == Index && _custom == null ? new Color(0.93f, 0.86f, 0.7f, 0.25f) : new Color(0, 0, 0, 0.2f);
-                if (_custom != null)
+                _copy.style.display = _owner.SeedCreator == null || _owner._creator == null ? DisplayStyle.None : DisplayStyle.Flex;
+                Strings strings = _owner._strings;
+                FighterPick pick = Choice;
+                if (_state.Custom != null)
                 {
-                    _name.text = _owner._strings.Name(_owner._mine.TitleOf(_custom));
+                    _em.text = strings.T(_state.Adjusted ? "menu.versus.edited" : "menu.versus.yours");
+                    _name.text = strings.Name(TitleShown());
                     _line.text = W("myFighter");
-                    ShowPortrait(null);
-                    _rating.Show(-1);
-                    return;
+                    _period.text = "";
                 }
-                if (Index < 0) return;
-                FighterOption fighter = _owner._fighters.Fighters[Index];
-                _name.text = _owner._strings.Name(fighter.Name);
-                _line.text = fighter.Line;
-                ShowPortrait(fighter.PortraitKey);
-                _rating.Show(Index);
-            }
-
-            // A roster fighter's picture; a saved or pasted man has none (he is drawn from his own inputs, which the sheets do not hold): the frame is emptied.
-            private void ShowPortrait(string key)
-            {
-                if (_owner._portraits == null) return;
-                _portrait.style.backgroundImage = StyleKeyword.None;
-                if (key != null) _owner._portraits.Show(_portrait, key, PortraitWidth);
+                else
+                {
+                    PickerCard card = _state.Card;
+                    _em.text = "";
+                    _name.text = strings.Name(card.Title);
+                    _line.text = card.Line;
+                    PickerPeriod period = card.Period;
+                    _period.text = period == null ? "" : strings.Name(period.Label) + (string.IsNullOrEmpty(period.Years) ? "" : " " + period.Years);
+                }
+                _em.style.display = _em.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+                // his strength in stars (the number behind them on hover or a long press), and what he costs
+                _rating.Show(_owner._picker.Stars(pick), _owner._picker.RatingText(pick), _state.Custom == null ? _owner._picker.CostText(_state.Card) : "");
             }
         }
     }
