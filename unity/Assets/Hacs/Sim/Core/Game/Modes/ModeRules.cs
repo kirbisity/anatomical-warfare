@@ -37,6 +37,9 @@ namespace Hacs.Game.Modes
         private GameContent _content;
         private Rosters _rosters;
         private Benches _benches;
+        private string _lastUnit;
+        private double _lastSeed;
+        private BenchSetup _lastSetup;
 
         public GameMatch Match(GameEntry entry, GameContent content, double seed)
         {
@@ -62,8 +65,16 @@ namespace Hacs.Game.Modes
             if (unit == null && content.Roster.Warrior(id) is RosterCard warrior) unit = _rosters.WarriorUnit(warrior);
             if (unit != null)
             {
+                // (main.js's `again`: each press of a bench a new foe, never the last one again. The last foe is kept per host for the unit it was drawn
+                // for; the same seed asked twice is the same fight, so it is answered from the memory.)
+                if (_lastUnit == unit.Id && _lastSeed == seed && _lastSetup != null) return _lastSetup;
+                string previous = _lastUnit == unit.Id ? _lastSetup?.Foe : null;
                 Rng rng = Rng.Seeded(seed);
-                return _benches.UnitBench(unit, units, rng.Next);
+                BenchSetup drawn = _benches.UnitBench(unit, units, rng.Next, previous);
+                _lastUnit = unit.Id;
+                _lastSeed = seed;
+                _lastSetup = drawn;
+                return drawn;
             }
             IReadOnlyList<ArmourEntry> armour = _rosters.Armour();
             for (int i = 0; i < armour.Count; i++) if (armour[i].Id == id) return _benches.ArmourBench(armour[i]);
@@ -78,6 +89,8 @@ namespace Hacs.Game.Modes
             _rosters = new Rosters(content.T, content.Cost, content.Roster, content.Custom, content.Factions);
             _benches = new Benches(_rosters, content.Places);
             _content = content;
+            _lastUnit = null;
+            _lastSetup = null;
         }
     }
 

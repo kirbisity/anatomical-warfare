@@ -286,6 +286,9 @@ namespace Hacs.Menu
         /// <summary>The application's session (the menu, the live scene and the player's proof read it).</summary>
         public static GameSession Current { get; } = new GameSession();
 
+        /// <summary>Set by a sandbox run's HUD Setup button (the web's sandbox panel stays up while it runs): the menu opened next shows the sandbox's setup, not Home.</summary>
+        public static bool SandboxSetupPending;
+
         public GamePhase Phase { get; private set; } = GamePhase.Menu;
         /// <summary>The run's request (null at the menu).</summary>
         public GameRequest Request { get; private set; }
