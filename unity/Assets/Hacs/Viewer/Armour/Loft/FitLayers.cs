@@ -227,6 +227,13 @@ namespace Hacs.Viewer
             public Layer Copy() => (Layer)MemberwiseClone();
         }
 
+        /// <summary>The rank a place of dress adds (far past any standoff): a piece worn further out outranks every piece worn further in.</summary>
+        private const double PlaceStep = 10;
+        /// <summary>A band's rank over the garment it is tied round, in rank gaps: past it, and short of the next piece over it.</summary>
+        private const double BandOver = 1.5;
+        /// <summary>The least a piece is drawn in to, a share of the furthest skin in its cell (skinReach): no deeper into the body.</summary>
+        private const double SkinFloor = 0.97;
+
         /// <summary>Layer by layer, what is worn beneath stays beneath (LOFT.layers): see loftbody.js keepLayersInside.</summary>
         public static void KeepLayersInside(FitContext ctx)
         {
@@ -269,36 +276,58 @@ namespace Hacs.Viewer
             var waisted = new HashSet<string>();
             foreach (int vertex in ctx.ShareVertices) if (ctx.Shares[vertex].Name == "trunk") waisted.Add(mesh.Colors[vertex]);
             bool LegOf(Layer layer) => !armoured && !layer.Skin && layer.Name.EndsWith("Thigh") && waisted.Contains(mesh.Colors[layer.Vertex]);
-            // (Armour, mail or plate, is worn over the clothes, `top`: it outranks them whatever its inflate.)
-            double clothesRank = 0;
-            foreach (int vertex in ctx.ShareVertices) if (mesh.Colors[vertex] == "top") clothesRank = Math.Max(clothesRank, pieceRank[ctx.Shares[vertex].Ring.Piece]);
             double gap = spec.LayRankGapD;
-            foreach (int vertex in ctx.ShareVertices)
-                if (LoftRoles.Hard.Contains(mesh.Colors[vertex]) && clothesRank > 0)
-                {
-                    int piece = ctx.Shares[vertex].Ring.Piece;
-                    pieceRank[piece] = Math.Max(pieceRank[piece], clothesRank + 2 * gap);
-                }
-            // (A belt of armour, `band` on its rings, outranks what it gathers in.)
-            var bandTop = new Dictionary<int, double>();
-            var bandOrder = new List<int>();
+            // (Unity: a piece is ranked by where it is worn first, DressPlace: the bottom, the top, hakama over the top, armour, and by its
+            // standoff only between two worn in one place. By standoff alone a robe a hair looser than the coat over it, or a loincloth's fold
+            // than the tunic, came out through it in patches. Armour, mail or plate, is worn over the clothes whatever the build was lofting.)
+            var piecePlace = new Dictionary<int, int>();
+            var pieceAllBand = new Dictionary<int, bool>();
+            var bandPieces = new HashSet<int>();
             foreach (int vertex in ctx.ShareVertices)
             {
                 FitRing ring = ctx.Shares[vertex].Ring;
-                if (!ring.Band) continue;
-                if (!bandTop.ContainsKey(ring.Piece)) bandOrder.Add(ring.Piece);
-                bandTop[ring.Piece] = ctx.PieceTop.TryGetValue(ring.Piece, out double top) ? top : double.PositiveInfinity;
+                string role = mesh.Colors[vertex];
+                int place = Math.Max(ring.Place, DressPlace.Bottom);
+                if (LoftRoles.Hard.Contains(role)) place = Math.Max(place, DressPlace.Armour);
+                piecePlace[ring.Piece] = Math.Max(piecePlace.TryGetValue(ring.Piece, out int known) ? known : 0, place);
+                pieceAllBand[ring.Piece] = (!pieceAllBand.TryGetValue(ring.Piece, out bool all) || all) && LoftRoles.Band.Contains(role);
+                if (ring.Band) bandPieces.Add(ring.Piece);
             }
+            foreach (var pair in pieceAllBand) if (pair.Value) bandPieces.Add(pair.Key);
+            foreach (int piece in pieceRankOrder) pieceRank[piece] += piecePlace[piece] * PlaceStep;
+            // (A belt, a band, a cord rides just over the garment it is tied round, not by its standoff: over the highest-ranked piece worn
+            // no further out than it that it lies on, in a cell of its.)
+            var pieceCells = new Dictionary<int, HashSet<(string, int, int)>>();
+            foreach (int vertex in ctx.ShareVertices)
+            {
+                FitShare s = ctx.Shares[vertex];
+                if (!ctx.Frames.ContainsKey(s.Name)) continue;
+                Place at = PlaceOf(s.Name, vertex);
+                if (!pieceCells.TryGetValue(s.Ring.Piece, out HashSet<(string, int, int)> set)) pieceCells[s.Ring.Piece] = set = new HashSet<(string, int, int)>();
+                set.Add(KeyOf(s.Name, RowOf(at.T), ColumnOf(at.Angle)));
+            }
+            bool Touches(HashSet<(string, int, int)> mine, HashSet<(string, int, int)> theirs)
+            {
+                foreach (var (name, row, column) in mine)
+                    for (int dr = -1; dr <= 1; dr++)
+                        for (int dc = -spec.LaySpread; dc <= spec.LaySpread; dc++)
+                            if (theirs.Contains(KeyOf(name, row + dr, column + dc))) return true;
+                return false;
+            }
+            var bandOrder = new List<int>();
+            foreach (int piece in pieceRankOrder) if (bandPieces.Contains(piece)) bandOrder.Add(piece);
+            bandOrder.Sort((a, b) => pieceRank[a].CompareTo(pieceRank[b]));
             foreach (int band in bandOrder)
             {
-                double top = bandTop[band];
-                double most = pieceRank[band];
+                if (!pieceCells.TryGetValue(band, out HashSet<(string, int, int)> mine)) continue;
+                double host = double.NegativeInfinity;
                 foreach (int piece in pieceRankOrder)
                 {
-                    double rank = pieceRank[piece];
-                    if (!bandTop.ContainsKey(piece) && (ctx.PieceTop.TryGetValue(piece, out double pt) ? pt : double.PositiveInfinity) <= top && !double.IsPositiveInfinity(rank)) most = Math.Max(most, rank + 2 * gap);
+                    if (piece == band || (bandPieces.Contains(piece) && !(pieceRank[piece] < pieceRank[band])) || piecePlace[piece] > piecePlace[band]) continue;
+                    if (!pieceCells.TryGetValue(piece, out HashSet<(string, int, int)> theirs) || !Touches(mine, theirs)) continue;
+                    host = Math.Max(host, pieceRank[piece]);
                 }
-                pieceRank[band] = most;
+                if (!double.IsNegativeInfinity(host)) pieceRank[band] = host + BandOver * gap;
             }
             foreach (int vertex in ctx.ShareVertices)
             {
@@ -484,10 +513,25 @@ namespace Hacs.Viewer
                 Placed(layer.Name, layer, out Place again);
                 layer.T = again.T; layer.Angle = again.Angle; layer.R = again.R; layer.Out = again.Out;
             }
-            foreach (Layer layer in layers)
+            // (Unity: outermost first, so each piece is held inside the pieces over it where they were drawn in to, not where they were built:
+            // a gap of `margin` between each two, out to in; the skin last, inside them all. Stable: in build order between equal ranks.)
+            var keyed = new (double rank, int index)[layers.Count];
+            for (int i = 0; i < layers.Count; i++) keyed[i] = (layers[i].Rank, i);
+            Array.Sort(keyed, (a, b) => a.rank != b.rank ? b.rank.CompareTo(a.rank) : a.index.CompareTo(b.index));
+            var order = new List<Layer>(layers.Count);
+            foreach (var (_, index) in keyed) order.Add(layers[index]);
+            foreach (Layer layer in order)
             {
                 if (!layer.Placed || layer.R < 1e-6) continue;
                 double limit = Surface(layer.Name, layer.T, layer.Angle, layer);
+                // (Unity: never drawn in past the body under it: squeezed between the skin and the piece over it, it is held at the skin and
+                // left out, never seen.)
+                bool squeezed = false;
+                if (!layer.Skin && within && limit < double.PositiveInfinity && !layer.Name.EndsWith("Upper") && !layer.Name.EndsWith("Fore"))
+                {
+                    double floor = (skinReach.TryGetValue(KeyOf(layer.Name, RowOf(layer.T), ColumnOf(layer.Angle)), out double sr) ? sr : 0) * SkinFloor;
+                    if (limit < floor) { limit = floor; squeezed = true; }
+                }
                 bool covered = within;
                 // (A piece up to the trunk's top, a coat to the neck, goes over the shoulder's cap and holds its skin however far.)
                 bool overCap = hasLimiting && ctx.PieceTop.TryGetValue(limiting, out double lpt) && lpt >= spec.ClosedTopTrunk && !ctx.RibPieces.Contains(limiting);
@@ -502,9 +546,14 @@ namespace Hacs.Viewer
                         if (place.T < spec.LayThighRoot || place.T > 1) continue;
                         if (!armoured && place.R < Surface(thigh, place.T, place.Angle, layer) && within) mesh.UnderLayer.Add(layer.Vertex);
                     }
-                bool close = Math.Abs(limit + spec.LayMargin - layer.R) < spec.LayHideGap;
+                // (Unity: a point standing out through the piece over it, drawn in under it, is as close under it as any: it was left out only
+                // where it already lay within `hideGap` of it, so a loincloth's fold or a coat's hem out through an uncu or a coat skirt stayed drawn
+                // and showed through in patches between its pulled points.)
+                bool close = squeezed || limit + spec.LayMargin - layer.R < spec.LayHideGap;
                 // (Nor under armour below the trunk's foot: a fauld or a coat's skirt hangs open over the thighs.)
-                bool openHem = armoured && layer.Name == "trunk" && layer.T < spec.LayTrunkFoot;
+                // (Unity: what lies close under it there, or stood out through it, is under it all the same, and is left out with it: a
+                // loincloth's fold or a tunic's hem under an uncu's or a coat's skirt showed through it in patches as the hips moved.)
+                bool openHem = armoured && layer.Name == "trunk" && layer.T < spec.LayTrunkFoot && !close;
                 bool underCuirass = hasLimiting && ctx.RibPieces.Contains(limiting) && layer.Name == "trunk";
                 // NB: `within`, `limiting` are those of the last Surface call; the JS reads `limiting` (above) after the thigh calls only through `underCuirass`.
                 if (!layer.Skin && covered && (!armoured || close || underCuirass) && !openHem) mesh.UnderLayer.Add(layer.Vertex);
@@ -514,6 +563,9 @@ namespace Hacs.Viewer
                 {
                     double pull = (limit - layer.R) / layer.R;
                     foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.SetP(vertex, D3.Add(mesh.P(vertex), new D3(layer.Out.X * pull, layer.Out.Y * pull, layer.Out.Z * pull)));
+                    // (where it now lies, for the pieces under it)
+                    layer.Out = new D3(layer.Out.X * (1 + pull), layer.Out.Y * (1 + pull), layer.Out.Z * (1 + pull));
+                    layer.R = limit;
                 }
                 // (The trunk's own skin held to an arm is under a trunk piece too that covers it.)
                 if (layer.Skin && layer.Own == "trunk" && layer.Name != "trunk" && ctx.Trunk != null)
@@ -525,7 +577,7 @@ namespace Hacs.Viewer
                     {
                         double pull = (side - place.R) / place.R;
                         foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.SetP(vertex, D3.Add(mesh.P(vertex), new D3(place.Out.X * pull, place.Out.Y * pull, place.Out.Z * pull)));
-                        if (Math.Abs(side + spec.LayMargin - place.R) < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
+                        if (side + spec.LayMargin - place.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
                     }
                 }
                 // (High on a thigh, under a trunk piece hanging over it: held inside it from the trunk's own axis.)
@@ -536,7 +588,7 @@ namespace Hacs.Viewer
                 held.T = onTrunk.T; held.Angle = onTrunk.Angle; held.R = onTrunk.R; held.Out = onTrunk.Out;
                 double hang = Surface("trunk", held.T, held.Angle, held);
                 if (!within) continue;
-                if (!armoured && Math.Abs(hang + spec.LayMargin - onTrunk.R) < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
+                if (!armoured && hang + spec.LayMargin - onTrunk.R < spec.LayHideGap) foreach (int vertex in layer.Group ?? new[] { layer.Vertex }) mesh.UnderLayer.Add(vertex);
                 if (onTrunk.R > hang && hang > 0)
                 {
                     double pull = (hang - onTrunk.R) / onTrunk.R;

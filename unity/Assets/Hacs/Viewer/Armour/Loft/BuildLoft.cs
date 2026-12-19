@@ -179,7 +179,7 @@ namespace Hacs.Viewer
             if (mesh.HasRingOf)
                 foreach (ArmourRing ring in rings)
                 {
-                    if (ring.Piece < 0) ring.Piece = start;
+                    if (ring.Piece < 0) { ring.Piece = start; ring.Place = mesh.Place; }
                     // (`mesh.ringPoints ??= new Map()`: made by the first loft of a fitted mesh, which ridePiece asks after.)
                     mesh.RingPointsMade = true;
                     mesh.RingPoints[ring] = new List<int>();

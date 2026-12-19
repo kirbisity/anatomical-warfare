@@ -570,6 +570,8 @@ namespace Hacs.Viewer
                 else Loft(mesh, rings, trunkSides, color: role, inflate: inflate, capStart: false, capEnd: false, bones: Abdomen);
                 return rings;
             }
+            // (Where each piece is worn, DressPlace: the bottom first, then the top, then armour; set as the build goes on.)
+            mesh.Place = DressPlace.Bottom;
             if (Js2.Truthy(bottom))
             {
                 string kind = bottom.Get("kind").AsString();
@@ -662,6 +664,8 @@ namespace Hacs.Viewer
             int[] hakamaWaist = null;
             if (longHakama && !skirted)
             {
+                // (hakama are tied on over the robe, its skirt tucked into them)
+                mesh.Place = DressPlace.OverTop;
                 DressValue yoke = hakamaSpec.Get("yoke"), cords = hakamaSpec.Get("cords"), knot = hakamaSpec.Get("knot");
                 double cordOut = hakamaSpec.Get("cordOut").Number, shade = hakamaSpec.Get("shade").Number;
                 double yokeFoot = baseCrotch;
@@ -697,6 +701,7 @@ namespace Hacs.Viewer
                 }
             }
             // :5459-5463 the plate harness's fauld
+            mesh.Place = DressPlace.Armour;
             if (plate)
             {
                 DressValue fauldSpec = LOFT.Get("fauld");
@@ -716,6 +721,7 @@ namespace Hacs.Viewer
             else if (lamellar)
                 Loft(mesh, Stiffen(mesh, SkirtRings(SkirtTo(0.5), Count(6), 0.45), "rows", (int)LOFT.Get("stiff").Get("panels").Number), sides,
                     paint: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel", inflate: 1.24, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+            mesh.Place = DressPlace.Bottom;
             // :5471-5550 a gown, or a skirt over another bottom (`gown`: bloomers under a bubble skirt)
             string gownShape = bottom.Get("kind").AsString() == "gown" ? (bottom.Get("shape").AsString() ?? "crinoline") : Js2.Truthy(bottom.Get("gown")) ? bottom.Get("gown").AsString() : null;
             if (gownShape != null) GownOn(mesh, LOFT.Get("gowns").Get(gownShape), corseted, BodyDepth, BodyWidth, unbulgedDepth, unbulgedLean, SkirtTo, At(P.Pelvis), At(P.Neck), forward, Lg[BodyRecord.Thigh], sides, Count, (ring, front) => hanging3, detailMaps && !lowDetail);
@@ -723,8 +729,10 @@ namespace Hacs.Viewer
             if (bottom.Get("kind").AsString() == "loincloth")
                 Loft(mesh, SkirtRings(SkirtTo(0.22), Count(2), 0.5), sides, color: "kit", inflate: 1.16, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
             // :5555 the hoplomachus's broad belt of bronze, its middle band gilt
+            mesh.Place = DressPlace.Armour;
             if (hoplomachus) Loft(mesh, ShortsRings(0.04, 0.24, Count(3)), sides, paint: (ring, angle, index, step) => index == 1 ? "gold" : "steel", inflate: 1.14, capStart: false, capEnd: false, bones: Abdomen);
             // :5557 a top's inner layer (an under-robe): its trunk under the robe's, from the waist to the neck
+            mesh.Place = DressPlace.Top;
             if (Js2.Truthy(topShape.Get("inner"))) Loft(mesh, TrunkRings(-0.02, 0.99, Count(12)), trunkSides, color: "shirt", inflate: TOPS.Get(topShape.Get("inner").Text).Get("loose").Number, capStart: false, capEnd: false, bones: Abdomen);
             // :5557-5560 a top's skirt (a tunic's, to mid-thigh), hung from the hips, and its belt unless it has none or wears it over
             if (Js2.Truthy(topShape.Get("skirt")))
@@ -873,6 +881,7 @@ namespace Hacs.Viewer
                 if (Js2.Truthy(topLook.Get("kataginu"))) throw Unported("a kataginu");
             }
             // :5647-5673 body armour over the top: the plate's shell, its breastplate's front and borders
+            mesh.Place = DressPlace.Armour;
             {
                 DressValue shellOf = null;
                 if (plate) shellOf = Js2.Number(0);
@@ -1118,6 +1127,7 @@ namespace Hacs.Viewer
             // lapels (TailoredOn). (`free`, as a hakama's leg: standing clear of the neck on its own rings, not fitted to the flesh.)
             if (cut != null && !armoured)
             {
+                mesh.Place = DressPlace.Top;
                 ArmourRings NeckRings(double from, double to, int count, Func<double, double> outOf)
                 {
                     ArmourRings made = Tagged("neck", Along(At(P.Neck), At(P.Head), forward, count, from, to, u => neckR * neckGirth * outOf(u), u => neckR * 1.05 * neckGirth * outOf(u)));
@@ -1180,6 +1190,7 @@ namespace Hacs.Viewer
                 mesh.BaseParts.Add(new SkinPartShape { Name = side + "Upper", A = shoulder, B = elbow, Forward = armForward, Depth = upperDepth, Width = upperWidth, Offset = _ => 0 });
                 mesh.BaseParts.Add(RingProfiles(side + "Fore", t => Along(elbow, hand, armForward, 0, t, t, foreDepth, foreWidth, null, new[] { t })[0], elbow, hand, armForward));
                 // :5867-5937 the top's sleeve
+                mesh.Place = DressPlace.Top;
                 // :5938-5972 a tailored sleeve's end (LOFT.tailoring): buttons on the cuff where the sleeve's seam runs out behind (`cuff`), a cuff turned back
                 // and the shirt's frill out of it (`cuffs`, `ruffle`); a shell's seams over the elbow (`elbows`) and its cuff drawn in with a tab (`wrist`)
                 void SleeveTailoring(ArmourRings foreSleeve, double sleeve, double sleeveLoose, PaintFunc forePattern)
@@ -1331,6 +1342,7 @@ namespace Hacs.Viewer
                 // :5978 prajioud: a Muay Thai fighter's twisted cloth bands round each upper arm over the biceps
                 if (Js2.Truthy(look.Get("prajioud")) && !Js2.Truthy(topShape.Get("sleeve"))) Loft(mesh, UpperArmRings(0.33, 0.45, 3), sides, color: "rope", inflate: 1.17, capStart: false, capEnd: false);
                 // :5979-6030 the arm's armour
+                mesh.Place = DressPlace.Armour;
                 DressValue armKit = armor.Get("arms");
                 void TableArms(DressValue table)
                 {
@@ -1511,6 +1523,7 @@ namespace Hacs.Viewer
                 ArmourRings HakamaLeg(ArmourRings rings, double from, double to) =>
                     Flattened(Pleated(Widened(rings, from, to, thighR * 1.2), hakamaSpec.Get("pleats")[left ? 1 : 0].Number, hakamaSpec.Get("fold").Number, left ? -1 : 1), hakamaSpec.Get("flat").Number);
                 int hakamaSides = lowDetail ? sides : sides * 2;
+                mesh.Place = longHakama ? DressPlace.OverTop : DressPlace.Bottom;
                 if (longHakama && !skirted)
                     Loft(mesh, HakamaLeg(ThighRings(-0.05, 1.04, Count(9)), hakamaSpec.Get("hip").Number / 1.2, hakamaSpec.Get("knee").Number / 1.2), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
                 // (Unity: under a robe that reaches the knee the trousers' thighs are never seen: not drawn, the skin they cover still hidden, so a thigh
@@ -1526,6 +1539,7 @@ namespace Hacs.Viewer
                 if (bottomKind == "gown" && Js2.Truthy(LOFT.Get("gowns").Get(bottom.Get("shape").AsString() ?? "crinoline").Get("sides")) && !lowDetail)
                     Loft(mesh, ThighRings(-0.05, 0.3, Count(3)), sides, color: "kit", inflate: 1.05, capStart: false, capEnd: false);
                 if (bottomKind == "bloomers") throw Unported("bloomers");
+                mesh.Place = DressPlace.Armour;
                 if (lamellar) ArmorPiece(ThighRings(0.25, 0.85, Count(5)), 1.3, rows: (ring, angle, index, step) => index % 2 != 0 ? "lace" : "steel"); // :6094 haidate
                 else if (hoplomachus) ArmorPiece(ThighRings(0.68, 1.05, Count(3)), 1.34, "steel"); // :6097 ocreae, high greaves up over the knee
                 else if (kit != null)
@@ -1558,6 +1572,7 @@ namespace Hacs.Viewer
                 }
 
                 // :6114-6154 the shin
+                mesh.Place = DressPlace.Bottom;
                 D3 shinForward = frames[left ? Rig.LShin : Rig.RShin].X;
                 Func<double, double> shinDepth = ArmourSculpt.RulesProfile(-0.12, shankR * 0.6, 0, shankR * 0.92, 0.28, shankR * 1.1, 0.7, shankR * 0.7, 0.97, shankR * 0.5);
                 Func<double, double> shinWidth = ArmourSculpt.RulesProfile(-0.12, shankR * 0.6, 0, shankR * 0.9, 0.28, shankR * 0.98, 0.97, shankR * 0.52);
@@ -1588,6 +1603,7 @@ namespace Hacs.Viewer
                     if (gathered) Loft(mesh, ShinRings(legReach[1] - 0.08, legReach[1], 1), sides, color: "trim2", inflate: 1.15, capStart: false, capEnd: false);
                 }
                 // :6142 suneate: splinted shin guards
+                mesh.Place = DressPlace.Armour;
                 if (lamellar) TablePiece(ShinRings(0.04, 0.86, Count(5)), 1.3, tables.Get("SPLINTED_SHIN"), null, null, "shin", PaintPieces.PieceMaterial(tables.Get("SPLINTED_SHIN")));
                 else if (hoplomachus) ArmorPiece(ShinRings(-0.14, 0.9, Count(6)), 1.32, rows: (ring, angle, index, step) => index == 0 ? "gold" : "steel");
                 else if (kit != null)
@@ -1606,6 +1622,7 @@ namespace Hacs.Viewer
                     else if (armorKind != "carrier") ArmorPiece(ShinRings(0.1, 0.8, Count(4)), 1.35);
                 }
                 // :6156-6170 boot shafts up the shin
+                mesh.Place = DressPlace.Bottom;
                 DressValue feet = female && Js2.Truthy(look.Get("femaleFeet")) ? look.Get("femaleFeet") : Js2.Truthy(look.Get("feet")) ? look.Get("feet") : DressValue.Null;
                 bool high = Js2.Truthy(feet.Get("high"));
                 double[] shaft = null;

@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         /// <summary>`ring.kind` (stiffen): plate, rows, panel, boned, coat, hung, soft...; null where the ring has none.</summary>
         public string Kind;
         public bool Free, Collar, Band, Over, Torn;
+        /// <summary>Where its piece is worn (DressPlace; 0: not known, as a bottom).</summary>
+        public int Place;
         /// <summary>The ring's own index in the build's ring table (identity for maps).</summary>
         public int Id;
         /// <summary>A hung bag's ring (fallOf): `ring.hang` (its depth, m) and `ring.fall` (its limb's bone); NaN where the ring has none.</summary>

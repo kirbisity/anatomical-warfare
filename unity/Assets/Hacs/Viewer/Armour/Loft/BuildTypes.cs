@@ -51,6 +51,8 @@ namespace Hacs.Viewer
         public int[] Panels;
         public bool HasBody => Body != 0 || Panels != null;
         public bool Band, Collar, Free, Over, Torn;
+        /// <summary>Where the piece first lofted on it is worn (<see cref="DressPlace"/>), as the build stood then.</summary>
+        public int Place;
         /// <summary>`ring.hung` (NaN: undefined).</summary>
         public double Hung = double.NaN;
         /// <summary>`ring.flare` (NaN: undefined), read by shape functions.</summary>
@@ -71,6 +73,15 @@ namespace Hacs.Viewer
 
         /// <summary>`{ ...ring }` as ringAt makes one: the geometry and the body only.</summary>
         public ArmourRing Blank() => new ArmourRing { T = T, Depth = Depth, Width = Width, Center = Center, DepthAxis = DepthAxis, WidthAxis = WidthAxis };
+    }
+
+    /// <summary>
+    /// Where a piece is worn, inside to out: what is worn beneath stays beneath whatever its standoff (FitLayers.KeepLayersInside ranks the pieces
+    /// by it first). Hakama go over the robe tucked into them; armour over the clothes; cloth worn over armour is marked `over` on its rings.
+    /// </summary>
+    public static class DressPlace
+    {
+        public const int Bottom = 1, Top = 2, OverTop = 3, Armour = 4;
     }
 
     /// <summary>A run of rings, tagged with the skin part it lies along (loftbody.js `tagged`: `rings.part`).</summary>
@@ -159,6 +170,8 @@ namespace Hacs.Viewer
         /// <summary>What each skin part's cloth covers by its own table (`mesh.covers`).</summary>
         public readonly Dictionary<string, List<double[]>> Covers = new Dictionary<string, List<double[]>>();
 
+        /// <summary>Where what is being lofted now is worn (<see cref="DressPlace"/>): the build sets it as it goes from one garment to the next.</summary>
+        internal int Place = DressPlace.Bottom;
         internal Dictionary<int, ArmourRing> RingOf = new Dictionary<int, ArmourRing>();
         internal bool HasRingOf = true;
         /// <summary>`mesh.ringPoints` exists (the first loft of a fitted mesh makes it; ridePiece does nothing before).</summary>
