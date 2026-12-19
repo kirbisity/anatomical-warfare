@@ -35,6 +35,7 @@ namespace Hacs.Viewer.Showcase
         private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
         private static readonly float[] SpeedValues = { 0.25f, 1f, 4f };
         private string _keysFor;
+        private static string W(string key) => HudWords.Of(LiveTouch.Language(), key);
 
         private sealed class Card
         {
@@ -111,17 +112,17 @@ namespace Hacs.Viewer.Showcase
             _banner.Add(_bannerText);
             VisualElement actions = Add(_banner, "banner-actions");
             // (main.js #banner-again: the same men, the next seed; #banner-menu: home)
-            Button again = MakeButton("Again", Again, "primary");
+            Button again = MakeButton(W("rematch"), Again, "primary");
             again.name = "hud-again";
             actions.Add(again);
-            Button bannerMenu = MakeButton("Menu", RequestMenu);
+            Button bannerMenu = MakeButton(W("menu"), RequestMenu);
             bannerMenu.name = "hud-banner-menu";
             actions.Add(bannerMenu);
             _bannerMenu = bannerMenu;
             _again = again;
 
             _loading = Add(_root, "loading");
-            var loadingText = new Label("LOADING THE DUEL");
+            var loadingText = new Label(W("loadingDuel").ToUpperInvariant());
             loadingText.AddToClassList("loading-text");
             _loading.Add(loadingText);
             Show(_loading, false);
@@ -136,12 +137,12 @@ namespace Hacs.Viewer.Showcase
             }
             VisualElement transport = Add(_controls, "seg");
             transport.Add(_pause = MakeButton("Pause", TogglePause));
-            transport.Add(MakeButton("Restart", Again));
+            transport.Add(MakeButton(W("restart"), Again));
             VisualElement modes = Add(_controls, "seg");
             VisualElement go = Add(_controls, "seg");
             go.Add(_keysButton = MakeButton("Keys (F1)", () => LegendOpen = !LegendOpen));
             _keysButton.name = "hud-keys";
-            go.Add(_menuButton = MakeButton("Menu", RequestMenu));
+            go.Add(_menuButton = MakeButton(W("menu"), RequestMenu));
             _menuButton.name = "hud-menu";
             _modeStrip = new[] { modes, go };
             string[] modeLabels = { "Watch", "Play red", "Play blue" };
@@ -268,7 +269,7 @@ namespace Hacs.Viewer.Showcase
 
             LiveBanner banner = bout.Banner;
             bool ended = banner != null && !string.IsNullOrEmpty(banner.text) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
-            if (ended) _bannerText.text = banner.text.ToUpperInvariant();
+            if (ended) _bannerText.text = HudWords.Wins(LiveTouch.Language(), banner.kind, banner.name).ToUpperInvariant();
             Show(_banner, ended);
         }
 
