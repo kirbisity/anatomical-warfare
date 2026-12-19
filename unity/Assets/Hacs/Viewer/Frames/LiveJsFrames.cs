@@ -42,6 +42,7 @@ namespace Hacs.Viewer
         private int[] _rebuiltSerial, _rebuiltFrame;
         private readonly List<WeaponInfo> _weapons = new List<WeaponInfo>();
         private readonly List<LooseWeapon> _loose = new List<LooseWeapon>();
+        private readonly List<LooseWeapon> _loosePool = new List<LooseWeapon>();
         private readonly List<ShieldInfo> _shields = new List<ShieldInfo>();
         private readonly List<string> _kinds = new List<string>();
         private readonly List<string> _texts = new List<string> { "" };
@@ -305,7 +306,10 @@ namespace Hacs.Viewer
                     for (int i = 0; i < rows.Length; i++)
                     {
                         // (the buffer's arms hold the JS vectors with z negated: HrplReader.CopyPoints)
-                        var one = new LooseWeapon { Kind = rows[i].k };
+                        // (pooled: no new object per row per packet)
+                        if (i >= _loosePool.Count) _loosePool.Add(new LooseWeapon());
+                        LooseWeapon one = _loosePool[i];
+                        one.Kind = rows[i].k; one.Dropped = rows[i].d != 0;
                         for (int a = 0; a < 3; a++)
                         {
                             one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
