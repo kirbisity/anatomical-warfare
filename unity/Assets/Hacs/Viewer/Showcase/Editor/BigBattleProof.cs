@@ -136,6 +136,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 else { DrawParts.Armour = true; _partsPhase = 0; }
                 return;
             }
+            if (NearShot(dir, viewer)) return;
             string[] at = asked.Split(',');
             if (_still >= at.Length) return;
             double due = double.Parse(at[_still], System.Globalization.CultureInfo.InvariantCulture);
@@ -144,6 +145,9 @@ namespace Hacs.Viewer.Showcase.Editor
             _still++;
             _focus = Focus(viewer);
             Capture(dir, viewer, name, log: true);
+            // (mac/looks-w5, -proofNear kind[/design]: the camera a few metres from the nearest man of that outfit, for his head or his horse's tack)
+            string nearKind = ShowcaseCapture.Argument("-proofNear");
+            if (nearKind != null) { _nearName = name; _nearMan = NearestOf(viewer, nearKind); _nearWait = 0; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofParts") >= 0)
             {
                 _partsName = name;
@@ -174,6 +178,80 @@ namespace Hacs.Viewer.Showcase.Editor
                 _faceWas = HeadRenderer.CrowdFacePixels;
                 HeadRenderer.CrowdFacePixels = 0;
             }
+        }
+
+        // ---- (mac/looks-w5) -proofNear kind[/design] [-proofNearDistance m] [-proofNearAt head|horse]: after each still, the battle's own camera moved for a
+        // few frames to a few metres from the nearest man of that outfit kind (three-quarters to his face, or to his horse's head), so every choice the
+        // viewer makes by the camera (culling, the heads' and the bodies' detail) is the near view's; name-near.jpg and a line of how his head was drawn
+
+        private static Action<BattleViewer> _nearWas;
+        private static BattleViewer _nearViewer;
+        private static int _nearMan = -1, _nearWait;
+        private static string _nearName;
+
+        private static int NearestOf(BattleViewer viewer, string asked)
+        {
+            string[] parts = asked.Split('/');
+            Camera camera = viewer.ViewCamera;
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < viewer.Source.FighterCount; i++)
+            {
+                FighterInfo f = viewer.Source.Fighter(i);
+                if (!viewer.Bodies.Lofted(i) || viewer.Bodies.Culled(i) || f.Dress?.Kind != parts[0]) continue;
+                if (parts.Length > 1 && f.Dress.Design.ToString(System.Globalization.CultureInfo.InvariantCulture) != parts[1]) continue;
+                if (ShowcaseCapture.Argument("-proofNearAt") == "horse" && f.Horse == null) continue;
+                float d = (viewer.Drawn.Particle(i, Hacs.Sim.P.Head) - camera.transform.position).magnitude;
+                if (d < bestDistance) { bestDistance = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Put the battle's camera by the near shot's man (run after the rig places it, before anything is drawn).</summary>
+        private static void PlaceNear(BattleViewer v)
+        {
+            _nearWas?.Invoke(v);
+            if (_nearMan < 0 || v.Drawn == null) return;
+            FrameBuffer frame = v.Drawn;
+            bool horse = ShowcaseCapture.Argument("-proofNearAt") == "horse";
+            float distance = float.Parse(ShowcaseCapture.Argument("-proofNearDistance") ?? (horse ? "2.4" : "1.6"), System.Globalization.CultureInfo.InvariantCulture);
+            Vector3 head = frame.Particle(_nearMan, Hacs.Sim.P.Head);
+            Vector3 across = frame.Particle(_nearMan, Hacs.Sim.P.RShoulder) - frame.Particle(_nearMan, Hacs.Sim.P.LShoulder);
+            Vector3 facing = -Vector3.Cross(across, Vector3.up).normalized * FaceSign;
+            Vector3 side = Vector3.Cross(Vector3.up, facing).normalized;
+            // (the horse's head: forward of the rider and down; the camera off his left, a little above)
+            Vector3 aim = horse ? frame.Particle(_nearMan, Hacs.Sim.P.Pelvis) + facing * 0.95f + Vector3.down * 0.05f : head;
+            Vector3 from = aim + (horse ? (facing * 0.7f - side * 0.7f).normalized : (facing * 0.8f + side * 0.6f).normalized) * distance + Vector3.up * (horse ? 0.35f : 0.15f);
+            Transform t = v.ViewCamera.transform;
+            t.position = from;
+            t.LookAt(aim, Vector3.up);
+        }
+
+        /// <summary>The near shot under way (true: this tick is its own); captured on the fourth tick, then the camera given back to the rig.</summary>
+        private static bool NearShot(string dir, BattleViewer viewer)
+        {
+            if (_nearMan < 0) return false;
+            if (_nearViewer == null)
+            {
+                _nearViewer = viewer;
+                _nearWas = viewer.AfterCameraPlaced;
+                viewer.AfterCameraPlaced = PlaceNear;
+            }
+            if (++_nearWait < 4) return true;
+            _focus = _nearMan;
+            Capture(dir, viewer, _nearName + "-near", log: false);
+            FighterInfo f = viewer.Source.Fighter(_nearMan);
+            HeadRenderer heads = viewer.Heads;
+            File.WriteAllText(Path.Combine(dir, _nearName + "-near.txt"), "near: man " + _nearMan + " " + f.Name + ", " + (f.Dress != null ? f.Dress.Kind + "/" + f.Dress.Design : "no dress")
+                + ", helm '" + f.Body?.Face?.HelmKind + "', crowd " + viewer.Bodies.CrowdMan(_nearMan) + ", template " + f.Template + ", head drawn here " + (heads != null && heads.Draws(_nearMan))
+                + ", closed " + (heads != null && heads.Closed(_nearMan)) + ", photo head " + (heads != null && heads.CrowdFaceDrawn(_nearMan))
+                + ", painted " + (heads != null && heads.HeadPainted(_nearMan)) + ", helmet drawn " + (viewer.Figures?.Helmets != null && viewer.Figures.Helmets.Draws(viewer.Source, _nearMan, viewer.Bodies))
+                + ", helm colour " + f.Helm + ", horse " + (f.Horse != null ? f.Horse.Breed + "/" + f.Horse.Barding : "none") + "; " + heads?.CallsSaid() + "\n");
+            viewer.AfterCameraPlaced = _nearWas;
+            _nearViewer = null;
+            _nearWas = null;
+            _nearMan = -1;
+            return true;
         }
 
         private static int _partsPhase, _partsWait, _facePhase, _detailPhase, _cutPhase, _focus = -1;
@@ -314,7 +392,9 @@ namespace Hacs.Viewer.Showcase.Editor
                     focus += "memory (" + EditorUserBuildSettings.activeBuildTarget + "): face maps " + viewer.Heads.FaceMapsMemory() + "; every texture loaded " + textures + ", "
                         + (all / 1048576.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MB\n";
                     if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.CrowdShoes + " crowd shoes made at the load from " + viewer.Figures.HandsFeet.CrowdShoeShapes + " shapes, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
-                    focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")\n";
+                    focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")"
+                        + "; near men still in their painted head " + viewer.Heads.NearPainted + ", the photo heads' wait from the first near frame: longest " + viewer.Heads.PhotoWaitLongest
+                        + " frames, mean " + viewer.Heads.PhotoWaitMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " (-hacsPhotoBySize " + (HeadRenderer.PhotoBySize ? 1 : 0) + ")\n";
                     // (w4s) the frame's calls by kind
                     focus += "renderer cut: " + viewer.Heads.CallsSaid() + (viewer.Figures?.HandsFeet != null ? "; " + viewer.Figures.HandsFeet.CallsSaid() : "") + "\n";
                 }
