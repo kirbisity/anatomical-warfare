@@ -218,6 +218,35 @@ namespace Hacs.Viewer
             else { Tri(first, first + 2, first + 1); Tri(first, first + 3, first + 2); }
         }
 
+        /// <summary>
+        /// A strip of a surface between two polylines of equal length (a laced row of a curved plate): quads from <paramref name="top"/> down to
+        /// <paramref name="bottom"/>, their front the way (top to bottom) x (along the line) points (or its opposite, <paramref name="flip"/>), flat-lit;
+        /// <paramref name="both"/> adds the back, wound and lit the other way (an open plate seen from either side).
+        /// </summary>
+        public void Band(in Finish f, IList<Vector3> top, IList<Vector3> bottom, bool flip = false, bool both = true)
+        {
+            Matrix4x4 m = Matrix4x4.identity;
+            for (int i = 0; i + 1 < top.Count && i + 1 < bottom.Count; i++)
+            {
+                Vector3 t0 = top[i], t1 = top[i + 1], b0 = bottom[i], b1 = bottom[i + 1];
+                Vector3 n = Vector3.Cross(b0 - t0, t1 - t0);
+                if (n.sqrMagnitude < 1e-14f) n = Vector3.Cross(b1 - t1, t1 - t0);
+                if (n.sqrMagnitude < 1e-14f) continue;
+                n.Normalize();
+                if (flip) n = -n;
+                int first = Points.Count;
+                Vertex(m, t0, n, f); Vertex(m, b0, n, f); Vertex(m, b1, n, f); Vertex(m, t1, n, f);
+                // (the front: t0, b0, t1 as the cross product takes it, turned over where flipped)
+                if (!flip) { Tri(first, first + 1, first + 3); Tri(first + 3, first + 1, first + 2); }
+                else { Tri(first, first + 3, first + 1); Tri(first + 3, first + 2, first + 1); }
+                if (!both) continue;
+                int back = Points.Count;
+                Vertex(m, t0, -n, f); Vertex(m, b0, -n, f); Vertex(m, b1, -n, f); Vertex(m, t1, -n, f);
+                if (!flip) { Tri(back, back + 3, back + 1); Tri(back + 3, back + 2, back + 1); }
+                else { Tri(back, back + 1, back + 3); Tri(back + 3, back + 1, back + 2); }
+            }
+        }
+
         /// <summary>A link from <paramref name="from"/> to <paramref name="to"/> (a strut, a leg's tube): radius r at the start, r * ends at the end.</summary>
         public void Link(in Finish f, Vector3 from, Vector3 to, float r, float ends = 1, int sides = 12)
         {
