@@ -45,9 +45,13 @@ namespace Hacs.Viewer.Env
             _steel = steelShader != null ? new EnvSteel(steelShader) : null;
         }
 
-        /// <summary>Put the official look on for <paramref name="place"/> ("ring", "field", "sarhu") on this camera, its sun light (may be null) and its post pass.</summary>
-        public void Apply(string place, Camera camera, Light sun)
+        /// <summary>
+        /// Put the official look on for <paramref name="place"/> ("ring", "field", "sarhu") on this camera, its sun light (may be null) and its post pass, under
+        /// <paramref name="weather"/> (the one weather's parameters the place is drawn under: a level's or a preset's, Showcase/Places/WeatherPresets; null: its own).
+        /// </summary>
+        public void Apply(string place, Camera camera, Light sun, EnvWeather weather = null)
         {
+            _given = weather;
             EnvGlobals.Initialise();
             _camera = camera;
             _sun = sun;
@@ -76,9 +80,11 @@ namespace Hacs.Viewer.Env
 
         // ---- the open air (envApply)
 
+        private EnvWeather _given;
+
         private void ApplyOpen(EnvPlace own, Camera camera, Light sun)
         {
-            _weather = own.OwnWeather;
+            _weather = _given ?? own.OwnWeather;
             _day = EnvPlaces.Day(own, _weather);
             _air = EnvAir.State(_day, _weather);
             _tone = EnvToneMath.Of(_air, _weather, _day);

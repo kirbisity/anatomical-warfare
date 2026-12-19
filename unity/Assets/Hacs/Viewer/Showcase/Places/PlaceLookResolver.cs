@@ -197,6 +197,8 @@ namespace Hacs.Viewer.Showcase.Places
         public bool DeltasFromData;
         public PlaceOverrideData Override;
         public PlaceCaps Caps;
+        /// <summary>The preset of the one weather the place is drawn under (a custom battle's pick, a mode's town weather), or null: its own weather or the level's.</summary>
+        public WeatherPreset Preset;
     }
 
     public static class PlaceLookResolver
@@ -204,16 +206,16 @@ namespace Hacs.Viewer.Showcase.Places
         private const double Deg = Math.PI / 180;
 
         /// <summary>A key alone, under its own weather (or <paramref name="weather"/>, a level's).</summary>
-        public static ResolvedLook Resolve(string key, PlaceTier tier = PlaceTier.Pc, LevelWeather weather = null, PlaceTableData table = null, string level = null)
+        public static ResolvedLook Resolve(string key, PlaceTier tier = PlaceTier.Pc, LevelWeather weather = null, PlaceTableData table = null, string level = null, WeatherPreset preset = null)
         {
             table ??= PlaceTableData.Default();
             PlaceTableRow row = table.Row(key);
             string family = row.Family;
             string root = PlaceFamilies.RootOf(family);
-            PlaceData data = DataOf(key ?? "", weather);
+            PlaceData data = DataOf(key ?? "", weather, preset);
             PlaceData rootData = root != null ? DataOf(root, null) : data;
             // (the root is itself only under its own weather: Sekigahara's level mist is the wood under another air, so its data moves it)
-            bool isRoot = key == root && weather == null;
+            bool isRoot = key == root && weather == null && preset == null;
             bool fromData = !isRoot && data.Open && rootData.Open && !row.Override.IgnoreData;
             return new ResolvedLook
             {
@@ -232,6 +234,7 @@ namespace Hacs.Viewer.Showcase.Places
                 DeltasFromData = fromData,
                 Override = row.Override,
                 Caps = PlaceCaps.For(tier),
+                Preset = preset,
             };
         }
 
@@ -242,32 +245,17 @@ namespace Hacs.Viewer.Showcase.Places
             return e == null ? null : Resolve(e.Scene, tier, e.Weather, table, level);
         }
 
-        /// <summary>A mode's place (the Last Gate, Dunnottar, the Last Night) under its weather. Null for an unknown mode.</summary>
+        /// <summary>A mode's place (the Last Gate, Dunnottar, the Last Night) under its weather: a town kit's weather is its preset (the Last Night's, PY_NIGHT). Null for an unknown mode.</summary>
         public static ResolvedLook ResolveMode(string mode, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null)
         {
             ModeEntry e = PlaceLevels.Mode(mode);
             if (e == null) return null;
-            ResolvedLook r = Resolve(e.Place, tier, e.Weather, table, mode);
-            if (e.TownWeather != null && e.TownWeather.Name == "night" && e.Place.StartsWith("pyongyang", StringComparison.Ordinal))
-            {
-                // (the Last Night: the town under PY_NIGHT, its key light the moon: places/pyongyang.js :2311, the open air's 'siegenight')
-                PlaceData d = r.Data;
-                d.WeatherName = PlaceLevels.PyNight.Name;
-                d.Weather = PlaceLevels.PyNight;
-                d.SunAzimuth = PlaceLevels.PyNightMoon.Azimuth;
-                d.SunElevation = PlaceLevels.PyNightMoon.Elevation;
-                d.Visibility = PlaceLevels.PyNight.Visibility ?? d.Visibility;
-                d.HazeHeight = PlaceLevels.PyNight.HazeHeight ?? d.HazeHeight;
-                d.Night = true;
-                Grade(d, PlaceLevels.PyNight);
-                d.Cover = PlaceLevels.PyNight.Cover ?? d.Cover;
-                d.Wet = PlaceLevels.PyNight.Wet;
-                d.Snow = PlaceLevels.PyNight.Snow;
-                d.FallKind = PlaceLevels.PyNight.FallKind;
-                d.FallShare = PlaceLevels.PyNight.FallShare;
-            }
-            return r;
+            WeatherPreset preset = e.TownWeather != null ? WeatherPresets.For(e.Place, e.TownWeather.Name) : null;
+            return Resolve(e.Place, tier, e.Weather, table, mode, preset);
         }
+
+        /// <summary>A place under a preset of the one weather (a custom battle's pick, WeatherPresets.For); null: under its own weather.</summary>
+        public static ResolvedLook ResolvePreset(string key, WeatherPreset preset, PlaceTier tier = PlaceTier.Pc, PlaceTableData table = null) => Resolve(key, tier, null, table, null, preset);
 
         /// <summary>The open air's place for a key (PLACE_ENV, or a town kit's once it has described itself), or null.</summary>
         public static EnvPlace OpenPlace(string key) => EnvPlaces.Place(key) ?? PlaceLevels.TownPlace(key);
@@ -284,7 +272,7 @@ namespace Hacs.Viewer.Showcase.Places
             {
                 if (level.Env != null)
                 {
-                    EnvWeather named = EnvLookup.Weather(level.Env) ?? PlaceLevels.TownWeather(level.Env);
+                    EnvWeather named = EnvLookup.Weather(level.Env) ?? PlaceLevels.TownWeather(level.Env) ?? WeatherPresets.Weather(level.Env);
                     if (named != null) return named;
                 }
                 if (level.Dim.HasValue || level.Colour.HasValue || level.Halos) return null;
@@ -293,8 +281,35 @@ namespace Hacs.Viewer.Showcase.Places
             return own.OwnWeather;
         }
 
-        /// <summary>A key's own data under a level's weather (null: its own).</summary>
-        public static PlaceData DataOf(string key, LevelWeather level)
+        /// <summary>A key's own data under a level's weather (null: its own), or under a preset of the one weather (<paramref name="preset"/>: its weather and its day over the level's).</summary>
+        public static PlaceData DataOf(string key, LevelWeather level, WeatherPreset preset = null)
+        {
+            PlaceData d = DataUnder(key, level, preset != null && !preset.Overlay ? preset : null);
+            if (preset != null && preset.Overlay) Overlay(d, preset);
+            return d;
+        }
+
+        // (a preset laid over the place's data without the open air: its weather, its key light, its haze, its grade, what lies and falls: the Last Night's PY_NIGHT)
+        private static void Overlay(PlaceData d, WeatherPreset p)
+        {
+            EnvWeather w = p.Weather;
+            d.WeatherName = w.Name;
+            d.Weather = w;
+            d.HasSun = true;
+            d.SunAzimuth = p.SunAzimuth;
+            d.SunElevation = p.SunElevation;
+            d.Visibility = w.Visibility ?? d.Visibility;
+            d.HazeHeight = w.HazeHeight ?? d.HazeHeight;
+            d.Night = p.Night;
+            Grade(d, w);
+            d.Cover = w.Cover ?? d.Cover;
+            d.Wet = w.Wet;
+            d.Snow = w.Snow;
+            d.FallKind = w.FallKind;
+            d.FallShare = w.FallShare;
+        }
+
+        private static PlaceData DataUnder(string key, LevelWeather level, WeatherPreset preset)
         {
             var d = new PlaceData
             {
@@ -305,8 +320,9 @@ namespace Hacs.Viewer.Showcase.Places
                 Ev = EnvConfig.Tone.Grade.Ev, Contrast = EnvConfig.Tone.Grade.Contrast, Saturation = EnvConfig.Tone.Grade.Saturation,
                 White = EnvConfig.Tone.Grade.White, Warmth = EnvConfig.Tone.Grade.Warmth, Split = EnvConfig.Tone.Grade.Split, Bloom = 1,
             };
-            EnvPlace own = OpenPlace(key);
-            EnvWeather weather = own != null ? WeatherOf(own, level, out string variant) : null;
+            // (a preset's weather is the one system's parameters for the place; its open air the preset's where the source builds it inside the place's kit)
+            EnvPlace own = preset?.Air ?? OpenPlace(key);
+            EnvWeather weather = own == null ? null : preset?.Weather ?? WeatherOf(own, level, out string variant);
             if (own != null && weather != null)
             {
                 // the open air (air.js envAirState): the day under the weather, its key light (the moon by night), the weather's haze over the place's air
@@ -349,17 +365,15 @@ namespace Hacs.Viewer.Showcase.Places
                 d.SunAzimuth = PlaceLevels.PySunAzimuth;
                 d.SunElevation = PlaceLevels.PySunElevation;
             }
-            else if (key == "dunnottar")
+            else if (WeatherPresets.Storm(key, null) is WeatherPreset storm)
             {
-                // (the storm's look a run starts in: stagelooks.js DEFAULT_STAGE_LOOK; its az degrees from +x toward +z, as stagesky.js skyDirection)
-                StageLookEntry s = PlaceLevels.StageLook(PlaceLevels.DefaultStageLook);
+                // (the storm's look a run starts in, a preset of the one weather: WeatherPresets.Storm)
                 d.Source = PlaceSource.Storm;
                 d.HasSun = true;
-                d.SunAzimuth = s.SunAz * Deg;
-                d.SunElevation = s.SunEl;
-                EnvWeather stormMist = EnvPlaces.Mist(s.FogNear, s.FogFar);
-                d.Visibility = stormMist.Visibility.Value;
-                d.Wet = s.Wet;
+                d.SunAzimuth = storm.SunAzimuth;
+                d.SunElevation = storm.SunElevation;
+                d.Visibility = storm.Weather.Visibility.Value;
+                d.Wet = storm.Weather.Wet;
             }
             else
             {

@@ -63,7 +63,8 @@ namespace Hacs.Viewer.Showcase.Places
             if (live && EnvPlaces.Place(key) != null)
             {
                 stage.Rig = new EnvRig(Shader.Find("Hacs/SkyEnv"), Shader.Find("Hacs/SteelCube"));
-                stage.Rig.Apply(key, camera, sun);
+                // (the open air under the weather the place is drawn under: the one weather's, its own or a level's or a preset's)
+                stage.Rig.Apply(key, camera, sun, PlaceLookApplier.Resolve(key)?.Data?.Weather);
                 // (round 12: the place's own haze gain over the open air's, PlaceDress.HazeGain: the Last Gate's mist thinned so the gate stands in it)
                 float gain = PlaceDress.For(key).HazeGain;
                 if (gain != 1f)

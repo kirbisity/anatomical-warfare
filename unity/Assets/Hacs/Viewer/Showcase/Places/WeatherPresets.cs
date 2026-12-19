@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using Hacs.Content;
+using Hacs.Viewer.Env;
+
+namespace Hacs.Viewer.Showcase.Places
+{
+    // The one weather (owner, 2026-12-18: "reuse the weather system for battles, do not create new ones each time"). The showcase has one weather system: the
+    // flagship's open air and its look (sky, cloud, haze and fog, the light and its grade: PlaceLookResolver and PlaceLookApplier), its fall round the camera
+    // (Fx/WeatherFx: rain, snow, ash) and its wind (the smoke's drift, the camps' cloth, the wood's grass). A place or a battle does not build weather of its
+    // own: it picks a preset of that system. A preset is the system's parameters: an EnvWeather (ENV_WEATHER's shape: cloud cover and deck, gloom, the sun's
+    // share, the visibility and haze height, the grade, the wind and gust, wet and snow lying, the fall) and, where the place's day moves with it, the day
+    // the open air lights it by. Pure (no UnityEngine): the tests run in dotnet (unity/dotnet-places) and in the editor.
+
+    /// <summary>
+    /// A preset of the one weather system: what a place is seen under. <see cref="Weather"/> is the system's parameters; <see cref="Air"/> the place's open air where
+    /// the source builds it inside the place's kit (Pyongyang's: places/pyongyang.js :2297, not exported), null where the open air has the place already; an
+    /// <see cref="Overlay"/> preset is laid over the place's own data without the open air (the Last Night, whose look the night family's slice has not yet taken).
+    /// </summary>
+    public sealed class WeatherPreset
+    {
+        /// <summary>"place/name": the place the preset is made for and the content's weather key on it (custombattle.js `weathers[].key`).</summary>
+        public string Key, Place, Name;
+        /// <summary>The one system's parameters (sky, cloud, fog, light grade, wind, wet, snow lying, the fall).</summary>
+        public EnvWeather Weather;
+        /// <summary>The place's open air for this preset (its day by weather: `days`), or null: the open air's own place (EnvPlaces, PlaceLevels.TownPlace).</summary>
+        public EnvPlace Air;
+        /// <summary>Laid over the place's data as it is (no open air): its key light at <see cref="SunAzimuth"/>, <see cref="SunElevation"/>, the night's when <see cref="Night"/>.</summary>
+        public bool Overlay, Night;
+        public double SunAzimuth, SunElevation;
+        /// <summary>The town kit's ground under it (CANAL_TOWN_WEATHER, PYONGYANG_WEATHER: wet, pools, snow lying, mist), or null.</summary>
+        public TownWeatherEntry Ground;
+    }
+
+    /// <summary>
+    /// The presets: a custom battle's weather key (level.Data["weather"]["town"]["name"], custombattle.js customLevel :303) to the one system's preset for its
+    /// ground, the modes' town weathers, and the place's default (null: the place under its own weather, as the open air has it).
+    /// </summary>
+    public static class WeatherPresets
+    {
+        /// <summary>The content's weather key a level carries (custombattle.js :303 `weather: { town: { name } }`), read defensively: null where any step is missing or not a string.</summary>
+        public static string KeyOf(LevelPlain data)
+        {
+            if (data == null) return null;
+            LevelPlain name = data["weather"]["town"]["name"];
+            return name.Kind == LevelPlain.Kinds.String ? name.Text() : null;
+        }
+
+        /// <summary>The preset a level's data picks for <paramref name="place"/>: its weather key's (<see cref="For"/>); the place's default where the key is missing or unknown.</summary>
+        public static WeatherPreset ForLevel(string place, LevelPlain data) => For(place, KeyOf(data));
+
+        /// <summary>The preset of <paramref name="key"/> on <paramref name="place"/> (one of <see cref="Keys"/>), or <see cref="Default"/> for a missing or unknown key.</summary>
+        public static WeatherPreset For(string place, string key)
+        {
+            string ground = GroundOf(place);
+            if (ground == null || string.IsNullOrEmpty(key)) return Default(place);
+            foreach (WeatherPreset p in All(ground)) if (p.Name == key) return Retarget(p, place);
+            return Default(place);
+        }
+
+        /// <summary>
+        /// Dunnottar's storm (levelmode/stagelooks.js STAGE_LOOKS) as a preset of the one weather: the look <paramref name="look"/> (null: DEFAULT_STAGE_LOOK, the one a run
+        /// starts in), its sun (az degrees from +x toward +z, as stagesky.js skyDirection), its fog as the open air's mist at the same thickness, its wet. Null for any
+        /// other place or an unknown look.
+        /// </summary>
+        public static WeatherPreset Storm(string place, string look)
+        {
+            if (place != "dunnottar") return null;
+            StageLookEntry s = PlaceLevels.StageLook(look ?? PlaceLevels.DefaultStageLook);
+            if (s == null) return null;
+            EnvWeather mist = EnvPlaces.Mist(s.FogNear, s.FogFar).With(null, null, "storm-" + s.Name);
+            mist.Wet = s.Wet;
+            return new WeatherPreset { Key = "dunnottar/" + s.Name, Place = "dunnottar", Name = s.Name, Weather = mist, Overlay = true, SunAzimuth = s.SunAz * Math.PI / 180, SunElevation = s.SunEl };
+        }
+
+        /// <summary>The place's default: null, the place under its own weather (PLACE_ENV's, a town kit's own, PLACE_LIGHT's mist): its look as it was before presets.</summary>
+        public static WeatherPreset Default(string place) => null;
+
+        /// <summary>The weather keys a place's ground offers presets for (the content's custom battle keys; the Last Night's "night" for Pyongyang), in the source's order.</summary>
+        public static IReadOnlyList<string> Keys(string place)
+        {
+            var keys = new List<string>();
+            string ground = GroundOf(place);
+            if (ground != null) foreach (WeatherPreset p in All(ground)) keys.Add(p.Name);
+            return keys;
+        }
+
+        /// <summary>The town whose weathers a place has: "pyongyang" for the walls and the town, "canaltown"; null for a place without weathers of its own.</summary>
+        public static string GroundOf(string place) =>
+            place == "pyongyang" || place == "pyongyangtown" ? "pyongyang" : place == "canaltown" ? "canaltown" : null;
+
+        /// <summary>A weather a preset names that the open air's tables do not hold (Pyongyang's own, made inside its kit), or null.</summary>
+        public static EnvWeather Weather(string name)
+        {
+            foreach (EnvWeather w in Siege) if (w.Name == name) return w;
+            return null;
+        }
+
+        private static WeatherPreset Retarget(WeatherPreset p, string place) =>
+            p.Place == place ? p : new WeatherPreset { Key = place + "/" + p.Name, Place = place, Name = p.Name, Weather = p.Weather, Air = p.Air, Overlay = p.Overlay, Night = p.Night, SunAzimuth = p.SunAzimuth, SunElevation = p.SunElevation, Ground = p.Ground };
+
+        private static List<WeatherPreset> All(string ground) => ground == "pyongyang" ? _pyongyang ??= MakePyongyang() : ground == "canaltown" ? _canal ??= MakeCanal() : new List<WeatherPreset>();
+
+        private static List<WeatherPreset> _pyongyang, _canal;
+
+        private static TownWeatherEntry GroundEntry(TownWeatherEntry[] table, string name)
+        {
+            foreach (TownWeatherEntry e in table) if (e.Name == name) return e;
+            return null;
+        }
+
+        // ---- the canal town: places/canaltown.js CT_AIR.weathers { damp: 'canalmist', rain: 'canalshowers', dry: 'canalcloudy' }, on its own open air (PlaceLevels.TownPlace)
+
+        private static List<WeatherPreset> MakeCanal()
+        {
+            var list = new List<WeatherPreset>();
+            foreach ((string key, string air) in new[] { ("damp", "canalmist"), ("rain", "canalshowers"), ("dry", "canalcloudy") })
+                list.Add(new WeatherPreset { Key = "canaltown/" + key, Place = "canaltown", Name = key, Weather = PlaceLevels.TownWeather(air), Ground = GroundEntry(PlaceLevels.CanalTownWeather, key) });
+            return list;
+        }
+
+        // ---- Pyongyang: places/pyongyang.js's open air (:2297 `air`), ported. PYONGYANG_WEATHER's keys to the open air's weathers (`weathers`, :2371), the day's
+        // other hours (PY_HOURS, `days`), the town's own weathers over ENV_WEATHER (`own`, :2373-2381). The night keeps the Last Night's look (PY_NIGHT laid over the
+        // town's data: PlaceLevels.PyNight and its moon), as the resolver drew it before presets.
+
+        /// <summary>places/pyongyang.js PY_DAY: the day the town is seen on (latitude, the sun's declination, the hour, the set's turn off north, degrees).</summary>
+        public const double PyLatitude = 39.0, PyDeclination = -15.6, PyHour = 8.5, PyTurn = 25;
+
+        /// <summary>places/pyongyang.js PY_HOURS: the same day at other hours.</summary>
+        public const double PyDawn = 8, PyMorning = 10.5, PyLate = 16.25;
+
+        /// <summary>places/pyongyang.js pySunAt: the sun at <paramref name="hour"/> of PY_DAY in the open air's measure (azimuth rad from +x toward +z, elevation degrees).</summary>
+        public static (double azimuth, double elevation) PySunAt(double hour)
+        {
+            const double r = Math.PI / 180;
+            double lat = PyLatitude * r, dec = PyDeclination * r, h = 15 * (hour - 12) * r;
+            double elevation = Math.Asin(Math.Sin(lat) * Math.Sin(dec) + Math.Cos(lat) * Math.Cos(dec) * Math.Cos(h));
+            double bearing = Math.Atan2(Math.Sin(h), Math.Cos(h) * Math.Sin(lat) - Math.Tan(dec) * Math.Cos(lat));
+            return (Math.PI / 2 + bearing - PyTurn * r, elevation / r);
+        }
+
+        /// <summary>places/pyongyang.js PY_GROUND_ALBEDO, PY_SHADE.sky, PY_MIST.</summary>
+        private const double PyGroundAlbedo = 0.32, PyShadeSky = 0.7;
+        private const int PyMist = 0xe6ecf2;
+
+        /// <summary>`{ ...ENV_WEATHER[over], ...own, name }`: a weather of the town's own over one of ENV_WEATHER.</summary>
+        private static EnvWeather Own(string name, string over, Action<EnvWeather> own)
+        {
+            EnvWeather w = EnvLookup.Weather(over).With(null, null, name);
+            own(w);
+            return w;
+        }
+
+        private static readonly EnvWeather[] Siege =
+        {
+            Own("siegesnow", "flurries", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.55, White = 4, Saturation = 1.0, Warmth = 0.0, Ev = -0.35, Split = 0.2 };
+                w.Cover = 0.32; w.Deck = 0.7; w.Sun = 1; w.Gloom = 0.1; w.Fine = 0.3; w.Visibility = 1800; w.HazeHeight = 70; w.Glare = new[] { 2.2, 9 }; w.Shafts = 1.8;
+                Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.3, 12000);
+            }),
+            Own("siegedawn", "flurries", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.8, White = 4, Saturation = 0.92, Warmth = -0.14, Ev = -0.4 };
+                w.Cover = 0.28; w.Deck = 0.8; w.Sun = 1; w.Gloom = 0; w.Fine = 0.1; w.Visibility = 1200; w.HazeHeight = 60; w.Glare = new[] { 2.8, 6.0 }; w.Tint = PyMist; w.Wind = 0.5; w.Gust = 0.05;
+                Fall(w, null, null, null, null, null);
+            }),
+            Own("siegemorning", "flurries", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 0.95, Saturation = 0.95, Warmth = 0, Ev = 0.1 };
+                w.Cover = 0.26; w.Deck = 0.6; w.Sun = 1; w.Gloom = 0; w.Fine = 1.6; w.Visibility = 35000; w.HazeHeight = 800;
+                Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.12, 12000);
+            }),
+            Own("siegelate", "flurries", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.75, White = 4, Saturation = 0.95, Warmth = 0.05, Ev = -0.4 };
+                w.Cover = 0.25; w.Deck = 0.7; w.Sun = 1; w.Gloom = 0.1; w.Fine = 0.6; w.Visibility = 4000; w.HazeHeight = 150; w.Glare = new[] { 2.5, 7.0 };
+                Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.06, 12000);
+            }),
+            Own("siegeovercast", "snow", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.2, Saturation = 0.88, Warmth = -0.02, Ev = 0.3 };
+                w.Gloom = 0.15; w.Visibility = 2500; w.HazeHeight = 800; w.Wind = 1.1; w.Gust = 0.1;
+            }),
+            Own("siegesnowhazy", "flurries", w =>
+            {
+                w.Grade = new EnvGrade { Contrast = 1.34, Saturation = 0.92, Warmth = -0.01, Ev = -0.9 };
+                w.Cover = 0.5; w.Sun = 1; w.Gloom = 0.85; w.Visibility = 14000;
+                Fall(w, "snow", 1, new[] { 0.04, 0.16 }, 0.12, 4000);
+            }),
+        };
+
+        // (`fall: { kind, share, under, least, thick }`, or `fall: null`: none)
+        private static void Fall(EnvWeather w, string kind, double? share, double[] under, double? least, double? thick)
+        {
+            w.FallKind = kind; w.FallShare = share; w.FallUnder = under; w.FallLeast = least; w.FallThick = thick;
+        }
+
+        /// <summary>Pyongyang's open air (places/pyongyang.js :2298 `air.description`): PY_SUN, a continental winter's 25 km, a third of the sky in cloud, the ground's albedo, the other hours' days.</summary>
+        public static EnvPlace PyongyangAir => _pyAir ??= MakePyongyangAir();
+        private static EnvPlace _pyAir;
+
+        private static EnvPlace MakePyongyangAir()
+        {
+            EnvPlace Day(double hour, double? meterSky, string weather)
+            {
+                (double az, double el) = PySunAt(hour);
+                return new EnvPlace { Key = "pyongyang", Own = true, Weather = weather, OwnWeather = Weather(weather), SunAzimuth = az, SunElevation = el, AirVisibility = 25000, AirHazeHeight = 900, CloudCover = 0.35, MeterSky = meterSky, GroundAlbedo = PyGroundAlbedo };
+            }
+            EnvPlace own = Day(PyHour, null, "siegesnow");
+            own.Days = new Dictionary<string, EnvPlace>
+            {
+                ["siegedawn"] = Day(PyDawn, PyShadeSky, "siegesnow"),
+                ["siegesnow"] = Day(PyHour, PyShadeSky, "siegesnow"),
+                ["siegemorning"] = Day(PyMorning, null, "siegesnow"),
+                ["siegelate"] = Day(PyLate, null, "siegesnow"),
+            };
+            return own;
+        }
+
+        private static List<WeatherPreset> MakePyongyang()
+        {
+            var list = new List<WeatherPreset>();
+            // (`weathers: { snow: 'siegesnow', dawn: 'siegedawn', morning: 'siegemorning', late: 'siegelate', overcast: 'siegeovercast', hazy: 'siegesnowhazy', night: 'siegenight', bare: 'clear' }`)
+            foreach ((string key, string air) in new[] { ("snow", "siegesnow"), ("dawn", "siegedawn"), ("morning", "siegemorning"), ("late", "siegelate"), ("overcast", "siegeovercast"), ("hazy", "siegesnowhazy"), ("bare", "clear") })
+                list.Add(new WeatherPreset { Key = "pyongyang/" + key, Place = "pyongyang", Name = key, Weather = Weather(air) ?? EnvLookup.Weather(air), Air = PyongyangAir, Ground = GroundEntry(PlaceLevels.PyongyangWeather, key) });
+            list.Add(new WeatherPreset
+            {
+                Key = "pyongyang/night", Place = "pyongyang", Name = "night", Weather = PlaceLevels.PyNight, Overlay = true, Night = true,
+                SunAzimuth = PlaceLevels.PyNightMoon.Azimuth, SunElevation = PlaceLevels.PyNightMoon.Elevation, Ground = GroundEntry(PlaceLevels.PyongyangWeather, "night"),
+            });
+            return list;
+        }
+    }
+}

@@ -1,0 +1,3 @@
+# contact sheet, pc tier: duel-field frame 150 in each place, shots Wide; left to right, top to bottom
+1.1 pyongyang: Field (standing in for Snow), look 4, Town siegelate (preset pyongyang/late), sun 9.3 deg, visibility 4000 m, a level floor and the Field family's hills, near and far Terrains, 4 layers in field's colours, its planting in the wood's models: 0 trees, 0 plants, 0 rocks, 129 tufts of its grass (0.1M triangles), dressed: 17 pieces, 56 renderers, 3560 triangles; the light on the level 0.462 (the sky's from above 0.327), exposed +0.12 EV against the root's 0.502; ambient up 0.26/0.32/0.56 down 0.57/0.50/0.62 sunward 0.53/0.58/0.83
+   Wide: draw calls 221, triangles 218333, set-pass 92
