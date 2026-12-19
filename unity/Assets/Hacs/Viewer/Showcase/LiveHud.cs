@@ -31,7 +31,7 @@ namespace Hacs.Viewer.Showcase
         private readonly Card[] _cards = new Card[2];
         private Label _clock, _lock, _bannerText, _pausedMark;
         // the played man's status, low at the left (boxer.css .player-status: the corner cards give way to it, on a mouse as on a phone)
-        private VisualElement _status, _statusHealthBar, _statusStamina, _statusAdrenaline;
+        private VisualElement _status, _statusHealthBar, _statusStamina, _statusAdrenaline, _statusNauseaBar, _statusNausea, _statusChillBar, _statusChill;
         private GradientFill _statusHealth;
         private Label _statusName, _statusTag;
         private Button _pause, _keysButton, _menuButton;
@@ -39,14 +39,31 @@ namespace Hacs.Viewer.Showcase
         private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
         private static readonly float[] SpeedValues = { 0.25f, 1f, 4f };
         private string _keysFor;
+        // (hud-rest) the camera bar, the fight log, Conclude, Retry and the language switch of the web's HUD
+        /// <summary>The camera's hold (0 the shots' own, 1 free, 2 following a man) and the man followed: the director's (ShowcaseDirector wires them).</summary>
+        public Func<int> CameraMode, CameraFollowed;
+        /// <summary>Frame all was pressed: the camera goes back to the shots.</summary>
+        public Action FrameAll;
+        /// <summary>The language was switched here: whoever else draws words (the touch controls) draws them again.</summary>
+        public Action LanguageChanged;
+        private VisualElement _cameraBar, _log;
+        private Label _cameraNote;
+        private Button _frameAll, _conclude, _retry, _langSwitch;
+        private bool _rebuild;
+        private LiveJsFrames _logBout;
+        private int _logSeen;
+        private readonly System.Collections.Generic.List<(Label Line, float At)> _logLines = new System.Collections.Generic.List<(Label, float)>();
+        /// <summary>Lines the log holds at once, and how long one stays (s): the web's log is a short ticker.</summary>
+        public const int LogLines = 6;
+        public const float LogSeconds = 9f;
         private static string W(string key) => HudWords.Of(LiveTouch.Language(), key);
 
         private sealed class Card
         {
             public VisualElement Root;
-            public Label Name, Kd, You, Meta;
+            public Label Name, Kd, You, Meta, General;
             public GradientFill Health;
-            public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt, Brain, BloodBar, Blood;
+            public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt, Brain, BloodBar, Blood, NauseaBar, Nausea, ChillBar, Chill;
         }
 
         /// <summary>The page's screen effects (slice V1): the flash, the icons, the dark edges, the art's glare and name.</summary>
@@ -122,9 +139,27 @@ namespace Hacs.Viewer.Showcase
             VisualElement sAdrenaline = Add(_status, "bar");
             sAdrenaline.AddToClassList("adrenaline");
             _statusAdrenaline = Add(sAdrenaline, "bar-fill");
+            _statusNauseaBar = Add(_status, "bar"); _statusNauseaBar.AddToClassList("nausea"); _statusNauseaBar.style.display = DisplayStyle.None;
+            _statusNausea = Add(_statusNauseaBar, "bar-fill");
+            _statusChillBar = Add(_status, "bar"); _statusChillBar.AddToClassList("chill"); _statusChillBar.style.display = DisplayStyle.None;
+            _statusChill = Add(_statusChillBar, "bar-fill");
             _status.style.display = DisplayStyle.None;
 
             _keys = Add(_root, "keys");
+
+            // (index.html #camera-bar: what the camera is doing, and Frame all once it is not the shots'; watching only)
+            _cameraBar = Add(_root, "camera-bar");
+            _cameraNote = new Label(W("camera.auto")); _cameraNote.AddToClassList("camera-note");
+            _cameraBar.Add(_cameraNote);
+            _frameAll = MakeButton(W("camera.frameAll"), () => FrameAll?.Invoke());
+            _frameAll.name = "hud-frame-all";
+            _cameraBar.Add(_frameAll);
+            _cameraBar.style.display = DisplayStyle.None;
+
+            // (index.html #log: the fight's lines, low at the left, watching only)
+            _log = Add(_root, "log");
+            _log.pickingMode = PickingMode.Ignore;
+            _logLines.Clear(); _logBout = null; _logSeen = 0;
 
             _pausedMark = new Label(W("paused"));
             _pausedMark.AddToClassList("paused-mark");
@@ -140,6 +175,11 @@ namespace Hacs.Viewer.Showcase
             Button bannerMenu = MakeButton(W("menu"), RequestMenu);
             bannerMenu.name = "hud-banner-menu";
             actions.Add(bannerMenu);
+            // (index.html #banner-retry: the same bout again, beside Next bout)
+            Button retry = MakeButton(W("retry"), Retry);
+            retry.name = "hud-retry";
+            actions.Add(retry);
+            _retry = retry;
             Button again = MakeButton(W("rematch"), Again, "primary");
             again.name = "hud-again";
             actions.Add(again);
@@ -177,6 +217,15 @@ namespace Hacs.Viewer.Showcase
                 int player = i - 1;
                 modes.Add(_modes[i] = MakeButton(modeLabels[i], () => Watch?.Play(player)));
             }
+            // (index.html #conclude: while a defeat stands called but not yet the verdict; #lang-switch: the other language's name)
+            VisualElement extra = Add(_controls, "seg");
+            _conclude = MakeButton(W("conclude"), () => Watch?.Pad.Keys.Conclude(), "primary");
+            _conclude.name = "hud-conclude"; _conclude.tooltip = W("concludeTitle");
+            _conclude.style.display = DisplayStyle.None;
+            extra.Add(_conclude);
+            _langSwitch = MakeButton(LiveTouch.Language() == Lang.Zh ? "EN" : "\u4E2D\u6587", SwitchLanguage);
+            _langSwitch.name = "hud-lang";
+            extra.Add(_langSwitch);
             // (mac/hud-legible: the hit badges are kept off the cards, the clock, the controls' strip and the key legend)
             HudKeepOut.Set(this, new HudKeepOut.Zone(_cards[0].Root), new HudKeepOut.Zone(_cards[1].Root), new HudKeepOut.Zone(_clock),
                 new HudKeepOut.Zone(_controls, true), new HudKeepOut.Zone(_keys));
@@ -205,6 +254,8 @@ namespace Hacs.Viewer.Showcase
             c.Root.pickingMode = PickingMode.Ignore;
             VisualElement top = Add(c.Root, "card-top");
             c.Name = new Label(); c.Name.AddToClassList("card-name"); top.Add(c.Name);
+            // (index.html .gen: the General badge by his name, shown on the man who commands his side in a Battle Mode fight)
+            c.General = new Label(W("general").ToUpperInvariant()); c.General.AddToClassList("card-general"); c.General.style.display = DisplayStyle.None; top.Add(c.General);
             c.Kd = new Label(); c.Kd.AddToClassList("card-kd"); top.Add(c.Kd);
             VisualElement health = Add(c.Root, "bar");
             health.AddToClassList("health");
@@ -219,6 +270,13 @@ namespace Hacs.Viewer.Showcase
             c.StaminaBar = stamina;
             c.Debt = Add(stamina, "bar-debt");
             c.Debt.style.display = DisplayStyle.None;
+            // (index.html: nausea then chill between the stamina and the brain strain, each hidden until it shows, 4 px high: boxer.css .card .bar.nausea)
+            c.NauseaBar = Add(c.Root, "bar");
+            c.NauseaBar.AddToClassList("nausea"); c.NauseaBar.style.display = DisplayStyle.None; c.NauseaBar.tooltip = W("nausea");
+            c.Nausea = Add(c.NauseaBar, "bar-fill");
+            c.ChillBar = Add(c.Root, "bar");
+            c.ChillBar.AddToClassList("chill"); c.ChillBar.style.display = DisplayStyle.None; c.ChillBar.tooltip = W("chill");
+            c.Chill = Add(c.ChillBar, "bar-fill");
             VisualElement brain = Add(c.Root, "bar");
             brain.AddToClassList("brain");
             c.Brain = Add(brain, "bar-fill");
@@ -230,6 +288,17 @@ namespace Hacs.Viewer.Showcase
             c.Meta = new Label(); c.Meta.AddToClassList("card-meta"); c.Root.Add(c.Meta);
             c.You = new Label(W("you").ToUpperInvariant()); c.You.AddToClassList("card-you"); c.Root.Add(c.You);
             return c;
+        }
+
+        /// <summary>The same bout again, at the same seed (the web's banner Retry).</summary>
+        public void Retry() => Watch?.NewBout(Watch.Seed);
+
+        /// <summary>The language flips between English and Chinese, kept (LangChoice) and drawn again from the next frame (the web's #lang-switch).</summary>
+        public void SwitchLanguage()
+        {
+            Lang other = LiveTouch.Language() == Lang.Zh ? Lang.En : Lang.Zh;
+            PlayerPrefs.SetString(LangChoice.StorageKey, LangChoice.ToStored(other));
+            _rebuild = true;
         }
 
         /// <summary>Another bout of the same men at the next seed (main.js newBoutSteps; the man played stays).</summary>
@@ -254,6 +323,7 @@ namespace Hacs.Viewer.Showcase
         {
             using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_root == null || Watch == null) return;
+            if (_rebuild) { _rebuild = false; _keysFor = null; Build(); LanguageChanged?.Invoke(); }
             FrameCost.Skip();
             LiveJsFrames bout = Watch.Shown;
             bool played = Watch.Played;
@@ -285,7 +355,9 @@ namespace Hacs.Viewer.Showcase
             _keysButton.EnableInClassList("on", LegendOpen);
             _bannerMenu.style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
-            if (!open) { Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); return; }
+            Show(_cameraBar, open && !played && !Touch);
+            Show(_log, open && !played);
+            if (!open) { Show(_cameraBar, false); Show(_log, false); Show(_conclude, false); Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); return; }
             Playback playback = Watch.Viewer.Playback;
             for (int i = 0; i < 3; i++) _speeds[i].EnableInClassList("on", Mathf.Abs(playback.Speed - SpeedValues[i]) < 1e-4f);
             _pause.text = W(playback.Playing ? "pause" : "resume");
@@ -321,7 +393,48 @@ namespace Hacs.Viewer.Showcase
             if (ended) _bannerText.text = HudWords.Wins(LiveTouch.Language(), banner.kind, banner.name).ToUpperInvariant();
             Show(_banner, ended);
             PaintStatus(bout, status, played && !touch);
+            PaintCamera(bout);
+            PaintLog(bout);
+            // (main.js keepConclude: a defeat called, not yet the verdict, and the fight not over; a man played or watched alike)
+            Show(_conclude, bout.Hud.VerdictPending && status.Winner == 0 && !ended);
         }
+
+        /// <summary>The camera bar's note (main.js showCameraBar: fight.autoCamera, fight.zoomed, fight.following) and Frame all while the camera is not the shots'.</summary>
+        private void PaintCamera(LiveJsFrames bout)
+        {
+            int mode = CameraMode != null ? CameraMode() : 0;
+            int man = CameraFollowed != null ? CameraFollowed() : -1;
+            string note = mode == 2 && man >= 0 && man < bout.FighterCount
+                ? W("camera.following").Replace("{name}", LiveTouch.FirstName(bout.Fighter(man).Name))
+                : mode != 0 ? W("camera.zoomed") : W("camera.auto");
+            if (_cameraNote.text != note) _cameraNote.text = note;
+            Show(_frameAll, mode != 0);
+        }
+
+        /// <summary>The fight log (main.js logEvent): the events the viewer has shown, as short lines that fade after <see cref="LogSeconds"/>.</summary>
+        private void PaintLog(LiveJsFrames bout)
+        {
+            if (!ReferenceEquals(bout, _logBout)) { _logBout = bout; _logSeen = 0; _log.Clear(); _logLines.Clear(); }
+            float now = Time.unscaledTime;
+            int shown = Watch.Viewer?.Drawn != null ? Watch.Viewer.Drawn.Frame : int.MaxValue;
+            var events = bout.Events;
+            Lang lang = LiveTouch.Language();
+            while (_logSeen < events.Count && events[_logSeen].Frame <= shown)
+            {
+                FightEvent e = events[_logSeen++];
+                string line = HudLog.Line(lang, e.Kind, NameOf(bout, e.A), NameOf(bout, e.B), e.Text);
+                if (line == null) continue;
+                var label = new Label(line);
+                label.AddToClassList("log-line");
+                label.pickingMode = PickingMode.Ignore;
+                _log.Add(label);
+                _logLines.Add((label, now));
+                if (_logLines.Count > LogLines) { _logLines[0].Line.RemoveFromHierarchy(); _logLines.RemoveAt(0); }
+            }
+            while (_logLines.Count > 0 && now - _logLines[0].At > LogSeconds) { _logLines[0].Line.RemoveFromHierarchy(); _logLines.RemoveAt(0); }
+        }
+
+        private static string NameOf(LiveJsFrames bout, int id) => id >= 0 && id < bout.FighterCount ? LiveTouch.FirstName(bout.Fighter(id).Name) : null;
 
         /// <summary>The played man's status on a mouse screen (boxer.css .player-status: his name, how he stands, health, stamina and adrenaline, low at the left over the footer).</summary>
         private void PaintStatus(LiveJsFrames bout, LiveStatus status, bool on)
@@ -338,6 +451,17 @@ namespace Hacs.Viewer.Showcase
             _statusHealth.Share = now;
             _statusStamina.style.width = Length.Percent(Mathf.Clamp01(man.Stamina) * 100);
             _statusAdrenaline.style.width = Length.Percent(Mathf.Clamp01(man.Adrenaline) * 100);
+            bout.Hud.Afflictions(mine, out float sick, out float chill);
+            Afflict(_statusNauseaBar, _statusNausea, sick);
+            Afflict(_statusChillBar, _statusChill, chill);
+        }
+
+        /// <summary>afflictview.js paintAfflictions' bar: shown from 0.01, at its share.</summary>
+        private static void Afflict(VisualElement bar, VisualElement fill, float value)
+        {
+            bool on = value >= 0.01f;
+            bar.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (on) fill.style.width = Length.Percent(Mathf.Round(Mathf.Clamp01(value) * 100));
         }
 
         /// <summary>A card's corner word (main.js updateHud, fight.kd.*): how the man stands, or his knockdowns.</summary>
@@ -384,6 +508,10 @@ namespace Hacs.Viewer.Showcase
             card.Brain.style.width = Length.Percent(Mathf.Clamp01(man.Brain) * 100);
             card.BloodBar.style.display = man.Blood > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             card.Blood.style.width = Length.Percent(Mathf.Clamp01(man.Blood) * 100);
+            bout.Hud.Afflictions(i, out float sick, out float chill);
+            Afflict(card.NauseaBar, card.Nausea, sick);
+            Afflict(card.ChillBar, card.Chill, chill);
+            card.General.style.display = bout.Hud.IsGeneral(i) ? DisplayStyle.Flex : DisplayStyle.None;
             card.Meta.text = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s";
             float now = Mathf.Clamp01(man.Health);
             card.Health.style.width = Length.Percent(Mathf.Round(now * 100));

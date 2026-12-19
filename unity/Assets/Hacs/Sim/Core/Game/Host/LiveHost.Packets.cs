@@ -58,6 +58,36 @@ namespace Hacs.Game.Host
         }
 
         /// <summary>
+        /// (hud-rest, C# only) What the fight HUD shows that no other packet carries, as JSON, sent when it changes: `s` the men whose nausea or chill shows
+        /// (afflictview.js paintAfflictions: three numbers each, flat: id, nausea, chill; either 0.01 or more), `g` the sides' generals in a Battle Mode fight (the card's General
+        /// badge: main.js updateHud), `p` 1 while a defeat stands called but not yet the verdict (battleend.js verdictPending: the Conclude button).
+        /// </summary>
+        private void HudPacket(World world)
+        {
+            var json = new JsJson().Open();
+            json.Key("s").OpenArray();
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter f = world.Fighters[i];
+                if (f.State == "out") continue;
+                double sick = Afflictions.NauseaOf(f), chill = Afflictions.ChillOf(f);
+                if (sick < 0.01 && chill < 0.01) continue;
+                json.Number(f.Id).Number(R(sick)).Number(R(chill));
+            }
+            json.CloseArray();
+            json.Key("g").OpenArray();
+            if (world.BattleMode == true)
+                for (int i = 0; i < world.Fighters.Count; i++)
+                    if (world.Fighters[i].State != "out" && BattleGeneralFns.IsCommander(world, world.Fighters[i])) json.Number(world.Fighters[i].Id);
+            json.CloseArray();
+            json.Value("p", world.VerdictPending != null && world.Verdict == null ? 1 : 0);
+            string text = json.Close().Text;
+            if (text == _bout.HudText) return;
+            _bout.HudText = text;
+            TextPacket(LivePackets.Hud, text);
+        }
+
+        /// <summary>
         /// look.mjs lookPlayer(world, player) as JSON.stringify writes it ("null" with nobody played): the overdraft's fade and the stamina bar's two parts,
         /// his afflictions, the men whose stroke at him cannot be deflected, the men to be executed with the share of their moment left and where the mark is.
         /// </summary>

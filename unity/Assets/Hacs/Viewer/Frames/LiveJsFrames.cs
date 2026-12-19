@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, LooseKind = 0x91, SoundKind = 0x8d, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, LooseKind = 0x91, HudKind = 0x92, SoundKind = 0x8d, Error = 0x8f;
         /// <summary>HRPL v14 (PROTOCOL.md 0x90): a man's header record again, from a frame (his kit was changed mid-fight). The C# host sends it when it speaks 14.</summary>
         public const byte RebuiltKind = 0x90;
 
@@ -106,6 +106,8 @@ namespace Hacs.Viewer
         /// <summary>Slice V2 (live/look.mjs, the look packet): the blows not yet shown by the small views (the sweat off the struck place, the blood on the blade), and what the views of the man played read of him and the men about him (null: nobody played, or nothing said yet).</summary>
         public readonly System.Collections.Generic.Queue<LookBlow> Blows = new System.Collections.Generic.Queue<LookBlow>();
         public LookMe Me { get; private set; }
+        /// <summary>(hud-rest, the HUD packet 0x92, C# producer only) The fight HUD's extras: nausea, chill, the generals, a defeat awaiting Conclude. Empty from the Node sidecar.</summary>
+        public readonly LiveHudExtras Hud = new LiveHudExtras();
 
         /// <summary>The header has come: the fighters and the arena are known.</summary>
         public bool HasHeader => _h != null;
@@ -298,6 +300,9 @@ namespace Hacs.Viewer
                 case FeelKind:
                     foreach (FeelEvent fe in UnityEngine.JsonUtility.FromJson<FeelPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).events) Feel.Enqueue(fe);
                     return false;
+                case HudKind:
+                    Hud.Read(UnityEngine.JsonUtility.FromJson<LiveHudExtras.Wire>(System.Text.Encoding.UTF8.GetString(payload, 0, length)));
+                    return false;
                 case LooseKind:
                 {
                     LooseRow[] rows = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).w;
@@ -486,6 +491,36 @@ namespace Hacs.Viewer
     {
         public string winner, kind, name, text;
         public bool battle;
+    }
+
+    /// <summary>
+    /// The HUD packet's reading (<see cref="LiveJsFrames.HudKind"/>): who is sick or cold, who commands, and whether a defeat awaits Conclude. Pure data,
+    /// no Unity API beyond the wire class JsonUtility fills.
+    /// </summary>
+    public sealed class LiveHudExtras
+    {
+        [System.Serializable] public sealed class Wire { public float[] s = new float[0]; public int[] g = new int[0]; public int p; }
+
+        private Wire _wire = new Wire();
+        /// <summary>A defeat stands called, not yet the verdict (the Conclude button shows).</summary>
+        public bool VerdictPending => _wire.p != 0;
+
+        internal void Read(Wire wire) => _wire = wire ?? new Wire();
+
+        /// <summary>The man's nausea and chill, 0..1 (0 where the packet names him not).</summary>
+        public void Afflictions(int man, out float nausea, out float chill)
+        {
+            nausea = 0f; chill = 0f;
+            for (int i = 0; i + 2 < _wire.s.Length; i += 3)
+                if ((int)_wire.s[i] == man) { nausea = _wire.s[i + 1]; chill = _wire.s[i + 2]; return; }
+        }
+
+        /// <summary>The man commands his side in a Battle Mode fight.</summary>
+        public bool IsGeneral(int man)
+        {
+            for (int i = 0; i < _wire.g.Length; i++) if (_wire.g[i] == man) return true;
+            return false;
+        }
     }
 
     /// <summary>A man's HUD numbers in a status (main.js updateHud, healthbar.js).</summary>

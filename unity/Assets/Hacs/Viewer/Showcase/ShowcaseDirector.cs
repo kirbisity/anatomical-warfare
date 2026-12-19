@@ -2246,13 +2246,19 @@ namespace Hacs.Viewer.Showcase
             // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's. mac/ui-fit: not a child of this object, whose UIDocument
             // is the HUD's: a UIDocument under another's GameObject joins that one's panel, and the controls were drawn at the HUD's scale, not their own
             // constant physical size (in the editor, UIDocument's assertion on their own panel asset). In this object's scene, ended with it above)
-            if (LiveTouch.Wanted)
+            // (hud-rest: on a PC the same buttons with their keys beside them, as the web draws them for a mouse: LiveTouch.Pc)
             {
                 var touch = new GameObject("LiveTouch");
                 if (gameObject.scene.IsValid()) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(touch, gameObject.scene);
                 Touch = touch.AddComponent<LiveTouch>();
                 Touch.Watch = Live;
+                if (!LiveTouch.Wanted) Touch.UsePc();
             }
+            // (hud-rest: the camera bar's state and its Frame all, and the language switch's relabelling of the touch controls)
+            Hud.CameraMode = () => Held == MouseHold.Auto ? 0 : Held == MouseHold.Follow ? 2 : 1;
+            Hud.CameraFollowed = () => Followed;
+            Hud.FrameAll = () => { Camera cam = Live?.Viewer?.ViewCamera; if (cam != null && Held != MouseHold.Auto) GiveBack(cam); };
+            Hud.LanguageChanged = () => { if (Touch != null) Touch.Build(Touch.Scheme); };
             _liveShots = true;
             // (the place's look, as the captures and the clip set it: the wood in mist for Sekigahara)
             // (U-WEATHER: a custom battle's weather, or null for each place's own, set before the viewer opens the bout and Opened applies the look)

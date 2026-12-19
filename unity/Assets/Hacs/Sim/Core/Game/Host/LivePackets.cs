@@ -26,6 +26,8 @@ namespace Hacs.Game.Host
         public const byte Rebuilt = 0x90;
         /// <summary>C# only (no JS twin): the weapons left in wounds (lodge.js carryStuck), each where it stands now; JSON, sent when they moved.</summary>
         public const byte Loose = 0x91;
+        /// <summary>C# only (no JS twin): the fight HUD's extras (nausea and chill, the generals, a defeat awaiting Conclude); JSON, sent when they change.</summary>
+        public const byte Hud = 0x92;
         public const int TableWeapon = 0, TableShield = 1, TableKind = 2, TableText = 3;
         public const int TickKeyframe = 1, FrameKeyframe = 1, WoundsStart = 1, StatusCut = 1, StatusVerdict = 2;
         public const int ManPlayer = 1, ManPanicked = 2, ManDazed = 4, ManReeling = 8, ManBleedingFast = 16;
@@ -60,6 +62,7 @@ namespace Hacs.Game.Host
                 case Error: return "error";
                 case Rebuilt: return "rebuilt";
                 case Loose: return "loose";
+                case Hud: return "hud";
                 default: return "0x" + Hex[kind >> 4] + Hex[kind & 15];
             }
         }
