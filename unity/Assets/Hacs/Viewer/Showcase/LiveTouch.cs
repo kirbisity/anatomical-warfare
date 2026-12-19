@@ -304,7 +304,8 @@ namespace Hacs.Viewer.Showcase
             FanButton button = _fan[slot];
             if (button.Group == null) return;
             FightUiMove entry = button.Group.Moves[button.Next % button.Group.Moves.Count];
-            string key = HostPad.AskKey(entry.Move);
+            // (buttons.js: pressed again within the window of its last press, the next blow of a combination)
+            string key = Now - button.PressedAt < (float)FightUi.AgainWithin ? HostPad.AskAgainKey(entry.Move) : HostPad.AskKey(entry.Move);
             _keyTaps.Add(key);
             LastKey = key;
             _fan[slot].Next = (button.Next + 1) % button.Group.Moves.Count;
@@ -548,13 +549,33 @@ namespace Hacs.Viewer.Showcase
                         break;
                     case TouchGestureKind.Hold:
                         // (the page's press, touch.js: a shove, or a man held down on the floor: the pad's shove key, control.js pressHeld)
-                        _keyTaps.Add(HostPad.ShoveKey);
-                        LastKey = HostPad.ShoveKey;
+                        // (aimed along the finger's ray, touch.js aimAt: the camera's ray through the touch, sent with the key; no camera, no ray)
+                        string shove = ShoveKeyAt(g.Origin);
+                        _keyTaps.Add(shove);
+                        LastKey = shove;
                         Mark(g.Origin, true);
                         Wake(CurrentFoe());
                         break;
                 }
             }
+        }
+
+        /// <summary>The shove key for a press at <paramref name="panelPoint"/>: the ray the view camera casts through it, or the bare key with none.</summary>
+        private string ShoveKeyAt(Vector2 panelPoint)
+        {
+            Camera cam = Watch != null && Watch.Viewer != null ? Watch.Viewer.ViewCamera : null;
+            Rect panel = _root != null ? _root.layout : default;
+            if (cam == null || panel.width <= 0f || panel.height <= 0f || cam.pixelWidth <= 0 || cam.pixelHeight <= 0) return HostPad.ShoveKey;
+            Ray ray = cam.ScreenPointToRay(new Vector3(panelPoint.x / panel.width * cam.pixelWidth, (1f - panelPoint.y / panel.height) * cam.pixelHeight, 0f));
+            return ShoveKeyOf(ray.origin, ray.direction);
+        }
+
+        /// <summary>The shove key of a ray (the frames' axes are the sim's).</summary>
+        public static string ShoveKeyOf(Vector3 origin, Vector3 dir)
+        {
+            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
+            return HostPad.ShovePrefix + origin.x.ToString("R", c) + "," + origin.y.ToString("R", c) + "," + origin.z.ToString("R", c) + ","
+                + dir.x.ToString("R", c) + "," + dir.y.ToString("R", c) + "," + dir.z.ToString("R", c);
         }
 
         private void Used(ref bool used)
