@@ -6,9 +6,10 @@ using UnityEngine.UIElements;
 namespace Hacs.Menu.UI
 {
     /// <summary>
-    /// The sandbox's setup (U-SB; the page's sandbox bar): the place, each side's men (a unit picker and a count for each), Mounted, Stand still,
-    /// and Watch or Play red or blue, then Fight. A first pass in the Settings screen's row style; the state is <see cref="SandboxSetup"/>, and Fight
-    /// hands back its <see cref="GameRequest"/>.
+    /// The sandbox's setup (U-SB; the page's sandbox bar), opening ready to fight (U-SANDBOX2): the setup is already the content's default, so Fight
+    /// is the one thing to press. Up front only the choices that matter: where, who and how many on each side, and Mounted (when anyone can ride).
+    /// Stand still, who is played and Back to the default are behind More. The state is <see cref="SandboxSetup"/>, and Fight hands back its
+    /// <see cref="GameRequest"/>.
     /// </summary>
     public sealed class SandboxScreen : IDisposable
     {
@@ -21,6 +22,10 @@ namespace Hacs.Menu.UI
         private static readonly Localized OnWord = new Localized("On", "开");
         private static readonly Localized OffWord = new Localized("Off", "关");
         private static readonly Localized NeedMen = new Localized("Each side needs at least one man.", "双方各需至少一人。");
+        private static readonly Localized MoreWord = new Localized("More", "更多");
+        private static readonly Localized LessWord = new Localized("Less", "收起");
+        private static readonly Localized ResetWord = new Localized("Back to the default", "恢复默认");
+        private static readonly Localized VersusWord = new Localized("v", "对");
         private static readonly Localized StillNote = new Localized("That side stands still with no guard (a target), or crawls on its knees.", "该方站着不动、不设防（当靶子），或跪地爬行。");
 
         private readonly SandboxSetup _setup;
@@ -29,6 +34,7 @@ namespace Hacs.Menu.UI
         private readonly VisualElement _rows;
         private readonly Button _fight;
         private readonly Label _note;
+        private bool _moreOpen;
 
         public SandboxScreen(VisualTreeAsset layout, Strings strings, SandboxSetup setup)
         {
@@ -70,26 +76,65 @@ namespace Hacs.Menu.UI
             _rows.Add(PlaceRow());
             _rows.Add(SideRow("red"));
             _rows.Add(SideRow("blue"));
-            _rows.Add(MountRow());
-            _rows.Add(StillRow());
-            _rows.Add(PlayRow());
-            _fight.Q<Label>().text = FightWord.Pick(_strings.Lang);
+            if (_setup.AnyoneRides) _rows.Add(MountRow());
+            _rows.Add(MoreRow());
+            _fight.Q<Label>().text = FightWord.Pick(_strings.Lang) + "  ·  " + _setup.Total("red") + " " + VersusWord.Pick(_strings.Lang) + " " + _setup.Total("blue");
             _fight.SetEnabled(_setup.Ready);
             _note.text = _setup.Ready ? "" : NeedMen.Pick(_strings.Lang);
         }
 
+        // Where: one dropdown over the content's places (tables/sandbox.json), not a button for each.
         private VisualElement PlaceRow()
         {
+            var block = new VisualElement();
+            block.AddToClassList("row-block");
+            block.Add(Text("row-title", _strings.T("page.scene").ToUpperInvariant()));
             var places = new List<string>();
-            foreach (string key in SandboxSetup.PlaceKeys) places.Add(_strings.T("page.place." + key));
-            int on = Array.IndexOf(SandboxSetup.PlaceKeys, _setup.Place);
-            return Row(_strings.T("page.scene"), null, places, on, i => { _setup.Place = SandboxSetup.PlaceKeys[i]; Bind(); });
+            foreach (string key in _setup.Places) places.Add(_strings.T("page.place." + key));
+            int on = IndexOf(_setup.Places, _setup.Place);
+            var pick = new DropdownField(places, on < 0 ? 0 : on);
+            pick.AddToClassList("unit-add");
+            pick.RegisterValueChangedCallback(_ =>
+            {
+                if (pick.index < 0 || pick.index >= _setup.Places.Count || _setup.Places[pick.index] == _setup.Place) return;
+                _setup.Place = _setup.Places[pick.index];
+                Bind();
+            });
+            block.Add(pick);
+            return block;
+        }
+
+        private static int IndexOf(IReadOnlyList<string> list, string key)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] == key) return i;
+            return -1;
+        }
+
+        // The less common choices, folded away: Stand still, who is played, and back to the default.
+        private VisualElement MoreRow()
+        {
+            var block = new VisualElement();
+            block.AddToClassList("row-block");
+            var toggle = new Button { text = (_moreOpen ? LessWord : MoreWord).Pick(_strings.Lang) + (_moreOpen ? "  \u25B4" : "  \u25BE") };
+            toggle.RemoveFromClassList(Button.ussClassName);
+            toggle.AddToClassList("option");
+            toggle.clicked += () => { _moreOpen = !_moreOpen; Bind(); };
+            block.Add(toggle);
+            if (!_moreOpen) return block;
+            block.Add(StillRow());
+            block.Add(PlayRow());
+            var reset = new Button(() => { _setup.Reset(); Bind(); }) { text = ResetWord.Pick(_strings.Lang) };
+            reset.RemoveFromClassList(Button.ussClassName);
+            reset.AddToClassList("option");
+            reset.SetEnabled(!_setup.IsDefault);
+            block.Add(reset);
+            return block;
         }
 
         private VisualElement PlayRow()
         {
             var words = new List<string> { _strings.T("page.watch"), _strings.T("page.playRed"), _strings.T("page.playBlue") };
-            return Row(null, null, words, _setup.PlayAs + 1, i => { _setup.PlayAs = i - 1; Bind(); });
+            return Row(_strings.T("page.mode"), null, words, _setup.PlayAs + 1, i => { _setup.PlayAs = i - 1; Bind(); });
         }
 
         private VisualElement StillRow()
@@ -124,9 +169,11 @@ namespace Hacs.Menu.UI
                 line.AddToClassList("unit-line");
                 SandboxUnit unit = _setup.Unit(key);
                 line.Add(Text("unit-name", _strings.Name(unit.Name)));
+                line.Add(Step("−10", () => { _setup.Change(corner, key, -10); Bind(); }));
                 line.Add(Step("−", () => { _setup.Change(corner, key, -1); Bind(); }));
                 line.Add(Text("unit-count", men.Value.ToString()));
                 line.Add(Step("+", () => { _setup.Change(corner, key, 1); Bind(); }));
+                line.Add(Step("+10", () => { _setup.Change(corner, key, 10); Bind(); }));
                 block.Add(line);
             }
             var names = new List<string>();

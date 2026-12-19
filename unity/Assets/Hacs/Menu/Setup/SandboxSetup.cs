@@ -25,15 +25,6 @@ namespace Hacs.Menu.Setup
     /// </summary>
     public sealed class SandboxSetup
     {
-        /// <summary>A side's most men (a cap for a first screen; the sim itself has none).</summary>
-        public const int MaxPerSide = 20;
-
-        /// <summary>The places the sandbox offers (the page's Scene list), in its order: each a place the engine makes a floor for.</summary>
-        public static readonly string[] PlaceKeys = new[]
-        {
-            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field",
-        };
-
         /// <summary>What Stand still can be (the step's standStill): nobody, a side, or a side down on its knees.</summary>
         public static readonly string[] StillChoices = new[] { "", "red", "blue", "crawl:red", "crawl:blue" };
 
@@ -42,16 +33,56 @@ namespace Hacs.Menu.Setup
 
         /// <summary>Every unit the roster offers, in the roster's order.</summary>
         public IReadOnlyList<SandboxUnit> Units { get; }
-        public string Place = GameEntries.DefaultPlace;
+        public string Place;
         public bool Mounted;
         public string Still = "";
         /// <summary>0 plays red, 1 plays blue, -1 watches.</summary>
         public int PlayAs = -1;
 
-        private SandboxSetup(List<SandboxUnit> units)
+        private readonly SandboxDefaults _defaults;
+
+        /// <summary>The places the sandbox offers, in the content's order (tables/sandbox.json).</summary>
+        public IReadOnlyList<string> Places => _defaults.Places;
+
+        /// <summary>A side's most men (tables/sandbox.json caps.side; the sim itself has none).</summary>
+        public int MaxPerSide => _defaults.MaxPerSide;
+
+        private SandboxSetup(List<SandboxUnit> units, SandboxDefaults defaults)
         {
             Units = units;
+            _defaults = defaults;
             foreach (SandboxUnit unit in units) _byKey[unit.Key] = unit;
+            Reset();
+        }
+
+        /// <summary>Back to the opening the content gives (tables/sandbox.json default): its place, men, Mounted, Stand still and side played.</summary>
+        public void Reset()
+        {
+            _red.Clear();
+            _blue.Clear();
+            foreach (KeyValuePair<string, int> row in _defaults.Red) _red.Add(row);
+            foreach (KeyValuePair<string, int> row in _defaults.Blue) _blue.Add(row);
+            Place = _defaults.Place;
+            Mounted = _defaults.Mounted;
+            Still = _defaults.Still;
+            PlayAs = _defaults.PlayAs;
+        }
+
+        /// <summary>Whether the setup is still the opening the content gives.</summary>
+        public bool IsDefault
+        {
+            get
+            {
+                if (Place != _defaults.Place || Mounted != _defaults.Mounted || Still != _defaults.Still || PlayAs != _defaults.PlayAs) return false;
+                return Same(_red, _defaults.Red) && Same(_blue, _defaults.Blue);
+            }
+        }
+
+        private static bool Same(List<KeyValuePair<string, int>> a, IReadOnlyList<KeyValuePair<string, int>> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (a[i].Key != b[i].Key || a[i].Value != b[i].Value) return false;
+            return true;
         }
 
         /// <summary>
@@ -64,17 +95,14 @@ namespace Hacs.Menu.Setup
             return Of(GameContent.Open(readData));
         }
 
-        /// <summary>The sandbox as it opens: the roster's warriors, the Colosseum, a murmillo against a retiarius, watched.</summary>
+        /// <summary>The sandbox as it opens: the roster's warriors, and the opening the content gives (tables/sandbox.json: its place, men, Mounted and side played).</summary>
         public static SandboxSetup Of(GameContent content)
         {
             if (content == null) throw new ArgumentNullException(nameof(content));
             var units = new List<SandboxUnit>();
             foreach (RosterCard card in content.Roster.Warriors)
                 units.Add(new SandboxUnit(card.Key, card.Title, content.CanRide(card.Key)));
-            var setup = new SandboxSetup(units);
-            if (setup._byKey.ContainsKey("murmillo")) setup.Set("red", "murmillo", 1);
-            if (setup._byKey.ContainsKey("retiarius")) setup.Set("blue", "retiarius", 1);
-            return setup;
+            return new SandboxSetup(units, content.Sandbox);
         }
 
         private List<KeyValuePair<string, int>> Side(string corner)

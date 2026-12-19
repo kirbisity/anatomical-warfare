@@ -227,6 +227,8 @@ namespace Hacs.Game.Host
         public readonly RandomArmy Armies;
         public readonly CustomBattles Custom;
         public readonly PlaceArenas Places;
+        /// <summary>The sandbox's opening, its places and its cap (the content pack's tables/sandbox.json).</summary>
+        public readonly SandboxDefaults Sandbox;
         /// <summary>The setup editor (a man's food, armour and sex): what a fighter's armour choices are read and applied through.</summary>
         public readonly UnitEditor Editor;
         private FighterKits _kits;
@@ -249,6 +251,7 @@ namespace Hacs.Game.Host
             Editor = new UnitEditor(t, Cost, new CastMakers(t, CastTables.Load()), UnitEditTables.Load());
             Custom = new CustomBattles(t, Factions, Roster, scenarios, Cost, Themes, Muster, Armies, Editor, CustomBattleTables.Load());
             Places = new PlaceArenas(ArenaSizeTables.Load(readData));
+            Sandbox = SandboxDefaults.Load(Roster);
         }
 
         /// <summary>

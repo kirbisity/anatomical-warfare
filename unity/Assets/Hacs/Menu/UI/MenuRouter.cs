@@ -200,7 +200,7 @@ namespace Hacs.Menu.UI
         /// </summary>
         public void OnHomeChosen(HomeAction action)
         {
-            GameRequest request = RequestOf(action);
+            GameRequest request = action == HomeAction.Sandbox && sandboxLayout != null ? null : RequestOf(action);
             if (action == HomeAction.Battle) OpenLevels();
             else if (action == HomeAction.Sandbox && sandboxLayout != null) OpenSandbox();
             else if (action == HomeAction.Settings) OpenSettings();
@@ -222,7 +222,7 @@ namespace Hacs.Menu.UI
             switch (action)
             {
                 case HomeAction.Versus: return GameRequest.Versus("plate", "tosei", "colosseum");
-                case HomeAction.Sandbox: return GameRequest.Sandbox(new[] { "murmillo" }, new[] { "retiarius" }, "colosseum", playAs: 0);
+                case HomeAction.Sandbox: return SandboxSetup.Open(ReadSimData).ToRequest(Environment.TickCount & 0x7fffffff);   // the content's default sandbox (tables/sandbox.json)
                 case HomeAction.Tutorial: return GameRequest.Tutorial("yard");
                 case HomeAction.BattleTutorial: return GameRequest.Tutorial("battle");
                 // ON HOLD (D53, D55): stubbed entry points, refused by GameSession.Begin with their reason
@@ -353,12 +353,14 @@ namespace Hacs.Menu.UI
             }
         }
 
+        private static string ReadSimData(string name) => System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name));
+
         private SandboxSetup _sandbox;   // the sandbox's choices, kept for the session (made from the sim's data the first time it is opened)
 
         // The sandbox's setup (U-SB): the place, the men of each side, Mounted, Stand still, who plays; Fight starts the sandbox with them.
         private void OpenSandbox()
         {
-            _sandbox ??= SandboxSetup.Open(name => System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name)));
+            _sandbox ??= SandboxSetup.Open(ReadSimData);
             var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox);
             screen.Back += Back;
             screen.Fight += request => StartGame(request);
