@@ -233,3 +233,41 @@
 /* the stamina bar in the overdraft (boxer.css 79-80): dark red, a red segment growing from the left for how deep he is */
 .bar.stamina.overdrawn { background-color: rgba(70, 6, 14, 0.85); border-color: rgba(255, 70, 80, 0.85); }
 .bar-debt { position: absolute; left: 0; top: 0; bottom: 0; background-color: rgb(255, 74, 82); }
+
+/* the web's other card bars and line (boxer.css .bar.brain 94, .bar.blood 115, .meta 116: a gradient is not USS, so each is its mid colour) */
+.bar.brain .bar-fill { background-color: rgb(255, 120, 76); }
+.bar.blood .bar-fill { background-color: rgb(120, 12, 20); }
+.card-meta { -unity-font-definition: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* the played man's status, low at the left over the footer (boxer.css .player-status 691-700, 2087-2089: 220px wide, 20px in, 8px over the footer's 56px) */
+.status {
+    position: absolute;
+    left: 20px; bottom: 64px;
+    width: 220px;
+    -unity-text-outline-width: 0.6px;
+    -unity-text-outline-color: rgba(12, 11, 9, 0.9);
+}
+.status-top {
+    flex-direction: row;
+    justify-content: space-between;
+    padding-left: 9px;
+    border-left-width: 3px;
+    border-left-color: var(--gold);
+    margin-bottom: 3px;
+    -unity-font-definition: var(--display-bold);
+    font-size: 15px;
+    letter-spacing: 1.2px;
+    color: rgb(255, 255, 255);
+}
+.status-name { overflow: hidden; flex-shrink: 1; }
+.status-tag { color: var(--gold); font-size: 13px; }
+.status .bar { margin-bottom: 2px; border-radius: 0; background-color: rgba(12, 11, 9, 0.62); }
+.status .bar.stamina { height: 4px; }
+.status .bar.adrenaline { height: 2px; }
+.status .bar.adrenaline .bar-fill { background-color: rgb(255, 138, 61); }
+
+/* the footer (boxer.css .controls 125, 1909-1911: a dark band, buttons letter-spaced, Menu in gold) */
+.controls { background-color: rgba(12, 11, 9, 0.82); padding: 10px 12px; bottom: 0; }
+.controls.watching { background-color: rgba(0, 0, 0, 0); padding: 0; bottom: auto; }
+.controls .hud-button { letter-spacing: 1.1px; -unity-font-style: bold; }
+#hud-menu { color: var(--gold); border-color: var(--gold); }

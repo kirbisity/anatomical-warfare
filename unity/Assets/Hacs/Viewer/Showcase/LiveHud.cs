@@ -30,6 +30,10 @@ namespace Hacs.Viewer.Showcase
         private VisualElement _root, _hud, _keys, _banner, _controls, _loading, _again, _bannerMenu;
         private readonly Card[] _cards = new Card[2];
         private Label _clock, _lock, _bannerText, _pausedMark;
+        // the played man's status, low at the left (boxer.css .player-status: the corner cards give way to it, on a mouse as on a phone)
+        private VisualElement _status, _statusHealthBar, _statusStamina, _statusAdrenaline;
+        private GradientFill _statusHealth;
+        private Label _statusName, _statusTag;
         private Button _pause, _keysButton, _menuButton;
         private VisualElement[] _modeStrip;
         private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
@@ -40,9 +44,9 @@ namespace Hacs.Viewer.Showcase
         private sealed class Card
         {
             public VisualElement Root;
-            public Label Name, Kd, You;
+            public Label Name, Kd, You, Meta;
             public GradientFill Health;
-            public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt;
+            public VisualElement Due, Stamina, HealthBar, StaminaBar, Debt, Brain, BloodBar, Blood;
         }
 
         /// <summary>The page's screen effects (slice V1): the flash, the icons, the dark edges, the art's glare and name.</summary>
@@ -101,9 +105,28 @@ namespace Hacs.Viewer.Showcase
             _lock.pickingMode = PickingMode.Ignore;
             _root.Add(_lock);
 
+            _status = Add(_root, "status");
+            _status.pickingMode = PickingMode.Ignore;
+            VisualElement statusTop = Add(_status, "status-top");
+            _statusName = new Label(); _statusName.AddToClassList("status-name"); statusTop.Add(_statusName);
+            _statusTag = new Label(); _statusTag.AddToClassList("status-tag"); statusTop.Add(_statusTag);
+            _statusHealthBar = Add(_status, "bar");
+            _statusHealthBar.AddToClassList("health");
+            _statusHealth = new GradientFill();
+            _statusHealth.AddToClassList("bar-fill");
+            _statusHealthBar.Add(_statusHealth);
+            VisualElement sStamina = Add(_status, "bar");
+            sStamina.AddToClassList("stamina");
+            sStamina.AddToClassList("slim");
+            _statusStamina = Add(sStamina, "bar-fill");
+            VisualElement sAdrenaline = Add(_status, "bar");
+            sAdrenaline.AddToClassList("adrenaline");
+            _statusAdrenaline = Add(sAdrenaline, "bar-fill");
+            _status.style.display = DisplayStyle.None;
+
             _keys = Add(_root, "keys");
 
-            _pausedMark = new Label("PAUSED");
+            _pausedMark = new Label(W("paused"));
             _pausedMark.AddToClassList("paused-mark");
             _root.Add(_pausedMark);
 
@@ -113,12 +136,13 @@ namespace Hacs.Viewer.Showcase
             _banner.Add(_bannerText);
             VisualElement actions = Add(_banner, "banner-actions");
             // (main.js #banner-again: the same men, the next seed; #banner-menu: home)
-            Button again = MakeButton(W("rematch"), Again, "primary");
-            again.name = "hud-again";
-            actions.Add(again);
+            // (index.html .banner-actions: Menu, then the primary button at the right)
             Button bannerMenu = MakeButton(W("menu"), RequestMenu);
             bannerMenu.name = "hud-banner-menu";
             actions.Add(bannerMenu);
+            Button again = MakeButton(W("rematch"), Again, "primary");
+            again.name = "hud-again";
+            actions.Add(again);
             _bannerMenu = bannerMenu;
             _again = again;
 
@@ -129,24 +153,25 @@ namespace Hacs.Viewer.Showcase
             Show(_loading, false);
 
             _controls = Add(_root, "controls");
+            // (index.html footer.controls: Menu, Pause, Restart; the speeds and the Watch / Play strip are the sandbox's, kept for the showcase)
+            VisualElement go = Add(_controls, "seg");
+            go.Add(_menuButton = MakeButton(W("menu"), RequestMenu));
+            _menuButton.name = "hud-menu";
+            go.Add(_keysButton = MakeButton(W("keys"), () => LegendOpen = !LegendOpen));
+            _keysButton.name = "hud-keys";
+            VisualElement transport = Add(_controls, "seg");
+            transport.Add(_pause = MakeButton(W("pause"), TogglePause));
+            transport.Add(MakeButton(W("restart"), Again));
             VisualElement speeds = Add(_controls, "seg");
-            string[] speedLabels = { "¼×", "1×", "4×" };
+            string[] speedLabels = { "\u00BC\u00D7", "1\u00D7", "4\u00D7" };
             for (int i = 0; i < 3; i++)
             {
                 float speed = SpeedValues[i];
                 speeds.Add(_speeds[i] = MakeButton(speedLabels[i], () => Watch?.Viewer?.Playback.SetSpeed(speed)));
             }
-            VisualElement transport = Add(_controls, "seg");
-            transport.Add(_pause = MakeButton("Pause", TogglePause));
-            transport.Add(MakeButton(W("restart"), Again));
             VisualElement modes = Add(_controls, "seg");
-            VisualElement go = Add(_controls, "seg");
-            go.Add(_keysButton = MakeButton("Keys (F1)", () => LegendOpen = !LegendOpen));
-            _keysButton.name = "hud-keys";
-            go.Add(_menuButton = MakeButton(W("menu"), RequestMenu));
-            _menuButton.name = "hud-menu";
             _modeStrip = new[] { modes, go };
-            string[] modeLabels = { "Watch", "Play red", "Play blue" };
+            string[] modeLabels = { W("watch"), W("playRed"), W("playBlue") };
             for (int i = 0; i < 3; i++)
             {
                 int player = i - 1;
@@ -194,7 +219,16 @@ namespace Hacs.Viewer.Showcase
             c.StaminaBar = stamina;
             c.Debt = Add(stamina, "bar-debt");
             c.Debt.style.display = DisplayStyle.None;
-            c.You = new Label("YOU"); c.You.AddToClassList("card-you"); c.Root.Add(c.You);
+            VisualElement brain = Add(c.Root, "bar");
+            brain.AddToClassList("brain");
+            c.Brain = Add(brain, "bar-fill");
+            VisualElement blood = Add(c.Root, "bar");
+            blood.AddToClassList("blood");
+            blood.style.display = DisplayStyle.None;
+            c.BloodBar = blood;
+            c.Blood = Add(blood, "bar-fill");
+            c.Meta = new Label(); c.Meta.AddToClassList("card-meta"); c.Root.Add(c.Meta);
+            c.You = new Label(W("you").ToUpperInvariant()); c.You.AddToClassList("card-you"); c.Root.Add(c.You);
             return c;
         }
 
@@ -236,12 +270,14 @@ namespace Hacs.Viewer.Showcase
             // clock kept clear of the safe area)
             bool touch = Touch;
             TouchFit(touch);
-            for (int i = 0; i < 2; i++) _cards[i].Root.style.display = touch && played ? DisplayStyle.None : DisplayStyle.Flex;
+            // (boxer.css body.playing .hud .card { visibility: hidden }: the cards give way to the status low at the left, on a mouse as on a phone;
+            // on a touch screen LiveTouch draws that status)
+            for (int i = 0; i < 2; i++) _cards[i].Root.style.visibility = played ? Visibility.Hidden : Visibility.Visible;
             Show(_keys, open && played && LegendOpen && !touch);
             Show(_controls, open);
             Show(_loading, Game && !open);
             _controls.EnableInClassList("watching", !full);
-            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = full && !touch ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = full && !touch && !Game ? DisplayStyle.Flex : DisplayStyle.None;
             _pause.parent.style.display = full ? DisplayStyle.Flex : DisplayStyle.None;
             _modeStrip[0].style.display = Game ? DisplayStyle.None : DisplayStyle.Flex;
             _modeStrip[1].style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
@@ -249,10 +285,10 @@ namespace Hacs.Viewer.Showcase
             _keysButton.EnableInClassList("on", LegendOpen);
             _bannerMenu.style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
-            if (!open) { Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); return; }
+            if (!open) { Show(_banner, false); Show(_lock, false); Show(_pausedMark, false); Show(_status, false); return; }
             Playback playback = Watch.Viewer.Playback;
             for (int i = 0; i < 3; i++) _speeds[i].EnableInClassList("on", Mathf.Abs(playback.Speed - SpeedValues[i]) < 1e-4f);
-            _pause.text = playback.Playing ? "Pause" : "Resume";
+            _pause.text = W(playback.Playing ? "pause" : "resume");
             Show(_pausedMark, full && !playback.Playing);
 
             LiveStatus status = bout.Status;
@@ -284,6 +320,35 @@ namespace Hacs.Viewer.Showcase
             bool ended = banner != null && !string.IsNullOrEmpty(banner.text) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
             if (ended) _bannerText.text = HudWords.Wins(LiveTouch.Language(), banner.kind, banner.name).ToUpperInvariant();
             Show(_banner, ended);
+            PaintStatus(bout, status, played && !touch);
+        }
+
+        /// <summary>The played man's status on a mouse screen (boxer.css .player-status: his name, how he stands, health, stamina and adrenaline, low at the left over the footer).</summary>
+        private void PaintStatus(LiveJsFrames bout, LiveStatus status, bool on)
+        {
+            int mine = Watch.Pad.Player;
+            on = on && status != null && mine >= 0 && mine < status.Men.Length && mine < bout.FighterCount;
+            Show(_status, on);
+            if (!on) return;
+            LiveMan man = status.Men[mine];
+            _statusName.text = bout.Fighter(mine).Name.ToUpperInvariant();
+            _statusTag.text = KdWord(man, bout.FighterCount > 2);
+            float now = Mathf.Clamp01(man.Health);
+            _statusHealth.style.width = Length.Percent(Mathf.Round(now * 100));
+            _statusHealth.Share = now;
+            _statusStamina.style.width = Length.Percent(Mathf.Clamp01(man.Stamina) * 100);
+            _statusAdrenaline.style.width = Length.Percent(Mathf.Clamp01(man.Adrenaline) * 100);
+        }
+
+        /// <summary>A card's corner word (main.js updateHud, fight.kd.*): how the man stands, or his knockdowns.</summary>
+        private static string KdWord(LiveMan man, bool crowd)
+        {
+            if (man.State == 2) return W(crowd ? "kd.killed" : "kd.out");
+            if (man.State == 1) return W("kd.down");
+            if ((man.Flags & LiveMan.Panicked) != 0) return W("kd.panic");
+            if ((man.Flags & LiveMan.Dazed) != 0) return W("kd.dazed");
+            if ((man.Flags & LiveMan.Reeling) != 0) return W("kd.reeling");
+            return W("kd.count").Replace("{n}", man.Knockdowns.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>(mac/phone-controls) The HUD is the touch screen's: LiveTouch's controls are drawn (a phone, -hacsTouch); a test may set it.</summary>
@@ -314,8 +379,12 @@ namespace Hacs.Viewer.Showcase
             LiveMan man = status.Men[i];
             card.Name.text = bout.Fighter(i).Name.ToUpperInvariant();
             // (main.js updateHud: the card's corner words, healthbar.js the bars)
-            card.Kd.text = man.State == 2 ? "OUT" : man.State == 1 ? "DOWN" : (man.Flags & LiveMan.Panicked) != 0 ? "PANIC" : (man.Flags & LiveMan.Dazed) != 0 ? "DAZED"
-                : (man.Flags & LiveMan.Reeling) != 0 ? "REELING" : "KD " + man.Knockdowns;
+            card.Kd.text = KdWord(man, bout.FighterCount > 2);
+            // (the web's brain-strain bar, the blood-lost bar once he bleeds, and the hand's speed: boxer.css .bar.brain, .bar.blood, .meta)
+            card.Brain.style.width = Length.Percent(Mathf.Clamp01(man.Brain) * 100);
+            card.BloodBar.style.display = man.Blood > 0f ? DisplayStyle.Flex : DisplayStyle.None;
+            card.Blood.style.width = Length.Percent(Mathf.Clamp01(man.Blood) * 100);
+            card.Meta.text = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s";
             float now = Mathf.Clamp01(man.Health);
             card.Health.style.width = Length.Percent(Mathf.Round(now * 100));
             card.Health.Share = now;
