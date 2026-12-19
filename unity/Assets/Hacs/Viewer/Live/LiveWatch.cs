@@ -83,6 +83,8 @@ namespace Hacs.Viewer
             if (bout != null && bout != Shown && bout.Opened && bout.Failure == null)
             {
                 Shown = bout;
+                // (U-WEATHER: the custom battle's weather, or null for each place's own, set before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
+                Showcase.Places.PlaceLookApplier.WeatherKey = bout.WeatherKey;
                 Viewer.Open(bout);
                 _opened = Now;
                 Script?.Rewind();

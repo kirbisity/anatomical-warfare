@@ -126,6 +126,9 @@ namespace Hacs.Game.Frames
         /// <summary>hrpl.mjs PLACES_DRAWN: the places the viewer draws as the page does.</summary>
         public static bool PlaceDrawn(string place) => place == "ring" || place == "field" || place == "sarhu" || place == "sengoku";
 
+        /// <summary>The place the page draws a bout in, `place ?? world.place ?? (ring ? 'ring' : '')`, before <see cref="PlaceDrawn"/> blanks the header's: the header's and the viewer's (U-WEATHER) one expression.</summary>
+        public static string PlaceKeyOf(string specPlace, string floorPlace, bool ring) => specPlace ?? floorPlace ?? (ring ? "ring" : "");
+
         // ---- ARENA ------------------------------------------------------------------------------------------------------------------------
 
         /// <summary>hrpl.mjs mulberry: the scenery's seeded random, mulberry32.</summary>
@@ -215,7 +218,7 @@ namespace Hacs.Game.Frames
                 else arena.Ground = 0xff6e7a4au;
             }
             // (G8, v5: the place the page draws; `place ?? world.place ?? (ring ? 'ring' : '')`, '' unless the viewer draws it, its features then not recorded)
-            string place = spec.Place ?? floor.Place ?? (arena.Ring ? "ring" : "");
+            string place = PlaceKeyOf(spec.Place, floor.Place, arena.Ring);
             if (!PlaceDrawn(place)) arena.Place = "";
             else
             {
