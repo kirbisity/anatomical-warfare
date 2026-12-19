@@ -118,8 +118,29 @@ namespace Hacs.Viewer.Showcase.Editor
         {
             string variations = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "windowsstandalonesupport", "Variations");
             if (!Directory.Exists(variations)) return false;
-            foreach (string dir in Directory.GetDirectories(variations)) if (Path.GetFileName(dir).Contains("il2cpp")) return true;
+            foreach (string dir in Directory.GetDirectories(variations)) if (Path.GetFileName(dir).Contains("il2cpp")) return Il2CppToolchain();
             return false;
+        }
+
+        /// <summary>Can IL2CPP compile its C++ here: a Visual Studio with MSVC and a Windows 10 SDK (10.0.19041 or newer)? Without them the module alone fails the build, so Mono is kept.</summary>
+        private static bool Il2CppToolchain()
+        {
+            bool msvc = false;
+            foreach (string root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) })
+            {
+                string vs = Path.Combine(root, "Microsoft Visual Studio");
+                if (!Directory.Exists(vs)) continue;
+                foreach (string year in Directory.GetDirectories(vs))
+                    foreach (string edition in Directory.GetDirectories(year))
+                        if (Directory.Exists(Path.Combine(edition, "VC", "Tools", "MSVC"))) msvc = true;
+            }
+            bool sdk = false;
+            string include = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Windows Kits", "10", "Include");
+            if (Directory.Exists(include))
+                foreach (string dir in Directory.GetDirectories(include))
+                    if (Version.TryParse(Path.GetFileName(dir), out Version v) && v >= new Version(10, 0, 19041, 0)) sdk = true;
+            if (!(msvc && sdk)) Debug.Log("[build] IL2CPP module is installed but its C++ toolchain is not (MSVC " + msvc + ", Windows SDK " + sdk + "): building with Mono");
+            return msvc && sdk;
         }
 
         public static void Build(string output) => Build(output, BuildTarget.StandaloneWindows64);
