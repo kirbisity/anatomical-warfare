@@ -126,12 +126,30 @@ namespace Hacs.Sim.Tests
                     Assert.That(armour.Has("trunk"), at + ": the torso brigandine");
                     Assert.That(armour.Has("upperArm") || armour.Has("forearm"), Is.False, at + ": no arm guards");
                     Assert.That(armour.Has("skirt"), Is.False, at + ": no tassets or faulds");
-                    Assert.That(d.Head.Kind == "mingHat" && d.Head.Design == palette["gear"]["helmet"].Text(), at + ": an iron douli");
+                    // (the owner, 12-19: the garrison, the lowest regulars, wear about half in the douli and half in the madder cloth wrap)
+                    bool wrap = unit.Inputs.Outfit.Kind == "mingGarrison" && d.Head.Kind == "clothWrap";
+                    Assert.That(wrap || d.Head.Kind == "mingHat" && d.Head.Design == palette["gear"]["helmet"].Text(), at + ": an iron douli");
                 }
                 TableMap<OutfitGuard> regions = spec.Protection?.Regions;
                 Assert.That(regions == null || !(regions.ContainsKey("UpperArm") || regions.ContainsKey("Forearm") || regions.ContainsKey("lForearm")), unit.Key + ": no arm armour figures");
             }
             Assert.That(regulars, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Garrison_DealsTheDouliAndTheMadderWrap()
+        {
+            OutfitSpec spec = T.Outfits.Outfits["mingGarrison"];
+            List<int> dealt = Dealt(spec);
+            int wraps = 0, douli = 0;
+            for (int i = 0; i < dealt.Count; i++)
+            {
+                OutfitDesignHead head = spec.Designs[dealt[i]].Head;
+                if (head.Kind == "clothWrap") { wraps++; Assert.That(head.Color, Is.EqualTo("#8e2927").Or.EqualTo("#7a2321"), "a madder wrap"); }
+                else if (head.Kind == "mingHat" && head.Design == "douli") douli++;
+            }
+            Assert.That(wraps, Is.GreaterThan(0), "some wear the wrap");
+            Assert.That(douli, Is.GreaterThan(0), "some wear the douli");
         }
 
         /// <summary>Whether a slot holds steel lames anywhere (a piece's paint `{ lames, base }`, in a list of pieces or a `{ l, r }`).</summary>

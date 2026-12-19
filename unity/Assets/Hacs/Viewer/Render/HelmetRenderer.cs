@@ -129,8 +129,10 @@ namespace Hacs.Viewer
         {
             var key = (man, k, openTop);
             if (_laid.TryGetValue(key, out InstanceBatch batch)) return batch;
-            Mesh mesh = HelmetMeshes.Make(painted ?? _meshes.File.Pieces[piece], fit.Laid[k], fit.LaidNormals[k]);
-            if (openTop) OpenCrown(mesh);
+            HelmetPiece made = painted ?? _meshes.File.Pieces[piece];
+            Mesh mesh = HelmetMeshes.Make(made, fit.Laid[k], fit.LaidNormals[k]);
+            // (the Ming head wrap covers the topknot with its own cloth ball: not opened)
+            if (openTop && made.Sheet != HeadWrap.Sheet) OpenCrown(mesh);
             batch = new InstanceBatch(mesh, painted != null ? _meshes.MaterialFor(painted) : _meshes.MaterialOf(piece), _shadows);
             _laid[key] = batch;
             _laidMeshes[key] = mesh;

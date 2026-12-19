@@ -40,15 +40,24 @@ namespace Hacs.Viewer
         /// </summary>
         public static bool Douli(string look)
         {
-            if (!look.StartsWith("look=ming", StringComparison.Ordinal)) return false;
+            var head = MingHead(look);
+            return head != null && head.Kind == "mingHat" && head.Design == "douli";
+        }
+
+        /// <summary>Whether the look's head is a Ming soldier's cloth wrap (kind clothWrap: the garrison's madder turban and hood, <see cref="HeadWrap"/>).</summary>
+        public static bool MingWrap(string look) => MingHead(look)?.Kind == "clothWrap";
+
+        /// <summary>The head of the Ming outfit design a look key names ("look=kind.design"), or null.</summary>
+        private static Hacs.Sim.OutfitDesignHead MingHead(string look)
+        {
+            if (!look.StartsWith("look=ming", StringComparison.Ordinal)) return null;
             int dot = look.LastIndexOf('.');
-            if (dot < 0 || !int.TryParse(look.Substring(dot + 1), out int design)) return false;
-            if (!DressTables.Get(out Hacs.Sim.Engine.Tables t, out _)) return false;
+            if (dot < 0 || !int.TryParse(look.Substring(dot + 1), out int design)) return null;
+            if (!DressTables.Get(out Hacs.Sim.Engine.Tables t, out _)) return null;
             string kind = look.Substring(5, dot - 5);
             var spec = t.Outfits.Outfits.ContainsKey(kind) ? t.Outfits.Outfits[kind] : null;
-            if (spec == null || design < 0 || design >= spec.Designs.Length) return false;
-            var head = spec.Designs[design].Head;
-            return head != null && head.Kind == "mingHat" && head.Design == "douli";
+            if (spec == null || design < 0 || design >= spec.Designs.Length) return null;
+            return spec.Designs[design].Head;
         }
         public static bool Galea(string look) => look == "look=legionary.0" || look == "look=centurion.0";
         public static bool Jingasa(string look) => look.StartsWith("look=ashigaru.", StringComparison.Ordinal);
@@ -82,7 +91,7 @@ namespace Hacs.Viewer
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return first && (Riot(look) || Douli(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
+            return first && (Riot(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish of one piece.</summary>
@@ -97,6 +106,7 @@ namespace Hacs.Viewer
                 // (the 勇 helmet first: LooksFinishTests pins it to mingBrigandine.0's bake, whose design is now a douli; the other douli looks are douli)
                 else if (YongHelmet(look) && first) Yong(looks, p);
                 else if (Douli(look) && first) DouliShell(looks, p);
+                else if (MingWrap(look) && first) HeadWrap.Shell(looks, p, MingHead(look).Color);
                 else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); }
                 else if (MingElite(look)) MingHood(looks, p);
                 else if (Galea(look) && first) CheekGuards(looks, p);
@@ -157,8 +167,8 @@ namespace Hacs.Viewer
             p.Positions[v * 3] = x; p.Positions[v * 3 + 1] = y; p.Positions[v * 3 + 2] = z;
         }
 
-        /// <summary>Lay decal geometry into the piece: its points join the piece's, front faces (colour alpha 0), uv 0, no colour role.</summary>
-        public static void Append(HelmetLooks looks, int index, ShellDecal.Mesh mesh)
+        /// <summary>Lay decal geometry into the piece: its points join the piece's, front faces (colour alpha 0), uv 0 unless <paramref name="uvs"/> gives them, no colour role.</summary>
+        public static void Append(HelmetLooks looks, int index, ShellDecal.Mesh mesh, List<Vector2> uvs = null)
         {
             if (mesh == null || mesh.Count == 0) return;
             HelmetPiece p = looks.File.Pieces[index];
@@ -178,6 +188,7 @@ namespace Hacs.Viewer
                 Color32 c = mesh.Colours[i];
                 rgba[v * 4] = c.r; rgba[v * 4 + 1] = c.g; rgba[v * 4 + 2] = c.b; rgba[v * 4 + 3] = 0;
                 rough[v] = mesh.Rough[i]; metal[v] = mesh.Metal[i];
+                if (uvs != null) { uv[v * 2] = uvs[i].x; uv[v * 2 + 1] = uvs[i].y; }
             }
             var indices = new int[p.Indices.Length + mesh.Triangles.Count];
             Array.Copy(p.Indices, indices, p.Indices.Length);

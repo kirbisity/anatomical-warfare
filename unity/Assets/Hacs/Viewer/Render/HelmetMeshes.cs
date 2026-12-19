@@ -140,6 +140,8 @@ namespace Hacs.Viewer
         {
             string key = sheet + "/" + kind;
             if (_textures.TryGetValue(key, out Texture2D texture)) return texture;
+            // (the Ming head wrap's cotton, HeadWrap: its weave a normal map made in code; its albedo and orm the plain stand-ins)
+            if (sheet == HeadWrap.Sheet && kind == HelmetSheetFile.Normal) return _textures[key] = HeadWrap.WeaveNormal();
             HelmetSheetFile.Image image = sheet.Length == 0 ? null : _sheets?.Find(sheet, kind) ?? MoreSheets?.Find(sheet, kind);
             // (round 22) a sheet's texture made once for every renderer that reads its file (the looks' renderer reads the replays' sheets too), and its
             // decoded pixels let go once on the GPU: 38 MB of the Mono heap that every collection scanned

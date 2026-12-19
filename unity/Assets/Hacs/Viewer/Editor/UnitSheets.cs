@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Editor
     /// Contact sheets of every unit the custom battle offers (GV-UNITS), drawn by the viewer as a battle draws them, so a unit that draws wrong is seen
     /// before the placement screen is built on it:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.UnitSheets.Render -captureOut DIR [-ffmpeg EXE]
-    ///       [-only england,ming,themes,riot (factions, groups, unit ids)] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-turn 40] [-lift 0.2] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
+    ///       [-only england,ming,themes,riot (factions, groups, unit ids)] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-turn 40] [-lift 0.2] [-design N] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
     /// The units are custombattle.js customUnitsOf's (Content/Setups CustomBattles: each faction's period-army ranks in each style, then its roster cards
     /// on foot and on horse where they ride), each man made as the battle makes the unit's first man (MakeAt(0)) and dressed in his faction's colours as
     /// the red side (armythemes.js factionThemes, themedMan). After them, every ARMY_THEMES theme on a unit of a kit it dresses ("themes"). Up to 8 men
@@ -108,6 +108,7 @@ namespace Hacs.Viewer.Editor
             // (each cell drawn at -supersample times its size and kept so, for a close look; the sheets scale it down, the edges smoothed)
             int ss = Math.Max(1, Math.Min(3, IntArg("-supersample", 2)));
             ThreeQuarter = IntArg("-turn", 40);
+            int design = IntArg("-design", -1);
             Lift = float.TryParse(Argument("-lift"), NumberStyles.Float, CultureInfo.InvariantCulture, out float lift) ? lift : 0.2f;
             string cellsDir = Path.Combine(outDir, "cells"), sheetsDir = Path.Combine(outDir, "sheets");
             Directory.CreateDirectory(cellsDir);
@@ -149,6 +150,8 @@ namespace Hacs.Viewer.Editor
                     try
                     {
                         BodyInputs raw = s.Raw();
+                        // (-design N: every kit unit in its outfit's design N, where it has one, to see one design across a faction)
+                        if (design >= 0 && raw.Outfit != null && t.Outfits.Outfits[raw.Outfit.Kind] is OutfitSpec spec && design < spec.Designs.Length) raw.Outfit.Design = design;
                         s.Kind = raw.Outfit?.Kind ?? "";
                         s.Style = raw.Style ?? "";
                         try { s.Inputs = themes.ThemedMan(raw, red); }
