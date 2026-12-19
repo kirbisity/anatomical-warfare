@@ -100,6 +100,14 @@ namespace Hacs.Sim.Physics
             return new[] { -(N(spec.Handle) + HiltKnobM), -(N(spec.Handle) - HiltGrip) };
         }
 
+        /// <summary>StrikeSpan's two numbers laid in <paramref name="into"/>, not in a new array.</summary>
+        public static void StrikeSpanInto(double[] into, Weapon weapon, Punch stroke)
+        {
+            WeaponSpec spec = weapon.Spec;
+            if (stroke == null || !JsValueRead.Truthy(stroke.Spec.Hilt)) { into[0] = N(spec.StrikeFrom); into[1] = N(spec.Length); }
+            else { into[0] = -(N(spec.Handle) + HiltKnobM); into[1] = -(N(spec.Handle) - HiltGrip); }
+        }
+
         /// <summary>arts.js hiltKnob(): the pommel's radius (m).</summary>
         public static double HiltKnob() => HiltKnobM;
 

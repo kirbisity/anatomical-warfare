@@ -34,6 +34,8 @@ namespace Hacs.Sim.Physics
         public string Side;
         /// <summary>The striking span along the weapon (physics/arts.js strikeSpan), m from the main hand: `[from, to]`.</summary>
         public double[] Span;
+        // A blade's striker is a slot of the world's pool (PhysicsState.StrikerPool): its own arrays, laid again each time it is handed out.
+        internal double[] OwnPa, OwnPb, OwnSpan;
     }
 
     /// <summary>physics.js:8320 closestBetween's `{ s, t, onFirst, onSecond }` (callers scale `t`, :8519).</summary>
@@ -276,6 +278,19 @@ namespace Hacs.Sim.Physics
             return from + s * (to - from);
         }
 
+        /// <summary>The next striker of the world's pool (made with its own arrays when the pool has none to give).</summary>
+        private static Striker NextBladeStriker(PhysicsState physics)
+        {
+            if (physics.StrikerUsed == physics.StrikerPool.Count) physics.StrikerPool.Add(new Striker { OwnPa = new double[3], OwnPb = new double[3], OwnSpan = new double[2] });
+            return physics.StrikerPool[physics.StrikerUsed++];
+        }
+
+        /// <summary>StrikerOf's fields on a pooled striker (every one set, as StrikerOf sets them).</summary>
+        private static void LayBladeStriker(Striker s, string key, int hand, double radius, string side, Weapon weapon, bool haft, double[] pa, double[] pb, double[] span)
+        {
+            s.Key = key; s.Weapon = weapon; s.Haft = haft; s.Bash = false; s.Shin = false; s.A = hand; s.B = hand; s.Pa = pa; s.Pb = pb; s.Radius = radius; s.Side = side; s.Span = span;
+        }
+
         /// <summary>physics.js:8148 handStrikers: the two hands as strikers, by fist radius (gloved or bare), made once.</summary>
         private static List<Striker> HandStrikers(World world, double fist)
         {
@@ -324,6 +339,8 @@ namespace Hacs.Sim.Physics
             // (The list is the world's scratch: refilled per attacker, read by the loop that asked, never kept.)
             List<Striker> list = world.Engine.Physics.StrikerList;
             list.Clear();
+            PhysicsState physics = world.Engine.Physics;
+            physics.StrikerUsed = 0;
             List<Striker> twoHands = HandStrikers(world, fist);
             for (int hand = 0; hand < twoHands.Count; hand += 1) list.Add(twoHands[hand]);
             // A shield bash: the left hand's blow lands with the shield's face, a broad capsule up its middle.
@@ -348,19 +365,38 @@ namespace Hacs.Sim.Physics
                 if (weapon.Spec.Rope != null) continue;
                 // The weapon, from where it starts to strike to its tip.
                 int hand = HandOf(weapon.Main);
-                string key = weapon == fighter.Weapon ? "weapon" : "offWeapon";
+                bool mainKey = weapon == fighter.Weapon;
+                string key = mainKey ? "weapon" : "offWeapon";
                 int mark = pool.Mark();
                 double[] grip = pool.Point(fighter.X, hand);
                 // (A blow with the hilt strikes with the pommel behind the hand: physics/arts.js strikeSpan.)
-                double[] span = StrikeSpan(weapon, Arms.StrokeOf(fighter, weapon));
-                // (head and end, haft's ends: kept by the striker, so new arrays; the scaled temporaries are the pool's.)
-                double[] head = V3.Add(grip, pool.Scale(weapon.Dir, span[0]));
-                double[] end = span[1] == N(weapon.Spec.Length) ? weapon.Tip : V3.Add(grip, pool.Scale(weapon.Dir, span[1]));
+                // (The striker's arrays are its own, laid here: head and end, the haft's ends, the span; the scaled temporaries are the pool's.)
+                Striker blade = NextBladeStriker(physics);
+                double[] span = blade.OwnSpan;
+                Arts.StrikeSpanInto(span, weapon, Arms.StrokeOf(fighter, weapon));
+                double[] head = blade.OwnPa;
+                double[] scaled = pool.Scale(weapon.Dir, span[0]);
+                head[0] = grip[0] + scaled[0]; head[1] = grip[1] + scaled[1]; head[2] = grip[2] + scaled[2];
+                double[] end = weapon.Tip;
+                if (!(span[1] == N(weapon.Spec.Length)))
+                {
+                    end = blade.OwnPb;
+                    scaled = pool.Scale(weapon.Dir, span[1]);
+                    end[0] = grip[0] + scaled[0]; end[1] = grip[1] + scaled[1]; end[2] = grip[2] + scaled[2];
+                }
                 // (The pommel is a knob of its own size, not the blade's: ART_MECHANICS.hilt.knob.)
-                list.Add(StrikerOf(key, hand, hand, span[0] < 0 ? Js.Max(N(weapon.Spec.Radius), HiltKnob()) : N(weapon.Spec.Radius), weapon.Main, weapon: weapon, pa: head, pb: end, span: span));
+                LayBladeStriker(blade, key, hand, span[0] < 0 ? Js.Max(N(weapon.Spec.Radius), HiltKnob()) : N(weapon.Spec.Radius), weapon.Main, weapon, false, head, end, span);
+                list.Add(blade);
                 // Its haft, short of the head (WORLD.haft): a man inside the head meets the wood (not when the pommel is what strikes).
                 if (HasHaft(world.Tables.Config, weapon.Spec) && span[0] > cfg.Haft.From)
-                    list.Add(StrikerOf(key + "Haft", hand, hand, Js.Min(cfg.Haft.Radius, N(weapon.Spec.Radius)), weapon.Main, weapon: weapon, haft: true, pa: V3.Add(grip, pool.Scale(weapon.Dir, cfg.Haft.From)), pb: head));
+                {
+                    Striker haft = NextBladeStriker(physics);
+                    double[] start = haft.OwnPa;
+                    scaled = pool.Scale(weapon.Dir, cfg.Haft.From);
+                    start[0] = grip[0] + scaled[0]; start[1] = grip[1] + scaled[1]; start[2] = grip[2] + scaled[2];
+                    LayBladeStriker(haft, mainKey ? "weaponHaft" : "offWeaponHaft", hand, Js.Min(cfg.Haft.Radius, N(weapon.Spec.Radius)), weapon.Main, weapon, true, start, head, null);
+                    list.Add(haft);
+                }
                 pool.Release(mark);
             }
             Punch punch = fighter.Punch;
@@ -467,7 +503,11 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>physics.js:8279 closestBetween: closest points between two segments: parameters s on the first, t on the second.</summary>
-        public static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2)
+        public static Closest ClosestBetween(double[] p1, double[] q1, double[] p2, double[] q2) =>
+            ClosestBetweenInto(new Closest { OnFirst = new double[3], OnSecond = new double[3] }, p1, q1, p2, q2);
+
+        /// <summary>ClosestBetween's answer laid in <paramref name="into"/> (its two arrays are kept and written over).</summary>
+        public static Closest ClosestBetweenInto(Closest into, double[] p1, double[] q1, double[] p2, double[] q2)
         {
             // (The segments' directions and offset in numbers: only the two closest points are made.)
             double d1x = q1[0] - p1[0];
@@ -520,7 +560,13 @@ namespace Hacs.Sim.Physics
                     }
                 }
             }
-            return new Closest { S = s, T = t, OnFirst = new[] { p1[0] + d1x * s, p1[1] + d1y * s, p1[2] + d1z * s }, OnSecond = new[] { p2[0] + d2x * t, p2[1] + d2y * t, p2[2] + d2z * t } };
+            into.S = s;
+            into.T = t;
+            double[] onFirst = into.OnFirst;
+            onFirst[0] = p1[0] + d1x * s; onFirst[1] = p1[1] + d1y * s; onFirst[2] = p1[2] + d1z * s;
+            double[] onSecond = into.OnSecond;
+            onSecond[0] = p2[0] + d2x * t; onSecond[1] = p2[1] + d2y * t; onSecond[2] = p2[2] + d2z * t;
+            return into;
         }
 
         /// <summary>physics.js:8323 clampShare.</summary>
@@ -817,7 +863,9 @@ namespace Hacs.Sim.Physics
                 double[] endB = endsVec.Point(defender.X, (int)capsule.B);
                 double endLength = capsule.BLength ?? 0;
                 if (endLength != 0 && !double.IsNaN(endLength)) endB = endsVec.Lerp(endA, endB, endLength);
-                Closest closest = ClosestBetween(sa, sb, endA, endB);
+                // (The closest points are the world's scratch, read here; a blow registered keeps copies of them, as it kept its own before.)
+                Closest closest = world.Engine.Physics.ClosestScratch;
+                ClosestBetweenInto(closest, sa, sb, endA, endB);
                 endsVec.Release(endsMark);
                 closest.T *= capsule.BLength ?? 1;
                 double nearX = closest.OnFirst[0] - closest.OnSecond[0];
@@ -830,10 +878,15 @@ namespace Hacs.Sim.Physics
                 // guardShelters): the clash finds it there (clashWeapons), not the fingers.
                 if (striker.Weapon != null && Wounding.HiltShelters(world.Tables, defender, capsule, closest.T, sa, sb, striker.Radius)) continue;
                 string contactKey = (prefix ??= world.Engine.Ai.Scratch.IdTexts.Of(defender.Id) + ":" + striker.Key + ":") + (capsule.Contact ?? capsule.Key);
-                double[] normal = distance > 1e-9 ? new[] { nearX * (1 / distance), nearY * (1 / distance), nearZ * (1 / distance) } : new double[] { 0, 1, 0 };
+                double[] normal = world.Engine.Physics.NormalScratch;
+                if (distance > 1e-9) { normal[0] = nearX * (1 / distance); normal[1] = nearY * (1 / distance); normal[2] = nearZ * (1 / distance); }
+                else { normal[0] = 0; normal[1] = 1; normal[2] = 0; }
                 if (!attacker.Contacts.Contains(contactKey))
                 {
                     attacker.Contacts.Add(contactKey);
+                    // (What a registered blow is given is its own: new arrays, as the closest points and the normal were made before.)
+                    closest = new Closest { S = closest.S, T = closest.T, OnFirst = new[] { closest.OnFirst[0], closest.OnFirst[1], closest.OnFirst[2] }, OnSecond = new[] { closest.OnSecond[0], closest.OnSecond[1], closest.OnSecond[2] } };
+                    normal = new[] { normal[0], normal[1], normal[2] };
                     if (striker.Weapon != null)
                     {
                         bool? landed = Wounding.RegisterWeaponImpact(world, attacker, defender, striker, closest, capsule, normal, time);
