@@ -33,6 +33,15 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void TheFightHudsOwnWords_AreTheWebsInBothLanguages()
+        {
+            Assert.That(HudWords.Of(Lang.Zh, "pause"), Is.EqualTo("暂停"));
+            Assert.That(HudWords.Of(Lang.Zh, "kd.down"), Is.EqualTo("倒地"));
+            Assert.That(HudWords.Of(Lang.En, "kd.count").Replace("{n}", "2"), Is.EqualTo("KD 2"));
+            Assert.That(HudWords.Of(Lang.Zh, "playRed"), Is.EqualTo("操作红方"));
+        }
+
+        [Test]
         public void EveryOrderTheHostTakes_HasAWordInBoth_ExceptTheTwoPlacedSquadsOnes()
         {
             // HostSpec.CommandOrderKind's kinds (this assembly does not see the sim; the HUD's own loop is the one that reads HostSpec)
