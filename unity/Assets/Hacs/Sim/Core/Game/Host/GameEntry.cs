@@ -352,6 +352,8 @@ namespace Hacs.Game.Host
         public string Place;
         /// <summary>The bout's title for the recording's header.</summary>
         public string Title;
+        /// <summary>The weather a custom battle's player chose (level.Data["weather"]["town"]["name"]); null for any other bout, or a custom one with none. Not recorded or sent: read in-process by the viewer.</summary>
+        public string WeatherKey;
 
         /// <summary>
         /// The fighter's id played for <paramref name="playAs"/> (0 red, 1 blue; -1: watched, -1 back): in a battle the setup's general (his
@@ -538,6 +540,14 @@ namespace Hacs.Game.Host
         /// visit's), its setup (customSetup: every man placed), the played side's lead, the other side's general, Battle Mode; the generals' guards
         /// are the random armies' retainers (randomarmy.js guardRetainer). <paramref name="battle"/>: the battle, settled.
         /// </summary>
+        /// <summary>The weather key a level's data carries (custombattle.js :303 `weather: { town: { name } }`), read defensively: null where any step is missing or not a string.</summary>
+        public static string WeatherKeyOf(LevelPlain data)
+        {
+            if (data == null) return null;
+            LevelPlain name = data["weather"]["town"]["name"];
+            return name.Kind == LevelPlain.Kinds.String ? name.Text() : null;
+        }
+
         private static GameBout CustomBattle(GameEntry entry, LevelPlain battle, double seed, GameContent content)
         {
             CustomBattles custom = content.Custom;
@@ -575,7 +585,7 @@ namespace Hacs.Game.Host
             setup.SimQuality = "high";
             World bout = SimSetup.CreateSim(setup, level, content.Places, call => SimWorld.CreateWorld(content.T, call, world),
                 SimGenerals.Of(content.Ai, world, content.Armies.GuardRetainer));
-            return new GameBout { Entry = entry, Setup = setup, Level = level, World = bout, Place = fought.Scene, Title = "Custom battle" };
+            return new GameBout { Entry = entry, Setup = setup, Level = level, World = bout, Place = fought.Scene, Title = "Custom battle", WeatherKey = entry.Mode == GameModes.Custom ? WeatherKeyOf(fought.Data) : null };
         }
 
         /// <summary>main.js:605-611: a name used twice gets a number.</summary>

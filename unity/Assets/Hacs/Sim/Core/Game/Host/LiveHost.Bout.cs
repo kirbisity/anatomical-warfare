@@ -41,6 +41,7 @@ namespace Hacs.Game.Host
             public double[] Lost;
             /// <summary>(lane B4c) The game's entry the bout was made from, or null (a named duel, a start's own setup).</summary>
             public GameEntry Entry;
+            public string WeatherKey;
             /// <summary>(slice S10) The tutorial's guide, for a tutorial entry's bout; else null.</summary>
             public TutorialGuide Guide;
             /// <summary>(slice u-tut2) The start that made this bout, to make it again when a tutorial's trainee dies.</summary>
@@ -75,6 +76,10 @@ namespace Hacs.Game.Host
         public PlaceFxView PlaceFx => _bout == null ? PlaceFxView.None : _bout.PlaceFx ?? (_bout.PlaceFx = PlaceFxReader.Of(_bout.World, _data.SoftGround));
         /// <summary>(lane B4c) The bout's game entry (null: none, or no bout).</summary>
         public GameEntry Entry => _bout?.Entry;
+        /// <summary>(U-WEATHER) The weather the bout's custom battle was set in (a key of the place's weather presets); null: any other bout, none chosen, or no bout. In-process only: no packet or recording carries it.</summary>
+        public string WeatherKey => _bout?.WeatherKey;
+        /// <summary>(U-WEATHER) The bout's real place key ("agincourt", "legion", ...; the recorded header blanks all but ring, field, sarhu, sengoku); null with no bout. In-process only.</summary>
+        public string PlaceKey => _bout?.Encoder.PlaceKey;
 
         /// <summary>(lane B4c) Whether the bout is over and how: its mode's own end (E-MODES' rules) or the verdict; null while it goes on or with no bout.</summary>
         public string Ended => _bout == null ? null : GameEntries.EndOf(_bout.World, _bout.Entry != null ? _data.Modes.Of(_bout.Entry.Mode) : null);
@@ -163,6 +168,7 @@ namespace Hacs.Game.Host
             string title, key, place, mode, setupJson = null;
             DataNode command = NodeOr(request, "command");
             GameEntry entry = null;
+            string weatherKey = null;
             if (NodeOr(request, "entry") != null)
             {
                 // (lane B4c) a game's entry: one of the menu's modes, made by the one path (GameEntries), its man played the side `playAs` asks for
@@ -171,6 +177,7 @@ namespace Hacs.Game.Host
                 int playAs = request.Has("playAs") && request["playAs"].IsNumber ? request["playAs"].Int() : -1;
                 GameBout made = GameEntries.Create(entry, seed ?? 1, _data.Game, _data.Modes.Of(entry.Mode), playAs);
                 world = made.World;
+                weatherKey = made.WeatherKey;
                 title = TextOr(request, "title", made.Title);
                 key = TextOr(request, "key", entry.Mode + (entry.Key != null ? "-" + entry.Key : ""));
                 place = made.Place;
@@ -216,7 +223,7 @@ namespace Hacs.Game.Host
             _bouts += 1;
             var bout = new Bout
             {
-                Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry,
+                Number = _bouts, Fight = fight, Seed = seed, SetupJson = setupJson, World = world, Host = host, Entry = entry, WeatherKey = weatherKey,
                 Encoder = new LiveEncoder(_data.T, world, new HrplSpec { Title = title, Key = key, Place = place, Stride = 1 }, _data.Faces, _wireVersion, _wireVersion >= HrplEra.Version ? _data.Era : null),
                 Wounds = new LiveWounds(_data.T, world),
                 Lost = new double[world.Fighters.Count],

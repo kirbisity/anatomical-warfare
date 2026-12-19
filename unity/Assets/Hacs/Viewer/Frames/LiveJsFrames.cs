@@ -76,6 +76,20 @@ namespace Hacs.Viewer
         public event Action<LiveJsFrames> StatusArrived;
         /// <summary>The fight's soft ground and fires (slice U-PLACEFX; <see cref="IFrameSource.PlaceFx"/>): set by whoever knows the place (CSharpSim, from the sim's world), None until then.</summary>
         public Hacs.Sim.Engine.PlaceFxView PlaceFx { get; set; } = Hacs.Sim.Engine.PlaceFxView.None;
+        /// <summary>(U-WEATHER) The weather a custom battle was chosen to be fought in (a preset key of the place), null for any other bout or producer; set with <see cref="PlaceFx"/>, read by LiveWatch before the place's look is applied.</summary>
+        public string WeatherKey { get; set; }
+        /// <summary>(U-WEATHER) The bout's real place key, in-process only (the header blanks all but four places). Set, it fills <see cref="Arena"/>'s Place in memory where the header left it empty; the recorded bytes and the arena's features stay as they came.</summary>
+        public string PlaceKey
+        {
+            get => _placeKey;
+            set
+            {
+                _placeKey = value;
+                ArenaInfo arena = Arena;
+                if (arena != null && string.IsNullOrEmpty(arena.Place) && !string.IsNullOrEmpty(value)) arena.Place = value;
+            }
+        }
+        private string _placeKey;
         /// <summary>The wounds as they came: a wounds file's records, growing (FX-B's blood reads it as it reads a file).</summary>
         public WoundRecord Wounds { get; private set; } = WoundRecord.Live("");
         /// <summary>The bout's own recording (sim.js createRecorder, JSON: replayRecording fights it again), once it has ended.</summary>

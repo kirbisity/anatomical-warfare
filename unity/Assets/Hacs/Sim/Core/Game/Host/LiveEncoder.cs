@@ -40,6 +40,9 @@ namespace Hacs.Game.Host
         /// <summary>The events' kind and text tables and how far the world's events are collected.</summary>
         public readonly HrplEventState Events = new HrplEventState();
 
+        /// <summary>(U-WEATHER) The bout's real place key (the header's own expression, before it blanks a place the page does not draw); in-process only, never in the recorded bytes.</summary>
+        public readonly string PlaceKey;
+
         public LiveEncoder(Tables t, World world, HrplSpec spec, HrplFaceManifest faces, int version = HrplHeaderRecords.Version, RiderEra era = null)
         {
             _era = era ?? RiderEra.None();
@@ -51,6 +54,7 @@ namespace Hacs.Game.Host
             _spec = spec;
             IBoutView bout = world;
             _arena = HrplHeaderRecords.Arena(bout, spec);
+            PlaceKey = HrplHeaderRecords.PlaceKeyOf(spec.Place, bout.Arena.Place, bout.Arena.Ring);
             int[] mounts = HrplFrames.MountsAtStart(bout);
             State = new HrplFrameState { MountOf = mounts, Previous = new int[bout.Men.Count][] };
             for (int i = 0; i < bout.Men.Count; i++)
