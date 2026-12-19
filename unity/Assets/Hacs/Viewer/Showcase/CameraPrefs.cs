@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Whether the camera breathes: the kept choice, else on unless the motion is reduced.</summary>
         public static bool Breath()
         {
-            bool reduced = Motion.IsReduced(Motion.FromStored(PlayerPrefs.GetInt(Hacs.Prefs.PrefKeys.Motion, 0)), OsMotion.Reduced());
+            bool reduced = Hacs.Menu.Motion.IsReduced(Hacs.Menu.Motion.FromStored(PlayerPrefs.GetInt(Hacs.Prefs.PrefKeys.Motion, 0)), OsMotion.Reduced());
             return DisplaySettings.Read(new Store(), DisplaySettings.CameraBreath, reduced) == "on";
         }
     }
