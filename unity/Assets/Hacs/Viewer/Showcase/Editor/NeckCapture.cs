@@ -30,7 +30,7 @@ namespace Hacs.Viewer.Showcase.Editor
             float distance = float.Parse(ShowcaseCapture.Argument("-distance") ?? "0.55", System.Globalization.CultureInfo.InvariantCulture);
             float drop = float.Parse(ShowcaseCapture.Argument("-drop") ?? "0.14", System.Globalization.CultureInfo.InvariantCulture);
             float yaw = float.Parse(ShowcaseCapture.Argument("-yaw") ?? "35", System.Globalization.CultureInfo.InvariantCulture);
-            bool roles = Environment.GetCommandLineArgs().Contains("-roles");
+            bool roles = global::Hacs.Prefs.EditorArgs.Get().Contains("-roles");
             var looks = new List<int>();
             foreach (string l in (ShowcaseCapture.Argument("-looks") ?? "-1,3").Split(',')) looks.Add(int.Parse(l));
             var shots = new Queue<(string Fight, int Man, int Frame, int Look, bool Bare)>();

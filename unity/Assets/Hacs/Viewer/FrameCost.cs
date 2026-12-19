@@ -35,7 +35,7 @@ namespace Hacs.Viewer
         // ---- (w4p) the longest frames, each with its parts: Stopwatch laps, so in any build (the player's proof as the editor's) -------------------
 
         /// <summary>Whether the longest frames are kept (-slowProbe asks for them).</summary>
-        public static bool Longest = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-slowProbe") >= 0;
+        public static bool Longest = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-slowProbe") >= 0;
         private const int Kept = 5;
         private static readonly string[] PartNames = new string[Most];
         private static readonly double[] PartNow = new double[Most];

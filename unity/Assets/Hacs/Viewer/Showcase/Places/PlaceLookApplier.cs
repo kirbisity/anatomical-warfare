@@ -65,7 +65,7 @@ namespace Hacs.Viewer.Showcase.Places
         private static readonly Dictionary<string, PlaceFamily> _made = new Dictionary<string, PlaceFamily>();
         private static string _skyMade = "";
 
-        private static PlaceTier TierFromCommandLine() => TierFor(Environment.GetCommandLineArgs(), Application.isMobilePlatform);
+        private static PlaceTier TierFromCommandLine() => TierFor(global::Hacs.Prefs.EditorArgs.Get(), Application.isMobilePlatform);
 
         /// <summary>The tier a command line asks for (<c>-placeTier phone|pc</c>); with none, the phone's on a mobile player (the iPhone build has no command line), else the PC's.</summary>
         public static PlaceTier TierFor(string[] args, bool mobile)

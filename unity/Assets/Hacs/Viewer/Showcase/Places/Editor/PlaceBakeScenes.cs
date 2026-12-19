@@ -213,7 +213,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         /// <summary>-placeKeys a,b [-placeForce]: stand those proof scenes.</summary>
         public static void BuildFromArgs()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             bool force = Array.IndexOf(args, "-placeForce") >= 0;
             int at = Array.IndexOf(args, "-placeKeys");
             string[] keys = at >= 0 && at + 1 < args.Length ? args[at + 1].Split(',') : Keys;
@@ -224,7 +224,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
         public static void BuildAndBakeFromArgs()
         {
             BuildFromArgs();
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-placeKeys");
             string[] keys = at >= 0 && at + 1 < args.Length ? args[at + 1].Split(',') : Keys;
             DataFolder pack = DataFolder.Content();

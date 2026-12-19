@@ -624,7 +624,7 @@ namespace Hacs.Viewer
         /// parity looks hold). Only the drawn skin moves; the sim's radii are untouched. On for a run started with <c>-neckSlim</c> on the command
         /// line (the before-and-after sheets: UnitSheets ... -neckSlim; read from the command line so a domain reload keeps it).
         /// </summary>
-        public static bool NeckSlim = Array.IndexOf(Environment.GetCommandLineArgs(), "-neckSlim") >= 0;
+        public static bool NeckSlim = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-neckSlim") >= 0;
 
         // the neck's middle and base measured (t of the neck), the least scale, ANSUR II's neck base over neck girth (men 1.11, women 1.14, BMI under 25),
         // the scale's ease along the neck (t) and out from its axis (in radii of the middle)

@@ -1896,7 +1896,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>Round 20: a long thing nearer than this (m) to the line of sight, on its near part, blocks it.</summary>
         public const float ShaftSight = 0.25f;
         /// <summary>Round 20: whether the lens keeps clear of the men's long things (<c>-hacsShaftsFree</c> on the command line turns it off: the before stills).</summary>
-        public static readonly bool ShaftKeepOut = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsShaftsFree") < 0;
+        public static readonly bool ShaftKeepOut = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShaftsFree") < 0;
 
         /// <summary>Round 20: whether the eye is out of every man's reach and every long thing's clearance.</summary>
         private bool Clear(FrameBuffer frame, Vector3 eye, float near)

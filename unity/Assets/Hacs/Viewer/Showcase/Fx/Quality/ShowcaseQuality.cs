@@ -44,7 +44,7 @@ namespace Hacs.Viewer.Showcase.Fx
         {
             bool phone = Application.isMobilePlatform || Places.PlaceLookApplier.Tier == Places.PlaceTier.Phone;
             QualityChoice c = QualityRules.Choose(Pref, phone);
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             for (int i = 0; i + 1 < args.Length; i++)
                 if (args[i] == "-lookQuality" && QualityRules.Parse(args[i + 1], out LookQuality q)) { c.Quality = q; c.FromPrefs = false; c.GradingOnly = QualityRules.IsPhoneLow(args[i + 1]); }
             return c;

@@ -49,7 +49,7 @@ namespace Hacs.Viewer.Showcase.Fx
 
         public static void Begin()
         {
-            if (_trace == null && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fxWarmTrace") >= 0) BeginTrace();
+            if (_trace == null && System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-fxWarmTrace") >= 0) BeginTrace();
             if (!On || _begun) return;
             _begun = true;
             var variants = Resources.Load<ShaderVariantCollection>(Folder + "/" + VariantsName);

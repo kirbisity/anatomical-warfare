@@ -17,13 +17,13 @@ namespace Hacs.Viewer
         /// (a bench's switch, <c>-hacsFrameAsBefore</c> on the command line) Round 26's frame work as it was: the hands on the thread pool, the
         /// blood run whole on the main thread, the sound packets read in the sim's pump. For before-and-after runs on one build.
         /// </summary>
-        public static readonly bool AsBefore = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsFrameAsBefore") >= 0;
+        public static readonly bool AsBefore = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsFrameAsBefore") >= 0;
 
         /// <summary>
         /// (round 30) A live battle's blood: the next frame's men made ahead on the workers between draws (BloodPlayer.RunLive), unless
         /// <c>-noBloodAhead</c> is on the command line (round 26's one frame a draw on the main thread, for before-and-after runs).
         /// </summary>
-        public static readonly bool BloodAhead = Array.IndexOf(Environment.GetCommandLineArgs(), "-noBloodAhead") < 0;
+        public static readonly bool BloodAhead = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-noBloodAhead") < 0;
 
         /// <summary>
         /// (round 30) The workers a live frame's blood is made ahead on: one (it has a whole draw to be done in; two at once took the sim's worker's
@@ -44,7 +44,7 @@ namespace Hacs.Viewer
         /// <summary>A whole-number command-line value after <paramref name="name"/>, clamped; null when not given or not a number.</summary>
         private static int? Argument(string name, int least, int most)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             if (at < 0 || at + 1 >= args.Length || !int.TryParse(args[at + 1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n)) return null;
             return Math.Max(least, Math.Min(most, n));
@@ -55,7 +55,7 @@ namespace Hacs.Viewer
 
         private static ThreadPriority PriorityAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-viewerWorkerPriority");
             return at >= 0 && at + 1 < args.Length && string.Equals(args[at + 1], "normal", StringComparison.OrdinalIgnoreCase) ? ThreadPriority.Normal : ThreadPriority.BelowNormal;
         }

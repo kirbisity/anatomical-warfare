@@ -59,7 +59,7 @@ namespace Hacs.Viewer.Audio
                 Debug.LogWarning("[audio] the kept sound settings could not be read (" + e.Message + "): the page's defaults");
             }
             settings.PageMix = PlayerPrefs.GetInt(PageMixKey, 0) != 0;
-            foreach (string arg in Environment.GetCommandLineArgs())
+            foreach (string arg in global::Hacs.Prefs.EditorArgs.Get())
             {
                 if (arg == "-pagemix") settings.PageMix = true;
                 else if (arg == "-unitymix") settings.PageMix = false;

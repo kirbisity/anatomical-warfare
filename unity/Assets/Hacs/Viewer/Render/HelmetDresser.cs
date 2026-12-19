@@ -37,8 +37,8 @@ namespace Hacs.Viewer
         /// cloth out where the head stands through it, so a coif's or aventail's fall looks the same fitted or not (proof crowd-helmet-fit), and the
         /// fits, made on the main thread as the templates' heads come, cost custom500 0.43x to 0.32x of real time on the Mac.
         /// </summary>
-        public static bool CrowdFit = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsCrowdHelmetFit") is int at && at >= 0 && at + 1 < System.Environment.GetCommandLineArgs().Length
-            && System.Environment.GetCommandLineArgs()[at + 1] != "0";
+        public static bool CrowdFit = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdHelmetFit") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
+            && global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0";
         /// <summary>(w4l) The crowd's helmet fits, one a template's head and pieces, and each crowd man's laid-mesh name for his.</summary>
         private readonly System.Collections.Generic.Dictionary<string, ManFit> _crowdFits = new System.Collections.Generic.Dictionary<string, ManFit>();
         private string[] _crowdLaidIds = System.Array.Empty<string>();

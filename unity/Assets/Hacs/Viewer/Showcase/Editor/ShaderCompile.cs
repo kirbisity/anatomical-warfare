@@ -48,7 +48,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 Debug.Log("[showcase] " + shader.name + (errors.Length == 0 ? " compiles" : " ERRORS:\n" + errors));
                 if (errors.Length > 0) bad++;
             }
-            EditorApplication.Exit(bad == 0 ? 0 : 1);
+            global::Hacs.Prefs.EditorArgs.Exit(bad == 0 ? 0 : 1);
         }
     }
 }

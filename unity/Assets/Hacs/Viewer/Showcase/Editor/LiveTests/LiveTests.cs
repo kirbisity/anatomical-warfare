@@ -24,7 +24,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         static LiveTests()
         {
-            if (Application.isBatchMode && Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsLive") < 0) return;
+            if (Application.isBatchMode && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsLive") < 0) return;
             EditorApplication.update += Tick;
             // (a PlayMode run goes through a domain reload, which drops the callbacks: the run's id is kept, and the report registered again)
             string playing = SessionState.GetString(PlayRun, "");

@@ -43,7 +43,7 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The controls are wanted on this device: a mobile player, a touch screen, or -hacsTouch.</summary>
         public static bool Wanted =>
-            Application.isMobilePlatform || Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsTouch") >= 0
+            Application.isMobilePlatform || Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsTouch") >= 0
 #if ENABLE_INPUT_SYSTEM
             || UnityEngine.InputSystem.Touchscreen.current != null
 #endif

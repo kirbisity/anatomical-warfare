@@ -193,13 +193,13 @@ namespace Hacs.Viewer.Editor
                 {
                     if (step()) return;
                     EditorApplication.update -= Tick;
-                    EditorApplication.Exit(0);
+                    global::Hacs.Prefs.EditorArgs.Exit(0);
                 }
                 catch (Exception e)
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[viewer] " + e);
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -312,7 +312,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }

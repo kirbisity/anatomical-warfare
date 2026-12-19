@@ -16,7 +16,7 @@ namespace Hacs.Viewer
     /// </summary>
     public static class RenderProbe
     {
-        public static readonly bool On = Array.IndexOf(Environment.GetCommandLineArgs(), "-renderProbe") >= 0;
+        public static readonly bool On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-renderProbe") >= 0;
 
         private static readonly string[] Words =
         {

@@ -58,7 +58,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
@@ -253,7 +253,7 @@ namespace Hacs.Viewer.Editor
                         File.WriteAllText(Path.Combine(outDir, "battles.md"), table.ToString());
                         viewer.ViewCamera.targetTexture = null;
                         target.Release();
-                        EditorApplication.Exit(failures == 0 ? 0 : 1);
+                        global::Hacs.Prefs.EditorArgs.Exit(failures == 0 ? 0 : 1);
                         return;
                     }
                     Battle b = battle;
@@ -293,7 +293,7 @@ namespace Hacs.Viewer.Editor
                     EditorApplication.update -= Tick;
                     Debug.LogError("[g10] " + (battle?.Key ?? "") + ": " + e);
                     try { battle?.Pipe?.Close(); } catch (Exception) { }
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;

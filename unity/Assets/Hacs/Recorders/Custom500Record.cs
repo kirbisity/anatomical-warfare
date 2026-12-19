@@ -25,7 +25,7 @@ namespace Hacs.Recorders
         public void RecordCustom500()
         {
             int steps = 600;
-            string[] args = System.Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "-steps") steps = int.Parse(args[i + 1]);
             var data = CSharpSim.Data;
             // (GameRequest.Custom(BigBattle.CustomFile(...), seed: 1, playAs: -1)'s entry, as EntryJson writes it)

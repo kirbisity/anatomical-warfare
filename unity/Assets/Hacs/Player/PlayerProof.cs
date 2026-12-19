@@ -43,7 +43,7 @@ namespace Hacs.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Hook()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsProof");
             if (at < 0 || at + 1 >= args.Length) return;
             var go = new GameObject("Anatomical Warfare player proof");
@@ -536,6 +536,10 @@ namespace Hacs.Player
             Line(ok ? "PROOF DONE" : "PROOF FAILED");
             File.WriteAllText(Path.Combine(_dir, ok ? "proof.ok" : "proof.failed"), "");
             yield return null;
+#if UNITY_EDITOR
+            // (the live bridge's "play" job: Quit is ignored in the editor, so the run leaves Play instead)
+            if (global::Hacs.Prefs.EditorArgs.Bridged) UnityEditor.EditorApplication.isPlaying = false;
+#endif
             Application.Quit(ok ? 0 : 1);
         }
 
@@ -574,7 +578,7 @@ namespace Hacs.Player
             _live = live;
             _director = director;
             // (-hacsSet Field=value,Field=value: fields of the showcase's profile set for this run, to find what a frame's time is spent on; the look is the kept one without it)
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int set = Array.IndexOf(args, "-hacsSet");
             if (set >= 0 && set + 1 < args.Length)
             {

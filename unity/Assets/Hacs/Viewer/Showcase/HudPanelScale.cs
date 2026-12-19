@@ -59,7 +59,7 @@ namespace Hacs.Viewer.Showcase
         /// they lay out as its phone layouts do (an iPhone 16 Pro: 393 by 852 upright), not the desktop's 1280 by 720 squeezed onto it. A mobile
         /// player, or -hacsPhone (the proofs at a phone's size in the editor).
         /// </summary>
-        public static bool Phone => Application.isMobilePlatform || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsPhone") >= 0;
+        public static bool Phone => Application.isMobilePlatform || System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsPhone") >= 0;
 
         /// <summary>
         /// The panel scale that makes one of its units the web's CSS px on a screen of <paramref name="dpi"/>: on a phone its device pixel ratio

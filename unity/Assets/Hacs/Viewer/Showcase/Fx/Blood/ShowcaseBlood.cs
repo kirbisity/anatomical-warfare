@@ -79,9 +79,9 @@ namespace Hacs.Viewer.Showcase.Blood
             // (the bench's "without": -noBlood on the command line)
             // (slice V1: on in the player as in the editor. LS7's player drew the decals magenta: URP strips a decal shader's screen-space passes from a build whose renderers
             // have no decal feature, and this one is added at run time; the build now puts the feature on the renderer while it builds: PlayerBuild, NewDecalFeature)
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             On = Array.IndexOf(args, "-noBlood") < 0;
-            _log = Array.IndexOf(Environment.GetCommandLineArgs(), "-bloodLog") >= 0;
+            _log = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-bloodLog") >= 0;
         }
 
         private static string WoundsFolder => Path.Combine(Application.dataPath, "Hacs", "Viewer", "Showcase", "Fx", "Blood", "Wounds");

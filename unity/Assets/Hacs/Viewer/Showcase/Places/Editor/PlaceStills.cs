@@ -162,7 +162,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
             int at = 0, total = passes.Length * frames.Length * weathers.Length;
             void Next()
             {
-                if (at >= total) { PlaceLookApplier.WeatherKey = null; EditorApplication.Exit(0); return; }
+                if (at >= total) { PlaceLookApplier.WeatherKey = null; global::Hacs.Prefs.EditorArgs.Exit(0); return; }
                 string weather = weathers[at % weathers.Length];
                 int run = at / weathers.Length;
                 string pass = passes[run / frames.Length], frame = frames[run % frames.Length];
@@ -390,13 +390,13 @@ namespace Hacs.Viewer.Showcase.Places.Editor
                 {
                     if (step()) return;
                     EditorApplication.update -= Tick;
-                    if (exit) EditorApplication.Exit(0);
+                    if (exit) global::Hacs.Prefs.EditorArgs.Exit(0);
                 }
                 catch (Exception e)
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[places] " + e);
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -404,7 +404,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }

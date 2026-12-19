@@ -33,7 +33,7 @@ namespace Hacs.Viewer.Showcase.Editor
             foreach (string old in new[] { "proof.ok", "proof.failed", "battle.txt" }) File.Delete(Path.Combine(dir, old));
             ShaderUtil.allowAsyncCompilation = false;
             // (round 26: -slowProbeDeep, the profiler's deep profile for the call sites under the live watch: times inflated, shares kept)
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-slowProbeDeep") >= 0) UnityEditorInternal.ProfilerDriver.deepProfiling = true;
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-slowProbeDeep") >= 0) UnityEditorInternal.ProfilerDriver.deepProfiling = true;
             EditorSceneManager.OpenScene(MenuScene);
             SessionState.SetBool(Flag, true);
             SessionState.SetFloat(StartedKey, (float)EditorApplication.timeSinceStartup);
@@ -54,7 +54,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 // (round 31, -hudShots DIR: the HUD's and the menu's stills; the proof's end waits for them, and they end it)
                 if (HudShots.On) { HudShots.Tick(_target); if (HudShots.Done) Finish(0); return; }
                 // (round 33, -census: the managed heap the live battle holds when its battle.txt is written, after the seconds asked)
-                if (!_censused && File.Exists(Path.Combine(dir, "battle.txt")) && Array.IndexOf(Environment.GetCommandLineArgs(), "-census") >= 0) { _censused = true; LiveCensus(); }
+                if (!_censused && File.Exists(Path.Combine(dir, "battle.txt")) && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-census") >= 0) { _censused = true; LiveCensus(); }
                 if (File.Exists(Path.Combine(dir, "proof.ok"))) Finish(0);
                 else if (File.Exists(Path.Combine(dir, "proof.failed"))) Finish(1);
                 // (the proof's last still waits for the end of a frame a batch editor never draws to a screen: battle.txt written 10 s ago is the end)
@@ -146,25 +146,25 @@ namespace Hacs.Viewer.Showcase.Editor
             _focus = Focus(viewer);
             Capture(dir, viewer, name, log: true);
             // (mac/natural-edges, -proofOverview: the floor and its edges from two high corners, the battle's camera put back after)
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofOverview") >= 0) Overview(dir, viewer, name);
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-proofOverview") >= 0) Overview(dir, viewer, name);
             // (mac/looks-w5, -proofNear kind[/design]: the camera a few metres from the nearest man of that outfit, for his head or his horse's tack)
             string nearKind = ShowcaseCapture.Argument("-proofNear");
             if (nearKind != null) { _nearName = name; _nearMan = NearestOf(viewer, nearKind); _nearWait = 0; }
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofParts") >= 0)
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-proofParts") >= 0)
             {
                 _partsName = name;
                 _partsPhase = 1;
                 _partsWait = 0;
                 DrawParts.Kit = false;
             }
-            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDetailAB") >= 0)
+            else if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdDetailAB") >= 0)
             {
                 _partsName = name;
                 _detailPhase = 1;
                 _partsWait = 0;
                 viewer.Bodies.SwapCrowdDetail();
             }
-            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofCutAB") >= 0)
+            else if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-proofCutAB") >= 0)
             {
                 _partsName = name;
                 _cutPhase = 1;
@@ -172,7 +172,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 HeadRenderer.HeadBankOn = false;
                 HandsFeetRenderer.ShoesByShape = false;
             }
-            else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofFaces") >= 0)
+            else if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-proofFaces") >= 0)
             {
                 _partsName = name;
                 _facePhase = 1;
@@ -486,7 +486,7 @@ namespace Hacs.Viewer.Showcase.Editor
             SessionState.EraseBool(Flag);
             SlowFrameProbe.Finish();
             if (_target != null) { _target.Release(); _target = null; }
-            EditorApplication.Exit(code);
+            global::Hacs.Prefs.EditorArgs.Exit(code);
         }
     }
 }
