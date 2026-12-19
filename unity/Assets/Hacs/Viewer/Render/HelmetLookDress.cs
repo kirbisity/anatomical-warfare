@@ -394,9 +394,9 @@ namespace Hacs.Viewer
         }
 
         /// <summary>
-        /// The regular's douli (斗笠盔; the owner's rule, ming-* photos): the bake's round bowl, tuft and rolled brim replaced by a low iron cone
-        /// over a wide flat brim, a riveted band round its foot and a small knob at its point, no plume. Sized from the baked bowl: the cone's foot
-        /// on the bowl's at the brim, its brim reaching 0.08 m out. Iron, a little dark and dull from the forge, both faces of the brim.
+        /// The regular's douli (斗笠盔; the owner's rule, ming-* photos): the bake's round bowl, tuft and rolled brim replaced by a tall, steep iron
+        /// kettle cone over a narrow flat brim, a riveted band round its foot and a small knob at its point, no plume. Sized from the baked bowl: the
+        /// cone's foot on the bowl's at the brim, its point at least 0.165 m up the head, its brim reaching 45 mm out. Iron, a little dark and dull from the forge, both faces of the brim.
         /// </summary>
         public static void DouliShell(HelmetLooks looks, int index)
         {
@@ -424,7 +424,7 @@ namespace Hacs.Viewer
             const byte rough = 42, metal = 215;
             var mesh = new ShellDecal.Mesh();
             const int sides = 32;
-            float height = Math.Max(0.08f, 0.118f - brimY), reach = 0.078f, droop = 0.008f;
+            float height = Math.Max(0.125f, 0.165f - brimY), reach = 0.045f, droop = 0.006f;
             Vector3 Way(int s) { float th = 2 * Mathf.PI * s / sides; return new Vector3(Mathf.Cos(th), 0, Mathf.Sin(th)); }
             // the cone: a little full in its sides (a hammered cone, not a pyramid), from the foot to the knob's neck
             const int rings = 7;
@@ -433,7 +433,7 @@ namespace Hacs.Viewer
             {
                 float u = k / (float)rings * 0.9f;
                 r[k] = foot * (1 - u);
-                y[k] = brimY + height * (u + 0.45f * u * (1 - u));
+                y[k] = brimY + height * (u + 0.3f * u * (1 - u));
             }
             int coneFirst = mesh.Count;
             for (int k = 0; k <= rings; k++)

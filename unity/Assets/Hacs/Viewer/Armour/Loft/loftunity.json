@@ -8,11 +8,12 @@
     "loose": 1.07,
     "sleeve": 1.85,
     "sleeveLoose": 1.2,
-    "skirt": 1.7,
-    "skirtFlare": 0.15,
-    "skirtFlareTo": 0.35,
-    "skirtLoose": 1.27,
-    "skirtWeighAt": 0.3,
+    "skirt": 1.56,
+    "skirtFlare": 0.06,
+    "skirtFlareTo": 0.4,
+    "skirtLoose": 1.12,
+    "skirtLegs": true,
+    "skirtSway": 0.45,
     "unbelted": true
    }
   },

@@ -733,9 +733,14 @@ namespace Hacs.Viewer
                 DressValue flareTo = topShape.Get("skirtFlareTo");
                 ArmourRings topSkirt = HungSkirt(SkirtRings(SkirtTo(topShape.Get("skirt").Number), Count(flareTo.IsNull ? 5 : 7), skirtFlare.IsNull ? 0.45 : skirtFlare.Number,
                     flareAt: flareTo.IsNull ? double.NaN : SkirtTo(flareTo.Number)));
+                // (Unity: `skirtSway`, a share of the hung skirt's free swing on the GPU: a close robe weighed to the thighs sways a little at its hem only)
+                double swayShare = Js2.Num(topShape.Get("skirtSway"), 1);
+                if (swayShare != 1) foreach (ArmourRing ring in topSkirt) ring.Hung *= swayShare;
                 // (Unity: `skirtLoose`, how far a long robe's skirt stands off the body, so a thigh thrust forward in a stride stays under it)
                 int robeFrom = mesh.Count;
-                Loft(mesh, topSkirt, sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+                // (Unity: `skirtLegs`, a close robe weighed to the shins too, so below the knee it follows each leg rather than riding the thigh's line out)
+                int[] robeBones = Js2.Truthy(topShape.Get("skirtLegs")) ? new[] { Rig.Pelvis, Rig.LThigh, Rig.RThigh, Rig.LShin, Rig.RShin } : hanging3;
+                Loft(mesh, topSkirt, sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => robeBones);
                 // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
                 // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
                 DressValue weighTo = topShape.Get("skirtWeighAt");
@@ -1307,13 +1312,9 @@ namespace Hacs.Viewer
                     bool tailored = own && cut != null && !armoured;
                     ShapeFunc padded = tailored && cut.Has("pads") ? (ring, angle) => 1 + cut.N("pads") * Math.Exp(-Math.Pow((ring.T + 0.05) / 0.14, 2)) : (ShapeFunc)null;
                     PaintFunc forePattern = tailored && Js2.Truthy(topLook.Get("block")) && !cut["block"].IsNull ? (ring, angle, index, step) => "block" : sleevePattern;
-                    // (Unity: under a Ming arm guard the sleeve is the guard's own, riveted to the lames, BuildBibo; the top's shows only at the shoulder's
-                    // head under the cop, where the guard begins, so it cannot come out between the rigid lames as the arm bends)
-                    if (own && BiboOf(armor, kit) != null)
-                    {
-                        Loft(mesh, UpperArmRings(head, 0, Count(2)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
-                        return;
-                    }
+                    // (Unity: under a Ming arm guard the sleeve is the guard's own, riveted to the lames, BuildBibo; the top's is not drawn at all, so
+                    // neither a stub on the shoulder by the collar nor cloth between the rigid lames as the arm bends shows)
+                    if (own && BiboOf(armor, kit) != null) return;
                     Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
