@@ -310,6 +310,7 @@ namespace Hacs.Menu.UI
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
             MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
             var screen = new VersusScreen(_strings, fighters, Environment.TickCount, mine, Sheets(), stage: VersusStage.Kept, kits: fighters.Kits, creator: fighters.Creator(mine));
+            screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };   // a made man starts in the face the player wears
             screen.Back += Back;
             screen.Fought += (red, blue) =>
             {

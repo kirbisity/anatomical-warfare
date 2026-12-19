@@ -4,29 +4,28 @@ using System.Globalization;
 using Hacs.Menu.Setup;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static Hacs.Menu.UI.CreatorWidgets;
 
 namespace Hacs.Menu.UI
 {
     /// <summary>
-    /// The Deadliest Warrior character creator (menu.js wizard, the basic Unity version): a panel over the versus screen with the steps of
-    /// <see cref="FighterCreator"/> (who he is, his body, his kit, ready), Back and Next, and at the end Save into the red or the blue corner. The first step
-    /// also lists the fighters made, each with Edit and Delete. Built in code like the screen it sits in; each step is drawn again whenever a choice changes it,
-    /// except the sliders, which only move their own word. Words are the web's `wizard.*` strings where it has them, <see cref="CreatorWords"/> otherwise.
+    /// The Deadliest Warrior character creator (menu.js wizard, ten steps like the web's): a panel over the versus screen with the steps of
+    /// <see cref="FighterCreator"/> (who, body, eating, training, style, arms, gear, look, hair, ready), Back and Next, the man's cost and his code (Copy) on every
+    /// step, and at the end Save into the red or the blue corner. The first step also lists the fighters made, each with Edit and Delete. Built in code like the
+    /// screen it sits in; each step is drawn again whenever a choice changes it, except the sliders, which only move their own words. Words are the web's `wizard.*`
+    /// strings where it has them, <see cref="CreatorWords"/> otherwise. The steps are in <c>Creator/</c> (partial: CreatorStepsBody, CreatorStepsKit, CreatorStepsLook).
     /// </summary>
-    public sealed class VersusCreatorPanel : IDisposable
+    public sealed partial class VersusCreatorPanel : IDisposable
     {
-        private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
-        private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
-        private static readonly Color On = new Color(0.93f, 0.86f, 0.7f, 0.25f);
-        private static readonly Color Off = new Color(0, 0, 0, 0.2f);
-
         private readonly Strings _strings;
         private readonly VersusFighters _fighters;
         private readonly FighterCreator _creator;
-        private readonly Label _title, _count, _note;
+        private readonly CreatorPicker _picker;
+        private readonly Label _title, _count, _note, _cost, _copied;
         private readonly VisualElement _body, _dots;
         private readonly Button _back, _next;
         private int _step;
+        private bool _gearMoreOpen;
 
         public VersusCreatorPanel(Strings strings, VersusFighters fighters, FighterCreator creator)
         {
@@ -45,12 +44,38 @@ namespace Hacs.Menu.UI
             _count = new Label { name = "creator-step" };
             _count.style.color = Dim;
             _count.style.fontSize = 13;
+            _cost = new Label { name = "creator-cost" };
+            _cost.style.color = Gold;
+            _cost.style.fontSize = 14;
+            _cost.style.marginRight = 12;
+            var copy = Flat("creator-copy");
+            copy.clicked += CopyCode;
+            copy.style.paddingTop = copy.style.paddingBottom = 2;
+            copy.style.fontSize = 13;
+            _copyButton = copy;
+            var bar = new VisualElement { name = "creator-bar" };
+            bar.style.flexDirection = FlexDirection.Row;
+            bar.style.alignItems = Align.Center;
+            bar.style.justifyContent = Justify.SpaceBetween;
+            var left = new VisualElement();
+            left.style.flexDirection = FlexDirection.Row;
+            left.style.alignItems = Align.Center;
+            left.Add(_cost);
+            left.Add(copy);
+            bar.Add(_count);
+            bar.Add(left);
+            _copied = new Label { name = "creator-copied" };
+            _copied.style.color = Dim;
+            _copied.style.fontSize = 12;
+            _copied.style.whiteSpace = WhiteSpace.Normal;
+            _copied.style.display = DisplayStyle.None;
             _note = new Label { name = "creator-note" };
             _note.style.color = Dim;
             _note.style.fontSize = 13;
             _note.style.minHeight = 18;
             _dots = new VisualElement { name = "creator-dots" };
             _dots.style.flexDirection = FlexDirection.Row;
+            _dots.style.flexWrap = Wrap.Wrap;
             _dots.style.marginTop = 6;
             _dots.style.marginBottom = 10;
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "creator-body" };
@@ -68,14 +93,19 @@ namespace Hacs.Menu.UI
             _next.clicked += Next;
             nav.Add(_back);
             nav.Add(_next);
+            Root.Add(bar);
+            Root.Add(_copied);
             Root.Add(_title);
-            Root.Add(_count);
             Root.Add(_dots);
             Root.Add(scroll);
             Root.Add(_note);
             Root.Add(nav);
+            _picker = new CreatorPicker(_strings);
+            Root.Add(_picker.Root);
             _strings.LangChanged += Draw;
         }
+
+        private readonly Button _copyButton;
 
         public VisualElement Root { get; }
 
@@ -83,6 +113,12 @@ namespace Hacs.Menu.UI
         public int Step => _step;
 
         public bool IsOpen => Root.style.display != DisplayStyle.None;
+
+        /// <summary>
+        /// The face the player keeps (the face customiser's), if any: a new fighter starts wearing it, as the web's creator starts a made man in the kept face. The screen hands
+        /// it in (the router holds the store); left null, a new man has his own face.
+        /// </summary>
+        public Func<CustomFace> KeptFace;
 
         /// <summary>A fighter was kept: his name, and the corner (0 red, 1 blue) he is to fight in.</summary>
         public event Action<string, int> Saved;
@@ -95,21 +131,43 @@ namespace Hacs.Menu.UI
 
         public void Dispose() => _strings.LangChanged -= Draw;
 
-        /// <summary>Opens the creator on a new fighter, or on the fighter kept under <paramref name="editing"/> (false, and a new fighter, for a name not kept).</summary>
+        /// <summary>Opens the creator on a new fighter (a man dealt at random, in the kept face), or on the fighter kept under <paramref name="editing"/> (false, and a new fighter, for a name not kept).</summary>
         public bool Open(string editing = null)
         {
             bool found = false;
             _creator.Start();
             if (editing != null) found = _creator.Editing(editing);
+            else WearKeptFace();
+            Show();
+            return editing == null || found;
+        }
+
+        /// <summary>Opens the creator on a new fighter made from <paramref name="pick"/> as he stands (the corner's Copy: his body, style, kit and look, to change).</summary>
+        public void OpenFrom(FighterPick pick)
+        {
+            _creator.Copy(pick);
+            Show();
+        }
+
+        private void WearKeptFace()
+        {
+            CustomFace kept = KeptFace?.Invoke();
+            if (kept != null) _creator.WearFace(kept);
+        }
+
+        private void Show()
+        {
             _step = 0;
             _note.text = "";
+            _copied.style.display = DisplayStyle.None;
+            _picker.Close();
             Root.style.display = DisplayStyle.Flex;
             Draw();
-            return editing == null || found;
         }
 
         public void Close()
         {
+            _picker.Close();
             Root.style.display = DisplayStyle.None;
             Closed?.Invoke();
         }
@@ -143,159 +201,97 @@ namespace Hacs.Menu.UI
             return _strings.T("wizard." + key, map);
         }
 
+        private string Opt(string key) => CreatorWords.Option(_strings, key);
+
         private static string Num(double n) => n.ToString("0", CultureInfo.InvariantCulture);
 
-        private static Button Flat(string name)
-        {
-            var button = new Button { name = name };
-            button.RemoveFromClassList(Button.ussClassName);
-            button.style.backgroundColor = new Color(0, 0, 0, 0.35f);
-            button.style.color = Gold;
-            button.style.fontSize = 15;
-            button.style.paddingTop = button.style.paddingBottom = 8;
-            button.style.paddingLeft = button.style.paddingRight = 18;
-            button.style.marginLeft = button.style.marginRight = button.style.marginTop = button.style.marginBottom = 0;
-            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = button.style.borderRightWidth = 1;
-            button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = new Color(0.93f, 0.86f, 0.7f, 0.5f);
-            return button;
-        }
+        private static string Grouped(double n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-        private static Button Chip(string name, string text, bool on, Action pressed)
-        {
-            Button chip = Flat(name);
-            chip.text = text;
-            chip.style.fontSize = 13;
-            chip.style.paddingTop = chip.style.paddingBottom = 4;
-            chip.style.paddingLeft = chip.style.paddingRight = 10;
-            chip.style.marginRight = 6;
-            chip.style.marginBottom = 4;
-            chip.style.backgroundColor = on ? On : Off;
-            chip.clicked += pressed;
-            return chip;
-        }
-
-        private Label Heading(string text)
-        {
-            var label = new Label(text);
-            label.style.color = Gold;
-            label.style.fontSize = 14;
-            label.style.marginTop = 10;
-            label.style.marginBottom = 4;
-            return label;
-        }
-
-        private static VisualElement Row()
-        {
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.flexWrap = Wrap.Wrap;
-            return row;
-        }
-
-        private static string StepKey(string step)
+        /// <summary>The words of a step's title (menu.js steps: the web's `wizard.*` strings).</summary>
+        private string StepTitle(string step)
         {
             switch (step)
             {
-                case "who": return "who";
-                case "body": return "body";
-                case "kit": return "gear";
-                default: return "ready";
+                case "who": return Wiz("who");
+                case "body": return Wiz("body");
+                case "eating": return Wiz("training");
+                case "training": return Wiz("trainingStep");
+                case "style": return Wiz("style");
+                case "arms": return Wiz("weaponsStep");
+                case "gear": return Wiz("gear");
+                case "look": return Wiz("look");
+                case "hair": return Wiz("hairStep");
+                default: return Wiz("ready");
             }
         }
 
         private void Draw()
         {
             if (!IsOpen) return;
-            _title.text = Wiz("label");
+            string step = FighterCreator.Steps[_step];
+            _title.text = StepTitle(step);
             _count.text = Wiz("step", ("at", (_step + 1).ToString(CultureInfo.InvariantCulture)), ("of", FighterCreator.Steps.Count.ToString(CultureInfo.InvariantCulture)));
+            _copyButton.text = Wiz("copy");
+            _copyButton.tooltip = Wiz("copyTitle");
+            _cost.tooltip = _strings.T("muster.ppp");
+            RefreshCost();
             _dots.Clear();
             for (int i = 0; i < FighterCreator.Steps.Count; i++)
             {
                 int at = i;
-                Button dot = Chip("creator-dot-" + FighterCreator.Steps[i], Wiz(StepKey(FighterCreator.Steps[i])), i == _step, () => GoTo(at));
+                Button dot = Chip("creator-dot-" + FighterCreator.Steps[i], (i + 1).ToString(CultureInfo.InvariantCulture), i == _step, () => GoTo(at));
+                dot.tooltip = StepTitle(FighterCreator.Steps[i]);
                 _dots.Add(dot);
             }
             _back.text = _step == 0 ? Wiz("cancel") : _strings.T("common.back");
             _next.text = W("next");
             _next.style.display = _step == FighterCreator.Steps.Count - 1 ? DisplayStyle.None : DisplayStyle.Flex;
             _body.Clear();
-            switch (FighterCreator.Steps[_step])
+            switch (step)
             {
                 case "who": DrawWho(); break;
                 case "body": DrawBody(); break;
-                case "kit": DrawKit(); break;
+                case "eating": DrawEating(); break;
+                case "training": DrawTraining(); break;
+                case "style": DrawStyle(); break;
+                case "arms": DrawArms(); break;
+                case "gear": DrawGear(); break;
+                case "look": DrawLook(); break;
+                case "hair": DrawHair(); break;
                 default: DrawReady(); break;
             }
+            _picker.Redraw();
         }
 
-        // ---- who ----
-
-        private void DrawWho()
+        /// <summary>The man's cost (what Battle Mode's setup shows for him), as he now stands (menu.js refreshCost).</summary>
+        private void RefreshCost()
         {
-            _body.Add(Heading(Wiz("name")));
-            var name = new TextField { name = "creator-name", value = _creator.Name, maxLength = FighterCreator.NameMost };
-            name.RegisterValueChangedCallback(e => _creator.Name = e.newValue);
-            _body.Add(name);
-
-            _body.Add(Heading(Wiz("origin")));
-            VisualElement cultures = Row();
-            foreach (CreatorCulture culture in _creator.Cultures) // js-for-of
-            {
-                string key = culture.Key;
-                cultures.Add(Chip("culture-" + key, _strings.Name(culture.Label), key == _creator.CultureKey, () => { _creator.UseCulture(key); Draw(); }));
-            }
-            _body.Add(cultures);
-            VisualElement men = Row();
-            foreach (CreatorCulture culture in _creator.Cultures) // js-for-of
-            {
-                if (culture.Key != _creator.CultureKey) continue;
-                foreach (int index in culture.Fighters) // js-for-of
-                {
-                    int at = index;
-                    FighterOption option = _fighters.Fighters[at];
-                    men.Add(Chip("base-" + option.Key, _strings.Name(option.Name), at == _creator.Base, () => { _creator.UseBase(at); Draw(); }));
-                }
-            }
-            _body.Add(men);
-
-            _body.Add(Heading(W("made")));
-            IReadOnlyList<string> mine = _creator.Mine();
-            if (mine.Count == 0) { var none = new Label(W("madeNone")); none.style.color = Dim; _body.Add(none); }
-            foreach (string kept in mine) // js-for-of
-            {
-                string each = kept;
-                VisualElement line = Row();
-                line.style.alignItems = Align.Center;
-                var label = new Label(_strings.Name(each)) { name = "made-" + each };
-                label.style.color = each == _creator.EditingName ? Gold : Dim;
-                label.style.marginRight = 10;
-                line.Add(label);
-                line.Add(Chip("edit-" + each, W("edit"), false, () => { _creator.Editing(each); _step = 0; _note.text = ""; Draw(); }));
-                line.Add(Chip("delete-" + each, W("delete"), false, () => { _creator.Delete(each); MineChanged?.Invoke(); Draw(); }));
-                _body.Add(line);
-            }
+            try { _cost.text = Wiz("cost", ("n", Grouped(Math.Round(_creator.CostSilver())))); }
+            catch (Exception) { _cost.text = ""; }
         }
 
-        // ---- body ----
-
-        private void DrawBody()
+        /// <summary>Puts his fighter's code on the clipboard (menu.js copyBuild); where it will not take it, the code is shown to copy by hand.</summary>
+        private void CopyCode()
         {
-            _body.Add(Heading(Wiz("body")));
-            AddSlider("age", Wiz("age"), FighterCreator.AgeLeast, FighterCreator.AgeMost, _creator.Age, _creator.SetAge, v => Wiz("years", ("n", Num(v))));
-            AddSlider("height", Wiz("height"), FighterCreator.HeightLeast, FighterCreator.HeightMost, _creator.HeightCm, _creator.SetHeight, v => Num(v) + " cm");
-            _body.Add(Heading(Wiz("frame")));
-            VisualElement frames = Row();
-            foreach (string frame in FighterCreator.Frames) // js-for-of
+            string code = _creator.Code();
+            _copied.style.display = DisplayStyle.Flex;
+            try
             {
-                string each = frame;
-                frames.Add(Chip("frame-" + each, Wiz("frame." + each), each == _creator.Frame, () => { _creator.SetFrame(each); Draw(); }));
+                GUIUtility.systemCopyBuffer = code;
+                _copied.text = _strings.T("muster.set.copied");
             }
-            _body.Add(frames);
-            AddSlider("exercise", Wiz("training.label"), 0, 1, _creator.Exercise, _creator.SetExercise, v => Num(v * 100) + "%");
-            AddSlider("calories", Wiz("eating"), FighterCreator.CaloriesLeast, FighterCreator.CaloriesMost, _creator.Calories, _creator.SetCalories, v => Wiz("kcal", ("n", Num(v))));
+            catch (Exception)
+            {
+                _copied.text = W("copiedBy") + "\n" + code;
+            }
         }
 
-        private void AddSlider(string name, string title, double least, double most, double value, Action<double> set, Func<double, string> show)
+        // ---- the controls every step shares ----
+
+        private Button Choice(string name, string text, bool on, Action pressed) => Chip(name, text, on, () => { pressed(); Draw(); });
+
+        /// <summary>A slider with its words; moving it moves only its own words (and the cost), the step is not drawn again. <paramref name="moved"/> is told after each move.</summary>
+        private void AddSlider(string name, string title, double least, double most, double value, Action<double> set, Func<double, string> show, Action moved = null)
         {
             _body.Add(Heading(title));
             var line = Row();
@@ -310,70 +306,26 @@ namespace Hacs.Menu.UI
             {
                 set(e.newValue);
                 word.text = show(e.newValue);
+                RefreshCost();
+                moved?.Invoke();
             });
             line.Add(slider);
             line.Add(word);
             _body.Add(line);
         }
 
-        // ---- kit ----
-
-        private void DrawKit()
+        /// <summary>The roster's browse button (menu.js browse-armour): opens a picker over a roster.</summary>
+        private Button Browse(string name, string text, Action open)
         {
-            KitLook kit = _creator.Kit;
-            if (kit.CanRide && !kit.Bolted)
-            {
-                _body.Add(Chip("ride", W(kit.Mounted ? "onFoot" : "ride"), kit.Mounted, () => { _creator.Ride(!kit.Mounted); Draw(); }));
-            }
-            _body.Add(Heading(Wiz("wearing")));
-            VisualElement armours = Row();
-            foreach (KitArmour armour in kit.Armours) // js-for-of
-            {
-                KitArmour each = armour;
-                armours.Add(Chip("armour-" + each.Kind + "-" + each.Key, _strings.Name(each.Name), kit.Worn != null && each.Is(kit.Worn.Kind, kit.Worn.Key), () => { _creator.Wear(each); Draw(); }));
-            }
-            _body.Add(armours);
-            _body.Add(Heading(Wiz("first")));
-            VisualElement styles = Row();
-            foreach (KitArm style in kit.Styles) // js-for-of
-            {
-                string key = style.Key;
-                styles.Add(Chip("style-" + key, _strings.Name(style.Name), key == kit.Style, () => { _creator.SetStyle(key); Draw(); }));
-            }
-            _body.Add(styles);
-            if (kit.Seconds.Count > 0)
-            {
-                _body.Add(Heading(Wiz("second")));
-                VisualElement seconds = Row();
-                foreach (KitArm second in kit.Seconds) // js-for-of
-                {
-                    string key = second.Key;
-                    seconds.Add(Chip("second-" + key, key == "none" ? Wiz("nothing") : _strings.Name(second.Name), key == kit.Second, () => { _creator.SetSecond(key); Draw(); }));
-                }
-                _body.Add(seconds);
-            }
+            Button button = Flat(name);
+            button.text = text;
+            button.style.marginTop = 6;
+            button.style.alignSelf = Align.FlexStart;
+            button.clicked += open;
+            return button;
         }
 
-        // ---- ready ----
-
-        private void DrawReady()
-        {
-            var sum = new Label { name = "creator-summary" };
-            sum.style.color = Gold;
-            sum.style.fontSize = 18;
-            sum.style.whiteSpace = WhiteSpace.Normal;
-            KitLook kit = _creator.Kit;
-            string name = _creator.Name.Length == 0 ? "?" : _creator.Name;
-            sum.text = name + "\n" + Num(_creator.Age) + ", " + Num(_creator.HeightCm) + " cm, " + Wiz("frame." + _creator.Frame)
-                + "\n" + (kit.Worn == null ? "" : _strings.Name(kit.Worn.Name));
-            _body.Add(sum);
-            if (!_creator.Ready) { var need = new Label(W("needName")) { name = "creator-need" }; need.style.color = Dim; _body.Add(need); }
-            VisualElement buttons = Row();
-            buttons.style.marginTop = 12;
-            buttons.Add(SaveButton("save-red", W("saveRed"), 0));
-            buttons.Add(SaveButton("save-blue", W("saveBlue"), 1));
-            _body.Add(buttons);
-        }
+        // ---- the end ----
 
         private Button SaveButton(string name, string text, int corner)
         {
@@ -384,15 +336,16 @@ namespace Hacs.Menu.UI
             return button;
         }
 
-        /// <summary>Keeps the fighter made and puts him in a corner (what Save does); the panel closes. A fighter with no name, or one the store will not keep, says so and stays open.</summary>
+        /// <summary>Keeps the fighter made and puts him in a corner (what Save does); the panel closes. A fighter the store will not keep says so and stays open.</summary>
         public bool Keep(int corner)
         {
             string name = _creator.Save();
             if (name == null)
             {
-                _note.text = W(_creator.Ready ? "saveFailed" : "needName");
+                _note.text = W("saveFailed");
                 return false;
             }
+            _picker.Close();
             Root.style.display = DisplayStyle.None;
             MineChanged?.Invoke();
             Saved?.Invoke(name, corner);

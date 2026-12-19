@@ -78,6 +78,19 @@ namespace Hacs.Menu
             ["keys.armed"] = ("With a weapon: thrust, cut from above, cut from the right, cut from the left", "持兵器时：刺击、上劈、右斩、左斩"),
             ["keys.clickCap"] = ("Click", "点击"),
             ["keys.click"] = ("Strike where you click on him (a drag or the right button turns the view)", "点击对手身上的部位即向该处出击（拖动或按右键转动视角）"),
+            // the duel's end and its buttons (ui-fight.js fight.*, ui-menu.js menu.versus.rematch)
+            ["rematch"] = ("Rematch", "再战一场"),
+            ["restart"] = ("Restart", "重来"),
+            ["loadingDuel"] = ("Loading the duel", "载入对决中"),
+            ["redTeam"] = ("Red team", "红队"),
+            ["blueTeam"] = ("Blue team", "蓝队"),
+            ["end.severed"] = ("Cut down", "斩杀"),
+            ["end.killed"] = ("Killed", "击杀"),
+            ["end.bledOut"] = ("Bled out", "流血而亡"),
+            ["end.drowned"] = ("Lost to the sea", "葬身大海"),
+            ["end.knockout"] = ("KO", "击倒"),
+            ["end.stopped"] = ("Stopped", "无力再战"),
+            ["end.pinned"] = ("Held down", "被死死压住"),
             // the tutorial card
             ["skip"] = ("Skip", "跳过"),
             ["next"] = ("Next", "下一步"),
@@ -92,6 +105,13 @@ namespace Hacs.Menu
         /// <summary>The word <paramref name="key"/> in <paramref name="lang"/> (the key itself where there is none).</summary>
         public static string Of(Lang lang, string key) =>
             Table.TryGetValue(key, out var word) ? (lang == Lang.Zh ? word.Zh : word.En) : key;
+
+        /// <summary>The duel's result line (fight.wins: "{how} — {name} wins", "{how}——{name} 胜"); <paramref name="kind"/> is how it ended (an unknown one reads as a KO).</summary>
+        public static string Wins(Lang lang, string kind, string name)
+        {
+            string how = Of(lang, Table.ContainsKey("end." + kind) ? "end." + kind : "end.knockout");
+            return lang == Lang.Zh ? how + "——" + name + " 胜" : how + " — " + name + " wins";
+        }
 
         /// <summary>The order kind's button label ("rally" is "To me"); a kind with no word shows its own name with a capital.</summary>
         public static string Order(Lang lang, string kind)

@@ -117,6 +117,14 @@ namespace Hacs.Game.Host
             return HorsesFns.IsMounted(T, _memo, Apply(SavedFighters.InputsOf(fighter.Inputs), choice));
         }
 
+        /// <summary>Whether the fighter with the choice applied fights with a weapon (menu.js:829 `STYLES[style]?.weapon`).</summary>
+        public bool Armed(SavedFighter fighter, KitChoice choice)
+        {
+            if (fighter == null) throw new ArgumentNullException(nameof(fighter));
+            BodyInputs man = Apply(SavedFighters.InputsOf(fighter.Inputs), choice);
+            return man.Style != null && T.Moves.Styles.ContainsKey(man.Style) && T.Moves.Styles[man.Style].Weapon != null;
+        }
+
         private FighterKitView ViewOf(BodyInputs man, string faction)
         {
             var view = new FighterKitView { CanRide = HorsesFns.CanRide(T, _memo, man), Bolted = HorsesFns.BoltedOn(T, _memo, man), Mounted = HorsesFns.IsMounted(T, _memo, man) };
@@ -196,6 +204,7 @@ namespace Hacs.Game.Host
             SetupValue value = SavedFighters.ValueOf(man);
             value.Members.Remove("leads");
             value.Members.Remove("saved");
+            SavedFighters.CarryOver(fighter.Inputs, value); // (what the creator kept beside him, his face and his cloth picks, is still his)
             return new SavedFighter { Inputs = value, Title = fighter.Title, Faction = fighter.Faction, Mounted = HorsesFns.IsMounted(T, _memo, man) };
         }
     }

@@ -14,6 +14,22 @@ namespace Hacs.Game.Host
 {
     public static class GameFaces
     {
+        /// <summary>Gives each man of each side the face `faces` holds for him (`{ red?: [face|null], blue?: [face|null] }`, in the side's order); a null one changes nothing.</summary>
+        public static void WearEach(DataNode faces, List<BoutEntry> entries)
+        {
+            if (faces == null) return;
+            foreach (string corner in new[] { "red", "blue" }) // js-for-of
+            {
+                if (!faces.Has(corner) || !faces[corner].IsArray) continue;
+                int index = 0;
+                foreach (DataNode face in faces[corner].Items) // js-for-of
+                {
+                    if (face.IsObject) Wear(face, entries, corner, index);
+                    index++;
+                }
+            }
+        }
+
         /// <summary>
         /// Gives <paramref name="face"/> to the <paramref name="index"/>-th man of <paramref name="corner"/> (a null face, or a side without that man,
         /// changes nothing). A face with no `faceId` is thrown.

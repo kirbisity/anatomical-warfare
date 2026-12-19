@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Hacs.Menu.Setup
 {
     /// <summary>
-    /// How a Deadliest Warrior bout is played, beside who fights: the place it is fought in (the places the sandbox stages, the Colosseum the default), and
+    /// How a Deadliest Warrior bout is played, beside who fights: the place it is fought in (the places the sandbox stages; unless one is chosen the fighters pick it: VersusFighters.PlaceFor), and
     /// the side played (<see cref="PlayAs"/>: -1 watch both, 0 red, 1 blue). It also remembers the two picks of the last bout, so a return to the versus
     /// screen from the end of a fight finds them kept (<see cref="Kept"/>, for the session).
     /// </summary>
@@ -20,6 +20,12 @@ namespace Hacs.Menu.Setup
         public static bool ReturnPending;
 
         public string Place = VersusFighters.Place;
+
+        /// <summary>
+        /// Whether the player picked <see cref="Place"/> (a manual override). Until then the bout picks its place as the page does (field for a rider, Colosseum
+        /// for a weapon, ring for bare hands: <see cref="VersusFighters.PlaceFor"/>) and <see cref="Place"/> is only the screen's default mark.
+        /// </summary>
+        public bool PlaceChosen { get; private set; }
 
         /// <summary>-1 watch (both sides AI), 0 play red, 1 play blue.</summary>
         public int PlayAs;
@@ -41,13 +47,21 @@ namespace Hacs.Menu.Setup
         {
             if (index < 0 || index >= PlaceKeys.Count) throw new ArgumentOutOfRangeException(nameof(index));
             Place = PlaceKeys[index];
+            PlaceChosen = true;
         }
 
         /// <summary>Sets the place by its key; a key the stage does not offer is refused.</summary>
         public void SetPlace(string key)
         {
-            for (int i = 0; i < PlaceKeys.Count; i++) if (PlaceKeys[i] == key) { Place = key; return; }
+            for (int i = 0; i < PlaceKeys.Count; i++) if (PlaceKeys[i] == key) { Place = key; PlaceChosen = true; return; }
             throw new ArgumentException("no place '" + key + "'", nameof(key));
+        }
+
+        /// <summary>Gives the place back to the fighters (Auto): <see cref="PlaceChosen"/> is false again.</summary>
+        public void ClearPlace()
+        {
+            Place = VersusFighters.Place;
+            PlaceChosen = false;
         }
 
         /// <summary>Sets who is played: -1 watch, 0 red, 1 blue.</summary>
@@ -61,7 +75,7 @@ namespace Hacs.Menu.Setup
         public GameRequest Request(VersusFighters fighters, FighterPick red, FighterPick blue, int seed)
         {
             if (fighters == null) throw new ArgumentNullException(nameof(fighters));
-            GameRequest request = fighters.Request(red, blue, seed, Place, PlayAs);
+            GameRequest request = fighters.Request(red, blue, seed, PlaceChosen ? Place : null, PlayAs);
             Red = red;
             Blue = blue;
             return request;

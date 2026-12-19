@@ -42,6 +42,8 @@ namespace Hacs.Content
         private readonly List<RosterCard> _warriors = new List<RosterCard>();
         private readonly List<RosterCard> _cards = new List<RosterCard>();
         private readonly DataNode _ratingTypes;
+        private readonly List<double> _starBands = new List<double>();
+        private readonly string[] _versusStart = new string[2];
 
         /// <param name="readData">the text of a file of Sim/Data by its name (ratings.json: RATINGS).</param>
         public RosterCards(Tables t, FactionBook factions, RosterCardsTables tables, Func<string, string> readData)
@@ -55,6 +57,10 @@ namespace Hacs.Content
             DataNode cards = tables.Tables["CARDS"];
             for (int i = 0; i < cards.Count; i++) _cards.Add(Read(cards[i], "CARDS[" + i + "]", undefined, true));
             _ratingTypes = Data.Parse(readData("ratings.json"), "ratings.json")["tables"]["RATINGS"]["types"];
+            DataNode bands = tables.Tables["STARS"]["bands"];
+            for (int i = 0; i < bands.Count; i++) _starBands.Add(bands[i].Number());
+            _versusStart[0] = tables.Tables["VERSUS_START"]["red"].Text();
+            _versusStart[1] = tables.Tables["VERSUS_START"]["blue"].Text();
         }
 
         private static RosterCard Read(DataNode node, string path, OrderedSet<string> undefined, bool card)
@@ -88,6 +94,21 @@ namespace Hacs.Content
 
         /// <summary>CARDS (roster.js:453): every faction's cards, faction by faction, each faction's in the roster's order.</summary>
         public IReadOnlyList<RosterCard> Cards => _cards;
+
+        /// <summary>roster.js STARS.bands: the ratings at which a fighter earns another star.</summary>
+        public IReadOnlyList<double> StarBands => _starBands;
+
+        /// <summary>menu.js versus: the factions the red and the blue corner start on (index 0 red, 1 blue).</summary>
+        public IReadOnlyList<string> VersusStart => _versusStart;
+
+        /// <summary>:413 starsOf(inputs) over a rating: 1 plus the bands it reaches; 0 for none (a fighter never rated).</summary>
+        public int StarsOf(double? rating)
+        {
+            if (rating == null || rating.Value == 0) return 0;
+            int stars = 1;
+            for (int i = 0; i < _starBands.Count; i++) if (rating.Value >= _starBands[i]) stars += 1;
+            return stars;
+        }
 
         /// <summary>:462 cardsOf(polity): a faction's cards, in their order (a new list: the custom battle sorts it).</summary>
         public List<RosterCard> CardsOf(string polity)

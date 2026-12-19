@@ -21,6 +21,18 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void TheDuelsResultLine_IsTheWebsInBothLanguages()
+        {
+            Assert.That(HudWords.Wins(Lang.En, "severed", "Maximus"), Is.EqualTo("Cut down — Maximus wins"));
+            Assert.That(HudWords.Wins(Lang.Zh, "severed", "Maximus"), Is.EqualTo("斩杀——Maximus 胜"));
+            Assert.That(HudWords.Wins(Lang.Zh, "bledOut", "X"), Is.EqualTo("流血而亡——X 胜"));
+            Assert.That(HudWords.Wins(Lang.En, "nonsense", "X"), Is.EqualTo("KO — X wins"), "an unknown ending reads as a KO");
+            Assert.That(HudWords.Of(Lang.En, "rematch"), Is.EqualTo("Rematch"));
+            Assert.That(HudWords.Of(Lang.Zh, "rematch"), Is.EqualTo("再战一场"));
+            Assert.That(HudWords.Of(Lang.Zh, "restart"), Is.EqualTo("重来"));
+        }
+
+        [Test]
         public void EveryOrderTheHostTakes_HasAWordInBoth_ExceptTheTwoPlacedSquadsOnes()
         {
             // HostSpec.CommandOrderKind's kinds (this assembly does not see the sim; the HUD's own loop is the one that reads HostSpec)

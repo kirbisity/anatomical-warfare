@@ -9261,14 +9261,15 @@
         "period": "wild",
         "look": false
       }
-    ]
+    ],
+    "STARS": { "bands": [5, 20, 60, 150] },
+    "VERSUS_START": { "red": "england", "blue": "japanese" }
   },
   "functions": [],
   "getters": [],
   "undefined": ["WARRIORS[117].inputs.outfit", "CARDS[111].inputs.outfit"],
   "skipped": {
-    "PAIRING": "the quick battle's numbers (pairedOpponent): nothing ported reads them",
-    "STARS": "the stars' bands (starsOf): nothing ported reads them"
+    "PAIRING": "the quick battle's numbers (pairedOpponent): nothing ported reads them"
   },
   "foreign": []
 }

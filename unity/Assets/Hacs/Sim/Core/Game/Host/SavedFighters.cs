@@ -21,7 +21,7 @@ namespace Hacs.Game.Host
         public static BodyInputs InputsOf(SetupValue value)
         {
             if (value == null || !value.IsPlain) throw new ArgumentException("a saved man is a JSON object");
-            return BodyInputs.Read(Data.ParseJson(value.Stringify(), "inputs"), new TableLinks());
+            return BodyInputs.Read(Data.ParseJson(Plain(value).Stringify(), "inputs"), new TableLinks());
         }
 
         /// <summary>The men's own inputs as plain JSON, in order (a man with none is made of his unit, as a cost or a drawing up makes him).</summary>
@@ -56,7 +56,50 @@ namespace Hacs.Game.Host
         public static string JsonOf(SavedFighter fighter)
         {
             if (fighter == null) throw new ArgumentNullException(nameof(fighter));
-            return fighter.Inputs.Stringify();
+            return Plain(fighter.Inputs).Stringify();
+        }
+
+        // What the creator keeps beside a man that the fight does not read: the face he shaped (`look.faceCustom`, the customiser's record) and the cloth colours he
+        // picked by hand (`outfit.handColors`, as the web's wizard marks them). The body's own record has no such keys, so a man is read without them.
+        private const string FaceKey = "faceCustom", HandKey = "handColors";
+
+        /// <summary>The man's inputs without what only the creator keeps (the value itself where there is none).</summary>
+        public static SetupValue Plain(SetupValue value)
+        {
+            if (value == null || !value.IsPlain) return value;
+            SetupValue look = value.Get("look"), outfit = value.Get("outfit");
+            bool face = look != null && look.IsPlain && look.Get(FaceKey) != null, hand = outfit != null && outfit.IsPlain && outfit.Get(HandKey) != null;
+            if (!face && !hand) return value;
+            SetupValue plain = value.Clone();
+            if (face) plain.Get("look").Members.Remove(FaceKey);
+            if (hand) plain.Get("outfit").Members.Remove(HandKey);
+            return plain;
+        }
+
+        /// <summary>
+        /// The face the man shaped (the face customiser's record as a JSON object, one that names its face: `faceId`), or null where he has none (a face the web's
+        /// customiser shaped is another record: it is kept in his code but is not read here).
+        /// </summary>
+        public static SetupValue FaceOf(SetupValue value)
+        {
+            SetupValue look = value?.Get("look");
+            SetupValue face = look != null && look.IsPlain ? look.Get(FaceKey) : null;
+            return face != null && face.IsPlain && face.TextOf("faceId") != null ? face : null;
+        }
+
+        /// <summary>Keeps with the man what the creator kept beside <paramref name="old"/> (his face, his cloth picks while his outfit stays of the same kind) in <paramref name="into"/>.</summary>
+        public static void CarryOver(SetupValue old, SetupValue into)
+        {
+            if (old == null || into == null || !into.IsPlain) return;
+            SetupValue face = FaceOf(old);
+            if (face != null)
+            {
+                SetupValue look = into.Get("look");
+                if (look == null || !look.IsPlain) { look = SetupValue.NewObject(); into.Set("look", look); }
+                look.Set(FaceKey, face);
+            }
+            SetupValue was = old.Get("outfit"), now = into.Get("outfit");
+            if (was != null && was.IsPlain && was.Get(HandKey) != null && now != null && now.IsPlain && was.TextOf("kind") == now.TextOf("kind")) now.Set(HandKey, was.Get(HandKey));
         }
     }
 }

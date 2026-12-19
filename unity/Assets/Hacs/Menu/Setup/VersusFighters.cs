@@ -86,6 +86,9 @@ namespace Hacs.Menu.Setup
             return Of(_made);
         }
 
+        /// <summary>The content these fighters were made from (the picker reads regions, factions and cards from it).</summary>
+        public GameContent Content => _content;
+
         /// <summary>The rating, cost and Random fight of these fighters (<see cref="VersusMatch"/>).</summary>
         public VersusMatch Match => _match ??= new VersusMatch(_content, this);
 
@@ -136,15 +139,15 @@ namespace Hacs.Menu.Setup
             return fighter;
         }
 
-        /// <summary>The request for two picks (roster or saved), fought in the Colosseum with the dice <paramref name="seed"/>; a saved fighter rides in the request as his own inputs.</summary>
-        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1, string place = Place, int playAs = 0)
+        /// <summary>The request for two picks (roster or saved), fought where <see cref="PlaceFor"/> says (unless a place is given) with the dice <paramref name="seed"/>; a saved fighter rides in the request as his own inputs.</summary>
+        public GameRequest Request(FighterPick red, FighterPick blue, int seed = 1, string place = null, int playAs = 0)
         {
             if (red == null) throw new ArgumentNullException(nameof(red));
             if (blue == null) throw new ArgumentNullException(nameof(blue));
             if (!red.IsSaved && !blue.IsSaved && red.Kit == null && blue.Kit == null) return Request(red.Index, blue.Index, seed, place, playAs);
             string redName = red.IsSaved ? red.Saved.Title : Fighters[red.Index].Name;
             string blueName = blue.IsSaved ? blue.Saved.Title : Fighters[blue.Index].Name;
-            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place ?? Place, Seed = seed, PlayAs = playAs, Title = redName + " against " + blueName };
+            var request = new GameRequest { Mode = GameModeKeys.Versus, Place = place, Seed = seed, PlayAs = playAs, Title = redName + " against " + blueName };
             var fighters = new System.Text.StringBuilder("{");
             if (red.IsSaved) fighters.Append("\"red\":[").Append(SavedFighters.JsonOf(red.Saved)).Append(']');
             else request.Red.Add(Fighters[red.Index].Key);
@@ -152,7 +155,19 @@ namespace Hacs.Menu.Setup
             else request.Blue.Add(Fighters[blue.Index].Key);
             if (fighters.Length > 1) request.FightersJson = fighters.Append('}').ToString();
             SayKits(request, red, blue);
+            SayFaces(request, red, blue);
             return request;
+        }
+
+        // The face a made fighter shaped (his `look.faceCustom`, which the fight's inputs leave out) rides as the request's `faces`, for his own man only (as the web puts the face on the made fighter).
+        private static void SayFaces(GameRequest request, FighterPick red, FighterPick blue)
+        {
+            string redFace = red.IsSaved ? FighterCreator.FaceJsonOf(red.Saved) : null, blueFace = blue.IsSaved ? FighterCreator.FaceJsonOf(blue.Saved) : null;
+            if (redFace == null && blueFace == null) return;
+            var faces = new System.Text.StringBuilder("{");
+            if (redFace != null) faces.Append("\"red\":[").Append(redFace).Append(']');
+            if (blueFace != null) faces.Append(redFace != null ? "," : "").Append("\"blue\":[").Append(blueFace).Append(']');
+            request.FacesJson = faces.Append('}').ToString();
         }
 
         /// <summary>What each fighter brings (ride or not, armour, adjusting his weapons) over these fighters.</summary>
@@ -171,9 +186,28 @@ namespace Hacs.Menu.Setup
                 if (blue.Kit != null) kits.Append(red.Kit != null ? "," : "").Append("\"blue\":").Append(blue.Kit.Json());
                 request.KitsJson = kits.Append('}').ToString();
             }
-            // (a place the player chose stands; only the default Colosseum gives way to the field when either rides)
-            if ((Rides(red) || Rides(blue)) && request.Place == Place) request.Place = RidersPlace;
+            request.Place = PlaceFor(request.Place, red, blue);
         }
+
+        /// <summary>The place of a fight with a weapon in it.</summary>
+        public const string ArmedPlace = "colosseum";
+
+        /// <summary>The place of two men with nothing in their hands.</summary>
+        public const string UnarmedPlace = "ring";
+
+        /// <summary>
+        /// Where the two picks fight (menu.js:830): the open field if either rides, the Colosseum if either is armed, the ring if both are bare-handed.
+        /// A place the player chose (<paramref name="chosen"/>, not null or empty) stands.
+        /// </summary>
+        public string PlaceFor(string chosen, FighterPick red, FighterPick blue)
+        {
+            if (!string.IsNullOrEmpty(chosen)) return chosen;
+            if (Rides(red) || Rides(blue)) return RidersPlace;
+            return Armed(red) || Armed(blue) ? ArmedPlace : UnarmedPlace;
+        }
+
+        /// <summary>Whether the pick, with what was chosen for him, fights with a weapon (his style has one).</summary>
+        public bool Armed(FighterPick pick) => _content.Kits.Armed(SavedOf(pick), pick.Kit);
 
         /// <summary>Whether the pick rides, with what was chosen for him.</summary>
         public bool Rides(FighterPick pick) => _content.Kits.Rides(SavedOf(pick), pick.Kit);
@@ -185,12 +219,12 @@ namespace Hacs.Menu.Setup
             return pick.IsSaved ? pick.Saved : Saved(pick.Index);
         }
 
-        /// <summary>The versus request for the two fighters picked (by index), fought in the Colosseum with the dice <paramref name="seed"/>.</summary>
-        public GameRequest Request(int red, int blue, int seed = 1, string place = Place, int playAs = 0)
+        /// <summary>The versus request for the two fighters picked (by index), fought where <see cref="PlaceFor"/> says (unless a place is given) with the dice <paramref name="seed"/>.</summary>
+        public GameRequest Request(int red, int blue, int seed = 1, string place = null, int playAs = 0)
         {
             if (red < 0 || red >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(red));
             if (blue < 0 || blue >= Fighters.Count) throw new ArgumentOutOfRangeException(nameof(blue));
-            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, place ?? Place, seed, playAs);
+            GameRequest request = GameRequest.Versus(Fighters[red].Key, Fighters[blue].Key, PlaceFor(place, FighterPick.Roster(red), FighterPick.Roster(blue)), seed, playAs);
             request.Title = Fighters[red].Name + " against " + Fighters[blue].Name;
             return request;
         }
