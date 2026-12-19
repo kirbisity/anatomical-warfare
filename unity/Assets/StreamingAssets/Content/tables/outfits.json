@@ -5938,7 +5938,7 @@
           {
             "label": "Indigo, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -5967,7 +5967,7 @@
           {
             "label": "Ochre, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -5996,7 +5996,7 @@
           {
             "label": "Pale indigo, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -6025,7 +6025,7 @@
           {
             "label": "Pale ochre, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -6054,7 +6054,7 @@
           {
             "label": "Ochre, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -6113,7 +6113,7 @@
           {
             "label": "Indigo, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -6144,7 +6144,7 @@
           {
             "label": "Ochre, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -6175,7 +6175,7 @@
           {
             "label": "Pale indigo, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -6347,7 +6347,7 @@
           {
             "label": "Indigo, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -6378,7 +6378,7 @@
           {
             "label": "Ochre, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -6409,7 +6409,7 @@
           {
             "label": "Pale indigo, white tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#e6dec8"
             },
             "bottom": {
@@ -6440,7 +6440,7 @@
           {
             "label": "Pale ochre, red tunic",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {
@@ -6696,7 +6696,7 @@
           {
             "label": "Madder red",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#530c0e"
             },
             "bottom": {
@@ -6730,7 +6730,7 @@
           {
             "label": "Indigo",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#131c40"
             },
             "bottom": {
@@ -6764,7 +6764,7 @@
           {
             "label": "Olive",
             "top": {
-              "kind": "longsleeve",
+              "kind": "mingRobe",
               "color": "#8e2927"
             },
             "bottom": {

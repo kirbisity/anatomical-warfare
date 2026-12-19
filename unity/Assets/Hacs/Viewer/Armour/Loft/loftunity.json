@@ -1,0 +1,25 @@
+{
+ "about": "Unity-owned additions to the loft's tables (gen-loftdata.mjs merges them over the web's: an object merged key by key, anything else replaced). Baked into Resources/hacs-loftdata.bytes; edit here, then run node unity/Tools~/gen-loftdata.mjs.",
+ "tables": {
+  "TOPS": {
+   "mingRobe": {
+    "hem": -0.1,
+    "neck": 0.97,
+    "loose": 1.07,
+    "sleeve": 1.85,
+    "sleeveLoose": 1.2,
+    "skirt": 1.7,
+    "skirtFlare": 0.15,
+    "skirtFlareTo": 0.35,
+    "skirtLoose": 1.27,
+    "skirtWeighAt": 0.3,
+    "unbelted": true
+   }
+  },
+  "CLOTH_GARMENTS": {
+   "top": {
+    "mingRobe": "woolTabby"
+   }
+  }
+ }
+}

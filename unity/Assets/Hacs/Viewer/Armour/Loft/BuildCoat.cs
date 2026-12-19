@@ -11,6 +11,9 @@ namespace Hacs.Viewer
         public int Sides;
         public double Edge;
         public HolesFunc Holes;
+        /// <summary>(slits only) the gaps' centres round the piece (rad) and the t below which they are open.</summary>
+        public double[] Centres;
+        public double From;
     }
 
     /// <summary>
@@ -116,6 +119,80 @@ namespace Hacs.Viewer
             Strip(Math.Max(0, high - L("legs.deep")), high, -edge, edge, lift, true);
             edgeOut = edge;
             standOut = stand;
+        }
+
+        /// <summary>
+        /// (Unity) A coat's skirt cut right through at its `gaps` into long panels (`paint.slits`: [from t, half width rad]): the Ming split
+        /// tassets, not a skirt. Twice the loft's sides round so a slit is a clean cut; below `from` each gap is open, so what is under it (the robe)
+        /// shows, and each panel (a hung body of its own, tablePiece's `hung`) swings with its nearer thigh and parts from the next as he steps.
+        /// </summary>
+        internal static LegSplit SlitsOf(DressValue paint, int sides)
+        {
+            DressValue slits = paint.Get("slits"), gaps = paint.Get("gaps");
+            double from = slits[0].Number, half = slits[1].Number;
+            int fine = sides * 2;
+            var centres = new double[gaps.Count];
+            for (int i = 0; i < centres.Length; i++) centres[i] = gaps[i].Number;
+            return new LegSplit { Sides = fine, Edge = CutEdge(fine, half), Holes = (t, angle) => t < from && NearestGap(centres, angle) < half, Centres = centres, From = from };
+        }
+
+        /// <summary>The angle from a place round a piece to the nearest of `centres` (rad).</summary>
+        private static double NearestGap(double[] centres, double angle)
+        {
+            double nearest = Math.PI;
+            for (int i = 0; i < centres.Length; i++)
+                nearest = Math.Min(nearest, Math.Abs(PageMath.Atan2(PageMath.Sin(angle - centres[i]), PageMath.Cos(angle - centres[i]))));
+            return nearest;
+        }
+
+        /// <summary>
+        /// (Unity) The slit panels' binding (<see cref="SlitsOf"/>): a strip of the coat's edge colour down both sides of every slit, from the hem to
+        /// where it opens, and one round each panel's hem; faces of their own, each on its panel's body (so it swings with it).
+        /// </summary>
+        internal static void SlitEdgesOn(ArmourMesh mesh, ArmourRings rings, double inflate, DressValue paint, BonesFunc bones, LegSplit slit)
+        {
+            double wide = L("legs.wide"), lift = inflate + L("studs.lift") * 0.6;
+            string role = EdgeOrBase(paint);
+            double opens = PlaceAt(rings, slit.From);
+            void Strip(double from, double to, double a, double b)
+            {
+                for (double place = from; place < to - 1e-6; place = Math.Min(to, Math.Floor(place) + 1))
+                {
+                    double next = Math.Min(to, Math.Floor(place) + 1);
+                    AddPatch(mesh, rings, new[] { new[] { place, a, lift }, new[] { place, b, lift }, new[] { next, b, lift }, new[] { next, a, lift } }, role, bones);
+                }
+            }
+            foreach (double centre in slit.Centres)
+            {
+                // (a hair outside the cut, so each strip lies on the panel beside it: BodyAt reads the angle)
+                Strip(0, opens, centre + slit.Edge + 1e-4, centre + slit.Edge + wide);
+                Strip(0, opens, centre - slit.Edge - wide, centre - slit.Edge - 1e-4);
+            }
+            // (the hem: one patch a side of the fine loft, those of the panels only)
+            const double hemDeep = 0.22;
+            for (int step = 0; step < slit.Sides; step++)
+            {
+                double a = (step / (double)slit.Sides) * Math.PI * 2, b = ((step + 1) / (double)slit.Sides) * Math.PI * 2;
+                if (NearestGap(slit.Centres, (a + b) / 2) < slit.Edge) continue;
+                AddPatch(mesh, rings, new[] { new[] { 0, a + 1e-4, lift }, new[] { 0, b - 1e-4, lift }, new[] { hemDeep, b - 1e-4, lift }, new[] { hemDeep, a + 1e-4, lift } }, role, bones);
+            }
+        }
+
+        /// <summary>
+        /// (Unity) The points of a loft from <paramref name="from"/> on, those below <paramref name="lowest"/> (a ring's t), weighed at that height at
+        /// their own angle: their skin weights are the ones the cloth has there, so a long robe hangs from the hips rather than riding the thighs to its hem.
+        /// </summary>
+        internal static void WeighNoLower(ArmourMesh mesh, ArmourRings rings, int from, double lowest)
+        {
+            ArmourRing at = RingAt(rings, PlaceAt(rings, lowest));
+            for (int vertex = from; vertex < mesh.Count; vertex++)
+            {
+                if (!mesh.RingT.TryGetValue(vertex, out double t) || t >= lowest) continue;
+                D3 p = OnRing(at, mesh.RingA[vertex], 1);
+                mesh.WeightPositions[vertex * 3] = p.X;
+                mesh.WeightPositions[vertex * 3 + 1] = p.Y;
+                mesh.WeightPositions[vertex * 3 + 2] = p.Z;
+            }
         }
 
         /// <summary>`paint.edge ?? paint.base`.</summary>

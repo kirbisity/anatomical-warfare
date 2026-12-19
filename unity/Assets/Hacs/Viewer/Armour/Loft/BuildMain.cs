@@ -408,6 +408,8 @@ namespace Hacs.Viewer
                 }
                 // (a skirt split into leg panels, `legs`: the splits cut from it, their edges bound, the front panel over the split before)
                 LegSplit split = Js2.Truthy(paint.Get("legs")) && !lowDetail ? LegSplitOf(paint, sides) : null;
+                // (Unity: a skirt cut through at its gaps into long hung panels, `slits`; in a crowd too, so the robe shows between them)
+                LegSplit slit = split == null && slot == "skirt" && Js2.Truthy(paint.Get("slits")) && Js2.Truthy(paint.Get("gaps")) ? SlitsOf(paint, sides) : null;
                 PaintFunc Panel(bool drawn) => PaintFor(Js2.With(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(drawn)), "gaps", DressValue.Null), "mirror", DressValue.Null), "rivets", DressValue.Null), armor);
                 // (a brigandine with its tile: the cloth, its binding and opening in one loft, the rivet heads in the picture)
                 if (material == "studded" && tile != null)
@@ -415,7 +417,8 @@ namespace Hacs.Viewer
                     UvMaker worn = ArmourDetail.TileUv(rings, inflate, tile);
                     worn.Worn = tile;
                     PaintFunc cloth = PaintFor(Js2.With(Js2.With(Js2.With(paint, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null), "rivets", DressValue.Null), armor);
-                    Loft(mesh, rings, split != null ? split.Sides : sides, paint: cloth, inflate: inflate, capStart: false, capEnd: false, bones: bones, shape: shape, uv: worn, holes: split?.Holes);
+                    Loft(mesh, rings, (split ?? slit)?.Sides ?? sides, paint: cloth, inflate: inflate, capStart: false, capEnd: false, bones: bones, shape: shape, uv: worn, holes: (split ?? slit)?.Holes);
+                    if (slit != null) SlitEdgesOn(mesh, rings, inflate, paint, boned, slit);
                     if (split != null) LegPanelsOn(mesh, rings, inflate, paint, boned, sides, split, Panel(true), stand => ArmourDetail.TileUv(rings, stand, tile), out _, out _);
                     if (Js2.Truthy(paint.Get("apron"))) ApronOn(mesh, rings, inflate, paint, boned);
                     if (Js2.Truthy(paint.Get("bands"))) BandsOn(mesh, rings, inflate, paint, boned);
@@ -455,8 +458,9 @@ namespace Hacs.Viewer
                 bool studsDrawn = Js2.Truthy(paint.Get("studded")) && !lowDetail;
                 DressValue shown = paint.IsObject && lowDetail ? Js2.With(paint, "far", Js2.Bool(true)) : paint;
                 int heldFrom = Js2.Truthy(paint.Get("splints")) ? mesh.Count : -1;
-                Loft(mesh, rings, split != null ? split.Sides : sides, paint: painted ?? PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown, armor), inflate: inflate,
-                    capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: split != null ? split.Holes : frontOnly);
+                Loft(mesh, rings, (split ?? slit)?.Sides ?? sides, paint: painted ?? PaintFor(studsDrawn ? Js2.With(Js2.With(shown, "studsDrawn", Js2.Bool(true)), "mirror", DressValue.Null) : shown, armor), inflate: inflate,
+                    capStart: overShoulder, capEnd: false, bones: bones, shape: shape, holes: (split ?? slit)?.Holes ?? frontOnly);
+                if (slit != null && !lowDetail) SlitEdgesOn(mesh, rings, inflate, paint, boned, slit);
                 if (split != null)
                 {
                     LegPanelsOn(mesh, rings, inflate, paint, boned, sides, split, Panel(studsDrawn), null, out double edge, out double stand);
@@ -630,10 +634,16 @@ namespace Hacs.Viewer
             // :5412-5419 a skirt hangs from the waist
             double trunkLength = D3.Length(D3.Sub(At(P.Neck), At(P.Pelvis)));
             double SkirtTo(double share) => -0.12 - (share * Lg[BodyRecord.Thigh]) / trunkLength;
-            ArmourRings SkirtRings(double hemAt, int rings, double flare = 0.3, double top = 0.2) => Along(At(P.Pelvis), At(P.Neck), forward, rings, hemAt, top,
-                u => u >= -0.12 ? unbulgedDepth(u) : BodyDepth(-0.12) * (1 + flare * 0.7 * Math.Sqrt((-0.12 - u) / (-0.12 - hemAt))),
-                u => u >= -0.12 ? BodyWidth(u) : BodyWidth(-0.12) * (1 + flare * Math.Sqrt((-0.12 - u) / (-0.12 - hemAt))),
-                u => u >= -0.12 ? unbulgedLean(u) : unbulgedLean(-0.12));
+            // (Unity: `flareAt`, where a long robe's flare is full, so it opens over the thighs and falls straight below; NaN: at its hem)
+            ArmourRings SkirtRings(double hemAt, int rings, double flare = 0.3, double top = 0.2, double flareAt = double.NaN)
+            {
+                double full = double.IsNaN(flareAt) ? hemAt : Math.Max(hemAt, flareAt);
+                double Opened(double u) => Math.Sqrt(Math.Min(1, (-0.12 - u) / (-0.12 - full)));
+                return Along(At(P.Pelvis), At(P.Neck), forward, rings, hemAt, top,
+                    u => u >= -0.12 ? unbulgedDepth(u) : BodyDepth(-0.12) * (1 + flare * 0.7 * Opened(u)),
+                    u => u >= -0.12 ? BodyWidth(u) : BodyWidth(-0.12) * (1 + flare * Opened(u)),
+                    u => u >= -0.12 ? unbulgedLean(u) : unbulgedLean(-0.12));
+            }
             // :5421-5425 a skirt's rings marked with how far down below the hips each lies, of its whole fall (looseness, LOFT.sway.hung)
             ArmourRings HungSkirt(ArmourRings rings)
             {
@@ -720,8 +730,16 @@ namespace Hacs.Viewer
             if (Js2.Truthy(topShape.Get("skirt")))
             {
                 DressValue skirtFlare = topShape.Get("skirtFlare");
-                ArmourRings topSkirt = HungSkirt(SkirtRings(SkirtTo(topShape.Get("skirt").Number), Count(5), skirtFlare.IsNull ? 0.45 : skirtFlare.Number));
-                Loft(mesh, topSkirt, sides, color: "top", inflate: 1.2, capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+                DressValue flareTo = topShape.Get("skirtFlareTo");
+                ArmourRings topSkirt = HungSkirt(SkirtRings(SkirtTo(topShape.Get("skirt").Number), Count(flareTo.IsNull ? 5 : 7), skirtFlare.IsNull ? 0.45 : skirtFlare.Number,
+                    flareAt: flareTo.IsNull ? double.NaN : SkirtTo(flareTo.Number)));
+                // (Unity: `skirtLoose`, how far a long robe's skirt stands off the body, so a thigh thrust forward in a stride stays under it)
+                int robeFrom = mesh.Count;
+                Loft(mesh, topSkirt, sides, color: "top", inflate: Js2.Num(topShape.Get("skirtLoose"), 1.2), capStart: false, capEnd: false, bones: (ring, front) => hanging3);
+                // (Unity: `skirtWeighAt`, a long robe weighed no lower than this far down the thigh (thigh lengths): below it every point takes the
+                // bones of the ring there at its angle, so it hangs from the hips and is carried part way with the thighs, not swung out along them)
+                DressValue weighTo = topShape.Get("skirtWeighAt");
+                if (!weighTo.IsNull) WeighNoLower(mesh, topSkirt, robeFrom, SkirtTo(weighTo.Number));
                 if (!Js2.Truthy(topShape.Get("unbelted")) && !Js2.Truthy(topShape.Get("beltOver")))
                     Loft(mesh, ShortsRings(0.1, 0.16, 1), sides, color: "belt", inflate: 1.16, capStart: false, capEnd: false, bones: Abdomen);
             }
@@ -1487,7 +1505,9 @@ namespace Hacs.Viewer
                 int hakamaSides = lowDetail ? sides : sides * 2;
                 if (longHakama && !skirted)
                     Loft(mesh, HakamaLeg(ThighRings(-0.05, 1.04, Count(9)), hakamaSpec.Get("hip").Number / 1.2, hakamaSpec.Get("knee").Number / 1.2), hakamaSides, paint: legPattern, shape: Flared, capStart: false, capEnd: false);
-                else if (legReach[0] > 0 && !skirted)
+                // (Unity: under a robe that reaches the knee the trousers' thighs are never seen: not drawn, the skin they cover still hidden, so a thigh
+                // thrust forward in a stance cannot show through the robe)
+                else if (legReach[0] > 0 && !skirted && Js2.Num(topShape.Get("skirt"), 0) < 1)
                 {
                     ArmourRings thighCloth = ThighRings(-0.05, legReach[0], ragLeg != null ? (int)ragLeg.Get("thigh").Number : Count(Math.Max(3, Js.Round(9 * legReach[0]))));
                     Loft(mesh, thighCloth, ragLeg != null ? (int)ragLeg.Get("sides").Number : creased ? sides * 2 : sides, paint: legPattern, inflate: legLoose, capStart: false, capEnd: false, shape: creased ? creaseShape : null);

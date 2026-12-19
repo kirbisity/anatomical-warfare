@@ -13,6 +13,8 @@
 // It is the lofted armour's one copy of the page's tables, its build's and its paint's (G4-W1e: the paint read detailmaps.js's and
 // clothwear.js's from a JSON text gen-painttables.mjs wrote, PaintTables.g.cs, before).
 // ARMOR_KINDS is read from unity/Assets/Hacs/Sim/Data/armourkinds.json (the sim's, Unity-owned), not from src/armourkinds.js.
+// Unity-owned additions to the other tables (a top kind the web never had, its cloth) are merged over them from
+// unity/Assets/Hacs/Viewer/Armour/Loft/loftunity.json.
 // The encoding is the dress record's value tree (unity/Tools~/dressrecord.mjs; Viewer/Frames/DressRecord.cs DressValue), the file being
 // "HLFT" u32 version(1), then one value: u8 tag, then
 //   0 null | 1 false | 2 true | 3 f64 | 4 string: u16 length, UTF-8 | 5 array: u16 count, values | 6 object: u16 count, each: u8 length, key, value
@@ -51,6 +53,19 @@ for (const name of ['OUTFIT_STATION', 'STATION_WEAR', 'CLOTH_WEAR']) {
 // only the reference it started from; the kinds the Unity data has not touched are the same objects either way. MAIL and the splinted tables
 // stay the module's (the data holds them inside ARMOR_KINDS, not on their own).
 TABLES.ARMOR_KINDS = JSON.parse(readFileSync(SIM_KINDS, 'utf8')).tables.ARMOR_KINDS;
+
+// The Unity-owned additions to the other tables (a Ming soldier's long robe in TOPS, its cloth in CLOTH_GARMENTS): Viewer/Armour/Loft/loftunity.json,
+// merged over the web's tables (an object key by key, anything else replaced), so content the web never had is the Unity data's, not src/'s.
+const UNITY_TABLES = join(ROOT, 'unity', 'Assets', 'Hacs', 'Viewer', 'Armour', 'Loft', 'loftunity.json');
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set);
+function mergeOver(into, from, path) {
+  for (const [key, value] of Object.entries(from)) {
+    if (isObject(value) && isObject(into[key])) mergeOver(into[key], value, `${path}.${key}`);
+    else if (isObject(value) && key in into) throw new Error(`${path}.${key}: an object over a value that is not one`);
+    else into[key] = value;
+  }
+}
+mergeOver(TABLES, JSON.parse(readFileSync(UNITY_TABLES, 'utf8')).tables, 'tables');
 
 const parts = [];
 const tag = (t) => parts.push(Buffer.from([t]));

@@ -6,8 +6,8 @@
    "tables": [
     "ARMOR_KINDS"
    ],
-   "bytes": 71700,
-   "sha256": "954fcd0da22380f7",
+   "bytes": 71752,
+   "sha256": "dd0deb59563ba011",
    "nonFinite": 0,
    "omitted": 0,
    "omittedExamples": []
