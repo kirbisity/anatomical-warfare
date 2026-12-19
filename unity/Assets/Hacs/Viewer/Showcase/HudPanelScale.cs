@@ -18,6 +18,9 @@ namespace Hacs.Viewer.Showcase
     /// </summary>
     public sealed class HudPanelScale : MonoBehaviour
     {
+        /// <summary>(mac/phone-controls) A dpi the web-scaled panels take instead of the screen's (the proofs: -hudDpi 460, an iPhone's); 0 none.</summary>
+        public static float DpiOverride;
+
         /// <summary>Seconds between the dpi's readings.</summary>
         public const float Every = 1f;
 
@@ -27,7 +30,7 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The least room the HUD has, in its own pixels: a 1080p screen at Windows' 150% (1920/1.5 by 1080/1.5).</summary>
         public const float LeastWidth = 1280f, LeastHeight = 720f;
 
-        private sealed class Kept { public PanelSettings Settings; public float ReferenceDpi, FallbackDpi, Scale, LeastTarget; }
+        private sealed class Kept { public PanelSettings Settings; public float ReferenceDpi, FallbackDpi, Scale, LeastTarget; public bool Web; }
         private readonly List<Kept> _kept = new List<Kept>();
         private float _dpi = float.NaN, _next;
         private int _width, _height;
@@ -43,12 +46,29 @@ namespace Hacs.Viewer.Showcase
         /// the smallest finger target the document draws, in its own units (the touch controls), held at <see cref="LeastTargetInches"/> or more
         /// whatever the screen-height rule gives the HUD; 0 for none.
         /// </summary>
-        public static PanelSettings Load(GameObject host, float leastTarget = 0f)
+        public static PanelSettings Load(GameObject host, float leastTarget = 0f, bool web = false)
         {
             PanelSettings settings = Instantiate(Resources.Load<PanelSettings>("LiveHud/LiveHudPanel"));
             if (!host.TryGetComponent(out HudPanelScale keeper)) keeper = host.AddComponent<HudPanelScale>();
-            keeper.Keep(settings, leastTarget);
+            keeper.Keep(settings, leastTarget, web);
             return settings;
+        }
+
+        /// <summary>
+        /// (mac/phone-controls) A phone: the HUD's panels are drawn at the web's CSS px (<see cref="WebScale"/>), as the web game on the phone is, so
+        /// they lay out as its phone layouts do (an iPhone 16 Pro: 393 by 852 upright), not the desktop's 1280 by 720 squeezed onto it. A mobile
+        /// player, or -hacsPhone (the proofs at a phone's size in the editor).
+        /// </summary>
+        public static bool Phone => Application.isMobilePlatform || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsPhone") >= 0;
+
+        /// <summary>
+        /// The panel scale that makes one of its units the web's CSS px on a screen of <paramref name="dpi"/>: on a phone its device pixel ratio
+        /// (the dpi over 160, whole: an iPhone's 460 ppi 3, 326 ppi 2, an iPad's 264 ppi 2); on a desk the dpi over 96. No dpi: 3 on a phone, 1 on a desk.
+        /// </summary>
+        public static float WebScale(float dpi, bool phone)
+        {
+            if (phone) return dpi > 0f ? Mathf.Clamp(Mathf.Round(dpi / 160f), 1f, 4f) : 3f;
+            return dpi > 0f ? Mathf.Max(1f, dpi / 96f) : 1f;
         }
 
         /// <summary>
@@ -82,11 +102,11 @@ namespace Hacs.Viewer.Showcase
             return Mathf.Min(grown, cap);
         }
 
-        private void Keep(PanelSettings settings, float leastTarget)
+        private void Keep(PanelSettings settings, float leastTarget, bool web = false)
         {
             _kept.RemoveAll(k => k.Settings == null);
             if (settings == null || settings.scaleMode != PanelScaleMode.ConstantPhysicalSize) return;
-            var kept = new Kept { Settings = settings, ReferenceDpi = settings.referenceDpi, FallbackDpi = settings.fallbackDpi, Scale = settings.scale, LeastTarget = leastTarget };
+            var kept = new Kept { Settings = settings, ReferenceDpi = settings.referenceDpi, FallbackDpi = settings.fallbackDpi, Scale = settings.scale, LeastTarget = leastTarget, Web = web };
             settings.scaleMode = PanelScaleMode.ConstantPixelSize;
             _kept.Add(kept);
             Apply(kept, Screen.dpi);
@@ -111,7 +131,8 @@ namespace Hacs.Viewer.Showcase
 
         private static void Apply(Kept kept, float dpi)
         {
-            float scale = ScaleFor(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale, Screen.width, Screen.height, kept.LeastTarget);
+            float scale = kept.Web || Phone ? WebScale(DpiOverride > 0f ? DpiOverride : dpi, Phone)
+                : ScaleFor(dpi, kept.FallbackDpi, kept.ReferenceDpi, kept.Scale, Screen.width, Screen.height, kept.LeastTarget);
             if (kept.Settings.scale != scale) kept.Settings.scale = scale;
         }
     }

@@ -38,10 +38,7 @@ namespace Hacs.Viewer.Showcase
         private static bool _down, _moved;
         private static Vector2 _from;
         private static double _at;   // (real time, s: a slowed playback does not stretch the hold)
-        private static readonly int[] Particles = { 0, 1, 8, 13, 14 };
-        private static readonly double[] Tap = new double[2];
         private static LiveWatch _watch;
-        private static readonly double[][] Figure = { new double[2], new double[2], new double[2], new double[2], new double[2], new double[2] };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Register()
@@ -78,30 +75,29 @@ namespace Hacs.Viewer.Showcase
         {
             if (_watch == null) _watch = UnityEngine.Object.FindFirstObjectByType<LiveWatch>();
             if (_watch == null || !_watch.Played || _watch.Viewer == null) return;
-            Camera cam = _watch.Viewer.ViewCamera;
-            FrameBuffer frame = _watch.Viewer.Drawn;
-            LiveJsFrames bout = _watch.Shown;
-            int me = _watch.Pad.Player;
-            if (cam == null || frame == null || bout == null || me < 0) return;
-            // His man: the one locked on, else in a duel the one not played (as the touch controls take him).
-            int foe = bout.Status != null && bout.Status.Lock >= 0 && bout.Status.Lock != me ? bout.Status.Lock : bout.FighterCount == 2 ? 1 - me : -1;
-            if (foe < 0 || foe >= frame.FighterCount) return;
-            // (Hacs.Sim.P's order: 0 head, 1 neck, 8 pelvis, 13 and 14 the feet; screen px, y down, as the pointer is read here)
-            for (int i = 0; i < Particles.Length; i++)
-            {
-                Vector3 s = cam.WorldToScreenPoint(frame.Particle(foe, Particles[i]));
-                if (s.z <= 0) return;
-                Figure[i][0] = s.x;
-                Figure[i][1] = cam.pixelHeight - s.y;
-            }
-            Tap[0] = at.x;
-            Tap[1] = cam.pixelHeight - at.y;
-            FightUiPlace place = FightUi.PlaceOnHim(Tap, Figure[0], Figure[1], Figure[2], Figure[3], Figure[4]);
-            if (place == null) return;
-            string key = HostPad.ClickKey(place.Zone, place.Side);
+            string key = KeyAt(_watch, at, DisplayScale);
+            if (key == null) return;
             keys.Press(key, now);
             keys.Release(key, now);
         }
+
+        /// <summary>
+        /// (mac/phone-controls) The click key for a press at <paramref name="at"/> (screen px, y up) on <paramref name="watch"/>'s fight, through the
+        /// shared <see cref="TouchAim"/> in the web's px (the screen's over <paramref name="scale"/>): null off him.
+        /// </summary>
+        public static string KeyAt(LiveWatch watch, Vector2 at, float scale)
+        {
+            Camera cam = watch.Viewer.ViewCamera;
+            FrameBuffer frame = watch.Viewer.Drawn;
+            if (cam == null || frame == null) return null;
+            int foe = TouchAim.Foe(watch.Shown, frame, watch.Pad.Player, cam);
+            float s = scale > 0f ? scale : 1f;
+            var size = new Vector2(cam.pixelWidth / s, cam.pixelHeight / s);
+            if (!TouchAim.Figure(cam, frame, foe, size, Figure)) return null;
+            return TouchAim.KeyOf(TouchAim.Place(new Vector2(at.x, cam.pixelHeight - at.y) / s, Figure));
+        }
+
+        private static readonly Vector2[] Figure = new Vector2[5];
 #else
         public static System.Func<UnityEngine.Vector2, bool> OverUi;
         public static void Poll(LiveKeys keys, double now) { }

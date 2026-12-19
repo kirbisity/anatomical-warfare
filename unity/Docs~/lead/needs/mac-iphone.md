@@ -340,7 +340,7 @@ The armour noise and the additional-light shadows are already cut.
 | `ProjectSettings/QualitySettings.asset` | `excludedTargetPlatforms: [iPhone]` on Very Low, Low, Medium, High, Very High, Ultra and Showcase. | Only Phone ships on the iPhone; the PC levels are untouched on every other platform. The showcase looks its level up by name and keeps Phone when Showcase is absent. |
 | `ProjectSettings/QualitySettings.asset` | `m_PerPlatformDefaultQuality: iPhone: 2 -> 7`. | Phone is the iPhone's default. |
 | `ProjectSettings/AudioManager.asset` | none kept. The iOS build clears `m_SpatializerPlugin` (Steam Audio) while it builds and puts it back afterwards. | iOS uses Unity's built-in spatializer; the PC keeps Steam Audio. |
-| `ProjectSettings/ProjectSettings.asset` | none kept. The build sets the bundle id, IL2CPP, device/simulator SDK, iOS 16.0 minimum, landscape only and a hidden status bar while it builds, and puts each back after, as the Windows build does with its window. | Shared file kept as it was. |
+| `ProjectSettings/ProjectSettings.asset` | none kept. The build sets the bundle id, IL2CPP, device/simulator SDK, iOS 16.0 minimum, portrait first with landscape allowed (the owner's call on the device run, 2026-12-18) and a hidden status bar while it builds, and puts each back after, as the Windows build does with its window. | Shared file kept as it was. |
 
 ## Proof (2026-12-13)
 

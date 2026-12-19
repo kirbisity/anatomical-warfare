@@ -60,6 +60,7 @@ namespace Hacs.Viewer.Showcase
         private void OnDisable()
         {
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
+            HudKeepOut.Clear(this);
             _fx?.Destroy(); _fx = null;
             _doc = null;
         }
@@ -150,6 +151,9 @@ namespace Hacs.Viewer.Showcase
                 int player = i - 1;
                 modes.Add(_modes[i] = MakeButton(modeLabels[i], () => Watch?.Play(player)));
             }
+            // (mac/hud-legible: the hit badges are kept off the cards, the clock, the controls' strip and the key legend)
+            HudKeepOut.Set(this, new HudKeepOut.Zone(_cards[0].Root), new HudKeepOut.Zone(_cards[1].Root), new HudKeepOut.Zone(_clock),
+                new HudKeepOut.Zone(_controls, true), new HudKeepOut.Zone(_keys));
         }
 
         private static VisualElement Add(VisualElement parent, string cls)
@@ -223,15 +227,21 @@ namespace Hacs.Viewer.Showcase
             if (played && UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f1Key.wasPressedThisFrame) LegendOpen = !LegendOpen;
 #endif
             Show(_hud, open && full);
-            Show(_keys, open && played && LegendOpen);
+            // (mac/phone-controls: on a touch screen the web's phone HUD: no key legend, no Keys (F1), no speeds; while a man is played his status is
+            // low at the left (LiveTouch) and the corner cards give way (boxer.css body.playing .hud .card); the footer of Menu, Pause and Restart and the
+            // clock kept clear of the safe area)
+            bool touch = Touch;
+            TouchFit(touch);
+            for (int i = 0; i < 2; i++) _cards[i].Root.style.display = touch && played ? DisplayStyle.None : DisplayStyle.Flex;
+            Show(_keys, open && played && LegendOpen && !touch);
             Show(_controls, open);
             Show(_loading, Game && !open);
             _controls.EnableInClassList("watching", !full);
-            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = full ? DisplayStyle.Flex : DisplayStyle.None;
+            for (int i = 0; i < 3; i++) _speeds[i].parent.style.display = full && !touch ? DisplayStyle.Flex : DisplayStyle.None;
             _pause.parent.style.display = full ? DisplayStyle.Flex : DisplayStyle.None;
             _modeStrip[0].style.display = Game ? DisplayStyle.None : DisplayStyle.Flex;
             _modeStrip[1].style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
-            _keysButton.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
+            _keysButton.style.display = played && !touch ? DisplayStyle.Flex : DisplayStyle.None;
             _keysButton.EnableInClassList("on", LegendOpen);
             _bannerMenu.style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
@@ -270,6 +280,25 @@ namespace Hacs.Viewer.Showcase
             bool ended = banner != null && !string.IsNullOrEmpty(banner.text) && !Watch.MomentPlaying;   // (main.js: the result waits for the moment playing out)
             if (ended) _bannerText.text = banner.text.ToUpperInvariant();
             Show(_banner, ended);
+        }
+
+        /// <summary>(mac/phone-controls) The HUD is the touch screen's: LiveTouch's controls are drawn (a phone, -hacsTouch); a test may set it.</summary>
+        public bool Touch { get => _touchSet ?? LiveTouch.Wanted; set => _touchSet = value; }
+        private bool? _touchSet;
+        private bool _touchFitted;
+
+        /// <summary>On a touch screen: the clock under the safe area's top, the footer over its bottom, its buttons a finger tall (44 pt).</summary>
+        private void TouchFit(bool touch)
+        {
+            if (!touch) { if (_touchFitted) { _hud.style.top = StyleKeyword.Null; _controls.style.bottom = StyleKeyword.Null; _touchFitted = false; } return; }
+            Rect panel = _root.layout;
+            if (!(panel.width > 0) || !(panel.height > 0)) return;
+            TouchLayout.Insets safe = LiveTouch.SafeOverride ?? TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), new Vector2(panel.width, panel.height));
+            _hud.style.top = 10f + safe.Top;
+            _controls.style.bottom = 6f + safe.Bottom;
+            if (_touchFitted) return;
+            _touchFitted = true;
+            foreach (Button b in _controls.Query<Button>().ToList()) { b.style.minHeight = TouchLayout.Least; b.style.minWidth = TouchLayout.Least; }
         }
 
         /// <summary>Slice V2: whose health bar bleeds now, and the pulse of its edge (0..1): the tests and the proof read them.</summary>
