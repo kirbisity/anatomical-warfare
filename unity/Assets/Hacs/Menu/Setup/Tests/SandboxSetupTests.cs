@@ -22,6 +22,15 @@ namespace Hacs.Menu.Setup.Tests
             return null;
         }
 
+        // A setup with both sides emptied (the content's opening men taken off), for a test that names its own men.
+        private static SandboxSetup Emptied()
+        {
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            foreach (string corner in new[] { "red", "blue" })
+                foreach (KeyValuePair<string, int> row in new List<KeyValuePair<string, int>>(setup.Rows(corner))) setup.Set(corner, row.Key, 0);
+            return setup;
+        }
+
         private static int Riding(GameBout bout)
         {
             int riding = 0;
@@ -145,7 +154,7 @@ namespace Hacs.Menu.Setup.Tests
         public void ASideWithNoMen_IsNotReady_AndCannotMakeARequest()
         {
             SandboxSetup setup = SandboxSetup.Of(Content);
-            setup.Set("blue", "retiarius", 0);
+            foreach (KeyValuePair<string, int> row in new List<KeyValuePair<string, int>>(setup.Rows("blue"))) setup.Set("blue", row.Key, 0);
             Assert.That(setup.Ready, Is.False);
             Assert.That(() => setup.ToRequest(), Throws.InvalidOperationException);
         }
@@ -168,7 +177,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void TheRequest_CarriesTheMenTheirCounts_ThePlace_AndTheSidePlayed()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
             setup.Set("red", "murmillo", 3);
             setup.Set("blue", "retiarius", 2);
             setup.Place = "meadow";
@@ -193,7 +202,9 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void TheSandboxChoices_RoundTripThroughTheRequestsJson_AndRideInTheEntry()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
+            setup.Set("red", "murmillo", 1);
+            setup.Set("blue", "retiarius", 1);
             setup.Mounted = true;
             setup.Still = "crawl:blue";
             GameRequest request = setup.ToRequest();
@@ -209,7 +220,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void Mounted_PutsEveryoneWhoCanRideOnAHorse_AndLeavesTheRestOnFoot()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
             string rider = Rider(setup);
             setup.Set("red", rider, 2);
             setup.Set("blue", "retiarius", 1);
