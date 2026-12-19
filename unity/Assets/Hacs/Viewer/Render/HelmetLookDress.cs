@@ -59,6 +59,8 @@ namespace Hacs.Viewer
             if (spec == null || design < 0 || design >= spec.Designs.Length) return null;
             return spec.Designs[design].Head;
         }
+        /// <summary>The Eight Banners' helmet (outfits.js bannerArmour: kind qingHelm), its neck guard of three flaps.</summary>
+        public static bool QingBanner(string look) => look.StartsWith("look=bannerArmour.", StringComparison.Ordinal);
         public static bool Galea(string look) => look == "look=legionary.0" || look == "look=centurion.0";
         public static bool Jingasa(string look) => look.StartsWith("look=ashigaru.", StringComparison.Ordinal);
         public static bool Kabuto(string look) => look.StartsWith("look=samurai.", StringComparison.Ordinal) || look.StartsWith("look=samuraiTosei.", StringComparison.Ordinal);
@@ -91,7 +93,7 @@ namespace Hacs.Viewer
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return first && (Riot(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
+            return first && (Riot(look) || QingBanner(look) || Douli(look) || MingWrap(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish of one piece.</summary>
@@ -110,6 +112,7 @@ namespace Hacs.Viewer
                 else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); }
                 else if (MingElite(look)) MingHood(looks, p);
                 else if (Galea(look) && first) CheekGuards(looks, p);
+                else if (QingBanner(look) && first) LappedFlaps(looks, p);
                 else if (Jingasa(look) && first) Mon(looks, p);
                 else if (Kabuto(look) && first) KabutoFinish(looks, p);
                 else if (KabutoCrest(look)) Gild(looks, p);
@@ -642,6 +645,93 @@ namespace Hacs.Viewer
             p.Exact = null;
             lock (Log) Log[p.Key] = "cheek guards: " + moved + " points drawn in";
         }
+
+        // ---- Qing ----------------------------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>How far (degrees round the head) a flap is drawn over the one beside it, and over what width of its own edge it is drawn round.</summary>
+        private const float FlapLap = 2.5f, FlapBand = 9f;
+
+        /// <summary>
+        /// The banner helmet's neck guard: its three flaps (behind and over each ear) lapped over one another, as on the helmets themselves
+        /// (reference-images armour/qing-china-armour gilt-helmet-script-band-*: each ear flap lies over the back flap's edge, and the back flap's halves
+        /// over each other). The bake cuts them a few degrees apart, and through the slits the ear and the neck showed from behind (12-19 audit). Each
+        /// slit found round the coif (an uncovered run under 10 degrees; the face's opening is far wider) is closed by drawing the flap nearer the face
+        /// round past it by <see cref="FlapLap"/>, its moved edge 2 mm out so it lies over the other.
+        /// </summary>
+        public static void LappedFlaps(HelmetLooks looks, int index)
+        {
+            HelmetPiece p = looks.File.Pieces[index];
+            bool Coif(int v) => RoleOf(looks, index, v) == "head.coif";
+            float Deg(int v) => Angle(p, v) * Mathf.Rad2Deg;
+            // the coif's cover round the head, in half degrees, level by level (a centimetre apart) by the triangles crossing each level: the slits are
+            // its uncovered runs under 10 degrees (the face's opening is far wider), as (from, to) in degrees, `to` past `from` going round
+            const int Bins = 720;
+            int Bin(float deg) => ((int)Math.Floor((deg + 180f) * 2f) % Bins + Bins) % Bins;
+            float top = float.MinValue, bottom = float.MaxValue;
+            for (int v = 0; v < p.Vertices; v++) if (Coif(v)) { top = Math.Max(top, Y(p, v)); bottom = Math.Min(bottom, Y(p, v)); }
+            var slits = new List<(float from, float to)>();
+            var cover = new bool[Bins];
+            for (float level = top - 0.005f; level > bottom; level -= 0.01f)
+            {
+                Array.Clear(cover, 0, Bins);
+                int covered = 0;
+                for (int t = 0; t + 2 < p.Indices.Length; t += 3)
+                {
+                    int a = p.Indices[t], b = p.Indices[t + 1], c = p.Indices[t + 2];
+                    if (!Coif(a) || !Coif(b) || !Coif(c)) continue;
+                    float ya = Y(p, a), yb = Y(p, b), yc = Y(p, c);
+                    if (Math.Min(ya, Math.Min(yb, yc)) > level || Math.Max(ya, Math.Max(yb, yc)) < level) continue;
+                    float da = Deg(a), db = Deg(b), dc = Deg(c);
+                    float lo = Math.Min(da, Math.Min(db, dc)), hi = Math.Max(da, Math.Max(db, dc));
+                    if (hi - lo > 30f) continue;
+                    for (int k = Bin(lo); ; k = (k + 1) % Bins) { if (!cover[k]) { cover[k] = true; covered++; } if (k == Bin(hi)) break; }
+                }
+                if (covered < Bins / 2) continue;
+                int start = Array.IndexOf(cover, true);
+                for (int i = 1; i <= Bins; i++)
+                {
+                    int k = (start + i) % Bins;
+                    if (cover[k]) continue;
+                    int run = 0;
+                    while (!cover[(k + run) % Bins] && run < Bins) run++;
+                    if (run < 20)
+                    {
+                        float from = k / 2f - 180f, to = from + run / 2f;
+                        if (!slits.Exists(g => Math.Abs(Wrap((g.from + g.to) / 2f - (from + to) / 2f)) < 2f)) slits.Add((from, to));
+                    }
+                    i += run;
+                }
+            }
+            int moved = 0;
+            foreach (var (from, to) in slits)
+            {
+                float middle = (from + to) / 2f;
+                float width = to - from;
+                // (the flap nearer the face laps over: the one at `from` if it lies nearer the front, else the one at `to`; straight behind, the one at `from`)
+                float edge = Math.Abs(Wrap(from)) < Math.Abs(Wrap(to)) - 0.1f || Math.Abs(Math.Abs(Wrap(middle)) - 180f) < 3f ? from : to;
+                float way = edge == from ? 1f : -1f;
+                // (the flap only, down to its edge's foot: the collar under the flaps is whole round there)
+                float foot = float.MaxValue;
+                for (int v = 0; v < p.Vertices; v++) if (Coif(v) && Math.Abs(Wrap(Deg(v) - edge)) < 0.6f) foot = Math.Min(foot, Y(p, v));
+                for (int v = 0; v < p.Vertices; v++)
+                {
+                    if (!Coif(v) || Y(p, v) < foot - 0.002f) continue;
+                    float off = Wrap(Deg(v) - edge) * way; // how far round the flap's own edge, back into it (negative inside the flap)
+                    if (off > 0.5f || off < -FlapBand) continue;
+                    float w = Smooth(-FlapBand, 0f, Math.Min(0f, off));
+                    float turn = way * (width + FlapLap) * w * Mathf.Deg2Rad;
+                    float x = X(p, v), z = Z(p, v);
+                    float r = (float)Math.Sqrt(x * x + z * z), a = (float)Math.Atan2(z, x) + turn;
+                    float rr = r + 0.002f * w;
+                    Move(p, v, rr * (float)Math.Cos(a), Y(p, v), rr * (float)Math.Sin(a));
+                    moved++;
+                }
+            }
+            p.Exact = null;
+            lock (Log) Log[p.Key] = "lapped flaps: " + slits.Count + " slits closed, " + moved + " points drawn round";
+        }
+
+        private static float Wrap(float deg) => ((deg + 180f) % 360f + 360f) % 360f - 180f;
 
         // ---- Japanese ----------------------------------------------------------------------------------------------------------------------------------
 
