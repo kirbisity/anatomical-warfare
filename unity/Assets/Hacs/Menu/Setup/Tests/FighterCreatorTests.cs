@@ -46,14 +46,16 @@ namespace Hacs.Menu.Setup.Tests
         {
             var d = new Desk();
             FighterCreator c = d.Creator;
-            Assert.That(FighterCreator.Steps, Is.EqualTo(new[] { "who", "body", "kit", "ready" }));
+            Assert.That(FighterCreator.Steps, Is.EqualTo(new[] { "who", "body", "eating", "training", "style", "arms", "gear", "look", "hair", "ready" }), "the web's ten steps (menu.js)");
             Assert.That(c.Cultures.Count, Is.GreaterThan(1));
             int total = 0;
             foreach (CreatorCulture culture in c.Cultures) { Assert.That(culture.Label, Is.Not.Empty); total += culture.Fighters.Count; }
             Assert.That(total, Is.EqualTo(d.Fighters.Fighters.Count), "every roster man is of one people");
 
-            Assert.That(c.Ready, Is.False, "no name yet");
-            Assert.That(c.Build(), Is.Null);
+            c.Name = "";
+            Assert.That(c.Name, Is.EqualTo("Fighter"), "no name typed: 'Fighter', not required (menu.js: name.value || 'Fighter')");
+            Assert.That(c.Ready, Is.True);
+            Assert.That(c.Build().Saved.Title, Is.EqualTo("Fighter"));
             c.Name = "  Brynjar  ";
             Assert.That(c.Name, Is.EqualTo("Brynjar"));
             c.Name = new string('x', 80);
@@ -83,7 +85,7 @@ namespace Hacs.Menu.Setup.Tests
             c.SetHeight(100); Assert.That(c.HeightCm, Is.EqualTo(FighterCreator.HeightLeast));
             c.SetHeight(250); Assert.That(c.HeightCm, Is.EqualTo(FighterCreator.HeightMost));
             c.SetExercise(7); Assert.That(c.Exercise, Is.EqualTo(1));
-            c.SetCalories(10); Assert.That(c.Calories, Is.EqualTo(FighterCreator.CaloriesLeast));
+            c.SetCalories(10); Assert.That(c.Calories, Is.EqualTo(c.Eating.Least), "held to the range his own body has");
             Assert.That(c.SetFrame("huge"), Is.False);
             Assert.That(c.SetFrame("large"), Is.True);
 
@@ -143,8 +145,12 @@ namespace Hacs.Menu.Setup.Tests
         {
             var d = new Desk();
             FighterCreator c = d.Creator;
-            Assert.That(c.Save(), Is.Null, "a fighter with no name is not kept");
+            c.Name = "";
+            Assert.That(c.Save(), Is.EqualTo("Fighter"), "a fighter with no name is kept as 'Fighter' (menu.js)");
+            Assert.That(d.Mine.Names(), Is.EqualTo(new[] { "Fighter" }));
+            Assert.That(c.Delete("Fighter"), Is.True);
             Assert.That(d.Mine.Names(), Is.Empty);
+            c.Start();
             c.Name = "Aldric";
             string first = c.Save();
             Assert.That(first, Is.EqualTo("Aldric"));
