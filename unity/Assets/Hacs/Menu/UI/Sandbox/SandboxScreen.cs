@@ -36,10 +36,30 @@ namespace Hacs.Menu.UI
         private readonly Label _note;
         private bool _moreOpen;
 
-        public SandboxScreen(VisualTreeAsset layout, Strings strings, SandboxSetup setup)
+        private static readonly Localized MineWord = new Localized("My fighters…", "我的战士…");
+        private static readonly Localized BuildWord = new Localized("Build a fighter", "捏战士");
+
+        private readonly MyFighters _mine;
+        private readonly VersusCreatorPanel _creator;
+
+        /// <summary>
+        /// <paramref name="fighters"/>, <paramref name="mine"/> and <paramref name="creator"/> (all three, or none) give each side the fighter builder (the
+        /// Deadliest Warrior creator) and My fighters, the one store of fighters kept; without them only roster units go on a side.
+        /// </summary>
+        public SandboxScreen(VisualTreeAsset layout, Strings strings, SandboxSetup setup, VersusFighters fighters = null, MyFighters mine = null, FighterCreator creator = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _strings = strings;
+            if (fighters != null && mine != null && creator != null)
+            {
+                _mine = mine;
+                _creator = new VersusCreatorPanel(strings, fighters, creator);
+                _creator.Saved += (name, corner) =>
+                {
+                    _setup.AddFighter(corner == 1 ? "blue" : "red", _mine.Kept(name));
+                    Bind();
+                };
+            }
             Root = layout.CloneTree();
             Root.StretchToParentSize();
             _head = new ScreenHead(Root.Q("head"), strings);
@@ -54,11 +74,22 @@ namespace Hacs.Menu.UI
                 _head.Layout(e.newRect.width, e.newRect.height);
                 Root.Q("body").style.marginTop = ScreenLayout.Gap(e.newRect.width, e.newRect.height);
             });
+            if (_creator != null) Root.Add(_creator.Root);
             _strings.LangChanged += Bind;
             Bind();
         }
 
         public VisualElement Root { get; }
+
+        /// <summary>The face the player keeps and wears (the face customiser's), put on a man the builder starts new; the router hands it in.</summary>
+        public Func<CustomFace> KeptFace
+        {
+            get => _creator?.KeptFace;
+            set { if (_creator != null) _creator.KeptFace = value; }
+        }
+
+        /// <summary>The fighter builder's panel (tests); null on a screen without one.</summary>
+        public VersusCreatorPanel Creator => _creator;
 
         public SandboxSetup Setup => _setup;
 
@@ -67,7 +98,11 @@ namespace Hacs.Menu.UI
         /// <summary>Fight was pressed with both sides manned: the sandbox's request.</summary>
         public event Action<GameRequest> Fight;
 
-        public void Dispose() => _strings.LangChanged -= Bind;
+        public void Dispose()
+        {
+            _strings.LangChanged -= Bind;
+            _creator?.Dispose();
+        }
 
         private void Bind()
         {
@@ -176,6 +211,19 @@ namespace Hacs.Menu.UI
                 line.Add(Step("+10", () => { _setup.Change(corner, key, 10); Bind(); }));
                 block.Add(line);
             }
+            foreach (KeyValuePair<string, int> made in _setup.FighterRows(corner))
+            {
+                string name = made.Key;
+                var line = new VisualElement();
+                line.AddToClassList("unit-line");
+                line.Add(Text("unit-name", _strings.Name(name)));
+                line.Add(Step("−10", () => { _setup.ChangeFighter(corner, name, -10); Bind(); }));
+                line.Add(Step("−", () => { _setup.ChangeFighter(corner, name, -1); Bind(); }));
+                line.Add(Text("unit-count", made.Value.ToString()));
+                line.Add(Step("+", () => { _setup.ChangeFighter(corner, name, 1); Bind(); }));
+                line.Add(Step("+10", () => { _setup.ChangeFighter(corner, name, 10); Bind(); }));
+                block.Add(line);
+            }
             var names = new List<string>();
             foreach (SandboxUnit unit in _setup.Units) names.Add(_strings.Name(unit.Name));
             var add = new DropdownField(names, -1) { label = "", value = AddWord.Pick(_strings.Lang) };
@@ -188,7 +236,33 @@ namespace Hacs.Menu.UI
                 Bind();
             });
             block.Add(add);
+            if (_creator != null) AddMade(block, corner);
             return block;
+        }
+
+        // The fighters of the player's own: one kept before (My fighters) goes on the side with a press, or the builder makes a new one for it.
+        private void AddMade(VisualElement block, string corner)
+        {
+            IReadOnlyList<string> kept = _mine.Names();
+            if (kept.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (string name in kept) names.Add(_strings.Name(name));
+                var pick = new DropdownField(names, -1) { label = "", value = MineWord.Pick(_strings.Lang) };
+                pick.AddToClassList("unit-add");
+                pick.RegisterValueChangedCallback(_ =>
+                {
+                    if (pick.index < 0 || pick.index >= kept.Count) return;
+                    _setup.AddFighter(corner, _mine.Kept(kept[pick.index]));
+                    Bind();
+                });
+                block.Add(pick);
+            }
+            var build = new Button { text = BuildWord.Pick(_strings.Lang), name = "build-" + corner };
+            build.RemoveFromClassList(Button.ussClassName);
+            build.AddToClassList("option");
+            build.clicked += () => _creator.Open();
+            block.Add(build);
         }
 
         private static VisualElement Row(string title, string note, IReadOnlyList<string> options, int on, Action<int> pick)

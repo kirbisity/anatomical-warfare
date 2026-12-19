@@ -34,7 +34,7 @@ namespace Hacs.Viewer.Showcase
         private VisualElement _status, _statusHealthBar, _statusStamina, _statusAdrenaline, _statusNauseaBar, _statusNausea, _statusChillBar, _statusChill;
         private GradientFill _statusHealth;
         private Label _statusName, _statusTag;
-        private Button _pause, _keysButton, _menuButton;
+        private Button _pause, _keysButton, _menuButton, _setupButton;
         private VisualElement[] _modeStrip;
         private readonly Button[] _speeds = new Button[3], _modes = new Button[3];
         private static readonly float[] SpeedValues = { 0.25f, 1f, 4f };
@@ -197,6 +197,9 @@ namespace Hacs.Viewer.Showcase
             VisualElement go = Add(_controls, "seg");
             go.Add(_menuButton = MakeButton(W("menu"), RequestMenu));
             _menuButton.name = "hud-menu";
+            // (the web's sandbox panel stays up while it runs: Setup is the way back to it, in a sandbox run only)
+            go.Add(_setupButton = MakeButton(W("sandboxSetup"), RequestSetup));
+            _setupButton.name = "hud-setup";
             go.Add(_keysButton = MakeButton(W("keys"), () => LegendOpen = !LegendOpen));
             _keysButton.name = "hud-keys";
             VisualElement transport = Add(_controls, "seg");
@@ -311,6 +314,16 @@ namespace Hacs.Viewer.Showcase
             else Watch?.Stop();
         }
 
+        /// <summary>Whether the run under way is the sandbox's (Setup is then among the controls).</summary>
+        public static bool InSandbox => GameSession.Current.Request != null && GameSession.Current.Request.Mode == GameModeKeys.Sandbox;
+
+        /// <summary>Back to the sandbox's setup (the sandbox's HUD Setup button): the same way back as Menu, and the menu opens on the sandbox screen with its choices kept.</summary>
+        public void RequestSetup()
+        {
+            GameSession.SandboxSetupPending = true;
+            RequestMenu();
+        }
+
         private void TogglePause()
         {
             if (Watch?.Viewer == null) return;
@@ -354,6 +367,7 @@ namespace Hacs.Viewer.Showcase
             _keysButton.style.display = played && !touch ? DisplayStyle.Flex : DisplayStyle.None;
             _keysButton.EnableInClassList("on", LegendOpen);
             _bannerMenu.style.display = Game ? DisplayStyle.Flex : DisplayStyle.None;
+            _setupButton.style.display = Game && InSandbox ? DisplayStyle.Flex : DisplayStyle.None;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", Watch.Pad.Player == i - 1);
             Show(_cameraBar, open && !played && !Touch);
             Show(_log, open && !played);

@@ -97,6 +97,23 @@ namespace Hacs.Sim.Tests
                 Assert.That(() => GameEntries.Create(GameEntry.Parse("{\"mode\":\"" + mode + "\",\"key\":\"plate\"}"), 1, content), Throws.ArgumentException.With.Message.Contains("no rules"), mode);
         }
 
+        /// <summary>main.js `again`: a unit bench's rematch draws a new opponent, never the last (and the same seed asked twice is the same fight).</summary>
+        [Test, Timeout(600000)]
+        public void TheUnitBench_NeverDrawsTheLastOpponentAgain()
+        {
+            GameContent content = HostData.Value.Game;
+            IGameModeRules rules = HostData.Value.Modes.Of(GameModes.Bench);
+            GameEntry entry = GameEntry.Parse("{\"mode\":\"bench\",\"key\":\"plate\"}");
+            string last = null;
+            for (int seed = 1; seed <= 24; seed++)
+            {
+                string foe = rules.Match(entry, content, seed).Blue[0].Name;
+                Assert.That(foe, Is.Not.EqualTo(last), "seed " + seed);
+                Assert.That(rules.Match(entry, content, seed).Blue[0].Name, Is.EqualTo(foe), "the same seed is the same fight");
+                last = foe;
+            }
+        }
+
         [TestCaseSource(nameof(Entries)), Timeout(600000)]
         public void EachEntryBuildsItsWorldAndStepsLiveWithoutAnError(string entry, int playAs)
         {

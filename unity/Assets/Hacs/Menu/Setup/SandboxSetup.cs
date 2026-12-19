@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Hacs.Content;
 using Hacs.Game.Host;
 
@@ -40,6 +41,16 @@ namespace Hacs.Menu.Setup
         public int PlayAs = -1;
 
         private readonly SandboxDefaults _defaults;
+        private readonly GameContent _content;
+        // The fighters made or kept (My fighters, the builder) a side holds besides its roster men: name, the fighter, and how many.
+        private readonly List<Held> _redMade = new List<Held>(), _blueMade = new List<Held>();
+
+        private sealed class Held
+        {
+            public string Name;
+            public SavedFighter Fighter;
+            public int Count;
+        }
 
         /// <summary>The places the sandbox offers, in the content's order (tables/sandbox.json).</summary>
         public IReadOnlyList<string> Places => _defaults.Places;
@@ -47,8 +58,9 @@ namespace Hacs.Menu.Setup
         /// <summary>A side's most men (tables/sandbox.json caps.side; the sim itself has none).</summary>
         public int MaxPerSide => _defaults.MaxPerSide;
 
-        private SandboxSetup(List<SandboxUnit> units, SandboxDefaults defaults)
+        private SandboxSetup(List<SandboxUnit> units, SandboxDefaults defaults, GameContent content)
         {
+            _content = content;
             Units = units;
             _defaults = defaults;
             foreach (SandboxUnit unit in units) _byKey[unit.Key] = unit;
@@ -60,6 +72,8 @@ namespace Hacs.Menu.Setup
         {
             _red.Clear();
             _blue.Clear();
+            _redMade.Clear();
+            _blueMade.Clear();
             foreach (KeyValuePair<string, int> row in _defaults.Red) _red.Add(row);
             foreach (KeyValuePair<string, int> row in _defaults.Blue) _blue.Add(row);
             Place = _defaults.Place;
@@ -73,6 +87,7 @@ namespace Hacs.Menu.Setup
         {
             get
             {
+                if (_redMade.Count > 0 || _blueMade.Count > 0) return false;
                 if (Place != _defaults.Place || Mounted != _defaults.Mounted || Still != _defaults.Still || PlayAs != _defaults.PlayAs) return false;
                 return Same(_red, _defaults.Red) && Same(_blue, _defaults.Blue);
             }
@@ -102,7 +117,7 @@ namespace Hacs.Menu.Setup
             var units = new List<SandboxUnit>();
             foreach (RosterCard card in content.Roster.Warriors)
                 units.Add(new SandboxUnit(card.Key, card.Title, content.CanRide(card.Key)));
-            return new SandboxSetup(units, content.Sandbox);
+            return new SandboxSetup(units, content.Sandbox, content);
         }
 
         private List<KeyValuePair<string, int>> Side(string corner)
@@ -117,12 +132,57 @@ namespace Hacs.Menu.Setup
         /// <summary>The side's (unit key, count) rows, in the order added.</summary>
         public IReadOnlyList<KeyValuePair<string, int>> Rows(string corner) => Side(corner);
 
-        /// <summary>The men on the side (its counts summed).</summary>
+        /// <summary>The men on the side (its counts summed, the fighters made or kept included).</summary>
         public int Total(string corner)
         {
             int total = 0;
             foreach (KeyValuePair<string, int> row in Side(corner)) total += row.Value;
+            foreach (Held held in Made(corner)) total += held.Count;
             return total;
+        }
+
+        private List<Held> Made(string corner)
+        {
+            Side(corner);
+            return corner == "red" ? _redMade : _blueMade;
+        }
+
+        /// <summary>The names and counts of the fighters made or kept the side holds (My fighters, the builder), in the order added.</summary>
+        public IReadOnlyList<KeyValuePair<string, int>> FighterRows(string corner)
+        {
+            var rows = new List<KeyValuePair<string, int>>();
+            foreach (Held held in Made(corner)) rows.Add(new KeyValuePair<string, int>(held.Name, held.Count));
+            return rows;
+        }
+
+        /// <summary>
+        /// Puts one more of a saved fighter (a pick from <see cref="MyFighters.Kept"/>) on the side, as the web's builder gives a corner a man of its own. A roster
+        /// pick, or a side already at <see cref="MaxPerSide"/>, changes nothing. Returns how many of him the side holds now.
+        /// </summary>
+        public int AddFighter(string corner, FighterPick pick)
+        {
+            if (pick == null || !pick.IsSaved) return 0;
+            return ChangeFighter(corner, pick.Saved.Title, 1, pick.Saved);
+        }
+
+        /// <summary>One more (1) or fewer (-1) of the made fighter called <paramref name="name"/> on the side; 0 drops him.</summary>
+        public int ChangeFighter(string corner, string name, int delta) => ChangeFighter(corner, name, delta, null);
+
+        private int ChangeFighter(string corner, string name, int delta, SavedFighter fighter)
+        {
+            List<Held> side = Made(corner);
+            Held held = side.Find(each => each.Name == name);
+            if (held == null)
+            {
+                if (fighter == null || delta <= 0 || Total(corner) >= MaxPerSide) return 0;
+                held = new Held { Name = name, Fighter = fighter, Count = 0 };
+                side.Add(held);
+            }
+            int room = MaxPerSide - (Total(corner) - held.Count);
+            int count = held.Count + delta;
+            held.Count = count < 0 ? 0 : count > room ? room : count;
+            if (held.Count == 0) side.Remove(held);
+            return held.Count;
         }
 
         public int Count(string corner, string key)
@@ -168,13 +228,50 @@ namespace Hacs.Menu.Setup
         }
 
         /// <summary>Both sides have men: the fight can start.</summary>
-        public bool Ready => _red.Count > 0 && _blue.Count > 0;
+        public bool Ready => Total("red") > 0 && Total("blue") > 0;
 
         /// <summary>The sandbox's request: each side's keys repeated by their counts, the place, the side played, Mounted and Stand still as chosen.</summary>
         public GameRequest ToRequest(int seed = 1)
         {
             if (!Ready) throw new InvalidOperationException("each side needs a man");
-            return GameRequest.Sandbox(Keys(_red), Keys(_blue), Place, seed, PlayAs, Mounted ? true : (bool?)null, string.IsNullOrEmpty(Still) ? null : Still);
+            bool redOwn = _redMade.Count > 0, blueOwn = _blueMade.Count > 0;
+            GameRequest request = GameRequest.Sandbox(redOwn ? new List<string>() : Keys(_red), blueOwn ? new List<string>() : Keys(_blue), Place, seed, PlayAs,
+                Mounted ? true : (bool?)null, string.IsNullOrEmpty(Still) ? null : Still);
+            if (!redOwn && !blueOwn) return request;
+            // A side that holds a fighter of its own goes as inputs, every man of it (the host reads a side's `fighters` in place of its keys): its roster men first, then his own.
+            var fighters = new StringBuilder("{");
+            var faces = new StringBuilder("{");
+            bool anyFace = false;
+            if (redOwn) Own(fighters, faces, "red", _red, _redMade, ref anyFace, true);
+            if (blueOwn) Own(fighters, faces, "blue", _blue, _blueMade, ref anyFace, !redOwn);
+            request.FightersJson = fighters.Append('}').ToString();
+            if (anyFace) request.FacesJson = faces.Append('}').ToString();
+            return request;
+        }
+
+        private void Own(StringBuilder fighters, StringBuilder faces, string corner, List<KeyValuePair<string, int>> roster, List<Held> made, ref bool anyFace, bool first)
+        {
+            var men = new List<SavedFighter>();
+            foreach (KeyValuePair<string, int> row in roster)
+            {
+                SavedFighter man = SavedFighters.OfRoster(_content, row.Key);
+                for (int i = 0; i < row.Value; i++) men.Add(man);
+            }
+            foreach (Held held in made) for (int i = 0; i < held.Count; i++) men.Add(held.Fighter);
+            var inputs = new StringBuilder();
+            var looks = new StringBuilder();
+            bool any = false;
+            for (int i = 0; i < men.Count; i++)
+            {
+                string face = FighterCreator.FaceJsonOf(men[i]);
+                any |= face != null;
+                inputs.Append(i > 0 ? "," : "").Append(SavedFighters.JsonOf(men[i]));
+                looks.Append(i > 0 ? "," : "").Append(face ?? "null");
+            }
+            fighters.Append(first ? "" : ",").Append("\"").Append(corner).Append("\":[").Append(inputs).Append(']');
+            if (!any) return;
+            faces.Append(anyFace ? "," : "").Append("\"").Append(corner).Append("\":[").Append(looks).Append(']');
+            anyFace = true;
         }
 
         private static List<string> Keys(List<KeyValuePair<string, int>> side)

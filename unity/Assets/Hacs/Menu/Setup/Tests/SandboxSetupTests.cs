@@ -172,6 +172,66 @@ namespace Hacs.Menu.Setup.Tests
             }
         }
 
+        // ---- fighters made or kept (S2) -------------------------------------------------------------------------------------------------------
+
+        private static FighterPick KeptRosterMan(int index, string title)
+        {
+            SavedFighter fighter = VersusFighters.Of(Content).Saved(index);
+            fighter.Title = title;
+            return FighterPick.Kept(fighter);
+        }
+
+        [Test]
+        public void AFighterKept_JoinsASide_CountsTowardItsMen_AndRidesTheRequestAsInputs()
+        {
+            SandboxSetup setup = Emptied();
+            setup.Set("red", "murmillo", 2);
+            Assert.That(setup.AddFighter("red", KeptRosterMan(1, "My man")), Is.EqualTo(1));
+            Assert.That(setup.AddFighter("red", KeptRosterMan(1, "My man")), Is.EqualTo(2));
+            setup.Set("blue", "retiarius", 1);
+            Assert.That(setup.Total("red"), Is.EqualTo(4));
+            Assert.That(setup.FighterRows("red"), Is.EqualTo(new[] { new KeyValuePair<string, int>("My man", 2) }));
+            Assert.That(setup.IsDefault, Is.False);
+
+            GameRequest request = setup.ToRequest(seed: 4);
+            Assert.That(request.Red, Is.Empty, "a side with a man of its own goes as inputs, every man");
+            Assert.That(request.Blue, Is.EqualTo(new[] { "retiarius" }), "the other side stays by keys");
+            Assert.That(request.FightersJson, Does.Contain("\"red\":["));
+            GameBout bout = GameEntries.Create(GameEntry.Parse(request.EntryJson()), request.Seed, Content, null, request.PlayAs);
+            int red = 0, blue = 0;
+            foreach (Fighter f in bout.World.Fighters) if (f.Corner == "red") red++; else blue++;
+            Assert.That(red, Is.EqualTo(4));
+            Assert.That(blue, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AKeptFighter_CanFightAlone_ChangeCount_BeDropped_AndResetClearsHim()
+        {
+            SandboxSetup setup = Emptied();
+            Assert.That(setup.AddFighter("red", KeptRosterMan(0, "Solo")), Is.EqualTo(1));
+            setup.Set("blue", "retiarius", 1);
+            Assert.That(setup.Ready, Is.True);
+            Assert.That(setup.ChangeFighter("red", "Solo", 5), Is.EqualTo(6));
+            Assert.That(setup.ChangeFighter("red", "Solo", -9), Is.EqualTo(0));
+            Assert.That(setup.FighterRows("red"), Is.Empty);
+            Assert.That(setup.Ready, Is.False);
+            setup.AddFighter("blue", KeptRosterMan(0, "Solo"));
+            setup.Reset();
+            Assert.That(setup.FighterRows("blue"), Is.Empty);
+            Assert.That(setup.IsDefault, Is.True);
+        }
+
+        [Test]
+        public void ARosterPick_IsNotAKeptFighter_AndASideStopsAtItsCap()
+        {
+            SandboxSetup setup = Emptied();
+            Assert.That(setup.AddFighter("red", FighterPick.Roster(0)), Is.EqualTo(0));
+            Assert.That(setup.AddFighter("red", null), Is.EqualTo(0));
+            setup.AddFighter("red", KeptRosterMan(0, "Many"));
+            Assert.That(setup.ChangeFighter("red", "Many", setup.MaxPerSide + 50), Is.EqualTo(setup.MaxPerSide));
+            Assert.That(setup.Set("red", setup.Units[0].Key, 5), Is.EqualTo(0), "no room is left for the roster's men");
+        }
+
         // ---- the request, the entry, the bout -------------------------------------------------------------------------------------------------
 
         [Test]

@@ -86,6 +86,12 @@ namespace Hacs.Menu.UI
                 VersusStage.ReturnPending = false;
                 OpenVersus();
             }
+            // back from a sandbox run by its HUD's Setup: the sandbox's setup again, its choices kept
+            if (GameSession.SandboxSetupPending)
+            {
+                GameSession.SandboxSetupPending = false;
+                OpenSandbox();
+            }
         }
 
         private void Update() => Backdrop?.Seek(Time.unscaledTime - _start);
@@ -358,13 +364,17 @@ namespace Hacs.Menu.UI
 
         private static string ReadSimData(string name) => System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data", name));
 
-        private SandboxSetup _sandbox;   // the sandbox's choices, kept for the session (made from the sim's data the first time it is opened)
+        private static SandboxSetup _sandbox;   // the sandbox's choices, kept for the session (static: the menu scene is loaded afresh after each run) (made from the sim's data the first time it is opened)
 
         // The sandbox's setup (U-SB): the place, the men of each side, Mounted, Stand still, who plays; Fight starts the sandbox with them.
         private void OpenSandbox()
         {
             _sandbox ??= SandboxSetup.Open(ReadSimData);
-            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox);
+            // (the fighter builder and My fighters: the Deadliest Warrior creator and the one store of fighters kept, as the web's sandbox builder has them)
+            VersusFighters fighters = VersusFighters.Load(ReadSimData);
+            MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
+            var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine));
+            screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };
             screen.Back += Back;
             screen.Fight += request => StartGame(request);
             Push(screen.Root, HomeScreen.PosterGroup, screen);
