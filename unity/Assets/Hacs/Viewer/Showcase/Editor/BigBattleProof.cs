@@ -225,6 +225,9 @@ namespace Hacs.Viewer.Showcase.Editor
             Transform t = v.ViewCamera.transform;
             t.position = from;
             t.LookAt(aim, Vector3.up);
+            // (the showcase's depth of field, focused where the rig's camera looked, focused on him)
+            foreach (UnityEngine.Rendering.Volume volume in UnityEngine.Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                if (volume.profile != null && volume.profile.TryGet(out UnityEngine.Rendering.Universal.DepthOfField dof)) dof.focusDistance.Override(Vector3.Distance(from, aim));
         }
 
         /// <summary>The near shot under way (true: this tick is its own); captured on the fourth tick (-proofNearFrames), then the camera given back to the rig.</summary>
@@ -395,7 +398,9 @@ namespace Hacs.Viewer.Showcase.Editor
                     if (viewer.Figures?.HandsFeet != null) focus += "feet: " + viewer.Figures.HandsFeet.CrowdFeet + " crowd men's dressed, " + viewer.Figures.HandsFeet.CrowdShoes + " crowd shoes made at the load from " + viewer.Figures.HandsFeet.CrowdShoeShapes + " shapes, " + viewer.Figures.HandsFeet.Cached + " hand and shoe meshes kept\n";
                     focus += "crowd photo heads: " + viewer.Heads.CrowdFacesMade + " templates made, " + near + " crowd men drawn in one" + (_focus >= 0 ? ", the close-up's man " + (viewer.Heads.CrowdFaceDrawn(_focus) ? "in one" : "not") : "") + " (-hacsCrowdFacePixels " + HeadRenderer.CrowdFacePixels + ")"
                         + "; near men still in their painted head " + viewer.Heads.NearPainted + ", the photo heads' wait from the first near frame: longest " + viewer.Heads.PhotoWaitLongest
-                        + " frames, mean " + viewer.Heads.PhotoWaitMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " (-hacsPhotoBySize " + (HeadRenderer.PhotoBySize ? 1 : 0) + ")\n";
+                        + " frames, mean " + viewer.Heads.PhotoWaitMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+                        + "; of those whose man came close (" + viewer.Heads.CloseWaits + "): longest " + viewer.Heads.CloseWaitLongest + ", mean "
+                        + viewer.Heads.CloseWaitMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " (-hacsPhotoBySize " + (HeadRenderer.PhotoBySize ? 1 : 0) + ")\n";
                     // (w4s) the frame's calls by kind
                     focus += "renderer cut: " + viewer.Heads.CallsSaid() + (viewer.Figures?.HandsFeet != null ? "; " + viewer.Figures.HandsFeet.CallsSaid() : "") + "\n";
                 }

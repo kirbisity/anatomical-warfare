@@ -39,7 +39,7 @@ namespace Hacs.Viewer
             public bool Failed;
             /// <summary>(mac/looks-w5) The frame one of its men first came near (-1: not yet), and his size on screen this frame while he waits.</summary>
             public int AskedFrame = -1;
-            public double Waiting;
+            public double Waiting, Peak;
         }
 
         /// <summary>(mac/looks-w5) Whether the waiting photo heads are started by their men's size on screen, the largest first (<c>-hacsPhotoBySize 0</c>: in the men's order).</summary>
@@ -55,6 +55,11 @@ namespace Hacs.Viewer
         public double PhotoWaitMean => _photoWaits > 0 ? _photoWaitSum / (double)_photoWaits : 0;
         private long _photoWaitSum;
         private int _photoWaits;
+        /// <summary>(mac/looks-w5) The same for the photo heads whose man came close while he waited (three times <see cref="CrowdFacePixels"/> or more on screen): the faces that matter.</summary>
+        public int CloseWaitLongest { get; private set; }
+        public int CloseWaits { get; private set; }
+        public double CloseWaitMean => CloseWaits > 0 ? _closeWaitSum / (double)CloseWaits : 0;
+        private long _closeWaitSum;
 
         // (w4r, the photo heads' garbage) the scratches photo heads were built in, given back once their meshes are made: the next ones are built in them
         private const int ScratchesKept = 4, PhotoBuildsAtOnce = 2;
@@ -86,6 +91,7 @@ namespace Hacs.Viewer
             if (face.Head != null) return face.Head;
             NearPainted++;
             if (face.AskedFrame < 0) face.AskedFrame = Time.frameCount;
+            face.Peak = Math.Max(face.Peak, man.Pixels);
             // (mac/looks-w5: not started here in the men's order, but after the frame's men by their size on screen, StartPhotoShapes: the nearest man's face
             // first. In the men's order a man at the camera waited behind those farther off who came near in the same moment, PhotoBuildsAtOnce at a time,
             // and was drawn all that while in his painted head, a blank pale mask a few metres off)
@@ -102,13 +108,17 @@ namespace Hacs.Viewer
             return null;
         }
 
-        /// <summary>(mac/looks-w5) The photo heads asked this frame started, the largest on screen first, as many as <see cref="PhotoBuildsAtOnce"/> lets.</summary>
+        /// <summary>
+        /// (mac/looks-w5) The photo heads asked this frame started, the largest on screen first, as many as <see cref="PhotoBuildsAtOnce"/> lets, and one
+        /// more for a man close by (three times <see cref="CrowdFacePixels"/> or more): his face is the one the eye is on.
+        /// </summary>
         private void StartPhotoShapes()
         {
-            while (_waitingFaces.Count > 0 && _photoBuilding < PhotoBuildsAtOnce)
+            while (_waitingFaces.Count > 0 && _photoBuilding < PhotoBuildsAtOnce + 1)
             {
                 int best = 0;
                 for (int k = 1; k < _waitingFaces.Count; k++) if (_waitingFaces[k].Waiting > _waitingFaces[best].Waiting) best = k;
+                if (_photoBuilding >= PhotoBuildsAtOnce && _waitingFaces[best].Waiting < 3 * CrowdFacePixels) break;
                 StartPhotoShape(_waitingFaces[best]);
                 _waitingFaces[best].Waiting = 0;
                 _waitingFaces.RemoveAt(best);
@@ -148,6 +158,9 @@ namespace Hacs.Viewer
         /// <summary>Once a frame: one finished photo head's shape made into its mesh and maps.</summary>
         private void MakeCrowdFaces()
         {
+            // (mac/looks-w5: of the shapes done and their maps in, the one whose man came largest on screen; -hacsPhotoBySize 0: the first met)
+            int chosen = 0;
+            CrowdFace pick = null;
             foreach (KeyValuePair<int, CrowdFace> pair in _crowdFaces)
             {
                 CrowdFace face = pair.Value;
@@ -156,35 +169,54 @@ namespace Hacs.Viewer
                 {
                     // (w4o: its maps loaded off this thread first, so the frame that makes it reads none from disk)
                     if (LoadingMaps(face.Maps ??= BlockMaps(face.Theirs, face.Of.Body.Has(BodyRecord.Female)))) continue;
-                    HeadGeometry g = face.Shape.Result;
-                    face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name, face.Arrays);
-                    face.Arrays = null;
-                    // (round 33, the heap: a photo head's shape is the mesh's now; nothing reads a crowd face's after: its men's helmets
-                    // are fitted to the template's painted head, and a crowd face has no expressions)
-                    face.Head.Geometry = null;
-                    // (w4r: nothing holds the shape now: its scratch serves the next photo head)
-                    System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch> scratches = PhotoScratches[face.Of.Body.Has(BodyRecord.Female) ? 1 : 0];
-                    if (face.Scratch != null && scratches.Count < ScratchesKept) scratches.Add(face.Scratch);
-                    face.Scratch = null;
-                    _owned.Add(face.Head);
-                    CrowdFacesMade++;
-                    if (face.AskedFrame >= 0)
+                }
+                catch (Exception e) { Fail(pair.Key, face, e); return; }
+                if (pick == null || PhotoBySize && face.Peak > pick.Peak) { pick = face; chosen = pair.Key; }
+                if (!PhotoBySize) break;
+            }
+            if (pick != null) MakeCrowdFace(chosen, pick);
+        }
+
+        private void Fail(int template, CrowdFace face, Exception e)
+        {
+            face.Failed = true;
+            face.Shape = null;
+            Exception inner = e is AggregateException a && a.InnerException != null ? a.InnerException : e;
+            Debug.LogWarning("[heads] the photo head of crowd template " + template + " could not be made: " + inner.Message);
+        }
+
+        private void MakeCrowdFace(int template, CrowdFace face)
+        {
+            try
+            {
+                HeadGeometry g = face.Shape.Result;
+                face.Head = Make(g, face.Theirs, face.Of.Body.Has(BodyRecord.Female), "crowd face " + face.Of.Name, face.Arrays);
+                face.Arrays = null;
+                // (round 33, the heap: a photo head's shape is the mesh's now; nothing reads a crowd face's after: its men's helmets
+                // are fitted to the template's painted head, and a crowd face has no expressions)
+                face.Head.Geometry = null;
+                // (w4r: nothing holds the shape now: its scratch serves the next photo head)
+                System.Collections.Concurrent.ConcurrentBag<HeadLattice.Scratch> scratches = PhotoScratches[face.Of.Body.Has(BodyRecord.Female) ? 1 : 0];
+                if (face.Scratch != null && scratches.Count < ScratchesKept) scratches.Add(face.Scratch);
+                face.Scratch = null;
+                _owned.Add(face.Head);
+                CrowdFacesMade++;
+                if (face.AskedFrame >= 0)
+                {
+                    int waited = Time.frameCount - face.AskedFrame;
+                    PhotoWaitLongest = Math.Max(PhotoWaitLongest, waited);
+                    _photoWaitSum += waited;
+                    _photoWaits++;
+                    if (face.Peak >= 3 * CrowdFacePixels)
                     {
-                        int waited = Time.frameCount - face.AskedFrame;
-                        PhotoWaitLongest = Math.Max(PhotoWaitLongest, waited);
-                        _photoWaitSum += waited;
-                        _photoWaits++;
+                        CloseWaitLongest = Math.Max(CloseWaitLongest, waited);
+                        _closeWaitSum += waited;
+                        CloseWaits++;
                     }
                 }
-                catch (Exception e)
-                {
-                    face.Failed = true;
-                    Exception inner = e is AggregateException a && a.InnerException != null ? a.InnerException : e;
-                    Debug.LogWarning("[heads] the photo head of crowd template " + pair.Key + " could not be made: " + inner.Message);
-                }
-                face.Shape = null;
-                return;
             }
+            catch (Exception e) { Fail(template, face, e); return; }
+            face.Shape = null;
         }
 
         // (w4s: drawn a call a man as before. Instanced by template they were the same calls, a crowd man being nearly always his own template (48
@@ -207,6 +239,8 @@ namespace Hacs.Viewer
             PhotoWaitLongest = 0;
             _photoWaitSum = 0;
             _photoWaits = 0;
+            CloseWaitLongest = CloseWaits = 0;
+            _closeWaitSum = 0;
         }
     }
 }
