@@ -9262,8 +9262,13 @@
         "look": false
       }
     ],
-    "STARS": { "bands": [5, 20, 60, 150] },
-    "VERSUS_START": { "red": "england", "blue": "japanese" }
+    "STARS": {
+      "bands": [5, 20, 60, 150]
+    },
+    "VERSUS_START": {
+      "red": "england",
+      "blue": "japanese"
+    }
   },
   "functions": [],
   "getters": [],
