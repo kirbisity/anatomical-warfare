@@ -6,13 +6,13 @@
 //
 // What is in it: one object of the live modules' tables, each as the JS holds it (key order kept, every number a double, a Set as an array):
 //   from src/loftbody.js     LOFT, TOPS, FILLET
-//   from src/armourkinds.js  ARMOR_KINDS, MAIL, SPLINTED_SHIN, SPLINTED_SLEEVE
+//   from src/armourkinds.js  MAIL, SPLINTED_SHIN, SPLINTED_SLEEVE (ARMOR_KINDS: from the Unity data, below)
 //   from src/detailmaps.js   every exported table (DETAIL_ARMOUR, ARMOUR_TILES, ARMOUR_EDGES, ARMOUR_COVERAGE, CLOTH_*, DRAPE_RULE, HELMET_*,
 //                            MACHINE_TILES, MOULDED_TILES, INTERFACED_ROLES, DETAIL_MAPS, ...), in the module's export order
 //   from src/clothwear.js    OUTFIT_STATION, STATION_WEAR, CLOTH_WEAR (the worn colours' tables)
 // It is the lofted armour's one copy of the page's tables, its build's and its paint's (G4-W1e: the paint read detailmaps.js's and
 // clothwear.js's from a JSON text gen-painttables.mjs wrote, PaintTables.g.cs, before).
-// ARMOR_KINDS is also unity/Assets/Hacs/Sim/Data/armourkinds.json (the sim's); this throws if the two differ.
+// ARMOR_KINDS is read from unity/Assets/Hacs/Sim/Data/armourkinds.json (the sim's, Unity-owned), not from src/armourkinds.js.
 // The encoding is the dress record's value tree (unity/Tools~/dressrecord.mjs; Viewer/Frames/DressRecord.cs DressValue), the file being
 // "HLFT" u32 version(1), then one value: u8 tag, then
 //   0 null | 1 false | 2 true | 3 f64 | 4 string: u16 length, UTF-8 | 5 array: u16 count, values | 6 object: u16 count, each: u8 length, key, value
@@ -46,9 +46,11 @@ for (const name of ['OUTFIT_STATION', 'STATION_WEAR', 'CLOTH_WEAR']) {
   TABLES[name] = wear[name];
 }
 
-// The sim's copy of ARMOR_KINDS is the same table (E0's encoding: undefined keys dropped).
-const sim = JSON.parse(readFileSync(SIM_KINDS, 'utf8')).tables.ARMOR_KINDS;
-if (JSON.stringify(sim) !== JSON.stringify(TABLES.ARMOR_KINDS)) throw new Error('Sim/Data/armourkinds.json ARMOR_KINDS differs from the live module: rerun node unity/Tools~/export-sim-data.mjs');
+// ARMOR_KINDS is Unity's own (D57: content is Unity-owned, the web frozen): the sim's Sim/Data/armourkinds.json, not src/armourkinds.js, so a
+// kit the Unity data changes (the Ming regulars' vest without skirt or arm pieces, lane 26a205d1b) is the kit the loft builds. The web's table is
+// only the reference it started from; the kinds the Unity data has not touched are the same objects either way. MAIL and the splinted tables
+// stay the module's (the data holds them inside ARMOR_KINDS, not on their own).
+TABLES.ARMOR_KINDS = JSON.parse(readFileSync(SIM_KINDS, 'utf8')).tables.ARMOR_KINDS;
 
 const parts = [];
 const tag = (t) => parts.push(Buffer.from([t]));
