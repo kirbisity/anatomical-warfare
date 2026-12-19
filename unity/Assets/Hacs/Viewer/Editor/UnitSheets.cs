@@ -23,7 +23,7 @@ namespace Hacs.Viewer.Editor
     /// Contact sheets of every unit the custom battle offers (GV-UNITS), drawn by the viewer as a battle draws them, so a unit that draws wrong is seen
     /// before the placement screen is built on it:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod Hacs.Viewer.Editor.UnitSheets.Render -captureOut DIR [-ffmpeg EXE]
-    ///       [-only england,ming,themes,riot (factions, groups, unit ids)] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
+    ///       [-only england,ming,themes,riot (factions, groups, unit ids)] [-limit N] [-perWorld 8] [-steps 24] [-cell 400x500] [-turn 40] [-lift 0.2] [-perSheet 24] [-budgetMin 11] [-place field] [-floorGb 5.5] [-waitSec 120]
     /// The units are custombattle.js customUnitsOf's (Content/Setups CustomBattles: each faction's period-army ranks in each style, then its roster cards
     /// on foot and on horse where they ride), each man made as the battle makes the unit's first man (MakeAt(0)) and dressed in his faction's colours as
     /// the red side (armythemes.js factionThemes, themedMan). After them, every ARMY_THEMES theme on a unit of a kit it dresses ("themes"). Up to 8 men
@@ -39,7 +39,10 @@ namespace Hacs.Viewer.Editor
     /// </summary>
     public static class UnitSheets
     {
-        private const float VerticalFov = 26f, ThreeQuarter = 40f;
+        private const float VerticalFov = 26f;
+        // (-turn: the three-quarter cell's angle from his front, degrees, 40 by default; 150 looks from behind his right. -lift: the camera's height over the
+        // frame's centre, metres, 0.2 by default; below zero it looks up under the hems, at the insides of a coat's panels)
+        private static float ThreeQuarter = 40f, Lift = 0.2f;
         private const double Dt = 1.0 / 60;
         private const int LabelHeight = 58;
 
@@ -104,6 +107,8 @@ namespace Hacs.Viewer.Editor
             if (cellArg != null) { string[] wh = cellArg.Split('x'); width = int.Parse(wh[0], CultureInfo.InvariantCulture); height = int.Parse(wh[1], CultureInfo.InvariantCulture); }
             // (each cell drawn at -supersample times its size and kept so, for a close look; the sheets scale it down, the edges smoothed)
             int ss = Math.Max(1, Math.Min(3, IntArg("-supersample", 2)));
+            ThreeQuarter = IntArg("-turn", 40);
+            Lift = float.TryParse(Argument("-lift"), NumberStyles.Float, CultureInfo.InvariantCulture, out float lift) ? lift : 0.2f;
             string cellsDir = Path.Combine(outDir, "cells"), sheetsDir = Path.Combine(outDir, "sheets");
             Directory.CreateDirectory(cellsDir);
             Directory.CreateDirectory(sheetsDir);
@@ -478,7 +483,7 @@ namespace Hacs.Viewer.Editor
             camera.fieldOfView = VerticalFov;
             float tanV = Mathf.Tan(VerticalFov * 0.5f * Mathf.Deg2Rad), tanH = tanV * camera.aspect;
             float distance = Mathf.Max(halfH / tanV, halfW / tanH) * 1.06f + near;
-            camera.transform.position = centre + way * distance + Vector3.up * 0.2f;
+            camera.transform.position = centre + way * distance + Vector3.up * Lift;
             camera.transform.LookAt(centre);
         }
 

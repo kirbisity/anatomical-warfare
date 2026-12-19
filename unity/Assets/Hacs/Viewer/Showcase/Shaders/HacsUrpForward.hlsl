@@ -100,6 +100,10 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     // yellow metal is gilt brass; grey metal is steel; what is not metal and is dark or deep-coloured, and is not the lacing, is lacquer
     float gilt = metal * saturate(vivid * 3.0 - 0.75) * step(c.b * 1.3, c.r) * step(c.g, c.r * 1.05) * step(c.r * 0.45, c.g);
     float steel = metal * (1.0 - saturate(vivid * 4.0 - 0.4));
+#ifdef HACS_ARMOUR
+    // (not the plates inside cloth over plates, _Fabric's back faces: dull iron, not the polished harness)
+    if (_Fabric > 0.5 && s.facing < 0) steel = 0;
+#endif
     float3 at = i.restOS;
     if (steel > 0)
     {
