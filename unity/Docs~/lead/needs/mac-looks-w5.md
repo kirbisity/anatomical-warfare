@@ -69,3 +69,29 @@ reins read by their width and sheen, not by colour.
 Tool: `BigBattleProof -proofNear kind[/design] [-proofNearAt horse] [-proofNearDistance m] [-proofNearFrames n]` moves the battle's
 own camera next to the nearest man of that outfit after each still (via `AfterCameraPlaced`), focuses the depth of field on him,
 and writes `name-near.jpg` and `name-near.txt`.
+
+## Handover (2026-12-18): lane closed, work moves to the Windows hub
+
+**Status.**
+- Carrhae blank head: cause found (painted far head shown while a crowd man's photo head waits; not the head bank). Fix shipped as a
+  mitigation (by-size order, maps loaded with the shape, one extra build slot for a man close by, made largest-first). Measured, it
+  does not reliably shorten the wait after a camera cut into a crowd (see the numbers above): that needs a cheaper first face. Open.
+- Crowd photo heads: `-hacsPhotoBySize 0|1` A/B switch; wait stats in BigBattleProof's men lists; `-proofNear` near-shot tool.
+- Reins: done (straps in the tail mesh, one call fewer per mounted horse, tested). Bridle colour left as the web's; not re-baked.
+
+**Deadliest Warrior (not started).** Coordinator asked to merge `origin/unity-port/cand-w5c` (VersusFighters / VersusKits /
+FighterKits, roster-notes.json) and render each fighter on the Colosseum at phone and PC quality against the web's. Not merged and
+not rendered here; no findings yet.
+
+**Sekigahara on the phone (found, not fixed; dropped by priority).** The tiered blocky "stands" behind the camp curtains in the owner's
+iPhone shots are the ring's crowd (`PlaceDressing.RingCrowd`: seat boxes, a cloth box and a skin box per person, cloth names
+linen/redcloth/bluecloth/hessian/felt/dark/steel), stood by `ShowcaseDirector.StandRingCrowd` when `ShowcaseLooks.PlaceOf` is "ring".
+The web's `buildSengoku` has no crowd. Suspect: the ring crowd from an earlier ring fight (or the menu's) is not taken down when the
+sengoku duel opens through `OpenShowcase`'s retune branch (it returns right after `Retune`, which skips every Stand call while
+`!_begun`). Check that path first; the fix is to call `StandRingCrowd(v)` (and the other Stands) on every open. The bamboo fence
+is `SengokuCamps`' palisade (the owner's no-fences rule; coordinate with mac/natural-edges).
+
+**Known issues.**
+- Soft headgear (bashlyk, felt hats) has no felt detail map in Unity (web: detailmaps.js 'felt'); a cream cap reads as a white shell.
+- `FigureRenderer` draws the corner's bobble ball over bare-headed crowd men even near the camera.
+- Far body LOD looks naked when forced near (only seen with the proof tool's near camera).
