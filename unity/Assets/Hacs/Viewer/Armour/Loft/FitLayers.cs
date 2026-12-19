@@ -329,6 +329,15 @@ namespace Hacs.Viewer
                 string flesh = mesh.Base.ArmFlesh[vertex - start];
                 layers.Add(new Layer { Vertex = vertex, Group = group.ToArray(), Name = flesh ?? own, Own = own, Rank = 0, Skin = true, Arm = mesh.Base.ArmSkin[vertex - start] != 0, Dome = mesh.Base.Swell[vertex - start] > 0 });
             }
+            mesh.LayerRank = new double[mesh.Count];
+            mesh.LayerPart = new string[mesh.Count];
+            for (int vertex = 0; vertex < mesh.Count; vertex++) mesh.LayerRank[vertex] = double.NaN;
+            foreach (Layer layer in layers)
+                foreach (int vertex in layer.Group ?? new[] { layer.Vertex })
+                {
+                    mesh.LayerRank[vertex] = layer.Over ? double.MaxValue : layer.Rank;
+                    mesh.LayerPart[vertex] = layer.Skin ? layer.Own : layer.Name;
+                }
             foreach (Layer layer in layers)
             {
                 if (!ctx.Frames.ContainsKey(layer.Name)) continue;

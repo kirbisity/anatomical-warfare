@@ -152,6 +152,12 @@ namespace Hacs.Viewer
         public Dictionary<int, string> WornPart = new Dictionary<int, string>();
         public HashSet<int> OnSkin = new HashSet<int>();
         public SortedSet<int> UnderLayer;
+        /// <summary>
+        /// (Unity, 12-19) Each point's layer as keepLayersInside ranked it (its piece's least standoff; the skin 0; NaN: none ranked) and the part it was
+        /// placed on: FitFinish.UnderFollow skins a layer worn close under an outer one as that one, so a pose does not push it out through it.
+        /// </summary>
+        public double[] LayerRank;
+        public string[] LayerPart;
         public HashSet<int> CollarBare, CollarUnder;
 
         public FitRing RingOfVertex(int vertex) => RingOf[vertex] < 0 ? null : Rings[RingOf[vertex]];

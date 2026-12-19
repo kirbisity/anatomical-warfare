@@ -201,11 +201,103 @@ namespace Hacs.Viewer
                 }
             }
             StiffWeights(skinIndex, skinWeight, stiff, mesh.Kinds, spec);
+            UnderFollow(mesh, usedOf, count, positions, normals, stiff, skinIndex, skinWeight);
             return new FitFinal
             {
                 Vertices = count, Positions = positions, Normals = normals, Indices = indices, Regions = colors, Rigid = rigid, Uvs = uvs,
                 SkinIndex = skinIndex, SkinWeight = skinWeight, Sway = sway, Air = air, FallOff = fallOff, FallWay = fallWay, Covered = covered, HiddenTriangles = hidden,
             };
+        }
+
+        /// <summary>How near (m) beneath an outer layer a point of an inner one is skinned as that layer (fully within 60% of it).</summary>
+        public const double UnderFollowReach = 0.06;
+        private static readonly HashSet<string> FollowParts = new HashSet<string> { "trunk", "lThigh", "rThigh", "lShin", "rShin" };
+
+        /// <summary>
+        /// (Unity, 12-19) A layer worn close under an outer one, on the trunk and the legs, is skinned as the outer one there: each point takes, by how near
+        /// it lies under it (within <see cref="UnderFollowReach"/>, along its own normal outward), the weights of the nearest point of a piece ranked over
+        /// it (keepLayersInside's rank). The fit lays every layer inside the next in the rest pose, but each is weighted by its own points to the bones,
+        /// so in a pose the thigh under a robe or a coat's skirt, the belt under a surcoat, the mail under a tunic, a loincloth under an uncu swung out
+        /// through what is over them (the owner, 12-19: "overlapping of material"). Moving as the outer layer moves, what is under stays under; below an
+        /// outer layer's hem nothing lies over a point, so the legs there keep their own weights. Done once at the build; the GPU skins as before.
+        /// </summary>
+        internal static void UnderFollow(FitMesh mesh, int[] usedOf, int count, float[] positions, float[] normals, int[] stiff, int[] skinIndex, float[] skinWeight)
+        {
+            if (mesh.LayerRank == null) return;
+            var original = new int[count];
+            if (usedOf == null) for (int i = 0; i < count; i++) original[i] = i;
+            else for (int from = 0; from < usedOf.Length; from++) if (usedOf[from] >= 0) original[usedOf[from]] = from;
+            var rank = new double[count];
+            var follows = new bool[count];
+            const double cell = UnderFollowReach;
+            var grid = new Dictionary<(int, int, int), List<int>>();
+            (int, int, int) Key(int v) => ((int)Math.Floor(positions[v * 3] / cell), (int)Math.Floor(positions[v * 3 + 1] / cell), (int)Math.Floor(positions[v * 3 + 2] / cell));
+            var candidates = new List<int>();
+            for (int v = 0; v < count; v++)
+            {
+                int o = original[v];
+                rank[v] = o < mesh.LayerRank.Length ? mesh.LayerRank[o] : double.NaN;
+                string part = o < mesh.LayerPart.Length ? mesh.LayerPart[o] : null;
+                follows[v] = !double.IsNaN(rank[v]) && part != null && FollowParts.Contains(part);
+                if (!follows[v]) continue;
+                if (rank[v] > 0)
+                {
+                    var key = Key(v);
+                    if (!grid.TryGetValue(key, out List<int> list)) grid[key] = list = new List<int>();
+                    list.Add(v);
+                }
+                if (stiff[v] == 0) candidates.Add(v);
+            }
+            // (the outermost first, so a point follows a layer whose own weights are already its final ones)
+            candidates.Sort((a, b) => rank[b].CompareTo(rank[a]));
+            var bones = new Dictionary<int, double>();
+            foreach (int v in candidates)
+            {
+                double px = positions[v * 3], py = positions[v * 3 + 1], pz = positions[v * 3 + 2];
+                double nx = normals[v * 3], ny = normals[v * 3 + 1], nz = normals[v * 3 + 2];
+                var (kx, ky, kz) = Key(v);
+                int best = -1;
+                double nearest = UnderFollowReach * UnderFollowReach;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            if (!grid.TryGetValue((kx + dx, ky + dy, kz + dz), out List<int> list)) continue;
+                            foreach (int o in list)
+                            {
+                                if (rank[o] <= rank[v] + 1e-9) continue;
+                                double ox = positions[o * 3] - px, oy = positions[o * 3 + 1] - py, oz = positions[o * 3 + 2] - pz;
+                                double d = ox * ox + oy * oy + oz * oz;
+                                if (d >= nearest || ox * nx + oy * ny + oz * nz <= 0.001) continue;
+                                nearest = d;
+                                best = o;
+                            }
+                        }
+                if (best < 0) continue;
+                double t = Math.Max(0, Math.Min(1, (Math.Sqrt(nearest) - 0.6 * UnderFollowReach) / (0.4 * UnderFollowReach)));
+                double share = 1 - t * t * (3 - 2 * t);
+                if (share <= 0) continue;
+                bones.Clear();
+                for (int slot = 0; slot < MaxInfluences; slot++)
+                {
+                    int a = skinIndex[v * 4 + slot], b = skinIndex[best * 4 + slot];
+                    bones[a] = (bones.TryGetValue(a, out double wa) ? wa : 0) + skinWeight[v * 4 + slot] * (1 - share);
+                    bones[b] = (bones.TryGetValue(b, out double wb) ? wb : 0) + skinWeight[best * 4 + slot] * share;
+                }
+                double total = 0;
+                for (int slot = 0; slot < MaxInfluences; slot++)
+                {
+                    int top = -1;
+                    double most = -1;
+                    foreach (KeyValuePair<int, double> pair in bones) if (pair.Value > most || (pair.Value == most && pair.Key < top)) { most = pair.Value; top = pair.Key; }
+                    if (top < 0 || most <= 0) { skinIndex[v * 4 + slot] = skinIndex[v * 4]; skinWeight[v * 4 + slot] = 0; continue; }
+                    skinIndex[v * 4 + slot] = top;
+                    skinWeight[v * 4 + slot] = (float)most;
+                    total += most;
+                    bones.Remove(top);
+                }
+                for (int slot = 0; slot < MaxInfluences; slot++) skinWeight[v * 4 + slot] = (float)(skinWeight[v * 4 + slot] / total);
+            }
         }
 
         private static T[] Pick<T>(T[] array, int[] order, int width)
