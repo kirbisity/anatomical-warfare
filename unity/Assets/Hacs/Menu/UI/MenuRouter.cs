@@ -443,7 +443,7 @@ namespace Hacs.Menu.UI
             {
                 string title = _catalog.Battles.TryGetValue(key, out Battle battle) ? _strings.Name(battle.Title) : key;
                 MusterSheet sheet = Desk.Battle(key);
-                ShowSetup(new BattleSetupScreen(sheet, _strings, title, Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), title);
+                ShowSetup(new BattleSetupScreen(sheet, _strings, title, Desk.SideSavesFor(sheet, ReadSaved, WriteSaved), Sheets()), title);
             }
             catch (Exception e)
             {
@@ -463,7 +463,7 @@ namespace Hacs.Menu.UI
                 {
                     MusterSheet last = Desk.CustomFromFile(LastCustom.Read());
                     if (last == null) { ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed")); return; }
-                    ShowSetup(new BattleSetupScreen(last, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(last, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
+                    ShowSetup(new BattleSetupScreen(last, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(last, ReadSaved, WriteSaved), Sheets()), SetupWords.Of(_strings, "custom"));
                 };
                 picker.FightAsIs += sheet =>
                 {
@@ -476,7 +476,7 @@ namespace Hacs.Menu.UI
                 {
                     try
                     {
-                        ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
+                        ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved), Sheets()), SetupWords.Of(_strings, "custom"));
                     }
                     catch (Exception e)
                     {

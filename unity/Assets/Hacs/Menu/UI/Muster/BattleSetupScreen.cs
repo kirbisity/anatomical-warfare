@@ -24,6 +24,10 @@ namespace Hacs.Menu.UI
         private VisualElement _pick;
         private Label _lines;
         private readonly Dictionary<string, Button> _unitButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<string, VisualElement> _unitAdds = new Dictionary<string, VisualElement>();
+        private readonly Dictionary<string, Label> _unitCounts = new Dictionary<string, Label>();
+        private readonly PortraitSheets _portraits;
+        private const float CardPortrait = 40f;
         private string _corner = "red";
 
         private readonly SideSaves _saves;
@@ -44,7 +48,7 @@ namespace Hacs.Menu.UI
             panel.style.width = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(320f);
             panel.style.marginLeft = narrow ? 0 : 14;
             panel.style.marginTop = narrow ? 10 : 0;
-            _floor.style.minHeight = narrow ? 200 : 240;
+            _floor.style.minHeight = narrow ? 380 : 240;   // (upright the map is tall, as the web's: the floor is turned to stand along it)
             _floor.style.flexShrink = 1;
             _units.parent.parent.style.maxHeight = narrow ? new StyleLength(220f) : new StyleLength(StyleKeyword.None);
             // a phone upright: the whole panel (the floor, the lists, the saves, Copy / Paste, Fight and the hint) is one scroll, so nothing is off the bottom
@@ -73,8 +77,10 @@ namespace Hacs.Menu.UI
         }
 
         /// <param name="saves">The saved sides of this setup (SideSaves), or null for a screen without them.</param>
-        public BattleSetupScreen(MusterSheet sheet, Strings strings, string title, SideSaves saves = null)
+        /// <param name="portraits">The pre-drawn portraits for the unit cards, or null for cards without a picture.</param>
+        public BattleSetupScreen(MusterSheet sheet, Strings strings, string title, SideSaves saves = null, PortraitSheets portraits = null)
         {
+            _portraits = portraits;
             _saves = saves;
             Sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
@@ -332,19 +338,96 @@ namespace Hacs.Menu.UI
             _floor.Unit = null;
             _floor.Deselect();
             _unitButtons.Clear();
+            _unitAdds.Clear();
+            _unitCounts.Clear();
             _units.Clear();
             IReadOnlyList<UnitOption> options = Sheet.Units(corner);
-            foreach (UnitOption unit in options) // js-for-of
-            {
-                string key = unit.Key;
-                Button button = SetupKit.Pill(_strings.Name(unit.Name) + "  " + unit.Cost.ToString("0"), () => PickUnit(key), 13f);
-                button.style.marginRight = 0;
-                button.style.unityTextAlign = TextAnchor.MiddleLeft;
-                _unitButtons[key] = button;
-                _units.Add(button);
-            }
+            foreach (UnitOption unit in options) _units.Add(UnitCard(corner, unit)); // js-for-of
             if (options.Count > 0) PickUnit(options[0].Key);
             Refresh();
+        }
+
+        // A unit's card (musterpanel.js stripCard): its picture, name, what one man costs, a horse or shooter mark, how many are on the side; the one picked has
+        // +5 and +50 to put more on open ground.
+        private VisualElement UnitCard(string corner, UnitOption unit)
+        {
+            string key = unit.Key;
+            var card = SetupKit.Row();
+            card.style.flexWrap = Wrap.NoWrap;
+            card.style.marginBottom = 2;
+            Button pick = SetupKit.Pill("", () => PickUnit(key), 13f);
+            pick.style.marginRight = 6;
+            pick.style.marginBottom = 0;
+            pick.style.flexGrow = 1;
+            pick.style.flexShrink = 1;
+            pick.style.flexDirection = FlexDirection.Row;
+            pick.style.alignItems = Align.Center;
+            pick.style.paddingTop = 4;
+            pick.style.paddingBottom = 4;
+            pick.style.paddingLeft = 6;
+            var pic = new VisualElement { name = "unit-portrait" };
+            pic.style.width = CardPortrait;
+            pic.style.height = CardPortrait * 1.25f;
+            pic.style.marginRight = 8;
+            pic.style.flexShrink = 0;
+            pic.style.backgroundColor = new Color(0.15f, 0.13f, 0.11f, 1f);
+            pic.pickingMode = PickingMode.Ignore;
+            if (_portraits != null && unit.PortraitKey != null) _portraits.Show(pic, unit.PortraitKey, CardPortrait);
+            pick.Add(pic);
+            VisualElement text = SetupKit.Column();
+            text.pickingMode = PickingMode.Ignore;
+            text.style.flexShrink = 1;
+            Label name = SetupKit.Text(_strings.Name(unit.Name), 12f, true, SetupKit.Ink);
+            name.pickingMode = PickingMode.Ignore;
+            text.Add(name);
+            string marks = (unit.Mounted ? "  " + _strings.T("muster.horse") : "") + (unit.Shoots ? "  " + _strings.T("muster.arm.bow") : "");
+            Label cost = SetupKit.Text(unit.Cost.ToString("0") + " " + _strings.T("muster.ozUnit") + marks, 11f, false, SetupKit.Muted);
+            cost.pickingMode = PickingMode.Ignore;
+            text.Add(cost);
+            pick.Add(text);
+            Label count = SetupKit.Text("", 12f, true, SetupKit.Gold);
+            count.pickingMode = PickingMode.Ignore;
+            count.style.marginLeft = 6;
+            count.style.flexShrink = 0;
+            pick.Add(count);
+            pick.tooltip = _strings.Name(unit.Name);
+            card.Add(pick);
+            VisualElement adds = SetupKit.Row();
+            adds.style.flexWrap = Wrap.NoWrap;
+            adds.style.display = DisplayStyle.None;
+            adds.Add(AddButton(corner, key, 5));
+            adds.Add(AddButton(corner, key, 50));
+            card.Add(adds);
+            _unitButtons[key] = pick;
+            _unitAdds[key] = adds;
+            _unitCounts[key] = count;
+            return card;
+        }
+
+        private Button AddButton(string corner, string key, int n)
+        {
+            Button add = SetupKit.Pill("+" + n, () => AddMen(corner, key, n), 13f);
+            add.style.marginRight = 4;
+            add.style.marginBottom = 0;
+            add.style.paddingLeft = 8;
+            add.style.paddingRight = 8;
+            add.tooltip = W("addMany");
+            return add;
+        }
+
+        // +5 / +50: more men of the unit on open ground of the side's zone, as many as the caps and the room allow.
+        private void AddMen(string corner, string key, int n)
+        {
+            int put = Sheet.AddMany(corner, key, n);
+            if (put < n) Say(Sheet.Room(corner) < 1 ? CapWords(corner) : W("noRoomHere"));
+            if (put > 0) Refresh();
+        }
+
+        private string CapWords(string corner)
+        {
+            bool sideFull = Sheet.Count(corner) >= Sheet.SideCap;
+            double cap = sideFull ? Sheet.SideCap : Sheet.TotalCap;
+            return T(sideFull ? "muster.capSide" : "muster.capTotal", "n", Math.Round(cap).ToString());
         }
 
         private void PickUnit(string key)
@@ -354,6 +437,7 @@ namespace Hacs.Menu.UI
             SetupKit.Mark(_erase, false);
             EndGeneral();
             foreach (KeyValuePair<string, Button> each in _unitButtons) SetupKit.Mark(each.Value, each.Key == key); // js-for-of
+            foreach (KeyValuePair<string, VisualElement> each in _unitAdds) each.Value.style.display = each.Key == key ? DisplayStyle.Flex : DisplayStyle.None; // js-for-of
             _tools?.Update();
         }
 
@@ -375,6 +459,11 @@ namespace Hacs.Menu.UI
             if (!double.IsInfinity(Sheet.TotalCap))
                 line += T("muster.inAll", "n", (Sheet.Count("red") + Sheet.Count("blue")).ToString(), "total", Math.Round(Sheet.TotalCap).ToString());
             _lines.text = line;
+            foreach (KeyValuePair<string, Label> each in _unitCounts) // js-for-of
+            {
+                int n = Sheet.CountOf(_corner, each.Key);
+                each.Value.text = n > 0 ? n.ToString() : "";
+            }
             _tools?.Refresh();
             _fight.style.opacity = Sheet.CanFight ? 1f : 0.5f;
             _floor.Redraw();
@@ -411,7 +500,7 @@ namespace Hacs.Menu.UI
             foreach (UnitOption option in Sheet.Units(corner)) if (option.Key == unit) { unit = _strings.Name(option.Name); break; } // js-for-of
             int general = Sheet.General(corner);
             bool leads = general == index;
-            bool played = corner == Sheet.PlayerCorner && (general < 0 ? index == 0 : leads);
+            bool played = Sheet.Played(corner) == index;
             _pick.style.display = DisplayStyle.Flex;
             _pick.Add(SetupKit.Text((played ? "* " : "") + (leads ? T("muster.isGeneral") + ": " : "") + unit + " (" + W(corner) + ")", 12f, true, SetupKit.Ink));
             VisualElement row = SetupKit.Row();
@@ -420,8 +509,8 @@ namespace Hacs.Menu.UI
                 if (!played)
                     row.Add(SetupKit.Pill(T("muster.playAs"), () =>
                     {
-                        // (the man played is his side's general, so playing as him makes him it)
-                        Sheet.SetGeneral(corner, index);
+                        // (the man played and the general are two things, as the web's: playing as him leaves the general as he was)
+                        Sheet.SetPlayed(corner, index);
                         PickPlay(corner == "red" ? 0 : 1);
                         _floor.Deselect();
                         Refresh();
