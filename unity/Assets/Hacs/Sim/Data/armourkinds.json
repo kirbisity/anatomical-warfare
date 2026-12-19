@@ -665,12 +665,6 @@
      1.09,
      "cloth"
     ],
-    "skirt": [
-     0.28,
-     0.3,
-     1.17,
-     "cloth"
-    ],
     "belt": [
      -0.03,
      0.12,
@@ -753,33 +747,6 @@
        "base": "leather"
       }
      ]
-    ],
-    "skirt": [
-     0.95,
-     0.55,
-     1.32,
-     {
-      "studded": 24,
-      "base": "cloth",
-      "edge": "cloth2",
-      "gaps": [
-       0,
-       3.141592653589793,
-       1.5707963267948966,
-       -1.5707963267948966
-      ],
-      "gapWidth": 0.05
-     }
-    ],
-    "upperArm": [
-     -0.3,
-     0.14,
-     1.3,
-     {
-      "studded": 10,
-      "base": "cloth",
-      "edge": "cloth2"
-     }
     ]
    },
    "mingEliteInfantry": {
@@ -804,63 +771,7 @@
        "base": "leather"
       }
      ]
-    ],
-    "skirt": [
-     0.95,
-     0.55,
-     1.32,
-     {
-      "studded": 24,
-      "base": "cloth",
-      "edge": "cloth2",
-      "gaps": [
-       0,
-       3.141592653589793,
-       1.5707963267948966,
-       -1.5707963267948966
-      ],
-      "gapWidth": 0.05
-     }
-    ],
-    "upperArm": [
-     -0.3,
-     1.04,
-     1.22,
-     {
-      "studded": 10,
-      "base": "cloth"
-     }
-    ],
-    "forearm": {
-     "l": [
-      [
-       -0.04,
-       -0.03,
-       1.22,
-       {
-        "studded": 10,
-        "base": "cloth",
-        "edge": "cloth2"
-       }
-      ],
-      [
-       0.12,
-       -0.07,
-       1.36,
-       "steel"
-      ]
-     ],
-     "r": [
-      -0.04,
-      -0.03,
-      1.22,
-      {
-       "studded": 10,
-       "base": "cloth",
-       "edge": "cloth2"
-      }
-     ]
-    }
+    ]
    },
    "bannerCoat": {
     "straight": true,

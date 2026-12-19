@@ -53,8 +53,6 @@
     "MING_KINDS": {
       "mingBrigandine": {
         "paint": {
-          "armor.cloth": "field",
-          "armor.cloth2": "deep",
           "armor.cord": "accent",
           "head.tassel": "accent"
         }
@@ -121,8 +119,6 @@
         "kinds": {
           "mingBrigandine": {
             "paint": {
-              "armor.cloth": "field",
-              "armor.cloth2": "deep",
               "armor.cord": "accent",
               "head.tassel": "accent"
             }
@@ -131,6 +127,21 @@
             "paint": {
               "top": "field",
               "armor.cloth": "field",
+              "head.tassel": "accent"
+            }
+          },
+          "mingGarrison": {
+            "paint": {
+              "head.tassel": "accent"
+            }
+          },
+          "mingEliteInfantry": {
+            "paint": {
+              "head.tassel": "accent"
+            }
+          },
+          "mingElite": {
+            "paint": {
               "head.tassel": "accent"
             }
           }
@@ -144,8 +155,6 @@
         "kinds": {
           "mingBrigandine": {
             "paint": {
-              "armor.cloth": "field",
-              "armor.cloth2": "deep",
               "armor.cord": "accent",
               "head.tassel": "accent"
             }
@@ -157,7 +166,25 @@
               "armor.cloth2": "accent",
               "head.tassel": "accent"
             }
+          },
+          "mingGarrison": {
+            "paint": {
+              "head.tassel": "accent"
+            }
+          },
+          "mingEliteInfantry": {
+            "paint": {
+              "head.tassel": "accent"
+            }
+          },
+          "mingElite": {
+            "paint": {
+              "head.tassel": "accent"
+            }
           }
+        },
+        "every": {
+          "sash": "#e6dec8"
         }
       },
       "konishi": {
@@ -1245,6 +1272,71 @@
         "alt": "knightsRed"
       }
     },
+    "BRIGANDINE_PALETTES": [
+      {
+        "class": "regular",
+        "kinds": ["mingGarrison", "mingBrigandine", "mingEliteInfantry"],
+        "coat": [
+          {
+            "name": "indigo",
+            "from": "#1e324b",
+            "to": "#2b4666"
+          },
+          {
+            "name": "ochre",
+            "from": "#a68346",
+            "to": "#b89758"
+          }
+        ],
+        "tunic": ["#8e2927", "#e6dec8"],
+        "gear": {
+          "helmet": "douli",
+          "armGuards": null,
+          "tassets": false,
+          "mirror": false
+        }
+      },
+      {
+        "class": "elite",
+        "kinds": ["mingElite"],
+        "coat": [
+          {
+            "name": "madder",
+            "from": "#8e2927",
+            "to": "#a3342e"
+          },
+          {
+            "name": "indigo",
+            "from": "#1e324b",
+            "to": "#2b4666"
+          },
+          {
+            "name": "ochre",
+            "from": "#a68346",
+            "to": "#b89758"
+          },
+          {
+            "name": "olive",
+            "from": "#4e6142",
+            "to": "#5d7050"
+          }
+        ],
+        "officer": [
+          {
+            "name": "plum",
+            "from": "#4a2535",
+            "to": "#4a2535"
+          }
+        ],
+        "gear": {
+          "helmet": "jiandingkui",
+          "armGuards": "#a8b0b8",
+          "tassets": true,
+          "mirror": true,
+          "plume": "#b3161b"
+        }
+      }
+    ],
     "THEME_SHADE": {
       "step": 0.06,
       "deep": 0.45
