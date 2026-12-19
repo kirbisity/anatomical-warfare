@@ -39,6 +39,13 @@ namespace Hacs.Menu.Setup
         /// <summary>The picks of the last bout (null before one).</summary>
         public FighterPick Red, Blue;
 
+        /// <summary>
+        /// Where each corner stood on its carousel when the bout began ("faction/card" keys), or null where a saved, pasted or made man stood in the card's place. A card in
+        /// its faction's own look (the English Knight) fights as a kept copy of the roster's man, so the pick alone cannot tell him from a saved fighter: this brings
+        /// the return back to the same card.
+        /// </summary>
+        public string RedCard, BlueCard;
+
         public int PlaceIndex
         {
             get

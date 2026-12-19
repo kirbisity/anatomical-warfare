@@ -169,7 +169,9 @@ def op_preview(p):
             cam.location = center + dv * (size * 2.4)
         else:
             cd.type = "ORTHO"
-            cd.ortho_scale = size * 1.6
+            # frame to the asset's extent in this view (image width x height), so a long thin asset fills every quarter
+            ew, eh = {"front": (dims.x, dims.z), "side": (dims.y, dims.z), "top": (dims.x, dims.y)}[name]
+            cd.ortho_scale = max(ew, eh, size * 0.02) * 1.25
             cam.location = center + dv * d
         if name == "top":
             cam.rotation_euler = (0, 0, 0)  # looks down -Z, +Y up in image

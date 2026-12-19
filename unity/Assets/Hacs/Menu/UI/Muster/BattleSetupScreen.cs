@@ -379,14 +379,17 @@ namespace Hacs.Menu.UI
             text.style.flexShrink = 1;
             Label name = SetupKit.Text(_strings.Name(unit.Name), 12f, true, SetupKit.Ink);
             name.pickingMode = PickingMode.Ignore;
+            name.name = "unit-name";
             text.Add(name);
             string marks = (unit.Mounted ? "  " + _strings.T("muster.horse") : "") + (unit.Shoots ? "  " + _strings.T("muster.arm.bow") : "");
             Label cost = SetupKit.Text(unit.Cost.ToString("0") + " " + _strings.T("muster.ozUnit") + marks, 11f, false, SetupKit.Muted);
             cost.pickingMode = PickingMode.Ignore;
+            cost.name = "unit-cost";
             text.Add(cost);
             pick.Add(text);
             Label count = SetupKit.Text("", 12f, true, SetupKit.Gold);
             count.pickingMode = PickingMode.Ignore;
+            count.name = "unit-count";
             count.style.marginLeft = 6;
             count.style.flexShrink = 0;
             pick.Add(count);
@@ -430,13 +433,22 @@ namespace Hacs.Menu.UI
             return T(sideFull ? "muster.capSide" : "muster.capTotal", "n", Math.Round(cap).ToString());
         }
 
+        /// <summary>The picked card is gold: its name, cost and count take the dark ink on gold (they are light, muted and gold on the plate).</summary>
+        private static void InkCard(Button card, bool on)
+        {
+            Label name = card.Q<Label>("unit-name"), cost = card.Q<Label>("unit-cost"), count = card.Q<Label>("unit-count");
+            if (name != null) name.style.color = on ? SetupKit.OnGold : SetupKit.Ink;
+            if (cost != null) cost.style.color = on ? SetupKit.OnGold : SetupKit.Muted;
+            if (count != null) count.style.color = on ? SetupKit.OnGold : SetupKit.Gold;
+        }
+
         private void PickUnit(string key)
         {
             _floor.Unit = key;
             _floor.Erase = false;
             SetupKit.Mark(_erase, false);
             EndGeneral();
-            foreach (KeyValuePair<string, Button> each in _unitButtons) SetupKit.Mark(each.Value, each.Key == key); // js-for-of
+            foreach (KeyValuePair<string, Button> each in _unitButtons) { SetupKit.Mark(each.Value, each.Key == key); InkCard(each.Value, each.Key == key); } // js-for-of
             foreach (KeyValuePair<string, VisualElement> each in _unitAdds) each.Value.style.display = each.Key == key ? DisplayStyle.Flex : DisplayStyle.None; // js-for-of
             _tools?.Update();
         }

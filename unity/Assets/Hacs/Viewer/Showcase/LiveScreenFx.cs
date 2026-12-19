@@ -333,6 +333,8 @@ namespace Hacs.Viewer.Showcase
                     }
                     Label label = _labels[used++];
                     (string word, string tone) = LiveFeel.Icons[icon.Kind];
+                    // the card says OUT in a duel and KILLED among more than two (main.js fight.kd.killed/out): the tag over the man says the same
+                    if (icon.Kind == "killed") word = Hacs.Menu.HudWords.Of(LiveTouch.Language(), drawn.FighterCount > 2 ? "kd.killed" : "kd.out");
                     if (label.text != word) label.text = word;
                     label.EnableInClassList("ko", tone == "ko");
                     label.EnableInClassList("down", tone == "down");

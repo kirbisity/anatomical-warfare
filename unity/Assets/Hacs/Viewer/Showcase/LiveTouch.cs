@@ -271,7 +271,7 @@ namespace Hacs.Viewer.Showcase
             Button(TouchPart.Art, HudWords.Of(lang, "touch.art"), () => Tap(FightAction.WeaponArt));
             Button(TouchPart.Swap, HudWords.Of(lang, "touch.sidearm"), () => Tap(FightAction.SwapSidearm));
             Button(TouchPart.Horse, HudWords.Of(lang, "touch.horse"), () => Tap(FightAction.MountAction));
-            StyleButton(TouchPart.Lock, Lock, new Color(48 / 255f, 8 / 255f, 18 / 255f, 0.5f), Lock);
+            StyleButton(TouchPart.Lock, Lock, new Color(48 / 255f, 8 / 255f, 18 / 255f, 0.5f), Hex(0xffd3dc));
             StyleButton(TouchPart.Art, Hex(0xff8a3d), new Color(90 / 255f, 24 / 255f, 6 / 255f, 0.6f), Hex(0xffd2a8));
             // (the fan: one button per kind of blow the style has, labelled and coloured from its moves each frame: FanPaint)
             _fanMoves = null;
@@ -873,7 +873,7 @@ namespace Hacs.Viewer.Showcase
             bool locked = status != null && status.Lock >= 0 && status.Lock < bout.FighterCount;
             _words[TouchPart.Lock].text = (HudWords.Of(lang, locked ? "touch.locked" : "touch.lock") + (locked ? "\n" + FirstName(bout.Fighter(status.Lock).Name) : "")).ToUpperInvariant();
             SetOn(TouchPart.Lock, locked, Lock);
-            if (locked) _words[TouchPart.Lock].style.color = Ink; else _words[TouchPart.Lock].style.color = Lock;
+            _words[TouchPart.Lock].style.color = locked ? Ink : Hex(0xffd3dc);
 
             // the player's status
             if (status != null && mine >= 0 && mine < status.Men.Length && mine < bout.FighterCount)
