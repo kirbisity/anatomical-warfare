@@ -109,7 +109,7 @@ namespace Hacs.Content
         public BodyInputs ThemedMan(BodyInputs inputs, LevelPlain themeKeys)
         {
             var found = ThemeFor(inputs, themeKeys);
-            if (found == null) return inputs;
+            if (found == null) return InPalette(inputs);
             DataNode theme = found.Value.Theme;
             string kind = inputs.Outfit.Kind;
             // `const { paint: _old, ...outfit } = inputs.outfit`
@@ -117,9 +117,7 @@ namespace Hacs.Content
             outfit.JsDelete("paint");
             OutfitWorn worn = Outfits.OutfitOf(_t, _memo, BodyInputs.JsWith(inputs, ("outfit", outfit)));
             OutfitDesign own = worn.Look;
-            string design0 = inputs.Outfit.Design.HasValue ? Js.NumberToString(inputs.Outfit.Design.Value) : "0";
-            string height = inputs.IsUndefined("heightCm") ? "0" : Js.NumberToString(inputs.HeightCm);
-            uint hash = HashOf((inputs.Name ?? "") + "|" + kind + "|" + design0 + "|" + height);
+            uint hash = ManHash(inputs);
             double step = ((double)(hash % 3) - 1) * _d["THEME_SHADE"]["step"].Number();
             DataNode spec = theme["kinds"][kind];
             double design = worn.Design;
@@ -160,6 +158,8 @@ namespace Hacs.Content
                     paintValues.Add(shaded);
                 }
             }
+            // The palette wins over the side's colours (BRIGANDINE_PALETTES): a Ming coat stays in his class's set, unshaded.
+            PaletteCoat(kind, own, inputs.Leads == true, hash, paintKeys, paintValues);
             // `const { top, bottom, ...look } = paint`
             string top = null, bottom = null;
             var lookKeys = new List<string>();
@@ -208,6 +208,90 @@ namespace Hacs.Content
             BodyOutfit themed = BodyOutfit.JsWith(outfit, changes.ToArray());
             string standard = every != null ? TextOr(every, "standard") : null;
             return string.IsNullOrEmpty(standard) ? JsWithMean(inputs, ("outfit", themed)) : JsWithMean(inputs, ("outfit", themed), ("standardColour", standard));
+        }
+
+        /// <summary>The per-man hash a theme shades him by (armythemes.js:385): his name, kit, design and height, FNV-1a.</summary>
+        private static uint ManHash(BodyInputs inputs)
+        {
+            string design0 = inputs.Outfit.Design.HasValue ? Js.NumberToString(inputs.Outfit.Design.Value) : "0";
+            string height = inputs.IsUndefined("heightCm") ? "0" : Js.NumberToString(inputs.HeightCm);
+            return HashOf((inputs.Name ?? "") + "|" + inputs.Outfit.Kind + "|" + design0 + "|" + height);
+        }
+
+        // ---- the Ming brigandine palettes (BRIGANDINE_PALETTES) -------------------------------------------------------------------------------------
+
+        /// <summary>The palette class (BRIGANDINE_PALETTES' entry) whose `kinds` hold <paramref name="kind"/>, or null: a kit no palette rules.</summary>
+        public DataNode PaletteOf(string kind)
+        {
+            if (kind == null || !_d.Has("BRIGANDINE_PALETTES")) return null;
+            DataNode classes = _d["BRIGANDINE_PALETTES"];
+            for (int c = 0; c < classes.Count; c++)
+            {
+                DataNode kinds = classes[c]["kinds"];
+                for (int k = 0; k < kinds.Count; k++) if (kinds[k].Text() == kind) return classes[c];
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A colour in a palette range (`{ name, from, to }`): `from` to `to` channel by channel at <paramref name="at"/> (0..1), so every tone it gives
+        /// lies between the range's ends.
+        /// </summary>
+        public static string InRange(DataNode range, double at)
+        {
+            double[] from = RgbOf(range["from"].Text());
+            double[] to = RgbOf(range["to"].Text());
+            var rgb = new double[3];
+            for (int i = 0; i < 3; i++) rgb[i] = from[i] + (to[i] - from[i]) * at;
+            return HexOf(rgb);
+        }
+
+        /// <summary>
+        /// The coat of a man of a palette kit: one colour of his class's `coat` set, and a tone within its range, by his hash (the bits the theme's
+        /// shade does not read); an officer's (he leads) the class's `officer` colour where it keeps one. Written over <paramref name="keys"/> and
+        /// <paramref name="values"/> (a paint, path by path): `armor.cloth` (the coat, and the skirt cut from it), and `head.coif` where his hood is
+        /// cut from the coat's cloth. Nothing for a kit no palette rules.
+        /// </summary>
+        private void PaletteCoat(string kind, OutfitDesign own, bool leads, uint hash, List<string> keys, List<string> values)
+        {
+            DataNode palette = PaletteOf(kind);
+            if (palette == null || !(ValueAt(own, "armor.cloth") is string cloth)) return;
+            DataNode set = leads && palette.Has("officer") && palette["officer"].Count > 0 ? palette["officer"] : palette["coat"];
+            DataNode range = set[(int)((hash >> 7) % (uint)set.Count)];
+            string coat = InRange(range, (double)((hash >> 12) % 1024u) / 1023);
+            Put(keys, values, "armor.cloth", coat);
+            if (ValueAt(own, "head.coif") is string coif && string.Equals(coif, cloth, StringComparison.OrdinalIgnoreCase)) Put(keys, values, "head.coif", coat);
+        }
+
+        private static void Put(List<string> keys, List<string> values, string key, string value)
+        {
+            int at = keys.IndexOf(key);
+            if (at >= 0) values[at] = value;
+            else
+            {
+                keys.Add(key);
+                values.Add(value);
+            }
+        }
+
+        /// <summary>
+        /// A man no theme dresses, his coat put in his palette (<see cref="PaletteCoat"/>) over the paint he has; as he was where no palette rules his kit.
+        /// </summary>
+        public BodyInputs InPalette(BodyInputs inputs)
+        {
+            string kind = inputs?.Outfit?.Kind;
+            if (PaletteOf(kind) == null) return inputs;
+            BodyOutfit bare = BodyOutfit.JsWith(inputs.Outfit);
+            bare.JsDelete("paint");
+            OutfitDesign own = Outfits.OutfitOf(_t, _memo, BodyInputs.JsWith(inputs, ("outfit", bare))).Look;
+            var keys = new List<string>();
+            var values = new List<string>();
+            TableMap<string> had = inputs.Outfit.Paint;
+            if (had != null) for (int i = 0; i < had.Count; i++) Put(keys, values, had.KeyAt(i), had.ValueAt(i));
+            PaletteCoat(kind, own, inputs.Leads == true, ManHash(inputs), keys, values);
+            if (keys.Count == 0) return inputs;
+            BodyOutfit outfit = BodyOutfit.JsWith(inputs.Outfit, ("paint", new TableMap<string>(keys.ToArray(), values.ToArray(), null)));
+            return JsWithMean(inputs, ("outfit", outfit));
         }
 
         /// <summary>`{ ...inputs, ... }` with his unit mean carried (a spread copies the symbol key), when a cast is given.</summary>
