@@ -17,6 +17,8 @@ namespace Hacs.Viewer
         private readonly Material _glass, _coil;
         private readonly List<InstanceBatch> _used = new List<InstanceBatch>();
         private IFrameSource _source;
+        private Mesh _arrowMesh, _cordMesh;
+        private InstanceBatch _arrowBatch, _cordBatch;
         private int[] _weaponMesh = System.Array.Empty<int>(), _shieldMesh = System.Array.Empty<int>();
         private Color32[] _weaponTint = System.Array.Empty<Color32>(), _shieldTint = System.Array.Empty<Color32>();
 
@@ -90,7 +92,7 @@ namespace Hacs.Viewer
         public void Add(FrameBuffer f, int i)
         {
             byte flags = f.Flags[i];
-            if (FrameFlags.HasMain(flags)) AddWeapon(f.MainKind[i], f.MainArms, i);
+            if (FrameFlags.HasMain(flags)) { AddWeapon(f.MainKind[i], f.MainArms, i); AddDrawnBow(f, i); }
             if (FrameFlags.HasOff(flags)) AddWeapon(f.OffKind[i], f.OffArms, i);
             if (FrameFlags.HasShield(flags) && f.ShieldKind[i] > 0 && f.ShieldKind[i] <= _shieldMesh.Length)
             {
@@ -114,6 +116,77 @@ namespace Hacs.Viewer
             for (int n = 0; n < loose.Count; n++)
                 for (int k = 0; k < weapons.Count; k++)
                     if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+            AddArrows(source);
+        }
+
+        // (the page's bow: the stave is bowed 0.16 m towards the mark, the string tip to tip behind it, weaponview.js buildWeaponMesh; its tips at that depth)
+        private const float Bend = 0.16f * 0.9f;
+
+        private InstanceBatch ArrowBatch() => _arrowBatch ??= NewShotBatch(_arrowMesh ??= ShotMeshes.Arrow(ShotMeshes.ArrowLength));
+        private InstanceBatch CordBatch() => _cordBatch ??= NewShotBatch(_cordMesh ??= ShotMeshes.Rod());
+
+        private InstanceBatch NewShotBatch(Mesh mesh)
+        {
+            var batch = new InstanceBatch(mesh, _material, _shadows);
+            _used.Add(batch);
+            return batch;
+        }
+
+        /// <summary>One arrow, its nock at <paramref name="nock"/>, pointing along <paramref name="along"/>, <paramref name="length"/> m long (a little stouter than the page's, to be seen).</summary>
+        private void PutArrow(Vector3 nock, Vector3 along, float length)
+        {
+            if (along.sqrMagnitude < 1e-9f) along = Vector3.down;
+            along.Normalize();
+            var matrix = Matrix4x4.TRS(nock, Quaternion.FromToRotation(Vector3.up, along), new Vector3(1.6f, length / ShotMeshes.ArrowLength, 1.6f));
+            ArrowBatch().Add(matrix, new Color32(255, 255, 255, 255));
+        }
+
+        /// <summary>A length of the bowstring from <paramref name="from"/> to <paramref name="to"/>.</summary>
+        private void PutCord(Vector3 from, Vector3 to)
+        {
+            Vector3 way = to - from;
+            float length = way.magnitude;
+            if (length < 1e-4f) return;
+            CordBatch().Add(Matrix4x4.TRS(from, Quaternion.FromToRotation(Vector3.up, way / length), new Vector3(1f, length, 1f)), new Color32(255, 255, 255, 255));
+        }
+
+        /// <summary>The arrows in the air and those spent in the ground, as weaponview.js updateArrows draws them: the nock trails the point by the arrow's length; spent in the ground, the head is a quarter in.</summary>
+        private void AddArrows(IFrameSource source)
+        {
+            var arrows = source.Arrows;
+            for (int n = 0; n < arrows.Count; n++)
+            {
+                LiveArrow arrow = arrows[n];
+                Vector3 along = arrow.Flight.sqrMagnitude > 1e-9f ? arrow.Flight.normalized : Vector3.down;
+                float length = arrow.Length > 0.05f ? arrow.Length : ShotMeshes.ArrowLength;
+                PutArrow(arrow.At - along * (length * (arrow.Landed ? 0.75f : 1f)), along, length);
+            }
+        }
+
+        /// <summary>
+        /// The bow of fighter <paramref name="i"/> drawn (weaponview.js drawString): the string from each tip to the drawing hand (it lerps from its place at rest to the hand as the
+        /// draw goes, 1.1 times it), and the arrow on it, from the nock past the grip towards the mark. The bow's own baked string at rest stays where it was.
+        /// </summary>
+        private void AddDrawnBow(FrameBuffer f, int i)
+        {
+            if (_source == null) return;
+            var bows = _source.Bows;
+            for (int n = 0; n < bows.Count; n++)
+            {
+                LiveBow bow = bows[n];
+                if (bow.Fighter != i || bow.Draw <= 0.05f) continue;
+                if (!WeaponPlacement.Weapon(f.MainArms, i * 9, out Matrix4x4 m)) return;
+                // (the mesh space is the JS one mirrored in z: the JS bow's z = -Bend, here +Bend, and the mark's way +z here -z)
+                Vector3 tip0 = m.MultiplyPoint3x4(new Vector3(0f, -bow.Handle, Bend));
+                Vector3 tip1 = m.MultiplyPoint3x4(new Vector3(0f, bow.Length, Bend));
+                Vector3 rest = m.MultiplyPoint3x4(new Vector3(0f, 0f, Bend));
+                Vector3 nock = Vector3.Lerp(rest, bow.Hand, Mathf.Min(1f, bow.Draw * 1.1f));
+                PutCord(tip0, nock);
+                PutCord(nock, tip1);
+                Vector3 grip = m.MultiplyPoint3x4(Vector3.zero);
+                PutArrow(nock, grip - nock + m.MultiplyVector(new Vector3(0f, 0f, -0.05f)), ShotMeshes.ArrowLength);
+                return;
+            }
         }
 
         private void AddWeapon(int kind, float[] arms, int i)

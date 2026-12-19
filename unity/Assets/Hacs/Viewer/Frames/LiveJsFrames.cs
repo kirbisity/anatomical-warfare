@@ -43,6 +43,8 @@ namespace Hacs.Viewer
         private readonly List<WeaponInfo> _weapons = new List<WeaponInfo>();
         private readonly List<LooseWeapon> _loose = new List<LooseWeapon>();
         private readonly List<LooseWeapon> _loosePool = new List<LooseWeapon>();
+        private readonly List<LiveArrow> _arrows = new List<LiveArrow>(), _arrowPool = new List<LiveArrow>();
+        private readonly List<LiveBow> _bows = new List<LiveBow>(), _bowPool = new List<LiveBow>();
         private readonly List<ShieldInfo> _shields = new List<ShieldInfo>();
         private readonly List<string> _kinds = new List<string>();
         private readonly List<string> _texts = new List<string> { "" };
@@ -129,6 +131,8 @@ namespace Hacs.Viewer
         public event Action<int> FighterRebuilt;
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
         public IReadOnlyList<LooseWeapon> Loose => _loose;
+        public IReadOnlyList<LiveArrow> Arrows => _arrows;
+        public IReadOnlyList<LiveBow> Bows => _bows;
         public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
         public bool HasArms => _h != null && _h.Version >= RecordedJsFrames.ArmsVersion;
@@ -234,6 +238,8 @@ namespace Hacs.Viewer
             {
                 case Ready:
                     _loose.Clear();
+                    _arrows.Clear();
+                    _bows.Clear();
                     Bout = (int)c.U32();
                     MadeHash = c.U32();
                     return false;
@@ -306,8 +312,37 @@ namespace Hacs.Viewer
                     return false;
                 case LooseKind:
                 {
-                    LooseRow[] rows = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).w;
+                    LoosePacket packet = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
+                    LooseRow[] rows = packet.w;
                     _loose.Clear();
+                    // (the shots: the JS vectors into Unity's axes, z negated; pooled as the loose weapons are)
+                    _arrows.Clear();
+                    for (int i = 0; i < packet.a.Length; i++)
+                    {
+                        ArrowRow row = packet.a[i];
+                        if (row.o == null || row.v == null || row.o.Length < 3 || row.v.Length < 3) continue;
+                        if (_arrows.Count >= _arrowPool.Count) _arrowPool.Add(new LiveArrow());
+                        LiveArrow arrow = _arrowPool[_arrows.Count];
+                        arrow.At = new UnityEngine.Vector3(row.o[0], row.o[1], -row.o[2]);
+                        arrow.Flight = new UnityEngine.Vector3(row.v[0], row.v[1], -row.v[2]);
+                        arrow.Landed = row.l != 0;
+                        arrow.Length = row.n;
+                        _arrows.Add(arrow);
+                    }
+                    _bows.Clear();
+                    for (int i = 0; i < packet.b.Length; i++)
+                    {
+                        BowRow row = packet.b[i];
+                        if (row.h == null || row.h.Length < 3) continue;
+                        if (_bows.Count >= _bowPool.Count) _bowPool.Add(new LiveBow());
+                        LiveBow bow = _bowPool[_bows.Count];
+                        bow.Fighter = row.f;
+                        bow.Draw = row.d;
+                        bow.Handle = row.hd;
+                        bow.Length = row.ln;
+                        bow.Hand = new UnityEngine.Vector3(row.h[0], row.h[1], -row.h[2]);
+                        _bows.Add(bow);
+                    }
                     for (int i = 0; i < rows.Length; i++)
                     {
                         // (the buffer's arms hold the JS vectors with z negated: HrplReader.CopyPoints)

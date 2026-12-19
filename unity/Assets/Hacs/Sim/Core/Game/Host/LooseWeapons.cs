@@ -41,7 +41,56 @@ namespace Hacs.Game.Host
                 count++;
             }
             json.CloseArray();
+            // The live game's shots (withDropped: the live path): the arrows in the air and spent on the ground ("a"), and each bow drawn ("b").
+            if (withDropped) count += Shots(world, json);
             return json.Close().Text;
+        }
+
+        /// <summary>Most arrows sent in one packet (a battle's volleys are no more than this to the eye).</summary>
+        public const int MostArrows = 300;
+
+        /// <summary>
+        /// "a":[{"o":[at],"v":[flight],"l":landed,"n":length}] and "b":[{"f":fighter,"d":draw,"h":[the string hand],"hd":handle,"ln":length}], as keys of the
+        /// packet's object: where each arrow is and which way it flew (weaponview.js updateArrows), and each bow being drawn (weaponview.js drawString).
+        /// Nothing is written where there are none. Returns how many rows were written.
+        /// </summary>
+        private static int Shots(World world, JsJson json)
+        {
+            int written = 0;
+            var arrows = world.Arrows;
+            bool opened = false;
+            for (int i = arrows.Count - 1; i >= 0 && written < MostArrows; i--)
+            {
+                Arrow arrow = arrows[i];
+                if (arrow.Done || arrow.X == null || arrow.V == null) continue;
+                if (!opened) { json.Key("a").OpenArray(); opened = true; }
+                json.Open();
+                json.Key("o").OpenArray().Number(R(arrow.X[0])).Number(R(arrow.X[1])).Number(R(arrow.X[2])).CloseArray();
+                json.Key("v").OpenArray().Number(R(arrow.V[0])).Number(R(arrow.V[1])).Number(R(arrow.V[2])).CloseArray();
+                json.Value("l", arrow.Landed ? 1.0 : 0.0);
+                json.Value("n", arrow.Length ?? 0.8);
+                json.Close();
+                written++;
+            }
+            if (opened) json.CloseArray();
+            opened = false;
+            for (int i = 0; i < world.Fighters.Count; i++)
+            {
+                Fighter fighter = world.Fighters[i];
+                Weapon weapon = fighter.Weapon;
+                if (weapon == null || !weapon.Held || weapon.Spec == null || weapon.Spec.Bow != true || (weapon.Draw ?? 0) <= 0.05 || fighter.X == null) continue;
+                double[] hand = Fighters.Point(fighter.X, weapon.Off == "L" ? P.LHand : P.RHand);
+                if (!opened) { json.Key("b").OpenArray(); opened = true; }
+                json.Open().Value("f", (double)i);
+                json.Value("d", R(weapon.Draw ?? 0));
+                json.Key("h").OpenArray().Number(R(hand[0])).Number(R(hand[1])).Number(R(hand[2])).CloseArray();
+                json.Value("hd", weapon.Spec.Handle ?? 0.0);
+                json.Value("ln", weapon.Spec.Length ?? 0.0);
+                json.Close();
+                written++;
+            }
+            if (opened) json.CloseArray();
+            return written;
         }
 
         private static double R(double value) => HrplLook.RoundFixed(value, 4);
