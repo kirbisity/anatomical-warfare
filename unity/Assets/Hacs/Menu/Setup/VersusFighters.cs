@@ -119,6 +119,9 @@ namespace Hacs.Menu.Setup
         /// <summary>The character creator over these fighters, keeping what it makes in <paramref name="mine"/> (<see cref="Saves"/>), where the versus lists find it.</summary>
         public FighterCreator Creator(MyFighters mine) => new FighterCreator(this, mine, _content);
 
+        /// <summary>A saved fighter's title, for the menu UI (which references no sim type).</summary>
+        public string SavedTitle(int index) => Saved(index).Title;
+
         /// <summary>The roster fighter at <paramref name="index"/> as a saved fighter (what Save this fighter keeps).</summary>
         public SavedFighter Saved(int index)
         {

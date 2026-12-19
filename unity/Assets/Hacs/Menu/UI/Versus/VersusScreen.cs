@@ -521,7 +521,7 @@ namespace Hacs.Menu.UI
             // The tabs and the carousel drawn again from the state, then the words.
             private void Redraw()
             {
-                _tabs.MadeTitle = _state.Custom != null ? _owner._mine?.TitleOf(_state.Custom) ?? _owner._fighters.Saved(_state.Custom.Index).Title : null;
+                _tabs.MadeTitle = _state.Custom != null ? _owner._mine?.TitleOf(_state.Custom) ?? _owner._fighters.SavedTitle(_state.Custom.Index) : null;
                 _tabs.Refresh();
                 Show();
             }
