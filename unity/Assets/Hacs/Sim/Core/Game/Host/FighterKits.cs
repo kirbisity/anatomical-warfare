@@ -196,6 +196,7 @@ namespace Hacs.Game.Host
             SetupValue value = SavedFighters.ValueOf(man);
             value.Members.Remove("leads");
             value.Members.Remove("saved");
+            SavedFighters.CarryOver(fighter.Inputs, value); // (what the creator kept beside him, his face and his cloth picks, is still his)
             return new SavedFighter { Inputs = value, Title = fighter.Title, Faction = fighter.Faction, Mounted = HorsesFns.IsMounted(T, _memo, man) };
         }
     }
