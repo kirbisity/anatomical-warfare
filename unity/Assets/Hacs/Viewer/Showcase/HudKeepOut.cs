@@ -114,6 +114,29 @@ namespace Hacs.Viewer.Showcase
             }
         }
 
+        /// <summary>
+        /// The first <paramref name="count"/> <paramref name="badges"/> placed into <paramref name="placed"/>: those already on the screen and clear of
+        /// <paramref name="keepOut"/> stay where they are; the rest are placed (<see cref="Place"/>), the newest first (the last in the list: a man's
+        /// newest plate is nearest him), each clear of the panels, of the plates that stay and of those placed before it, so two plates pushed to one
+        /// edge stack instead of lying on each other. <paramref name="keepOut"/> is grown by the plates (the caller's list, collected anew each frame).
+        /// </summary>
+        public static void PlaceAll(Rect[] badges, int count, Rect screen, List<Rect> keepOut, Rect[] placed)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Rect at = Place(badges[i], screen, keepOut);
+                bool stays = at.position == badges[i].position;
+                placed[i] = stays ? badges[i] : new Rect(float.NaN, float.NaN, 0, 0);
+            }
+            for (int i = 0; i < count; i++) if (!float.IsNaN(placed[i].x)) keepOut.Add(placed[i]);
+            for (int i = count - 1; i >= 0; i--)
+            {
+                if (!float.IsNaN(placed[i].x)) continue;
+                placed[i] = Place(badges[i], screen, keepOut);
+                keepOut.Add(placed[i]);
+            }
+        }
+
         private static Rect Grown(Rect r, float gap) => Rect.MinMaxRect(r.xMin - gap, r.yMin - gap, r.xMax + gap, r.yMax + gap);
 
         // (touching a grown rect's edge is clear: the overlap test is strict)

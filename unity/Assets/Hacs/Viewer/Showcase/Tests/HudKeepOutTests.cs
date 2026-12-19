@@ -70,6 +70,21 @@ namespace Hacs.Viewer.Showcase.Tests
         }
 
         [Test]
+        public void TwoBadgesPushedToOneEdgeStack()
+        {
+            // (a man's KNOCKED OFF over his DOWN, both on the bottom strip, and another man's badge clear of it all: the two lifted ones stack, the other stays)
+            var keep = new List<Rect> { TopCard, BottomBar };
+            var badges = new[] { new Rect(600, 656, 90, 22), new Rect(610, 682, 60, 22), new Rect(200, 300, 60, 22) };
+            var placed = new Rect[3];
+            HudKeepOut.PlaceAll(badges, 3, Screen, keep, placed);
+            Assert.AreEqual(badges[2], placed[2], "a badge clear of the panels stays put");
+            var panels = new List<Rect> { TopCard, BottomBar };
+            for (int i = 0; i < 3; i++) AssertClear(placed[i], Screen, panels);
+            Assert.IsFalse(placed[0].Overlaps(placed[1]), $"the two lifted badges stack: {placed[0]} and {placed[1]}");
+            Assert.Less(placed[0].yMax, placed[1].yMax, "the newest (DOWN) nearest the man, the older above it");
+        }
+
+        [Test]
         public void TouchAndPhoneLayoutsAtTheFittedScale()
         {
             // the touch controls' panel and the HUD's are at different scales (the finger-size floor): the zones travel as shares of their panel

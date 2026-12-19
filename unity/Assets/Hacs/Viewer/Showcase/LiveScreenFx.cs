@@ -404,17 +404,22 @@ namespace Hacs.Viewer.Showcase
             var screen = new Rect(0, 0, panel.width, panel.height);
             for (int i = 0; i < shown; i++)
             {
-                Label label = _iconLabel[i];
-                float high = label.resolvedStyle.height;
+                float high = _iconLabel[i].resolvedStyle.height;
                 if (float.IsNaN(high) || high <= 0) high = 22f;
-                var box = new Rect(_iconLeft[i] - _iconWidth[i] / 2, _iconTop[i] - high, _iconWidth[i], high);
-                Rect at = HudKeepOut.Place(box, screen, _keepOut);
-                if (at.position == box.position) continue;
-                label.style.left = _iconLeft[i] = at.center.x;
-                label.style.top = _iconTop[i] = at.yMax;
+                _boxes[i] = new Rect(_iconLeft[i] - _iconWidth[i] / 2, _iconTop[i] - high, _iconWidth[i], high);
+            }
+            HudKeepOut.PlaceAll(_boxes, shown, screen, _keepOut, _placed);
+            for (int i = 0; i < shown; i++)
+            {
+                Rect at = _placed[i];
+                if (at.position == _boxes[i].position) continue;
+                _iconLabel[i].style.left = _iconLeft[i] = at.center.x;
+                _iconLabel[i].style.top = _iconTop[i] = at.yMax;
                 IconsKeptOff++;
             }
         }
+
+        private readonly Rect[] _boxes = new Rect[16], _placed = new Rect[16];
 
         private void Clear()
         {
