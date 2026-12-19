@@ -13,7 +13,7 @@ This branch brings the phone's controls and its upright orientation up to parity
 | (c) Both attack schemes, the player's choice remembered | Done: Body (tap the man) or Buttons (the fan of 6), kept in PlayerPrefs (`LiveTouch.Choose`). The Buttons fan sends place keys: an approximation, see the known issues. |
 | (d) Guard, Crawl, Lock, Jump, Step out, Action, Art, Sidearm, Horse | Done. `TouchLayout.Place` ports the CSS cascade (boxer.css's phone block, fightui.css narrow/tiny, landscape short-height, Safari's 400 px height). Guard is held; the rest are taps. |
 | (e) The touch HUD status | Done: name, tag (down, dazed, reeling, bleeding), health, stamina, adrenaline, low at the left. |
-| (e) The battle orders column | Code done but uncommitted at handover time (see the last section). It is in BattleHud.cs (hub folder Player): on touch, a top-left column of 52 by 44 buttons with no key hints, and a full-width strength bar upright. |
+| (e) The battle orders column | Done (f5c6da8da, hub folder Player). On touch, BattleHud shows a top-left column of 52 by 44 buttons with no key hints, and a full-width strength bar upright. Not yet seen in a still. |
 | (f) The menus upright | Started. On a phone, `MenuRouter.PhoneScale` (hub folder Menu/UI) draws the menu at the web's CSS px (round(dpi/160)), so 393 by 852 upright brings in the menu's existing `narrow` breakpoint. Not yet checked with UiFit at 393x852 and 852x393 (`-uiFitSizes 393x852,852x393`, needs a GPU). |
 | Proof stills | Not made. Wanted under unity/Docs~/lead/proof/mac-phone/: a duel (LivePlay "keys" mode with touch, -hacsPhone, `HudPanelScale.DpiOverride = 460`, `LiveTouch.SafeOverride`) and a battle (HudShots `-hudTouch -hacsPhone -hudDpi 460`), each upright and on its side. |
 | iOS build | Not made. Use `PlayerBuild.BuildIos` with `-hacsOut ~/.../aw-builds/ios-phone1`. |
@@ -54,10 +54,18 @@ Easing back under 0.6 lets Shift go, which ends the run. This approximates contr
 ## Hub-folder commits
 
 - 790104d69 `[hub folder Viewer/Live] LiveFeel.Heard`: an event raised for each feel event as it is heard. The file has non-UTF8 bytes, so edit it in binary mode.
-- Pending at handover time, each in its own commit if it lands:
-  - Player/Hud/BattleHud.cs: the touch orders column;
-  - Menu/UI/MenuRouter.cs: PhoneScale;
-  - Menu/Core/HudWords.cs: the touch.*, fightui.group.* and fightui.outcome.* words, EN and ZH, from ui-fight.js.
+- 62a9e2e5c `[hub folder Menu/Core] HudWords`: the touch.*, fightui.group.* and fightui.outcome.* words, EN and ZH, from ui-fight.js.
+- f5c6da8da `[hub folder Player] BattleHud`: the touch orders column.
+- c0aec726a `[hub folder Menu/UI] MenuRouter.PhoneScale`: the menu at the web's CSS px on a phone.
+
+## Gate
+
+- Last full run, `^Hacs\.Viewer\.`, EditMode, -nographics: 984 tests, 959 passed, 7 failed, 18 skipped.
+- The 7 failures were all from this branch:
+  - six were the HudPanelScaleTests touch-target cases, which read the old LiveTouch's element names;
+  - one was the iPhone SE Buttons stick sitting on the status.
+- Both are fixed in the last commit. The touch tests (HudPanelScaleTests, TouchPhoneTests, IosRound2Tests: 56) now pass 56/56.
+- The full gate was not rerun after the fix.
 
 ## Tests
 

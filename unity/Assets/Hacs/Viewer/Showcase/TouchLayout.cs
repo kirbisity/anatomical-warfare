@@ -54,6 +54,8 @@ namespace Hacs.Viewer.Showcase
             if (buttons && narrow) { stick = 100f; stickBottom = 48f; }
             if (buttons && tiny) { stick = 92f; stickBottom = 40f; }
             if (shortLand) { stick = 96f; stickBottom = 46f; }
+            // (clear of the player's status under it, 6px over the footer and 40px tall: the web's small-phone Buttons stick at 40px sat on it)
+            stickBottom = Mathf.Max(stickBottom, (phone ? 6f : 8f) + 40f);
             at[TouchPart.Stick] = FromLeft(stickLeft, c + stickBottom, stick);
 
             // Step out, beside the stick (fightui.css .step-button)
