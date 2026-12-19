@@ -527,7 +527,10 @@ namespace Hacs.Viewer.Showcase
         private void Paint(Card card, LiveJsFrames bout, LiveStatus status, int i)
         {
             LiveMan man = status.Men[i];
-            card.Name.text = bout.Fighter(i).Name.ToUpperInvariant();
+            // (the sandbox only: the lead's fighting rating after his name, main.js renderHud)
+            bool sandbox = bout.Hud.Sandbox;
+            string rated = sandbox && bout.Hud.Rating(i, out float rating) ? " · " + rating.ToString("0.#", CultureInfo.InvariantCulture) : "";
+            card.Name.text = bout.Fighter(i).Name.ToUpperInvariant() + rated;
             // (main.js updateHud: the card's corner words, healthbar.js the bars)
             card.Kd.text = KdWord(man, bout.FighterCount > 2);
             // (the web's brain-strain bar, the blood-lost bar once he bleeds, and the hand's speed: boxer.css .bar.brain, .bar.blood, .meta)
@@ -538,7 +541,9 @@ namespace Hacs.Viewer.Showcase
             Afflict(card.NauseaBar, card.Nausea, sick);
             Afflict(card.ChillBar, card.Chill, chill);
             card.General.style.display = bout.Hud.IsGeneral(i) ? DisplayStyle.Flex : DisplayStyle.None;
-            card.Meta.text = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s";
+            card.Meta.text = W("hand") + " " + man.HandSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s"
+                // (the sandbox reads out fear and adrenaline; everywhere else one health bar says enough: main.js renderHud)
+                + (sandbox ? " · " + W("fear") + " " + Mathf.Round(man.Fear * 100) + "% · " + W("adrenaline") + " " + Mathf.Round(man.Adrenaline * 100) + "%" : "");
             float now = Mathf.Clamp01(man.Health);
             card.Health.style.width = Length.Percent(Mathf.Round(now * 100));
             card.Health.Share = now;

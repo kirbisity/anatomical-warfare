@@ -538,7 +538,7 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class LiveHudExtras
     {
-        [System.Serializable] public sealed class Wire { public float[] s = new float[0]; public int[] g = new int[0]; public int p; }
+        [System.Serializable] public sealed class Wire { public float[] s = new float[0]; public int[] g = new int[0]; public int p; public float[] r = new float[0]; }
 
         private Wire _wire = new Wire();
         /// <summary>A defeat stands called, not yet the verdict (the Conclude button shows).</summary>
@@ -552,6 +552,18 @@ namespace Hacs.Viewer
             nausea = 0f; chill = 0f;
             for (int i = 0; i + 2 < _wire.s.Length; i += 3)
                 if ((int)_wire.s[i] == man) { nausea = _wire.s[i + 1]; chill = _wire.s[i + 2]; return; }
+        }
+
+        /// <summary>The sandbox's reading: the packet carries fighting ratings (main.js renderHud shows them there only).</summary>
+        public bool Sandbox => _wire.r.Length > 0;
+
+        /// <summary>The man's fighting rating (roster.js ratingOf), false for none: not the sandbox, or a man not rated.</summary>
+        public bool Rating(int man, out float rating)
+        {
+            rating = 0;
+            for (int i = 0; i + 1 < _wire.r.Length; i += 2)
+                if ((int)_wire.r[i] == man) { rating = _wire.r[i + 1]; return true; }
+            return false;
         }
 
         /// <summary>The man commands his side in a Battle Mode fight.</summary>

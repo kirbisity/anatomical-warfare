@@ -74,6 +74,8 @@ namespace Hacs.Menu
             ["wounded"] = ("Wounded or taken", "负伤或被俘"),
             ["again"] = ("Again", "再来一局"),
             ["menu"] = ("Menu", "菜单"),
+            ["fear"] = ("fear", "恐惧"),
+            ["adrenaline"] = ("adrenaline", "肾上腺素"),
             ["sandboxSetup"] = ("Setup", "设置"),
             // the played duel's key legend (LiveHud.FillKeys), the rows the HUD adds to the page's key map
             ["keys.armed"] = ("With a weapon: thrust, cut from above, cut from the right, cut from the left", "持兵器时：刺击、上劈、右斩、左斩"),
