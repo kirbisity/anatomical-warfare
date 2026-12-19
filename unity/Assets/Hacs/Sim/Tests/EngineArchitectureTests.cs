@@ -648,6 +648,7 @@ namespace Hacs.Sim.Tests
             "Menu/Setup/Tests/MusterRequestTests.cs | Hacs.Sim.Body | K1: a test writes the men of a muster as the menu's hand-back carries them",
             "Menu/Setup/Tests/SetupFixture.cs | Hacs.Sim.AI | K1: a test makes the content as the live host does",
             "Menu/Setup/Tests/SetupViewModelTests.cs | Hacs.Sim.Body | K1: a test prices a man as the army's price list does",
+            "Menu/Setup/Tests/FaceSculptTests.cs | Hacs.Sim.Body | K1: a test reads a made face as the host's BodyLook.ReadMade does, to prove the sculpt reaches the fight",
         };
 
         private static readonly Regex SimNamespaceUse = new Regex(@"\bHacs\s*\.\s*(Sim|Content|Game)(?:\s*\.\s*([A-Z]\w*))?");
