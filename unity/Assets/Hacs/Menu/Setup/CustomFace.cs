@@ -46,6 +46,8 @@ namespace Hacs.Menu.Setup
         public string FacialHair = "";
         /// <summary>A key of <see cref="HairStyles"/>, or "".</summary>
         public string HairStyle = "";
+        /// <summary>The web's sculpt (about 40 sliders, ethnicity, makeup: <see cref="FaceSculpt"/>), or null for a face made of the reduced record alone. It rides in the record as the text "sculpt" (the host reads flat records), so a fight, a saved fighter and the store carry it whole.</summary>
+        public FaceSculpt Sculpt;
 
         /// <summary>The sliders, in the order they are shown.</summary>
         public static readonly IReadOnlyList<FaceSlider> Sliders = new[]
@@ -139,7 +141,19 @@ namespace Hacs.Menu.Setup
             throw new ArgumentException("no face slider '" + key + "'");
         }
 
-        public CustomFace Copy() => (CustomFace)MemberwiseClone();
+        public CustomFace Copy() { var c = (CustomFace)MemberwiseClone(); c.Sculpt = Sculpt?.Copy(); return c; }
+
+        /// <summary>
+        /// A face made of a sculpt: the reduced record's face id is the sculpt's photo face, or else its preset's first set's pick for its sex (customFaceId), so the head the
+        /// game draws today wears that face while the sculpt rides along for the deformation (the solver) and the paint.
+        /// </summary>
+        public static CustomFace FromSculpt(FaceSculpt sculpt)
+        {
+            if (sculpt == null) throw new ArgumentNullException(nameof(sculpt));
+            bool female = sculpt.Sex == "female";
+            string id = sculpt.Photo != null && FaceBaseTable.SexOfFace(sculpt.Photo) == sculpt.Sex ? sculpt.Photo : FaceBaseTable.PickOf(FaceSculpt.PresetOf(sculpt.Preset).Regions[0], female);
+            return new CustomFace { FaceId = id, Sculpt = sculpt.Copy() };
+        }
 
         /// <summary>Every slider back to its neutral (the face, colours and styles as they are).</summary>
         public void ResetSliders() { foreach (FaceSlider slider in Sliders) Set(slider.Key, slider.Neutral); } // js-for-of
@@ -176,6 +190,7 @@ namespace Hacs.Menu.Setup
             if (FacialHair.Length > 0) o.Append(",\"facialHair\":").Append(Quote(FacialHair));
             if (HairStyle.Length > 0) o.Append(",\"hairStyle\":").Append(Quote(HairStyle));
             foreach (FaceSlider slider in Sliders) o.Append(",\"").Append(slider.Key).Append("\":").Append(Get(slider.Key).ToString("R", CultureInfo.InvariantCulture)); // js-for-of
+            if (Sculpt != null) o.Append(",\"sculpt\":").Append(Quote(Sculpt.ToJson()));
             return o.Append('}').ToString();
         }
 
@@ -201,6 +216,12 @@ namespace Hacs.Menu.Setup
             face.HairStyle = Known(HairStyles, Text(node, "hairStyle"));
             foreach (FaceSlider slider in Sliders) // js-for-of
                 if (node.Has(slider.Key) && node[slider.Key].IsNumber) face.Set(slider.Key, node[slider.Key].Number());
+            if (node.Has("sculpt"))
+            {
+                DataNode sculpt = node["sculpt"];
+                if (sculpt.IsString) face.Sculpt = FaceSculpt.FromJson(sculpt.Text());
+                else if (sculpt.IsObject) face.Sculpt = FaceSculpt.Normalize(sculpt);
+            }
             return face;
         }
 
