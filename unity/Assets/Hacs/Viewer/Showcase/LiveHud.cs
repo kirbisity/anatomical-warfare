@@ -424,7 +424,17 @@ namespace Hacs.Viewer.Showcase
                 FightEvent e = events[_logSeen++];
                 string line = HudLog.Line(lang, e.Kind, NameOf(bout, e.A), NameOf(bout, e.B), e.Text);
                 if (line == null) continue;
+                // the same line again right after it folds into one with a count ("... blocked x5"), and its fade starts afresh
+                if (_logLines.Count > 0 && _logLines[_logLines.Count - 1].Line.userData is LogRun last && last.Text == line)
+                {
+                    last.Count++;
+                    Label prior = _logLines[_logLines.Count - 1].Line;
+                    prior.text = line + " \u00d7" + last.Count;
+                    _logLines[_logLines.Count - 1] = (prior, now);
+                    continue;
+                }
                 var label = new Label(line);
+                label.userData = new LogRun { Text = line, Count = 1 };
                 label.AddToClassList("log-line");
                 label.pickingMode = PickingMode.Ignore;
                 _log.Add(label);
@@ -433,6 +443,8 @@ namespace Hacs.Viewer.Showcase
             }
             while (_logLines.Count > 0 && now - _logLines[0].At > LogSeconds) { _logLines[0].Line.RemoveFromHierarchy(); _logLines.RemoveAt(0); }
         }
+
+        private sealed class LogRun { public string Text; public int Count; }
 
         private static string NameOf(LiveJsFrames bout, int id) => id >= 0 && id < bout.FighterCount ? LiveTouch.FirstName(bout.Fighter(id).Name) : null;
 

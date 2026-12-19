@@ -104,7 +104,7 @@ namespace Hacs.Menu.UI
             _fight.style.fontSize = 22;
             _fight.style.color = Gold;
             _fight.style.borderTopColor = _fight.style.borderBottomColor = _fight.style.borderLeftColor = _fight.style.borderRightColor = Gold;
-            _fight.clicked += () => Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
+            _fight.clicked += () => Fight();
             _randomFight = new VersusMatchPanel.RandomFightButton(strings, () => RandomFight());
             _randomFight.style.alignSelf = Align.Center;
             _randomFight.style.flexShrink = 0;
@@ -120,8 +120,8 @@ namespace Hacs.Menu.UI
             Root.RegisterCallback<GeometryChangedEvent>(e => Narrow(e.newRect.width, e.newRect.height));
 
             // the corners start on the web's factions (England against the Japanese), each carousel on its faction's flagship
-            Keep(0, Stage.Red);   // a return from a fight finds the last picks kept
-            Keep(1, Stage.Blue);
+            Keep(0, Stage.Red, Stage.RedCard);   // a return from a fight finds the last picks kept
+            Keep(1, Stage.Blue, Stage.BlueCard);
             _strings.LangChanged += Bind;
             Bind();
 
@@ -197,7 +197,7 @@ namespace Hacs.Menu.UI
             if (pair == null) return false;
             _corners[0].Pick(pair[0]);
             _corners[1].Pick(pair[1]);
-            Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
+            Fight();
             return true;
         }
 
@@ -226,9 +226,18 @@ namespace Hacs.Menu.UI
             foreach (Corner corner in _corners) corner.Bind();
         }
 
-        private void Keep(int corner, FighterPick pick)
+        // The bout begins: where each corner stands on its carousel is noted for the return, then the router is told.
+        private void Fight()
+        {
+            Stage.RedCard = _corners[0].CardMark();
+            Stage.BlueCard = _corners[1].CardMark();
+            Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
+        }
+
+        private void Keep(int corner, FighterPick pick, string card)
         {
             if (pick == null) return;
+            if (card != null && _corners[corner].RestoreCard(card, pick)) return;
             if (pick.IsSaved) _corners[corner].PickKept(pick);
             else _corners[corner].Pick(pick.Index);
         }
@@ -500,6 +509,23 @@ namespace Hacs.Menu.UI
             {
                 FighterPick pick = Choice;
                 ArmourPop.Open(_owner.Root, _owner._strings, _owner._portraits, _owner._picker.ArmourOf(pick), TitleShown());
+            }
+
+            /// <summary>"faction/card" of the card the carousel stands on, or null where a saved, pasted or made man stands in its place.</summary>
+            public string CardMark() => _state.Custom != null ? null : _state.Faction.Key + "/" + _state.Card.Key;
+
+            /// <summary>Stands the carousel on a card noted by <see cref="CardMark"/>, keeping the kit chosen for him (<paramref name="pick"/>); false where the card is gone.</summary>
+            public bool RestoreCard(string mark, FighterPick pick)
+            {
+                int cut = mark.IndexOf('/');
+                if (cut < 0 || !_state.PickFaction(mark.Substring(0, cut))) return false;
+                string key = mark.Substring(cut + 1);
+                int at = -1;
+                for (int i = 0; i < _state.Faction.Cards.Count; i++) if (_state.Faction.Cards[i].Key == key) { at = i; break; }
+                if (at < 0 || !_state.PickCard(at)) return false;
+                _kitPanel?.Set(pick.Kit != null ? pick : _state.Choice);
+                Redraw();
+                return true;
             }
 
             public void PickKept(FighterPick fighter)
