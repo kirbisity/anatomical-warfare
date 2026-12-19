@@ -239,7 +239,7 @@ namespace Hacs.Viewer.Showcase.Editor
             int dot = full.LastIndexOf('.');
             if (dot <= 0) throw new ArgumentException("method must be Full.Type.Name.Method, not '" + full + "'");
             string typeName = full.Substring(0, dot), name = full.Substring(dot + 1);
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType(typeName, false);
                 MethodInfo m = t?.GetMethod(name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
