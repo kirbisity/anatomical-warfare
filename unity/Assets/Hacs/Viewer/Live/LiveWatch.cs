@@ -60,6 +60,8 @@ namespace Hacs.Viewer
         public LiveJsFrames Shown { get; private set; }
         /// <summary>Raised when the viewer has opened a bout (the first, or a new one).</summary>
         public event Action<LiveWatch> Opened;
+        /// <summary>(U-WEATHER) Raised just before the viewer opens a bout, with <see cref="Shown"/> already the bout: the showcase sets PlaceLookApplier.WeatherKey from <c>Shown.WeatherKey</c> here, so the place's look is applied under it.</summary>
+        public event Action<LiveWatch> Opening;
         /// <summary>The last frame's cost (ms): the packets applied and the tick sent (and waited for, in lockstep).</summary>
         public double LiveMs;
         public string Failure => Sim?.Failure ?? _startFailure;
@@ -83,8 +85,8 @@ namespace Hacs.Viewer
             if (bout != null && bout != Shown && bout.Opened && bout.Failure == null)
             {
                 Shown = bout;
-                // (U-WEATHER: the custom battle's weather, or null for each place's own, set before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
-                Showcase.Places.PlaceLookApplier.WeatherKey = bout.WeatherKey;
+                // (U-WEATHER: raised with Shown set, before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
+                Opening?.Invoke(this);
                 Viewer.Open(bout);
                 _opened = Now;
                 Script?.Rewind();

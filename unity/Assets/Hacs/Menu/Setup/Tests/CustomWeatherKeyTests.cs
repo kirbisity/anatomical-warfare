@@ -49,10 +49,12 @@ namespace Hacs.Menu.Setup.Tests
             {
                 GameBout bout = Bout(desk.Battle(card).Request(seed: 3));
                 var spec = new Hacs.Game.Frames.HrplSpec { Title = "t", Key = "k", Place = bout.Place, Stride = 1 };
-                var encoder = new LiveEncoder(Content.T, bout.World, spec, null);
-                Assert.That(encoder.PlaceKey, Is.EqualTo(bout.Place), card);
-                Assert.That(encoder.PlaceKey, Is.Not.Empty, card);
-                Assert.That(Hacs.Game.Frames.HrplHeaderRecords.PlaceDrawn(encoder.PlaceKey), Is.False, card + ": the header blanks it, the key does not");
+                // (what LiveEncoder keeps as PlaceKey, beside the header it writes)
+                Hacs.Sim.Engine.IBoutView view = bout.World;
+                string key = Hacs.Game.Frames.HrplHeaderRecords.PlaceKeyOf(spec.Place, view.Arena.Place, view.Arena.Ring);
+                Assert.That(key, Is.EqualTo(bout.Place), card);
+                Assert.That(key, Is.Not.Empty, card);
+                Assert.That(Hacs.Game.Frames.HrplHeaderRecords.Arena(view, spec).Place, Is.Empty, card + ": the header blanks it, the key does not");
             }
         }
 
