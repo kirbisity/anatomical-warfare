@@ -460,11 +460,41 @@ namespace Hacs.Player
 
         private IEnumerator Shot(string name)
         {
+            // (batch mode, as under the live bridge: end-of-frame never comes, so the cameras are rendered into a texture; the UI overlay is not in it)
+            if (Application.isBatchMode)
+            {
+                yield return null;
+                BatchShot(Path.Combine(_dir, name + ".png"), 1280, 720);
+                Line("still " + name + ".png at 1280x720 (cameras only, batch mode)");
+                yield break;
+            }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
             yield return null;
             yield return null;
             Line("still " + name + ".png at " + Screen.width + "x" + Screen.height);
+        }
+
+        private static void BatchShot(string path, int width, int height)
+        {
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            Camera[] cameras = Camera.allCameras;
+            System.Array.Sort(cameras, (a, b) => a.depth.CompareTo(b.depth));
+            for (int i = 0; i < cameras.Length; i++)
+            {
+                if (!cameras[i].enabled || cameras[i].targetTexture != null) continue;
+                cameras[i].targetTexture = target;
+                cameras[i].Render();
+                cameras[i].targetTexture = null;
+            }
+            var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
+            RenderTexture.active = target;
+            shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            RenderTexture.active = null;
+            File.WriteAllBytes(path, shot.EncodeToPNG());
+            Object.Destroy(shot);
+            target.Release();
+            Object.Destroy(target);
         }
 
         // (Mono's Process reports 0 for the player's own working set: the run's memory is sampled from outside, memory.csv, and here is what Unity itself holds)
