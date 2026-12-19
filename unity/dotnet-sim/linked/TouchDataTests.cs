@@ -10,6 +10,7 @@ using Hacs.Sim.AI;
 using Hacs.Sim.Body;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
 using Hacs.Viewer;
 using NUnit.Framework;
 
@@ -37,6 +38,64 @@ namespace Hacs.Sim.Tests
             live.Receive(LivePackets.Start, start, start.Length);
             errors = seen;
             return live;
+        }
+
+        // ---- the shove along the finger's ray, the fan's combo window ------------------------------------------------------------------------
+
+        private static HostTick Press(string key, double t = 0)
+        {
+            var tick = new HostTick { Dt = 0.05, Speed = 1, RealNow = t, View = new PadView { Eye = new[] { -5.0, 0 }, At = new[] { -1.0, 0 }, Half = 0.6 } };
+            tick.Keys.Add(new PadKey { Key = key, Down = true, T = t });
+            return tick;
+        }
+
+        private static string Num(double v) => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+
+        [Test]
+        public void AShoveWithARayAimsAlongItAndWithoutOneAtTheFoe()
+        {
+            LiveHost live = Start("boxer", out List<string> errors);
+            Assert.That(errors, Is.Empty);
+            SimHost host = live.Host;
+            Fighter me = host.World.Fighters[0], foe = host.World.Fighters[1];
+            double[] chest = V3.Lerp(Fighters.Point(foe.X, P.Pelvis), Fighters.Point(foe.X, P.Head), 0.6);
+
+            host.Tick(Press(HostPad.ShoveKey));
+            Assert.That(host.Pad.LastShove, Is.EqualTo(chest).Within(1e-9), "no ray: the man he faces");
+
+            // A ray along +x at the foe's waist height, from three metres before him: it meets his body at the waist, not at 0.6 of it.
+            double[] waist = Fighters.Point(foe.X, P.Pelvis);
+            host.Tick(Press(HostPad.ShovePrefix + Num(waist[0] - 3) + "," + Num(waist[1]) + "," + Num(waist[2]) + ",1,0,0", 0.1));
+            Assert.That(host.Pad.LastShove[1], Is.EqualTo(waist[1]).Within(0.02), "the ray's own height on him");
+            Assert.That(Math.Abs(host.Pad.LastShove[1] - chest[1]), Is.GreaterThan(0.05));
+
+            // A ray that misses every man: the air before him, within his reach of him and above the floor.
+            double[] hips = Fighters.Point(me.X, P.Pelvis);
+            host.Tick(Press(HostPad.ShovePrefix + Num(hips[0]) + ",5," + Num(hips[2] + 40) + ",0,-0.1,-1", 0.2));
+            double[] air = host.Pad.LastShove;
+            double off = Math.Sqrt((air[0] - hips[0]) * (air[0] - hips[0]) + (air[2] - hips[2]) * (air[2] - hips[2]));
+            Assert.That(off, Is.LessThanOrEqualTo(Wounding.ReachOf(me) * 0.9 + 1e-9));
+            Assert.That(air[1], Is.GreaterThanOrEqualTo(0.15));
+        }
+
+        [Test]
+        public void AFanButtonPressedAgainWithinTheWindowIsACombo()
+        {
+            LiveHost live = Start("boxer", out List<string> errors);
+            Assert.That(errors, Is.Empty);
+            SimHost host = live.Host;
+            var moves = host.Pad.StyleMoves();
+            string move = null;
+            for (int i = 0; i < moves.Count && move == null; i++) if (moves[i].Group != null) move = moves[i].Move;
+            Assert.That(move, Is.Not.Null);
+
+            host.Tick(Press(HostPad.AskKey(move)));
+            Assert.That(host.Pad.LastAsk.Move, Is.EqualTo(move));
+            Assert.That(host.Pad.LastAsk.Again, Is.False, "a first press");
+            host.Tick(Press(HostPad.AskAgainKey(move), 0.1));
+            Assert.That(host.Pad.LastAsk.Move, Is.EqualTo(move));
+            Assert.That(host.Pad.LastAsk.Again, Is.True, "a quick second press of the button");
+            Assert.That(FightUi.AgainWithin, Is.EqualTo(0.7));
         }
 
         // ---- 1 and 2: the strike under way, the last ask --------------------------------------------------------------------------------------

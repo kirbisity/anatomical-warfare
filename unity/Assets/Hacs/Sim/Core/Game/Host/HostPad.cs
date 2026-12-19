@@ -71,9 +71,12 @@ namespace Hacs.Game.Host
         public readonly int ScreenSide;
         public readonly string Group;
         public readonly double At;
+        /// <summary>A quick second press (kit.js throwMove `again`, the 'combo' signal rather than 'tap'): the same place, or the same fan button, within FightUi.AgainWithin.</summary>
+        public readonly bool Again;
 
-        public HostAsk(string move, string zone, int screenSide, string group, double at)
+        public HostAsk(string move, string zone, int screenSide, string group, double at, bool again = false)
         {
+            Again = again;
             Move = move;
             Zone = zone;
             ScreenSide = screenSide;
@@ -372,8 +375,10 @@ namespace Hacs.Game.Host
             else if (OrderKind(key) != null) OrderSide(OrderKind(key));
             else if (key == "[" || key == "]") ChooseOrderGroup(key == "]" ? 1 : -1);
             else if (key.StartsWith(ClickPrefix, StringComparison.Ordinal)) Click(key);
-            else if (key.StartsWith(AskPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskPrefix.Length));
-            else if (key == ShoveKey) Shove(fighter);
+            else if (key.StartsWith(AskPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskPrefix.Length), false);
+            else if (key.StartsWith(AskAgainPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskAgainPrefix.Length), true);
+            else if (key == ShoveKey) Shove(fighter, null);
+            else if (key.StartsWith(ShovePrefix, StringComparison.Ordinal)) Shove(fighter, ParseRay(key.Substring(ShovePrefix.Length)));
             else if (KeyMove(key) != null && !ArmedKey(fighter, key)) Command(KeyMove(key));
         }
 
@@ -387,15 +392,25 @@ namespace Hacs.Game.Host
 
         private const string ClickPrefix = "click-";
         private const string AskPrefix = "ask-";
+        private const string AskAgainPrefix = "askagain-";
 
         /// <summary>The key a press held sends (touch.js: a hold is `orders.holds.push(aim)`): a man down near is held down, else a shove (control.js pressHeld).</summary>
         public const string ShoveKey = "shove";
+
+        /// <summary>A press held with the finger's ray: `shove@ox,oy,oz,dx,dy,dz` (the ray the camera casts through the touch, touch.js hooks.ray; invariant numbers).</summary>
+        public const string ShovePrefix = "shove@";
+
+        /// <summary>touch.js TOUCH.manWithin: a man is pressed if the finger's ray passes this near his body (m).</summary>
+        private const double ShoveManWithin = 0.35;
 
         /// <summary>touch.js TOUCH.airReach: with no man to press, the air this share of his reach before him.</summary>
         private const double ShoveAirReach = 0.9;
 
         /// <summary>The name of the key that asks for the move <paramref name="move"/> by name (the Buttons fan's: kit.js throwMove). Keys are lower-cased on the way, so it is matched without case.</summary>
         public static string AskKey(string move) => AskPrefix + move;
+
+        /// <summary>The key of a fan button pressed again within FightUi.AgainWithin of its last press (buttons.js pressButton `again`: kit.js signals 'combo', not 'tap').</summary>
+        public static string AskAgainKey(string move) => AskAgainPrefix + move;
 
         /// <summary>
         /// A man with a weapon strikes with it on the hand keys (J K U Y). Off, the keys are the page's table as it is, which the recorded key logs (the
@@ -490,13 +505,13 @@ namespace Hacs.Game.Host
             _askAgain = again;
             string group = null;
             for (int i = 0; i < _strikes.Count; i++) if (_strikes[i].Move == pick.Move) { group = _strikes[i].Group; break; }
-            Throw(fighter, pick.Move, pick.Zone, screenSide, group, now);
+            Throw(fighter, pick.Move, pick.Zone, screenSide, group, now, again > 0);
             return true;
         }
 
-        private void Throw(Fighter fighter, string move, string zone, int screenSide, string group, double now)
+        private void Throw(Fighter fighter, string move, string zone, int screenSide, string group, double now, bool again = false)
         {
-            LastAsk = new HostAsk(move, zone, screenSide, group, now);
+            LastAsk = new HostAsk(move, zone, screenSide, group, now, again);
             if (fighter.Walking == true) SetWalking(false);
             _orders.Requests.Add(new ControlRequest { Move = move, Zone = zone, Strength = "quick", At = now });
         }
@@ -505,7 +520,7 @@ namespace Hacs.Game.Host
         /// fightui/buttons.js pressButton over kit.js throwMove: the move <paramref name="name"/> (of the style's list, any case) asked for at the zone its own
         /// height on the pad goes at (fightUiZoneOf), from the side of the screen it comes from (screenSide). False if his style has no such move.
         /// </summary>
-        private bool AskMove(string name)
+        private bool AskMove(string name, bool again)
         {
             Fighter fighter = Me();
             if (fighter == null) return false;
@@ -515,7 +530,7 @@ namespace Hacs.Game.Host
                 if (!string.Equals(moves[i].Move, name, StringComparison.OrdinalIgnoreCase)) continue;
                 double across = moves[i].Side * ViewSign(fighter);
                 int side = across < -0.5 ? -1 : across > 0.5 ? 1 : 0;
-                Throw(fighter, moves[i].Move, FightUi.ZoneOf(moves[i]), side, moves[i].Group, _world.Time);
+                Throw(fighter, moves[i].Move, FightUi.ZoneOf(moves[i]), side, moves[i].Group, _world.Time, again);
                 _askZone = null;
                 return true;
             }
@@ -527,21 +542,95 @@ namespace Hacs.Game.Host
         /// shove. The page aims it along the finger's ray, on the man it passes by, else in the air before him; with no ray here it is on the man he faces
         /// (the lock, else his opponent: the chest, as pressHeld's shove goes into it), else the air before him within his reach (TOUCH.airReach), the way the view looks.
         /// </summary>
-        private bool Shove(Fighter fighter)
+        /// <summary>Where the last press held was aimed (the point pushed on `orders.holds`), null before any; the viewer and the tests read it, it is in no packet.</summary>
+        public double[] LastShove { get; private set; }
+
+        private bool Shove(Fighter fighter, double[][] ray)
         {
             double[] at = null;
-            Fighter locked = _orders.Lock != null && _orders.Lock.Value >= 0 && _orders.Lock.Value < _world.Fighters.Count ? _world.Fighters[_orders.Lock.Value] : null;
-            Fighter foe = locked != null && IntentFns.InFight(locked) ? locked : Arms.OpponentFor(_world, fighter);
-            if (foe != null && foe != fighter) at = V3.Lerp(Fighters.Point(foe.X, P.Pelvis), Fighters.Point(foe.X, P.Head), 0.6);
-            else if (_hasView)
+            if (ray != null) at = AimAt(fighter, ray[0], ray[1]);
+            if (at == null)
             {
-                double[] hips = Fighters.Point(fighter.X, P.Pelvis);
-                double radius = Wounding.ReachOf(fighter) * ShoveAirReach;
-                at = new[] { hips[0] + _viewAhead[0] * radius, hips[1], hips[2] + _viewAhead[1] * radius };
+                Fighter locked = _orders.Lock != null && _orders.Lock.Value >= 0 && _orders.Lock.Value < _world.Fighters.Count ? _world.Fighters[_orders.Lock.Value] : null;
+                Fighter foe = locked != null && IntentFns.InFight(locked) ? locked : Arms.OpponentFor(_world, fighter);
+                if (foe != null && foe != fighter) at = V3.Lerp(Fighters.Point(foe.X, P.Pelvis), Fighters.Point(foe.X, P.Head), 0.6);
+                else if (_hasView)
+                {
+                    double[] hips = Fighters.Point(fighter.X, P.Pelvis);
+                    double radius = Wounding.ReachOf(fighter) * ShoveAirReach;
+                    at = new[] { hips[0] + _viewAhead[0] * radius, hips[1], hips[2] + _viewAhead[1] * radius };
+                }
             }
             if (at == null) return false;
+            LastShove = at;
             (_orders.Holds ?? (_orders.Holds = new List<double[]>())).Add(at);
             return true;
+        }
+
+        /// <summary>The ray of a shove key (origin then direction, six numbers); null if it is not one.</summary>
+        private static double[][] ParseRay(string text)
+        {
+            string[] parts = text.Split(',');
+            if (parts.Length != 6) return null;
+            double[] n = new double[6];
+            for (int i = 0; i < 6; i++)
+            {
+                string part = parts[i];
+                if (part.Length == 0) return null;
+                for (int c = 0; c < part.Length; c++)
+                    if (!(part[c] >= '0' && part[c] <= '9') && part[c] != '-' && part[c] != '+' && part[c] != '.' && part[c] != 'e') return null;
+                try { n[i] = Js.ParseNumber(part); }
+                catch (FormatException) { return null; }
+                if (double.IsNaN(n[i]) || double.IsInfinity(n[i])) return null;
+            }
+            return new[] { new[] { n[0], n[1], n[2] }, new[] { n[3], n[4], n[5] } };
+        }
+
+        /// <summary>
+        /// touch.js aimAt: the place in the world a point on the screen means (its line of sight, `origin` + t * `dir`): on a man if the line passes within
+        /// ShoveManWithin of his body (pelvis to head), else in the air at striking distance before the player, where the line of sight crosses it.
+        /// </summary>
+        private double[] AimAt(Fighter me, double[] origin, double[] dir)
+        {
+            double[] best = null;
+            double bestDistance = ShoveManWithin;
+            for (int i = 0; i < _world.Fighters.Count; i++)
+            {
+                Fighter other = _world.Fighters[i];
+                if (other == me || !IntentFns.InFight(other)) continue;
+                double distance = RayToSegment(origin, dir, Fighters.Point(other.X, P.Pelvis), Fighters.Point(other.X, P.Head), out double[] onSegment);
+                if (distance < bestDistance) { bestDistance = distance; best = onSegment; }
+            }
+            if (best != null) return best;
+            double[] hips = Fighters.Point(me.X, P.Pelvis);
+            double radius = Wounding.ReachOf(me) * ShoveAirReach;
+            double flatLength = Js.Or(JsMath.Hypot(dir[0], dir[2]), 1e-6);
+            double ux = dir[0] / flatLength, uz = dir[2] / flatLength;
+            double along = (hips[0] - origin[0]) * ux + (hips[2] - origin[2]) * uz;
+            double across = JsMath.Hypot(origin[0] + ux * along - hips[0], origin[2] + uz * along - hips[2]);
+            double beyond = JsMath.Sqrt(Js.Max(0, radius * radius - across * across));
+            double run = Js.Max(0, along + beyond) / flatLength;
+            double[] at = { origin[0] + dir[0] * run, origin[1] + dir[1] * run, origin[2] + dir[2] * run };
+            // A press off past the edge of his reach is still within it.
+            double offX = at[0] - hips[0], offZ = at[2] - hips[2];
+            double offLength = Js.Or(JsMath.Hypot(offX, offZ), 1);
+            double scale = Js.Min(1, radius / offLength);
+            double top = me.X[P.Head * 3 + 1] + 0.1;
+            return new[] { hips[0] + offX * scale, Js.Max(0.15, Js.Min(top, at[1])), hips[2] + offZ * scale };
+        }
+
+        /// <summary>touch.js rayToSegment: the nearest approach of a line of sight (t >= 0) to a segment a-b: how far, and the point on the segment.</summary>
+        private static double RayToSegment(double[] origin, double[] u, double[] a, double[] b, out double[] onSegment)
+        {
+            double[] v = V3.Sub(b, a), w = V3.Sub(origin, a);
+            double uu = V3.Dot(u, u), uv = V3.Dot(u, v), vv = Js.Or(V3.Dot(v, v), 1e-9), uw = V3.Dot(u, w), vw = V3.Dot(v, w);
+            double denominator = uu * vv - uv * uv;
+            double s = denominator > 1e-9 ? (uv * vw - vv * uw) / denominator : 0;
+            s = Js.Max(0, s);
+            double t = Js.Max(0, Js.Min(1, (vw + s * uv) / vv));
+            double[] onRay = V3.Add(origin, V3.Scale(u, s));
+            onSegment = V3.Add(a, V3.Scale(v, t));
+            return JsMath.Hypot(onRay[0] - onSegment[0], onRay[1] - onSegment[1], onRay[2] - onSegment[2]);
         }
 
         private bool CanCommand(Fighter fighter) => CommandFns.CanCommand(_k.Ai, _world, fighter);
