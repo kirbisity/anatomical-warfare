@@ -66,6 +66,13 @@ namespace Hacs.Menu.Setup
             return maps.Has(key) && maps[key].Has("label") ? maps[key]["label"].Text() : key;
         }
 
+        /// <summary>A ground's icon (an icons.json key) as the content gives it; null where it has none.</summary>
+        public string MapIcon(string key)
+        {
+            var maps = _content.Custom.C["maps"];
+            return maps.Has(key) && maps[key].Has("icon") && !maps[key]["icon"].IsNull ? maps[key]["icon"].Text() : null;
+        }
+
         /// <summary>The setup of the battle card <paramref name="key"/> (each side as the card has it).</summary>
         public MusterSheet Battle(string key) => MusterSheet.ForBattle(_content, key);
 

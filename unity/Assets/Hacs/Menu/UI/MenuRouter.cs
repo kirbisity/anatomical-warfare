@@ -457,7 +457,7 @@ namespace Hacs.Menu.UI
         {
             try
             {
-                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists);
+                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists, _images);
                 picker.Back += Back;
                 picker.LastChosen += () =>
                 {
@@ -465,11 +465,17 @@ namespace Hacs.Menu.UI
                     if (last == null) { ShowRefusal(SetupWords.Of(_strings, "custom"), SetupWords.Of(_strings, "failed")); return; }
                     ShowSetup(new BattleSetupScreen(last, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(last, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
                 };
-                picker.Chosen += (map, red, blue) =>
+                picker.FightAsIs += sheet =>
+                {
+                    GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
+                    LastCustom.Keep(sheet.Save()); // remembered for the next visit, as a fight from the setup screen is
+                    request.Title = SetupWords.Of(_strings, "custom");
+                    StartGame(request);
+                };
+                picker.Chosen += sheet =>
                 {
                     try
                     {
-                        MusterSheet sheet = Desk.Custom(map, red, blue, picker.Weather, picker.RedAllies, picker.BlueAllies);
                         ShowSetup(new BattleSetupScreen(sheet, _strings, SetupWords.Of(_strings, "custom"), Desk.SideSavesFor(sheet, ReadSaved, WriteSaved)), SetupWords.Of(_strings, "custom"));
                     }
                     catch (Exception e)
