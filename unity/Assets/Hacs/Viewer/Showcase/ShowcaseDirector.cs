@@ -2426,9 +2426,29 @@ namespace Hacs.Viewer.Showcase
             return sum;
         }
 
+        // Settings' camera choices, read as the fight begins and again every half second (a change made meanwhile takes hold): the viewpoint is the follow camera's, the breath this director's.
+        private float _prefsAt = -1f;
+        private bool _breathOn = true;
+        private LivePad _prefsPad;
+
+        private void KeepCameraPrefs()
+        {
+            float now = Time.realtimeSinceStartup;
+            bool fresh = !ReferenceEquals(_prefsPad, Live?.Pad);
+            if (!fresh && _prefsAt >= 0f && now - _prefsAt < 0.5f) return;
+            _prefsAt = now;
+            _prefsPad = Live?.Pad;
+            _breathOn = CameraPrefs.Breath();
+            if (_prefsPad == null) return;
+            int view = CameraPrefs.View();
+            if (_prefsPad.Follow.View != view) _prefsPad.Follow.SetView(view);
+        }
+
         private void Breathe(Camera camera)
         {
             if (Live == null) return;
+            KeepCameraPrefs();
+            if (!_breathOn) return;
             Transform t = camera.transform;
             double now = Live.Now;
             double dt = _breathTime < 0 ? 0 : Math.Min(0.1, now - _breathTime);
@@ -2479,6 +2499,7 @@ namespace Hacs.Viewer.Showcase
         private void PlayCamera(BattleViewer v)
         {
             Camera camera = v.ViewCamera;
+            KeepCameraPrefs();
             if (Live.Pad.Placed)
             {
                 camera.transform.position = Live.Pad.Eye;

@@ -168,7 +168,11 @@ namespace Hacs.Menu
             ["doneTitle"] = ("Training complete", "训练完成"),
             ["backToMenu"] = ("Back to menu", "回到菜单"),
             ["gotIt"] = ("Got it", "知道了"),
-            ["yardDone"] = ("You have done the yard. The battle tutorial is next, from the menu's Levels.", "训练场学完了。接下来是战场教学，在菜单的“关卡”里。"),
+            ["tryAgain"] = ("Try again", "再试一次"),
+            ["skipAll"] = ("Skip tutorial ›", "跳过教学 ›"),
+            ["tutAgain"] = ("Again", "再来一遍"),
+            ["nextBattle"] = ("Next: the battle ›", "下一步：战阵 ›"),
+            ["yardDone"] = ("You have done the yard. The battle tutorial is next.", "训练场学完了。接下来是战场教学。"),
             ["battleDone"] = ("You have led your first battle. On to the real ones.", "你带兵打完了第一仗。接下来是真正的战场。"),
         };
 

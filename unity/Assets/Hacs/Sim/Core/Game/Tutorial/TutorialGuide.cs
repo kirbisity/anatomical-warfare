@@ -1,8 +1,8 @@
 // What the player sees of the tutorial (slice S10, D61): the run's current step as plain data. A TutorialGuide drives one part's run (the yard's
 // TutorialRun over a YardStage's Observe, the battle's BattleRun over a BattleWatch's See) beside the bout, a step done is shown its tick for
 // TutorialSpec.DoneSeconds and the next called up, and what a card shows is read from it as a TutorialView (the step's words in both languages and
-// both hands, the progress, the finish, the battle's mistake). The card itself is the player's (Player/Tutorial). Skip and Dismiss are the
-// player's two controls. Not here: the yard's staging of steps (the bow laid, the armour's frame, the knight: YardStage.Stage) and Edric's swings
+// both hands, the progress, the finish, the battle's mistake). The card itself is the player's (Player/Tutorial). Skip, Dismiss and Retry are the
+// player's step controls (Skip all, Again and Next are the card's own: they leave or begin a run, Player/Tutorial). Not here: the yard's staging of steps (the bow laid, the armour's frame, the knight: YardStage.Stage) and Edric's swings
 // (its hooks), the controls' signals (look, strike, combo, hold: the pad's, so those steps are passed with Skip), the ground guides (the viewer's).
 using System;
 using Hacs.Game.Control;
@@ -304,6 +304,23 @@ namespace Hacs.Game.Tutorial
             Refresh();
         }
 
+        /// <summary>
+        /// The battle's mistake read and the step tried again (tutorial.js retry, main.js retryBattleMistake): as Dismiss, and the fire held again after
+        /// an early volley; a late one begins the part again at the fire step (the host makes the bout anew, <see cref="RestartKey"/>).
+        /// </summary>
+        public void Retry()
+        {
+            if (_part != Battle || _battle.Mistake == null) return;
+            string kind = _battle.Mistake;
+            Dismiss();
+            if (kind == "earlyFire")
+            {
+                Fighter general = General;
+                if (general != null) CommandFns.GiveFireOrder(_ai, _world, general, true);
+            }
+            else if (kind == "lateFire") _restartKey = BattleTutorialSpec.RestartFrom;
+        }
+
         private void Died()
         {
             string key = _yard.Step?.Key;
@@ -380,7 +397,7 @@ namespace Hacs.Game.Tutorial
     public sealed class TutorialLink
     {
         private TutorialView _current;
-        private int _skips, _dismisses;
+        private int _skips, _dismisses, _retries;
 
         /// <summary>The card now, or null (no tutorial bout).</summary>
         public TutorialView Current => System.Threading.Volatile.Read(ref _current);
@@ -392,6 +409,12 @@ namespace Hacs.Game.Tutorial
 
         /// <summary>The player's put-away of a battle mistake.</summary>
         public void RequestDismiss() => System.Threading.Interlocked.Increment(ref _dismisses);
+
+        /// <summary>The player's Try again after a battle mistake.</summary>
+        public void RequestRetry() => System.Threading.Interlocked.Increment(ref _retries);
+
+        /// <summary>Retries left since the last call (the sim's thread takes them).</summary>
+        public int TakeRetries() => System.Threading.Interlocked.Exchange(ref _retries, 0);
 
         /// <summary>Presses left since the last call (the sim's thread takes them).</summary>
         public void Take(out int skips, out int dismisses)

@@ -13,8 +13,9 @@ namespace Hacs.Player.Tutorial
     /// The tutorial's guidance on screen (slice S10, D61): a UI Toolkit card over the live game, for the run of a tutorial mode. It reads the card the bout's
     /// host publishes (<see cref="TutorialLink"/> on the sim's data: the step's words in both languages and hands, its place among the steps, the finish,
     /// the battle's mistake) and shows the step's title and instruction, a progress bar with its count, a Skip button (Next once the step is done), and at
-    /// the end a done card whose button goes back to the menu (the yard's finish is kept as the menu's tutorial-done preference, which moves the Levels
-    /// screen on to the battle part). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
+    /// the end a done card (Again: the part run afresh; after the yard, Next: the battle tutorial; Back to menu). The yard's finish is kept as the menu's
+    /// tutorial-done preference, which moves the Levels screen on to the battle part. A Skip tutorial button is on screen all through, and a battle mistake offers
+    /// Try again (the host's: the fire held again, or the part begun again at the fire step for a late volley). The card is made when the live scene loads for a tutorial run (a hook on <see cref="SceneManager.sceneLoaded"/>, as
     /// <see cref="LiveGameFlow"/>'s: no scene is edited); only its buttons take the pointer, so the game's own controls are untouched. The ground's guides
     /// (rings, arrows) are the viewer's.
     /// </summary>
@@ -29,8 +30,8 @@ namespace Hacs.Player.Tutorial
         private VisualElement _card, _finish, _bar;
         private Label _title, _body, _count, _mistakeTitle, _mistakeBody;
         private VisualElement _mistake;
-        private Button _skip, _dismiss;
-        private int _shownSerial = -1;
+        private Button _skip, _dismiss, _skipAll, _again, _next;
+        private TutorialView _shown;
         private bool _kept;
         private Lang _lang;
         private bool _touch;
@@ -87,9 +88,10 @@ namespace Hacs.Player.Tutorial
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
+            _skipAll.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
-            if (view == null || view.Serial == _shownSerial) return;
-            _shownSerial = view.Serial;
+            if (view == null || ReferenceEquals(view, _shown)) return;
+            _shown = view; // (a view is a new object with each change; the serial restarts with a new part's guide, so it is not compared)
             Show(view);
         }
 
@@ -138,13 +140,20 @@ namespace Hacs.Player.Tutorial
             _mistakeBody = Text(new Label(), 15, ink, false);
             _mistakeBody.enableRichText = true;
             _mistakeBody.style.whiteSpace = WhiteSpace.Normal;
-            _dismiss = Pill(new Button(() => Link()?.RequestDismiss()), gold);
+            _dismiss = Pill(new Button(() => Link()?.RequestRetry()), gold);
             _dismiss.style.alignSelf = Align.FlexEnd;
             _mistake.Add(_mistakeTitle);
             _mistake.Add(_mistakeBody);
             _mistake.Add(_dismiss);
             _card.Add(_mistake);
             root.Add(_card);
+
+            // Out of the tutorial to the menu at any moment (the page's tutorial-skip): in the corner, always there while a part is on.
+            _skipAll = Pill(new Button(BackToMenu) { name = "tutorial-skip-all" }, gold);
+            _skipAll.style.position = Position.Absolute;
+            _skipAll.style.top = 16;
+            _skipAll.style.right = 16;
+            root.Add(_skipAll);
 
             // The done card: over the middle, the one way on.
             _finish = new VisualElement { pickingMode = PickingMode.Position };
@@ -164,9 +173,21 @@ namespace Hacs.Player.Tutorial
             line.style.unityTextAlign = TextAnchor.MiddleCenter;
             line.style.marginTop = 10;
             plate.Add(line);
+            var buttons = new VisualElement();
+            buttons.style.flexDirection = FlexDirection.Row;
+            buttons.style.flexWrap = Wrap.Wrap;
+            buttons.style.justifyContent = Justify.Center;
+            buttons.style.marginTop = 18;
+            _again = Pill(new Button(Again) { name = "finish-again" }, gold);
+            _next = Pill(new Button(NextPart) { name = "finish-next" }, gold);
             var back = Pill(new Button(BackToMenu) { name = "finish-back" }, gold);
-            back.style.marginTop = 18;
-            plate.Add(back);
+            foreach (Button button in new[] { _again, _next, back })
+            {
+                button.style.marginLeft = button.style.marginRight = 6;
+                button.style.marginBottom = 6;
+                buttons.Add(button);
+            }
+            plate.Add(buttons);
             _finish.Add(plate);
             root.Add(_finish);
             Retext();
@@ -175,7 +196,10 @@ namespace Hacs.Player.Tutorial
         private void Retext()
         {
             _skip.text = Say("skip");
-            _dismiss.text = Say("gotIt");
+            _dismiss.text = Say("tryAgain");
+            _skipAll.text = Say("skipAll");
+            _again.text = Say("tutAgain");
+            _next.text = Say("nextBattle");
             _finish.Q<Label>("finish-title").text = Say("doneTitle");
             _finish.Q<Button>("finish-back").text = Say("backToMenu");
         }
@@ -187,6 +211,7 @@ namespace Hacs.Player.Tutorial
             if (view.Finished)
             {
                 bool yard = view.Part == TutorialGuide.Yard;
+                _next.style.display = yard ? DisplayStyle.Flex : DisplayStyle.None; // (only the yard has a next part)
                 _finish.Q<Label>("finish-line").text = Say(yard ? "yardDone" : "battleDone");
                 // (the yard's finish is the menu's tutorial-done: its Levels screen opens at the battle part next time)
                 if (yard && !_kept)
@@ -215,6 +240,22 @@ namespace Hacs.Player.Tutorial
 
         /// <summary>A step's words as the label shows them: its icon marks ({icon:blade}) taken out (the menu's icon set is not the card's).</summary>
         public static string Words(string text) => string.IsNullOrEmpty(text) ? "" : Icon.Replace(text, "");
+
+        /// <summary>Again: this part run afresh (a new bout of the same request; the card follows the new guide's first step).</summary>
+        private void Again()
+        {
+            LiveWatch watch = LiveGameFlow.Running != null ? LiveGameFlow.Running.Watch : null;
+            if (watch == null) return;
+            _shown = null;
+            watch.NewBout(watch.Seed);
+        }
+
+        /// <summary>Next, after the yard: the battle tutorial begun.</summary>
+        private void NextPart()
+        {
+            if (LiveGameFlow.Running != null) LiveGameFlow.Running.Replace(GameRequest.Tutorial("battle"));
+            else BackToMenu();
+        }
 
         private void BackToMenu()
         {
