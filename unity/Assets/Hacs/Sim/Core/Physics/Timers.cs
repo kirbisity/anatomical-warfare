@@ -301,6 +301,7 @@ namespace Hacs.Sim.Physics
             // Broken open by a big deflect (physics/deflect.js breakOpen): no guard held, no stroke begun, while it lasts.
             if (fighter.BrokenOpen > 0)
             {
+                Deflect.HoldOpen(world, fighter);
                 fighter.BrokenOpen = Js.Max(0, fighter.BrokenOpen.Value - dt);
                 fighter.GuardHeld = false;
                 if (fighter.Punch != null && fighter.Player != true) { fighter.Punch = null; fighter.JsSet("punch"); }
