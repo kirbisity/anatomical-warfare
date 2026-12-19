@@ -20,7 +20,7 @@ namespace Hacs.Viewer
 
         private static double CrowdFacePixelsAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsCrowdFacePixels");
             return at >= 0 && at + 1 < args.Length && double.TryParse(args[at + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double px) ? px : 24;
         }
@@ -43,8 +43,8 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(mac/looks-w5) Whether the waiting photo heads are started by their men's size on screen, the largest first (<c>-hacsPhotoBySize 0</c>: in the men's order).</summary>
-        public static bool PhotoBySize = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsPhotoBySize") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
-            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+        public static bool PhotoBySize = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsPhotoBySize") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
+            ? global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0" : true;
 
         // (mac/looks-w5) the templates whose men are near this frame and have no photo head yet, the largest on screen started first
         private readonly List<CrowdFace> _waitingFaces = new List<CrowdFace>();

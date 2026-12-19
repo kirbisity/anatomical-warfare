@@ -2,6 +2,7 @@
   "name": "Hacs.Viewer.Showcase.Places.Editor",
   "rootNamespace": "Hacs.Viewer.Showcase.Places.Editor",
   "references": [
+    "Hacs.Prefs",
     "Hacs.Sim",
     "Hacs.Viewer",
     "Hacs.Viewer.Showcase",

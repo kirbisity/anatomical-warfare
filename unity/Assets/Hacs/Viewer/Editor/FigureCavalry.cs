@@ -35,7 +35,7 @@ namespace Hacs.Viewer.Editor
                 }
                 catch (Exception e) { Debug.Log("[figure] probe " + key + ": " + e.Message); }
             }
-            EditorApplication.Exit(0);
+            global::Hacs.Prefs.EditorArgs.Exit(0);
         }
 
         /// <summary>-figureArmourList: every armour set a versus kit may put a man in (kind, key, name, faction).</summary>
@@ -44,7 +44,7 @@ namespace Hacs.Viewer.Editor
             var t = CSharpSim.Data.T;
             foreach (var set in Hacs.Sim.Outfits.PickableSets(t, new MemoTables()))
                 Debug.Log("[figure] armour " + set.Kind + " | " + set.Key + " | " + set.Name + " | " + set.Faction);
-            EditorApplication.Exit(0);
+            global::Hacs.Prefs.EditorArgs.Exit(0);
         }
 
         public const string Spearman = "mingBrigSpear";
@@ -170,7 +170,7 @@ namespace Hacs.Viewer.Editor
                 if (!near) picks.Add(c);
             }
             File.WriteAllText(Path.Combine(outDir, "pagoda-scan.txt"), log.ToString());
-            if (picks.Count == 0) { Debug.Log("[figure] no cavalry frame passes"); EditorApplication.Exit(0); return; }
+            if (picks.Count == 0) { Debug.Log("[figure] no cavalry frame passes"); global::Hacs.Prefs.EditorArgs.Exit(0); return; }
             ExportCharges(viewer, picks, outDir);
         }
 

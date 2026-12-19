@@ -18,8 +18,8 @@ namespace Hacs.Viewer
     public sealed partial class HeadRenderer
     {
         /// <summary>Whether the crowd's painted heads are drawn from banks (<c>-hacsHeadBank 0</c>: one call a template, as before).</summary>
-        public static bool HeadBankOn = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsHeadBank") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
-            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+        public static bool HeadBankOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsHeadBank") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
+            ? global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0" : true;
 
         /// <summary>
         /// (w4x, the phone) A banked vertex, packed in 16 bytes (56 as floats): its point 16 bits an axis over its template's bounds, its normal

@@ -58,7 +58,7 @@ namespace Hacs.Viewer.Editor
                             viewer.ViewCamera.targetTexture = null;
                             target.Release();
                             EditorApplication.update -= Tick;
-                            EditorApplication.Exit(0);
+                            global::Hacs.Prefs.EditorArgs.Exit(0);
                             return;
                         }
                         now = shots.Dequeue();
@@ -86,7 +86,7 @@ namespace Hacs.Viewer.Editor
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[handsfeet] " + e);
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -123,7 +123,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }

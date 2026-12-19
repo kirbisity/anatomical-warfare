@@ -168,8 +168,8 @@ namespace Hacs.Viewer
         public bool DrawsHands(int i) => i < _men.Length && _men[i] != null && _men[i].Hands;
         public bool DrawsFeet(int i) => i < _men.Length && _men[i] != null && _men[i].Feet && !(_men[i].Crowd && _bodies != null && _bodies.Far(i));
         /// <summary>(w4l) Whether crowd men near the camera wear their footwear (`-hacsCrowdFeet 0`: G1's foot, for measuring its cost).</summary>
-        public static bool CrowdFeetOn = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdFeet") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
-            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+        public static bool CrowdFeetOn = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdFeet") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
+            ? global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0" : true;
         /// <summary>(w4l) The crowd men whose feet are dressed (drawn while near).</summary>
         public int CrowdFeet { get; private set; }
         /// <summary>(w4m) The distinct crowd shoe meshes made at the load.</summary>
@@ -545,7 +545,7 @@ namespace Hacs.Viewer
         }
 
         /// <summary>(w4n) `-hacsCrowdShoeCheck`: build each crowd shoe in full too and log how far its painted colours are from those.</summary>
-        public static bool CrowdShoeCheck = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdShoeCheck") >= 0;
+        public static bool CrowdShoeCheck = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdShoeCheck") >= 0;
         /// <summary>(w4n) The distinct crowd shoe shapes built at the load.</summary>
         public int CrowdShoeShapes { get; private set; }
 

@@ -2,6 +2,7 @@
   "name": "Hacs.Menu.Editor",
   "rootNamespace": "Hacs.Menu.Editor",
   "references": [
+    "Hacs.Prefs",
     "Hacs.Menu",
     "Hacs.Menu.UI"
   ],

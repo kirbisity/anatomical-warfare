@@ -40,7 +40,7 @@ namespace Hacs.Viewer.Editor
                     Debug.Log("[figurelist] " + viewer.ReplayName(r) + " #" + i + " " + f.Name + " style " + f.Style + " kind " + (f.Dress != null ? f.Dress.Kind + " design " + f.Dress.Design : "-") + " frames " + s.FrameCount);
                 }
             }
-            EditorApplication.Exit(0);
+            global::Hacs.Prefs.EditorArgs.Exit(0);
         }
 
         public static void Run()
@@ -99,7 +99,7 @@ namespace Hacs.Viewer.Editor
                 t.LookAt(look);
                 v.ViewCamera.fieldOfView = 58f;
             };
-            bool pairOut = Array.IndexOf(Environment.GetCommandLineArgs(), "-figurePair") >= 0;
+            bool pairOut = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-figurePair") >= 0;
             var sink = new Sink(man * Rig.BoneCount, pairOut && foe >= 0 ? foe * Rig.BoneCount : -1);
             int warm = WarmTicks;
             RunPerTick(() =>
@@ -255,7 +255,7 @@ namespace Hacs.Viewer.Editor
                 if (!near) poses.Add(p);
             }
             File.WriteAllText(Path.Combine(outDir, "halfsword-scan.txt"), log.ToString() + found.Count + " frames passed the rules\n");
-            if (poses.Count == 0) { Debug.Log("[figure] no half-sword pair frame in seeds " + string.Join(",", seeds)); EditorApplication.Exit(0); return; }
+            if (poses.Count == 0) { Debug.Log("[figure] no half-sword pair frame in seeds " + string.Join(",", seeds)); global::Hacs.Prefs.EditorArgs.Exit(0); return; }
             RenderPoses(viewer, poses, outDir, done: _ =>
             {
                 string path = Path.Combine(outDir, "README.md");
@@ -907,13 +907,13 @@ namespace Hacs.Viewer.Editor
                 {
                     if (step()) return;
                     EditorApplication.update -= Tick;
-                    EditorApplication.Exit(0);
+                    global::Hacs.Prefs.EditorArgs.Exit(0);
                 }
                 catch (Exception e)
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[figure] " + e);
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -921,7 +921,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int i = Array.IndexOf(args, name);
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         }

@@ -226,7 +226,7 @@ namespace Hacs.Viewer
         private void Start()
         {
             // a replay named on the command line (-replay <file>), for the editor's bench and for trying a recording not in the project
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-replay");
             if (at >= 0 && at + 1 < args.Length && File.Exists(args[at + 1])) Open(RecordedJsFrames.FromFile(args[at + 1]));
             else if (replays.Length > 0) Open(0);

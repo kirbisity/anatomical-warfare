@@ -39,7 +39,7 @@ namespace Hacs.Viewer.Showcase.Editor
         /// <summary>-executeMethod: exits non-zero on failure (and at once if the editor has no iOS Build Support).</summary>
         public static void BuildIos()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             string Arg(string name, string fallback) { int at = Array.IndexOf(args, name); return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback; }
             try
             {
@@ -50,7 +50,7 @@ namespace Hacs.Viewer.Showcase.Editor
             catch (Exception e)
             {
                 Debug.LogError("[build] iOS failed: " + e);
-                EditorApplication.Exit(1);
+                global::Hacs.Prefs.EditorArgs.Exit(1);
             }
         }
 

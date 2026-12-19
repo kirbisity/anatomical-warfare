@@ -155,9 +155,9 @@ namespace Hacs.Viewer.Showcase.Editor
             int look = int.Parse(ShowcaseCapture.Argument("-look") ?? "4");
             var variants = new Queue<string>((ShowcaseCapture.Argument("-variants") ?? "none").Split(';'));
             // (round 5: "-nowarm" opens the showcase without FxWarm's recorded shaders and states: the before)
-            FxWarm.On = Array.IndexOf(Environment.GetCommandLineArgs(), "-nowarm") < 0;
+            FxWarm.On = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-nowarm") < 0;
             // (round 22: -census, the managed heap: each load lap's growth, and HeapCensus's owners after the open and after the first frames)
-            bool census = Array.IndexOf(Environment.GetCommandLineArgs(), "-census") >= 0;
+            bool census = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-census") >= 0;
             // (round 24: -allocProbe N, N steady frames from frame 100 recorded by the profiler with allocation call stacks: AllocProbe's report)
             int allocProbe = int.Parse(ShowcaseCapture.Argument("-allocProbe") ?? "0");
             LoadLap.MemoryOn = census;

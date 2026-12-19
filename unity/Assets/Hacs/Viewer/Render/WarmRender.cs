@@ -13,7 +13,7 @@ namespace Hacs.Viewer
     /// </summary>
     public sealed class WarmRender
     {
-        public static readonly bool Off = Array.IndexOf(Environment.GetCommandLineArgs(), "-noWarmRender") >= 0;
+        public static readonly bool Off = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-noWarmRender") >= 0;
 
         /// <summary>The frames drawn: each pose twice (a man's lazy parts are made at his first draw and drawn at the next).</summary>
         public const int Frames = 6;

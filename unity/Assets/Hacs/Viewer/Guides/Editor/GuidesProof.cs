@@ -38,7 +38,7 @@ namespace Hacs.Viewer.Guides.Editor
         {
             get
             {
-                string[] args = Environment.GetCommandLineArgs();
+                string[] args = global::Hacs.Prefs.EditorArgs.Get();
                 int at = Array.IndexOf(args, "-guidesProof");
                 return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
             }
@@ -177,7 +177,7 @@ namespace Hacs.Viewer.Guides.Editor
         {
             SessionState.SetBool(Flag, false);
             EditorApplication.update -= Tick;
-            if (Application.isBatchMode) EditorApplication.Exit(code);
+            if (Application.isBatchMode) global::Hacs.Prefs.EditorArgs.Exit(code);
             else EditorApplication.isPlaying = false;
         }
     }

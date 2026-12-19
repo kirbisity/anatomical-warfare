@@ -28,7 +28,7 @@ namespace Hacs.Viewer.Env
         /// 95 ms once each.) A bake asked for in play is shot a face a frame (<see cref="Step"/>) into the cube, and the steel's map takes the cube when the
         /// sixth is done: the same picture, five frames later. <c>-steelWhole</c> on the command line shoots it whole, as before, for before-and-after runs.
         /// </summary>
-        public static readonly bool Whole = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-steelWhole") >= 0;
+        public static readonly bool Whole = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-steelWhole") >= 0;
 
         public EnvSteel(Shader shader) => _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
 
@@ -119,7 +119,7 @@ namespace Hacs.Viewer.Env
         /// waiting on the render thread inside it) The sky's ball drawn into the cube's faces by a command buffer: no camera, no render pipeline, nothing waited
         /// on; the same ball, material and faces. <c>-steelCamera</c> shoots it with the camera as round 33 did, for before-and-after runs.
         /// </summary>
-        public static readonly bool CameraShots = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-steelCamera") >= 0;
+        public static readonly bool CameraShots = System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-steelCamera") >= 0;
         private CommandBuffer _draw;
 
         private void ShootBall(int faces)

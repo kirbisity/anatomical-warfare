@@ -38,14 +38,14 @@ namespace Hacs.Viewer.Showcase.Editor
         /// <summary>-executeMethod: exits non-zero on failure.</summary>
         public static void BuildWindows()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsOut");
             string output = at >= 0 && at + 1 < args.Length ? args[at + 1] : DefaultOut;
             try { Build(output); }
             catch (Exception e)
             {
                 Debug.LogError("[build] failed: " + e);
-                EditorApplication.Exit(1);
+                global::Hacs.Prefs.EditorArgs.Exit(1);
             }
         }
 
@@ -55,7 +55,7 @@ namespace Hacs.Viewer.Showcase.Editor
         /// </summary>
         public static void BuildMac()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsOut");
             try
             {
@@ -65,7 +65,7 @@ namespace Hacs.Viewer.Showcase.Editor
             catch (Exception e)
             {
                 Debug.LogError("[build] failed: " + e);
-                EditorApplication.Exit(1);
+                global::Hacs.Prefs.EditorArgs.Exit(1);
             }
         }
 
@@ -109,7 +109,7 @@ namespace Hacs.Viewer.Showcase.Editor
             catch (Exception e)
             {
                 Debug.LogError("[build] reimport failed: " + e);
-                EditorApplication.Exit(1);
+                global::Hacs.Prefs.EditorArgs.Exit(1);
             }
         }
 
@@ -174,7 +174,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     Debug.Log("[build] Windows graphics APIs: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)));
                 }
                 // (round 34: a development player times its GPU frames, FrameTimingManager, for RenderProbe)
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0)
+                if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsDevelopment") >= 0)
                 {
                     PlayerSettings.enableFrameTimingStats = true;
                     // (round 36: the development player logs each shader variant it compiles, "Compiled shader: ...", so a battle's first-time variants are named)
@@ -187,7 +187,7 @@ namespace Hacs.Viewer.Showcase.Editor
                     locationPathName = exe,
                     target = platform,
                     // (round 34: -hacsDevelopment builds a development player, its profiler markers readable by ProfilerRecorder: RenderProbe's -renderProbe)
-                    options = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0 ? BuildOptions.Development : BuildOptions.None,
+                    options = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsDevelopment") >= 0 ? BuildOptions.Development : BuildOptions.None,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded) throw new InvalidOperationException("the player build " + report.summary.result + ": " + report.summary.totalErrors + " errors");
@@ -221,7 +221,7 @@ namespace Hacs.Viewer.Showcase.Editor
             string sidecar = Path.Combine(data, "StreamingAssets", "sidecar");
             // (slice B4: -hacsNoSidecar builds the player with no node.exe and no sidecar scripts, so a sidecar start in it could only fail: the
             // proof that the C# plays with no node, by absence)
-            bool withSidecar = !mac && Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsNoSidecar") < 0;
+            bool withSidecar = !mac && Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoSidecar") < 0;
             if (withSidecar) PutSidecar(repo, sidecar);
             else
             {

@@ -2,6 +2,7 @@
   "name": "Hacs.Viewer.LiveTests.Editor",
   "rootNamespace": "Hacs.Viewer.Showcase.Editor",
   "references": [
+    "Hacs.Prefs",
     "UnityEditor.TestRunner",
     "UnityEngine.TestRunner"
   ],

@@ -43,11 +43,11 @@ namespace Hacs.Viewer.Editor
             catch (Exception e)
             {
                 Debug.LogError("[profile] " + e);
-                EditorApplication.Exit(1);
+                global::Hacs.Prefs.EditorArgs.Exit(1);
                 return;
             }
             if (outFile != null) File.WriteAllText(outFile, report.ToString());
-            EditorApplication.Exit(0);
+            global::Hacs.Prefs.EditorArgs.Exit(0);
         }
 
         private static string Stages(FighterInfo info, BaseRig rig)
@@ -95,7 +95,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }

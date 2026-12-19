@@ -17,7 +17,7 @@ namespace Hacs.Viewer.Showcase.Editor
     {
         public static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Live"));
         /// <summary>The live loop runs in a GUI editor, and in a batch-mode one started with -hacsLive (kept open, no -quit).</summary>
-        public static bool Active => !Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsLive") >= 0;
+        public static bool Active => !Application.isBatchMode || Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsLive") >= 0;
         private static double _next;
         private static readonly StringBuilder Said = new StringBuilder();
 

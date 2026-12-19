@@ -28,7 +28,7 @@ namespace Hacs.Viewer
     public sealed partial class BodyRenderer
     {
         /// <summary>The switch (on; <c>-hacsCrowdBare</c> on the command line: off, the stand-in as before, for an A/B).</summary>
-        public static bool DressCrowd = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdBare") < 0;
+        public static bool DressCrowd = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdBare") < 0;
         /// <summary>Dress builds at once on worker threads (a build is a second or two of one core's: the fit, as a lead's armour).</summary>
         /// <summary>
         /// (load) The dresses are built while the battle loads, on all the workers there are (<see cref="LoadWorkers"/>), so every group is dressed at the
@@ -36,7 +36,7 @@ namespace Hacs.Viewer
         /// build (none yet: reinforcements, should men come mid-battle) is built in the battle on <see cref="DressWorkers"/> thread at the lowest priority.
         /// <c>-hacsCrowdDressLater</c>: none at the load, all in the battle (the round before).
         /// </summary>
-        public static bool DressAtLoad = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDressLater") < 0;
+        public static bool DressAtLoad = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdDressLater") < 0;
 
         /// <summary>
         /// The load's dress workers: half the cores, eight at most. (The Mac, 10 cores, custom500's 28 builds: 4 workers 18.3 s, 7 workers 22.6 s, 9
@@ -47,7 +47,7 @@ namespace Hacs.Viewer
 
         private static int LoadWorkersAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsCrowdLoadWorkers");
             return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int k) ? Math.Max(1, k) : Math.Max(1, Math.Min(8, SystemInfo.processorCount / 2));
         }
@@ -70,7 +70,7 @@ namespace Hacs.Viewer
 
         private static bool ProfileOn()
         {
-            bool on = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdProfile") >= 0;
+            bool on = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdProfile") >= 0;
             if (on) FitCloth.Laps = (step, from) => Note(step, from, 0);
             return on;
         }
@@ -154,7 +154,7 @@ namespace Hacs.Viewer
         {
             double Arg(string name, double otherwise)
             {
-                string[] args = Environment.GetCommandLineArgs();
+                string[] args = global::Hacs.Prefs.EditorArgs.Get();
                 int at = Array.IndexOf(args, name);
                 return at >= 0 && at + 1 < args.Length && double.TryParse(args[at + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : otherwise;
             }
@@ -166,7 +166,7 @@ namespace Hacs.Viewer
 
         private static int VariantsAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsCrowdVariants");
             return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int k) ? Math.Max(1, Math.Min(8, k)) : 4;
         }
@@ -452,7 +452,7 @@ namespace Hacs.Viewer
                 g.Task = null;
             }
             DressLoadMs = clock.Elapsed.TotalMilliseconds;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsCrowdDetailAB") >= 0) BuildOtherDetail();
+            if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsCrowdDetailAB") >= 0) BuildOtherDetail();
             string gcCost = "";
             if (Profile)
             {

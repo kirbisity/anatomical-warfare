@@ -61,7 +61,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = ArgsOverride ?? Environment.GetCommandLineArgs();
+            string[] args = ArgsOverride ?? global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
@@ -367,7 +367,7 @@ namespace Hacs.Viewer.Editor
                 Debug.Log("[units] " + worldsDone + " worlds, " + cells.Count + " cells, " + sheets + " sheets, " + (next < worlds.Count ? (worlds.Count - next) + " worlds left undrawn (" + stoppedBy + "): -only " + string.Join(",", undrawn) : "every world drawn")
                     + "; " + (clock.ElapsedMilliseconds / 1000) + " s");
                 // (a live editor's run, args given by ArgsOverride, keeps the editor open)
-                if (ArgsOverride == null) EditorApplication.Exit(0);
+                if (ArgsOverride == null) global::Hacs.Prefs.EditorArgs.Exit(0);
                 ArgsOverride = null;
                 PlaceView.NoRail = false;
             }
@@ -404,7 +404,7 @@ namespace Hacs.Viewer.Editor
                 {
                     Debug.LogError("[units] " + e);
                     try { Finish(); }
-                    catch (Exception again) { Debug.LogError("[units] " + again); EditorApplication.Exit(1); }
+                    catch (Exception again) { Debug.LogError("[units] " + again); global::Hacs.Prefs.EditorArgs.Exit(1); }
                 }
             }
             EditorApplication.update += Tick;

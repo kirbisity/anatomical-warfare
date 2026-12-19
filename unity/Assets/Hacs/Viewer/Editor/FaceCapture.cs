@@ -44,7 +44,7 @@ namespace Hacs.Viewer.Editor
                 {
                     if (current == null)
                     {
-                        if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); EditorApplication.update -= Tick; EditorApplication.Exit(0); return; }
+                        if (shots.Count == 0) { viewer.ViewCamera.targetTexture = null; target.Release(); EditorApplication.update -= Tick; global::Hacs.Prefs.EditorArgs.Exit(0); return; }
                         var shot = shots.Dequeue();
                         int index = -1;
                         for (int i = 0; i < viewer.ReplayCount; i++) if (viewer.ReplayName(i) == shot.Fight) index = i;
@@ -85,7 +85,7 @@ namespace Hacs.Viewer.Editor
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[faces] " + e);
-                    EditorApplication.Exit(1);
+                    global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -131,13 +131,13 @@ namespace Hacs.Viewer.Editor
                     }
                     EditorApplication.update -= Tick;
                     RenderSheets(viewer, cells, outDir, wanted);
-                    if (exit) EditorApplication.Exit(0);
+                    if (exit) global::Hacs.Prefs.EditorArgs.Exit(0);
                 }
                 catch (Exception e)
                 {
                     EditorApplication.update -= Tick;
                     Debug.LogError("[facesheets] " + e);
-                    if (exit) EditorApplication.Exit(1);
+                    if (exit) global::Hacs.Prefs.EditorArgs.Exit(1);
                 }
             }
             EditorApplication.update += Tick;
@@ -328,7 +328,7 @@ namespace Hacs.Viewer.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, name);
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }

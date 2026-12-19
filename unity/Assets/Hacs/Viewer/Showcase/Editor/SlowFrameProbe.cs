@@ -48,8 +48,8 @@ namespace Hacs.Viewer.Showcase.Editor
             if (w != null) _wait = double.Parse(w, CultureInfo.InvariantCulture);
             string roots = ShowcaseCapture.Argument("-slowProbeRoots");
             if (roots != null) { _roots = roots.Split(','); Chunk = 40; }
-            _alloc = Array.IndexOf(Environment.GetCommandLineArgs(), "-allocProbe") >= 0;
-            _stacks = Array.IndexOf(Environment.GetCommandLineArgs(), "-allocStacks") >= 0;
+            _alloc = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-allocProbe") >= 0;
+            _stacks = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-allocStacks") >= 0;
         }
 
         // (round 33, -allocProbe) the managed allocations (GC.Alloc) of every thread, by the marker path they were made under: bytes over the frames taken
@@ -81,7 +81,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 Profiler.enabled = true;
                 _recording = true;
                 Debug.Log("[slowprobe] recording from frame " + Time.frameCount);
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-uiCensus") >= 0) Debug.Log(UiCensus());
+                if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-uiCensus") >= 0) Debug.Log(UiCensus());
                 return;
             }
             int first = ProfilerDriver.firstFrameIndex, last = ProfilerDriver.lastFrameIndex;

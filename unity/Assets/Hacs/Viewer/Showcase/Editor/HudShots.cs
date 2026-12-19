@@ -62,7 +62,7 @@ namespace Hacs.Viewer.Showcase.Editor
 
         private static void ShowTouch()
         {
-            if (_touchShown || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hudTouch") < 0) return;
+            if (_touchShown || System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hudTouch") < 0) return;
             LiveTouch touch = Object.FindAnyObjectByType<LiveTouch>();
             if (touch == null || !touch.TryGetComponent(out UIDocument doc) || !Layers.ContainsKey(doc)) return;
             // (built again here with the buttons scheme: every control)
@@ -112,7 +112,7 @@ namespace Hacs.Viewer.Showcase.Editor
         // would put them, each pair stood on a HUD panel (LiveScreenFx.ProofShift): one on the speed and Menu strip, one on the strength bar. Without
         // the clamp they are drawn over the panels; with it, lifted off them)
         private static bool _badged;
-        private static bool Badged => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hudBadges") >= 0;
+        private static bool Badged => System.Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hudBadges") >= 0;
 
         private static void Badges(RenderTexture frame)
         {

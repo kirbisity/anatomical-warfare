@@ -142,7 +142,7 @@ namespace Hacs.Viewer.Showcase.Places.Editor
 
         private static string Argument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == name) return args[i + 1];
             return null;
         }

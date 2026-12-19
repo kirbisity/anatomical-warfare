@@ -18,8 +18,8 @@ namespace Hacs.Viewer
     public sealed partial class HandsFeetRenderer
     {
         /// <summary>Whether the crowd's shoes are drawn by shape (<c>-hacsShoesByShape 0</c>: each man's own meshes, as before).</summary>
-        public static bool ShoesByShape = Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsShoesByShape") is int at && at >= 0 && at + 1 < Environment.GetCommandLineArgs().Length
-            ? Environment.GetCommandLineArgs()[at + 1] != "0" : true;
+        public static bool ShoesByShape = Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsShoesByShape") is int at && at >= 0 && at + 1 < global::Hacs.Prefs.EditorArgs.Get().Length
+            ? global::Hacs.Prefs.EditorArgs.Get()[at + 1] != "0" : true;
 
         private const int PaintRows = 7, PaletteRows = 6;
 

@@ -71,7 +71,7 @@ namespace Hacs.Viewer
         /// <summary>The warm-up's steps asked: <c>-hacsWarmUp N</c> on the command line (0: none), else <see cref="LiveHost.WarmUpSteps"/>.</summary>
         public static int WarmUpAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsWarmUp");
             return at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int steps) && steps >= 0
                 ? steps : LiveHost.WarmUpSteps;
@@ -84,7 +84,7 @@ namespace Hacs.Viewer
         /// </summary>
         public static System.Threading.ThreadPriority PriorityAsked()
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = global::Hacs.Prefs.EditorArgs.Get();
             int at = Array.IndexOf(args, "-hacsSimPriority");
             switch (at >= 0 && at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : "")
             {
