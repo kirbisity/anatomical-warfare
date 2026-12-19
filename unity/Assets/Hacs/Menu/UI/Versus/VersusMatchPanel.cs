@@ -14,14 +14,17 @@ namespace Hacs.Menu.UI
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
 
         /// <summary>
-        /// The corner's strength line, as the web draws it: the fighter's rating in stars (★★★☆☆) with the cost beside, the number behind the stars on hover (the
+        /// The corner's strength line, as the web draws it: the fighter's rating in five stars (drawn by <see cref="StarRow"/>, as the menu fonts hold no ★) with the cost beside, the number behind the stars on hover (the
         /// web's "Fighting rating 87 (Maximus 100)") and, for a touch screen, on a long press (the number stands in the line for a few seconds).
         /// </summary>
-        public sealed class RatingLine : Label
+        public sealed class RatingLine : VisualElement
         {
             private const long LongPressMs = 500, ShownMs = 3000;
             private readonly Strings _strings;
-            private string _stars = "", _rating = "", _cost = "";
+            private readonly StarRow _starRow = new StarRow();
+            private readonly Label _line = new Label { pickingMode = PickingMode.Ignore };
+            private int _stars;
+            private string _rating = "", _cost = "";
             private bool _numberShown;
             private IVisualElementScheduledItem _press, _hide;
 
@@ -29,10 +32,16 @@ namespace Hacs.Menu.UI
             {
                 _strings = strings;
                 name = "fighter-rating";
-                style.color = Dim;
-                style.fontSize = 13;
+                style.flexDirection = FlexDirection.Row;
+                style.flexWrap = Wrap.Wrap;
+                style.alignItems = Align.Center;
                 style.marginBottom = 6;
-                style.whiteSpace = WhiteSpace.Normal;
+                _line.style.color = Dim;
+                _line.style.fontSize = 13;
+                _line.style.whiteSpace = WhiteSpace.Normal;
+                _starRow.style.marginRight = 6;
+                Add(_starRow);
+                Add(_line);
                 RegisterCallback<PointerDownEvent>(_ =>
                 {
                     if (_rating.Length == 0) return;
@@ -47,7 +56,7 @@ namespace Hacs.Menu.UI
             /// <summary>Shows a fighter: his stars (0 for none), the rating behind them ("" where unrated) and his cost ("" for none: a saved or pasted man has none).</summary>
             public void Show(int stars, string rating, string cost)
             {
-                _stars = VersusPicker.StarLine(stars);
+                _stars = stars;
                 _rating = rating ?? "";
                 _cost = cost ?? "";
                 _numberShown = false;
@@ -58,8 +67,11 @@ namespace Hacs.Menu.UI
             public void Refresh()
             {
                 string price = _cost.Length == 0 ? "" : _strings.T("roster.units.price", One("n", _cost));
-                string strength = _numberShown ? _strings.T("roster.units.rating", One("n", _rating)) : _stars;
-                text = strength.Length == 0 ? price : price.Length == 0 ? strength : strength + "  \u00b7  " + price;
+                // the number stands in for the stars while shown; the stars are drawn, the price is text beside them
+                string number = _numberShown ? _strings.T("roster.units.rating", One("n", _rating)) : "";
+                bool drawn = !_numberShown && _stars > 0;
+                _starRow.Show(drawn ? _stars : 0);
+                _line.text = drawn ? (price.Length > 0 ? "\u00b7  " + price : "") : number.Length > 0 && price.Length > 0 ? number + "  \u00b7  " + price : number.Length > 0 ? number : price;
                 tooltip = _rating.Length == 0 ? "" : _strings.T("menu.versus.rating", One("rating", _rating));
             }
 

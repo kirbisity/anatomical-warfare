@@ -39,6 +39,21 @@ namespace Hacs.Menu
             return true;
         }
 
+        /// <summary>
+        /// The cell of a key as a texture's uv rectangle (fractions from the texture's bottom left, as UI Toolkit's Image wants it; the sheet's cells count from its top).
+        /// False when the key has no cell.
+        /// </summary>
+        public bool TryUv(string key, out float u, out float v, out float width, out float height)
+        {
+            u = v = width = height = 0f;
+            if (!TryCell(key, out int x, out int y) || SheetWidth <= 0 || SheetHeight <= 0) return false;
+            u = (float)x / SheetWidth;
+            v = 1f - (float)(y + CellSize) / SheetHeight;
+            width = (float)CellSize / SheetWidth;
+            height = (float)CellSize / SheetHeight;
+            return true;
+        }
+
         public static Emblems FromJson(string emblemsJson)
         {
             var root = Json.Object(Json.Parse(emblemsJson), "emblems.json");

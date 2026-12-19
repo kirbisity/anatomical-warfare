@@ -30,6 +30,18 @@ namespace Hacs.Menu.Tests
         }
 
         [Test]
+        public void ACellsUvCountsFromTheSheetsBottom_AndARegionHasOneToo()
+        {
+            Emblems emblems = Load();
+            Assert.That(emblems.TryUv("england", out float u, out float v, out float w, out float h), Is.True);
+            Assert.That(u, Is.EqualTo(96f / 768f).Within(1e-6f));
+            Assert.That(v, Is.EqualTo(1f - 96f / 480f).Within(1e-6f), "row 0 is the sheet's top, so its uv starts one cell below the top");
+            Assert.That((w, h), Is.EqualTo((96f / 768f, 96f / 480f)));
+            Assert.That(emblems.TryUv("region:nonHistorical", out _, out _, out _, out _), Is.True);
+            Assert.That(emblems.TryUv("nobody", out _, out _, out _, out _), Is.False);
+        }
+
+        [Test]
         public void EveryEmblemAWarNamesHasACell()
         {
             Emblems emblems = Load();

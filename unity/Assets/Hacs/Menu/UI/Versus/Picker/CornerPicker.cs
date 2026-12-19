@@ -50,7 +50,7 @@ namespace Hacs.Menu.UI
             foreach (PickerRegion region in _picker.Regions) // js-for-of
             {
                 PickerRegion each = region;
-                _regions.Add(Tab("region-" + each.Key, _strings.Name(each.Label), each.Colour, each.Key == _state.Region.Key, _strings.Name(each.Blurb), () =>
+                _regions.Add(Tab("region-" + each.Key, _strings.Name(each.Label), each.Colour, each.Key == _state.Region.Key, _strings.Name(each.Blurb), EmblemMarks.Make(EmblemMarks.RegionKey(each.Key), each.Glyph, EmblemMarks.TabSize), () =>
                 {
                     if (!_state.PickRegion(each.Key)) return;
                     Refresh();
@@ -61,7 +61,7 @@ namespace Hacs.Menu.UI
             foreach (PickerFaction faction in _state.Region.Factions) // js-for-of
             {
                 PickerFaction each = faction;
-                _factions.Add(Tab("faction-" + each.Key, _strings.Name(each.Label), each.Colour, each.Key == _state.Faction.Key, _strings.Name(each.Blurb), () =>
+                _factions.Add(Tab("faction-" + each.Key, _strings.Name(each.Label), each.Colour, each.Key == _state.Faction.Key, _strings.Name(each.Blurb), EmblemMarks.Make(each.Key, each.Glyph, EmblemMarks.TabSize), () =>
                 {
                     _state.PickFaction(each.Key);
                     Refresh();
@@ -99,11 +99,19 @@ namespace Hacs.Menu.UI
             return row;
         }
 
-        private static Button Tab(string name, string label, string colour, bool on, string tip, Action pressed)
+        private static Button Tab(string name, string label, string colour, bool on, string tip, VisualElement mark, Action pressed)
         {
             Color accent = PickerStyle.Parse(colour, PickerStyle.Gold);
             Button tab = PickerStyle.Flat(name, 13);
-            tab.text = label;
+            if (mark != null)
+            {
+                // the mark ahead of the name, as the web's tab (emblem, then the label); the label inherits the tab's colour and size
+                tab.style.flexDirection = FlexDirection.Row;
+                tab.style.alignItems = Align.Center;
+                tab.Add(mark);
+                tab.Add(new Label(label) { name = "tab-label", pickingMode = PickingMode.Ignore });
+            }
+            else tab.text = label;
             tab.tooltip = tip;
             tab.style.flexShrink = 0;
             tab.style.borderTopWidth = tab.style.borderLeftWidth = tab.style.borderRightWidth = 0;

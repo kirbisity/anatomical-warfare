@@ -132,6 +132,7 @@ namespace Hacs.Menu.UI
             _strings = Strings.FromJson(uiStrings.text, names.text, language);
             _catalog = MenuCatalog.FromJson(catalog.text);
             _emblems = Emblems.FromJson(emblems.text);
+            EmblemMarks.Set(_emblems, emblemSheet);
             IconElement.Icons = IconSet.FromJson(icons.text);
             _images = posterImages.ToDictionary(image => image.name);
 
