@@ -252,7 +252,7 @@ namespace Hacs.Viewer.Showcase
             _forest?.Destroy(); _forest = null; _forestMade = "";
             _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
             _stage?.Dispose(); _stage = null; _stageMade = ""; _floorHidden.Clear();
-            _ringCrowd?.Dispose(); _ringCrowd = null;
+            _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = ""; _placeStood = null;
             _awning?.Destroy(); _awning = null;
             foreach (VolumeProfile made in _lookMade.Values) if (made != null) DestroyImmediate(made);
             _lookMade.Clear();
@@ -442,12 +442,19 @@ namespace Hacs.Viewer.Showcase
 
         // (round 13: the ring, which the viewer draws itself and the stage leaves alone, has its crowd: the stands and the people in them round three sides, the hall's floor)
         private Places.PlaceDressing _ringCrowd;
+        private string _ringMade = "";
+        /// <summary>The ring's crowd now standing (null at any other place).</summary>
+        public Places.PlaceDressing RingCrowd => _ringCrowd;
+        /// <summary>Sengoku's camps now standing (null at any other place).</summary>
+        public GameObject Camps => _camps;
         private void StandRingCrowd(BattleViewer v)
         {
             var arena = v.Source?.Arena;
             bool want = StagePlaces && Places.PlaceDress.Enabled && arena != null && ShowcaseLooks.PlaceOf(v.Source) == "ring";
-            if ((_ringCrowd != null) == want) return;
+            string made = want ? arena.HalfX + "|" + arena.HalfZ : "";
+            if ((_ringCrowd != null) == want && made == _ringMade) return;
             _ringCrowd?.Dispose(); _ringCrowd = null;
+            _ringMade = made;
             if (!want) return;
             _ringCrowd = new Places.PlaceDressing("ring", arena.HalfX, arena.HalfZ, null);
             _ringCrowd.Stand(transform);
@@ -506,8 +513,39 @@ namespace Hacs.Viewer.Showcase
             ShowcaseTuning.Apply("colosseum", ColosseumLook);
             ShowcaseLooks.Tune = (look, spec) => { if (look == ShowcaseLooks.Mist || look == ShowcaseLooks.Dust) ShowcaseTuning.Apply("look", spec); };
             if (!_begun) return;
-            if (viewer != null && viewer.Source != null) { StandForest(viewer); StandColosseum(viewer); StandStage(viewer); StandRingCrowd(viewer); }
+            if (viewer != null && viewer.Source != null) StandPlace(viewer);
             ApplyLook();
+        }
+
+        private string _placeStood;
+
+        /// <summary>
+        /// Everything a place stands (camps, wood, amphitheatre, stage with its plants and dressing, the ring's crowd) for the fight now open: when the place is not the one
+        /// last stood, what that one stood is taken down first (DW-STANDS: fights played one after another must not keep a place's dressing into the next), whichever
+        /// way the fight opened (the same-place fast path, or the retune a different kept look file takes). A same-place open keeps what stands unless its numbers changed.
+        /// </summary>
+        private void StandPlace(BattleViewer v)
+        {
+            string key = ShowcaseLooks.PlaceOf(v.Source);
+            if (key != _placeStood) { TakeDownPlace(v); _placeStood = key; }
+            StandCamps(v);
+            StandForest(v);
+            StandColosseum(v);
+            StandStage(v);
+            StandRingCrowd(v);
+        }
+
+        /// <summary>Stand the open fight's place as an open does (the dressing only, no look): the seam the EditMode test drives, a fight at a time.</summary>
+        public void StandPlaceNow() { if (viewer != null && viewer.Source != null) StandPlace(viewer); }
+
+        private void TakeDownPlace(BattleViewer v)
+        {
+            if (_camps != null) { Hacs.Viewer.Showcase.Camps.SengokuCamps.Destroy(_camps); _camps = null; _campWind = null; }
+            _forest?.Destroy(); _forest = null; _forestMade = "";
+            _colosseum?.Destroy(); _colosseum = null; _colosseumMade = "";
+            _stage?.Dispose(); _stage = null; _stageMade = "";
+            HideFloor(v, false);
+            _ringCrowd?.Dispose(); _ringCrowd = null; _ringMade = "";
         }
 
         /// <summary>Sekigahara's wood stood real (the profile's forest switch): built when the place opens or a value of it has changed, taken down for any other place.</summary>
@@ -636,11 +674,7 @@ namespace Hacs.Viewer.Showcase
             long t = LoadLap.Now;
             // (C1: a place with its own kept look: its file read as it opens)
             if (TuningFileFor(ShowcaseLooks.PlaceOf(v.Source)) != _tunedFile) { Retune(_over); t = LoadLap.Add("showcase opened: place look retuned", t); _snapShot = true; PrepareImpacts(v); LoadLap.Add("showcase opened: impacts prepared", t); return; }
-            StandCamps(v);
-            StandForest(v);
-            StandColosseum(v);
-            StandStage(v);
-            StandRingCrowd(v);
+            StandPlace(v);
             t = LoadLap.Add("showcase opened: stands (camps, forest, colosseum, stage, ring crowd)", t);
             ApplyLook();
             t = LoadLap.Add("showcase opened: look applied", t);
