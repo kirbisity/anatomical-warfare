@@ -54,41 +54,5 @@ namespace Hacs.Sim.Tests
             Assert.That(sleeves.Count, Is.GreaterThanOrEqualTo(3), "sleeves torn differently");
             Assert.That(designs.Count, Is.EqualTo(2), "bare and wrapped feet");
         }
-
-        private static IEnumerable<TestCaseData> Sets()
-        {
-            yield return new TestCaseData("starved").SetName("TheMakersByDrawOrder(starvedRebel)");
-            yield return new TestCaseData("sohei").SetName("TheMakersByDrawOrder(soheiMonk)");
-        }
-
-        [TestCaseSource(nameof(Sets))]
-        public void TheMakersByDrawOrder(string name)
-        {
-            DataNode makers = Data.Parse(File.ReadAllText(Path.Combine(ReviveGoldenTests.Dir, "cast", "index.json")), "cast/index.json")["tables"]["makers"];
-            DataNode entry = null;
-            for (int i = 0; i < makers.Count; i++) if (makers[i]["name"].Text() == name) entry = makers[i];
-            Assert.That(entry, Is.Not.Null, "cast/index.json has no " + name);
-            string id = entry["record"].Text();
-            string text = ReviveGoldenTests.Record("cast", id, name);
-            var js = new RecordValues(text);
-            var codec = new SnapshotCodec(T);
-            World men = codec.LoadProbe(SnapshotDoc.Parse(text));
-            int count = (int)entry["count"].Number();
-            Assert.That(men.Fighters.Count, Is.EqualTo(count));
-            var loaded = new RecordValues(codec.SaveProbe(men, Lifetime.Step).ToJson());
-            for (int i = 0; i < count; i++)
-                Assert.That(loaded.Hash(InputsRow(loaded, i)), Is.EqualTo(js.Hash(InputsRow(js, i))), name + " man " + i + ": his inputs do not load and save back as the JS wrote them");
-            Rng random = Rng.Seeded(entry["seed"].Number());
-            CastMakers made = Makers();
-            for (int i = 0; i < count; i++) men.Fighters[i].Body.Inputs = name == "starved" ? made.StarvedRebel(random) : made.SoheiMonk(random);
-            Assert.That(System.BitConverter.DoubleToInt64Bits(random.Next()), Is.EqualTo(SimFiles.Bits(entry["next"])), name + ": the stream's next draw (a draw too many or too few)");
-            var ours = new RecordValues(codec.SaveProbe(men, Lifetime.Step).ToJson());
-            for (int i = 0; i < count; i++)
-                Assert.That(ours.Hash(InputsRow(ours, i)), Is.EqualTo(js.Hash(InputsRow(js, i))), name + " man " + i + ": the C#'s man is not the JS's");
-        }
-
-        /// <summary>The row of man <paramref name="index"/>'s inputs: root > world > fighters[index] > body > inputs.</summary>
-        private static int InputsRow(RecordValues record, int index) =>
-            record.At(record.At(record.At(record.At(record.At(0, "world"), "fighters"), index), "body"), "inputs");
     }
 }

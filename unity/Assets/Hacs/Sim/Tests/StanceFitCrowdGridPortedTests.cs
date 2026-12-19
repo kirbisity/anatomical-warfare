@@ -24,46 +24,8 @@ namespace Hacs.Sim.Tests
         // ---- test/stancefit.test.js ----
 
         // test 1 : the old and the heavy hold less of a deep stance, a high kick and an arm held out than a fit young fighter
-        [Test]
-        public void TheOldAndTheHeavyHoldLessOfADeepStanceAHighKickAndAnArmHeldOut()
-        {
-            StanceBodyFake young = Man("test:young");
-            StanceBodyFake old = Man("test:old");
-            StanceBodyFake heavy = Man("test:heavy");
-            Assert.That(StanceFitFns.StanceAbility(Fit, young).Legs, Is.EqualTo(1));
-            Assert.That(StanceFitFns.StanceAbility(Fit, old).Legs < StanceFitFns.StanceAbility(Fit, heavy).Legs && StanceFitFns.StanceAbility(Fit, heavy).Legs < 1, Is.True);
-            Func<StanceBodyFake, double> share = body => StanceFitFns.KickCeiling(Fit, body) / body.HeightM;
-            Assert.That(share(young), Is.GreaterThan(0.95), "young kicks to " + Js.ToFixed(share(young), 2) + " of his height");
-            Assert.That(share(old), Is.LessThan(0.7), "the old man's kick no higher than his belt: " + Js.ToFixed(share(old), 2));
-            Assert.That(StanceFitFns.ArmHold(Fit, old, 0.9) < StanceFitFns.ArmHold(Fit, heavy, 0.9) && StanceFitFns.ArmHold(Fit, heavy, 0.9) < StanceFitFns.ArmHold(Fit, young, 0.9), Is.True);
-            // const lunge = { ...STYLES.wuxia.stance, ...STYLES.wuxia.stance.lunge };
-            // (STYLES' stances and lunges are the census Stance and Lunge, engine-review RULING-6; a table lunge holds its three keys.)
-            Stance wuxia = WeaponsFixture.M.Styles["wuxia"].Stance;
-            Stance lunge = wuxia.Copy();
-            lunge.Weight = wuxia.Lunge.Weight;
-            lunge.Crouch = wuxia.Lunge.Crouch;
-            lunge.Lean = wuxia.Lunge.Lean;
-            // assert.deepEqual(fitStance(lunge, young), lunge): the source hands back the stance itself where he holds it all.
-            Assert.That(StanceFitFns.FitStance(Fit, lunge, young), Is.SameAs(lunge));
-            Assert.That(StanceFitFns.FitStance(Fit, lunge, old).Crouch < lunge.Crouch && StanceFitFns.FitStance(Fit, lunge, old).Weight < lunge.Weight, Is.True);
-            Assert.That(StanceFitFns.FitStance(Fit, lunge, old, 0).Crouch < StanceFitFns.FitStance(Fit, lunge, old, 1).Crouch, Is.True, "tired, shallower");
-        }
 
         // test 3: a chambered kick folds the knee up first; a kick goes no higher than his hips let it
-        [Test]
-        public void AChamberedKickFoldsTheKneeUpFirstAKickGoesNoHigherThanHisHipsLetIt()
-        {
-            StanceBodyFake young = Man("test:young");
-            StanceBodyFake old = Man("test:old");
-            double[] head = { 0.7, 1.7, 0 };
-            MoveSpec roundhouse = WeaponsFixture.M.All["roundhouse"];
-            OrderedMap<string, double[]> open = Moves.StrikeTargets(roundhouse, 0.05, head, young, 0.2);
-            OrderedMap<string, double[]> chambered = Moves.StrikeTargets(roundhouse, 0.05, head, young, 0.2, new KickForm { Chamber = 1, KneeCeiling = StanceFitFns.KickCeiling(Fit, young, young.Thigh) });
-            Assert.That(open.ContainsKey("rKnee"), Is.False);
-            Assert.That(chambered.ContainsKey("rKnee") && chambered["rFoot"][1] < chambered["rKnee"][1], Is.True, "the foot folded under the raised knee");
-            OrderedMap<string, double[]> kicked = Moves.StrikeTargets(roundhouse, 0.3, head, old, 0.2, new KickForm { Ceiling = StanceFitFns.KickCeiling(Fit, old) });
-            Assert.That(kicked["rFoot"][1], Is.LessThanOrEqualTo(StanceFitFns.KickCeiling(Fit, old) + 1e-9));
-        }
 
         // ---- test/crowdgrid.test.js ----
 

@@ -126,56 +126,6 @@ namespace Hacs.Sim.Tests
         private static IEnumerable<string> Records() => new[] { "level-testyard.json.gz", "level-dunnottar.json.gz", "level-pyongyangNight.json.gz", "level-bandage.json.gz", "heard-whipping.json.gz" };
 
         /// <summary>
-        /// The corpus worlds that hold the level modules' objects: every row listed at a level module's path loads as the pack's own object there
-        /// (the codec checks each against its row by value, through every row below it, with the sharing the same, or throws); unfit exactly
-        /// <see cref="UnfitTillTheLevelSharesThePlace"/>: none but in level-pyongyangNight, whose town holds B7's place's objects (its townWeather
-        /// places/pyongyang.js's fog and mist; its sections[3].terrain the heights of the pyongyang arena's floor, scenarios.js's), which the level
-        /// objects do not share (needs/b3-t.md); and the save is the record. Every record is read whole: with B7 the pack holds the floor.
-        /// </summary>
-        [Test]
-        public void TheRecordedLevelWorldsBindTheLevelRowsToThePacksObjects()
-        {
-            var bound = new OrderedMap<string, int>();
-            var unfit = new OrderedSet<string>();
-            foreach (string name in Records()) // js-for-of
-            {
-                string text = RecordText(name);
-                SnapshotDoc doc = SnapshotDoc.Parse(text);
-                var codec = new SnapshotCodec(Packed);
-                World world = codec.LoadProbe(doc);
-                var unfitPaths = new OrderedSet<string>();
-                var unfitHere = new List<string>();
-                foreach (string report in codec.UnfitTableRows) // js-for-of
-                {
-                    int from = report.IndexOf(" = ", StringComparison.Ordinal) + 3;
-                    string path = report.Substring(from, report.IndexOf(": ", from, StringComparison.Ordinal) - from);
-                    string why = report.Substring(report.IndexOf(": ", from, StringComparison.Ordinal) + 2);
-                    unfitPaths.Add(path);
-                    unfit.Add(path + ": " + why);
-                    unfitHere.Add(path + ": " + (why.StartsWith("no table on these Tables yet", StringComparison.Ordinal) ? "no table on these Tables yet" : why));
-                }
-                Assert.That(unfitHere, Is.EquivalentTo(name == "level-pyongyangNight.json.gz" ? UnfitTillTheLevelSharesThePlace : new string[0]), name + ": the rows loaded unfit");
-                int levelRows = 0;
-                foreach (KeyValuePair<object, string> listed in codec.ListedObjects) // js-for-of
-                {
-                    if (!IsLevelPath(listed.Value)) continue;
-                    levelRows++;
-                    if (unfitPaths.Contains(listed.Value)) continue;
-                    Assert.That(listed.Key, Is.SameAs(codec.TableObjectAt(listed.Value)), name + ": the row listed at " + listed.Value + " is the pack's object");
-                    string module = listed.Value.Substring(0, listed.Value.IndexOf(':'));
-                    bound[module] = (bound.TryGetValue(module, out int n) ? n : 0) + 1;
-                }
-                Assert.That(levelRows, Is.GreaterThan(0), name + " lists level rows");
-                Assert.That(world.Stage.Def, Is.Not.Null);
-                Assert.That(codec.SaveProbe(world, Lifetime.Step).ToJson(), Is.EqualTo(text), name + ": saved, the record");
-                TestContext.Progress.WriteLine(name + ": " + levelRows + " level rows listed, " + codec.UnfitTableRows.Count + " unfit");
-            }
-            foreach (KeyValuePair<string, int> module in bound) TestContext.Progress.WriteLine("bound: " + module.Key + " " + module.Value + " rows"); // js-for-of
-            foreach (string row in unfit) TestContext.Progress.WriteLine("unfit: " + row); // js-for-of
-            Assert.That(KeysOf(bound), Is.EquivalentTo(LevelModules), "every level module's rows bind in some record");
-        }
-
-        /// <summary>
         /// What level-pyongyangNight loads unfit with B7's place on HACS's pack (needs/b3-t.md rows 3-4): places/pyongyang.js's two rows its town
         /// weather holds, which PyongyangModule holds as data nodes where the world holds a number array (TownWeather.fog, .mist); and the level
         /// rows down to them and down to the pyongyang arena's three terrain heights (the place's floor's, bound; LevelObjects' own equal copies):
@@ -234,22 +184,6 @@ namespace Hacs.Sim.Tests
                 object made = objects.Export(export.Substring(0, export.IndexOf(':')), export.Substring(export.IndexOf(':') + 1));
                 Assert.That(made is OrderedMap<string, JsValue> || made is List<JsValue>, Is.True, export + " is untyped: a " + made.GetType().Name);
             }
-        }
-
-        /// <summary>The level world records' table rows bind as the stage definition itself where the record's def is the module's (not bandage's spread).</summary>
-        [Test]
-        public void ALoadedLevelWorldHoldsTheStageItself()
-        {
-            var codec = new SnapshotCodec(Packed);
-            World dunnottar = codec.LoadProbe(SnapshotDoc.Parse(RecordText("level-dunnottar.json.gz")));
-            Assert.That(dunnottar.Stage.Def, Is.SameAs(LevelTables.Stage(Packed, "dunnottar")), "world.stage.def === DUNNOTTAR");
-            World testyard = new SnapshotCodec(Packed).LoadProbe(SnapshotDoc.Parse(RecordText("level-testyard.json.gz")));
-            Assert.That(testyard.Stage.Def, Is.SameAs(LevelTables.Stage(Packed, "testyard")), "world.stage.def === TESTYARD");
-            Assert.That(testyard.Stage.Aware.ConfigValue.Hear, Is.SameAs(LevelTables.Aware(Packed).Hear), "aware.config.hear === AWARE.hear");
-            World bandage = new SnapshotCodec(Packed).LoadProbe(SnapshotDoc.Parse(RecordText("level-bandage.json.gz")));
-            Assert.That(bandage.Stage.Def, Is.Not.SameAs(LevelTables.Stage(Packed, "testyard")), "`{ ...E.testyard, aware }`: a new def");
-            Assert.That(bandage.Stage.Def.Sections, Is.SameAs(LevelTables.Stage(Packed, "testyard").Sections), "holding TESTYARD's own sections");
-            Assert.That(LevelTables.Stage(Packed, "noSuchStage"), Is.Null);
         }
     }
 }

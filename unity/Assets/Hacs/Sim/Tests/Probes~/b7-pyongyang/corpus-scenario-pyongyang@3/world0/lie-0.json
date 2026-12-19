@@ -1,8 +1,0 @@
-{
- "version": 1,
- "source": "unity/Tools~/live/orc.mjs: corpus-scenario-pyongyang@3, createWorld call 0",
- "tables": {
-  "place": "pyongyangtown",
-  "entry": null
- }
-}

@@ -23,7 +23,7 @@ namespace Hacs.Sim.Tests
         private static List<string> Battles()
         {
             var keys = new List<string>();
-            foreach (KeyValuePair<string, DataNode> battle in SetupsTests.Probe["battles"].Members) keys.Add(battle.Key); // js-for-of
+            foreach (KeyValuePair<string, DataNode> battle in ScenariosTables.Load().Tables["SCENARIOS"].Members) if (battle.Value.Has("armies")) keys.Add(battle.Key); // js-for-of
             return keys;
         }
 

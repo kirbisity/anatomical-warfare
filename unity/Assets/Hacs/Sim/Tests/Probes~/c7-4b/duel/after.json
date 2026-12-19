@@ -1,9 +1,0 @@
-{
-  "version": 1,
-  "source": "unity/Tools~/probes-c7-4b.mjs",
-  "tables": {
-    "after": {
-      "step750/231-after-debris.json": "c166e17a80e4095409a42eac9f1d8e23e8eb7b8200db514deb88fd8555a72073"
-    }
-  }
-}
