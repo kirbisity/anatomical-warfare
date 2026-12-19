@@ -87,6 +87,24 @@ namespace Hacs.Sim.Physics
             return time - N(fighter.GuardSince) <= Js.Min(spec.Most, Js.Max(spec.Least, DeflectWindow(world, fighter) * spec.Share));
         }
 
+        /// <summary>
+        /// P-DEFLECT (the port's own, the owner 2026-12-18; the web leaves a broken-open man's last footwork as it was, and he walks on into the
+        /// man who turned him): a man broken open is held still, his feet planted, and for the first moments of it he is thrown back the one
+        /// step a step back is (the stepBack defence's own seconds, moves.js DEFENCES), then stands: the man who deflected him can put the
+        /// point through his sights. Everyone, whoever the man and whoever the deflector: the AI thinks nothing for him (Think.cs) so his
+        /// last move, strafe and run would otherwise carry on. A man played keeps his own stick.
+        /// </summary>
+        public static void HoldOpen(World world, Fighter fighter)
+        {
+            if (fighter.Player == true) return;
+            double open = world.Tables.Config.World.Deflect.Big.Open;
+            double back = world.Tables.Moves.Defences["stepBack"].Seconds ?? 0;
+            double since = open - fighter.BrokenOpen.Value;
+            fighter.Move = since < back ? -1 : 0;
+            if (fighter.Strafe != null && fighter.Strafe != 0) { fighter.Strafe = 0; fighter.JsSet("strafe"); }
+            if (fighter.Running == true) { fighter.Running = false; fighter.JsSet("running"); }
+        }
+
         /// <summary>deflect.js:87 breakOpen(world, fighter, event): the striker of a big deflect broken open (no guard, block or stroke for a while).</summary>
         public static void BreakOpen(World world, Fighter fighter, SimEvent simEvent)
         {
