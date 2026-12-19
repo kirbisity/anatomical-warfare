@@ -427,6 +427,10 @@
     margin-left: 36px;
     padding-right: 20px;
     -unity-text-align: middle-left;
+    /* a plate is ~98 px of words wide on a 393 px phone: the kicker wraps to a second line (smaller) instead of being cut */
+    white-space: normal;
+    font-size: 10px;
+    text-overflow: clip;
 }
 
 .narrow .name {

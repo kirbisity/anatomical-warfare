@@ -12,7 +12,9 @@ namespace Hacs.Menu.UI
     /// </summary>
     public sealed class FighterCarousel : VisualElement
     {
-        private const float Centre = 128f, Beside = 78f, SwipeAt = 36f;
+        private const float SwipeAt = 36f;
+        private float Centre => Compact ? 104f : 128f;
+        private float Beside => Compact ? 62f : 78f;
 
         private readonly PickerCorner _state;
         private readonly PortraitSheets _portraits;
@@ -21,6 +23,7 @@ namespace Hacs.Menu.UI
         private readonly Button _prev, _next;
         private float? _downAt;
         private bool _swiped;
+        private bool _compact;
 
         public FighterCarousel(Strings strings, PickerCorner state, PortraitSheets portraits)
         {
@@ -91,6 +94,19 @@ namespace Hacs.Menu.UI
         /// <summary>The portrait made for the fighter standing in the middle in place of the card (null: the card's own); his people's colour tints it.</summary>
         public string MadeTitle { get; set; }
 
+        /// <summary>A phone upright: the cards are smaller and one less is shown beside the middle one, so the carousel fits the corner's width.</summary>
+        public bool Compact
+        {
+            get => _compact;
+            set
+            {
+                if (_compact == value) return;
+                _compact = value;
+                _stage.style.minHeight = Centre * 380f / 300f + 12f;
+                Refresh();
+            }
+        }
+
         public void Bind(Strings strings)
         {
             _prev.tooltip = strings.T("menu.versus.prev");
@@ -115,7 +131,7 @@ namespace Hacs.Menu.UI
             _prev.SetEnabled(!single);
             _next.SetEnabled(!single);
             var drawn = new System.Collections.Generic.HashSet<int>();
-            for (int offset = -1; offset <= 2; offset++)
+            for (int offset = -1; offset <= (Compact ? 1 : 2); offset++)
             {
                 int index = ((_state.At + offset) % count + count) % count;
                 if (!drawn.Add(index)) continue;
