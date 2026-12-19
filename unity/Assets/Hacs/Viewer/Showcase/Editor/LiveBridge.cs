@@ -86,6 +86,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 SessionState.SetString(CsKey, sb.ToString());
             };
             Resume();
+            // (a look.json left by a look command that is not running now, the editor restarted or reloaded after it: set aside, never applied again)
+            if (_state == null || _state.op != "look") LiveLook.Consume();
         }
 
         // ---- the running command's state, kept across reloads ---------------------------------------------------------------------
@@ -447,6 +449,8 @@ namespace Hacs.Viewer.Showcase.Editor
             double ms = (DateTime.UtcNow.Ticks - s.startTicks) / (double)TimeSpan.TicksPerMillisecond;
             if (s.packedArgs.Length > 0) EditorArgs.End();
             if (s.op == "play") { EditorSceneManager.playModeStartScene = null; }
+            // (a look is consumed once: its file set aside and its showcase closed, so the next job draws without it)
+            if (s.op == "look") LiveLook.Consume();
             try { if (File.Exists(StateFile)) File.Delete(StateFile); } catch (IOException) { }
             WriteRes(s.id, s.op, !failed, error, ms, s.log, s.method.Length > 0 ? s.method : null);
         }

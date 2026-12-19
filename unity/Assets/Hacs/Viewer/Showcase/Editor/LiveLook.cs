@@ -136,6 +136,31 @@ namespace Hacs.Viewer.Showcase.Editor
         /// <summary>Render the current look.json again (a shader or a script has changed).</summary>
         public static void Rerun() => _stamp = "";
 
+        /// <summary>
+        /// A bridge look is over: its look.json is set aside as look.json.off (so no later reload or start of the editor applies it again) and the
+        /// showcase it opened is closed, its quality level and URP state given back, so the next job (UnitSheets on the Battle scene) draws as it would
+        /// without it. Before this, the file stayed and was applied again at every reload: the showcase's quality level left on, every UnitSheets cell came
+        /// out black or white with a NullReferenceException in URP's DecalScreenSpaceRenderPass.
+        /// </summary>
+        internal static void Consume()
+        {
+            _stage = -1;
+            if (_encoder != null) { try { _encoder.Dispose(); } catch (Exception e) { Debug.LogWarning("[live] encoder: " + e.Message); } _encoder = null; }
+            Close();
+            _replay = "duel-sengoku";
+            string file = Path.Combine(LiveRefresh.Folder, "look.json"), off = file + ".off";
+            try
+            {
+                if (File.Exists(file))
+                {
+                    if (File.Exists(off)) File.Delete(off);
+                    File.Move(file, off);
+                }
+            }
+            catch (IOException e) { Debug.LogWarning("[live] look.json not set aside: " + e.Message); }
+            _stamp = "";
+        }
+
         // an asset by its path, its import put right first (a normal map as one, a packed map linear, the sky's picture whole)
         internal static UnityEngine.Object LoadAsset(string path, Type type)
         {
