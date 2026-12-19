@@ -21,22 +21,44 @@ namespace Hacs.Menu.UI
         private readonly SetupDesk _desk;
         private readonly CustomPick _pick;
         private readonly IReadOnlyDictionary<string, Texture2D> _images;
-        private readonly VisualElement _ground, _sides;
+        private readonly bool _hasLast;
+        private readonly Action<string> _keep;
+        private VisualElement _ground, _sides;
         private readonly VisualElement[] _sideBox = new VisualElement[2];
         private ScrollView _maps;
         private VisualElement _weatherBox;
         private Button _quick;
         private bool _narrow;
 
-        public CustomPickerScreen(SetupDesk desk, Strings strings, bool hasLast = false, IReadOnlyDictionary<string, Texture2D> images = null)
+        public CustomPickerScreen(SetupDesk desk, Strings strings, bool hasLast = false, IReadOnlyDictionary<string, Texture2D> images = null,
+            string lastBattleJson = null, Action<string> keep = null)
         {
             _desk = desk ?? throw new ArgumentNullException(nameof(desk));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
             _images = images;
-            _pick = new CustomPick(desk);
-            Root = SetupKit.Screen(W("custom"), W("back"), () => Back?.Invoke(), out VisualElement body);
+            _hasLast = hasLast;
+            _keep = keep;
+            _pick = new CustomPick(desk, lastBattleJson);   // opens on the last battle's ground and sides
+            Root = new VisualElement { name = "custom-picker" };
+            Root.StretchToParentSize();
+            Build();
+            _strings.LangChanged += Rebuild;
+        }
+
+        // The screen's words are the language's: on a switch it is built again over the same picks.
+        private void Rebuild()
+        {
+            Root.Clear();
+            _narrow = false;
+            Build();
+        }
+
+        private void Build()
+        {
+            VisualElement screen = SetupKit.Screen(W("custom"), W("back"), () => Back?.Invoke(), out VisualElement body);
+            Root.Add(screen);
             body.Add(SetupKit.Text(_strings.T("battle.customLede"), 14f, false, SetupKit.Muted));
-            if (hasLast)
+            if (_hasLast)
             {
                 Button last = SetupKit.Pill(W("lastCustom"), () => LastChosen?.Invoke(), 16f);
                 last.style.alignSelf = Align.FlexStart;
@@ -80,7 +102,7 @@ namespace Hacs.Menu.UI
             foot.Add(next);
             body.Add(foot);
 
-            Root.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.width, e.newRect.height));
+            screen.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.width, e.newRect.height));
             Refresh();
         }
 
@@ -103,9 +125,7 @@ namespace Hacs.Menu.UI
         /// <summary>"Fight as it is" was pressed (both sides have men): the battle as picked, to fight at once.</summary>
         public event Action<MusterSheet> FightAsIs;
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() => _strings.LangChanged -= Rebuild;
 
         // a phone (Breakpoints.Narrow) stacks the two sides and puts the weather under the ground; every row scrolls sideways at any width
         private void Fit(float width, float height)
@@ -141,6 +161,13 @@ namespace Hacs.Menu.UI
             label.style.marginTop = 4;
             label.style.marginBottom = 4;
             return label;
+        }
+
+        // A pick changed: the battle is kept as it stands (custombattleview.js keep()), so it is the picker's again on the next visit.
+        private void Changed()
+        {
+            Refresh();
+            if (_keep != null && _pick.CanFight) _keep(_pick.Sheet().Save());
         }
 
         private void Refresh()
@@ -189,7 +216,7 @@ namespace Hacs.Menu.UI
                     VisualElement mark = EmblemMarks.Make(null, option.Icon, EmblemMarks.TabSize);
                     row.Add(CornerPicker.Tab("weather-" + key, _strings.Name(option.Label), "#D9B35E", _pick.Weather == key, "", mark, () =>
                     {
-                        if (_pick.PickWeather(key)) Refresh();
+                        if (_pick.PickWeather(key)) Changed();
                     }));
                 }
                 _weatherBox.Add(row);
@@ -202,7 +229,7 @@ namespace Hacs.Menu.UI
         // a ground's card: its picture (the battle's thumbnail where the port has one, else its icon) over its name
         private Button Card(string map, bool on)
         {
-            Button card = SetupKit.Pill("", () => { if (_pick.PickMap(map)) Refresh(); }, 12f);
+            Button card = SetupKit.Pill("", () => { if (_pick.PickMap(map)) Changed(); }, 12f);
             card.name = "map-" + map;
             card.style.width = CardWidth;
             card.style.flexShrink = 0;
@@ -296,7 +323,7 @@ namespace Hacs.Menu.UI
                 bool isHeld = _pick.Holds(corner, f.Key);
                 Button tab = CornerPicker.Tab("faction-" + f.Key, _strings.Name(f.Label), f.Colour, isHeld, "", EmblemMarks.Make(f.Key, f.Glyph, EmblemMarks.TabSize), () =>
                 {
-                    if (_pick.PickFaction(corner, f.Key)) Refresh();
+                    if (_pick.PickFaction(corner, f.Key)) Changed();
                 });
                 if (adding && _pick.Full(corner) && !isHeld) { tab.SetEnabled(false); tab.style.opacity = 0.45f; }
                 factions.Add(tab);

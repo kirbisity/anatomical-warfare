@@ -457,7 +457,7 @@ namespace Hacs.Menu.UI
         {
             try
             {
-                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists, _images);
+                var picker = new CustomPickerScreen(Desk, _strings, LastCustom.Exists, _images, LastCustom.Read(), json => LastCustom.Keep(json));
                 picker.Back += Back;
                 picker.LastChosen += () =>
                 {

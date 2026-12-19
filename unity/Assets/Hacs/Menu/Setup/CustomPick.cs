@@ -33,7 +33,7 @@ namespace Hacs.Menu.Setup
         private readonly bool[] _adding = new bool[2];
         private MusterSheet _sheet;
 
-        public CustomPick(SetupDesk desk)
+        public CustomPick(SetupDesk desk, string lastBattleJson = null)
         {
             _desk = desk ?? throw new ArgumentNullException(nameof(desk));
             IReadOnlyList<FactionOption> factions = desk.Factions.Factions;
@@ -41,6 +41,25 @@ namespace Hacs.Menu.Setup
             if (factions.Count > 0) _held[0].Add(factions[0].Key);
             if (factions.Count > 0) _held[1].Add(factions.Count > 1 ? factions[1].Key : factions[0].Key);
             Settle();
+            if (lastBattleJson != null) Restore(lastBattleJson);
+        }
+
+        // Opens on the last battle's ground, weather and sides (what the file holds that this desk still offers; the rest stays as the first battle's).
+        private void Restore(string json)
+        {
+            if (!_desk.ReadPicks(json, out string map, out string weather, out string red, out string blue, out List<string> redAllies, out List<string> blueAllies)) return;
+            if (map != null && new List<string>(_desk.Grounds).Contains(map)) { Map = map; Settle(); }
+            if (weather != null) PickWeather(weather);
+            string[] own = { red, blue };
+            List<string>[] allies = { redAllies, blueAllies };
+            for (int i = 0; i < 2; i++)
+            {
+                if (_desk.Factions.Find(own[i]) == null) continue;
+                var held = new List<string> { own[i] };
+                foreach (string ally in allies[i]) if (held.Count <= _desk.MaxAllies && _desk.Factions.Find(ally) != null && !held.Contains(ally)) held.Add(ally); // js-for-of
+                _held[i] = held;
+            }
+            _sheet = null;
         }
 
         /// <summary>The ground's key.</summary>

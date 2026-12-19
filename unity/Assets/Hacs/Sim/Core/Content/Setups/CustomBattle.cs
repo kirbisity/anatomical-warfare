@@ -102,6 +102,9 @@ namespace Hacs.Content
         /// `CUSTOM_BATTLE.maps[key]`: the ground, null for none. The two made on first use (:76 pyongyang, :79 canaltown: getters, each made once)
         /// are made here; the canal town (places/canaltown.js CANAL_TOWN.court, no lane's yet) is thrown.
         /// </summary>
+        /// <summary>The ground <paramref name="key"/> as the content has it (the made-in-code pyongyang too), null for none; throws NotPortedException for a ground not ported.</summary>
+        public DataNode GroundOf(string key) => MapNamed(key);
+
         private DataNode MapNamed(string key)
         {
             if (key == null) return null;

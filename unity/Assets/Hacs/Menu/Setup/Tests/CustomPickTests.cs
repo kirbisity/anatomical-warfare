@@ -127,5 +127,22 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(pick.Sheet().Allies("red"), Is.EqualTo(pick.AlliesOf("red")));
             Assert.That(pick.Sheet().Allies("red").Count, Is.EqualTo(1));
         }
+
+        [Test]
+        public void ThePicker_OpensOnTheKeptBattle_AndPyongyangHasItsIcon()
+        {
+            SetupDesk desk = Desk;
+            var first = new CustomPick(desk);
+            string ground = desk.Grounds[desk.Grounds.Count - 1];
+            string red = desk.Factions.Factions[2].Key, blue = desk.Factions.Factions[3].Key;
+            Assert.That(first.PickMap(ground), Is.True);
+            first.PickFaction("red", red);
+            first.PickFaction("blue", blue);
+            var again = new CustomPick(desk, first.Sheet().Save());
+            Assert.That(again.Map, Is.EqualTo(ground));
+            Assert.That(again.Faction("red"), Is.EqualTo(red));
+            Assert.That(again.Faction("blue"), Is.EqualTo(blue));
+            if (new List<string>(desk.Grounds).Contains("pyongyang")) Assert.That(desk.MapIcon("pyongyang"), Is.EqualTo("castle"));
+        }
     }
 }
