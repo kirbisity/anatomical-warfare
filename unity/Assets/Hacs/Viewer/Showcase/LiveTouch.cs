@@ -65,7 +65,17 @@ namespace Hacs.Viewer.Showcase
         private readonly List<FightAction> _taps = new List<FightAction>();
         private readonly List<string> _keyTaps = new List<string>();
         private readonly HashSet<FightAction> _held = new HashSet<FightAction>(), _sent = new HashSet<FightAction>();
-        private readonly List<FightAction> _stick = new List<FightAction>();
+        // the stick's throw as the web sends it (touch.js: stick dx, dy, amount): LiveKeys.Stick each poll while held, StickEnd once when let go
+        private Vector2 _stickDelta;
+        private float _stickAmount;
+        private bool _stickHeld, _stickSent;
+        // the player's blow as the sim named it at the press (CSharpSim.LastAsk), the foe's blow under way (CSharpSim.StrikeOf)
+        private HostAsk _askSeen;
+        private bool _askKnown;
+        private string _incomingMove;
+        private Color _askColour = Gold;
+        private List<FightUiMove> _fanMoves;
+        private readonly FanButton[] _fan = new FanButton[6];
         private readonly TouchGestures _gestures = new TouchGestures();
         private readonly HashSet<int> _pointers = new HashSet<int>();
         private readonly Vector2[] _figure = new Vector2[5];
@@ -255,14 +265,17 @@ namespace Hacs.Viewer.Showcase
             Button(TouchPart.Horse, HudWords.Of(lang, "touch.horse"), () => Tap(FightAction.MountAction));
             StyleButton(TouchPart.Lock, Lock, new Color(48 / 255f, 8 / 255f, 18 / 255f, 0.5f), Lock);
             StyleButton(TouchPart.Art, Hex(0xff8a3d), new Color(90 / 255f, 24 / 255f, 6 / 255f, 0.6f), Hex(0xffd2a8));
+            // (the fan: one button per kind of blow the style has, labelled and coloured from its moves each frame: FanPaint)
+            _fanMoves = null;
             if (Scheme == TouchControls.Buttons)
-                for (int i = 0; i < StrikeButtons.Length; i++)
+                for (int i = 0; i < _fan.Length; i++)
                 {
-                    StrikeButton strike = StrikeButtons[i];
+                    int slot = i;
                     TouchPart part = TouchPart.Strike0 + i;
-                    Button(part, HudWords.Of(lang, "fightui.group." + strike.Group) + strike.Mark, () => Strike(strike));
-                    StyleButton(part, GroupColour[strike.Group], new Color(Pit.r, Pit.g, Pit.b, 0.5f), Ink);
+                    Button(part, "", () => Strike(slot));
+                    StyleButton(part, Ink, new Color(Pit.r, Pit.g, Pit.b, 0.5f), Ink);
                     _parts[part].style.borderTopWidth = _parts[part].style.borderBottomWidth = _parts[part].style.borderLeftWidth = _parts[part].style.borderRightWidth = 3;
+                    _parts[part].style.display = DisplayStyle.None;
                 }
 
             _gestures.StickPad = () =>
@@ -280,28 +293,60 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>
-        /// The Buttons scheme's fan (fightui/buttons.js: one button per kind of blow round the Guard). Until the pad takes a named move, each asks for
-        /// the place that kind of blow answers (the pad's click key: FightUi.Target picks the style's move for it), the push its kick.
+        /// The Buttons scheme's fan (fightui/buttons.js: one button per kind of blow round the Guard, each throwing the style's moves of its kind in
+        /// turn): the kind it is, the moves of it, which is next and when it was pressed.
         /// </summary>
-        private struct StrikeButton { public string Group, Zone, Mark; public int Side; public FightAction Action; }
+        private struct FanButton { public FightUiGroup Group; public int Next; public float PressedAt; }
 
-        private static readonly StrikeButton[] StrikeButtons =
+        /// <summary>fightui/buttons.js pressButton: the move the button shows is asked for by name (the pad's `ask-` key: kit.js throwMove), and the button moves on to the next of its kind.</summary>
+        private void Strike(int slot)
         {
-            new StrikeButton { Group = "straight", Zone = FightParts.Body, Side = 0, Mark = "" },
-            new StrikeButton { Group = "side", Zone = FightParts.Body, Side = 1, Mark = " ›" },
-            new StrikeButton { Group = "down", Zone = FightParts.Head, Side = 0, Mark = "" },
-            new StrikeButton { Group = "low", Zone = FightParts.Legs, Side = 0, Mark = "" },
-            new StrikeButton { Group = "side", Zone = FightParts.Body, Side = -1, Mark = " ‹" },
-            new StrikeButton { Group = "push", Action = FightAction.Teep, Mark = "" },
-        };
-
-        private void Strike(StrikeButton strike)
-        {
-            if (strike.Action != FightAction.None) { Tap(strike.Action); return; }
-            string key = HostPad.ClickKey(strike.Zone, strike.Side);
+            FanButton button = _fan[slot];
+            if (button.Group == null) return;
+            FightUiMove entry = button.Group.Moves[button.Next % button.Group.Moves.Count];
+            string key = HostPad.AskKey(entry.Move);
             _keyTaps.Add(key);
             LastKey = key;
+            _fan[slot].Next = (button.Next + 1) % button.Group.Moves.Count;
+            _fan[slot].PressedAt = Now;
             Wake(CurrentFoe());
+            FanShow(slot);
+        }
+
+        /// <summary>The fan's buttons from the played man's style's moves (the sim's list, in the pad's order): its kinds in the web's order, the first six at the web's slots.</summary>
+        private void FanPaint()
+        {
+            List<FightUiMove> moves = (Watch?.Sim as CSharpSim)?.PlayerMoves;
+            if (!ReferenceEquals(moves, _fanMoves))
+            {
+                _fanMoves = moves;
+                List<FightUiGroup> groups = moves != null ? FightUi.Buttons(moves) : new List<FightUiGroup>();
+                for (int i = 0; i < _fan.Length; i++)
+                {
+                    _fan[i] = new FanButton { Group = i < groups.Count ? groups[i] : null, PressedAt = -100f };
+                    FanShow(i);
+                }
+            }
+            for (int i = 0; i < _fan.Length; i++)
+                if (_fan[i].Group != null && _parts.TryGetValue(TouchPart.Strike0 + i, out VisualElement b)) b.style.opacity = Now - _fan[i].PressedAt < 0.25f ? 0.7f : 1f;
+        }
+
+        private void FanShow(int slot)
+        {
+            if (!_parts.TryGetValue(TouchPart.Strike0 + slot, out VisualElement b)) return;
+            FanButton button = _fan[slot];
+            b.style.display = button.Group != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (button.Group == null) return;
+            FightUiMove entry = button.Group.Moves[button.Next % button.Group.Moves.Count];
+            _words[TouchPart.Strike0 + slot].text = MoveWords(entry.Move, Language()).ToUpperInvariant() + (button.Group.Moves.Count > 1 ? "\n" + Dots(button.Next % button.Group.Moves.Count, button.Group.Moves.Count) : "");
+            Border(b, 3f, GroupColour[button.Group.Group]);
+        }
+
+        private static string Dots(int on, int count)
+        {
+            var dots = new System.Text.StringBuilder();
+            for (int i = 0; i < count; i++) dots.Append(i == on ? '\u25cf' : '\u25cb');
+            return dots.ToString();
         }
 
         private static VisualElement Fill(VisualElement e)
@@ -502,8 +547,11 @@ namespace Hacs.Viewer.Showcase
                         Wake(CurrentFoe());
                         break;
                     case TouchGestureKind.Hold:
-                        // (the page's press: a shove, or a man held down on the floor. The pad has no such order yet; the press is marked)
+                        // (the page's press, touch.js: a shove, or a man held down on the floor: the pad's shove key, control.js pressHeld)
+                        _keyTaps.Add(HostPad.ShoveKey);
+                        LastKey = HostPad.ShoveKey;
                         Mark(g.Origin, true);
+                        Wake(CurrentFoe());
                         break;
                 }
             }
@@ -518,40 +566,30 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>
         /// The stick's throw <paramref name="delta"/> (panel units, y down) at <paramref name="amount"/> of its full throw: the knob follows the thumb to
-        /// the ring; the eight ways' keys held (<see cref="TouchControls.StickHeld"/>), and past <see cref="RunFrom"/> the run's (Shift) with them.
+        /// the ring; the throw itself goes to the sim as the web's stick (<see cref="LiveKeys.Stick"/>, on the next poll), which paces it as control.js does: a walk, then a run
+        /// that comes of holding it out (the knob shows gold from <see cref="RunFrom"/>).
         /// </summary>
         public void SetStick(Vector2 delta, float amount)
         {
-            _stick.Clear();
-            _stick.AddRange(StickActions(delta, amount));
+            _stickHeld = amount > 0f;
+            _stickDelta = delta;
+            _stickAmount = amount;
             if (_knob == null || _stickRing == null) return;
             float radius = _stickRing.layout.width > 0 ? _stickRing.layout.width / 2f : 70f;
             Vector2 d = delta.magnitude > radius ? delta.normalized * radius : delta;
             float k = _knob.resolvedStyle.width > 0 ? _knob.resolvedStyle.width : 52f;
             _knob.style.left = radius + d.x - k / 2f - 2f;
             _knob.style.top = radius + d.y - k / 2f - 2f;
-            bool running = _stick.Contains(FightAction.Run);
+            bool running = amount >= RunFrom;
             _knob.style.backgroundColor = running ? Gold : new Color(1f, 1f, 1f, 0.6f);
             Border(_stickRing, 2f, running ? Gold : new Color(1f, 1f, 1f, 0.4f));
-        }
-
-        /// <summary>
-        /// The keys a stick throw holds: the eight ways past the dead zone (control.js CONTROL.stick.deadZone); past the run's threshold
-        /// (CONTROL.stick.runFrom) the run too, the keys' Shift, whose throttle ramps from a jog to his sprint over 1.5 s held (control.js keyThrottle).
-        /// Let go, or eased back under the threshold, and the run ends (control.js runStep: "a run lasts as long as the stick is held out there").
-        /// </summary>
-        public static List<FightAction> StickActions(Vector2 delta, float amount)
-        {
-            if (amount < DeadZone) return new List<FightAction>();
-            List<FightAction> held = TouchControls.StickHeld(new Vector2(delta.x, -delta.y), 0f);
-            if (held.Count > 0 && amount >= RunFrom) held.Add(FightAction.Run);
-            return held;
         }
 
         private void EndStick()
         {
             _stickId = -1;
-            _stick.Clear();
+            _stickHeld = false;
+            _stickAmount = 0f;
             RestKnob();
         }
 
@@ -626,6 +664,7 @@ namespace Hacs.Viewer.Showcase
 
         private void Mark(Vector2 at, bool press)
         {
+            if (_tapMark == null) return;
             float size = press ? 64f : 46f;
             Round(_tapMark, size);
             _tapMark.style.left = at.x - size / 2f; _tapMark.style.top = at.y - size / 2f;
@@ -728,7 +767,7 @@ namespace Hacs.Viewer.Showcase
             if (_feel != Watch.Feel) { if (_feel != null) _feel.Heard -= Heard; _feel = Watch.Feel; if (_feel != null) _feel.Heard += Heard; }
             bool played = Live();
             _root.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!played) { _taps.Clear(); _keyTaps.Clear(); _held.Clear(); EndStick(); _gestures.Reset(); _pointers.Clear(); return; }
+            if (!played) { _taps.Clear(); _keyTaps.Clear(); _held.Clear(); EndStick(); _gestures.Reset(); _pointers.Clear(); _askKnown = false; _askSeen = null; _incomingMove = null; return; }
             Relayout();
             float now = Now;
             Handle(_gestures.Tick(now));
@@ -793,12 +832,19 @@ namespace Hacs.Viewer.Showcase
 
             // his man: the ring on his chest (Body), the marker over his head, the word of the blow beside him
             bool seen = FoeFigure(out int foe);
+            CSharpSim sim = Watch.Sim as CSharpSim;
+            if (Scheme == TouchControls.Buttons) FanPaint();
+            Asked(sim?.LastAsk, seen, now);
+            // (the foe's blow as it begins, small over his head: touch.js callIncoming, the sim's own name for it)
+            string coming = sim != null && foe >= 0 ? sim.StrikeOf(foe) : null;
+            if (coming != null && coming != _incomingMove) ShowIncoming(coming);
+            _incomingMove = coming;
             if (seen && Scheme == TouchControls.Target)
             {
                 Place(_reticle, TouchAim.RingAt(_figure), TouchAim.RingSize(_figure));
                 bool lit = now < _litUntil;
                 float nudge = Mathf.Clamp01((now - _nudgeAt) / 0.6f);
-                Border(_reticle, lit ? 3f : 2f, lit ? Gold : new Color(1f, 1f, 1f, nudge < 1f ? 0.7f : 0.22f));
+                Border(_reticle, lit ? 3f : 2f, lit ? _askColour : new Color(1f, 1f, 1f, nudge < 1f ? 0.7f : 0.22f));
                 _reticle.style.scale = new Scale(Vector3.one * (nudge < 1f ? Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((nudge - 0.6f) / 0.4f)) : 1f));
                 _reticle.style.display = DisplayStyle.Flex;
             }
@@ -836,6 +882,38 @@ namespace Hacs.Viewer.Showcase
             bool toast = now < _toastUntil;
             _toast.style.display = toast ? DisplayStyle.Flex : DisplayStyle.None;
             if (toast) _toast.style.opacity = Mathf.Clamp01((_toastUntil - now) / 0.3f);
+        }
+
+        /// <summary>
+        /// The player's blow as it is asked for (fightui/kit.js throwMove and marker.js markAim, from the sim's HostPad.LastAsk): the word of the blow at once,
+        /// the ring and the place marked on his man in its kind's colour. How it went (the toast's outcome) is the feel event's, <see cref="Heard"/>.
+        /// </summary>
+        private void Asked(HostAsk ask, bool seen, float now)
+        {
+            if (!_askKnown) { _askKnown = true; _askSeen = ask; return; }
+            if (ReferenceEquals(ask, _askSeen)) return;
+            _askSeen = ask;
+            if (ask == null) return;
+            Color colour = ask.Group != null && GroupColour.TryGetValue(ask.Group, out Color c) ? c : Gold;
+            _askColour = colour;
+            _litUntil = now + LitFor;
+            if (seen)
+            {
+                var place = new FightUiPlace { Zone = ask.Zone, Side = ask.ScreenSide };
+                Vector2 zone = TouchAim.ZoneAt(place, _figure);
+                float size = Mathf.Clamp((Mathf.Max(_figure[3].y, _figure[4].y) - _figure[0].y) * (ask.Zone == FightParts.Head ? 0.16f : 0.24f), 26f, 70f);
+                Place(_zoneMark, zone, size);
+                Border(_zoneMark, 3f, colour);
+                _zoneMark.style.backgroundColor = new Color(colour.r, colour.g, colour.b, 0.12f);
+                _zoneMark.style.opacity = 1f;
+                _zoneMark.style.display = DisplayStyle.Flex;
+            }
+            _toastName.text = MoveWords(ask.Move, Language()).ToUpperInvariant();
+            _toastOutcome.text = "";
+            Border(_toast, 1.5f, colour);
+            _toastAt = now;
+            _toastUntil = now + CallSeconds + AfterOutcome;
+            Wake(CurrentFoe());
         }
 
         private void SetOn(TouchPart part, bool on, Color colour)
@@ -882,8 +960,10 @@ namespace Hacs.Viewer.Showcase
             _keyTaps.Clear();
             foreach (FightAction action in _taps) { keys.PressAction(action, now); keys.ReleaseAction(action, now); }
             _taps.Clear();
+            // (the stick as the page's stick event: its throw while held, its end once)
+            if (_stickHeld) { keys.Stick(_stickDelta.x, _stickDelta.y, _stickAmount); _stickSent = true; }
+            else if (_stickSent) { keys.StickEnd(); _stickSent = false; }
             var want = new HashSet<FightAction>(_held);
-            foreach (FightAction action in _stick) want.Add(action);
             foreach (FightAction action in new List<FightAction>(_sent)) if (!want.Contains(action)) { keys.ReleaseAction(action, now); _sent.Remove(action); }
             foreach (FightAction action in want) if (_sent.Add(action)) keys.PressAction(action, now);
         }

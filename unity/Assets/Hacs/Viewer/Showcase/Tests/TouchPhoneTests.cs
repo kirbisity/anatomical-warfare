@@ -145,15 +145,50 @@ namespace Hacs.Viewer.Showcase.Tests
         private static string Key(Vector2 tap) => TouchAim.KeyOf(TouchAim.Place(tap, Man));
 
         [Test]
-        public void TheStickRunsPastTheWebsThresholdAndStopsUnderIt()
+        public void TheStickGoesToTheSimAsTheWebsStickAndItsEndOnce()
         {
-            // (control.js CONTROL.stick: nothing in the dead zone 0.12; a walk to 0.6; past it the run, the keys' Shift, whose throttle ramps over 1.5 s held)
-            Assert.That(LiveTouch.StickActions(new Vector2(0, -5), 0.08f), Is.Empty, "the dead zone");
-            Assert.That(LiveTouch.StickActions(new Vector2(0, -40), 0.5f), Is.EqualTo(new[] { FightAction.MoveForward }), "a walk");
-            Assert.That(LiveTouch.StickActions(new Vector2(0, -60), 0.6f), Is.EquivalentTo(new[] { FightAction.MoveForward, FightAction.Run }), "the run from the threshold");
-            Assert.That(LiveTouch.StickActions(new Vector2(40, -40), 1f), Is.EquivalentTo(new[] { FightAction.MoveForward, FightAction.MoveRight, FightAction.Run }), "a slant run");
-            Assert.That(LiveTouch.StickActions(new Vector2(0, -50), 0.59f), Has.No.Member(FightAction.Run), "eased back under it: the run ends");
-            Assert.That(FightKeys.IsHeld(FightAction.Run), "the run is held, as Shift is, so the pad's throttle ramps (keyThrottle)");
+            // (touch.js: orders.stick = amount > 0 ? { dir, amount } : null; control.js paces it and runs it past runFrom: no Shift, no eight-way keys any more)
+            var go = new GameObject("touch-stick-test");
+            try
+            {
+                LiveTouch touch = go.AddComponent<LiveTouch>();
+                var keys = new LiveKeys();
+                touch.SetStick(new Vector2(0f, -60f), 0.75f);
+                touch.Poll(keys, 1.0);
+                string json = keys.Json();
+                Assert.That(json, Does.Contain("\"stick\":{\"dx\":0,\"dy\":-60,\"amount\":0.75}"));
+                Assert.That(json, Does.Not.Contain("\"key\""), "no key for the stick");
+                Assert.That(keys.Held, Is.Empty, "no w, no Shift");
+                keys.Sent();
+                touch.SetStick(new Vector2(40f, -40f), 0.5f);
+                touch.Poll(keys, 1.1);
+                Assert.That(keys.Json(), Does.Contain("\"amount\":0.5"), "a walk's throw, as thrown");
+                keys.Sent();
+                touch.SetStick(Vector2.zero, 0f);
+                touch.Poll(keys, 1.2);
+                Assert.That(keys.Json(), Does.Contain("\"stick\":null"));
+                keys.Sent();
+                touch.Poll(keys, 1.3);
+                Assert.That(keys.Json(), Is.Null, "the end is sent once");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void AHoldSendsTheShoveKeyAndTheFansButtonsAskForMovesByName()
+        {
+            var go = new GameObject("touch-hold-test");
+            try
+            {
+                LiveTouch touch = go.AddComponent<LiveTouch>();
+                var keys = new LiveKeys();
+                touch.Handle(new List<TouchGesture> { new TouchGesture { Kind = TouchGestureKind.Hold, Origin = new Vector2(200f, 300f) } });
+                touch.Poll(keys, 2.0);
+                Assert.That(touch.LastKey, Is.EqualTo(HostPad.ShoveKey));
+                Assert.That(keys.Json(), Does.Contain("\"key\":\"shove\""));
+                Assert.That(HostPad.AskKey("rHook"), Is.EqualTo("ask-rHook"));
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]

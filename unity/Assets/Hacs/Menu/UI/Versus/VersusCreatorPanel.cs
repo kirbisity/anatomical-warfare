@@ -302,10 +302,12 @@ namespace Hacs.Menu.UI
             line.style.alignItems = Align.Center;
             var word = new Label(show(value)) { name = name + "-value" };
             word.style.color = Dim;
-            word.style.minWidth = 150;
+            // (the creator's panel is ~345 px wide on a phone upright: a 240 px slider and a 150 px word did not fit side by side, so the line wraps and the minimums are what fits)
+            line.style.flexWrap = Wrap.Wrap;
+            word.style.minWidth = 96;
             var slider = new Slider((float)least, (float)most) { name = name, value = (float)value };
             slider.style.flexGrow = 1;
-            slider.style.minWidth = 240;
+            slider.style.minWidth = 160;
             slider.RegisterValueChangedCallback(e =>
             {
                 set(e.newValue);

@@ -14,6 +14,8 @@ namespace Hacs.Menu.UI
     public sealed class VersusScreen : IDisposable
     {
         private const float PortraitWidth = 96f;
+        /// <summary>A corner narrower than this (px) is laid out tight: the portrait goes, as the web's narrow pick drops its glyph.</summary>
+        private const float TightBelow = 260f;
         private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         private static readonly Color Dim = new Color(0.75f, 0.72f, 0.66f);
         private static readonly Color Panel = new Color(0.07f, 0.06f, 0.05f, 0.82f);
@@ -239,6 +241,20 @@ namespace Hacs.Menu.UI
             private readonly TextField _code;
             private readonly VersusKitPanel _kitPanel;
 
+            private bool _tight;
+
+            /// <summary>A corner under <see cref="TightBelow"/> wide (a phone upright): no portrait beside the name, a smaller name, less padding, so what is left reads.</summary>
+            private void Fit(float width)
+            {
+                bool tight = width > 0 && width < TightBelow;
+                if (tight == _tight) return;
+                _tight = tight;
+                float pad = tight ? 8 : 14;
+                Root.style.paddingLeft = Root.style.paddingRight = pad;
+                _name.style.fontSize = tight ? 18 : 26;
+                _portrait.style.display = !tight && _owner._portraits != null ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
             public Corner(VersusScreen owner, int side)
             {
                 _owner = owner;
@@ -251,6 +267,8 @@ namespace Hacs.Menu.UI
                 Root.style.borderTopWidth = 3;
                 Root.style.borderTopColor = colour;
                 Root.style.paddingTop = Root.style.paddingBottom = Root.style.paddingLeft = Root.style.paddingRight = 14;
+                // (a phone upright, 393 px: the two corners are ~160 px each, and a 96 px portrait leaves the name 24 px: the web's narrow pick drops its glyph and line)
+                Root.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.width));
 
                 _title = new Label { name = "corner-title" };
                 _title.style.color = colour;

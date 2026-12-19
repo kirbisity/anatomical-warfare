@@ -316,6 +316,10 @@ namespace Hacs.Viewer
         // punch.spec.kind === 'strike'), else null.
         private string[] _strikes = new string[0];
         private volatile HostAsk _lastAsk;
+        private volatile List<FightUiMove> _playerMoves;
+
+        /// <summary>The played man's style's moves as the controls list them (the Buttons fan's: logic.js fightUiMoves), null before a man is played. A list is never changed once given: a new style, a new list.</summary>
+        public List<FightUiMove> PlayerMoves => _playerMoves;
 
         /// <summary>The move name of the strike man <paramref name="fighterId"/> has under way now (as of the last tick the sim took), or null.</summary>
         public string StrikeOf(int fighterId)
@@ -330,8 +334,10 @@ namespace Hacs.Viewer
         private void PublishTouchReads(LiveHost host)
         {
             Hacs.Sim.Engine.World world = host.World;
-            if (world == null) { _lastAsk = null; return; }
+            if (world == null) { _lastAsk = null; _playerMoves = null; return; }
             _lastAsk = host.Host?.Pad.LastAsk;
+            List<FightUiMove> moves = host.Host?.Pad.StyleMoves();
+            _playerMoves = moves != null && moves.Count > 0 ? moves : null;
             var men = world.Fighters;
             string[] strikes = _strikes;
             if (strikes.Length != men.Count) _strikes = strikes = new string[men.Count];

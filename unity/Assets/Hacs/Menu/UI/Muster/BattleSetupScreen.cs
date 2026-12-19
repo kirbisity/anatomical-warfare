@@ -30,6 +30,21 @@ namespace Hacs.Menu.UI
         private string _picked;
         private CustomTools _tools;
 
+        private bool _stacked;
+
+        private void Stack(VisualElement body, VisualElement panel, float width, float height)
+        {
+            bool narrow = width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
+            if (narrow == _stacked) return;
+            _stacked = narrow;
+            body.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+            panel.style.width = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(320f);
+            panel.style.marginLeft = narrow ? 0 : 14;
+            panel.style.marginTop = narrow ? 10 : 0;
+            _floor.style.minHeight = narrow ? 200 : 240;
+            _floor.style.flexShrink = 1;
+        }
+
         /// <param name="saves">The saved sides of this setup (SideSaves), or null for a screen without them.</param>
         public BattleSetupScreen(MusterSheet sheet, Strings strings, string title, SideSaves saves = null)
         {
@@ -49,6 +64,8 @@ namespace Hacs.Menu.UI
             panel.style.flexShrink = 0;
             panel.style.marginLeft = 14;
             body.Add(panel);
+            // (a phone upright, 393 px: the floor and a 320 px panel side by side left the floor 11 px; at the web's narrow width (760) the panel goes under the floor, full width)
+            body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, panel, e.newRect.width, e.newRect.height));
 
             // the sides: each a tab (its colour, its men and cost); the one picked is the one the clicks place for
             VisualElement tabs = SetupKit.Row();

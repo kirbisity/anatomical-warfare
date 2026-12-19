@@ -69,13 +69,11 @@ namespace Hacs.Viewer.Showcase.Tests
                 touch.Tap(FightAction.None);
                 touch.Poll(keys, 1.2);
                 Assert.That(keys.Pending, Is.EqualTo(2), "nothing for None");
-                // (the stick past the run's threshold holds w and Shift until let go)
+                // (the stick is the web's stick, not keys: LiveKeys.Stick, TouchPhoneTests)
                 touch.SetStick(new Vector2(0f, -60f), 0.9f);
                 touch.Poll(keys, 1.3);
-                Assert.That(keys.Held, Is.EquivalentTo(new[] { FightKeys.KeyOf(FightAction.MoveForward), FightKeys.KeyOf(FightAction.Run) }));
-                touch.SetStick(Vector2.zero, 0f);
-                touch.Poll(keys, 1.4);
-                Assert.That(keys.Held, Is.Empty);
+                Assert.That(keys.Held, Is.Empty, "no w and no Shift for the stick");
+                Assert.That(keys.Json(), Does.Contain("\"stick\""));
             }
             finally { Object.DestroyImmediate(go); }
         }
