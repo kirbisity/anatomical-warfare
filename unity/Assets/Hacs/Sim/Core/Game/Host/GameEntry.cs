@@ -393,7 +393,7 @@ namespace Hacs.Game.Host
                 case GameModes.Custom: return CustomBattle(entry, entry.Battle != null ? content.Custom.SettleBattle(LevelPlain.From(entry.Battle)) : content.Custom.FirstBattle(), seed, content);
                 case GameModes.Versus: case GameModes.Sandbox: case GameModes.Bench: case GameModes.Tutorial:
                 {
-                    GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content);
+                    GameMatch match = rules?.Match(entry, content, seed) ?? Read(entry, content, seed);
                     if (match.Battle != null) return CustomBattle(entry, match.Battle, seed, content);
                     string still = SandboxStill(entry);
                     if (entry.Mode == GameModes.Sandbox && entry.Sandbox != null && entry.Sandbox.Has("mounted") && entry.Sandbox["mounted"].IsBool)
@@ -425,7 +425,7 @@ namespace Hacs.Game.Host
         /// The host's own reading of a versus or sandbox entry: its men (roster keys) and place. A bench or a tutorial is its rules' (Game/Modes,
         /// ModeRules): with none it is refused, naming the mode.
         /// </summary>
-        public static GameMatch Read(GameEntry entry, GameContent content)
+        public static GameMatch Read(GameEntry entry, GameContent content, double seed = 1)
         {
             if (entry.Mode != GameModes.Versus && entry.Mode != GameModes.Sandbox)
                 throw new ArgumentException("the " + entry.Mode + " mode has no rules on this host (Game/Modes ModeRules.Register)");
@@ -437,11 +437,26 @@ namespace Hacs.Game.Host
                 List<BodyInputs> into = c == 0 ? match.Red : match.Blue;
                 DataNode given = entry.Fighters != null && entry.Fighters.Has(corners[c]) && entry.Fighters[corners[c]].IsArray ? entry.Fighters[corners[c]] : null;
                 if (given != null && given.Count > 0) { foreach (DataNode man in given.Items) into.Add(BodyInputs.Read(man, new TableLinks())); } // js-for-of (a read)
-                else if (keys.Count > 0) { foreach (string key in keys) into.Add(content.Warrior(key)); } // js-for-of
+                else if (keys.Count > 0) { foreach (string key in keys) into.Add(Dressed(entry, content, content.Warrior(key), seed, c, into.Count)); } // js-for-of
                 else throw new ArgumentException("a " + entry.Mode + " entry names each side's men (`red`, `blue`: roster keys, or `fighters`: their inputs)");
             }
             if (entry.Kits != null) ApplyKits(entry, content, match);
             return match;
+        }
+
+        /// <summary>
+        /// A versus roster man as he goes in (menu.js:826 boutFighter, unitedit.js:143): in one of his kit's designs picked by the bout's dice (the seed, the
+        /// corner and his place in his side, mixed so that the next seed is not this one's stream shifted), standing or riding as the roster made him. One given as
+        /// inputs (a saved or pasted man) is never read here: he keeps his own kit. A sandbox keeps its men as they are.
+        /// </summary>
+        private static BodyInputs Dressed(GameEntry entry, GameContent content, BodyInputs man, double seed, int corner, int place)
+        {
+            if (entry.Mode != GameModes.Versus) return man;
+            uint x = unchecked((uint)(long)seed * 2654435761u + (uint)(corner * 2 + place) * 40503u + 0x9e3779b9u);
+            x ^= x >> 15;
+            x = unchecked(x * 2246822519u);
+            x ^= x >> 13;
+            return content.Editor.BoutFighter(man, content.IsMounted(man), false, new Rng(x));
         }
 
         /// <summary>A versus side's chosen kit (`kits.red`, `kits.blue`) put on the side's first man: his armour, and on a horse or on foot.</summary>
