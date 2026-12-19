@@ -34,6 +34,9 @@ namespace Hacs.Game.Host
             public int Frames;
             public int FeelSeen, LookSeen;
             public string LookMe;
+            /// <summary>The loose packet last sent and whether it held any weapon (LoosePacket).</summary>
+            public string LooseText;
+            public bool LooseSent;
             public bool Key, Bannered;
             /// <summary>(slice S5) The battle HUD's reader of this bout's world (BattleReading.cs).</summary>
             public readonly BattleTally Tally = new BattleTally();
@@ -290,6 +293,7 @@ namespace Hacs.Game.Host
             if (_bout.Guide != null) TutorialTick(_data.Tutorial, _bout.Guide, dt * speed);
             FeelPacket(world);
             LookPacket(world);
+            LoosePacket(world);
             SoundFrame typed = SoundRent?.Invoke();
             if (typed != null)
             {

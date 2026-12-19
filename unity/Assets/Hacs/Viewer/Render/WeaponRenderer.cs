@@ -106,6 +106,16 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>Add the weapons standing in wounds (the source's latest): drawn as a held one is, in its kind's batch.</summary>
+        public void AddLoose(IFrameSource source)
+        {
+            var loose = source.Loose;
+            var weapons = source.Weapons;
+            for (int n = 0; n < loose.Count; n++)
+                for (int k = 0; k < weapons.Count; k++)
+                    if (weapons[k].Kind == loose[n].Kind) { AddWeapon(k, loose[n].Arms, 0); break; }
+        }
+
         private void AddWeapon(int kind, float[] arms, int i)
         {
             if (!HasWeaponMesh(kind)) return;

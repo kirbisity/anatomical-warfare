@@ -56,6 +56,13 @@ namespace Hacs.Viewer
     [Serializable]
     public sealed class LookPacket { public LookBlow[] blows = Array.Empty<LookBlow>(); public bool has; public LookMe me = new LookMe(); }
 
+    /// <summary>The loose packet (LivePackets.Loose): each weapon standing in a wound, its kind and its grip, +y and +z in the JS axes.</summary>
+    [Serializable]
+    public sealed class LoosePacket { public LooseRow[] w = Array.Empty<LooseRow>(); }
+
+    [Serializable]
+    public sealed class LooseRow { public string k; public float[] o, y, z; }
+
     [Serializable]
     public sealed class FeelPacket { public FeelEvent[] events = Array.Empty<FeelEvent>(); }
 

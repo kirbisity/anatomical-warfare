@@ -24,6 +24,8 @@ namespace Hacs.Game.Host
             Recording = 0x89, Player = 0x8a, Banner = 0x8b, Feel = 0x8c, Sound = 0x8d, Look = 0x8e, Error = 0x8f;
         /// <summary>HRPL v14 only (HrplRebuilt): a man's header record made again, to apply from a frame. Never sent below v14.</summary>
         public const byte Rebuilt = 0x90;
+        /// <summary>C# only (no JS twin): the weapons left in wounds (lodge.js carryStuck), each where it stands now; JSON, sent when they moved.</summary>
+        public const byte Loose = 0x91;
         public const int TableWeapon = 0, TableShield = 1, TableKind = 2, TableText = 3;
         public const int TickKeyframe = 1, FrameKeyframe = 1, WoundsStart = 1, StatusCut = 1, StatusVerdict = 2;
         public const int ManPlayer = 1, ManPanicked = 2, ManDazed = 4, ManReeling = 8, ManBleedingFast = 16;
@@ -57,6 +59,7 @@ namespace Hacs.Game.Host
                 case Look: return "look";
                 case Error: return "error";
                 case Rebuilt: return "rebuilt";
+                case Loose: return "loose";
                 default: return "0x" + Hex[kind >> 4] + Hex[kind & 15];
             }
         }

@@ -22,7 +22,7 @@ namespace Hacs.Viewer
     {
         public const int KeyEvery = 32;
         /// <summary>The packet kinds the sidecar sends (PROTOCOL.md).</summary>
-        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, SoundKind = 0x8d, Error = 0x8f;
+        public const byte Hello = 0x81, Ready = 0x82, Header = 0x83, Table = 0x84, Frame = 0x85, EventsKind = 0x86, WoundsKind = 0x87, StatusKind = 0x88, RecordingKind = 0x89, PlayerKind = 0x8a, BannerKind = 0x8b, FeelKind = 0x8c, LookKind = 0x8e, LooseKind = 0x91, SoundKind = 0x8d, Error = 0x8f;
         /// <summary>HRPL v14 (PROTOCOL.md 0x90): a man's header record again, from a frame (his kit was changed mid-fight). The C# host sends it when it speaks 14.</summary>
         public const byte RebuiltKind = 0x90;
 
@@ -41,6 +41,7 @@ namespace Hacs.Viewer
         private int[] _head;
         private int[] _rebuiltSerial, _rebuiltFrame;
         private readonly List<WeaponInfo> _weapons = new List<WeaponInfo>();
+        private readonly List<LooseWeapon> _loose = new List<LooseWeapon>();
         private readonly List<ShieldInfo> _shields = new List<ShieldInfo>();
         private readonly List<string> _kinds = new List<string>();
         private readonly List<string> _texts = new List<string> { "" };
@@ -124,6 +125,7 @@ namespace Hacs.Viewer
         /// <summary>Raised on the main thread when a REBUILT packet has been applied: the man's index. <see cref="Fighter"/> is already his new record, and <see cref="RebuiltSerial"/> his count.</summary>
         public event Action<int> FighterRebuilt;
         public IReadOnlyList<WeaponInfo> Weapons => _weapons;
+        public IReadOnlyList<LooseWeapon> Loose => _loose;
         public IReadOnlyList<ShieldInfo> Shields => _shields;
         public IReadOnlyList<FightEvent> Events => _events;
         public bool HasArms => _h != null && _h.Version >= RecordedJsFrames.ArmsVersion;
@@ -228,6 +230,7 @@ namespace Hacs.Viewer
             switch (kind)
             {
                 case Ready:
+                    _loose.Clear();
                     Bout = (int)c.U32();
                     MadeHash = c.U32();
                     return false;
@@ -295,6 +298,23 @@ namespace Hacs.Viewer
                 case FeelKind:
                     foreach (FeelEvent fe in UnityEngine.JsonUtility.FromJson<FeelPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).events) Feel.Enqueue(fe);
                     return false;
+                case LooseKind:
+                {
+                    LooseRow[] rows = UnityEngine.JsonUtility.FromJson<LoosePacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length)).w;
+                    _loose.Clear();
+                    for (int i = 0; i < rows.Length; i++)
+                    {
+                        // (the buffer's arms hold the JS vectors with z negated: HrplReader.CopyPoints)
+                        var one = new LooseWeapon { Kind = rows[i].k };
+                        for (int a = 0; a < 3; a++)
+                        {
+                            one.Arms[a] = rows[i].o[a]; one.Arms[3 + a] = rows[i].y[a]; one.Arms[6 + a] = rows[i].z[a];
+                        }
+                        one.Arms[2] = -one.Arms[2]; one.Arms[5] = -one.Arms[5]; one.Arms[8] = -one.Arms[8];
+                        _loose.Add(one);
+                    }
+                    return false;
+                }
                 case LookKind:
                 {
                     LookPacket look = UnityEngine.JsonUtility.FromJson<LookPacket>(System.Text.Encoding.UTF8.GetString(payload, 0, length));
