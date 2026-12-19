@@ -47,6 +47,8 @@ namespace Hacs.Viewer.Env.Plants
             ["plain"] = new Kinds { Tall = -1, Shrub = 2, Foot = 6, Fern = 5, Rocks = 0.9, Sides = new[] { Side.Rocks, Side.Scrub, Side.Rocks, Side.Scrub } },
             // Mobei, 119 BC: the Gobi's gravel steppe: bands of stones with thorn and bunch grass
             ["mobei"] = new Kinds { Tall = -1, Shrub = 6, Foot = 5, Fern = 5, Sides = new[] { Side.Rocks, Side.Rocks, Side.Rocks, Side.Rocks } },
+            // Carrhae, 53 BC: the Harran plain: stone and thorn
+            ["carrhae"] = new Kinds { Tall = -1, Shrub = 6, Foot = 5, Fern = 6, Sides = new[] { Side.Rocks, Side.Scrub, Side.Rocks, Side.Rocks } },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>
