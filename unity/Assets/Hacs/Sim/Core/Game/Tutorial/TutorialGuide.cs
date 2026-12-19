@@ -28,6 +28,12 @@ namespace Hacs.Game.Tutorial
         public string Title, ZhTitle, Touch, ZhTouch, Mouse, ZhMouse;
         /// <summary>The battle's mistake held (its key), or null; and its words.</summary>
         public string Mistake, MistakeTitle, MistakeZhTitle, MistakeText, MistakeZhText;
+        /// <summary>The ground guide the held mistake draws ('range' or 'flank'), else null; set with the four below while a mistake is held, all null/0 otherwise.</summary>
+        public string Guide;
+        /// <summary>The matchlock's effective range in m (BattleWatch.Range); 0 with no mistake held.</summary>
+        public double GuideRange;
+        /// <summary>[x, z] in the sim's axes: his gunners' middle, the standing spearmen's middle (null where none is left), and the way the spearmen face (a unit [x, z]).</summary>
+        public double[] GuideShotCentre, GuideEnemyCentre, GuideEnemyFacing;
 
         /// <summary>The step's title in 'zh' or English (a Chinese word missing is the English).</summary>
         public string TitleIn(string lang) => lang == "zh" && !string.IsNullOrEmpty(ZhTitle) ? ZhTitle : Title;
@@ -352,6 +358,12 @@ namespace Hacs.Game.Tutorial
                 {
                     view.Mistake = mistake;
                     view.MistakeTitle = words.Title; view.MistakeZhTitle = words.ZhTitle; view.MistakeText = words.Text; view.MistakeZhText = words.ZhText;
+                    // (The guides' data, from the watch's own reads: the same men and facing its judging uses.)
+                    view.Guide = words.Guide;
+                    view.GuideRange = _watch.Range;
+                    view.GuideShotCentre = _watch.ShotCentre();
+                    view.GuideEnemyCentre = _watch.EnemyCentre();
+                    view.GuideEnemyFacing = _watch.EnemyFacing();
                 }
             }
             // (a card the same as the last keeps it and its serial, so a reader does not redraw each tick)

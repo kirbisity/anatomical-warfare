@@ -1,0 +1,22 @@
+{
+  "name": "Hacs.Viewer.Guides.Editor",
+  "rootNamespace": "Hacs.Viewer.Guides.Editor",
+  "references": [
+    "Hacs.Sim",
+    "Hacs.Viewer",
+    "Hacs.Menu",
+    "Hacs.Menu.UI",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

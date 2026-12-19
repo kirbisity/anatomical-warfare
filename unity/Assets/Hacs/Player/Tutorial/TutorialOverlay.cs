@@ -68,6 +68,7 @@ namespace Hacs.Player.Tutorial
             _document = gameObject.AddComponent<UIDocument>();
             _document.panelSettings = _settings;
             Build(_document.rootVisualElement);
+            gameObject.AddComponent<Hacs.Viewer.Guides.TutorialGuides>(); // the ground's guides (mac/tutorial-guides)
         }
 
         private void OnDestroy()
