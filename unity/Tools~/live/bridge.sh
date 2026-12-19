@@ -50,12 +50,13 @@ cmd_start() {
   winproj="$(cygpath -w "$PROJECT")"; winexe="$(cygpath -w "$exe")"; winlog="$(cygpath -w "$LIVE/editor.log")"
   # (started straight from bash and detached: cmd.exe "start" from Git Bash launched nothing.
   #  -batchmode with no -quit: the editor keeps ticking and needs no Hub sign-in token; a windowed editor quit at once with "Access token is unavailable")
-  nohup "$exe" -batchmode -projectPath "$winproj" -mute -job-worker-count 2 -logFile "$winlog" >/dev/null 2>&1 &
+  nohup "$exe" -batchmode -hacsLive -projectPath "$winproj" -mute -job-worker-count 2 -logFile "$winlog" >/dev/null 2>&1 &
   disown 2>/dev/null || true
   echo "bridge: starting the editor on $winproj (log $LIVE/editor.log); waiting up to $wait s for the first import"
   local t=0
   while [ "$t" -lt "$wait" ]; do
     if [ "$(beat_age)" -lt 8 ]; then echo "bridge: up after $t s"; return 0; fi
+    if [ "$t" -ge 15 ] && [ -z "$(unity_pids)" ]; then echo "bridge: the editor exited after $t s (compile errors? see $LIVE/editor.log)" >&2; grep "error CS" "$LIVE/editor.log" | sort -u | head -5 >&2; return 1; fi
     sleep 3; t=$((t + 3))
   done
   echo "bridge: the editor did not answer in $wait s (see $LIVE/editor.log)" >&2
