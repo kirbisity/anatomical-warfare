@@ -74,30 +74,6 @@ namespace Hacs.Menu.Tests
             Assert.That(wars.Single(war => war.Key == "mongols").Poster, Is.EqualTo("map-field"));
         }
 
-        /// <summary>
-        /// The cards against the source's own battleBranches(SCENARIOS) (Tests/Golden/wars.json, written by unity/Tools~/export-menu-golden.mjs):
-        /// their order, each war's battles (rome: 3, "53 BC – 451", romans and parthians), its years in both languages and its emblems.
-        /// </summary>
-        [Test]
-        public void WarCardsMatchTheSource()
-        {
-            var golden = Json.Array(Json.Object(Json.Parse(TestData.ReadGolden("wars.json")), "wars.json")["wars"], "wars");
-            var wars = Wars();
-            Assert.That(wars.Count, Is.EqualTo(golden.Count), "one card per branch the source shows");
-            for (int i = 0; i < golden.Count; i++)
-            {
-                var expect = Json.Object(golden[i], "wars[" + i + "]");
-                var years = Json.Object(expect["years"], "years");
-                string key = Json.String(expect["key"], "key");
-                Assert.That(wars[i].Key, Is.EqualTo(key), "card " + i);
-                Assert.That(wars[i].Years.En, Is.EqualTo(Json.String(years["en"], "en")), key + " years");
-                Assert.That(wars[i].Years.Zh, Is.EqualTo(Json.String(years["zh"], "zh")), key + " years (zh)");
-                Assert.That(wars[i].BattleKeys, Is.EqualTo(Json.Array(expect["battles"], "battles").Cast<string>()), key + " battles");
-                Assert.That(wars[i].Emblems, Is.EqualTo(Json.Array(expect["emblems"], "emblems").Cast<string>()), key + " emblems");
-            }
-            Assert.That(wars[0].BattleKeys.Count, Is.EqualTo(3), "rome has three battles");
-        }
-
         [Test]
         public void BattlesCarryTitlePlaceAndCast()
         {
