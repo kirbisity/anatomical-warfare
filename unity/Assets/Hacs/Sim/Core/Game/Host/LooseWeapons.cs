@@ -22,10 +22,23 @@ namespace Hacs.Game.Host
             var json = new JsJson().Open();
             json.Key("w").OpenArray();
             count = 0;
+            // Only what is sent is capped (the world's Debris stays whole for the rules and pick-up): of the lying weapons, the newest MostDropped.
+            int skipDropped = 0;
+            if (withDropped)
+            {
+                int lying = 0;
+                for (int i = 0; i < world.Debris.Count; i++)
+                {
+                    Debris d = world.Debris[i];
+                    if (d.Kind == "weapon" && d.Stuck == null && d.Taken != true && d.Weapon != null) lying++;
+                }
+                if (lying > MostDropped) skipDropped = lying - MostDropped;
+            }
             for (int i = 0; i < world.Debris.Count; i++)
             {
                 Debris piece = world.Debris[i];
                 if (piece.Kind != "weapon" || (piece.Stuck == null && !withDropped) || piece.Taken == true || piece.Weapon == null) continue;
+                if (piece.Stuck == null && skipDropped > 0) { skipDropped--; continue; }
                 WeaponSpec spec = JsObj.At(t.Weapons.Weapons, piece.Weapon);
                 if (spec == null) continue;
                 double back = ((spec.Length ?? 0) - (spec.Handle ?? 0)) / 2;
@@ -45,6 +58,9 @@ namespace Hacs.Game.Host
             if (withDropped) count += Shots(world, json);
             return json.Close().Text;
         }
+
+        /// <summary>Most lying (dropped) weapons sent, the newest kept: a 500-man battle's drop pile stays bounded for the viewer's pool; lodged ones are never cut.</summary>
+        public const int MostDropped = 512;
 
         /// <summary>Most arrows sent in one packet (a battle's volleys are no more than this to the eye).</summary>
         public const int MostArrows = 300;

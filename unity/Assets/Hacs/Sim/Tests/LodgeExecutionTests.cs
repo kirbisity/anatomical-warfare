@@ -67,6 +67,21 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TheDroppedWeaponsSentAreCappedToTheNewestAndTheWorldKeepsAll()
+        {
+            World world = Duel("longsword");
+            string kind = world.Fighters[0].Weapon.Kind;
+            int extra = 10;
+            for (int i = 0; i < LooseWeapons.MostDropped + extra; i++)
+                world.Debris.Add(new Debris { Id = world.Debris.Count, Kind = "weapon", Weapon = kind, X = new double[] { i, 0.05, 1 }, Q = new double[] { 0, 0, 0, 1 } });
+            string text = LooseWeapons.Json(T, world, true, out int sent);
+            Assert.That(sent, Is.EqualTo(LooseWeapons.MostDropped));
+            Assert.That(world.Debris.Count, Is.EqualTo(LooseWeapons.MostDropped + extra), "the world's record stays whole");
+            Assert.That(text, Does.Not.Contain("\"o\":[" + (extra - 1) + ","), "the oldest are cut");
+            Assert.That(text, Does.Contain("\"o\":[" + (LooseWeapons.MostDropped + extra - 1) + ","), "the newest stays");
+        }
+
+        [Test]
         public void ALodgedWeaponIsSentWhereItStandsInTheWound()
         {
             World world = Duel("longsword");
