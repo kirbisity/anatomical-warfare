@@ -37,6 +37,8 @@ namespace Hacs.Viewer.Env.Plants
             ["field"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7 },
             // the meadow (bouts, custom): a village green on a down among wooded ridges: hedgerows on the sides the camera looks across, the down's wood behind
             ["meadow"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7 },
+            // Agincourt, 1415: the ploughed field between the woods of Azincourt and Tramecourt (the sim's own wood edges close in on its flanks, ±z); hedges at its ends
+            ["agincourt"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 3, Sides = new[] { Side.Wood, Side.Wood, Side.Scrub, Side.Hedge } },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>
