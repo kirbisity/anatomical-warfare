@@ -75,13 +75,13 @@ namespace Hacs.Menu.UI
             _factions.schedule.Execute(() => Reveal(_factions));
         }
 
-        private static void Reveal(ScrollView row)
+        internal static void Reveal(ScrollView row)
         {
             VisualElement chosen = row.Q(className: "tab-on");
             if (chosen != null && row.panel != null) row.ScrollTo(chosen);
         }
 
-        private static ScrollView Row(string name)
+        internal static ScrollView Row(string name)
         {
             var row = new ScrollView(ScrollViewMode.Horizontal) { name = name };
             row.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -99,7 +99,7 @@ namespace Hacs.Menu.UI
             return row;
         }
 
-        private static Button Tab(string name, string label, string colour, bool on, string tip, VisualElement mark, Action pressed)
+        internal static Button Tab(string name, string label, string colour, bool on, string tip, VisualElement mark, Action pressed)
         {
             Color accent = PickerStyle.Parse(colour, PickerStyle.Gold);
             Button tab = PickerStyle.Flat(name, 13);

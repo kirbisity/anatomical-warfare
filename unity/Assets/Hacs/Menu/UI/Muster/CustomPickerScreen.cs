@@ -1,31 +1,41 @@
 using System;
 using System.Collections.Generic;
 using Hacs.Menu.Setup;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Hacs.Menu.UI
 {
     /// <summary>
-    /// The custom battle's picker (custombattle.js, first pass): the ground, the red side's faction and the blue side's, each from a row of plates, then
-    /// "Set up the armies" hands the three keys to the router, which opens the battle setup on them (where the units are picked and placed).
+    /// The custom battle's first screen (custombattleview.js picker): the ground as cards (icon and the battle's picture) in a row that scrolls sideways, the ground's own weathers
+    /// beside it (shown where there is more than one), and for each side a header of its factions' emblems with its Ally button, a row of region tabs, that region's factions, and
+    /// the side's men in a line. At the foot, "Fight as it is" and "Fighters &amp; placing". What is picked is a <see cref="CustomPick"/> (all of it read from the content);
+    /// the region tabs and faction tabs are the Deadliest Warrior picker's (<see cref="CornerPicker.Tab"/>, <see cref="EmblemMarks"/>). On a phone each row scrolls sideways and the sides stack.
     /// </summary>
     public sealed class CustomPickerScreen : IDisposable
     {
-        private readonly Strings _strings;
-        private string _map, _red, _blue, _weather;
-        private readonly List<string> _redAllies = new List<string>(), _blueAllies = new List<string>();
-        private readonly SetupDesk _desk;
-        private VisualElement _weathers, _redAllyRow, _blueAllyRow;
-        private Label _weatherHeading;
-        private readonly Dictionary<string, Button> _maps = new Dictionary<string, Button>(), _reds = new Dictionary<string, Button>(), _blues = new Dictionary<string, Button>();
+        private const float CardWidth = 112f;
+        private const float CardThumb = 62f;
 
-        public CustomPickerScreen(SetupDesk desk, Strings strings, bool hasLast = false)
+        private readonly Strings _strings;
+        private readonly SetupDesk _desk;
+        private readonly CustomPick _pick;
+        private readonly IReadOnlyDictionary<string, Texture2D> _images;
+        private readonly VisualElement _ground, _sides;
+        private readonly VisualElement[] _sideBox = new VisualElement[2];
+        private ScrollView _maps;
+        private VisualElement _weatherBox;
+        private Button _quick;
+        private bool _narrow;
+
+        public CustomPickerScreen(SetupDesk desk, Strings strings, bool hasLast = false, IReadOnlyDictionary<string, Texture2D> images = null)
         {
-            if (desk == null) throw new ArgumentNullException(nameof(desk));
-            _desk = desk;
+            _desk = desk ?? throw new ArgumentNullException(nameof(desk));
             _strings = strings ?? throw new ArgumentNullException(nameof(strings));
+            _images = images;
+            _pick = new CustomPick(desk);
             Root = SetupKit.Screen(W("custom"), W("back"), () => Back?.Invoke(), out VisualElement body);
-            body.Add(SetupKit.Text(W("customNote"), 14f, false, SetupKit.Muted));
+            body.Add(SetupKit.Text(_strings.T("battle.customLede"), 14f, false, SetupKit.Muted));
             if (hasLast)
             {
                 Button last = SetupKit.Pill(W("lastCustom"), () => LastChosen?.Invoke(), 16f);
@@ -36,104 +46,47 @@ namespace Hacs.Menu.UI
 
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.style.flexGrow = 1;
+            scroll.style.flexShrink = 1;
             scroll.style.marginTop = 10;
             body.Add(scroll);
             VisualElement page = scroll.contentContainer;
 
-            page.Add(Heading("ground"));
-            VisualElement grounds = SetupKit.Row();
-            foreach (string key in desk.Grounds) // js-for-of
+            _ground = SetupKit.Column();
+            page.Add(_ground);
+            _sides = new VisualElement();
+            _sides.style.flexDirection = FlexDirection.Row;
+            _sides.style.marginTop = 6;
+            for (int i = 0; i < 2; i++)
             {
-                string map = key;
-                Button button = SetupKit.Pill(strings.Name(desk.MapLabel(key)), () => { _map = map; Mark(_maps, map); ShowWeathers(); });
-                _maps[key] = button;
-                grounds.Add(button);
+                _sideBox[i] = SetupKit.Column();
+                _sideBox[i].style.flexGrow = 1;
+                _sideBox[i].style.flexBasis = 0;
+                _sideBox[i].style.minWidth = 0;
+                _sideBox[i].style.marginRight = i == 0 ? 12 : 0;
+                _sides.Add(_sideBox[i]);
             }
-            page.Add(grounds);
+            page.Add(_sides);
 
-            // the ground's weather (the weathers its content allows; none shown where it has none of its own)
-            _weatherHeading = Heading("battle.weather", true);
-            page.Add(_weatherHeading);
-            _weathers = SetupKit.Row();
-            page.Add(_weathers);
+            // the foot: both buttons stay in view whatever the page's height
+            VisualElement foot = SetupKit.Row();
+            foot.style.flexShrink = 0;
+            foot.style.marginTop = 10;
+            _quick = SetupKit.Pill(_strings.T("battle.fightAsIs"), () => { if (_pick.CanFight) FightAsIs?.Invoke(_pick.Sheet()); }, 16f);
+            Button next = SetupKit.Pill(_strings.T("battle.placing"), () => Chosen?.Invoke(_pick.Sheet()), 18f);
+            SetupKit.Mark(next, true);
+            foot.Add(_quick);
+            foot.Add(next);
+            body.Add(foot);
 
-            page.Add(Heading("redFaction"));
-            page.Add(FactionRow(desk, _reds, key => { _red = key; _redAllies.Remove(key); ShowAllies(); }));
-            _redAllyRow = SetupKit.Row();
-            page.Add(_redAllyRow);
-            page.Add(Heading("blueFaction"));
-            page.Add(FactionRow(desk, _blues, key => { _blue = key; _blueAllies.Remove(key); ShowAllies(); }));
-            _blueAllyRow = SetupKit.Row();
-            page.Add(_blueAllyRow);
-
-            Button next = SetupKit.Pill(W("next"), () => Chosen?.Invoke(_map, _red, _blue), 20f);
-            next.style.marginTop = 14;
-            next.style.alignSelf = Align.FlexStart;
-            page.Add(next);
-
-            IReadOnlyList<FactionOption> factions = desk.Factions.Factions;
-            _map = desk.Grounds.Count > 0 ? desk.Grounds[0] : null;
-            _red = factions.Count > 0 ? factions[0].Key : null;
-            _blue = factions.Count > 1 ? factions[1].Key : _red;
-            Mark(_maps, _map);
-            Mark(_reds, _red);
-            Mark(_blues, _blue);
-            ShowWeathers();
-            ShowAllies();
+            Root.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.width, e.newRect.height));
+            Refresh();
         }
+
+        /// <summary>The picks made (ground, weather, each side's factions).</summary>
+        public CustomPick Pick => _pick;
 
         /// <summary>The weather picked (a key of the ground's weathers), or null where the ground has none.</summary>
-        public string Weather => _weather;
-
-        /// <summary>The factions picked as allies of the red side and of the blue (none by default).</summary>
-        public IReadOnlyList<string> RedAllies => _redAllies;
-
-        public IReadOnlyList<string> BlueAllies => _blueAllies;
-
-        private void ShowWeathers()
-        {
-            _weathers.Clear();
-            CustomWeathers weathers = _map == null ? null : _desk.WeathersOf(_map);
-            if (weathers == null || !weathers.Has(_weather)) _weather = weathers?.Default;
-            _weatherHeading.style.display = weathers != null && weathers.Options.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (weathers == null) return;
-            var buttons = new Dictionary<string, Button>();
-            foreach (WeatherOption option in weathers.Options) // js-for-of
-            {
-                string key = option.Key;
-                Button button = SetupKit.Pill(_strings.Name(option.Label), () => { _weather = key; Mark(buttons, key); }, 13f);
-                buttons[key] = button;
-                _weathers.Add(button);
-            }
-            Mark(buttons, _weather);
-        }
-
-        // each side's allies: the other factions as plates to add to the side or take off, the content's most a side (battle.ally)
-        private void ShowAllies()
-        {
-            Allies(_redAllyRow, _red, _redAllies);
-            Allies(_blueAllyRow, _blue, _blueAllies);
-        }
-
-        private void Allies(VisualElement row, string own, List<string> allies)
-        {
-            row.Clear();
-            if (_desk.MaxAllies < 1) return;
-            row.Add(SetupKit.Text(_strings.T("battle.ally") + ":", 12f, true, SetupKit.Muted));
-            foreach (FactionOption faction in _desk.Factions.Factions) // js-for-of
-            {
-                if (faction.Key == own) continue;
-                string key = faction.Key;
-                Button button = SetupKit.Pill(_strings.Name(faction.Label), () =>
-                {
-                    if (!allies.Remove(key) && allies.Count < _desk.MaxAllies) allies.Add(key);
-                    ShowAllies();
-                }, 12f);
-                SetupKit.Mark(button, allies.Contains(key));
-                row.Add(button);
-            }
-            row.Add(SetupKit.Text(_strings.T("battle.allyHint"), 11f, false, SetupKit.Muted));
-        }
+        public string Weather => _pick.Weather;
 
         public VisualElement Root { get; }
 
@@ -142,39 +95,225 @@ namespace Hacs.Menu.UI
         /// <summary>"Continue the last custom battle" was pressed (shown only where one was kept).</summary>
         public event Action LastChosen;
 
-        /// <summary>"Set up the armies" was pressed: the ground's key, the red side's faction and the blue side's.</summary>
-        public event Action<string, string, string> Chosen;
+        /// <summary>"Fighters and placing" was pressed: the battle as picked, for the setup screen.</summary>
+        public event Action<MusterSheet> Chosen;
+
+        /// <summary>"Fight as it is" was pressed (both sides have men): the battle as picked, to fight at once.</summary>
+        public event Action<MusterSheet> FightAsIs;
 
         public void Dispose()
         {
         }
 
+        // a phone (Breakpoints.Narrow) stacks the two sides and puts the weather under the ground; every row scrolls sideways at any width
+        private void Fit(float width, float height)
+        {
+            bool narrow = Breakpoints.Narrow(width, height);
+            if (narrow == _narrow) return;
+            _narrow = narrow;
+            _sides.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+            for (int i = 0; i < 2; i++) _sideBox[i].style.marginRight = narrow ? 0 : (i == 0 ? 12 : 0);
+            if (_weatherBox != null) _weatherBox.parent.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+        }
+
         private string W(string key) => SetupWords.Of(_strings, key);
 
-        private Label Heading(string key, bool shared = false)
+        private string Words(string english)
         {
-            Label label = SetupKit.Text(shared ? _strings.T(key) : W(key), 12f, true, SetupKit.Gold);
-            label.style.marginTop = 12;
+            // a unit's label may join names with " · " (custombattleview.js: split(SEP).map(tname).join(SEP))
+            string[] parts = english.Split(new[] { " · " }, StringSplitOptions.None);
+            for (int i = 0; i < parts.Length; i++) parts[i] = _strings.Name(parts[i]);
+            return string.Join(" · ", parts);
+        }
+
+        private Label Heading(string text)
+        {
+            Label label = SetupKit.Text(text, 12f, true, SetupKit.Gold);
+            label.style.marginTop = 4;
             label.style.marginBottom = 4;
             return label;
         }
 
-        private VisualElement FactionRow(SetupDesk desk, Dictionary<string, Button> into, Action<string> set)
+        private void Refresh()
         {
-            VisualElement row = SetupKit.Row();
-            foreach (FactionOption faction in desk.Factions.Factions) // js-for-of
-            {
-                string key = faction.Key;
-                Button button = SetupKit.Pill(_strings.Name(faction.Label), () => { set(key); Mark(into, key); }, 13f);
-                into[key] = button;
-                row.Add(button);
-            }
-            return row;
+            RefreshGround();
+            RefreshSide(0, "red");
+            RefreshSide(1, "blue");
+            _quick.SetEnabled(_pick.CanFight);
+            _quick.style.opacity = _pick.CanFight ? 1f : 0.45f;
         }
 
-        private static void Mark(Dictionary<string, Button> plates, string key)
+        // ---- The ground and its weather -----------------------------------------------------------------------------------------------------
+
+        private void RefreshGround()
         {
-            foreach (KeyValuePair<string, Button> each in plates) SetupKit.Mark(each.Value, each.Key == key); // js-for-of
+            _ground.Clear();
+            _ground.Add(Heading(_strings.T("battle.ground")));
+            var line = new VisualElement();
+            line.style.flexDirection = _narrow ? FlexDirection.Column : FlexDirection.Row;
+            line.style.alignItems = _narrow ? Align.Stretch : Align.FlexStart;
+            _ground.Add(line);
+
+            _maps = CornerPicker.Row("maps");
+            foreach (string key in _desk.Grounds) // js-for-of
+            {
+                string map = key;
+                _maps.Add(Card(map, _pick.Map == map));
+            }
+            _maps.style.flexShrink = 1;
+            _maps.style.flexGrow = 1;
+            _maps.style.minWidth = 0;
+            line.Add(_maps);
+
+            _weatherBox = null;
+            if (_pick.WeathersShown)
+            {
+                _weatherBox = SetupKit.Column();
+                _weatherBox.style.flexShrink = 0;
+                _weatherBox.style.marginLeft = _narrow ? 0 : 10;
+                _weatherBox.Add(Heading(_strings.T("battle.weather")));
+                ScrollView row = CornerPicker.Row("weathers");
+                foreach (WeatherOption option in _pick.Weathers.Options) // js-for-of
+                {
+                    string key = option.Key;
+                    VisualElement mark = EmblemMarks.Make(null, option.Icon, EmblemMarks.TabSize);
+                    row.Add(CornerPicker.Tab("weather-" + key, _strings.Name(option.Label), "#D9B35E", _pick.Weather == key, "", mark, () =>
+                    {
+                        if (_pick.PickWeather(key)) Refresh();
+                    }));
+                }
+                _weatherBox.Add(row);
+                line.Add(_weatherBox);
+                row.schedule.Execute(() => CornerPicker.Reveal(row));
+            }
+            _maps.schedule.Execute(() => CornerPicker.Reveal(_maps));
+        }
+
+        // a ground's card: its picture (the battle's thumbnail where the port has one, else its icon) over its name
+        private Button Card(string map, bool on)
+        {
+            Button card = SetupKit.Pill("", () => { if (_pick.PickMap(map)) Refresh(); }, 12f);
+            card.name = "map-" + map;
+            card.style.width = CardWidth;
+            card.style.flexShrink = 0;
+            card.style.flexDirection = FlexDirection.Column;
+            card.style.alignItems = Align.Center;
+            card.style.paddingLeft = card.style.paddingRight = 4;
+            card.style.paddingTop = 4;
+            card.style.paddingBottom = 6;
+            SetupKit.Mark(card, on);
+            if (on) card.AddToClassList("tab-on");
+            Texture2D image = null;
+            bool picture = _images != null && _images.TryGetValue("map-" + map, out image) && image != null;
+            if (picture)
+            {
+                VisualElement thumb = Shadows.Picture(image, 3f);
+                thumb.style.borderBottomLeftRadius = thumb.style.borderBottomRightRadius = 3f;
+                thumb.style.width = CardWidth - 8f;
+                thumb.style.height = CardThumb;
+                thumb.style.marginBottom = 4;
+                card.Add(thumb);
+            }
+            string icon = _desk.MapIcon(map);
+            if (icon != null && !picture)
+            {
+                var glyph = new IconElement { icon = icon };
+                glyph.style.width = glyph.style.height = 28;
+                glyph.style.marginBottom = 4;
+                card.Add(glyph);
+            }
+            var name = new Label(_strings.Name(_desk.MapLabel(map))) { pickingMode = PickingMode.Ignore };
+            name.style.whiteSpace = WhiteSpace.Normal;
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.style.unityFontStyleAndWeight = FontStyle.Bold;
+            name.style.color = on ? SetupKit.OnGold : SetupKit.Ink;
+            card.Add(name);
+            return card;
+        }
+
+        // ---- A side ------------------------------------------------------------------------------------------------------------------------------
+
+        private void RefreshSide(int index, string corner)
+        {
+            VisualElement box = _sideBox[index];
+            box.Clear();
+            string region = _pick.Region(corner);
+            IReadOnlyList<string> held = _pick.Held(corner);
+            bool adding = _pick.Adding(corner);
+
+            // the head: the emblems of the factions held, the side's name, and its Ally button
+            VisualElement top = SetupKit.Row();
+            top.style.flexWrap = Wrap.NoWrap;
+            top.style.justifyContent = Justify.SpaceBetween;
+            VisualElement title = SetupKit.Row();
+            title.style.flexWrap = Wrap.NoWrap;
+            foreach (string key in held) // js-for-of
+            {
+                FactionOption faction = _desk.Factions.Find(key);
+                VisualElement mark = EmblemMarks.Make(key, faction?.Glyph, EmblemMarks.TabSize);
+                if (mark != null) title.Add(mark);
+            }
+            title.Add(SetupKit.Text(_strings.T(corner == "red" ? "battle.redSide" : "battle.blueSide"), 14f, true, SetupKit.Gold));
+            top.Add(title);
+            if (_desk.MaxAllies > 0)
+            {
+                Button ally = SetupKit.Pill(_strings.T("battle.ally"), () => { _pick.ToggleAdding(corner); RefreshSide(index, corner); }, 13f);
+                ally.tooltip = _strings.T("battle.allyHint");
+                ally.style.marginRight = 0;
+                ally.style.marginBottom = 0;
+                SetupKit.Mark(ally, adding);
+                top.Add(ally);
+            }
+            box.Add(top);
+
+            // the regions, then the open one's factions
+            ScrollView regions = CornerPicker.Row("regions-" + corner);
+            regions.style.marginTop = 4;
+            foreach (RegionOption each in _desk.Factions.Regions) // js-for-of
+            {
+                RegionOption r = each;
+                regions.Add(CornerPicker.Tab("region-" + r.Key, _strings.Name(r.Label), r.Colour, r.Key == region, "", EmblemMarks.Make(EmblemMarks.RegionKey(r.Key), r.Glyph, EmblemMarks.TabSize), () =>
+                {
+                    _pick.ShowRegion(corner, r.Key);
+                    RefreshSide(index, corner);
+                }));
+            }
+            box.Add(regions);
+            ScrollView factions = CornerPicker.Row("factions-" + corner);
+            foreach (FactionOption each in _desk.Factions.In(region)) // js-for-of
+            {
+                FactionOption f = each;
+                bool isHeld = _pick.Holds(corner, f.Key);
+                Button tab = CornerPicker.Tab("faction-" + f.Key, _strings.Name(f.Label), f.Colour, isHeld, "", EmblemMarks.Make(f.Key, f.Glyph, EmblemMarks.TabSize), () =>
+                {
+                    if (_pick.PickFaction(corner, f.Key)) Refresh();
+                });
+                if (adding && _pick.Full(corner) && !isHeld) { tab.SetEnabled(false); tab.style.opacity = 0.45f; }
+                factions.Add(tab);
+            }
+            box.Add(factions);
+            box.Add(SetupKit.Text(adding ? _strings.T("battle.allyHint") : SideLine(corner, held), 13f, false, SetupKit.Muted));
+            regions.schedule.Execute(() => CornerPicker.Reveal(regions));
+            factions.schedule.Execute(() => CornerPicker.Reveal(factions));
+        }
+
+        // "Romans & Goths · 12 men · 4 Noble Knight, 4 ..." (custombattleview.js sideLine and factionNames)
+        private string SideLine(string corner, IReadOnlyList<string> held)
+        {
+            string comma = _strings.Lang == Lang.Zh ? "、" : ", ";
+            var named = new List<string>();
+            foreach (SideKind kind in _pick.Kinds(corner)) // js-for-of
+                named.Add(kind.Count + " " + Words(kind.Name) + (kind.Mounted ? _strings.T("unit.mounted") : ""));
+            var vars = new Dictionary<string, string>
+            {
+                ["n"] = _pick.Men(corner).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["named"] = named.Count > 0 ? " · " + string.Join(comma, named) : "",
+            };
+            string line = _strings.T("battle.sideLine", vars);
+            if (held.Count < 2) return line;
+            var names = new List<string>();
+            foreach (string key in held) names.Add(_strings.Name(_desk.Factions.Find(key)?.Label ?? key)); // js-for-of
+            return string.Join(_strings.Lang == Lang.Zh ? "与" : " & ", names) + " · " + line;
         }
     }
 }

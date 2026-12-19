@@ -7,12 +7,13 @@ namespace Hacs.Menu.Setup
     /// <summary>A weather a custom battle's ground allows (custombattle.js customWeathersOf): its key and its label (English; a proper name goes through Strings.Name).</summary>
     public sealed class WeatherOption
     {
-        public readonly string Key, Label;
+        public readonly string Key, Label, Icon;
 
-        public WeatherOption(string key, string label)
+        public WeatherOption(string key, string label, string icon = null)
         {
             Key = key;
             Label = label;
+            Icon = icon;
         }
     }
 
@@ -30,7 +31,7 @@ namespace Hacs.Menu.Setup
             foreach (var weather in content.Custom.CustomWeathersOf(map)) // js-for-of
             {
                 string key = weather["key"].Text();
-                list.Add(new WeatherOption(key, weather.Has("label") ? weather["label"].Text() : key));
+                list.Add(new WeatherOption(key, weather.Has("label") ? weather["label"].Text() : key, weather.Has("icon") && !weather["icon"].IsNull ? weather["icon"].Text() : null));
             }
             return new CustomWeathers(list);
         }
