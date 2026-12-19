@@ -31,6 +31,7 @@ namespace Hacs.Menu.UI
         private CustomTools _tools;
 
         private bool _stacked;
+        private ScrollView _page;
 
         private void Stack(VisualElement body, VisualElement panel, float width, float height)
         {
@@ -43,6 +44,30 @@ namespace Hacs.Menu.UI
             panel.style.marginTop = narrow ? 10 : 0;
             _floor.style.minHeight = narrow ? 200 : 240;
             _floor.style.flexShrink = 1;
+            _units.parent.parent.style.maxHeight = narrow ? new StyleLength(220f) : new StyleLength(StyleKeyword.None);
+            // a phone upright: the whole panel (the floor, the lists, the saves, Copy / Paste, Fight and the hint) is one scroll, so nothing is off the bottom
+            VisualElement root = _page != null && _page.parent != null ? _page.parent : body.parent;
+            if (narrow)
+            {
+                if (_page == null)
+                {
+                    _page = new ScrollView(ScrollViewMode.Vertical) { name = "setup-page" };
+                    _page.style.flexGrow = 1;
+                    _page.style.flexShrink = 1;
+                    _page.style.minHeight = 0;
+                }
+                root.Insert(root.IndexOf(body), _page);
+                _page.Add(body);
+                body.style.flexGrow = 0;
+                body.style.flexShrink = 0;
+            }
+            else if (_page != null && _page.parent != null)
+            {
+                root.Insert(root.IndexOf(_page), body);
+                _page.RemoveFromHierarchy();
+                body.style.flexGrow = 1;
+                body.style.flexShrink = 1;
+            }
         }
 
         /// <param name="saves">The saved sides of this setup (SideSaves), or null for a screen without them.</param>

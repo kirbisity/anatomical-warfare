@@ -30,6 +30,10 @@ namespace Hacs.Menu.UI
         private readonly VersusStagePanel _panel;
         private readonly VersusMatchPanel.RandomFightButton _randomFight;
         private readonly VersusPicker _picker;
+        private readonly VisualElement _row, _fightBar;
+        private readonly Label _vs;
+        private ScrollView _page;
+        private bool _narrow;
 
         private readonly MyFighters _mine;
         private readonly PortraitSheets _portraits;
@@ -72,7 +76,7 @@ namespace Hacs.Menu.UI
             top.Add(_create);
             Root.Add(top);
 
-            var row = new VisualElement { name = "corners" };
+            var row = _row = new VisualElement { name = "corners" };
             row.style.flexDirection = FlexDirection.Row;
             row.style.flexGrow = 1;
             row.style.flexShrink = 1;
@@ -83,7 +87,7 @@ namespace Hacs.Menu.UI
             {
                 _corners[i] = new Corner(this, i);
                 row.Add(_corners[i].Root);
-                if (i == 0) row.Add(Vs());
+                if (i == 0) row.Add(_vs = Vs());
             }
             Root.Add(row);
 
@@ -105,8 +109,15 @@ namespace Hacs.Menu.UI
             _randomFight.style.alignSelf = Align.Center;
             _randomFight.style.flexShrink = 0;
             _randomFight.style.marginTop = 8;
-            Root.Add(_fight);
-            Root.Add(_randomFight);
+            // (Fight and Random fight sit in a bar of their own: on a phone it stays at the bottom while the rest scrolls)
+            _fightBar = new VisualElement { name = "fight-bar" };
+            _fightBar.style.flexShrink = 0;
+            _fightBar.style.alignItems = Align.Center;
+            _fightBar.Add(_fight);
+            _fightBar.Add(_randomFight);
+            Root.Add(_fightBar);
+            // a phone upright (the web's narrow width): one scroll, the corners stacked, the bar kept (Breakpoints.Narrow, as the setup screen)
+            Root.RegisterCallback<GeometryChangedEvent>(e => Narrow(e.newRect.width, e.newRect.height));
 
             // the corners start on the web's factions (England against the Japanese), each carousel on its faction's flagship
             Keep(0, Stage.Red);   // a return from a fight finds the last picks kept
@@ -238,6 +249,51 @@ namespace Hacs.Menu.UI
             return button;
         }
 
+        private void Narrow(float width, float height)
+        {
+            bool narrow = width > 0 && Hacs.Menu.Breakpoints.Narrow(width, height);
+            if (narrow == _narrow) return;
+            _narrow = narrow;
+            Root.style.paddingLeft = Root.style.paddingRight = narrow ? 12 : 24;
+            Root.style.paddingTop = Root.style.paddingBottom = narrow ? 12 : 24;
+            if (narrow)
+            {
+                if (_page == null)
+                {
+                    _page = new ScrollView(ScrollViewMode.Vertical) { name = "versus-page" };
+                    _page.style.flexGrow = 1;
+                    _page.style.flexShrink = 1;
+                    _page.style.flexBasis = 0;
+                    _page.style.minHeight = 0;
+                }
+                Root.Insert(Root.IndexOf(_row), _page);
+                _page.Add(_row);
+                _page.Add(_panel.Root);
+            }
+            else if (_page != null && _page.parent != null)
+            {
+                int at = Root.IndexOf(_page);
+                _page.RemoveFromHierarchy();
+                Root.Insert(at, _row);
+                Root.Insert(at + 1, _panel.Root);
+            }
+            // the corners stacked at full width (red, VS, blue), each as tall as its words; beside each other they take the height the bar leaves
+            _row.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+            _row.style.flexGrow = narrow ? 0 : 1;
+            _row.style.flexShrink = narrow ? 0 : 1;
+            _row.style.flexBasis = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
+            _vs.style.marginLeft = _vs.style.marginRight = narrow ? 0 : 14;
+            _vs.style.marginTop = _vs.style.marginBottom = narrow ? 4 : 0;
+            _fightBar.style.flexDirection = narrow ? FlexDirection.Row : FlexDirection.Column;
+            _fightBar.style.flexWrap = narrow ? Wrap.Wrap : Wrap.NoWrap;
+            _fightBar.style.justifyContent = narrow ? Justify.Center : Justify.FlexStart;
+            _fight.style.marginTop = narrow ? 8 : 14;
+            _fight.style.paddingLeft = _fight.style.paddingRight = narrow ? 28 : 48;
+            _fight.style.marginRight = narrow ? 8 : 0;
+            _randomFight.style.marginTop = 8;
+            foreach (Corner corner in _corners) corner.Narrow(narrow);
+        }
+
         private Label Vs()
         {
             var vs = new Label(_strings.T("menu.versus.vs")) { name = "vs" };
@@ -265,6 +321,8 @@ namespace Hacs.Menu.UI
             private readonly VersusKitPanel _kitPanel;
 
             private bool _tight;
+            private ScrollView _scroll;
+            private VisualElement _content;
 
             /// <summary>A corner under <see cref="TightBelow"/> wide (a phone upright): no portrait beside the name, a smaller name, less padding, so what is left reads.</summary>
             private void Fit(float width)
@@ -275,6 +333,22 @@ namespace Hacs.Menu.UI
                 float pad = tight ? 8 : 14;
                 Root.style.paddingLeft = Root.style.paddingRight = pad;
                 _name.style.fontSize = tight ? 18 : 26;
+            }
+
+            /// <summary>
+            /// A phone upright: the corner is full width and as tall as its words, and the screen scrolls as one (no scroll of its own);
+            /// the carousel is smaller to fit. Beside the other corner (the desk) it scrolls by itself, as before.
+            /// </summary>
+            public void Narrow(bool narrow)
+            {
+                Root.style.flexGrow = narrow ? 0 : 1;
+                Root.style.flexShrink = 0;
+                Root.style.flexBasis = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
+                if (narrow) { _scroll.RemoveFromHierarchy(); Root.Add(_content); }
+                else { _scroll.Add(_content); Root.Add(_scroll); }
+                _tabs.Carousel.Compact = narrow;
+                _name.style.whiteSpace = WhiteSpace.Normal;
+                _period.style.whiteSpace = WhiteSpace.Normal;
             }
 
             public Corner(VersusScreen owner, int side)
@@ -295,10 +369,12 @@ namespace Hacs.Menu.UI
                 Root.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.width));
 
                 // (the corner scrolls where the screen is short: the carousel, kit and My fighters are taller than the old list was)
-                var body = new ScrollView(ScrollViewMode.Vertical) { name = "corner-body" };
-                body.style.flexGrow = 1;
-                body.style.flexShrink = 1;
-                Root.Add(body);
+                _scroll = new ScrollView(ScrollViewMode.Vertical) { name = "corner-body" };
+                _scroll.style.flexGrow = 1;
+                _scroll.style.flexShrink = 1;
+                Root.Add(_scroll);
+                var body = _content = new VisualElement { name = "corner-content" };
+                _scroll.Add(body);
 
                 _title = new Label { name = "corner-title" };
                 _title.style.color = colour;
