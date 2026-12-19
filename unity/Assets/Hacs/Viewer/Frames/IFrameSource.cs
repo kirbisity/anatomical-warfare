@@ -85,6 +85,9 @@ namespace Hacs.Viewer
         /// </summary>
         bool HasArms => false;
 
+        /// <summary>Weapons left in wounds (lodge.js: a blade held in a man, riding the part it is in), as the latest tick of a live C# fight placed them; none from a file.</summary>
+        IReadOnlyList<LooseWeapon> Loose => System.Array.Empty<LooseWeapon>();
+
         /// <summary>Whether <paramref name="fighter"/> has a face's expression record (slice G5c, HRPL v8's EXPR block: a man drawn in full).</summary>
         bool HasExprFor(int fighter) => false;
 
@@ -195,6 +198,13 @@ namespace Hacs.Viewer
         public string[] Finish;
         /// <summary>Where the pose floats start in the fighter's horse floats of a frame.</summary>
         public int PoseAt => Capsules * 6 + Legs * 9;
+    }
+
+    /// <summary>A weapon standing in a wound: its kind (a key of the JS WEAPONS) and where it is drawn, nine floats as <see cref="FrameBuffer.MainArms"/> holds a held one's (grip, +y, +z; z negated).</summary>
+    public sealed class LooseWeapon
+    {
+        public string Kind;
+        public readonly float[] Arms = new float[9];
     }
 
     public sealed class WeaponInfo

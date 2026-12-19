@@ -46,6 +46,17 @@ namespace Hacs.Game.Host
             TextPacket(LivePackets.Look, "{\"blows\":[" + string.Join(",", blows) + "],\"has\":" + (changed ? "true" : "false") + ",\"me\":" + (me == "null" ? "{\"none\":true}" : me) + "}");
         }
 
+        /// <summary>The weapons left in wounds as <see cref="LooseWeapons"/> writes them; sent when they changed (and once empty after the last).</summary>
+        private void LoosePacket(World world)
+        {
+            string text = LooseWeapons.Json(_data.T, world, out int count);
+            if (count == 0 && !_bout.LooseSent) return;
+            if (text == _bout.LooseText) return;
+            _bout.LooseSent = count > 0;
+            _bout.LooseText = text;
+            TextPacket(LivePackets.Loose, text);
+        }
+
         /// <summary>
         /// look.mjs lookPlayer(world, player) as JSON.stringify writes it ("null" with nobody played): the overdraft's fade and the stamina bar's two parts,
         /// his afflictions, the men whose stroke at him cannot be deflected, the men to be executed with the share of their moment left and where the mark is.
