@@ -121,7 +121,7 @@ namespace Hacs.Viewer.Showcase.Colosseum
                 // (only a man who is a gladiator wears the kit: a knight or a samurai fought in the arena keeps his own)
                 int role = RoleOf(info, i, source.FighterCount);
                 if (role == None) continue;
-                bool murmillo = role == Murmillo;
+                bool murmillo = role == Murmillo, retiarius = role == Retiarius;
                 BodyRecord body = info.Body;
                 if (body == null || body.Lengths == null) continue;
                 float head = (float)body.Lengths[BodyRecord.HeadRadius], hips = (float)body.Lengths[BodyRecord.HipSpan] * 0.5f;

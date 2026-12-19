@@ -15,7 +15,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void EveryTab_HasAMark_ACellOfTheEmblemSheetOrFailingThatAGlyph_AndEveryFactionAColourForThePreview()
         {
-            Emblems emblems = Emblems.FromJson(Hacs.Menu.Tests.TestData.Read("emblems.json"));
+            Emblems emblems = Emblems.FromJson(SetupFixture.ReadMenuData("emblems.json"));
             int cells = 0;
             foreach (PickerRegion region in Picker.Regions)
             {
