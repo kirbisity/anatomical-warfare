@@ -57,8 +57,11 @@ namespace Hacs.Menu.UI
             _budgetWord = SetupKit.Text("", 12f, false, SetupKit.Muted);
             Add(_budgetWord);
             (double least, double most) = sheet.BudgetRange;
-            var budget = new Slider((float)least, (float)most) { value = (float)sheet.BudgetScale };
-            budget.RegisterValueChangedCallback(e => { _sheet.SetBudgetScale(e.newValue); ShowWords(); });
+            // (the web's slider runs over the log2 of the scale, so a quarter to four times sits evenly about 1)
+            var budget = new Slider((float)Math.Log(least, 2), (float)Math.Log(most, 2)) { value = (float)Math.Log(sheet.BudgetScale, 2) };
+            budget.RegisterValueChangedCallback(e => { _sheet.SetBudgetScale(Math.Pow(2, e.newValue)); ShowWords(); });
+            // (let go: a game-rolled enemy is rolled again at the new budget now; one the player built is his, kept until the next Random)
+            budget.RegisterCallback<PointerUpEvent>(_ => BudgetSet(), TrickleDown.TrickleDown);
             Add(budget);
             VisualElement tools = SetupKit.Row();
             tools.Add(SetupKit.Pill(strings.T("muster.random"), RollSide, 13f));
@@ -106,8 +109,21 @@ namespace Hacs.Menu.UI
         private void ShowWords()
         {
             _tierWord.text = _strings.T("muster.tier") + ": " + Math.Round(_sheet.Tier * 100) + "%  (" + _strings.T("muster.levies") + " - " + _strings.T("muster.elite") + ")";
-            _budgetWord.text = _strings.T("muster.budget") + ": x" + _sheet.BudgetScale.ToString("0.00");
+            _budgetWord.text = _strings.T("muster.budget") + ": x" + _sheet.BudgetScale.ToString("0.00") + "  "
+                + _strings.T("muster.oz", new Dictionary<string, string> { ["n"] = Math.Round(_sheet.EnemyBudget).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) });
+            _budgetWord.tooltip = _strings.T("muster.ppp");
         }
+
+        private void BudgetSet()
+        {
+            string enemy = _sheet.PlayerCorner == "red" ? "blue" : "red";
+            if (_sheet.IsGenerated(enemy)) { _sheet.Roll(enemy); Changed?.Invoke(); }
+            else _note.text = _strings.T("muster.budgetNext");
+            ShowWords();
+        }
+
+        /// <summary>The player's cost moved (men placed or taken away): the budget line says what the enemy would be given.</summary>
+        public void Refresh() => ShowWords();
 
         private void RollSide()
         {
