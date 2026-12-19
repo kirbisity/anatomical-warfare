@@ -77,6 +77,30 @@ namespace Hacs.Sim.Tests
             }
         }
 
+        /// <summary>Every battle card's key (scenarios.js SCENARIOS), as the menu's Battle Mode starts them.</summary>
+        private static IEnumerable<TestCaseData> BattleCards()
+        {
+            List<string> keys = HostData.Value.Game.Scenarios.Keys();
+            for (int i = 0; i < keys.Count; i++) yield return new TestCaseData(keys[i]).SetName("BattleCard(" + keys[i] + ")");
+        }
+
+        /// <summary>
+        /// Lane B2 (D56): each battle card is started through the host as the menu starts it (watched, so the AI fights both sides) and stepped
+        /// 50 ticks (past the setup, into the first moves), with no error packet.
+        /// </summary>
+        [TestCaseSource(nameof(BattleCards)), Timeout(600000)]
+        public void EachBattleCardStartsAndStepsThroughTheHost(string key)
+        {
+            Run run = Start("{\"mode\":\"battle\",\"key\":\"" + key + "\"}", 3, -1);
+            Assert.That(run.Errors, Is.Empty, "the start of " + key);
+            Assert.That(run.Host.World, Is.Not.Null, "the bout's world");
+            Assert.That(run.Host.World.Fighters.Count, Is.GreaterThanOrEqualTo(2));
+            Tick(run, 50);
+            Assert.That(run.Errors, Is.Empty, "50 ticks of " + key);
+            Assert.That(run.Host.Host.Steps, Is.GreaterThanOrEqualTo(50 * (HostSpec.MostSteps - 1)), "every tick stepped its steps");
+            run.Host.Receive(LivePackets.Stop, new byte[0], 0);
+        }
+
         /// <summary>Lane INT-1: the bench and the tutorial are their rules' (Game/Modes): the bout each makes, and none without rules.</summary>
         [Test, Timeout(600000)]
         public void TheBenchAndTheTutorialAreGameModesRules_NoneWithoutThem()
