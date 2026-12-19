@@ -60,6 +60,8 @@ namespace Hacs.Viewer.Env.Plants
 
             Trees = Planting.PlantTrees(place, height, sun, keepX, keepZ, prints);
             Rocks = Planting.PlantRocks(place, height, sun, keepX, keepZ, prints);
+            // (the floor's natural edges, where the web had a rail: the owner, 2026-12-18)
+            NaturalEdges.Plant(spec.Place, spec.HalfX, spec.HalfZ, height, sun, Trees, Rocks);
             var shadows = new List<NearShadow>();
             foreach (MapShadow s in Planting.TreeShadows(Trees, sun)) shadows.Add(Near(s));
             foreach (MapShadow s in Planting.RockShadows(Rocks, sun)) shadows.Add(Near(s));

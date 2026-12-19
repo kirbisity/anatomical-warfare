@@ -144,6 +144,8 @@ namespace Hacs.Viewer.Showcase.Editor
             _still++;
             _focus = Focus(viewer);
             Capture(dir, viewer, name, log: true);
+            // (mac/natural-edges, -proofOverview: the floor and its edges from two high corners, the battle's camera put back after)
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofOverview") >= 0) Overview(dir, viewer, name);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-proofParts") >= 0)
             {
                 _partsName = name;
@@ -228,6 +230,30 @@ namespace Hacs.Viewer.Showcase.Editor
                 if (score < bestScore) { bestScore = score; best = i; }
             }
             return best;
+        }
+
+        /// <summary>Two stills from high over the floor's corners (the start camera's side, then the far one), looking at its middle; the camera put back after.</summary>
+        private static void Overview(string dir, BattleViewer viewer, string name)
+        {
+            Camera camera = viewer.ViewCamera;
+            if (camera == null || viewer.Source?.Arena == null) return;
+            float hx = Mathf.Max(8f, viewer.Source.Arena.HalfX), hz = Mathf.Max(6f, viewer.Source.Arena.HalfZ);
+            Vector3 at = camera.transform.position;
+            Quaternion turn = camera.transform.rotation;
+            RenderTexture was = camera.targetTexture;
+            int focus = _focus;
+            _focus = -1;
+            camera.targetTexture = _target;
+            for (int side = 1; side >= -1; side -= 2)
+            {
+                camera.transform.position = new Vector3(side * hx * 1.25f, Mathf.Max(hx, hz) * 0.75f, side * hz * 2.6f);
+                camera.transform.rotation = Quaternion.LookRotation(new Vector3(0, 0, 0) - camera.transform.position + Vector3.up * 2f);
+                camera.Render();
+                Capture(dir, viewer, name + (side > 0 ? "-overview-near" : "-overview-far"), log: false);
+            }
+            camera.targetTexture = was;
+            camera.transform.SetPositionAndRotation(at, turn);
+            _focus = focus;
         }
 
         private static void Capture(string dir, BattleViewer viewer, string name, bool log)

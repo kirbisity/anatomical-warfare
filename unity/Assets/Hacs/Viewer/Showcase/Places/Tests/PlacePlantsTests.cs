@@ -58,7 +58,11 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 List<PlantedTree> planted = Planting.PlantTrees(PlantTables.Place(key), height, SunOf(key), keepX, keepZ, new List<Footprint>())
                     .Where(t => Math.Abs(t.X) <= Wood.TreeReach && Math.Abs(t.Z) <= Wood.TreeReach).ToList();
                 List<PlacePlants.Stand> grown = stands.Where(s => s.Form != PlacePlants.Form.Rock).ToList();
-                Assert.That(grown.Count, Is.EqualTo(planted.Count), key + ": every tree, shrub and tuft the source plants within the wood's reach is stood");
+                // (after them the floor's natural edges, NaturalEdges: the owner, 2026-12-18, no fences round a battlefield)
+                var edgeTrees = new List<PlantedTree>();
+                NaturalEdges.Plant(key, HalfX, HalfZ, height, SunOf(key), edgeTrees, new List<PlantedRock>());
+                int edges = edgeTrees.Count(t => Math.Abs(t.X) <= Wood.TreeReach && Math.Abs(t.Z) <= Wood.TreeReach);
+                Assert.That(grown.Count, Is.EqualTo(planted.Count + edges), key + ": every tree, shrub and tuft the source plants within the wood's reach is stood, then the edges'");
                 for (int i = 0; i < planted.Count; i++)
                 {
                     Assert.That(grown[i].X, Is.EqualTo(planted[i].X), key + ": where the source put it");
