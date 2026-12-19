@@ -120,16 +120,29 @@ namespace Hacs.Viewer.Showcase.Colosseum
             _sky.SetColor("_Tint", look.SkyTint);
         }
 
+        /// <summary>
+        /// The viewer's own floor and features for a place it does not know (its green slab and field box) are not drawn while the amphitheatre stands. The viewer destroys and
+        /// rebuilds the Arena's children at every open (a rematch is a second open of the same place, under a stand kept as it was), so this is asked at each open and each frame:
+        /// it hides whatever renderers stand now that are not hidden yet.
+        /// </summary>
+        public void HideViewerArena()
+        {
+            if (_arenaHidden == null) _arenaHidden = GameObject.Find("Arena");
+            if (_arenaHidden == null) return;
+            int count = _arenaHidden.transform.childCount;
+            if (count == _arenaChildren && _arenaFirst == (count > 0 ? _arenaHidden.transform.GetChild(0) : null)) return;
+            foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            _arenaChildren = count;
+            _arenaFirst = count > 0 ? _arenaHidden.transform.GetChild(0) : null;
+        }
+        private int _arenaChildren = -1;
+        private Transform _arenaFirst;
+
         /// <summary>Queue the crowd for this frame; the clock is the fight's (a frame of the clip is the same every time).</summary>
         public void Draw(float seconds, ColosseumLook look)
         {
             Shader.SetGlobalVector("_HacsWind", new Vector4(0.94f, seconds, 0.34f, 1f));  // (w: the strength; only the crowd here asks the wind (lane 4): the stone, cloth and sand keep _Wind 0)
-            // (the viewer's own floor and features for a place it does not know: not drawn while the amphitheatre stands)
-            if (_arenaHidden == null)
-            {
-                _arenaHidden = GameObject.Find("Arena");
-                if (_arenaHidden != null) foreach (Renderer r in _arenaHidden.GetComponentsInChildren<Renderer>()) r.enabled = false;
-            }
+            HideViewerArena();
             _crowd?.Draw();
             _kit?.Draw(_viewer);
             // (the arena's sun on the men's skin: the shared surface's tan, nothing where no place sets it)

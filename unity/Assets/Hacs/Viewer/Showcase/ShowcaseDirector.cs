@@ -387,12 +387,15 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>The amphitheatre stood round the Colosseum's sand (the profile's forest switch, as the wood's): built when the place opens or a value of its build has changed.</summary>
+        private object _colosseumSource;
         private void StandColosseum(BattleViewer v)
         {
             var arena = v.Source?.Arena;
             bool want = arena != null && ShowcaseLooks.PlaceOf(v.Source) == "colosseum" && Profile.Forest && Hacs.Viewer.Showcase.Colosseum.ShowcaseColosseum.Available;
             string made = want ? JsonUtility.ToJson(ColosseumLook) + "|" + arena.HalfX + "|" + arena.HalfZ : "";
-            if (made == _colosseumMade && (_colosseum != null) == want) return;
+            // (the wear, the kit and the dust are made from the fight's record: a rematch is another record, so the amphitheatre is stood again for it)
+            if (made == _colosseumMade && (_colosseum != null) == want && ReferenceEquals(_colosseumSource, v.Source)) { _colosseum?.HideViewerArena(); return; }
+            _colosseumSource = v.Source;
             _colosseum?.Destroy(); _colosseum = null;
             _colosseumMade = made;
             if (!want) return;
