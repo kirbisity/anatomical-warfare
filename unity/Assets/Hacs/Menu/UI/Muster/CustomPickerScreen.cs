@@ -52,6 +52,7 @@ namespace Hacs.Menu.UI
             VisualElement page = scroll.contentContainer;
 
             _ground = SetupKit.Column();
+            _ground.style.flexShrink = 0;
             page.Add(_ground);
             _sides = new VisualElement();
             _sides.style.flexDirection = FlexDirection.Row;
@@ -65,6 +66,7 @@ namespace Hacs.Menu.UI
                 _sideBox[i].style.marginRight = i == 0 ? 12 : 0;
                 _sides.Add(_sideBox[i]);
             }
+            _sides.style.flexShrink = 0;
             page.Add(_sides);
 
             // the foot: both buttons stay in view whatever the page's height
@@ -113,7 +115,14 @@ namespace Hacs.Menu.UI
             _narrow = narrow;
             _sides.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
             for (int i = 0; i < 2; i++) _sideBox[i].style.marginRight = narrow ? 0 : (i == 0 ? 12 : 0);
-            if (_weatherBox != null) _weatherBox.parent.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+            // stacked, each side is as tall as its content (a zero basis with grow would give it no height in a column) and the page scrolls
+            for (int i = 0; i < 2; i++)
+            {
+                _sideBox[i].style.flexGrow = narrow ? 0 : 1;
+                _sideBox[i].style.flexShrink = 0;
+                _sideBox[i].style.flexBasis = narrow ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
+            }
+            RefreshGround();
         }
 
         private string W(string key) => SetupWords.Of(_strings, key);
@@ -152,6 +161,7 @@ namespace Hacs.Menu.UI
             var line = new VisualElement();
             line.style.flexDirection = _narrow ? FlexDirection.Column : FlexDirection.Row;
             line.style.alignItems = _narrow ? Align.Stretch : Align.FlexStart;
+            line.style.flexShrink = 0;
             _ground.Add(line);
 
             _maps = CornerPicker.Row("maps");
@@ -160,8 +170,8 @@ namespace Hacs.Menu.UI
                 string map = key;
                 _maps.Add(Card(map, _pick.Map == map));
             }
-            _maps.style.flexShrink = 1;
-            _maps.style.flexGrow = 1;
+            _maps.style.flexShrink = _narrow ? 0 : 1;
+            _maps.style.flexGrow = _narrow ? 0 : 1;
             _maps.style.minWidth = 0;
             line.Add(_maps);
 
