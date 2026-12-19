@@ -201,11 +201,99 @@ namespace Hacs.Viewer
                 }
             }
             StiffWeights(skinIndex, skinWeight, stiff, mesh.Kinds, spec);
+            PatchesFollow(mesh, usedOf, count, positions, colors, stiff, skinIndex, skinWeight, sway);
             return new FitFinal
             {
                 Vertices = count, Positions = positions, Normals = normals, Indices = indices, Regions = colors, Rigid = rigid, Uvs = uvs,
                 SkinIndex = skinIndex, SkinWeight = skinWeight, Sway = sway, Air = air, FallOff = fallOff, FallWay = fallWay, Covered = covered, HiddenTriangles = hidden,
             };
+        }
+
+        /// <summary>How near (m) a patch's point lies to the cloth it is laid on to move as that cloth does (fully within half of it).</summary>
+        public const double PatchFollowReach = 0.05;
+
+        /// <summary>
+        /// (Unity, 12-19) A patch laid over a piece (a strap, a crossbelt, a fall front's seam, a stud: patchOn and stripOn, laid on rings of their own)
+        /// is skinned and hung as the piece under it on its own part: each of its points takes, by how near it lies (within <see cref="PatchFollowReach"/>), the final
+        /// weights and swing of the nearest point of a lofted piece. Weighted by its own points to the bones, the sepoy's crossbelts sank into his coat
+        /// as the coat, a stiff body, turned with the chest and they with the belly (the owner, 12-19: "overlapping of material"). Decals follow theirs
+        /// already (DecalsFollow); a patch's own stiff body keeps its weights. Done once at the build.
+        /// </summary>
+        internal static void PatchesFollow(FitMesh mesh, int[] usedOf, int count, float[] positions, string[] colors, int[] stiff, int[] skinIndex, float[] skinWeight, float[] sway)
+        {
+            if (mesh.GridRing.Count == 0) return;
+            var patch = new bool[count];
+            // (each point's part, its own index before the covered were left out: a patch follows cloth on its own part only, a crossbelt
+            // the coat and not the sleeve beside it)
+            var part = new string[count];
+            for (int from = 0; from < (usedOf?.Length ?? count); from++)
+            {
+                int at = usedOf != null ? usedOf[from] : from;
+                if (at >= 0 && at < count) part[at] = mesh.WornPart.TryGetValue(from, out string worn) ? worn : null;
+            }
+            foreach (var (vertex, _) in mesh.GridRing)
+            {
+                if (mesh.DecalHosts != null && mesh.DecalHosts.ContainsKey(vertex)) continue;
+                int at = usedOf != null ? (vertex < usedOf.Length ? usedOf[vertex] : -1) : vertex;
+                if (at >= 0 && at < count) patch[at] = true;
+            }
+            const double cell = PatchFollowReach;
+            var grid = new Dictionary<(int, int, int), List<int>>();
+            (int, int, int) Key(int v) => ((int)Math.Floor(positions[v * 3] / cell), (int)Math.Floor(positions[v * 3 + 1] / cell), (int)Math.Floor(positions[v * 3 + 2] / cell));
+            for (int v = 0; v < count; v++)
+            {
+                if (patch[v] || colors[v] == "skin" || part[v] == null) continue;
+                var key = Key(v);
+                if (!grid.TryGetValue(key, out List<int> list)) grid[key] = list = new List<int>();
+                list.Add(v);
+            }
+            var bones = new Dictionary<int, double>();
+            for (int v = 0; v < count; v++)
+            {
+                if (!patch[v] || stiff[v] != 0 || part[v] == null) continue;
+                double px = positions[v * 3], py = positions[v * 3 + 1], pz = positions[v * 3 + 2];
+                var (kx, ky, kz) = Key(v);
+                int best = -1;
+                double nearest = PatchFollowReach * PatchFollowReach;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            if (!grid.TryGetValue((kx + dx, ky + dy, kz + dz), out List<int> list)) continue;
+                            foreach (int o in list)
+                            {
+                                if (part[o] != part[v]) continue;
+                                double ox = positions[o * 3] - px, oy = positions[o * 3 + 1] - py, oz = positions[o * 3 + 2] - pz;
+                                double d = ox * ox + oy * oy + oz * oz;
+                                if (d < nearest) { nearest = d; best = o; }
+                            }
+                        }
+                if (best < 0) continue;
+                double t = Math.Max(0, Math.Min(1, (Math.Sqrt(nearest) - 0.5 * PatchFollowReach) / (0.5 * PatchFollowReach)));
+                double share = 1 - t * t * (3 - 2 * t);
+                if (share <= 0) continue;
+                bones.Clear();
+                for (int slot = 0; slot < MaxInfluences; slot++)
+                {
+                    int a = skinIndex[v * 4 + slot], b = skinIndex[best * 4 + slot];
+                    bones[a] = (bones.TryGetValue(a, out double wa) ? wa : 0) + skinWeight[v * 4 + slot] * (1 - share);
+                    bones[b] = (bones.TryGetValue(b, out double wb) ? wb : 0) + skinWeight[best * 4 + slot] * share;
+                }
+                double total = 0;
+                for (int slot = 0; slot < MaxInfluences; slot++)
+                {
+                    int top = -1;
+                    double most = -1;
+                    foreach (KeyValuePair<int, double> pair in bones) if (pair.Value > most || (pair.Value == most && pair.Key < top)) { most = pair.Value; top = pair.Key; }
+                    if (top < 0 || most <= 0) { skinIndex[v * 4 + slot] = skinIndex[v * 4]; skinWeight[v * 4 + slot] = 0; continue; }
+                    skinIndex[v * 4 + slot] = top;
+                    skinWeight[v * 4 + slot] = (float)most;
+                    total += most;
+                    bones.Remove(top);
+                }
+                if (total > 0) for (int slot = 0; slot < MaxInfluences; slot++) skinWeight[v * 4 + slot] = (float)(skinWeight[v * 4 + slot] / total);
+                if (sway != null) sway[v] = (float)(sway[v] * (1 - share) + sway[best] * share);
+            }
         }
 
         private static T[] Pick<T>(T[] array, int[] order, int width)
