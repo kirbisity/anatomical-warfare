@@ -275,7 +275,6 @@ namespace Hacs.Menu.UI
                 float pad = tight ? 8 : 14;
                 Root.style.paddingLeft = Root.style.paddingRight = pad;
                 _name.style.fontSize = tight ? 18 : 26;
-                _portrait.style.display = !tight && _owner._portraits != null ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             public Corner(VersusScreen owner, int side)
