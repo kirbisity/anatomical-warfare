@@ -78,6 +78,7 @@ namespace Hacs.Viewer.Showcase
         private void OnDisable()
         {
             if (_active == this) _active = null;
+            HudKeepOut.Clear(this);
             if (_host != null) { _root?.RemoveFromHierarchy(); _root = null; }
             if (_doc != null) { Destroy(_doc.panelSettings); Destroy(_doc); }
             _doc = null;
@@ -182,6 +183,8 @@ namespace Hacs.Viewer.Showcase
             if (Scheme == TouchControls.Buttons)
                 foreach (FightAction action in TouchControls.AttackButtons) _attacks.Add(MakeButton(TouchControls.Label(action, lang), action, AttackWidth));
             _root.Add(_attacks);
+            // (mac/hud-legible: the hit badges are kept off the stick and the buttons)
+            HudKeepOut.Set(this, new HudKeepOut.Zone(_stickBase), new HudKeepOut.Zone(common), new HudKeepOut.Zone(_attacks, true));
         }
 
         // (in the HUD panel's units: about 740 x 415 on a 16:9 screen, the panel scaled up to the screen; the bottom clear of the HUD's speed bar)
