@@ -27,7 +27,7 @@ float uHacsLook;
         TEXTURE2D(_OrmTex); SAMPLER(sampler_OrmTex);
 
         TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas);
-        float _Mode, _Metallic, _Roughness, _OfficialRoughness;
+        float _Mode, _Metallic, _Roughness, _OfficialRoughness, _Fabric;
         fixed4 _CordA, _CordB;
         float4 _Plates, _AtlasInfo;
 
@@ -96,6 +96,27 @@ float uHacsLook;
                 occlusion = orm.r;
                 rough = _Roughness * orm.g;
                 metal = _Metallic * orm.b;
+                if (_Fabric > 0.5)
+                {
+                    // cloth over riveted plates (the Ming dingjia, a European brigandine's velvet): the tile's metal is its rivet heads alone, domed steel
+                    // or brass in _CordA (the kit's stud colour), polished; the rest is matte wool or cotton, no shine but a soft sheen at grazing angles
+                    // (the forward pass's), quilted in vertical channels two rivet columns wide (the tile's rivets four across: a channel each half tile,
+                    // its stitched seam midway between two columns), a plain weave over it fading out before it would shimmer.
+                    float stud = saturate(orm.b * 1.5);
+                    float2 uv = IN.uv_MainTex;
+                    float q = frac(uv.x * 2.0);
+                    float seam = min(q, 1.0 - q);
+                    float weaveFade = saturate(1.5 - max(fwidth(uv.x), fwidth(uv.y)) * 128.0 * 2.0);
+                    float2 thread = sin(frac(uv) * 6.2831853 * 128.0);
+                    float over = sign(thread.x * thread.y);
+                    float2 tilt = float2(-sin(q * 6.2831853) * 0.28, 0.0)
+                        + float2(thread.x * over, thread.y * -over) * 0.06 * weaveFade;
+                    normal = normalize(float3(lerp(normal.xy * 0.6 + tilt, normal.xy, stud), normal.z));
+                    float stitched = lerp(0.8, 1.0, smoothstep(0.004, 0.03, seam));
+                    albedo = lerp(tile * paint * stitched * (0.96 + 0.04 * weaveFade * over), tile * _CordA.rgb, stud);
+                    rough = lerp(0.93, _Roughness * orm.g, stud);
+                    metal = _Metallic * stud;
+                }
             }
             else if (_Mode > 2.5)
             {
@@ -139,4 +160,6 @@ void HacsSurface(Varyings i, inout HacsSurf s)
     s.useTS = 1;
     // (polished plate and the tiles' metal: a clear coat over them where the look has one)
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
+    // (cloth over plates, _Fabric: no clear coat on its cloth, but the soft grazing sheen of wool or cotton; its rivet heads keep the metal's)
+    s.sheen = (_Mode > 1.5 && _Mode < 2.5 && _Fabric > 0.5) ? 0.55 * (1.0 - saturate(o.Metallic * 2.0)) : 0;
 }

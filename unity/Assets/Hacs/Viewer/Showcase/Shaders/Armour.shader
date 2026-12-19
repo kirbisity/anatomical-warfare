@@ -15,6 +15,7 @@ Shader "Hacs/Showcase/Armour"
         _CordA ("Lace colour A", Color) = (1, 1, 1, 1)
         _CordB ("Lace colour B", Color) = (1, 1, 1, 1)
         _Plates ("Laced plates across, rows (0: no tones)", Vector) = (0, 0, 0, 0)
+        _Fabric ("Cloth over plates (a brigandine's shell: matte quilted cloth, the tile's metal its rivet heads alone in _CordA)", Float) = 0
         _Atlas ("Cloth atlas", 2D) = "white" {}
         _AtlasInfo ("Cloth atlas: grid, cell px, pad px, size px", Vector) = (8, 256, 16, 2048)
     }

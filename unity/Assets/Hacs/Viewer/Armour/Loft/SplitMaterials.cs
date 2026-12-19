@@ -21,7 +21,14 @@ namespace Hacs.Viewer
         private static readonly int Mode = Shader.PropertyToID("_Mode"), Metallic = Shader.PropertyToID("_Metallic"), Roughness = Shader.PropertyToID("_Roughness"),
             MainTex = Shader.PropertyToID("_MainTex"), BumpMap = Shader.PropertyToID("_BumpMap"), OrmTex = Shader.PropertyToID("_OrmTex"),
             CordA = Shader.PropertyToID("_CordA"), CordB = Shader.PropertyToID("_CordB"), Plates = Shader.PropertyToID("_Plates"),
-            Atlas = Shader.PropertyToID("_Atlas"), AtlasInfo = Shader.PropertyToID("_AtlasInfo");
+            Atlas = Shader.PropertyToID("_Atlas"), AtlasInfo = Shader.PropertyToID("_AtlasInfo"), Fabric = Shader.PropertyToID("_Fabric");
+
+        /// <summary>
+        /// The tiles of cloth over riveted plates (the Ming dingjia's wool, the European brigandine's velvet): their metal is the rivet heads alone. The
+        /// shader draws the rest as matte quilted cloth with a grazing sheen, never as polished metal or lacquer (the owner, 12-19: the brigandine read as
+        /// shiny leather: its cloth took the tile's metal roughness, 0.55, and the finish's lacquer); the heads in the kit's stud colour (role <c>stud</c>).
+        /// </summary>
+        public static bool FabricShell(string kind) => kind == "brigandine" || kind == "euroBrigandine";
 
         /// <summary>The numbers a tile's material takes, apart from Unity (so a test can check them against the page's).</summary>
         public struct Look
@@ -30,6 +37,8 @@ namespace Hacs.Viewer
             public double Metalness, Roughness;
             /// <summary>A laced tile's plates across and rows up (0: none).</summary>
             public double PlatesAcross, PlatesRows;
+            /// <summary>Cloth over plates (<see cref="FabricShell"/>): matte cloth, the metal its rivet heads alone.</summary>
+            public bool Fabric;
             public string CordA, CordB;
         }
 
@@ -65,6 +74,7 @@ namespace Hacs.Viewer
                         case "lace": look.CordA = look.CordB = "lace"; break;
                         case "fittings": look.CordA = "gold"; look.CordB = "lace"; break;
                     }
+                    if (FabricShell(kind)) { look.Fabric = true; look.CordA = look.CordB = "stud"; }
                     if (kind == "lamellae") look.CordA = look.CordB = "cord";
                     if (kind == "kozane") look.CordA = look.CordB = "lace";
                     return look;
@@ -103,6 +113,7 @@ namespace Hacs.Viewer
                 material.SetColor(CordA, CordColor(look.CordA, palette, cord));
                 material.SetColor(CordB, CordColor(look.CordB, palette, cord));
                 material.SetVector(Plates, new Vector4((float)look.PlatesAcross, (float)look.PlatesRows, 0, 0));
+                material.SetFloat(Fabric, look.Fabric ? 1f : 0f);
             }
             else if (role == SplitRole.Cloth || role == SplitRole.Foil)
             {

@@ -102,6 +102,14 @@ namespace Hacs.Viewer
             p.Add("cloth", Base(armor.Get("cloth"), 0x8a1f22, corner));
             p.Add("cloth2", Base(armor.Get("cloth2"), 0xe8e2d2, corner));
             p.Add("charge", Base(armor.Get("charge").Get("color"), 0xa2201e, corner));
+            // (the Unity look's own roles, after the page's: a brigandine's rivet heads (`armor.stud`, else the kit's steel); the cloth sleeve a Ming
+            // arm guard's lames are riveted to (`armor.sleeve`, else the top's), its cords (`armor.cords`, else the lace) and the red leather straps
+            // under each lame (`armor.strap`); a coat's lining where its slits open (`armor.lining`, else the binding))
+            p.Add("stud", Truthy(armor.Get("stud")) ? Base(armor.Get("stud"), 0, corner) : armorColor.Clone());
+            p.Add("sleeve", Truthy(armor.Get("sleeve")) ? Base(armor.Get("sleeve"), 0, corner) : topColor.Clone());
+            p.Add("cords", Truthy(armor.Get("cords")) ? Base(armor.Get("cords"), 0, corner) : p.Get("lace").Clone());
+            p.Add("strap", Base(armor.Get("strap"), 0x7a1c16, corner));
+            p.Add("lining", Truthy(armor.Get("lining")) ? Base(armor.Get("lining"), 0, corner) : p.Get("cloth2").Clone());
             return p;
         }
 

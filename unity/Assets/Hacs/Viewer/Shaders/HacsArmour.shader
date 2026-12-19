@@ -26,6 +26,7 @@ Shader "Hacs/Armour"
         _CordA ("Lace colour A", Color) = (1, 1, 1, 1)
         _CordB ("Lace colour B", Color) = (1, 1, 1, 1)
         _Plates ("Laced plates across, rows (0: no tones)", Vector) = (0, 0, 0, 0)
+        _Fabric ("Cloth over plates (a brigandine's shell: matte quilted cloth, the tile's metal its rivet heads alone in _CordA)", Float) = 0
         _Atlas ("Cloth atlas", 2D) = "white" {}
         _AtlasInfo ("Cloth atlas: grid, cell px, pad px, size px", Vector) = (8, 256, 16, 2048)
     }
@@ -57,7 +58,7 @@ Shader "Hacs/Armour"
 
 
         sampler2D _MainTex, _BumpMap, _OrmTex, _Atlas;
-        float _Mode, _Metallic, _Roughness, _OfficialRoughness;
+        float _Mode, _Metallic, _Roughness, _OfficialRoughness, _Fabric;
         fixed4 _CordA, _CordB;
         float4 _Plates, _AtlasInfo;
 
@@ -294,6 +295,27 @@ Shader "Hacs/Armour"
                 occlusion = orm.r;
                 rough = _Roughness * orm.g;
                 metal = _Metallic * orm.b;
+                if (_Fabric > 0.5)
+                {
+                    // cloth over riveted plates (the Ming dingjia, a European brigandine's velvet): the tile's metal is its rivet heads alone, domed steel
+                    // or brass in _CordA (the kit's stud colour), polished; the rest is matte wool or cotton, no shine but a soft sheen at grazing angles
+                    // (the forward pass's), quilted in vertical channels two rivet columns wide (the tile's rivets four across: a channel each half tile,
+                    // its stitched seam midway between two columns), a plain weave over it fading out before it would shimmer.
+                    float stud = saturate(orm.b * 1.5);
+                    float2 uv = IN.uv_MainTex;
+                    float q = frac(uv.x * 2.0);
+                    float seam = min(q, 1.0 - q);
+                    float weaveFade = saturate(1.5 - max(fwidth(uv.x), fwidth(uv.y)) * 128.0 * 2.0);
+                    float2 thread = sin(frac(uv) * 6.2831853 * 128.0);
+                    float over = sign(thread.x * thread.y);
+                    float2 tilt = float2(-sin(q * 6.2831853) * 0.28, 0.0)
+                        + float2(thread.x * over, thread.y * -over) * 0.06 * weaveFade;
+                    normal = normalize(float3(lerp(normal.xy * 0.6 + tilt, normal.xy, stud), normal.z));
+                    float stitched = lerp(0.8, 1.0, smoothstep(0.004, 0.03, seam));
+                    albedo = lerp(tile * paint * stitched * (0.96 + 0.04 * weaveFade * over), tile * _CordA.rgb, stud);
+                    rough = lerp(0.93, _Roughness * orm.g, stud);
+                    metal = _Metallic * stud;
+                }
             }
             else if (_Mode > 2.5)
             {

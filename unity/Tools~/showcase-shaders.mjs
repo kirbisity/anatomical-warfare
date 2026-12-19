@@ -306,6 +306,8 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
   generated['HacsArmourSurf.g.hlsl'] = header('Hacs/Showcase/Armour: the parity armour shader\'s uniforms, cloth atlas and surface function (slice G4-W1c).') + LOOK_GLOBAL + surf + '\n' + SHIM +
     `    // (polished plate and the tiles' metal: a clear coat over them where the look has one)
     s.coat = (_Mode > 0.5 && _Mode < 2.5 && o.Metallic > 0.4) ? 0.6 : 0;
+    // (cloth over plates, _Fabric: no clear coat on its cloth, but the soft grazing sheen of wool or cotton; its rivet heads keep the metal's)
+    s.sheen = (_Mode > 1.5 && _Mode < 2.5 && _Fabric > 0.5) ? 0.55 * (1.0 - saturate(o.Metallic * 2.0)) : 0;
 }
 `;
   generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
