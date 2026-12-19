@@ -13,6 +13,27 @@ namespace Hacs.Menu.Setup.Tests
         private static VersusPicker Picker => VersusPicker.Of(Fighters);
 
         [Test]
+        public void EveryTab_HasAMark_ACellOfTheEmblemSheetOrFailingThatAGlyph_AndEveryFactionAColourForThePreview()
+        {
+            Emblems emblems = Emblems.FromJson(Hacs.Menu.Tests.TestData.Read("emblems.json"));
+            int cells = 0;
+            foreach (PickerRegion region in Picker.Regions)
+            {
+                bool cell = emblems.TryCell("region:" + region.Key, out _, out _);
+                cells += cell ? 1 : 0;
+                Assert.That(cell || !string.IsNullOrEmpty(region.Glyph), Is.True, "region " + region.Key);
+                foreach (PickerFaction faction in region.Factions)
+                {
+                    bool own = emblems.TryCell(faction.Key, out _, out _);
+                    cells += own ? 1 : 0;
+                    Assert.That(own || !string.IsNullOrEmpty(faction.Glyph), Is.True, "faction " + faction.Key);
+                    Assert.That(Picker.Faction(faction.Key).Colour, Does.StartWith("#"), faction.Key);
+                }
+            }
+            Assert.That(cells, Is.GreaterThan(0), "the sheet marks some tabs");
+        }
+
+        [Test]
         public void RegionsAndFactions_AreTheContentsOwn_InItsOrder_WithoutThoseWithNoCards()
         {
             var expected = new List<string>();

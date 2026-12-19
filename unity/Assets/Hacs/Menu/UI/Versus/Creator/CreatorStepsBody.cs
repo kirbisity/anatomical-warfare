@@ -19,7 +19,7 @@ namespace Hacs.Menu.UI
         {
             _body.Add(Heading(Wiz("name")));
             var name = new TextField { name = "creator-name", value = _creator.Name, maxLength = FighterCreator.NameMost };
-            name.RegisterValueChangedCallback(e => _creator.Name = e.newValue);
+            name.RegisterValueChangedCallback(e => { _creator.Name = e.newValue; RefreshPreview(); });
             _body.Add(name);
 
             _body.Add(Heading(Wiz("sex")));

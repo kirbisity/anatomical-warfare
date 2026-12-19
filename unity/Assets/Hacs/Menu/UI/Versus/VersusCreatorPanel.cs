@@ -24,6 +24,7 @@ namespace Hacs.Menu.UI
         private readonly Label _title, _count, _note, _cost, _copied;
         private readonly VisualElement _body, _dots;
         private readonly Button _back, _next;
+        private readonly GeneratedPortrait _preview = new GeneratedPortrait();
         private int _step;
         private bool _gearMoreOpen;
 
@@ -97,7 +98,21 @@ namespace Hacs.Menu.UI
             Root.Add(_copied);
             Root.Add(_title);
             Root.Add(_dots);
-            Root.Add(scroll);
+            // the fighter as the picker shows a made man (GeneratedPortrait: his people's colour, his name's initial), beside the step, drawn again as he changes
+            var middle = new VisualElement { name = "creator-middle" };
+            middle.style.flexDirection = FlexDirection.Row;
+            middle.style.flexGrow = 1;
+            middle.style.flexShrink = 1;
+            middle.style.flexBasis = 0;
+            _preview.name = "creator-preview";
+            _preview.style.flexShrink = 0;
+            _preview.style.marginLeft = 12;
+            _preview.style.alignSelf = Align.FlexStart;
+            _preview.style.borderTopWidth = _preview.style.borderBottomWidth = _preview.style.borderLeftWidth = _preview.style.borderRightWidth = 2;
+            _preview.style.borderTopColor = _preview.style.borderBottomColor = _preview.style.borderLeftColor = _preview.style.borderRightColor = Gold;
+            middle.Add(scroll);
+            middle.Add(_preview);
+            Root.Add(middle);
             Root.Add(_note);
             Root.Add(nav);
             _picker = new CreatorPicker(_strings);
@@ -111,6 +126,14 @@ namespace Hacs.Menu.UI
 
         /// <summary>The step shown (an index of <see cref="FighterCreator.Steps"/>).</summary>
         public int Step => _step;
+
+        /// <summary>The colour ("#rrggbb") of a people's key, for the preview's portrait (the screen hands it in from the picker's factions); null or unanswered: a neutral tone.</summary>
+        public Func<string, string> FactionColour;
+
+        /// <summary>Draws the preview again from the man as he now stands (his name and his people).</summary>
+        public void RefreshPreview() => _preview.Show(_creator.Name, FactionColour?.Invoke(_creator.CultureKey), PreviewWidth);
+
+        private const float PreviewWidth = 96f;
 
         public bool IsOpen => Root.style.display != DisplayStyle.None;
 
@@ -235,6 +258,7 @@ namespace Hacs.Menu.UI
             _copyButton.tooltip = Wiz("copyTitle");
             _cost.tooltip = _strings.T("muster.ppp");
             RefreshCost();
+            RefreshPreview();
             _dots.Clear();
             for (int i = 0; i < FighterCreator.Steps.Count; i++)
             {

@@ -128,6 +128,7 @@ namespace Hacs.Menu.UI
             if (creator != null && mine != null)
             {
                 _creator = new VersusCreatorPanel(strings, fighters, creator);
+                _creator.FactionColour = key => _picker.Faction(key)?.Colour;
                 _creator.MineChanged += () => { foreach (Corner corner in _corners) corner.ShowKeptList(); };
                 _creator.Saved += (name, corner) =>
                 {
