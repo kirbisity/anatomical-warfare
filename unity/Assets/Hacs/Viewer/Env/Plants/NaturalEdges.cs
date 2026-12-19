@@ -35,6 +35,8 @@ namespace Hacs.Viewer.Env.Plants
         {
             // the field (Brittany, Lombardy, the Hungarian plain, Nanjing's outskirts): a pasture's hedges and broadleaf woods
             ["field"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7 },
+            // the meadow (bouts, custom): a village green on a down among wooded ridges: hedgerows on the sides the camera looks across, the down's wood behind
+            ["meadow"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7 },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>

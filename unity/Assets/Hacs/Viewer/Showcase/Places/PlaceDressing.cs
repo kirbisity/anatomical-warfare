@@ -94,7 +94,7 @@ namespace Hacs.Viewer.Showcase.Places
                 case "port": Port(); break;
                 case "subway": Subway(); break;
                 case "stadium": Arena(); break;
-                case "meadow": Village("tudor", 30, 7, true); Fences(28); Haystacks(6, 30); break;
+                case "meadow": Village("tudor", 30, 7, true); Haystacks(6, 30); break;  // (the green's two fence lines gone: hedgerows mark it, NaturalEdges)
                 case "agincourt": Village("tudor", 45, 5, false); Baggage(30, true); Stakes(); break;
                 case "cerignola": Masserie(); Vines(); break;
                 case "catalaunian": WagonLaager(6, true); Camp(6); break;
