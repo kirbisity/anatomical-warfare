@@ -73,6 +73,8 @@ namespace Hacs.Menu
         public int PlayAs = -1;
         /// <summary>What the loading screen and the run's line call it.</summary>
         public string Title;
+        /// <summary>The loading card's lines under the title (a battle's place and date, its blurb), or null (main.js levelLoadInfo). Not part of the host's entry; kept for a rematch.</summary>
+        public string Kicker, Line;
 
         public static GameRequest Battle(string key, int seed = 1, int playAs = 0, string musterJson = null) =>
             new GameRequest { Mode = GameModeKeys.Battle, Key = key, Seed = seed, PlayAs = playAs, Title = key, MusterJson = musterJson };
@@ -169,6 +171,8 @@ namespace Hacs.Menu
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
             if (Title != null) o.Append(",\"title\":").Append(Quote(Title));
+            if (Kicker != null) o.Append(",\"kicker\":").Append(Quote(Kicker));
+            if (Line != null) o.Append(",\"line\":").Append(Quote(Line));
             return o.Append('}').ToString();
         }
 
@@ -176,7 +180,7 @@ namespace Hacs.Menu
         {
             var r = new GameRequest
             {
-                Mode = Text(o, "mode"), Key = Text(o, "key"), Place = Text(o, "place"), Fight = Text(o, "fight"), Title = Text(o, "title"),
+                Mode = Text(o, "mode"), Key = Text(o, "key"), Place = Text(o, "place"), Fight = Text(o, "fight"), Title = Text(o, "title"), Kicker = Text(o, "kicker"), Line = Text(o, "line"),
                 Seed = o.TryGetValue("seed", out object seed) && seed is double s ? (int)s : 1,
                 PlayAs = o.TryGetValue("playAs", out object play) && play is double p ? (int)p : -1,
             };

@@ -72,7 +72,14 @@ namespace Hacs.Menu.Setup
         public IReadOnlyList<FormationOption> Formations { get; }
 
         /// <summary>The side played: 0 red, 1 blue.</summary>
+        /// <summary>The side the player controls: 0 red, 1 blue, or <see cref="Watch"/> (-1) for none (the side pick's Just watch). The request carries it as is.</summary>
         public int PlayAs { get; set; }
+
+        /// <summary>PlayAs for watching the battle without controlling a side.</summary>
+        public const int Watch = -1;
+
+        /// <summary>True when no side is the player's.</summary>
+        public bool Watching => PlayAs == Watch;
 
         /// <summary>Half the floor's length (x) and width (z), m.</summary>
         public double HalfX => _level.Data["arena"]["halfX"].Number();
@@ -427,7 +434,7 @@ namespace Hacs.Menu.Setup
         private LevelPlain CustomFile()
         {
             int red = General("red"), blue = General("blue"), played = Played(PlayerCorner);
-            bool chosen = _played != null && _men[PlayAs].IndexOf(_played) >= 0;
+            bool chosen = _played != null && PlayAs >= 0 && _men[PlayAs].IndexOf(_played) >= 0;
             string lead = PlayAs == 1 ? "blue" : chosen || red >= 0 ? "red" : null;
             return SetupMen.CustomFile(_content, _file, _men[0], _men[1], lead, played < 0 ? 0 : played, red, blue, _edits[0], _edits[1], _generated[0], _generated[1]);
         }

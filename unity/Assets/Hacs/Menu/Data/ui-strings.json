@@ -1691,6 +1691,26 @@
     "en": "Everyone",
     "zh": "所有人"
   },
+  "menu.home.parked": {
+    "en": "Coming later",
+    "zh": "稍后推出"
+  },
+  "fight.playRed": {
+    "en": "Play red",
+    "zh": "扮演红方"
+  },
+  "fight.playBlue": {
+    "en": "Play blue",
+    "zh": "扮演蓝方"
+  },
+  "fight.watch": {
+    "en": "Just watch",
+    "zh": "只看不打"
+  },
+  "fight.pickSide": {
+    "en": "Which side do you take?",
+    "zh": "你要扮演哪一方？"
+  },
   "fight.playAs": {
     "en": "Play as",
     "zh": "扮演"
