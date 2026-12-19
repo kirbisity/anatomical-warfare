@@ -59,6 +59,29 @@ namespace Hacs.Game.Host
         public string Action;
     }
 
+    /// <summary>
+    /// The last aimed attack the pad asked for (a tap or click key, or an armed man's hand key): the move picked, its zone (head, body, legs), the
+    /// screen's side it was asked on (-1 left, 0 middle, 1 right), its group (FightUiMove.Group) and the world time it was asked. Immutable; the
+    /// viewer reads it in-process (HostPad.LastAsk), it is in no packet.
+    /// </summary>
+    public sealed class HostAsk
+    {
+        public readonly string Move;
+        public readonly string Zone;
+        public readonly int ScreenSide;
+        public readonly string Group;
+        public readonly double At;
+
+        public HostAsk(string move, string zone, int screenSide, string group, double at)
+        {
+            Move = move;
+            Zone = zone;
+            ScreenSide = screenSide;
+            Group = group;
+            At = at;
+        }
+    }
+
     /// <summary>pad.mjs command 278-285: the command's view, stick and walk from the keys.</summary>
     public sealed class PadCommand
     {
@@ -371,6 +394,16 @@ namespace Hacs.Game.Host
         /// <summary>The name of the key a click on <paramref name="zone"/> (head, body, legs) and the screen's <paramref name="side"/> (-1, 0, 1) goes out under.</summary>
         public static string ClickKey(string zone, int side) => ClickPrefix + zone + (side < 0 ? "-l" : side > 0 ? "-r" : "-m");
 
+        /// <summary>A man's strike under way: the move's name (JS `fighter.punch.type` when `punch.spec.kind === 'strike'`), else null.</summary>
+        public static string StrikeOf(Fighter fighter)
+        {
+            Punch punch = fighter.Punch;
+            return punch != null && punch.Spec != null && punch.Spec.Kind == "strike" ? punch.TypeValue : null;
+        }
+
+        /// <summary>The last attack asked for (null: none yet). Set whole in Ask, so another thread reads a complete one.</summary>
+        public HostAsk LastAsk { get; private set; }
+
         private string _askZone;
         private int _askSide, _askAgain;
         private double _askAt;
@@ -434,6 +467,9 @@ namespace Hacs.Game.Host
             _askSide = screenSide;
             _askAt = now;
             _askAgain = again;
+            string group = null;
+            for (int i = 0; i < _strikes.Count; i++) if (_strikes[i].Move == pick.Move) { group = _strikes[i].Group; break; }
+            LastAsk = new HostAsk(pick.Move, pick.Zone, screenSide, group, now);
             if (fighter.Walking == true) SetWalking(false);
             _orders.Requests.Add(new ControlRequest { Move = pick.Move, Zone = pick.Zone, Strength = "quick", At = now });
             return true;
@@ -535,6 +571,21 @@ namespace Hacs.Game.Host
             renew();
             _fightKeys.Clear();
             _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
+        }
+
+        /// <summary>
+        /// The touch stick (touch.js handle 224-231): a throw of (dx, dy) on the screen (right, down) at <paramref name="amount"/> (0..1) is
+        /// `orders.stick = amount > 0 ? { dir: floorWay(dx, dy), amount } : null`; floorWay (touch.js:204) is right * dx - ahead * dy, made a unit,
+        /// of the camera's floor axes. Control then paces it (stickPace, walkPace, runShare) as for any stick. With no view yet there are no axes:
+        /// nothing is taken.
+        /// </summary>
+        public void Touch(double dx, double dy, double amount)
+        {
+            if (!_hasView) return;
+            if (!(amount > 0)) { _orders.Stick = null; return; }
+            double wx = _viewRight[0] * dx - _viewAhead[0] * dy, wz = _viewRight[1] * dx - _viewAhead[1] * dy;
+            double length = Js.Or(JsMath.Hypot(wx, wz), 1);
+            _orders.Stick = new ControlStickInput { Dir = new[] { wx / length, wz / length }, Amount = amount };
         }
 
         /// <summary>The camera's view now (Unity's, in JS axes); its ahead made as main.js floorAxes makes it.</summary>
