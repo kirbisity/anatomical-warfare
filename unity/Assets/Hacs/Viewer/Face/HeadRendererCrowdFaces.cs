@@ -126,6 +126,8 @@ namespace Hacs.Viewer
             // (round 33: the task's own copy of the face, so its closure is made once a template)
             CrowdFace made = face;
             bool female = of.Body.Has(BodyRecord.Female);
+            // (mac/looks-w5: its maps' loads started now, alongside the shape, not once the shape is done: the two waits overlap)
+            LoadingMaps(face.Maps ??= BlockMaps(theirs, female));
             // (w4o: its mesh arrays made on the worker too, so the frame that makes it only hands them to the mesh)
             face.Shape = Task.Run(() =>
             {

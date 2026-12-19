@@ -180,7 +180,7 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
-        // ---- (mac/looks-w5) -proofNear kind[/design] [-proofNearDistance m] [-proofNearAt head|horse]: after each still, the battle's own camera moved for a
+        // ---- (mac/looks-w5) -proofNear kind[/design] [-proofNearDistance m] [-proofNearAt head|horse] [-proofNearFrames n]: after each still, the battle's own camera moved for a
         // few frames to a few metres from the nearest man of that outfit kind (three-quarters to his face, or to his horse's head), so every choice the
         // viewer makes by the camera (culling, the heads' and the bodies' detail) is the near view's; name-near.jpg and a line of how his head was drawn
 
@@ -227,7 +227,7 @@ namespace Hacs.Viewer.Showcase.Editor
             t.LookAt(aim, Vector3.up);
         }
 
-        /// <summary>The near shot under way (true: this tick is its own); captured on the fourth tick, then the camera given back to the rig.</summary>
+        /// <summary>The near shot under way (true: this tick is its own); captured on the fourth tick (-proofNearFrames), then the camera given back to the rig.</summary>
         private static bool NearShot(string dir, BattleViewer viewer)
         {
             if (_nearMan < 0) return false;
@@ -237,7 +237,8 @@ namespace Hacs.Viewer.Showcase.Editor
                 _nearWas = viewer.AfterCameraPlaced;
                 viewer.AfterCameraPlaced = PlaceNear;
             }
-            if (++_nearWait < 4) return true;
+            // (-proofNearFrames n: held there n ticks first, 4 by default; more gives a crowd man's photo head, asked when he first came near, time to be made)
+            if (++_nearWait < int.Parse(ShowcaseCapture.Argument("-proofNearFrames") ?? "4", System.Globalization.CultureInfo.InvariantCulture)) return true;
             _focus = _nearMan;
             Capture(dir, viewer, _nearName + "-near", log: false);
             FighterInfo f = viewer.Source.Fighter(_nearMan);
