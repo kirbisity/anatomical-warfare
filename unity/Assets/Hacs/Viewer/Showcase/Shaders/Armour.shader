@@ -26,7 +26,7 @@ Shader "Hacs/Showcase/Armour"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex ForwardVertex
@@ -55,7 +55,7 @@ Shader "Hacs/Showcase/Armour"
         {
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
-            Cull Off
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
             ColorMask 0
@@ -77,7 +77,7 @@ Shader "Hacs/Showcase/Armour"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            Cull Off
+            Cull [_Cull]
             ZWrite On
             ColorMask R
             HLSLPROGRAM
@@ -97,7 +97,7 @@ Shader "Hacs/Showcase/Armour"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
-            Cull Off
+            Cull [_Cull]
             ZWrite On
             HLSLPROGRAM
             #pragma target 4.5

@@ -20,7 +20,8 @@ const dir = path.join(viewer, 'Showcase', 'Shaders');
 const I = '            ';
 
 function gen(name, defs, props, surf, o = {}) {
-  const cull = o.cull ? '            Cull Off\n' : '';
+  // (o.cull: true, Cull Off; a string, that cull, e.g. '[_Cull]': the armour's, so its single-sided skin part stays single-sided as in the parity look)
+  const cull = o.cull ? `            Cull ${o.cull === true ? 'Off' : o.cull}\n` : '';
   const body = o.include
     ? `            #include "${o.include}"`
     : `            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -310,7 +311,7 @@ void HacsArmourSkin(Attributes a, inout float3 p, inout float3 n, inout float4 t
     s.sheen = (_Mode > 1.5 && _Mode < 2.5 && _Fabric > 0.5) ? 0.55 * (1.0 - saturate(o.Metallic * 2.0)) : 0;
 }
 `;
-  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: true });
+  generated['Armour.shader'] = gen('Hacs/Showcase/Armour', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_ARMOUR\n${I}#define HACS_FINISH`, '', '', { include: 'HacsArmourSurf.g.hlsl', properties: propertiesOf(p), cull: '[_Cull]' });
 }
 
 // ---------------------------------------------------------------- the open air: the land and the plants (slice F1)
