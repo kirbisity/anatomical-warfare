@@ -43,6 +43,8 @@ namespace Hacs.Viewer.Env.Plants
             ["catalaunian"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7, Rocks = 0.9, Sides = new[] { Side.Scrub, Side.Hedge, Side.Scrub, Side.Scrub } },
             // Cerignola, 1503: Apulia's olive groves on the slope behind, scrub before them
             ["cerignola"] = new Kinds { Tall = 8, Shrub = 2, Foot = 3, Fern = 7 },
+            // the plain (the legion, Otumba): a dry upland steppe: bands of stones and low scrub
+            ["plain"] = new Kinds { Tall = -1, Shrub = 2, Foot = 6, Fern = 5, Rocks = 0.9, Sides = new[] { Side.Rocks, Side.Scrub, Side.Rocks, Side.Scrub } },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>
