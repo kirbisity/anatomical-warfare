@@ -79,10 +79,13 @@ namespace Hacs.Viewer
             double lateral = outer * Math.PI / 2;
             double half = Math.PI - shape.Open / 2;
 
-            // the sleeve under it all: the cloth the lames are riveted to, its own colour
+            // the sleeve under it all: the cloth the lames are riveted to, its own colour; drawn only where it shows, the open strip on the inner arm
+            // and a margin under the lames' ends (under the lames it would come out between them where the arm bends: they ride rigid, it does not)
             mesh.Body = 0;
-            Loft(mesh, upper, sides, color: shape.Sleeve, inflate: shape.SleeveOut, capStart: false, capEnd: false);
-            Loft(mesh, fore, sides, color: shape.Sleeve, inflate: shape.SleeveOut - 0.02, capStart: false, capEnd: false);
+            double hidden = half - SleeveMargin;
+            HolesFunc underLames = (t, angle) => Math.Abs(PageMath.Atan2(PageMath.Sin(angle - lateral), PageMath.Cos(angle - lateral))) < hidden;
+            Loft(mesh, upper, sides * 2, color: shape.Sleeve, inflate: shape.SleeveOut, capStart: false, capEnd: false, holes: underLames);
+            Loft(mesh, fore, sides * 2, color: shape.Sleeve, inflate: shape.SleeveOut - 0.02, capStart: false, capEnd: false, holes: underLames);
 
             // the cop: a dome over the top of the arm, wider round than the lames, its lower edge rolled
             mesh.Body = mesh.StiffBody("plate");
@@ -138,6 +141,9 @@ namespace Hacs.Viewer
             mesh.Body = outerBody;
         }
 
+        /// <summary>How far (rad) the sleeve runs on under each end of a lame from the open strip.</summary>
+        private const double SleeveMargin = 0.45;
+
         private static double Sq(double v) => v * v;
 
         /// <summary>Metres to one place along a run of rings, and the run's mean radius (m).</summary>
@@ -178,17 +184,22 @@ namespace Hacs.Viewer
                 // the rivet heads across the lame's lower half, where the next lame does not lap it
                 if (shape.Coarse) continue;
                 if (shape.Rivets > 0) Rivets(mesh, rings, top + length * 0.62, lateral, half * 0.8, shape.Rivets, outAt + shape.Tilt * 0.62, shape.Rivet);
-                // two red leather strap ends hanging out under its lower edge (the straps behind the lames that hold them in order)
+                // two small red leather strap ends just showing under its lower edge (the straps behind the lames that hold them in order): 7 mm
+                // wide, 4 mm out of the roll, lying on the next lame's top a hair above it, tucked up under the roll above
                 if (k < count - 1 || !shape.Cuff)
                     for (int s = -1; s <= 1; s += 2)
                     {
                         double angle = lateral + s * half * 0.55;
-                        double wide = 0.006 / (radius * outAt);
-                        double tabOut = outAt + shape.Tilt * 0.6 + 0.012;
+                        double wide = 0.0035 / (radius * outAt);
+                        double showing = 0.004 / Math.Max(1e-4, perPlace);
+                        double nextTop = top + step;
+                        // (the next lame stands at outAt + Tilt * share at a share of its length down: the tab sits 1.5 mm proud of it)
+                        double Proud(double place) => outAt + shape.Tilt * Math.Max(0, (place - nextTop) / length) + 0.0015 / Math.Max(0.01, radius);
+                        double a = bottom - showing, b = bottom + showing;
                         AddPatch(mesh, rings, new[]
                         {
-                            Corner(bottom - step * 0.12, angle - wide, tabOut), Corner(bottom - step * 0.12, angle + wide, tabOut),
-                            Corner(bottom + step * 0.28, angle + wide * 0.8, tabOut), Corner(bottom + step * 0.28, angle - wide * 0.8, tabOut),
+                            Corner(a, angle - wide, Proud(a)), Corner(a, angle + wide, Proud(a)),
+                            Corner(b, angle + wide * 0.8, Proud(b)), Corner(b, angle - wide * 0.8, Proud(b)),
                         }, shape.Strap, NoBones);
                     }
             }

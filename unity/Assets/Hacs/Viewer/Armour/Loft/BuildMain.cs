@@ -1307,6 +1307,13 @@ namespace Hacs.Viewer
                     bool tailored = own && cut != null && !armoured;
                     ShapeFunc padded = tailored && cut.Has("pads") ? (ring, angle) => 1 + cut.N("pads") * Math.Exp(-Math.Pow((ring.T + 0.05) / 0.14, 2)) : (ShapeFunc)null;
                     PaintFunc forePattern = tailored && Js2.Truthy(topLook.Get("block")) && !cut["block"].IsNull ? (ring, angle, index, step) => "block" : sleevePattern;
+                    // (Unity: under a Ming arm guard the sleeve is the guard's own, riveted to the lames, BuildBibo; the top's shows only at the shoulder's
+                    // head under the cop, where the guard begins, so it cannot come out between the rigid lames as the arm bends)
+                    if (own && BiboOf(armor, kit) != null)
+                    {
+                        Loft(mesh, UpperArmRings(head, 0, Count(2)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false);
+                        return;
+                    }
                     Loft(mesh, UpperArmRings(plate ? LOFT.Get("pauldron").Get("from").Number + 0.06 : head, sleeve > 1 ? 1.05 : sleeve, Count(6)), sides, paint: sleevePattern, inflate: sleeveLoose, capStart: false, capEnd: false, shape: padded);
                     if (sleeve > 1)
                     {
