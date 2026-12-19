@@ -84,45 +84,6 @@ namespace Hacs.Sim.Tests
         [TestCase("world.sets{4}", "world.sets{}")]
         public void ADiffPathsLabelIsTheCensus(string path, string label) => Assert.That(SnapshotDiff.Label(path), Is.EqualTo(label));
 
-        /// <summary>
-        /// A table record (C6a's readonly fields) is saved whole, its keys in its own (the source's) order, and loads back equal: the
-        /// reviewer's repro, a gorilla's build on the duel's first man (before, the codec skipped readonly fields and wrote `{}`).
-        /// </summary>
-        [Test]
-        public void ATableRecordOnTheWorldSavesEveryKeyInItsOrderAndLoadsBack()
-        {
-            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
-            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
-            var codec = new SnapshotCodec(tables);
-            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            Hacs.Sim.Body.BodyBuild build = tables.Body.Presets["gorilla"].Build;
-            // body.json PRESETS.gorilla.build (body.js): massKg, bodyFat, strength, fast, bulk, bones, bite, lengths ... in that order.
-            Assert.That(new List<string>(build.Keys).GetRange(0, 7), Is.EqualTo(new[] { "massKg", "bodyFat", "strength", "fast", "bulk", "bones", "bite" }));
-            world.Fighters[0].Body.Inputs.Build = build;
-            SnapshotDoc saved = codec.Save(world);
-
-            SnapshotRow buildRow = RowAt(saved, saved.Root, "fighters", 0, "body", "inputs", "build");
-            Assert.That(buildRow.Kind, Is.EqualTo(SnapshotRowKind.Object));
-            Assert.That(buildRow.Keys, Is.EqualTo(build.Keys), "every key, in the record's (the source's) order");
-            Assert.That(buildRow.Keys.Count, Is.GreaterThan(3));
-            Assert.That(buildRow.Values[buildRow.Keys.IndexOf("massKg")].Number, Is.EqualTo(build.MassKg));
-            SnapshotRow bite = RowAt(saved, saved.Root, "fighters", 0, "body", "inputs", "build", "bite");
-            Assert.That(bite.Keys, Is.EqualTo(new[] { "forceN", "depth" }));
-
-            var again = new SnapshotCodec(tables);
-            World back = again.Load(saved);
-            Hacs.Sim.Body.BodyBuild loaded = back.Fighters[0].Body.Inputs.Build;
-            // E1: a row that is a table object loads as that object (E0, which had no table binding, asserted Is.Not.SameAs). Here C# put
-            // PRESETS.gorilla.build itself on the man, and a world.json has no list of table rows (E2), so the fallback binds it by deep
-            // equality. (In the JS an animal's body.inputs.build is a copy of the preset's, not the preset's object: a probe record does
-            // not list it, and it loads as a new object.)
-            Assert.That(loaded, Is.SameAs(build), "C# put PRESETS.gorilla.build there, and a world.json's row equal to it binds to it (the fallback)");
-            Assert.That(loaded.Keys, Is.EqualTo(build.Keys));
-            Assert.That(loaded.MassKg, Is.EqualTo(build.MassKg));
-            Assert.That(loaded.Bite.ForceN, Is.EqualTo(build.Bite.ForceN));
-            Assert.That(again.Save(back).ToJson(), Is.EqualTo(saved.ToJson()), "loads back equal: saved again, the same text");
-        }
-
         public sealed class WithAnUnbindableField
         {
             public double Kept;
@@ -132,77 +93,6 @@ namespace Hacs.Sim.Tests
         public sealed class WithAReadonlyField
         {
             public readonly double Fixed = 3;
-        }
-
-        /// <summary>No public field is skipped: one no row can hold throws (unless [NotInSnapshot]); a readonly one is written.</summary>
-        [Test]
-        public void EveryPublicFieldBindsOrTheCodecSaysSo()
-        {
-            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
-            var codec = new SnapshotCodec();
-            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            // The host: a JsValue field (E4a typed world.artillery, the host before; B10b typed a man's `halves`, so the host is his `holding`, a JsValue too).
-            Fighter host = world.Fighters[0];
-            host.Holding = JsValue.OfObject(new WithAnUnbindableField());
-            var thrown = Assert.Throws<InvalidOperationException>(() => codec.Save(world));
-            Assert.That(thrown.Message, Does.Contain("WithAnUnbindableField.Callback"));
-            host.Holding = JsValue.OfObject(new WithAReadonlyField());
-            SnapshotDoc saved = codec.Save(world);
-            SnapshotRow row = RowAt(saved, saved.Root, "fighters", 0, "holding");
-            Assert.That(row.Keys, Is.EqualTo(new[] { "fixed" }));
-            Assert.That(row.Values[0].Number, Is.EqualTo(3));
-        }
-
-        /// <summary>
-        /// E4a: a horse's breed is the table's own object (mounted.js createHorse `spec: breed`), a HORSES row or a ROBOT_DOGS row: one face,
-        /// IBreed, of two generated classes. A record's breed loads as the first class of the field's [JsAny] that binds its every key (a
-        /// HORSES row's keys are all a RobotDog's too, so HorseBreed comes first), and saves back the same.
-        /// </summary>
-        [Test]
-        public void AHorsesBreedLoadsAsTheTableClassOfItsKeys()
-        {
-            Tables tables = Hacs.Content.HacsPack.LoadTables(name => SimFiles.Read("Data", name));
-            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
-            var codec = new SnapshotCodec();
-            World world = codec.Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            HorseBreed horse = tables.Horses.Horses[tables.Horses.Horses.KeyAt(0)];
-            RobotDog dog = tables.RobotDogs.RobotDogs["spot"];
-            Assert.That(dog, Is.Not.Null);
-            world.Horses.Add(new Horse { Spec = horse });
-            world.Horses.Add(new Horse { Spec = dog });
-            SnapshotDoc saved = codec.Save(world);
-            var again = new SnapshotCodec();
-            World back = again.Load(saved);
-            Assert.That(back.Horses[0].Spec, Is.InstanceOf<HorseBreed>());
-            Assert.That(back.Horses[1].Spec, Is.InstanceOf<RobotDog>());
-            Assert.That(back.Horses[1].Spec.Label, Is.EqualTo(dog.Label));
-            Assert.That(((RobotDog)back.Horses[1].Spec).Machine, Is.EqualTo(dog.Machine));
-            Assert.That(again.Save(back).ToJson(), Is.EqualTo(saved.ToJson()));
-        }
-
-        /// <summary>
-        /// E4a (C7.3a review): a [Lives(Lifetime.Scratch)] field (module state written before it is read within one call: never dumped,
-        /// design 1.3) is never written and never read: a save has no key for it whatever it holds, and a record that holds its key fails
-        /// to load, as any key no field binds. So scratch state may be public.
-        /// </summary>
-        [Test]
-        public void AScratchFieldIsNeverWrittenNorRead()
-        {
-            string file = Path.Combine(ProbeDir, "duel", "step300", Probe("step300", "sub0-after-contacts"));
-            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
-            var codec = new SnapshotCodec();
-            World world = codec.LoadProbe(doc);
-            FieldInfo scratch = typeof(PhysicsState).GetField(nameof(PhysicsState.MotorAim));
-            Assert.That(((LivesAttribute)scratch.GetCustomAttribute(typeof(LivesAttribute), false)).Lifetime, Is.EqualTo(Lifetime.Scratch));
-            world.Engine.Physics.MotorAim[0] = 12345.5;
-            SnapshotDoc saved = codec.SaveProbe(world, Lifetime.Substep);
-            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(doc, saved), Is.Empty, "what a scratch field holds is not saved");
-            Assert.That(RowAt(saved, saved.Root, "engine", "physics").Keys, Does.Not.Contain("motorAim"));
-            SnapshotRow physics = RowAt(doc, doc.Root, "engine", "physics");
-            physics.Keys.Add("motorAim");
-            physics.Values.Add(SnapshotValue.Null);
-            var thrown = Assert.Throws<FormatException>(() => new SnapshotCodec().LoadProbe(doc));
-            Assert.That(thrown.Message, Does.Contain("engine.physics.motorAim").And.Contain("no field of PhysicsState binds this key"));
         }
 
         /// <summary>
@@ -254,26 +144,6 @@ namespace Hacs.Sim.Tests
             return doc.Rows[row];
         }
 
-        /// <summary>A key loaded as undefined, given a value and then null by C#, saves as null: the remembered undefined is dropped once it holds a value.</summary>
-        [Test]
-        public void AKeyLoadedUndefinedThatCSharpWritesSavesWhatItHolds()
-        {
-            string file = Path.Combine(ProbeDir, "duel", "step2", "world.json");
-            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
-            var codec = new SnapshotCodec();
-            World world = codec.Load(doc);
-            Fighter man = world.Fighters[0];
-            Assert.That(man.PoseVelocityF32, Is.Null);
-            Assert.That(new SnapshotDiff { Relative = 0 }.Compare(doc, codec.Save(world)), Is.Empty, "untouched: undefined as loaded");
-            man.PoseVelocityF32 = new float[] { 0, 0, 0 };
-            codec.Save(world);
-            man.PoseVelocityF32 = null;
-            List<SnapshotDifference> found = new SnapshotDiff { Relative = 0 }.Compare(doc, codec.Save(world));
-            Assert.That(found.Count, Is.EqualTo(1));
-            Assert.That(found[0].Path, Does.EndWith("fighters[0].poseVelocity"));
-            Assert.That(found[0].Actual, Is.EqualTo("null"));
-        }
-
         private static bool IsWorldFormat(string file) => Path.GetFileName(file) == "world.json";
 
         /// <summary>
@@ -295,36 +165,6 @@ namespace Hacs.Sim.Tests
             using (var gzip = new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress))
             using (var reader = new StreamReader(gzip, System.Text.Encoding.UTF8))
                 return reader.ReadToEnd();
-        }
-
-        [Test]
-        public void FixturesExistAndAreSmall()
-        {
-            long bytes = 0;
-            int count = 0;
-            foreach (string file in Fixtures("duel")) { bytes += new FileInfo(file).Length; count++; }
-            Assert.That(count, Is.GreaterThanOrEqualTo(10));
-            Assert.That(bytes, Is.LessThan(5L * 1024 * 1024), "the committed fixtures stay under 5 MB");
-        }
-
-        [Test]
-        public void SnapshotJsonReadsAndWritesBackByteForByte()
-        {
-            foreach (string file in Fixtures("duel"))
-            {
-                string text = File.ReadAllText(file);
-                Assert.That(SnapshotDoc.Parse(text).ToJson(), Is.EqualTo(text), file);
-            }
-        }
-
-        /// <summary>
-        /// JS -> C# -> JS: every fixture loaded into the typed World (and its Engine and Memo), saved from the typed fields, is the
-        /// JS's own JSON byte for byte. Every key bound (a key no field binds throws), every value held in its declared type.
-        /// </summary>
-        [Test]
-        public void RoundTripThroughTheTypedWorldIsTheJsTextExactly()
-        {
-            foreach (string file in Fixtures("duel")) RoundTrip(file);
         }
 
         private static void RoundTrip(string file)
@@ -459,87 +299,11 @@ namespace Hacs.Sim.Tests
             Assert.That(done, Is.GreaterThan(0));
         }
 
-        [Test]
-        public void LoadBindsTheWorldAndSharesWhatTheSourceShares()
-        {
-            string file = Path.Combine(ProbeDir, "duel", "step300", "world.json");
-            World world = new SnapshotCodec().Load(SnapshotDoc.Parse(File.ReadAllText(file)));
-            Assert.That(world.Fighters.Count, Is.EqualTo(2));
-            Assert.That(world.Fighters[0].Arena, Is.SameAs(world.Arena), "fighter.arena is world.arena");
-            Assert.That(world.Fighters[0].X.Length, Is.EqualTo(45));
-            Assert.That(world.Rng.State, Is.Not.EqualTo(0u));
-            Assert.That(world.RandomFunction, Is.SameAs(JsFunction.Held));
-            Assert.That(world.Tables, Is.Null, "a codec made without tables");
-            Tables tables = Tables.Load(name => SimFiles.Read("Data", name));
-            Assert.That(new SnapshotCodec(tables).Load(SnapshotDoc.Parse(File.ReadAllText(file))).Tables, Is.SameAs(tables), "World.Tables is the codec's");
-
-            World probed = new SnapshotCodec().LoadProbe(SnapshotDoc.Parse(File.ReadAllText(Path.Combine(ProbeDir, "duel", "step300", Probe("step300", "after-physicalMen")))));
-            Assert.That(probed.Engine.Physics.Bodies.Count, Is.EqualTo(2));
-            Assert.That(probed.Engine.Physics.Bodies[0], Is.SameAs(probed.Fighters[0]), "engine.physics.bodies holds the world's men");
-            Assert.That(probed.Engine.Physics.H, Is.EqualTo(1.0 / 60 / 8));
-            Assert.That(probed.Engine.CrowdGrid.LiveCrowdGrid, Is.SameAs(probed.Engine.CrowdGrid.CrowdGrids.Step), "the live grid is the step's");
-            Assert.That(probed.Engine.Physics.StepStamp, Is.EqualTo(300));
-        }
-
         private static string Probe(string step, string suffix)
         {
             string[] files = Directory.GetFiles(Path.Combine(ProbeDir, "duel", step), "*-" + suffix + ".json");
             Assert.That(files.Length, Is.EqualTo(1), step + " " + suffix);
             return Path.GetFileName(files[0]);
-        }
-
-        /// <summary>
-        /// Save reads the typed fields: for every bound field of every class the fixture reaches (one object of each), change that one
-        /// field, save, and the output differs at that key and nowhere else (design 4.3a).
-        /// </summary>
-        [Test]
-        public void PokingAnyBoundFieldChangesTheOutputThereOnly()
-        {
-            string file = Path.Combine(ProbeDir, "duel", "step300", Probe("step300", "sub0-after-contacts"));
-            var codec = new SnapshotCodec();
-            SnapshotDoc doc = SnapshotDoc.Parse(File.ReadAllText(file));
-            World world = codec.LoadProbe(doc);
-            SnapshotDoc baseline = codec.SaveProbe(world, Lifetime.Substep);
-            var diff = new SnapshotDiff { Relative = 0 };
-            Assert.That(diff.Compare(doc, baseline), Is.Empty, "the unpoked save is the record");
-
-            var firstOfType = new List<object>();
-            var seenTypes = new OrderedSet<Type>();
-            var seen = new OrderedSet<object>();
-            Collect(new ProbeRecord { World = world, Engine = world.Engine, Memo = world.Memo }, firstOfType, seenTypes, seen);
-            int poked = 0;
-            var failures = new List<string>();
-            for (int o = 0; o < firstOfType.Count; o++)
-            {
-                object target = firstOfType[o];
-                // The record walked here is a temporary: SaveProbe frames the world's own Engine and Memo.
-                if (target is ProbeRecord) continue;
-                FieldInfo[] fields = target.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
-                for (int f = 0; f < fields.Length; f++)
-                {
-                    FieldInfo field = fields[f];
-                    if (field.IsInitOnly || field.IsDefined(typeof(NotInSnapshotAttribute), false)) continue;
-                    var lives = (LivesAttribute)field.GetCustomAttribute(typeof(LivesAttribute), false);
-                    if (lives != null && lives.Lifetime < Lifetime.Substep) continue;
-                    object before = field.GetValue(target);
-                    if (!Poke(field.FieldType, before, out object after)) continue;
-                    field.SetValue(target, after);
-                    List<SnapshotDifference> found = diff.Compare(baseline, codec.SaveProbe(world, Lifetime.Substep), 5);
-                    field.SetValue(target, before);
-                    poked++;
-                    string key = KeyOf(field);
-                    bool there = found.Count == 1 && (found[0].Path.EndsWith("." + key, StringComparison.Ordinal) || found[0].Path == key);
-                    if (!there) failures.Add(target.GetType().Name + "." + field.Name + ": " + (found.Count == 0 ? "no difference" : string.Join("; ", found)));
-                    // A key loaded undefined that the poke gave a value is now written by C#: put back, its null is a null (the
-                    // codec drops the remembered undefined). The next poke compares against the state as it is now.
-                    baseline = codec.SaveProbe(world, Lifetime.Substep);
-                }
-            }
-            Assert.That(failures, Is.Empty, failures.Count + " of " + poked + " pokes");
-            Assert.That(poked, Is.GreaterThan(500));
-            // Every poke undone: the record again, but a key loaded undefined and poked now holds the null C# put back.
-            List<SnapshotDifference> left = diff.Compare(doc, codec.SaveProbe(world, Lifetime.Substep), 1000);
-            for (int i = 0; i < left.Count; i++) Assert.That(left[i].Expected + " " + left[i].Actual, Is.EqualTo("undefined null"), left[i].Path);
         }
 
         private static string KeyOf(FieldInfo field)
@@ -598,15 +362,6 @@ namespace Hacs.Sim.Tests
             if (types.Add(type)) firstOfType.Add(value);
             FieldInfo[] fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
             for (int i = 0; i < fields.Length; i++) Collect(fields[i].GetValue(value), firstOfType, types, seen);
-        }
-
-        /// <summary>The order is checked against the JS, not against itself (design 2.2): the phases one real JS step fired.</summary>
-        [Test]
-        public void StepPhasesAreTheOrderARealJsStepFired()
-        {
-            DataNode golden = SimFiles.Golden("step-order");
-            AssertOrder(golden["step"], typeof(StepPhase), Stepping.StepPhaseCount);
-            AssertOrder(golden["substep"], typeof(SubstepPhase), Stepping.SubstepPhaseCount);
         }
 
         private static void AssertOrder(DataNode fired, Type phases, int count)

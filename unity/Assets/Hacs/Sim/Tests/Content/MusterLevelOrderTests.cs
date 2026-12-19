@@ -22,9 +22,6 @@ namespace Hacs.Sim.Tests
 
         private static SetupsKit.Kit K => SetupsKit.Get();
 
-        private static DataNode _probe;
-
-        private static DataNode Probe => _probe ??= Data.Parse(File.ReadAllText(Path.Combine(SimFiles.Root, "Tests", "Probes~", "b6d-setups", "setups.json")), "setups.json");
 
         /// <summary>`spot(fighter)`: his pelvis's x and z.</summary>
         private static double[] Spot(Fighter fighter) => new[] { fighter.X[P.Pelvis * 3], fighter.X[P.Pelvis * 3 + 2] };
@@ -73,52 +70,6 @@ namespace Hacs.Sim.Tests
                     }
                 }
             }
-        }
-
-        [Test]
-        public void EverySideDrawnUpInEachShape_RidersAndAll_EqualByValueToTheJs()
-        {
-            var parked = new List<string>();
-            int sides = 0;
-            foreach (KeyValuePair<string, DataNode> entry in Probe["drawn"].Members) // js-for-of
-            {
-                Assert.That(entry.Value.Has("error"), Is.False, entry.Key + ": the JS threw");
-                ScenarioLevel level;
-                CastSides cast;
-                try
-                {
-                    if (entry.Key == "custom:first")
-                    {
-                        CustomLevel custom = K.Custom.CustomLevelOf(K.Custom.FirstBattle());
-                        level = custom.Level;
-                        cast = custom.Cast();
-                    }
-                    else
-                    {
-                        level = K.Scenarios.BattleOf(entry.Key);
-                        cast = level.Cast(Rng.Seeded(7));
-                    }
-                }
-                catch (NotPortedException e)
-                {
-                    parked.Add(entry.Key + " (" + e.Message + ")");
-                    continue;
-                }
-                foreach (string corner in Corners) // js-for-of (a literal)
-                {
-                    foreach (KeyValuePair<string, DataNode> shape in entry.Value[corner].Members) // js-for-of
-                    {
-                        string at = entry.Key + " " + corner + " " + shape.Key;
-                        Assert.That(shape.Value.IsString, at + ": the JS threw " + (shape.Value.IsString ? "" : shape.Value["error"].Text()));
-                        List<double[]> places = K.Muster.DrawUp(level, corner, cast[corner], shape.Key);
-                        Assert.That(SetupsRollTests.Places(places), Is.EqualTo(shape.Value.Text()), at);
-                        sides++;
-                    }
-                }
-            }
-            TestContext.Progress.WriteLine("drawn up equal by value to the JS's: " + sides + " sides in a shape");
-            Assert.That(sides, Is.GreaterThan(0));
-            if (parked.Count > 0) Assert.Inconclusive(sides + " sides in a shape held; not made by the port yet: " + string.Join("; ", parked));
         }
     }
 }

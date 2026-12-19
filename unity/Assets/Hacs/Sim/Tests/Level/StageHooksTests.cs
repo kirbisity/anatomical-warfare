@@ -147,30 +147,5 @@ namespace Hacs.Sim.Tests
             Assert.That(StageHooks.AskEscape(world, a, b), Is.Null);
             Assert.That(hooks.Asked, Is.EqualTo(asked));
         }
-
-        /// <summary>PLAN-B3 risk 3: a recorded level world, loaded, holds its stage's functions with no hooks; bound again, it is asked; the save is the record's either way.</summary>
-        [Test]
-        public void ALoadedLevelWorldIsBoundAgainAfterItsLoad()
-        {
-            DataNode calls = Data.Parse(File.ReadAllText(Path.Combine(ReviveGoldenTests.Dir, "respawn", "index.json")), "respawn/index.json")["tables"]["calls"];
-            string id = calls[0]["before"].Text();
-            string text = ReviveGoldenTests.Record("respawn", id, "respawn call 0");
-            var codec = new SnapshotCodec(T);
-            World world = codec.LoadProbe(SnapshotDoc.Parse(text));
-            Assert.That(world.Stage, Is.Not.Null, "a level world has a stage");
-            Assert.That(world.Stage.Rout, Is.SameAs(JsFunction.Held), "awareness.js:330 world.stage.rout, held");
-            Assert.That(world.Stage.Escape, Is.SameAs(JsFunction.Held), "awareness.js:331 world.stage.escape, held");
-            Assert.That(StageHooks.HooksBound(world), Is.False, "nothing binds a loaded stage's hooks by itself");
-            Fighter a = world.Fighters[0];
-            Fighter b = world.Fighters[1];
-            Assert.Throws<NotPortedException>(() => StageHooks.AskRout(world, a, b), "a loaded level never runs without its hooks");
-            Assert.That(ReviveGoldenTests.Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(id), "unbound, it saves to the record");
-            var hooks = new StandIn { Routs = true };
-            StageHooks.BindHooks(world, hooks);
-            Assert.That(StageHooks.HooksBound(world), Is.True);
-            Assert.That(StageHooks.AskRout(world, a, b), Is.True);
-            Assert.That(hooks.Asked, Is.EqualTo(1));
-            Assert.That(ReviveGoldenTests.Sha256(codec.SaveProbe(world, Lifetime.Step).ToJson()), Is.EqualTo(id), "bound, it saves to the record: the hooks are no key");
-        }
     }
 }

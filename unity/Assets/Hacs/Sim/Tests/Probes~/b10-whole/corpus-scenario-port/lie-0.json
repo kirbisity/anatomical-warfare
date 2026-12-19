@@ -1,8 +1,0 @@
-{
- "version": 1,
- "source": "unity/Tools~/live/orc.mjs: corpus-scenario-port, createWorld call 0",
- "tables": {
-  "place": "port",
-  "entry": null
- }
-}

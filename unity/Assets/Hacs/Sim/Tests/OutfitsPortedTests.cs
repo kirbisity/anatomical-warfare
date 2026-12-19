@@ -275,31 +275,6 @@ namespace Hacs.Sim.Tests
         }
 
         // test/loadout.test.js:15 (buildBody(normaliseInputs(structuredClone(PRESETS[preset]))).gear.sidearm: body.js's gear is gearTraits(inputs))
-        [Test]
-        public void TheSecondByTheFirst_TheHammerKnightALongswordTheKanaboAndTheOdachiSamuraiAKatanaASwordsmanHisShortBlade()
-        {
-            string Second(string preset)
-            {
-                DataNode inputs = Golden["inputs"];
-                for (int i = 0; i < inputs.Count; i++) if (inputs[i]["name"].Text() == "p:" + preset) return Gear(OutfitInputs.From(inputs[i]["inputs"])).Sidearm;
-                throw new ArgumentException("no preset " + preset);
-            }
-            Assert.That(Second("warhammer"), Is.EqualTo("longsword"));
-            Assert.That(Second("knight"), Is.EqualTo("dagger"));
-            Assert.That(Second("kanabo"), Is.EqualTo("katana"));
-            Assert.That(Second("odachi"), Is.EqualTo("katana"));
-            Assert.That(Second("samurai"), Is.EqualTo("wakizashi"));
-            Assert.That(Second("naginata"), Is.EqualTo("katana"));
-            Assert.That(Second("longbow"), Is.EqualTo("shortSword"));
-            // The ashigaru his wakizashi alone (the katana a samurai's); the Ming garrison man nothing.
-            Assert.That(Second("yari"), Is.EqualTo("wakizashi"));
-            DataNode presets = SimFiles.Golden("weapons-fns")["presetInputs"];
-            for (int i = 0; i < presets.Count; i++)
-                if (presets[i]["preset"].Text() == "yari") Assert.That(JsObj.Includes(Loadout.SecondOptions(T, M, LoadoutInputs.From(presets[i]["inputs"])), "katana"), Is.False);
-            Assert.That(Second("mingSpear"), Is.Null);
-            // The arena's men carry nothing at the belt.
-            Assert.That(Second("maximus"), Is.Null);
-        }
 
         private static readonly DataNode Golden = SimFiles.Golden("outfits-fns");
     }

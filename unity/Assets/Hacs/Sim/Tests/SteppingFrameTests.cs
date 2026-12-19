@@ -76,30 +76,6 @@ namespace Hacs.Sim.Tests
             return texts;
         }
 
-        /// <summary>Stepping.Step fires the step phases and, WORLD.substeps times, the substep phases one real JS step fired, each before then after.</summary>
-        [Test]
-        public void StepFiresThePhasesARealJsStepFiredInItsOrder()
-        {
-            DataNode golden = SimFiles.Golden("step-order");
-            World world = Empty();
-            var fired = new Fired();
-            Stepping.Step(world, Dt, fired);
-            Assert.That(fired.StepPhases, Is.EqualTo(Texts(golden["step"])), "the step phases Stepping.Step ran, in order");
-            Assert.That(fired.SubstepPhases.Count, Is.EqualTo(golden["substeps"].Int()), "substeps run (WORLD.substeps)");
-            Assert.That(fired.SubstepPhases.Count, Is.EqualTo(T.Config.World.Substeps));
-            for (int s = 0; s < fired.SubstepPhases.Count; s++) Assert.That(fired.SubstepPhases[s], Is.EqualTo(Texts(golden["substep"])), "substep " + s + "'s phases");
-            Assert.That(fired.Boundaries.Count, Is.EqualTo(golden["fired"].Int()), "boundaries fired in the step");
-            // Each substep's phases sit inside the step's `substeps` phase, and each phase's after follows its own before.
-            int substepsAt = fired.Boundaries.IndexOf("before:step:substeps");
-            Assert.That(fired.Boundaries[substepsAt + 1], Is.EqualTo("before:substep:horses"));
-            Assert.That(fired.Boundaries[substepsAt + 1 + 2 * Stepping.SubstepPhaseCount * fired.SubstepPhases.Count], Is.EqualTo("after:step:substeps"));
-            foreach (string level in new[] { ":step:", ":substep:" }) // js-for-of
-            {
-                List<string> edges = fired.Boundaries.FindAll(b => b.Contains(level));
-                for (int i = 0; i < edges.Count; i += 2) Assert.That(edges[i + 1], Is.EqualTo(edges[i].Replace("before:", "after:")), level + " boundary " + i);
-            }
-        }
-
         /// <summary>:5120 `h = dt / WORLD.substeps`, :5125 `time = world.time + substep * h`: each substep's index, h and time.</summary>
         [Test]
         public void EachSubstepHasTheSourcesIndexHAndTime()

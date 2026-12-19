@@ -1,8 +1,0 @@
-{
- "version": 1,
- "source": "unity/Tools~/live/orc.mjs: corpus-scenario-subway, createWorld call 0",
- "tables": {
-  "place": "subway",
-  "entry": null
- }
-}
