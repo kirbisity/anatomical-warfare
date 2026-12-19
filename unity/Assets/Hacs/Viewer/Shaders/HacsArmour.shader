@@ -275,9 +275,31 @@ Shader "Hacs/Armour"
             if (_Mode > 0.5 && _Mode < 1.5 && uHacsLook > 0.5 && _OfficialRoughness >= 0.0) rough = _OfficialRoughness;
             if (_Mode > 1.5 && _Mode < 2.5)
             {
-                float4 a = tex2D(_MainTex, IN.uv_MainTex);
-                float4 n = tex2D(_BumpMap, IN.uv_MainTex);
-                float4 orm = tex2D(_OrmTex, IN.uv_MainTex);
+                float2 tileUv = IN.uv_MainTex;
+                float2 tileDx = ddx(IN.uv_MainTex), tileDy = ddy(IN.uv_MainTex);
+                if (_Fabric > 0.5)
+                {
+                    // (Round rivet heads on a coat that swells and flares. The loft's tile runs a whole number of tiles round a run of rings by its mean
+                    // girth, and the coat's own shaping (the chest's swell, the skirt's flare, the leg panels) is not in that girth: measured on the
+                    // Ming coat, a tile round it spans 1.2-1.3 tiles' height on the chest and 2-4 on the skirt, so the heads drew as white dashes. The
+                    // stretch is the surface's own (metres per tile round over metres per tile up, from the screen derivatives); each rivet column of the
+                    // tile (four across) is squeezed back about its centre by it, so a head is round at its true size, the columns still spread with
+                    // the flare, and the cloth between them is clamped at the column's edge.)
+                    float3 pdx = ddx(IN.worldPos), pdy = ddy(IN.worldPos);
+                    float det = tileDx.x * tileDy.y - tileDx.y * tileDy.x;
+                    float stretch = 1.0;
+                    if (abs(det) > 1e-14)
+                    {
+                        float3 dPdu = (pdx * tileDy.y - pdy * tileDx.y) / det, dPdv = (pdy * tileDx.x - pdx * tileDy.x) / det;
+                        stretch = clamp(length(dPdu) / max(length(dPdv), 1e-6), 0.5, 6.0);
+                    }
+                    float column = (floor(tileUv.x * 4.0) + 0.5) / 4.0;
+                    tileUv.x = column + clamp((tileUv.x - column) * stretch, -0.124, 0.124);
+                    tileDx.x *= stretch; tileDy.x *= stretch;
+                }
+                float4 a = tex2Dgrad(_MainTex, tileUv, tileDx, tileDy);
+                float4 n = tex2Dgrad(_BumpMap, tileUv, tileDx, tileDy);
+                float4 orm = tex2Dgrad(_OrmTex, tileUv, tileDx, tileDy);
                 normal = normalize(n.xyz * 2.0 - 1.0);
                 float3 tile = a.rgb;
                 if (_Plates.x > 0.0)
