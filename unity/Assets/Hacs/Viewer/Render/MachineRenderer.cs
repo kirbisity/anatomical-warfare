@@ -75,7 +75,17 @@ namespace Hacs.Viewer
             {
                 MachineKind kind = bodies.Machine(i);
                 FighterInfo info = source.Fighter(i);
-                if (kind == MachineKind.None && !(info.Horse != null && info.Horse.Robot)) continue;
+                if (kind == MachineKind.None && !(info.Horse != null && info.Horse.Robot))
+                {
+                    // a man in the o-yoroi: his body and limb armour as any man's, its box, skirt and shoulder boards rigid on his bones (OyoroiKit)
+                    List<RobotShell.Piece> great = GreatArmour(info);
+                    if (great == null) continue;
+                    var armoured = new Man { Kind = MachineKind.None, Pieces = new Piece[great.Count] };
+                    for (int p = 0; p < great.Count; p++)
+                        armoured.Pieces[p] = new Piece { Bone = great[p].Bone, At = great[p].At, Mesh = Keep(great[p].Parts.Make(info.Name + " " + great[p].Name)) };
+                    _men[i] = armoured;
+                    continue;
+                }
                 var man = new Man { Kind = kind };
                 if (kind == MachineKind.Dog || (info.Horse != null && info.Horse.Robot))
                 {
@@ -95,6 +105,24 @@ namespace Hacs.Viewer
                 }
                 _men[i] = man;
             }
+        }
+
+        private static List<RobotShell.Piece> GreatArmour(FighterInfo info)
+        {
+            if (info == null || info.Body == null) return null;
+            try
+            {
+                MachineLook look = MachineLook.Of(info);
+                List<RobotShell.Piece> made = OyoroiKit.Is(look.Armor) ? OyoroiKit.Build(info.Body, look.Armor) : null;
+                // the side's badge (a surcoat's cross) and sash, which the web draws on every man and the Sim already writes into his outfit
+                if (info.Dress != null && SignsKit.Has(info.Dress.Badge, info.Dress.Sash))
+                {
+                    made = made ?? new List<RobotShell.Piece>();
+                    made.AddRange(SignsKit.Build(info.Body, info.Dress.Badge, info.Dress.Sash));
+                }
+                return made;
+            }
+            catch (Exception) { return null; }
         }
 
         private Mesh Keep(Mesh mesh)
