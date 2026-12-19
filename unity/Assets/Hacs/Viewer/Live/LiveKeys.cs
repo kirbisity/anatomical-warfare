@@ -19,7 +19,8 @@ namespace Hacs.Viewer
         private readonly List<KeyEvent> _pending = new List<KeyEvent>();
         private readonly HashSet<string> _held = new HashSet<string>();
         private readonly StringBuilder _json = new StringBuilder(256);
-        private bool _hasView, _blur, _hasPlay;
+        private bool _hasView, _blur, _hasPlay, _hasStick, _stickOn;
+        private double _stickDx, _stickDy, _stickAmount;
         private double _eyeX, _eyeZ, _atX, _atZ, _half;
         private int? _play;
 
@@ -59,6 +60,26 @@ namespace Hacs.Viewer
             if (key != null) Release(key, t);
         }
 
+        /// <summary>
+        /// The touch stick's throw now (touch.js: the stick event's dx, dy on the screen, right and down, and amount 0..1), sent with the next tick as
+        /// `"stick": { "dx", "dy", "amount" }`; the sim makes it the floor way of the camera's axes (HostPad.Touch). The latest throw before a tick wins.
+        /// An amount of 0 or less is the same as <see cref="StickEnd"/>.
+        /// </summary>
+        public void Stick(double dx, double dy, double amount)
+        {
+            if (!(amount > 0)) { StickEnd(); return; }
+            _stickDx = dx; _stickDy = dy; _stickAmount = amount;
+            _stickOn = true;
+            _hasStick = true;
+        }
+
+        /// <summary>The stick let go (touch.js stickEnd): sent as `"stick": null`.</summary>
+        public void StickEnd()
+        {
+            _stickOn = false;
+            _hasStick = true;
+        }
+
         /// <summary>The window lost the focus: every key let go as the page's blur lets them go (the sidecar's pad does it, from <c>blur</c>).</summary>
         public void Blur()
         {
@@ -83,7 +104,7 @@ namespace Hacs.Viewer
         /// <summary>The tick's JSON now (null if it has nothing to say). Kept until <see cref="Sent"/>.</summary>
         public string Json()
         {
-            if (!_hasView && !_hasPlay && !_blur && _pending.Count == 0) return null;
+            if (!_hasView && !_hasPlay && !_blur && !_hasStick && _pending.Count == 0) return null;
             StringBuilder j = _json.Clear().Append('{');
             bool first = true;
             if (_hasPlay)
@@ -116,6 +137,20 @@ namespace Hacs.Viewer
                 j.Append(']');
                 first = false;
             }
+            if (_hasStick)
+            {
+                if (!first) j.Append(',');
+                j.Append("\"stick\":");
+                if (_stickOn)
+                {
+                    j.Append("{\"dx\":");
+                    Number(j, _stickDx).Append(",\"dy\":");
+                    Number(j, _stickDy).Append(",\"amount\":");
+                    Number(j, _stickAmount).Append('}');
+                }
+                else j.Append("null");
+                first = false;
+            }
             if (_blur)
             {
                 if (!first) j.Append(',');
@@ -130,6 +165,7 @@ namespace Hacs.Viewer
             _pending.Clear();
             _blur = false;
             _hasPlay = false;
+            _hasStick = false;
         }
 
         /// <summary>Watch or Play switched: the keys held are let go here without a word (the sidecar's pad clears its own, main.js segmented('#modes')).</summary>
@@ -143,6 +179,7 @@ namespace Hacs.Viewer
             _blur = false;
             _hasPlay = false;
             _hasView = false;
+            _hasStick = false;
         }
 
         // (G17 reads back as the same double in every runtime; JSON has no NaN or infinity: null, which the pad takes as none)

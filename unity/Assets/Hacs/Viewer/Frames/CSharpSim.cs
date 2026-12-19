@@ -277,6 +277,7 @@ namespace Hacs.Viewer
                     {
                         host.Receive(input.Kind, input.Payload, input.Payload.Length);
                         if (input.Kind == LivePackets.Start) making.PlaceFx = host.PlaceFx;
+                        if (making.Tick || input.Kind == LivePackets.Start) PublishTouchReads(host);
                         if (making.Tick)
                         {
                             making.Ms = clock.Elapsed.TotalMilliseconds - at;
@@ -308,6 +309,40 @@ namespace Hacs.Viewer
         }
 
         private int _censusTicks;
+
+        // ---- the touch controls' reads (slice U-TOUCHDATA): in-process, in no packet ----------------------------------------------------------
+        // The worker writes them after each tick it has stepped (one array reused, a string reference at a time: each read is whole); the viewer reads
+        // them from its own thread at the frame it shows. A man's strike is his move's name while it is under way (JS: fighter.punch.type when
+        // punch.spec.kind === 'strike'), else null.
+        private string[] _strikes = new string[0];
+        private volatile HostAsk _lastAsk;
+
+        /// <summary>The move name of the strike man <paramref name="fighterId"/> has under way now (as of the last tick the sim took), or null.</summary>
+        public string StrikeOf(int fighterId)
+        {
+            string[] strikes = _strikes;
+            return fighterId >= 0 && fighterId < strikes.Length ? strikes[fighterId] : null;
+        }
+
+        /// <summary>The last attack the player's pad asked for (a tap or click key): move, zone, screen side, group, world time; null if none yet this bout.</summary>
+        public HostAsk LastAsk => _lastAsk;
+
+        private void PublishTouchReads(LiveHost host)
+        {
+            Hacs.Sim.Engine.World world = host.World;
+            if (world == null) { _lastAsk = null; return; }
+            _lastAsk = host.Host?.Pad.LastAsk;
+            var men = world.Fighters;
+            string[] strikes = _strikes;
+            if (strikes.Length != men.Count) _strikes = strikes = new string[men.Count];
+            for (int i = 0; i < men.Count; i++)
+            {
+                Hacs.Sim.Engine.Fighter f = men[i];
+                int id = f.Id;
+                if (id < 0 || id >= strikes.Length) continue;
+                strikes[id] = HostPad.StrikeOf(f);
+            }
+        }
 
         private void TakeCensus(LiveHost host)
         {
