@@ -30,6 +30,7 @@ Shader "Hacs/Showcase/Skinned"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define HACS_SKINNED
             #define HACS_INST_COLOR
+            #define HACS_SKIN_DETAIL
             #define HACS_PASS_FORWARD
             #include "HacsUrp.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -64,6 +65,7 @@ Shader "Hacs/Showcase/Skinned"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #define HACS_SKINNED
             #define HACS_INST_COLOR
+            #define HACS_SKIN_DETAIL
             #define HACS_PASS_SHADOW
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -81,6 +83,7 @@ Shader "Hacs/Showcase/Skinned"
             #pragma multi_compile_instancing
             #define HACS_SKINNED
             #define HACS_INST_COLOR
+            #define HACS_SKIN_DETAIL
             #define HACS_PASS_DEPTH
             #include "HacsUrp.hlsl"
             ENDHLSL
@@ -97,6 +100,7 @@ Shader "Hacs/Showcase/Skinned"
             #pragma multi_compile_instancing
             #define HACS_SKINNED
             #define HACS_INST_COLOR
+            #define HACS_SKIN_DETAIL
             #define HACS_PASS_NORMALS
             #include "HacsUrp.hlsl"
             ENDHLSL

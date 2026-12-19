@@ -34,8 +34,10 @@ namespace Hacs.Viewer.Showcase.Colosseum
         /// <summary>The bronze's repousse (KitPaint.Repousse): the dirt in its hollows and how much, the relief's depth, the tiles round a piece and a tile's height (m).</summary>
         public Color Patina = new Color(0.30f, 0.22f, 0.12f);
         public float PatinaShare = 0.75f, Emboss = 3f, EmbossAround = 9f, EmbossTall = 0.085f;
-        /// <summary>The arena's sun on the men's skin: the skin's colour times this (alpha: how much of it).</summary>
-        public Color Tan = new Color(0.78f, 0.56f, 0.42f, 1f);
+        /// <summary>The arena's sun on the men's skin: the skin's colour times this (alpha: how much of it). A tan is a step down the skin ladder
+        /// (skintones.js SKIN_TONES: medium #c58c64 to tan #a8704a is 0.853, 0.80, 0.74 of each channel), never a skin-coloured filter: a skin colour
+        /// times a skin colour (the old 0.72, 0.50, 0.36, made linear 0.49, 0.22, 0.11) drew the gladiators brick red. Half a step by default.</summary>
+        public Color Tan = new Color(0.853f, 0.80f, 0.74f, 0.5f);
     }
 
     /// <summary>

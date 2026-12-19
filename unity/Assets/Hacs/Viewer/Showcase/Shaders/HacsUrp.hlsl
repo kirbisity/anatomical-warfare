@@ -4,6 +4,7 @@
 // A shader file defines, before including this:
 //   HACS_SKINNED     the vertex is skinned by _Bones
 //   HACS_INST_COLOR  the colour is per instance (_Color, instanced)
+//   HACS_SKIN_DETAIL (with HACS_SKINNED) a bare body's skin made in the shader: uv carries the rest point and the joint share (HacsSkinDetail)
 // and these local keywords, where the shader declares them:
 //   _HEAD_BANK       (w4s) a crowd's painted head: its vertex read from _HeadBank at its instance's _HeadSlot + SV_VertexID (HeadRenderer's banks: one
 //                    mesh of a lattice's triangles draws every template's head of that lattice). (w4x) Packed: the point 16 bits an axis over its
@@ -139,6 +140,7 @@ struct HacsSurf
     half  oily;         // (round 18) the photo face's second, sharper lobe (forehead, nose, cheekbones), its weight: LightingHacsSkin's
     half  thin;         // (round 18) how thin the skin is (the ears' rim), lit through from behind in thinTint: LightingHacsSkin's
     half3 thinTint;
+    half  wet;          // (skin) where the look's sweat lies: 1 everywhere unless the surface says less (a bare body's oil comes in patches)
 };
 
 // The shaders written out of a parity shader's own surface function (Face, Helm, Armour) keep its text: these give it the names it had under Unity's surface shaders.
@@ -168,9 +170,10 @@ struct HacsInput { float2 uv_MainTex; float2 uv_Albedo; float4 color; float4 vco
 struct SurfaceOutputStandard { half3 Albedo; half3 Normal; half3 Emission; half Metallic; half Smoothness; half Occlusion; half Alpha; };
 
 // Globals the look profile sets (ShowcaseDirector): what URP adds over the parity look's surfaces, each a switch.
-float _HacsSss;         // skin: the sun let through the terminator, tinted red
-float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multiplied by, a how much; unset, nothing: every place but the arena)
-float _HacsSweat;       // skin: a sharp specular lobe (sweat)
+float _HacsSss;         // skin: light scattered under it (HacsSkinDiffuse: red reaching past the terminator and the shadow's edge, the front as Lambert's)
+float4 _HacsTan;        // skin: the place's sun on it (rgb the albedo is multiplied by, a how much; unset, nothing: every place but the arena). A tan is a
+                        // step down the skin ladder (GladiatorKit.Tan), never a colour over the skin: a skin colour times a skin colour is red
+float _HacsSweat;       // skin: the oil's sharp lobe stronger (sweat), where the surface's wet says
 float _HacsClearCoat;   // lacquer and plate: a clear coat over the paint
 
 // (round 15, review B#9) The lofted armour's bare skin (neck, arms, legs: the vertices whose uv1.x is 1, SplitMeshes) lit as Hacs/Showcase/Skinned
@@ -243,6 +246,13 @@ Varyings ForwardVertex(Attributes a)
     o.normalWS = normalize(TransformObjectToWorldNormal(n, false));
     o.positionCS = TransformWorldToHClip(o.positionWS);
     o.uv = a.uv;
+#if defined(HACS_SKIN_DETAIL) && defined(HACS_SKINNED)
+    // (skin) a bare body has no UVs: uv.xyz carries its rest point (the bind pose, m: the skin's detail stays on him as he moves), moved by his place in
+    // the bones' buffer so no two men of one template wear the same mottle; uv.w how much of a joint the vertex is (its weight shared between bones)
+    float own = UNITY_ACCESS_INSTANCED_PROP(Props, _BoneBase);
+    float4 bw = a.weights;
+    o.uv = float4(a.positionOS.xyz + frac(own * float3(0.0618, 0.0377, 0.0291)) * 7.0, 1.0 - max(max(bw.x, bw.y), max(bw.z, bw.w)));
+#endif
     o.uv1 = a.uv1;
     o.color = HacsColour(a);
     o.tangentWS = float4(TransformObjectToWorldDir(tan.xyz, false), tan.w * GetOddNegativeScale());
