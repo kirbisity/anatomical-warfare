@@ -10,7 +10,8 @@ namespace Hacs.Viewer.Env.Plants
     /// <list type="bullet">
     /// <item><see cref="Side.Wood"/>: a wood's edge, three ragged rows of the place's tall kind with an understory of shrubs and docks before it (reads as impassable);</item>
     /// <item><see cref="Side.Hedge"/>: a thick hedgerow of shrubs on a bramble and bracken foot, a standard tree left in it every so often;</item>
-    /// <item><see cref="Side.Scrub"/>: a scrubby bank, clumps of shrubs and bracken among scattered rocks.</item>
+    /// <item><see cref="Side.Scrub"/>: a scrubby bank, clumps of shrubs and bracken among scattered rocks;</item>
+    /// <item><see cref="Side.Rocks"/>: a band of boulders and stones with tufts among them (the steppe's and the desert's edge, where nothing tall grows).</item>
     /// </list>
     /// The tall wood stands on the sides away from the start camera (the JS rig's yaw -0.5: +x and -z in the JS's axes look on), the low edges on the sides it looks
     /// across, so the fight is never hidden behind a wall of crowns. Which low edge and where the wood opens into a bay of hedge is picked by the place and the floor's
@@ -20,7 +21,7 @@ namespace Hacs.Viewer.Env.Plants
     /// </summary>
     public static class NaturalEdges
     {
-        public enum Side { Wood, Hedge, Scrub }
+        public enum Side { Wood, Hedge, Scrub, Rocks }
 
         /// <summary>How far past the floor's edge (m, beyond the sim's margin) the edge's first plants stand.</summary>
         public const double Gap = 1.5;
@@ -77,11 +78,14 @@ namespace Hacs.Viewer.Env.Plants
                     if (side == Side.Wood && s == baySide && Math.Abs(share - bayAt) < bayWide / 2) side = Side.Hedge;
                     if (side == Side.Wood && k.Tall < 0) side = Side.Scrub;
                     double step = Step(side, random);
-                    double x0 = cx + ux * t, z0 = cz + uz * t;
+                    // (the line wanders outward a few metres, so an edge is not ruled straight)
+                    double wander = EnvNoise.At(t / 26.0 + s * 7.3, (seed % 997) / 61.0, 2) * 3.2;
+                    double x0 = cx + ux * t + ox * wander, z0 = cz + uz * t + oz * wander;
                     switch (side)
                     {
                         case Side.Wood: Wood(k, x0, z0, ox, oz, step, random, height, sun, trees, halfX, halfZ); break;
                         case Side.Hedge: Hedge(k, x0, z0, ox, oz, step, random, height, sun, trees, halfX, halfZ); break;
+                        case Side.Rocks: Boulders(k, x0, z0, ox, oz, step, random, height, sun, trees, rocks, halfX, halfZ); break;
                         default: Scrub(k, x0, z0, ox, oz, step, random, height, sun, trees, rocks, halfX, halfZ); break;
                     }
                     t += step;
@@ -90,7 +94,7 @@ namespace Hacs.Viewer.Env.Plants
         }
 
         private static double Step(Side side, EnvNoise.Generator random) =>
-            side == Side.Wood ? 4.6 + random.Next() * 1.6 : side == Side.Hedge ? 2.0 + random.Next() * 0.6 : 2.6 + random.Next() * 1.4;
+            side == Side.Wood ? 4.6 + random.Next() * 1.6 : side == Side.Hedge ? 2.0 + random.Next() * 0.6 : side == Side.Rocks ? 2.2 + random.Next() * 1.2 : 2.6 + random.Next() * 1.4;
 
         // a wood's edge: the understory first, then three ragged rows of tall trees, the back rows sparser
         private static void Wood(Kinds k, double x, double z, double ox, double oz, double step, EnvNoise.Generator r, HeightField h, double[] sun, List<PlantedTree> trees, double hx, double hz)
@@ -137,6 +141,20 @@ namespace Hacs.Viewer.Env.Plants
                 double px = x + ax * (r.Next() - 0.5) * step + ox * (back + size), pz = z + az * (r.Next() - 0.5) * step + oz * (back + size);
                 Lay(px, pz, size, (int)Math.Floor(r.Next() * PlantTables.RockForms.Length), r.Next() * Math.PI * 2, h, sun, rocks, hx, hz);
             }
+        }
+
+        // a band of boulders: two or three rocks a step, some large, tufts of the ground's kinds among them
+        private static void Boulders(Kinds k, double x, double z, double ox, double oz, double step, EnvNoise.Generator r, HeightField h, double[] sun, List<PlantedTree> trees, List<PlantedRock> rocks, double hx, double hz)
+        {
+            double ax = oz, az = ox;
+            int n = 2 + (r.Next() < 0.5 ? 1 : 0);
+            for (int i = 0; i < n; i++)
+            {
+                double size = 0.3 + Math.Pow(r.Next(), 1.6) * 1.5, back = r.Next() * 5.0 + size;
+                Lay(x + ax * (r.Next() - 0.5) * step + ox * back, z + az * (r.Next() - 0.5) * step + oz * back, size, (int)Math.Floor(r.Next() * PlantTables.RockForms.Length), r.Next() * Math.PI * 2, h, sun, rocks, hx, hz);
+            }
+            for (int i = 0; i < 2; i++)
+                Plant(r.Next() < 0.5 ? k.Fern : k.Shrub, x + ax * (r.Next() - 0.5) * step + ox * r.Next() * 5.0, z + az * (r.Next() - 0.5) * step + oz * r.Next() * 5.0, r.Next(), h, sun, trees, hx, hz);
         }
 
         private static bool Inside(double x, double z, double hx, double hz, double extra) =>

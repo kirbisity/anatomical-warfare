@@ -75,9 +75,9 @@ namespace Hacs.Viewer.Showcase.Places
             var edgeRocks = new List<PlantedRock>();
             NaturalEdges.Plant(key, halfX, halfZ, height, sun, edgeTrees, edgeRocks);
             foreach (PlantedTree tree in edgeTrees)
-                stands.Add(new Stand { Form = FormOf(PlantTables.Kinds[tree.Kind], tree.Height, tallFrom), Kind = tree.Kind, X = tree.X, Z = tree.Z, Height = tree.Height, Turn = turns.NextDouble() * 360.0 });
+                if (Math.Abs(tree.X) <= reach && Math.Abs(tree.Z) <= reach) stands.Add(new Stand { Form = FormOf(PlantTables.Kinds[tree.Kind], tree.Height, tallFrom), Kind = tree.Kind, X = tree.X, Z = tree.Z, Height = tree.Height, Turn = turns.NextDouble() * 360.0 });
             foreach (PlantedRock rock in edgeRocks)
-                stands.Add(new Stand { Form = Form.Rock, Kind = rock.Form, X = rock.X, Z = rock.Z, Height = rock.Size, Turn = rock.Turn * 180.0 / Math.PI });
+                if (Math.Abs(rock.X) <= reach && Math.Abs(rock.Z) <= reach) stands.Add(new Stand { Form = Form.Rock, Kind = rock.Form, X = rock.X, Z = rock.Z, Height = rock.Size, Turn = rock.Turn * 180.0 / Math.PI });
             return stands;
         }
 
