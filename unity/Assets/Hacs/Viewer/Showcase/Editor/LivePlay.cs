@@ -388,7 +388,7 @@ namespace Hacs.Viewer.Showcase.Editor
                                 Vector2? at = _touch.FoePoint(p);
                                 Vector2 point = at ?? Vector2.zero;
                                 if (p == 1 && at.HasValue && _touch.FoePoint(8) is Vector2 pelvis) point = (point + pelvis) * 0.5f;
-                                _report.Append(' ').Append(name).Append(at.HasValue ? " (" + point.x.ToString("0") + "," + point.y.ToString("0") + ") -> " + _touch.ZoneAtPanel(point) : " not drawn");
+                                _report.Append(' ').Append(name).Append(at.HasValue ? " (" + point.x.ToString("0") + "," + point.y.ToString("0") + ") -> " + _touch.KeyAtPanel(point) : " not drawn");
                             }
                             _report.Append('\n');
                         }

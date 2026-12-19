@@ -5,15 +5,11 @@ using UnityEngine;
 
 namespace Hacs.Viewer.Showcase
 {
-    /// <summary>Where a tap on the opponent lands: nowhere, or one of the aimable parts (FightParts: head, body, legs).</summary>
-    public enum TouchZone { None, Head, Body, Legs }
-
     /// <summary>
     /// The touch controls' rules (lane 6), apart from the screen so they can be tested: the one table from a touch to the fight's named actions
-    /// (<see cref="FightAction"/>, sent through LiveKeys.PressAction), which part of the opponent a tap lands on, the strike a tap on a part throws, the
-    /// stick's actions. Touch pass 2 (2026-12-13): on the hub's vocabulary (U-ACTIONS); no action the pad shadows in a duel (Hook, AimToggle) and none
-    /// without a key (clinch, collar tie). Until the pad takes an aimed part, a part's tap throws the strike that goes there: head a jab, body a teep,
-    /// legs a low kick.
+    /// (<see cref="FightAction"/>, sent through LiveKeys.PressAction), the stick's actions, the labels. Touch pass 2 (2026-12-13): on the hub's
+    /// vocabulary (U-ACTIONS). (mac/phone-controls: the tap on the man no longer throws a fixed strike per part, a jab, a teep or a low kick whatever
+    /// he held, which made a tap on his body or legs a kick: it is the page's aimed tap, <see cref="TouchAim"/>, through HostPad's click key.)
     /// </summary>
     public static class TouchControls
     {
@@ -52,51 +48,6 @@ namespace Hacs.Viewer.Showcase
 
         /// <summary>The scheme a setting's value asks for (an unknown value is the default, target).</summary>
         public static string Scheme(string value) => value == Buttons ? Buttons : Target;
-
-        /// <summary>The part's key in FightParts (head, body, legs), or null.</summary>
-        public static string PartOf(TouchZone zone) => zone == TouchZone.Head ? FightParts.Head : zone == TouchZone.Body ? FightParts.Body : zone == TouchZone.Legs ? FightParts.Legs : null;
-
-        /// <summary>The part's word in <paramref name="lang"/> (HudWords "part.*").</summary>
-        public static string Word(TouchZone zone, Lang lang) => PartOf(zone) is string part ? HudWords.Of(lang, FightParts.WordKey(part)) : "";
-
-        /// <summary>The strike a tap on <paramref name="zone"/> throws (None for no part): head a jab, body a teep, legs a low kick.</summary>
-        public static FightAction StrikeFor(TouchZone zone) =>
-            zone == TouchZone.Head ? FightAction.Jab : zone == TouchZone.Body ? FightAction.Teep : zone == TouchZone.Legs ? FightAction.LowKick : FightAction.None;
-
-        /// <summary>
-        /// The part of the opponent at screen point <paramref name="tap"/>, from his drawn particles on the screen (<paramref name="screen"/>, Hacs.Sim.P's
-        /// order: 0 head, 1 neck, 2-7 shoulders, elbows, hands, 8 pelvis, 9-10 hips, 11-12 knees, 13-14 feet): the part of the nearest bone segment, if
-        /// it is within <paramref name="reach"/> pixels (else None). Head: head to neck; body: neck to pelvis, the arms; legs: hips to knees to feet.
-        /// </summary>
-        public static TouchZone ZoneAt(Vector2 tap, IReadOnlyList<Vector2> screen, float reach)
-        {
-            if (screen == null || screen.Count < 15) return TouchZone.None;
-            float best = float.MaxValue;
-            TouchZone zone = TouchZone.None;
-            void Bone(int a, int b, TouchZone z)
-            {
-                float d = DistanceToSegment(tap, screen[a], screen[b]);
-                if (d < best) { best = d; zone = z; }
-            }
-            Bone(0, 1, TouchZone.Head);
-            Bone(1, 8, TouchZone.Body);
-            Bone(2, 4, TouchZone.Body); Bone(4, 6, TouchZone.Body);
-            Bone(3, 5, TouchZone.Body); Bone(5, 7, TouchZone.Body);
-            Bone(2, 3, TouchZone.Body); Bone(9, 10, TouchZone.Body);
-            Bone(9, 11, TouchZone.Legs); Bone(11, 13, TouchZone.Legs);
-            Bone(10, 12, TouchZone.Legs); Bone(12, 14, TouchZone.Legs);
-            // (the head is a ball, not a stick: a tap within its radius above the neck is the head)
-            float head = Vector2.Distance(screen[0], screen[1]) * 0.9f;
-            if (Vector2.Distance(tap, screen[0]) <= head) { best = 0; zone = TouchZone.Head; }
-            return best <= reach ? zone : TouchZone.None;
-        }
-
-        public static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
-        {
-            Vector2 ab = b - a;
-            float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
-            return Vector2.Distance(p, a + ab * t);
-        }
 
         /// <summary>The stick's actions held for a drag of <paramref name="delta"/> (screen pixels, y up) past <paramref name="dead"/>: two at a slant (eight ways).</summary>
         public static List<FightAction> StickHeld(Vector2 delta, float dead)

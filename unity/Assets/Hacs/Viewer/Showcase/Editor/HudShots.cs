@@ -102,7 +102,9 @@ namespace Hacs.Viewer.Showcase.Editor
             foreach (var (settings, touch) in Scaled)
             {
                 if (settings == null || settings.scaleMode != PanelScaleMode.ConstantPixelSize || !settings.name.StartsWith("LiveHudPanel")) continue;
-                settings.scale = HudPanelScale.ScaleFor(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, frame.width, frame.height, touch ? LiveTouch.LeastTarget : 0f);
+                // (mac/phone-controls: a phone's panels, and the touch controls anywhere, are drawn at the web's CSS px)
+                settings.scale = HudPanelScale.Phone || touch ? HudPanelScale.WebScale(Dpi, HudPanelScale.Phone)
+                    : HudPanelScale.ScaleFor(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, frame.width, frame.height, 0f);
             }
         }
 
