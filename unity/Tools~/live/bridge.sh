@@ -48,8 +48,9 @@ cmd_start() {
   rm -f "$LIVE/bridge.json" "$LIVE/state.json" "$LIVE/exit.txt"
   local winproj winexe winlog
   winproj="$(cygpath -w "$PROJECT")"; winexe="$(cygpath -w "$exe")"; winlog="$(cygpath -w "$LIVE/editor.log")"
-  # (start /min: a minimized window; the editor's own update loop keeps running)
-  cmd.exe //c start "" /min "$winexe" -projectPath "$winproj" -mute -job-worker-count 2 -logFile "$winlog" >/dev/null 2>&1
+  # (started straight from bash and detached: cmd.exe "start" from Git Bash launched nothing)
+  nohup "$exe" -projectPath "$winproj" -mute -job-worker-count 2 -logFile "$winlog" >/dev/null 2>&1 &
+  disown 2>/dev/null || true
   echo "bridge: starting the editor on $winproj (log $LIVE/editor.log); waiting up to $wait s for the first import"
   local t=0
   while [ "$t" -lt "$wait" ]; do
