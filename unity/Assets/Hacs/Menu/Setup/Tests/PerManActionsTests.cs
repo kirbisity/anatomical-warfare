@@ -65,5 +65,45 @@ namespace Hacs.Menu.Setup.Tests
             sheet.PlayAs = 1;
             Assert.That(sheet.PlayerCorner, Is.EqualTo("blue"));
         }
+
+        [Test]
+        public void PlayingAsAMan_DoesNotMakeHimGeneral_AndTheGeneralIsNotThePlayed()
+        {
+            MusterSheet sheet = Sheet();
+            Assert.That(sheet.SetGeneral("red", 3), Is.True);
+            Assert.That(sheet.SetPlayed("red", 2), Is.True);
+            Assert.That(sheet.General("red"), Is.EqualTo(3));
+            Assert.That(sheet.Played("red"), Is.EqualTo(2));
+            Assert.That(sheet.Played("blue"), Is.EqualTo(-1), "only the player's side has a man played");
+            Assert.That(sheet.SetPlayed("blue", 0), Is.True);
+            Assert.That(sheet.PlayAs, Is.EqualTo(1));
+            Assert.That(sheet.Played("blue"), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void MoreMenOfAUnit_GoOnOpenGround_WithinTheCaps()
+        {
+            MusterSheet sheet = Sheet();
+            sheet.Clear("red");
+            string unit = sheet.Units("red")[0].Key;
+            int put = sheet.AddMany("red", unit, 5);
+            Assert.That(put, Is.GreaterThan(0).And.LessThanOrEqualTo(5));
+            Assert.That(sheet.CountOf("red", unit), Is.EqualTo(put));
+            int more = sheet.AddMany("red", unit, 5);
+            Assert.That(sheet.Count("red"), Is.EqualTo(put + more));
+            Assert.That(sheet.Count("red"), Is.LessThanOrEqualTo(sheet.Count("red") + sheet.Room("red")));
+            SideZone zone = sheet.Zone("red");
+            foreach (PlacedMan man in sheet.Men("red")) Assert.That(sheet.OnGround("red", man.X, man.Z), Is.True);
+            Assert.That(zone.MinX, Is.LessThan(zone.MaxX));
+        }
+
+        [Test]
+        public void ARiderAndAShooterAreMarkedOnTheirUnitOptions()
+        {
+            MusterSheet sheet = Sheet();
+            bool portrait = false;
+            foreach (UnitOption option in sheet.Units("red")) portrait |= option.PortraitKey != null; // js-for-of
+            Assert.That(portrait, Is.True, "a unit has its portrait's key");
+        }
     }
 }

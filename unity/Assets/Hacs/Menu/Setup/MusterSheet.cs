@@ -247,6 +247,38 @@ namespace Hacs.Menu.Setup
             return spots.Count;
         }
 
+        /// <summary>
+        /// Puts up to <paramref name="count"/> more men of <paramref name="unit"/> on open ground of the side's zone (the +5 / +50 of a unit's card): the zone filled
+        /// at the box's close order, the places a man already holds skipped, the caps held. How many were put.
+        /// </summary>
+        public int AddMany(string corner, string unit, int count)
+        {
+            int side = Side(corner);
+            SetupUnit made = Unit(side, unit);
+            SideZone zone = Zone(corner);
+            List<double[]> spots = _content.Muster.BoxFill(_level, corner, new[] { zone.MinX, zone.MinZ }, new[] { zone.MaxX, zone.MaxZ }, made, _men[0].Count, _men[1].Count);
+            int put = 0;
+            for (int i = 0; i < spots.Count && put < count; i++)
+            {
+                if (ManAt(corner, spots[i][0], spots[i][1], FreeReach) >= 0) continue;
+                _men[side].Add(new MusterMan { Unit = made.Id, X = spots[i][0], Z = spots[i][1], Serial = _serial++ });
+                put++;
+            }
+            if (put > 0) { _costed = false; _generated[side] = false; }
+            return put;
+        }
+
+        private const double FreeReach = 0.6;
+
+        /// <summary>How many men of <paramref name="unit"/> the side has.</summary>
+        public int CountOf(string corner, string unit)
+        {
+            int n = 0;
+            List<MusterMan> men = _men[Side(corner)];
+            for (int i = 0; i < men.Count; i++) if (men[i].Unit == unit) n++;
+            return n;
+        }
+
         /// <summary>The index of the side's man nearest (x, z) within <paramref name="reach"/> m, or -1 where none is.</summary>
         public int ManAt(string corner, double x, double z, double reach)
         {
@@ -359,6 +391,31 @@ namespace Hacs.Menu.Setup
             return true;
         }
 
+        // ---- The man played (a custom battle's; apart from the general: the web's view.lead and `leader` are two things) ----------------------------------------
+
+        private MusterMan _played;   // the man the player chose to play, by the man himself; null: the general, else the side's first
+
+        /// <summary>The index of the man played on the player's side (the one chosen, else its general, else the first); -1 for another side or one with no men.</summary>
+        public int Played(string corner)
+        {
+            int side = Side(corner);
+            if (corner != PlayerCorner || _men[side].Count == 0) return -1;
+            int chosen = _played == null ? -1 : _men[side].IndexOf(_played);
+            if (chosen >= 0) return chosen;
+            int general = IsCustom ? General(corner) : -1;
+            return general >= 0 ? general : 0;
+        }
+
+        /// <summary>Plays as the side's <paramref name="index"/>th man: the side becomes the player's and he the man played; his generalship is not touched. False for an index with no man.</summary>
+        public bool SetPlayed(string corner, int index)
+        {
+            int side = Side(corner);
+            if (index < 0 || index >= _men[side].Count) return false;
+            _played = _men[side][index];
+            PlayAs = side;
+            return true;
+        }
+
         // ---- Handing back -----------------------------------------------------------------------------------------------------------------------
 
         /// <summary>The setup as text: a battle card's muster (`{ cast, places, lead? }`) or a custom battle's file, as the host reads them. The saved setups' hook.</summary>
@@ -369,8 +426,9 @@ namespace Hacs.Menu.Setup
         // The man played is his side's chosen general where it has one (the first man else); a red lead with none chosen is the file's default, as ever.
         private LevelPlain CustomFile()
         {
-            int red = General("red"), blue = General("blue"), played = PlayAs == 1 ? blue : red;
-            string lead = PlayAs == 1 ? "blue" : played >= 0 ? "red" : null;
+            int red = General("red"), blue = General("blue"), played = Played(PlayerCorner);
+            bool chosen = _played != null && _men[PlayAs].IndexOf(_played) >= 0;
+            string lead = PlayAs == 1 ? "blue" : chosen || red >= 0 ? "red" : null;
             return SetupMen.CustomFile(_content, _file, _men[0], _men[1], lead, played < 0 ? 0 : played, red, blue, _edits[0], _edits[1], _generated[0], _generated[1]);
         }
 

@@ -194,13 +194,32 @@ namespace Hacs.Menu.UI
 
         // ---- Floor and screen --------------------------------------------------------------------------------------------------------------------
 
-        private float Fit()
+        private static float FitOf(Rect r, double w, double h)
         {
-            Rect r = contentRect;
-            double w = 2 * _sheet.HalfX, h = 2 * _sheet.HalfZ;
             if (w <= 0 || h <= 0) return 1f;
             return (float)Math.Max(0.0001, Math.Min((r.width - 2 * Margin) / w, (r.height - 2 * Margin) / h));
         }
+
+        /// <summary>The floor lies upright (its length up the map) where that shows it bigger: a phone held upright (musterview.js frame).</summary>
+        public bool Upright
+        {
+            get
+            {
+                Rect r = contentRect;
+                double along = 2 * _sheet.HalfX, across = 2 * _sheet.HalfZ;
+                return FitOf(r, across, along) > FitOf(r, along, across);
+            }
+        }
+
+        private float Fit()
+        {
+            Rect r = contentRect;
+            double along = 2 * _sheet.HalfX, across = 2 * _sheet.HalfZ;
+            return Upright ? FitOf(r, across, along) : FitOf(r, along, across);
+        }
+
+        // Upright, the side being set up stands at the foot of the map (red's ground is the floor's -x), as the web turns it.
+        private float Turn => Corner == "red" ? 1f : -1f;
 
         private float Scale() => Fit() * _zoom;
 
@@ -220,6 +239,7 @@ namespace Hacs.Menu.UI
         {
             Vector2 c = Middle();
             float s = Scale();
+            if (Upright) return new Vector2(c.x + Turn * (float)z * s, c.y - Turn * (float)x * s);
             return new Vector2(c.x + (float)x * s, c.y + (float)z * s);
         }
 
@@ -227,6 +247,12 @@ namespace Hacs.Menu.UI
         {
             Vector2 c = Middle();
             float s = Scale();
+            if (Upright)
+            {
+                x = Turn * (c.y - p.y) / s;
+                z = Turn * (p.x - c.x) / s;
+                return;
+            }
             x = (p.x - c.x) / s;
             z = (p.y - c.y) / s;
         }
@@ -236,8 +262,9 @@ namespace Hacs.Menu.UI
         {
             Rect r = contentRect;
             float s = Scale();
-            float reachX = Math.Max(0f, (float)(2 * _sheet.HalfX) * s + 2 * Margin - r.width) / 2;
-            float reachZ = Math.Max(0f, (float)(2 * _sheet.HalfZ) * s + 2 * Margin - r.height) / 2;
+            bool upright = Upright;
+            float reachX = Math.Max(0f, (float)(2 * (upright ? _sheet.HalfZ : _sheet.HalfX)) * s + 2 * Margin - r.width) / 2;
+            float reachZ = Math.Max(0f, (float)(2 * (upright ? _sheet.HalfX : _sheet.HalfZ)) * s + 2 * Margin - r.height) / 2;
             _pan = new Vector2(Math.Max(-reachX, Math.Min(reachX, _pan.x)), Math.Max(-reachZ, Math.Min(reachZ, _pan.y)));
         }
 
@@ -294,37 +321,58 @@ namespace Hacs.Menu.UI
             p.LineTo(new Vector2(a.x, b.y));
             p.ClosePath();
             p.Stroke();
-            float dot = Math.Max(2f, Scale() * 0.55f);
+            float scale = Scale();
             var picked = Picked;
             foreach (string corner in Corners)
             {
                 Color colour = corner == "red" ? Red : Blue;
-                colour.a = corner == Corner ? 1f : 0.5f;   // (the other side's men faint)
-                p.fillColor = colour;
-                int general = _sheet.General(corner), at = 0;
+                float alpha = corner == Corner ? 1f : 0.5f;   // (the other side's men faint)
+                colour.a = alpha;
+                var kinds = new Dictionary<string, UnitOption>();
+                foreach (UnitOption option in _sheet.Units(corner)) kinds[option.Key] = option; // js-for-of
+                int general = _sheet.General(corner), played = _sheet.Played(corner), at = 0;
                 foreach (PlacedMan man in _sheet.Men(corner))
                 {
                     bool moving = _pressed && !_pans && _moved && _manIndex == at && _manCorner == corner;
                     Vector2 where = moving ? _to : ToScreen(man.X, man.Z);
+                    kinds.TryGetValue(man.Unit, out UnitOption kind);
+                    bool rides = kind != null && kind.Mounted, shoots = kind != null && kind.Shoots, leads = at == general;
+                    // (musterview.js: a rider bigger and ringed pale, a shooter with a pale dot, the general a gold diamond, the man played ringed in gold)
+                    float radius = Math.Max(3f * (rides ? 1.5f : 1f), (rides ? 0.75f : 0.38f) * scale);
                     p.BeginPath();
-                    p.Arc(where, at == general ? dot * 1.8f : dot, Angle.Degrees(0), Angle.Degrees(360));
-                    p.Fill();
-                    if (at == general)
+                    if (leads)
                     {
-                        // the general: a gold ring round his dot
-                        p.strokeColor = new Color(0.93f, 0.8f, 0.35f);
-                        p.lineWidth = 2f;
-                        p.BeginPath();
-                        p.Arc(where, dot * 2.4f, Angle.Degrees(0), Angle.Degrees(360));
-                        p.Stroke();
+                        float size = radius * 1.7f + 2f;
+                        p.MoveTo(new Vector2(where.x, where.y - size));
+                        p.LineTo(new Vector2(where.x + size, where.y));
+                        p.LineTo(new Vector2(where.x, where.y + size));
+                        p.LineTo(new Vector2(where.x - size, where.y));
+                        p.ClosePath();
+                        p.fillColor = new Color(1f, 0.81f, 0.29f, alpha);
                     }
-                    if (picked.HasValue && picked.Value.Corner == corner && picked.Value.Index == at)
+                    else
                     {
-                        // the man picked: a white ring
-                        p.strokeColor = Color.white;
+                        p.Arc(where, radius, Angle.Degrees(0), Angle.Degrees(360));
+                        p.fillColor = colour;
+                    }
+                    p.Fill();
+                    p.lineWidth = rides ? 1.6f : 1f;
+                    p.strokeColor = rides ? new Color(0.96f, 0.89f, 0.69f, alpha) : new Color(0f, 0f, 0f, 0.6f * alpha);
+                    p.Stroke();
+                    if (shoots && !leads)
+                    {
+                        p.fillColor = new Color(1f, 1f, 1f, 0.85f * alpha);
+                        p.BeginPath();
+                        p.Arc(where, radius * 0.4f, Angle.Degrees(0), Angle.Degrees(360));
+                        p.Fill();
+                    }
+                    bool chosen = picked.HasValue && picked.Value.Corner == corner && picked.Value.Index == at;
+                    if (chosen || at == played)
+                    {
+                        p.strokeColor = chosen ? Color.white : new Color(1f, 0.81f, 0.29f);
                         p.lineWidth = 2f;
                         p.BeginPath();
-                        p.Arc(where, dot * 2.9f + 2f, Angle.Degrees(0), Angle.Degrees(360));
+                        p.Arc(where, radius * (leads ? 2f : 1f) + 4f, Angle.Degrees(0), Angle.Degrees(360));
                         p.Stroke();
                     }
                     at++;
