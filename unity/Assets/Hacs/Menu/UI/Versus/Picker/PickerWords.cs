@@ -9,7 +9,8 @@ namespace Hacs.Menu.UI
         private static readonly Dictionary<string, (string En, string Zh)> Table = new Dictionary<string, (string, string)>
         {
             ["noArmour"] = ("He wears no armour.", "他没有穿甲。"),
-            ["flagship"] = ("Flagship", "代表人物"),
+            ["autoPlace"] = ("Auto", "自动"),
+            ["flagship"]= ("Flagship", "代表人物"),
             ["portraitNote"] = ("Drawn from his name; the web draws him live.", "按姓名生成的头像。"),
         };
 

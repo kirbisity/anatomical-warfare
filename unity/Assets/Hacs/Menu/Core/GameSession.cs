@@ -58,6 +58,11 @@ namespace Hacs.Menu
         /// on foot or mounted and in what armour), or null (each as he is). Versus only; the host reads it (GameEntry.Kits).
         /// </summary>
         public string KitsJson;
+        /// <summary>
+        /// The faces fighters made wear (each fighter's own `look.faceCustom`, which his inputs do not carry into the fight): `{ red?: [face|null], blue?: [face|null] }`,
+        /// a face per man of the side in order (null: his people's own). Versus and sandbox only; the host reads it (GameEntry.Faces).
+        /// </summary>
+        public string FacesJson;
         /// The player's own made face (its JSON object: the face customiser's hand-back, CustomFace.ToJson), worn by the man played, or null (every face as
         /// the casting deals it). The router sets it from the face kept when the player has chosen to wear it; the host reads it (GameEntry.Face).
         /// </summary>
@@ -129,6 +134,11 @@ namespace Hacs.Menu
                 Json.Object(Json.Parse(KitsJson), "the fighters' kits");
                 o.Append(",\"kits\":").Append(KitsJson);
             }
+            if (FacesJson != null)
+            {
+                Json.Object(Json.Parse(FacesJson), "the fighters' faces");
+                o.Append(",\"faces\":").Append(FacesJson);
+            }
             if (FaceJson != null)
             {
                 Json.Object(Json.Parse(FaceJson), "the player's face");
@@ -154,6 +164,7 @@ namespace Hacs.Menu
             if (SandboxJson != null) o.Append(",\"sandbox\":").Append(SandboxJson);
             if (FightersJson != null) o.Append(",\"fighters\":").Append(FightersJson);
             if (KitsJson != null) o.Append(",\"kits\":").Append(KitsJson);
+            if (FacesJson != null) o.Append(",\"faces\":").Append(FacesJson);
             if (FaceJson != null) o.Append(",\"face\":").Append(FaceJson);
             if (Fight != null) o.Append(",\"fight\":").Append(Quote(Fight));
             o.Append(",\"seed\":").Append(Seed.ToString(CultureInfo.InvariantCulture)).Append(",\"playAs\":").Append(PlayAs.ToString(CultureInfo.InvariantCulture));
@@ -176,6 +187,7 @@ namespace Hacs.Menu
             if (o.TryGetValue("sandbox", out object sandbox) && sandbox != null) r.SandboxJson = Write(sandbox);
             if (o.TryGetValue("fighters", out object fighters) && fighters != null) r.FightersJson = Write(fighters);
             if (o.TryGetValue("kits", out object kits) && kits != null) r.KitsJson = Write(kits);
+            if (o.TryGetValue("faces", out object faces) && faces != null) r.FacesJson = Write(faces);
             if (o.TryGetValue("face", out object face) && face != null) r.FaceJson = Write(face);
             return r;
         }

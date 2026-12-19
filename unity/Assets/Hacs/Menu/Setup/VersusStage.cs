@@ -57,6 +57,13 @@ namespace Hacs.Menu.Setup
             throw new ArgumentException("no place '" + key + "'", nameof(key));
         }
 
+        /// <summary>Gives the place back to the fighters (Auto): <see cref="PlaceChosen"/> is false again.</summary>
+        public void ClearPlace()
+        {
+            Place = VersusFighters.Place;
+            PlaceChosen = false;
+        }
+
         /// <summary>Sets who is played: -1 watch, 0 red, 1 blue.</summary>
         public void SetPlayAs(int side)
         {

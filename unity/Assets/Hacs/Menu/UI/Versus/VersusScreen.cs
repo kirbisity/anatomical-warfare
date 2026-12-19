@@ -122,7 +122,10 @@ namespace Hacs.Menu.UI
                     if (made != null) PickKept(corner, made);
                 };
                 _create.clicked += () => _creator.Open();
+                // Copy: the creator opens on the corner's fighter as he stands (FighterCreator.Copy, the one FromFighter makes it by), the one this panel's creator keeps.
+                SeedCreator = pick => { _creator.OpenFrom(pick); return true; };
                 Root.Add(_creator.Root);
+                Bind();   // (the Copy buttons show now that the creator is here)
             }
         }
 
@@ -149,18 +152,20 @@ namespace Hacs.Menu.UI
         public void Randomise(int corner) => _corners[corner].Pick(_fighters.Draw(_dice.Next()));
 
         /// <summary>
-        /// Opens the character creator seeded from a corner's fighter (the Copy button): set by whoever owns the creator (the DW-CREATE lane's
-        /// `FighterCreator.FromFighter(FighterPick)`, true where it took him). While unset the Copy button is hidden.
+        /// Opens the character creator seeded from a corner's fighter (the Copy button): set in the constructor to the creator's own Copy
+        /// (<see cref="VersusCreatorPanel.OpenFrom"/>), true where it took him. Null (the Copy button hidden) on a screen without a creator.
         /// </summary>
         public Func<FighterPick, bool> SeedCreator { get; set; }
 
-        /// <summary>The Copy button pressed on a corner: the creator opens on that corner's fighter. False where there is no creator or it would not take him.</summary>
-        public bool CopyFighter(int corner)
+        /// <summary>The face the player keeps and wears (the face customiser's), put on a man the creator starts new; the router hands it in. Left null, a new man has his own face.</summary>
+        public Func<CustomFace> KeptFace
         {
-            if (_creator == null || SeedCreator == null || !SeedCreator(_corners[corner].Choice)) return false;
-            _creator.Open();
-            return true;
+            get => _creator?.KeptFace;
+            set { if (_creator != null) _creator.KeptFace = value; }
         }
+
+        /// <summary>The Copy button pressed on a corner: the creator opens on that corner's fighter. False where there is no creator or it would not take him.</summary>
+        public bool CopyFighter(int corner) => _creator != null && SeedCreator != null && SeedCreator(_corners[corner].Choice);
 
         /// <summary>The picker's structure (the regions, factions and cards the carousels turn through).</summary>
         public VersusPicker Picker => _picker;

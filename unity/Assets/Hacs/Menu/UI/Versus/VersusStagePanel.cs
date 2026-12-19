@@ -19,6 +19,7 @@ namespace Hacs.Menu.UI
         private readonly Label _placeTitle;
         private readonly Button[] _play = new Button[3];
         private readonly Button[] _places;
+        private readonly Button _auto;
 
         public VersusStagePanel(Strings strings, VersusStage stage)
         {
@@ -40,6 +41,8 @@ namespace Hacs.Menu.UI
             _placeTitle = Title("place-title");
             Root.Add(_placeTitle);
             var placeRow = Row("place-row");
+            _auto = Choice("place-auto", () => { _stage.ClearPlace(); Show(); });
+            placeRow.Add(_auto);
             _places = new Button[VersusStage.PlaceKeys.Count];
             for (int i = 0; i < _places.Length; i++)
             {
@@ -72,6 +75,7 @@ namespace Hacs.Menu.UI
             _play[0].text = _strings.T("page.watch");
             _play[1].text = _strings.T("page.playRed");
             _play[2].text = _strings.T("page.playBlue");
+            _auto.text = PickerWords.Of(_strings, "autoPlace");
             for (int i = 0; i < _places.Length; i++) _places[i].text = _strings.T("page.place." + VersusStage.PlaceKeys[i]);
             Show();
         }
@@ -79,7 +83,8 @@ namespace Hacs.Menu.UI
         private void Show()
         {
             for (int i = 0; i < _play.Length; i++) Mark(_play[i], _stage.PlayAs == i - 1);
-            for (int i = 0; i < _places.Length; i++) Mark(_places[i], _stage.PlaceIndex == i);
+            Mark(_auto, !_stage.PlaceChosen);   // while the fighters pick the place, no place is claimed
+            for (int i = 0; i < _places.Length; i++) Mark(_places[i], _stage.PlaceChosen && _stage.PlaceIndex == i);
         }
 
         private static void Mark(Button button, bool on) =>

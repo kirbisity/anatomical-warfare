@@ -155,7 +155,19 @@ namespace Hacs.Menu.Setup
             else request.Blue.Add(Fighters[blue.Index].Key);
             if (fighters.Length > 1) request.FightersJson = fighters.Append('}').ToString();
             SayKits(request, red, blue);
+            SayFaces(request, red, blue);
             return request;
+        }
+
+        // The face a made fighter shaped (his `look.faceCustom`, which the fight's inputs leave out) rides as the request's `faces`, for his own man only (as the web puts the face on the made fighter).
+        private static void SayFaces(GameRequest request, FighterPick red, FighterPick blue)
+        {
+            string redFace = red.IsSaved ? FighterCreator.FaceJsonOf(red.Saved) : null, blueFace = blue.IsSaved ? FighterCreator.FaceJsonOf(blue.Saved) : null;
+            if (redFace == null && blueFace == null) return;
+            var faces = new System.Text.StringBuilder("{");
+            if (redFace != null) faces.Append("\"red\":[").Append(redFace).Append(']');
+            if (blueFace != null) faces.Append(redFace != null ? "," : "").Append("\"blue\":[").Append(blueFace).Append(']');
+            request.FacesJson = faces.Append('}').ToString();
         }
 
         /// <summary>What each fighter brings (ride or not, armour, adjusting his weapons) over these fighters.</summary>

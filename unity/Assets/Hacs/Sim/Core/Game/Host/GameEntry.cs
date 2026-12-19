@@ -97,6 +97,11 @@ namespace Hacs.Game.Host
         /// null (everyone's face as the casting deals it). Looks only: the fight is fought the same.
         /// </summary>
         public DataNode Face;
+        /// <summary>
+        /// The faces fighters made wear, a face per man of a side (versus and sandbox): `{ red?: [face|null], blue?: [face|null] }`, each face as <see cref="Face"/>. A man's own
+        /// face stands over the player's face. Or null. Looks only: the fight is fought the same.
+        /// </summary>
+        public DataNode Faces;
 
         /// <summary>An entry from its JSON object. An unknown mode is thrown; an on-hold one reads (and is refused where it would be built).</summary>
         public static GameEntry Read(DataNode node)
@@ -112,6 +117,7 @@ namespace Hacs.Game.Host
             entry.Fighters = node.Has("fighters") && node["fighters"].IsObject ? node["fighters"] : null;
             entry.Kits = node.Has("kits") && node["kits"].IsObject ? node["kits"] : null;
             entry.Face = node.Has("face") && node["face"].IsObject ? node["face"] : null;
+            entry.Faces = node.Has("faces") && node["faces"].IsObject ? node["faces"] : null;
             return entry;
         }
 
@@ -140,6 +146,7 @@ namespace Hacs.Game.Host
             if (Sandbox != null) { o.Key("sandbox"); Write(o, Sandbox); }
             if (Fighters != null) { o.Key("fighters"); Write(o, Fighters); }
             if (Kits != null) { o.Key("kits"); Write(o, Kits); }
+            if (Faces != null) { o.Key("faces"); Write(o, Faces); }
             if (Face != null) { o.Key("face"); Write(o, Face); }
             return o.Close().Text;
         }
@@ -480,6 +487,7 @@ namespace Hacs.Game.Host
             foreach (BodyInputs man in match.Blue) entries.Add(new BoutEntry { Inputs = man, Corner = "blue" }); // js-for-of
             TellNamesApart(entries);
             GameFaces.Wear(entry.Face, entries, playAs == 1 ? "blue" : "red", 0);
+            GameFaces.WearEach(entry.Faces, entries);
             var setup = new BoutSetup
             {
                 Mode = GameModes.GameOf(entry.Mode), Scenario = null, Muster = null, Entries = entries, Seed = seed,
