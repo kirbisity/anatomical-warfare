@@ -88,6 +88,12 @@ namespace Hacs.Viewer
         /// <summary>Weapons left in wounds (lodge.js: a blade held in a man, riding the part it is in), as the latest tick of a live C# fight placed them; none from a file.</summary>
         IReadOnlyList<LooseWeapon> Loose => System.Array.Empty<LooseWeapon>();
 
+        /// <summary>Arrows in the air or spent on the ground, as the latest tick of a live C# fight has them (Unity world axes); none from a file.</summary>
+        IReadOnlyList<LiveArrow> Arrows => System.Array.Empty<LiveArrow>();
+
+        /// <summary>Bows being drawn, as the latest tick of a live C# fight has them; none from a file.</summary>
+        IReadOnlyList<LiveBow> Bows => System.Array.Empty<LiveBow>();
+
         /// <summary>Whether <paramref name="fighter"/> has a face's expression record (slice G5c, HRPL v8's EXPR block: a man drawn in full).</summary>
         bool HasExprFor(int fighter) => false;
 
@@ -207,6 +213,22 @@ namespace Hacs.Viewer
         /// <summary>Lying on the ground (knocked out, let go, a dead man's) rather than standing in a wound.</summary>
         public bool Dropped;
         public readonly float[] Arms = new float[9];
+    }
+
+    /// <summary>An arrow in the world, in Unity's axes: its point's place, the way it flew, whether it has landed, its length.</summary>
+    public sealed class LiveArrow
+    {
+        public Vector3 At, Flight;
+        public bool Landed;
+        public float Length;
+    }
+
+    /// <summary>A bow being drawn by a fighter: the draw 0..1, the string hand's place (Unity's axes), the bow's handle and length.</summary>
+    public sealed class LiveBow
+    {
+        public int Fighter;
+        public float Draw, Handle, Length;
+        public Vector3 Hand;
     }
 
     public sealed class WeaponInfo
