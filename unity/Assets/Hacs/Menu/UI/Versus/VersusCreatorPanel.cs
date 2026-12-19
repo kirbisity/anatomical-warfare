@@ -143,6 +143,12 @@ namespace Hacs.Menu.UI
         /// </summary>
         public Func<CustomFace> KeptFace;
 
+        /// <summary>
+        /// Opens the face customiser on a face and hands back the face shaped (the router holds the screen stack): the face now, and what to call with the result. Left null, the Look step offers no
+        /// "Shape the face" button.
+        /// </summary>
+        public Action<CustomFace, Action<CustomFace>> EditFace;
+
         /// <summary>A fighter was kept: his name, and the corner (0 red, 1 blue) he is to fight in.</summary>
         public event Action<string, int> Saved;
 
@@ -163,6 +169,14 @@ namespace Hacs.Menu.UI
             else WearKeptFace();
             Show();
             return editing == null || found;
+        }
+
+        /// <summary>Opens the creator on a new fighter wearing <paramref name="face"/> (the face screen's "Copy to a new fighter").</summary>
+        public void OpenWith(CustomFace face)
+        {
+            _creator.Start();
+            if (face != null) _creator.WearFace(face);
+            Show();
         }
 
         /// <summary>Opens the creator on a new fighter made from <paramref name="pick"/> as he stands (the corner's Copy: his body, style, kit and look, to change).</summary>

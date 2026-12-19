@@ -178,7 +178,22 @@ namespace Hacs.Menu.UI
             set { if (_creator != null) _creator.KeptFace = value; }
         }
 
+        /// <summary>The router's way to the face customiser for a fighter's face (see <see cref="VersusCreatorPanel.EditFace"/>).</summary>
+        public Action<CustomFace, Action<CustomFace>> EditFace
+        {
+            get => _creator?.EditFace;
+            set { if (_creator != null) _creator.EditFace = value; }
+        }
+
         /// <summary>The Copy button pressed on a corner: the creator opens on that corner's fighter. False where there is no creator or it would not take him.</summary>
+        /// <summary>Opens the character creator on a new man wearing a face (the face customiser's "Copy to a new fighter"); false where this screen has no creator.</summary>
+        public bool MakeFighterWith(CustomFace face)
+        {
+            if (_creator == null) return false;
+            _creator.OpenWith(face);
+            return true;
+        }
+
         public bool CopyFighter(int corner) => _creator != null && SeedCreator != null && SeedCreator(_corners[corner].Choice);
 
         /// <summary>The picker's structure (the regions, factions and cards the carousels turn through).</summary>

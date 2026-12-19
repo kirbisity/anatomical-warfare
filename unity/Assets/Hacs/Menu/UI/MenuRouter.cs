@@ -68,6 +68,17 @@ namespace Hacs.Menu.UI
         /// </summary>
         public static event Action<MenuRouter> FaceRequested;
 
+        /// <summary>
+        /// The fighter creator asked to shape a fighter's face: the router, the face he has, and what to call with the face shaped. The player's assembly hooks this too and pushes the face screen in its fighter mode.
+        /// </summary>
+        public static event Action<MenuRouter, CustomFace, Action<CustomFace>> FaceEditRequested;
+
+        /// <summary>The creator's way to that screen (what the screens of Deadliest Warrior and the sandbox are handed).</summary>
+        private void EditFace(CustomFace start, Action<CustomFace> done)
+        {
+            if (FaceEditRequested != null) FaceEditRequested(this, start, done); else Debug.Log("[menu] the face customiser is not in this build");
+        }
+
         /// <summary>The words of the menu now up (the screens the player's assembly adds speak in its language).</summary>
         public Strings Strings => _strings;
 
@@ -316,19 +327,24 @@ namespace Hacs.Menu.UI
         }
 
         // Deadliest Warrior (VersusScreen): two corners pick a fighter each, Fight starts the bout with those two (the dice from the clock).
-        private void OpenVersus()
+        /// <summary>Opens Deadliest Warrior's fighter creator on a new man wearing <paramref name="face"/> (the face screen's "Copy to a new fighter").</summary>
+        public void OpenFighterMaker(CustomFace face) => OpenVersus(face);
+
+        private void OpenVersus(CustomFace wear = null)
         {
             string data = Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");
             VersusFighters fighters = VersusFighters.Load(name => File.ReadAllText(Path.Combine(data, name)));
             MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
             var screen = new VersusScreen(_strings, fighters, Environment.TickCount, mine, Sheets(), stage: VersusStage.Kept, kits: fighters.Kits, creator: fighters.Creator(mine));
             screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };   // a made man starts in the face the player wears
+            screen.EditFace = EditFace;
             screen.Back += Back;
             screen.Fought += (red, blue) =>
             {
                 if (StartGame(screen.Stage.Request(fighters, red, blue, Environment.TickCount & 0x7fffffff))) VersusStage.ReturnPending = true;
             };
             Push(screen.Root, HomeScreen.PosterGroup, screen);
+            if (wear != null) screen.MakeFighterWith(wear);
         }
 
         // The rosters' data, made once from the sim's data files the first time a roster page opens (the content takes a moment to make).
@@ -379,6 +395,7 @@ namespace Hacs.Menu.UI
             MyFighters mine = fighters.Saves(ReadSaved, WriteSaved);
             var screen = new SandboxScreen(sandboxLayout, _strings, _sandbox, fighters, mine, fighters.Creator(mine));
             screen.KeptFace = () => { CustomFaceStore faces = FaceStore(); return faces.Worn ? faces.Load() : null; };
+            screen.EditFace = EditFace;
             screen.Back += Back;
             screen.Fight += request => StartGame(request);
             Push(screen.Root, HomeScreen.PosterGroup, screen);

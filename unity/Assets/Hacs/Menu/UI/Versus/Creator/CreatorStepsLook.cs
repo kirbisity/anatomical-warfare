@@ -22,6 +22,8 @@ namespace Hacs.Menu.UI
             VisualElement chips = Row();
             chips.Add(Chip("face-custom", face != null ? _strings.T("face.customOn") : _strings.T("face.custom"), face != null, () => { if (face == null) _creator.ShapeFace(); Draw(); }));
             if (face != null) chips.Add(Chip("face-custom-off", _strings.T("face.customOff"), false, () => { _creator.DropFace(); Draw(); }));
+            // the web's full editor (sliders, ancestry, makeup) on this fighter's face: the screen hands the face shaped back
+            if (EditFace != null) chips.Add(Chip("face-edit", _strings.T("face.edit"), false, () => EditFace(face ?? _creator.ShapeFace(), shaped => { _creator.SetFace(shaped); Draw(); })));
             _body.Add(chips);
             if (face != null) DrawFaceEditor(face);
 

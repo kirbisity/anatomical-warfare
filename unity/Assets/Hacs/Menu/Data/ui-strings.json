@@ -4566,5 +4566,17 @@
   "face.customOff": {
     "en": "Take the custom face off",
     "zh": "取消自定义面容"
+  },
+  "face.edit": {
+    "en": "Shape the face",
+    "zh": "捏这张脸"
+  },
+  "face.fileSaved": {
+    "en": "Saved to {path}",
+    "zh": "已保存到 {path}"
+  },
+  "face.fileNone": {
+    "en": "No saved face at {path}",
+    "zh": "{path} 处没有已保存的面容"
   }
 }
