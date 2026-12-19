@@ -1328,6 +1328,7 @@ namespace Hacs.Viewer
                 if (bibo != null)
                 {
                     BiboShape biboShape = BiboShape.Of(bibo);
+                    biboShape.Coarse = detail != null;
                     BiboOn(mesh, UpperArmRings(-0.06, 1.1, Count(12)), ForearmRings(-0.1, wrist + 0.02, Count(10)), UpperArmRings(-0.26, 0.3, Count(6)), left ? 1 : -1, wrist, biboShape, sides);
                     mesh.Covers[side + "Upper"].Add(new[] { -0.06, 1.1 });
                     mesh.Covers[side + "Fore"].Add(new[] { -0.1, wrist });

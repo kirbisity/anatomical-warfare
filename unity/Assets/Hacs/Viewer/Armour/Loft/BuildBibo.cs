@@ -38,6 +38,8 @@ namespace Hacs.Viewer
             public int Lames = 20, Rivets = 4;
             public double Open = Math.PI / 2;
             public bool Cuff = true;
+            /// <summary>A crowd man's coarser loft (<see cref="LoftDetail"/>): fewer steps round each lame, no rivet heads, strap ends or lacing.</summary>
+            public bool Coarse;
             public string Plate = "steel", Rivet = "gold", Sleeve = "sleeve", Cords = "cords", Strap = "strap";
             /// <summary>How far out each layer stands, a share of the arm's radius: the sleeve, the lames' tops, the cop.</summary>
             public double SleeveOut = 1.18, LameOut = 1.3, CopOut = 1.46;
@@ -102,7 +104,7 @@ namespace Hacs.Viewer
             dome[copRows + 1] = new double[copColumns + 1][];
             for (int c = 0; c <= copColumns; c++) dome[copRows + 1][c] = Corner(copBottom + 0.02, dome[copRows][c][1], dome[copRows][c][2] - 0.06);
             AddGrid(mesh, cop, dome, shape.Plate, NoBones);
-            Rivets(mesh, cop, copBottom - (copBottom - copTop) * 0.1, lateral, copHalf * 0.8, 6, shape.CopOut + 0.03, shape.Rivet);
+            if (!shape.Coarse) Rivets(mesh, cop, copBottom - (copBottom - copTop) * 0.1, lateral, copHalf * 0.8, 6, shape.CopOut + 0.03, shape.Rivet);
 
             // the lames down the upper arm, from under the cop's rim to the elbow, and down the forearm to the cuff (or the wrist)
             double foreEnd = shape.Cuff ? 0.76 : wrist - 0.02;
@@ -126,13 +128,13 @@ namespace Hacs.Viewer
                     for (int c = 0; c <= columns; c++) band[row][c] = Corner(places[row], lateral - cuffHalf + 2 * cuffHalf * c / columns, outs[row]);
                 }
                 AddGrid(mesh, fore, band, shape.Plate, NoBones);
-                Rivets(mesh, fore, top + (bottom - top) * 0.18, lateral, cuffHalf * 0.75, 5, cuffOut + 0.02, shape.Rivet);
+                if (!shape.Coarse) Rivets(mesh, fore, top + (bottom - top) * 0.18, lateral, cuffHalf * 0.75, 5, cuffOut + 0.02, shape.Rivet);
             }
 
             // the cords laced across the open strip on the inner arm, a zigzag every two lames
             mesh.Body = 0;
-            Lacing(mesh, upper, PlaceAt(upper, 0.2), PlaceAt(upper, 0.98), lateral + Math.PI, shape.Open, shape.SleeveOut + 0.025, shape.Cords);
-            Lacing(mesh, fore, PlaceAt(fore, 0.0), PlaceAt(fore, foreEnd), lateral + Math.PI, shape.Open, shape.SleeveOut + 0.005, shape.Cords);
+            if (!shape.Coarse) Lacing(mesh, upper, PlaceAt(upper, 0.2), PlaceAt(upper, 0.98), lateral + Math.PI, shape.Open, shape.SleeveOut + 0.025, shape.Cords);
+            if (!shape.Coarse) Lacing(mesh, fore, PlaceAt(fore, 0.0), PlaceAt(fore, foreEnd), lateral + Math.PI, shape.Open, shape.SleeveOut + 0.005, shape.Cords);
             mesh.Body = outerBody;
         }
 
@@ -152,7 +154,7 @@ namespace Hacs.Viewer
             if (count <= 0) return;
             RunScale(rings, out double perPlace, out double radius);
             double step = (to - from) / count;
-            const int columns = 14;
+            int columns = shape.Coarse ? 8 : 14;
             // (rows down a lame: its top, the body of it rising to the lower edge, the edge rolled out, the roll turned under: the edge's thickness)
             double[] us = { 0, 0.72, 1, 1 };
             for (int k = 0; k < count; k++)
@@ -174,6 +176,7 @@ namespace Hacs.Viewer
                 }
                 AddGrid(mesh, rings, grid, shape.Plate, NoBones);
                 // the rivet heads across the lame's lower half, where the next lame does not lap it
+                if (shape.Coarse) continue;
                 if (shape.Rivets > 0) Rivets(mesh, rings, top + length * 0.62, lateral, half * 0.8, shape.Rivets, outAt + shape.Tilt * 0.62, shape.Rivet);
                 // two red leather strap ends hanging out under its lower edge (the straps behind the lames that hold them in order)
                 if (k < count - 1 || !shape.Cuff)
