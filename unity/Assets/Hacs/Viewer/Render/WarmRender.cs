@@ -24,6 +24,11 @@ namespace Hacs.Viewer
         private Vector3[] _from, _at;
         private readonly Stopwatch _clock = new Stopwatch();
 
+        /// <summary>(round 36) Whether this frame is a warm one, and a point in its view: the effects that first draw in the fight (the blood's drops and
+        /// decals) draw there once too, so their first-time shader variants are made at the load (a cold driver's cache: 30-240 ms in the fight).</summary>
+        public static bool Warming { get; private set; }
+        public static Vector3 WarmAt { get; private set; }
+
         /// <summary>The warm frames' wall time (ms) and what was counted at each pose, once done.</summary>
         public double Ms { get; private set; }
         public bool Done => _done;
@@ -38,6 +43,7 @@ namespace Hacs.Viewer
             if (_frame < 0) Start(camera, source, frame);
             if (_frame >= Frames)
             {
+                Warming = false;
                 camera.targetTexture = _was;
                 if (_target != null) { _target.Release(); UnityEngine.Object.Destroy(_target); _target = null; }
                 _done = true;
@@ -52,6 +58,7 @@ namespace Hacs.Viewer
             camera.transform.rotation = Quaternion.LookRotation(_at[pose] - _from[pose], Vector3.up);
             camera.targetTexture = _target;
             _frame++;
+            Warming = true;
         }
 
         private void Start(Camera camera, IFrameSource source, FrameBuffer frame)
@@ -80,6 +87,7 @@ namespace Hacs.Viewer
             float far = reach / Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.05f;
             _from = new[] { centre + back * far + Vector3.up * far * 0.45f, centre + back * far * 0.4f + Vector3.up * far * 0.18f, centre + back * 6f + Vector3.up * 2.2f };
             _at = new[] { centre, centre, centre + Vector3.up * 1.2f };
+            WarmAt = centre;
         }
     }
 }

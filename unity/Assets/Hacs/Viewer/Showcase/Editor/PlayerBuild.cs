@@ -147,6 +147,7 @@ namespace Hacs.Viewer.Showcase.Editor
             int instancing = -1;
             List<PluginImporter> hollow = mac ? HollowMacPlugins() : new List<PluginImporter>();
             (bool Default, UnityEngine.Rendering.GraphicsDeviceType[] Apis)? apisWere = null;
+            bool? logShaders = null;
             try
             {
                 // (the build refuses quality levels and a default pipeline of different kinds: the showcase level's URP is the default of the player, as the Showcase scene's own level sets it)
@@ -173,7 +174,13 @@ namespace Hacs.Viewer.Showcase.Editor
                     Debug.Log("[build] Windows graphics APIs: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)));
                 }
                 // (round 34: a development player times its GPU frames, FrameTimingManager, for RenderProbe)
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0) PlayerSettings.enableFrameTimingStats = true;
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hacsDevelopment") >= 0)
+                {
+                    PlayerSettings.enableFrameTimingStats = true;
+                    // (round 36: the development player logs each shader variant it compiles, "Compiled shader: ...", so a battle's first-time variants are named)
+                    logShaders = GraphicsSettings.logWhenShaderIsCompiled;
+                    GraphicsSettings.logWhenShaderIsCompiled = true;
+                }
                 var options = new BuildPlayerOptions
                 {
                     scenes = Scenes,
@@ -188,6 +195,7 @@ namespace Hacs.Viewer.Showcase.Editor
             }
             finally
             {
+                if (logShaders.HasValue) GraphicsSettings.logWhenShaderIsCompiled = logShaders.Value;
                 if (apisWere.HasValue)
                 {
                     if (apisWere.Value.Apis.Length > 0) PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, apisWere.Value.Apis);

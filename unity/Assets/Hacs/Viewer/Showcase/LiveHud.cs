@@ -209,8 +209,11 @@ namespace Hacs.Viewer.Showcase
             Watch.Viewer.Playback.Playing = !Watch.Viewer.Playback.Playing;
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.LiveHud.LateUpdate");
+
         private void LateUpdate()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_root == null || Watch == null) return;
             FrameCost.Skip();
             LiveJsFrames bout = Watch.Shown;

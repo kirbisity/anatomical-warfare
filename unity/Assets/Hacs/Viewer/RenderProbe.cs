@@ -22,9 +22,12 @@ namespace Hacs.Viewer
         {
             "Gfx", "Shader", "PSO", "Pipeline", "Texture", "Mesh", "Upload", "Present", "Wait", "Compile", "Program", "GraphicsState", "Load", "Integrate", "Async",
             "Material", "Variant", "Keyword", "Warmup", "GC.", "Render", "Camera", "Batch", "Cull", "Shadow", "Buffer", "Metal", "Graphics", "Submit", "Flush",
+            // (round 36: the player loop's own systems, so a frame's main-thread time is split by system: scripts, rendering, present)
+            "PlayerLoop", "Update.", "Initialization.", "FixedUpdate.", "Drawable", "Semaphore",
+            "UIR", "UIElements", "TextCore", "Font", "Glyph", "Panel", "IMGUI", "WaitForJob", "Hacs.",
         };
 
-        private const int Kept = 5, Shown = 14, Most = 800;
+        private const int Kept = 5, Shown = 24, Most = 1200;
         private static ProfilerRecorder[] _recorders;
         private static string[] _names;
         private static double[] _sum, _worst;

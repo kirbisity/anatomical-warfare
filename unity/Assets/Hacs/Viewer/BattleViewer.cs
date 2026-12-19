@@ -292,8 +292,11 @@ namespace Hacs.Viewer
 
         // ---- a frame
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.BattleViewer.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_source == null) return;
             float dt = Time.unscaledDeltaTime;
             _fps = Mathf.Lerp(_fps, 1f / Mathf.Max(dt, 1e-4f), 0.05f);

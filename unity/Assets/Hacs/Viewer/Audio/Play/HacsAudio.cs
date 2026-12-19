@@ -307,8 +307,11 @@ namespace Hacs.Viewer.Audio
 
         // ---- each frame
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.HacsAudio.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (Director == null) return;
             if (_heard.Count > 0)
             {

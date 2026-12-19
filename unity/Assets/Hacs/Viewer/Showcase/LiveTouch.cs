@@ -317,8 +317,11 @@ namespace Hacs.Viewer.Showcase
             if (_stickKnob != null) { _stickKnob.style.left = KnobRest; _stickKnob.style.top = KnobRest; }
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.LiveTouch.LateUpdate");
+
         private void LateUpdate()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_root == null || Watch == null) return;
             bool played = Watch.Played && Watch.Shown != null;
             _root.style.display = played ? DisplayStyle.Flex : DisplayStyle.None;

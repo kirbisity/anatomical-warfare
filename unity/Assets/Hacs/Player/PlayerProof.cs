@@ -419,8 +419,11 @@ namespace Hacs.Player
             Line(string.Format(CultureInfo.InvariantCulture, "sound heard: {0:F1} s at {1} Hz, {2} channels, rms {3:F4}, peak {4:F3}, first sample at wall clock {5:F3}", heard.Length / (double)channels / rate, rate, channels, heard.Length > 0 ? Math.Sqrt(sum / heard.Length) : 0, peak, WavTap.FirstAt));
         }
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.PlayerProof.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             if (_wav && (_tap == null || !_tap.isActiveAndEnabled))
                 foreach (AudioListener ear in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (ear.enabled) { _tap = ear.GetComponent<WavTap>(); if (_tap == null) _tap = ear.gameObject.AddComponent<WavTap>(); break; }
             if (_noVsync && QualitySettings.vSyncCount != 0) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }

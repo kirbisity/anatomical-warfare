@@ -78,8 +78,11 @@ namespace Hacs.Player.Tutorial
 
         private string Say(string key) => HudWords.Of(_lang, key);
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.TutorialOverlay.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             GameSession session = GameSession.Current;
             TutorialView view = session.Phase == GamePhase.Playing || session.Phase == GamePhase.Ended ? Link()?.Current : null;
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;

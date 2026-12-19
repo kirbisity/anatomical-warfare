@@ -71,8 +71,11 @@ namespace Hacs.Viewer
         private int _awaitStatuses;
         private GUIStyle _style;
 
+        private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.LiveWatch.Update");
+
         private void Update()
         {
+            using var hacsMarker = HacsUpdateMarker.Auto();   // (round 36 probe: RenderProbe reads it in a development player)
             FrameCost.Begin();
             double begin = _watch.Elapsed.TotalMilliseconds;
             if (Sim == null && _startFailure == null) Begin();

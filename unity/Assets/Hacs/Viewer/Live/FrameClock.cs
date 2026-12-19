@@ -13,7 +13,10 @@ namespace Hacs.Viewer
     {
         public static event Action Started, Drawn;
 
-        private void Update() => Started?.Invoke();
-        private void LateUpdate() => Drawn?.Invoke();
+        // (round 36 probe: RenderProbe reads these in a development player)
+        private static readonly Unity.Profiling.ProfilerMarker HacsStarted = new Unity.Profiling.ProfilerMarker("Hacs.FrameClock.Update"), HacsDrawn = new Unity.Profiling.ProfilerMarker("Hacs.FrameClock.LateUpdate");
+
+        private void Update() { using var m = HacsStarted.Auto(); Started?.Invoke(); }
+        private void LateUpdate() { using var m = HacsDrawn.Auto(); Drawn?.Invoke(); }
     }
 }
