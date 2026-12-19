@@ -58,7 +58,8 @@ namespace Hacs.Menu
         public string T(string key, IReadOnlyDictionary<string, string> vars = null)
         {
             if (key == null || !_ui.TryGetValue(key, out Localized entry)) return key;
-            return Fill(entry.Pick(Lang), vars);
+            // U+2605 is in no bundled menu font (only Noto Serif SC, not the text face): shown as an empty box. U+2022 is in all of them, so a star in a string is a bullet here.
+            return Fill(entry.Pick(Lang), vars).Replace('\u2605', '\u2022');
         }
 
         /// <summary>A proper name kept English in the data, in the language in force; the English itself when there is no Chinese.</summary>

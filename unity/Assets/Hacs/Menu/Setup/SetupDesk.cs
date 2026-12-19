@@ -62,15 +62,15 @@ namespace Hacs.Menu.Setup
         /// <summary>A ground's name as the content gives it (its key where it has none).</summary>
         public string MapLabel(string key)
         {
-            var maps = _content.Custom.C["maps"];
-            return maps.Has(key) && maps[key].Has("label") ? maps[key]["label"].Text() : key;
+            var ground = _content.Custom.GroundOf(key);
+            return ground != null && ground.Has("label") ? ground["label"].Text() : key;
         }
 
         /// <summary>A ground's icon (an icons.json key) as the content gives it; null where it has none.</summary>
         public string MapIcon(string key)
         {
-            var maps = _content.Custom.C["maps"];
-            return maps.Has(key) && maps[key].Has("icon") && !maps[key]["icon"].IsNull ? maps[key]["icon"].Text() : null;
+            var ground = _content.Custom.GroundOf(key);   // (pyongyang is made in code from the web's customPyongyang, icon 'castle', so it is not in the table file)
+            return ground != null && ground.Has("icon") && !ground["icon"].IsNull ? ground["icon"].Text() : null;
         }
 
         /// <summary>The setup of the battle card <paramref name="key"/> (each side as the card has it).</summary>
@@ -93,6 +93,31 @@ namespace Hacs.Menu.Setup
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// What a kept custom battle's file picked: its ground, weather, each side's faction and allies (the picker opens on these). False for a file that cannot be read.
+        /// </summary>
+        public bool ReadPicks(string battleJson, out string map, out string weather, out string red, out string blue, out List<string> redAllies, out List<string> blueAllies)
+        {
+            map = weather = red = blue = null;
+            redAllies = new List<string>();
+            blueAllies = new List<string>();
+            try
+            {
+                LevelPlain file = _content.Custom.SettleBattle(LevelPlain.From(Hacs.Sim.Foundation.Data.ParseJson(battleJson, "battle")));
+                map = file["map"].Text();
+                if (file["weather"].Kind == LevelPlain.Kinds.String) weather = file["weather"].Text();
+                red = file["factions"]["red"].Text();
+                blue = file["factions"]["blue"].Text();
+                foreach (LevelPlain ally in file["allies"]["red"].Items) redAllies.Add(ally.Text()); // js-for-of
+                foreach (LevelPlain ally in file["allies"]["blue"].Items) blueAllies.Add(ally.Text()); // js-for-of
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 
