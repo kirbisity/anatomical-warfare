@@ -247,8 +247,8 @@ namespace Hacs.Menu.Setup
             return spots.Count;
         }
 
-        /// <summary>Takes away the man of the side nearest (x, z) within <paramref name="reach"/> m; false where none is.</summary>
-        public bool Remove(string corner, double x, double z, double reach)
+        /// <summary>The index of the side's man nearest (x, z) within <paramref name="reach"/> m, or -1 where none is.</summary>
+        public int ManAt(string corner, double x, double z, double reach)
         {
             int side = Side(corner);
             int best = -1;
@@ -258,12 +258,54 @@ namespace Hacs.Menu.Setup
                 double dx = _men[side][i].X - x, dz = _men[side][i].Z - z, d = dx * dx + dz * dz;
                 if (d <= nearest) { nearest = d; best = i; }
             }
-            if (best < 0) return false;
-            _men[side].RemoveAt(best);
+            return best;
+        }
+
+        /// <summary>Takes away the man of the side nearest (x, z) within <paramref name="reach"/> m; false where none is.</summary>
+        public bool Remove(string corner, double x, double z, double reach)
+        {
+            int best = ManAt(corner, x, z, reach);
+            return best >= 0 && RemoveAt(corner, best);
+        }
+
+        /// <summary>Takes away the side's <paramref name="index"/>th man (muster remove); false for an index with no man.</summary>
+        public bool RemoveAt(string corner, int index)
+        {
+            int side = Side(corner);
+            if (index < 0 || index >= _men[side].Count) return false;
+            _men[side].RemoveAt(index);
             _generated[side] = false;
             _costed = false;
             return true;
         }
+
+        /// <summary>Whether (x, z) is on the side's own ground (the shaded zone), with a little slack as the web's tap has.</summary>
+        public bool OnGround(string corner, double x, double z)
+        {
+            Side(corner);
+            return _content.Muster.InZone(_level, corner, new[] { x, z }, 0.5);
+        }
+
+        /// <summary>Moves the side's <paramref name="index"/>th man to (x, z) (muster moveHim); false where that is off the side's ground or there is no such man. His unit, edits and generalship stay.</summary>
+        public bool MoveMan(string corner, int index, double x, double z)
+        {
+            int side = Side(corner);
+            if (index < 0 || index >= _men[side].Count || !OnGround(corner, x, z)) return false;
+            double[] at = _content.Muster.IntoZone(_level, corner, new[] { x, z });
+            _men[side][index].X = at[0];
+            _men[side][index].Z = at[1];
+            _generated[side] = false;
+            return true;
+        }
+
+        /// <summary>Whether the game rolled the side (it was not set up by hand): its army is matched again to the player's when that changes.</summary>
+        public bool IsGenerated(string corner) => _generated[Side(corner)];
+
+        /// <summary>The side played ("red" or "blue").</summary>
+        public string PlayerCorner => PlayAs == 1 ? "blue" : "red";
+
+        /// <summary>The cost the rolled enemy is given: the player's side's cost times <see cref="BudgetScale"/> (silver oz).</summary>
+        public double EnemyBudget => Cost(PlayerCorner).Total * BudgetScale;
 
         /// <summary>Sends every man of the side home.</summary>
         public void Clear(string corner)

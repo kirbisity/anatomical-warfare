@@ -21,6 +21,8 @@ namespace Hacs.Menu.UI
         private readonly VisualElement _units;
         private readonly Button _erase, _fight;
         private Button _general;
+        private VisualElement _pick;
+        private Label _lines;
         private readonly Dictionary<string, Button> _unitButtons = new Dictionary<string, Button>();
         private string _corner = "red";
 
@@ -79,10 +81,21 @@ namespace Hacs.Menu.UI
             Root = SetupKit.Screen(title, W("back"), () => Back?.Invoke(), out VisualElement body);
             body.style.flexDirection = FlexDirection.Row;
 
-            _floor = new FloorView(sheet);
+            _floor = new FloorView(sheet, strings);
+            _floor.GroundWords = GroundWords;
             _floor.Changed += Refresh;
-            _floor.Refused += why => Say(W(why));
+            _floor.Said += Say;
+            _floor.PickedChanged += ShowPick;
             body.Add(_floor);
+            _pick = SetupKit.Column();
+            _pick.style.position = Position.Absolute;
+            _pick.style.left = 6;
+            _pick.style.bottom = 24;
+            _pick.style.backgroundColor = SetupKit.Plate;
+            SetupKit.Border(_pick, SetupKit.Line);
+            SetupKit.Pad(_pick, 6);
+            _pick.style.display = DisplayStyle.None;
+            _floor.Add(_pick);
 
             VisualElement panel = SetupKit.Column();
             panel.style.width = 320;
@@ -99,6 +112,10 @@ namespace Hacs.Menu.UI
             tabs.Add(_sides[0]);
             tabs.Add(_sides[1]);
             panel.Add(tabs);
+            // what the side picked costs, and the caps on its men (muster.costOf, capSide, capTotal)
+            _lines = SetupKit.Text("", 11f, false, SetupKit.Muted);
+            _lines.style.marginBottom = 6;
+            panel.Add(_lines);
 
             panel.Add(SetupKit.Text(W("units"), 12f, true, SetupKit.Gold));
             var scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -145,7 +162,7 @@ namespace Hacs.Menu.UI
             {
                 // a custom battle's own tools: the weather, a random army by tier and budget, the unit editor (fed, armour, women)
                 _tools = new CustomTools(sheet, strings, () => _corner, () => _floor.Unit);
-                _tools.Changed += () => { PickPlay(Sheet.PlayAs); Refresh(); _tools.Update(); };
+                _tools.Changed += () => { _floor.Deselect(); PickPlay(Sheet.PlayAs); Refresh(); _tools.Update(); };
                 panel.Add(_tools);
             }
 
@@ -156,7 +173,7 @@ namespace Hacs.Menu.UI
             _fight.style.paddingTop = 12;
             _fight.style.paddingBottom = 12;
             panel.Add(_fight);
-            _note = SetupKit.Text(W("hint"), 12f, false, SetupKit.Muted);
+            _note = SetupKit.Text(strings.T("muster.hint"), 12f, false, SetupKit.Muted);
             _note.style.marginTop = 6;
             panel.Add(_note);
 
@@ -270,7 +287,11 @@ namespace Hacs.Menu.UI
             Refresh();
         }
 
-        private void Say(string text) => _note.text = text;
+        private void Say(string text)
+        {
+            _note.text = text;
+            _floor?.Note(text);
+        }
 
         private void ToggleErase()
         {
@@ -297,6 +318,8 @@ namespace Hacs.Menu.UI
             Sheet.PlayAs = side;
             SetupKit.Mark(_plays[0], side == 0);
             SetupKit.Mark(_plays[1], side == 1);
+            _tools?.Refresh();
+            _floor.Redraw();
         }
 
         private void PickSide(string corner)
@@ -307,6 +330,7 @@ namespace Hacs.Menu.UI
             SetupKit.Mark(_erase, false);
             EndGeneral();
             _floor.Unit = null;
+            _floor.Deselect();
             _unitButtons.Clear();
             _units.Clear();
             IReadOnlyList<UnitOption> options = Sheet.Units(corner);
@@ -340,11 +364,73 @@ namespace Hacs.Menu.UI
             for (int i = 0; i < 2; i++)
             {
                 SideCost cost = Sheet.Cost(corners[i]);
-                _sides[i].text = W(corners[i]) + "  " + cost.Men + " " + W("men") + " · " + W("cost") + " " + cost.Total.ToString("0");
+                _sides[i].text = W(corners[i]) + "  " + cost.Men + " " + W("men") + " · " + T("muster.oz", "n", Ounces(cost.Total));
+                _sides[i].tooltip = T("muster.costOf", "side", W(corners[i]), "n", Ounces(cost.Total)) + "\n" + _strings.T("muster.ppp");
                 SetupKit.Mark(_sides[i], corners[i] == _corner);
             }
+            // under the tabs: what the side picked costs, its men, and the caps (muster.costOf, capSide, capTotal)
+            SideCost mine = Sheet.Cost(_corner);
+            string line = T("muster.costOf", "side", W(_corner), "n", Ounces(mine.Total)) + "\n" + T("muster.men", "n", mine.Men.ToString());
+            if (!double.IsInfinity(Sheet.SideCap)) line += " · " + T("muster.capSide", "n", Math.Round(Sheet.SideCap).ToString());
+            if (!double.IsInfinity(Sheet.TotalCap))
+                line += T("muster.inAll", "n", (Sheet.Count("red") + Sheet.Count("blue")).ToString(), "total", Math.Round(Sheet.TotalCap).ToString());
+            _lines.text = line;
+            _tools?.Refresh();
             _fight.style.opacity = Sheet.CanFight ? 1f : 0.5f;
-            _floor.MarkDirtyRepaint();
+            _floor.Redraw();
+        }
+
+        private static string Ounces(double value) => Math.Round(value).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        private string T(string key, params string[] vars)
+        {
+            var map = new Dictionary<string, string>();
+            for (int i = 0; i + 1 < vars.Length; i += 2) map[vars[i]] = vars[i + 1];
+            return _strings.T(key, map);
+        }
+
+        // The words on a side's ground on the map: whose ground it is; the side not picked adds its men (muster.yourGround, enemyGround, groundMen).
+        private string GroundWords(string corner)
+        {
+            string word = T(corner == Sheet.PlayerCorner ? "muster.yourGround" : "muster.enemyGround");
+            return corner == _corner ? word : T("muster.groundMen", "ground", word, "n", Sheet.Count(corner).ToString());
+        }
+
+        // ---- A man picked on the map (muster drawPick): who he is, play as him, make him general, take him out ----
+
+        private void ShowPick()
+        {
+            _pick.Clear();
+            var picked = _floor.Picked;
+            if (!picked.HasValue) { _pick.style.display = DisplayStyle.None; return; }
+            string corner = picked.Value.Corner;
+            int index = picked.Value.Index;
+            IReadOnlyList<PlacedMan> men = Sheet.Men(corner);
+            if (index >= men.Count) { _pick.style.display = DisplayStyle.None; return; }
+            string unit = men[index].Unit;
+            foreach (UnitOption option in Sheet.Units(corner)) if (option.Key == unit) { unit = _strings.Name(option.Name); break; } // js-for-of
+            int general = Sheet.General(corner);
+            bool leads = general == index;
+            bool played = corner == Sheet.PlayerCorner && (general < 0 ? index == 0 : leads);
+            _pick.style.display = DisplayStyle.Flex;
+            _pick.Add(SetupKit.Text((played ? "* " : "") + (leads ? T("muster.isGeneral") + ": " : "") + unit + " (" + W(corner) + ")", 12f, true, SetupKit.Ink));
+            VisualElement row = SetupKit.Row();
+            if (Sheet.IsCustom)
+            {
+                if (!played)
+                    row.Add(SetupKit.Pill(T("muster.playAs"), () =>
+                    {
+                        // (the man played is his side's general, so playing as him makes him it)
+                        Sheet.SetGeneral(corner, index);
+                        PickPlay(corner == "red" ? 0 : 1);
+                        _floor.Deselect();
+                        Refresh();
+                    }, 12f));
+                else row.Add(SetupKit.Text(T("muster.playing"), 12f, true, SetupKit.Gold));
+                if (!leads) row.Add(SetupKit.Pill(T("muster.makeGeneral"), () => { Sheet.SetGeneral(corner, index); _floor.Deselect(); Refresh(); }, 12f));
+            }
+            row.Add(SetupKit.Pill(T("muster.remove"), () => { Sheet.RemoveAt(corner, index); _floor.Deselect(); Refresh(); }, 12f));
+            _pick.Add(row);
         }
 
         private void PressFight()
