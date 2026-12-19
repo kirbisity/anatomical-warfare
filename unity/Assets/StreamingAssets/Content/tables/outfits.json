@@ -6705,6 +6705,7 @@
             },
             "armor": {
               "kind": "mingElite",
+              "bibo": true,
               "color": "#a8b0b8",
               "cloth": "#8e2927",
               "cloth2": "#16161a",
@@ -6738,6 +6739,7 @@
             },
             "armor": {
               "kind": "mingElite",
+              "bibo": true,
               "color": "#a8b0b8",
               "cloth": "#2b4666",
               "cloth2": "#16161a",
@@ -6771,6 +6773,7 @@
             },
             "armor": {
               "kind": "mingElite",
+              "bibo": true,
               "color": "#a8b0b8",
               "cloth": "#4e6142",
               "cloth2": "#16161a",
