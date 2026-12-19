@@ -59,5 +59,17 @@ namespace Hacs.Menu.Tests
             Assert.That(HudWords.Of(Lang.Zh, "nonsense"), Is.EqualTo("nonsense"));
             Assert.That(HudWords.Order(Lang.En, "flank"), Is.EqualTo("Flank"));
         }
+
+        [Test]
+        public void TheRestOfTheFightHud_HasTheWebsWords_AndTheLogReadsAnEventInBoth()
+        {
+            Assert.That(HudWords.Of(Lang.En, "conclude"), Is.EqualTo("Conclude battle"));
+            Assert.That(HudWords.Of(Lang.Zh, "conclude"), Is.EqualTo("结束战斗"));
+            Assert.That(HudWords.Of(Lang.Zh, "camera.frameAll"), Is.EqualTo("全景"));
+            Assert.That(HudWords.Of(Lang.En, "camera.following").Replace("{name}", "Brutus"), Is.EqualTo("Following Brutus"));
+            Assert.That(HudLog.Line(Lang.En, "landed", "Ann", "Bo", "head"), Is.EqualTo("Ann hits Bo · head"));
+            Assert.That(HudLog.Line(Lang.Zh, "staggered", "Ann", null, null), Is.EqualTo("Ann 踉跄"));
+            Assert.That(HudLog.Line(Lang.En, "glance", "Ann", "Bo", null), Is.Null, "the web's log is silent on a glance");
+        }
     }
 }

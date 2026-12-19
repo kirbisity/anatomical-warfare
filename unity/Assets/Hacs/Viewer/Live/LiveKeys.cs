@@ -19,7 +19,7 @@ namespace Hacs.Viewer
         private readonly List<KeyEvent> _pending = new List<KeyEvent>();
         private readonly HashSet<string> _held = new HashSet<string>();
         private readonly StringBuilder _json = new StringBuilder(256);
-        private bool _hasView, _blur, _hasPlay, _hasStick, _stickOn;
+        private bool _hasView, _blur, _hasPlay, _hasStick, _stickOn, _conclude;
         private double _stickDx, _stickDy, _stickAmount;
         private double _eyeX, _eyeZ, _atX, _atZ, _half;
         private int? _play;
@@ -52,6 +52,9 @@ namespace Hacs.Viewer
             string key = Hacs.Game.Host.FightKeys.KeyOf(action);
             if (key != null) Press(key, t);
         }
+
+        /// <summary>The Conclude button: a defeat standing called is made the verdict now. Sent once with the next tick as `"actions":[{"kind":"conclude"}]` (SimStep's conclude).</summary>
+        public void Conclude() => _conclude = true;
 
         /// <summary>A held action let go at <paramref name="t"/>.</summary>
         public void ReleaseAction(Hacs.Game.Host.FightAction action, double t)
@@ -104,7 +107,7 @@ namespace Hacs.Viewer
         /// <summary>The tick's JSON now (null if it has nothing to say). Kept until <see cref="Sent"/>.</summary>
         public string Json()
         {
-            if (!_hasView && !_hasPlay && !_blur && !_hasStick && _pending.Count == 0) return null;
+            if (!_hasView && !_hasPlay && !_blur && !_hasStick && !_conclude && _pending.Count == 0) return null;
             StringBuilder j = _json.Clear().Append('{');
             bool first = true;
             if (_hasPlay)
@@ -151,6 +154,12 @@ namespace Hacs.Viewer
                 else j.Append("null");
                 first = false;
             }
+            if (_conclude)
+            {
+                if (!first) j.Append(',');
+                j.Append("\"actions\":[{\"kind\":\"conclude\"}]");
+                first = false;
+            }
             if (_blur)
             {
                 if (!first) j.Append(',');
@@ -164,6 +173,7 @@ namespace Hacs.Viewer
         {
             _pending.Clear();
             _blur = false;
+            _conclude = false;
             _hasPlay = false;
             _hasStick = false;
         }
@@ -177,6 +187,7 @@ namespace Hacs.Viewer
             _pending.Clear();
             _held.Clear();
             _blur = false;
+            _conclude = false;
             _hasPlay = false;
             _hasView = false;
             _hasStick = false;

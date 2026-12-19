@@ -32,6 +32,14 @@ namespace Hacs.Viewer.Showcase
         public FightUiPlace LastPlace { get; private set; }
         public string LastKey { get; private set; }
         public VisualElement Root => _root;
+        /// <summary>
+        /// (hud-rest) The mouse's version, as the web draws these controls on a PC (boxer.css .fight-ui[data-device="mouse"]): the buttons, each with its key beside
+        /// it (Tab, Space, E, C, P, ., /, and 1-6 on the fan), but no stick, no look hints and no surface to catch the mouse: the keyboard and LiveMouse play as ever.
+        /// </summary>
+        public bool Pc { get; private set; }
+
+        /// <summary>Draw the controls for a mouse and keyboard (a PC), rebuilt now.</summary>
+        public void UsePc() { Pc = true; Build(KeptScheme()); }
 
         /// <summary>The controls are wanted on this device: a mobile player, a touch screen, or -hacsTouch.</summary>
         public static bool Wanted =>
@@ -175,7 +183,7 @@ namespace Hacs.Viewer.Showcase
             Lang lang = Language();
 
             // the game surface: the whole screen under the controls (touch.js .touch-surface)
-            _surface = Fill(new VisualElement { name = "touch-surface", pickingMode = PickingMode.Position });
+            _surface = Fill(new VisualElement { name = "touch-surface", pickingMode = Pc ? PickingMode.Ignore : PickingMode.Position });
             _surface.RegisterCallback<PointerDownEvent>(OnDown);
             _surface.RegisterCallback<PointerMoveEvent>(OnMove);
             _surface.RegisterCallback<PointerUpEvent>(OnUp);
@@ -278,6 +286,14 @@ namespace Hacs.Viewer.Showcase
                     _parts[part].style.display = DisplayStyle.None;
                 }
 
+            if (Pc)
+            {
+                // (the key beside each button, as the web's kbd: touch.js lines 113-139)
+                Kbd(TouchPart.Lock, "Tab"); Kbd(TouchPart.Jump, "Space"); Kbd(TouchPart.StepOut, "E"); Kbd(TouchPart.Crawl, "C");
+                Kbd(TouchPart.Art, "P"); Kbd(TouchPart.Swap, "."); Kbd(TouchPart.Horse, "/");
+                for (int i = 0; i < _fan.Length; i++) Kbd(TouchPart.Strike0 + i, (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                foreach (VisualElement e in new VisualElement[] { _stickRing, _lookHint, _status }) e.style.display = DisplayStyle.None;
+            }
             _gestures.StickPad = () =>
             {
                 Rect r = _stickRing.layout;
@@ -434,6 +450,23 @@ namespace Hacs.Viewer.Showcase
             _root.Add(b);
             _parts[part] = b;
             _words[part] = word;
+        }
+
+        /// <summary>A key's hint on a button's corner (boxer.css kbd: a small dark tab at the top left).</summary>
+        private void Kbd(TouchPart part, string key)
+        {
+            if (!_parts.TryGetValue(part, out VisualElement b)) return;
+            Label k = Words(key, 9f, new Color(0.78f, 0.78f, 0.74f));
+            k.pickingMode = PickingMode.Ignore;
+            k.style.position = Position.Absolute;
+            k.style.left = -4; k.style.top = -4;
+            k.style.minWidth = 16;
+            k.style.unityTextAlign = TextAnchor.MiddleCenter;
+            k.style.paddingLeft = k.style.paddingRight = 3; k.style.paddingTop = k.style.paddingBottom = 1;
+            k.style.backgroundColor = new Color(Pit.r, Pit.g, Pit.b, 0.85f);
+            Border(k, 1f, new Color(1f, 1f, 1f, 0.3f));
+            k.name = "touch-kbd";
+            b.Add(k);
         }
 
         private void StyleButton(TouchPart part, Color border, Color fill, Color text)
@@ -906,6 +939,8 @@ namespace Hacs.Viewer.Showcase
             bool toast = now < _toastUntil;
             _toast.style.display = toast ? DisplayStyle.Flex : DisplayStyle.None;
             if (toast) _toast.style.opacity = Mathf.Clamp01((_toastUntil - now) / 0.3f);
+            // (a PC: the marker, the toast and the rings are the mouse's own, LiveMouse's, not drawn here)
+            if (Pc) foreach (VisualElement e in new VisualElement[] { _marker, _toast, _reticle, _zoneMark, _tapMark }) e.style.display = DisplayStyle.None;
         }
 
         /// <summary>
