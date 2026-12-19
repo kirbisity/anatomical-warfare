@@ -523,7 +523,7 @@ namespace Hacs.Menu.UI
                 int at = -1;
                 for (int i = 0; i < _state.Faction.Cards.Count; i++) if (_state.Faction.Cards[i].Key == key) { at = i; break; }
                 if (at < 0 || !_state.PickCard(at)) return false;
-                _kitPanel?.Set(pick.Kit != null ? pick : _state.Choice);
+                _kitPanel?.Set(pick.HasKit ? pick : _state.Choice);
                 Redraw();
                 return true;
             }

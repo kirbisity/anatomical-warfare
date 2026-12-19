@@ -31,6 +31,8 @@ namespace Hacs.Menu.Setup
         public readonly SavedFighter Saved;
         /// <summary>What was chosen for him on this side (mounted, armour: VersusKits), or null: he is as he is.</summary>
         public readonly KitChoice Kit;
+        /// <summary>Whether a kit was chosen for him (for Menu.UI, which may not name Sim types).</summary>
+        public bool HasKit => Kit != null;
 
         private FighterPick(int index, SavedFighter saved, KitChoice kit = null)
         {
