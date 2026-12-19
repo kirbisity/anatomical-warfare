@@ -106,7 +106,8 @@ namespace Hacs.Viewer
                         HillColour = 0x6d8a45,
                         LitterSeed = 59, Tufts = 1400, Stones = 90, TuftColour = 0x5e7a3a, StoneColour = 0x6e6a62,
                         LitterHalfX = halfX + 12, LitterHalfZ = halfZ + 10,
-                        HasRail = true,
+                        // (the owner, 2026-12-18: no fence round a battlefield; the field's floor is marked by natural edges, Env/Plants/NaturalEdges, planted with its trees)
+                        HasRail = false,
                     };
                     s.Hills = FieldHills(halfX, halfZ, new ScatterRandom(HillSeed));
                     return s;

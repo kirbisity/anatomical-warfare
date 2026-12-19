@@ -1,0 +1,17 @@
+battle custom500 (Custom battle)
+player 1.0, unity 6000.6.12f1, Apple M1 Pro (Metal), Apple M1 Pro, 640x480 windowed
+quality level in force: Showcase (6), vsync 0, target frame rate -1, producer csharp
+fighters at start: 510 (510 up, 0 down, 0 out); at end: 510 (495 up, 1 down, 14 out)
+ran 30.0 s of the player's time after a 3 s warm-up (asked 30 s); stopped because the time was up; loaded in 27.8 s
+frames: 1295; frame time ms: p50 22.58, p95 29.88, p99 35.51, max 260.77, mean 23.17; fps from p50 44.3 (from the mean 43.2)
+frames over 16.7 ms: 1258, over 33 ms: 32 (of 1295)
+main thread per frame, mean ms: 23.17 in all, of which 0.16 the live watch (packets applied, tick sent), 23.01 the rest (script, render, present); script parts, mean/worst ms: live pump 0.16/8.6  live open 0.00/0.0  live 0.00/0.0  frames 0.30/1.4  dust 0.00/0.0  leaves 0.08/2.0  forest 0.00/0.0  sparks 0.00/0.0  probe 0.02/0.1  blood sim 0.18/5.0  blood drops 0.02/2.6  blood stains 0.05/8.0  blood pools 0.90/8.5  blood marks 0.02/0.0  blood 0.00/0.0  smoke+weather 0.04/0.3  impacts 0.00/0.0  fire 0.00/0.0  water 0.00/0.0  hits 0.00/0.1  camera+fx 3.13/9.1  arena 0.08/9.9  bodies 2.89/9.5  heads+figures 1.69/27.2  
+applied-frame work on the main thread over 1295 frames (359 took in sim frames): the blood 0.18 ms a frame (worst 5.0), 481 steps at 0.49 ms; the sound packets heard 0.06 ms a frame (worst 2.1), 360 at 0.23 ms; the steel's cube shot 0 times (0 faces), worst 0.0 ms a frame
+[viewer workers] 2 viewer worker(s), 2 blood thread(s), priority BelowNormal, blood made ahead on 1; Environment.ProcessorCount 10, SystemInfo.processorCount 10
+the sim's own steps, on its worker thread (CSharpSim.TickMs): 360 ticks, mean 69.36 ms, p50 61.51, p95 98.45, p99 124.36, max 141.31; cut by the budget 360
+census step 136: men 510, up 505, detail coarse=14 full=19 proxy=475 unseen=2, in view cone 136, large True, view eye 4.4,3.2 at -0.8,5.5 half 0.57
+census step 274: men 510, up 500, detail coarse=27 full=18 proxy=460 unseen=5, in view cone 432, large True, view eye -11.2,19.8 at -3.0,10.7 half 0.57
+census step 411: men 510, up 498, detail coarse=38 full=28 proxy=440 unseen=4, in view cone 271, large True, view eye 4.2,11.8 at -0.4,6.1 half 0.57
+the world advanced 8.0 s in 30.0 s of wall time (0.27x real time; below 1 the sim cannot keep up), 482 sim frames
+GC collections during the run: gen0 35, gen1 35, gen2 35
+peak memory: unity allocated 1688 MB (Profiler.GetTotalAllocatedMemoryLong), reserved 2344 MB, mono heap 756 MB; process working set n/a MB now, peak n/a MB (OS counters)
