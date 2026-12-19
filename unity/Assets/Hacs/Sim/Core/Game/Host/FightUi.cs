@@ -25,6 +25,13 @@ namespace Hacs.Game.Host
         public string Group;
     }
 
+    /// <summary>One button of the fan (logic.js fightUiButtons): a kind of blow, and the style's moves of that kind, which the button throws in turn.</summary>
+    public sealed class FightUiGroup
+    {
+        public string Group;
+        public List<FightUiMove> Moves;
+    }
+
     /// <summary>What a tap or a key asks for picks: the move and the zone it goes at.</summary>
     public sealed class FightUiPick
     {
@@ -124,6 +131,23 @@ namespace Hacs.Game.Host
                 });
             }
             return moves;
+        }
+
+        /// <summary>logic.js fightUiZoneOf: the zone a move goes at by its own height on the pad (as a tap there would).</summary>
+        public static string ZoneOf(FightUiMove entry) => ZoneFor(entry.Zones, entry.PlaceY > 0.25 ? "head" : entry.PlaceY < -0.55 ? "legs" : "body");
+
+        /// <summary>logic.js fightUiButtons: the kinds of blow a style has, in FIGHT_UI.groups' order (straight, side, down, rising, low, push), empty ones left out, each with its moves.</summary>
+        public static List<FightUiGroup> Buttons(List<FightUiMove> moves)
+        {
+            string[] order = { "straight", "side", "down", "rising", "low", "push" };
+            var groups = new List<FightUiGroup>();
+            for (int g = 0; g < order.Length; g++)
+            {
+                var group = new FightUiGroup { Group = order[g], Moves = new List<FightUiMove>() };
+                for (int i = 0; i < moves.Count; i++) if (moves[i].Group == order[g]) group.Moves.Add(moves[i]);
+                if (group.Moves.Count > 0) groups.Add(group);
+            }
+            return groups;
         }
 
         // logic.js FIGHT_UI.want: how badly each kind of blow answers a tap on a part of him (0 the kind asked), for the middle and for a side.

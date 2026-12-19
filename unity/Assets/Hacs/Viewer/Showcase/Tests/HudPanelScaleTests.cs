@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -105,32 +106,22 @@ namespace Hacs.Viewer.Showcase.Tests
             float hud = HudPanelScale.ScaleFor(dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, width, height);
             Assert.GreaterOrEqual(scale, hud - 1e-6f, "never smaller than the HUD around them");
 
-            // every control as drawn (the buttons scheme: all of them), its smallest side in the panel's units
-            var go = new GameObject("touch targets test");
-            try
-            {
-                LiveTouch touch = go.AddComponent<LiveTouch>();
-                var host = new VisualElement();
-                touch.HostIn(host);
-                touch.Build(TouchControls.Buttons);
-                float least = float.MaxValue;
-                int controls = 0;
-                touch.Root.Query<VisualElement>().ForEach(e =>
+            // every control as placed (both schemes), its smallest side in the panel's units; a phone's panel at the web's CSS px (mac/phone-controls)
+            float web = HudPanelScale.WebScale(dpi, true);
+            float least = float.MaxValue;
+            int controls = 0;
+            foreach (bool buttons in new[] { false, true })
+                foreach (KeyValuePair<TouchPart, Rect> kv in TouchLayout.Place(width / web, height / web, default(TouchLayout.Insets), buttons))
                 {
-                    bool target = e.name == "touch-stick" || (e is Label && e.name != null && e.name.StartsWith("touch-"));
-                    if (!target) return;
+                    if (kv.Key == TouchPart.Status) continue;
                     controls++;
-                    least = Mathf.Min(least, e.style.width.value.value, e.style.height.value.value);
-                });
-                Assert.Greater(controls, 4, "the stick and the buttons were found");
-                Assert.AreEqual(LiveTouch.LeastTarget, least, 1e-4f, "LeastTarget is the smallest control side");
-                float points = least * scale / pixelsPerPoint;
-                Assert.GreaterOrEqual(points, 44f - 1e-3f, $"{width}x{height} at {dpi} dpi: the smallest control is {points:0.#} pt");
-
-                // (the screen-height rule alone would not hold them on the phones: the floor does)
-                TestContext.WriteLine($"{width}x{height} at {dpi}: {points:0.#} pt; at the HUD's own scale {least * hud / pixelsPerPoint:0.#} pt");
-            }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
+                    least = Mathf.Min(least, kv.Value.width, kv.Value.height);
+                }
+            Assert.Greater(controls, 4, "the stick and the buttons were found");
+            Assert.AreEqual(LiveTouch.LeastTarget, least, 1e-4f, "LeastTarget is the smallest control side");
+            float points = least * web / pixelsPerPoint;
+            Assert.GreaterOrEqual(points, 44f - 1e-3f, $"{width}x{height} at {dpi} dpi: the smallest control is {points:0.#} pt");
+            TestContext.WriteLine($"{width}x{height} at {dpi}: {points:0.#} pt; at the HUD's own scale {least * hud / pixelsPerPoint:0.#} pt");
         }
     }
 }

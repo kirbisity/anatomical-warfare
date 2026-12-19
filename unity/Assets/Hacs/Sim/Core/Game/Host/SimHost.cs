@@ -90,6 +90,9 @@ namespace Hacs.Game.Host
         public PadView View;
         public List<PadKey> Keys = new List<PadKey>();
         public bool Blur;
+        /// <summary>The touch stick (`json.stick`): HasStick false when the tick says nothing of it; else its throw (StickAmount 0, or null, lets it go).</summary>
+        public bool HasStick;
+        public double StickDx, StickDy, StickAmount;
 
         /// <summary>A tick from its packet's numbers and its JSON (null: none), as livesim.mjs:198-213 reads it. Its `ear` is not read here (CUES's).</summary>
         public static HostTick FromJson(double dt, double speed, double realNow, DataNode json)
@@ -116,6 +119,17 @@ namespace Hacs.Game.Host
                 {
                     DataNode k = json["keys"].Items[i];
                     tick.Keys.Add(new PadKey { Key = k["key"].Text(), Down = Truthy(k["down"]), T = k["t"].Number() });
+                }
+            }
+            if (json.Has("stick"))
+            {
+                DataNode st = json["stick"];
+                tick.HasStick = true;
+                if (!st.IsNull)
+                {
+                    tick.StickDx = st["dx"].Number();
+                    tick.StickDy = st["dy"].Number();
+                    tick.StickAmount = st["amount"].Number();
                 }
             }
             if (json.Has("blur")) tick.Blur = Truthy(json["blur"]);
@@ -288,6 +302,7 @@ namespace Hacs.Game.Host
             }
             for (int i = 0; i < tick.Keys.Count; i++) Pad.Key(tick.Keys[i]);
             if (tick.Blur) Pad.Blur();
+            if (tick.HasStick) Pad.Touch(tick.StickDx, tick.StickDy, tick.StickAmount);
             // (the command as main.js boutCommand makes it for this tick's steps: the view, the stick and the walk from the keys, with a man played)
             if (Pad.Engaged)
             {

@@ -59,6 +59,29 @@ namespace Hacs.Game.Host
         public string Action;
     }
 
+    /// <summary>
+    /// The last aimed attack the pad asked for (a tap or click key, or an armed man's hand key): the move picked, its zone (head, body, legs), the
+    /// screen's side it was asked on (-1 left, 0 middle, 1 right), its group (FightUiMove.Group) and the world time it was asked. Immutable; the
+    /// viewer reads it in-process (HostPad.LastAsk), it is in no packet.
+    /// </summary>
+    public sealed class HostAsk
+    {
+        public readonly string Move;
+        public readonly string Zone;
+        public readonly int ScreenSide;
+        public readonly string Group;
+        public readonly double At;
+
+        public HostAsk(string move, string zone, int screenSide, string group, double at)
+        {
+            Move = move;
+            Zone = zone;
+            ScreenSide = screenSide;
+            Group = group;
+            At = at;
+        }
+    }
+
     /// <summary>pad.mjs command 278-285: the command's view, stick and walk from the keys.</summary>
     public sealed class PadCommand
     {
@@ -349,6 +372,8 @@ namespace Hacs.Game.Host
             else if (OrderKind(key) != null) OrderSide(OrderKind(key));
             else if (key == "[" || key == "]") ChooseOrderGroup(key == "]" ? 1 : -1);
             else if (key.StartsWith(ClickPrefix, StringComparison.Ordinal)) Click(key);
+            else if (key.StartsWith(AskPrefix, StringComparison.Ordinal)) AskMove(key.Substring(AskPrefix.Length));
+            else if (key == ShoveKey) Shove(fighter);
             else if (KeyMove(key) != null && !ArmedKey(fighter, key)) Command(KeyMove(key));
         }
 
@@ -361,6 +386,16 @@ namespace Hacs.Game.Host
         // elbows stay theirs. A click of the mouse is the page's tap: the viewer sends the place it landed as a key `click-<zone>-<l|m|r>`.
 
         private const string ClickPrefix = "click-";
+        private const string AskPrefix = "ask-";
+
+        /// <summary>The key a press held sends (touch.js: a hold is `orders.holds.push(aim)`): a man down near is held down, else a shove (control.js pressHeld).</summary>
+        public const string ShoveKey = "shove";
+
+        /// <summary>touch.js TOUCH.airReach: with no man to press, the air this share of his reach before him.</summary>
+        private const double ShoveAirReach = 0.9;
+
+        /// <summary>The name of the key that asks for the move <paramref name="move"/> by name (the Buttons fan's: kit.js throwMove). Keys are lower-cased on the way, so it is matched without case.</summary>
+        public static string AskKey(string move) => AskPrefix + move;
 
         /// <summary>
         /// A man with a weapon strikes with it on the hand keys (J K U Y). Off, the keys are the page's table as it is, which the recorded key logs (the
@@ -371,11 +406,36 @@ namespace Hacs.Game.Host
         /// <summary>The name of the key a click on <paramref name="zone"/> (head, body, legs) and the screen's <paramref name="side"/> (-1, 0, 1) goes out under.</summary>
         public static string ClickKey(string zone, int side) => ClickPrefix + zone + (side < 0 ? "-l" : side > 0 ? "-r" : "-m");
 
+        /// <summary>A man's strike under way: the move's name (JS `fighter.punch.type` when `punch.spec.kind === 'strike'`), else null.</summary>
+        public static string StrikeOf(Fighter fighter)
+        {
+            Punch punch = fighter.Punch;
+            return punch != null && punch.Spec != null && punch.Spec.Kind == "strike" ? punch.TypeValue : null;
+        }
+
+        /// <summary>The last attack asked for (null: none yet). Set whole in Ask, so another thread reads a complete one.</summary>
+        public HostAsk LastAsk { get; private set; }
+
         private string _askZone;
         private int _askSide, _askAgain;
         private double _askAt;
         private string _strikesStyle;
-        private List<FightUiMove> _strikes;
+        private List<FightUiMove> _strikes, _styleMoves;
+
+        /// <summary>The played man's style's moves as the controls list them (logic.js fightUiMoves; every kind, in the pad's order); empty with nobody played. Cached by style.</summary>
+        public List<FightUiMove> StyleMoves()
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return new List<FightUiMove>();
+            if (_styleMoves == null || _strikesStyle != fighter.Style)
+            {
+                _strikesStyle = fighter.Style;
+                _styleMoves = FightUi.Moves(_k.C, _world.Tables, fighter.Style);
+                _strikes = new List<FightUiMove>();
+                for (int i = 0; i < _styleMoves.Count; i++) if (Spec(_styleMoves[i].Move)?.Kind == "strike") _strikes.Add(_styleMoves[i]);
+            }
+            return _styleMoves;
+        }
 
         /// <summary>The place an armed man's hand key asks for: its zone and the screen's side (false: the key is the page's own).</summary>
         private static bool PlaceOfKey(string key, out string zone, out int side)
@@ -419,13 +479,7 @@ namespace Hacs.Game.Host
         {
             Fighter fighter = Me();
             if (fighter == null) return false;
-            if (_strikes == null || _strikesStyle != fighter.Style)
-            {
-                _strikesStyle = fighter.Style;
-                _strikes = new List<FightUiMove>();
-                List<FightUiMove> all = FightUi.Moves(_k.C, _world.Tables, fighter.Style);
-                for (int i = 0; i < all.Count; i++) if (Spec(all[i].Move)?.Kind == "strike") _strikes.Add(all[i]);
-            }
+            StyleMoves();
             double now = _world.Time;
             int again = _askZone == zone && _askSide == screenSide && now - _askAt < FightUi.AgainWithin ? _askAgain + 1 : 0;
             FightUiPick pick = FightUi.Target(_strikes, zone, screenSide * ViewSign(fighter), again);
@@ -434,8 +488,59 @@ namespace Hacs.Game.Host
             _askSide = screenSide;
             _askAt = now;
             _askAgain = again;
+            string group = null;
+            for (int i = 0; i < _strikes.Count; i++) if (_strikes[i].Move == pick.Move) { group = _strikes[i].Group; break; }
+            Throw(fighter, pick.Move, pick.Zone, screenSide, group, now);
+            return true;
+        }
+
+        private void Throw(Fighter fighter, string move, string zone, int screenSide, string group, double now)
+        {
+            LastAsk = new HostAsk(move, zone, screenSide, group, now);
             if (fighter.Walking == true) SetWalking(false);
-            _orders.Requests.Add(new ControlRequest { Move = pick.Move, Zone = pick.Zone, Strength = "quick", At = now });
+            _orders.Requests.Add(new ControlRequest { Move = move, Zone = zone, Strength = "quick", At = now });
+        }
+
+        /// <summary>
+        /// fightui/buttons.js pressButton over kit.js throwMove: the move <paramref name="name"/> (of the style's list, any case) asked for at the zone its own
+        /// height on the pad goes at (fightUiZoneOf), from the side of the screen it comes from (screenSide). False if his style has no such move.
+        /// </summary>
+        private bool AskMove(string name)
+        {
+            Fighter fighter = Me();
+            if (fighter == null) return false;
+            List<FightUiMove> moves = StyleMoves();
+            for (int i = 0; i < moves.Count; i++)
+            {
+                if (!string.Equals(moves[i].Move, name, StringComparison.OrdinalIgnoreCase)) continue;
+                double across = moves[i].Side * ViewSign(fighter);
+                int side = across < -0.5 ? -1 : across > 0.5 ? 1 : 0;
+                Throw(fighter, moves[i].Move, FightUi.ZoneOf(moves[i]), side, moves[i].Group, _world.Time);
+                _askZone = null;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// touch.js handle 'hold': a press held pushes its aim on `orders.holds`, which control.js pressHeld takes: a man down near it is held down, else a
+        /// shove. The page aims it along the finger's ray, on the man it passes by, else in the air before him; with no ray here it is on the man he faces
+        /// (the lock, else his opponent: the chest, as pressHeld's shove goes into it), else the air before him within his reach (TOUCH.airReach), the way the view looks.
+        /// </summary>
+        private bool Shove(Fighter fighter)
+        {
+            double[] at = null;
+            Fighter locked = _orders.Lock != null && _orders.Lock.Value >= 0 && _orders.Lock.Value < _world.Fighters.Count ? _world.Fighters[_orders.Lock.Value] : null;
+            Fighter foe = locked != null && IntentFns.InFight(locked) ? locked : Arms.OpponentFor(_world, fighter);
+            if (foe != null && foe != fighter) at = V3.Lerp(Fighters.Point(foe.X, P.Pelvis), Fighters.Point(foe.X, P.Head), 0.6);
+            else if (_hasView)
+            {
+                double[] hips = Fighters.Point(fighter.X, P.Pelvis);
+                double radius = Wounding.ReachOf(fighter) * ShoveAirReach;
+                at = new[] { hips[0] + _viewAhead[0] * radius, hips[1], hips[2] + _viewAhead[1] * radius };
+            }
+            if (at == null) return false;
+            (_orders.Holds ?? (_orders.Holds = new List<double[]>())).Add(at);
             return true;
         }
 
@@ -535,6 +640,21 @@ namespace Hacs.Game.Host
             renew();
             _fightKeys.Clear();
             _act(new SimAction { Kind = "clearOrders" }, "{\"kind\":\"clearOrders\"}");
+        }
+
+        /// <summary>
+        /// The touch stick (touch.js handle 224-231): a throw of (dx, dy) on the screen (right, down) at <paramref name="amount"/> (0..1) is
+        /// `orders.stick = amount > 0 ? { dir: floorWay(dx, dy), amount } : null`; floorWay (touch.js:204) is right * dx - ahead * dy, made a unit,
+        /// of the camera's floor axes. Control then paces it (stickPace, walkPace, runShare) as for any stick. With no view yet there are no axes:
+        /// nothing is taken.
+        /// </summary>
+        public void Touch(double dx, double dy, double amount)
+        {
+            if (!_hasView) return;
+            if (!(amount > 0)) { _orders.Stick = null; return; }
+            double wx = _viewRight[0] * dx - _viewAhead[0] * dy, wz = _viewRight[1] * dx - _viewAhead[1] * dy;
+            double length = Js.Or(JsMath.Hypot(wx, wz), 1);
+            _orders.Stick = new ControlStickInput { Dir = new[] { wx / length, wz / length }, Amount = amount };
         }
 
         /// <summary>The camera's view now (Unity's, in JS axes); its ahead made as main.js floorAxes makes it.</summary>

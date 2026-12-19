@@ -11,45 +11,6 @@ namespace Hacs.Viewer.Showcase.Tests
     /// <summary>Lane 6, round 2: the touch controls' rules and their keys, the phone's noise texture, the data let go after decoding, the phone's frame rate.</summary>
     public sealed class IosRound2Tests
     {
-        // a man standing facing the camera on a 1000 px tall panel (y down): head at the top, feet at the bottom
-        private static readonly Vector2[] Man =
-        {
-            new Vector2(500, 100), new Vector2(500, 160),                         // head, neck
-            new Vector2(440, 170), new Vector2(560, 170),                         // shoulders
-            new Vector2(420, 260), new Vector2(580, 260),                         // elbows
-            new Vector2(410, 340), new Vector2(590, 340),                         // hands
-            new Vector2(500, 400),                                                // pelvis
-            new Vector2(470, 410), new Vector2(530, 410),                         // hips
-            new Vector2(465, 560), new Vector2(535, 560),                         // knees
-            new Vector2(460, 700), new Vector2(540, 700),                         // feet
-        };
-
-        [Test]
-        public void ATapLandsOnTheHeadTheBodyOrTheLegs()
-        {
-            Assert.That(TouchControls.ZoneAt(new Vector2(505, 105), Man, 60), Is.EqualTo(TouchZone.Head));
-            Assert.That(TouchControls.ZoneAt(new Vector2(500, 300), Man, 60), Is.EqualTo(TouchZone.Body));
-            Assert.That(TouchControls.ZoneAt(new Vector2(425, 300), Man, 60), Is.EqualTo(TouchZone.Body), "an arm is the body");
-            Assert.That(TouchControls.ZoneAt(new Vector2(468, 600), Man, 60), Is.EqualTo(TouchZone.Legs));
-            Assert.That(TouchControls.ZoneAt(new Vector2(900, 900), Man, 60), Is.EqualTo(TouchZone.None), "off him");
-            Assert.That(TouchControls.ZoneAt(new Vector2(500, 300), new Vector2[3], 60), Is.EqualTo(TouchZone.None), "no drawn man");
-        }
-
-        [Test]
-        public void ATapOnAPartThrowsTheStrikeThatGoesThere()
-        {
-            Assert.That(TouchControls.StrikeFor(TouchZone.Head), Is.EqualTo(FightAction.Jab));
-            Assert.That(TouchControls.StrikeFor(TouchZone.Body), Is.EqualTo(FightAction.Teep));
-            Assert.That(TouchControls.StrikeFor(TouchZone.Legs), Is.EqualTo(FightAction.LowKick));
-            Assert.That(TouchControls.StrikeFor(TouchZone.None), Is.EqualTo(FightAction.None));
-            // (the parts are the sim's, their words the HUD's)
-            Assert.That(new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs }.Select(TouchControls.PartOf), Is.EqualTo(FightParts.All));
-            Assert.That(TouchControls.Word(TouchZone.Head, Hacs.Menu.Lang.En), Is.EqualTo("Head"));
-            Assert.That(TouchControls.Word(TouchZone.Legs, Hacs.Menu.Lang.Zh), Is.EqualTo(Hacs.Menu.HudWords.Of(Hacs.Menu.Lang.Zh, "part.legs")));
-            StringAssert.Contains("Body", LiveTouch.Hint(Hacs.Menu.Lang.En));
-            StringAssert.Contains(Hacs.Menu.HudWords.Of(Hacs.Menu.Lang.Zh, "action.Teep"), LiveTouch.Hint(Hacs.Menu.Lang.Zh));
-        }
-
         [Test]
         public void TheStickHoldsTheFourMovesEightWays()
         {
@@ -82,7 +43,6 @@ namespace Hacs.Viewer.Showcase.Tests
                 Assert.That(FightKeys.IsShadowed(a), Is.False, label);
                 Assert.That(FightKeys.KeyOf(a), Is.Not.Null, label);
             }
-            foreach (TouchZone z in new[] { TouchZone.Head, TouchZone.Body, TouchZone.Legs }) Assert.That(FightKeys.IsShadowed(TouchControls.StrikeFor(z)), Is.False, z.ToString());
             var offered = TouchControls.AttackButtons.ToList();
             // (every button's label is one of the hub's words, in both languages)
             foreach (FightAction a in TouchControls.AttackButtons.Concat(TouchControls.CommonButtons))
@@ -102,17 +62,18 @@ namespace Hacs.Viewer.Showcase.Tests
             {
                 LiveTouch touch = go.AddComponent<LiveTouch>();
                 var keys = new LiveKeys();
-                touch.TapZone(TouchZone.Body);
-                touch.Poll(keys, 1.0);
-                Assert.That(keys.Pending, Is.EqualTo(2), "teep down, teep up");
-                Assert.That(keys.Held, Is.Empty);
-                Assert.That(touch.LastZone, Is.EqualTo(TouchZone.Body));
                 touch.Tap(FightAction.LockOn);
                 touch.Poll(keys, 1.1);
-                Assert.That(keys.Pending, Is.EqualTo(4));
+                Assert.That(keys.Pending, Is.EqualTo(2), "lock down, lock up");
+                Assert.That(keys.Held, Is.Empty);
                 touch.Tap(FightAction.None);
                 touch.Poll(keys, 1.2);
-                Assert.That(keys.Pending, Is.EqualTo(4), "nothing for None");
+                Assert.That(keys.Pending, Is.EqualTo(2), "nothing for None");
+                // (the stick is the web's stick, not keys: LiveKeys.Stick, TouchPhoneTests)
+                touch.SetStick(new Vector2(0f, -60f), 0.9f);
+                touch.Poll(keys, 1.3);
+                Assert.That(keys.Held, Is.Empty, "no w and no Shift for the stick");
+                Assert.That(keys.Json(), Does.Contain("\"stick\""));
             }
             finally { Object.DestroyImmediate(go); }
         }

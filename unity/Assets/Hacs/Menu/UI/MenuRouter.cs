@@ -128,6 +128,7 @@ namespace Hacs.Menu.UI
             _motion = motion ?? Motion.FromStored(PlayerPrefs.GetInt(MotionKey, (int)MotionSetting.Auto));
             Lang language = lang ?? LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString());
             CjkFonts.Install(document.panelSettings);   // Chinese needs the font whichever language is up now: it can be switched to
+            PhoneScale(document.panelSettings);
             _strings = Strings.FromJson(uiStrings.text, names.text, language);
             _catalog = MenuCatalog.FromJson(catalog.text);
             _emblems = Emblems.FromJson(emblems.text);
@@ -513,6 +514,18 @@ namespace Hacs.Menu.UI
             Duel duel = Duels.Find(key);
             if (duel == null || !duel.Live) return;
             StartGame(GameRequest.OfDuel(duel, playAs));
+        }
+
+        /// <summary>
+        /// (mac/phone-controls) On a phone the menu is drawn at the web's CSS pixels, as the HUD is (HudPanelScale.WebScale): its device pixels over
+        /// round(dpi / 160), an iPhone 16 Pro's 1179 by 2556 being 393 by 852, where the breakpoints' narrow layout takes over. At the panel's scale 1
+        /// a phone drew the desk's menu a third of its size. Off a phone it is left as it is (ConstantPixelSize at 1).
+        /// </summary>
+        private static void PhoneScale(PanelSettings settings)
+        {
+            if (settings == null || !Application.isMobilePlatform) return;
+            float dpi = Screen.dpi;
+            settings.scale = dpi > 0f ? Mathf.Clamp(Mathf.Round(dpi / 160f), 1f, 4f) : 3f;
         }
 
         private static void SetBreakpoints(VisualElement root, float width, float height)

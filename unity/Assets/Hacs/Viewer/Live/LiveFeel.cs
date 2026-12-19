@@ -563,8 +563,12 @@ namespace Hacs.Viewer
         // ---- the page's frame
 
         /// <summary>Hear one event at <paramref name="now"/> (the player's clock): the moment starts (a duel: any; a crowd: only those that always play), and with a man played the hit feel and the art drama hear it.</summary>
+        /// <summary>(mac/phone-controls) Each event as it is heard: the touch controls' word of a blow and how it went (fightui/kit.js), and the marker's wake.</summary>
+        public event Action<FeelEvent> Heard;
+
         public void Hear(FeelEvent e, int player, int fighters, double now)
         {
+            Heard?.Invoke(e);
             if (!string.IsNullOrEmpty(e.moment.kind) && (fighters <= 2 || e.moment.always)) StartMoment(e.moment, now);
             // (main.js consumeEvents: the icon is added for every moment, whether or not it plays)
             if (!string.IsNullOrEmpty(e.moment.kind) && Icons.ContainsKey(e.moment.kind)) IconList.Add(new Icon { Kind = e.moment.kind, Fighter = e.moment.fighter, Particle = e.moment.particle, Start = now });
