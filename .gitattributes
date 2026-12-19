@@ -1,0 +1,2 @@
+# Shell scripts run under Git Bash, which chokes on CR
+unity/Tools~/**/*.sh text eol=lf
