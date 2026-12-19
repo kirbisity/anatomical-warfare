@@ -1,6 +1,7 @@
 // The forward pass's fragment of the showcase shaders: the shader's HacsSurface fills HacsSurf, then URP's physically based lighting (the sun with its
 // cascaded soft shadows, the ambient SH of the sky, the reflection probe, screen space ambient occlusion), plus the two things URP's lit shader has not:
-// a soft wrap of the sun round the terminator (skin) and a grazing sheen of the sky (a horse's coat). Fog last.
+// a soft wrap of the sun round the terminator (skin: light scattered under it, by channel; its two specular lobes; a bare body's mottle, oil and grain,
+// HacsSkinDetail) and a grazing sheen of the sky (a horse's coat). Fog last.
 #ifndef HACS_URP_FORWARD_INCLUDED
 #define HACS_URP_FORWARD_INCLUDED
 
@@ -10,6 +11,10 @@
 float4 _HacsSteel;    // x the polish's streaks (the brushing's fine grooves tilt the light), y scratches, z edges rubbed bright, w the least smoothness of polished plate
 float4 _HacsGilt;     // rgb gilt brass's colour, a how strongly it catches the sun (0: the finish off)
 float4 _HacsLacquer;  // x the lacquer's clear coat, y its smoothness, z how much its colour deepens, w the silk lacing's sheen
+#endif
+
+#if defined(HACS_FINISH) || defined(HACS_SKIN_DETAIL)
+// (the value noise the armour's finish and a bare body's skin are made of)
 float HacsFinishHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float HacsFinishNoise(float3 x)
 {
@@ -36,6 +41,51 @@ float HacsNoise(float3 x)
     UNITY_BRANCH if (_HacsPhone > 0.5) return HacsFinishNoiseTex(x);
     return HacsFinishNoise(x);
 }
+#endif
+
+#ifdef HACS_SKIN_DETAIL
+// (skin) A bare body's skin, made here: the lofted body has no UVs, so it is laid by its rest point (uv.xyz, HacsUrp.hlsl), and uv.w is how much of a
+// joint a point is. Real skin is not one colour: blood shows through in slow patches and more over the joints (elbows, knees, the shoulders and neck),
+// melanin and carotene make the rest a little more sallow; its oil lies in patches; its grain (the creases and pores' few millimetres) breaks the light.
+// The grain is a height, turned into the shading normal by its screen derivatives (Mikkelsen's surface gradient: no tangents needed), and faded out
+// where a pixel is wider than it (a man a few metres off, the crowd), so it never shimmers. Five noise calls (on the phone one fetch each).
+static const float HacsSkinMottleScale = 14.0;            // the slow patches: about 7 cm, and a third of that
+static const float3 HacsSkinFlush = float3(1.0, 0.80, 0.78); // the colour blood adds (a multiple of the linear albedo)
+static const float HacsSkinMottle = 0.35;                  // how far the patches go toward flushed or sallow
+static const float HacsSkinJoint = 0.5;                    // how much a joint is flushed
+static const float HacsSkinGrainScale = 380.0;             // the grain: about 2.6 mm
+static const float HacsSkinGrainHeight = 0.00012;          // m
+static const float HacsSkinRippleScale = 70.0;             // a softer relief under it: about 1.4 cm
+static const float HacsSkinRippleHeight = 0.0005;          // m
+void HacsSkinDetail(Varyings i, inout HacsSurf s)
+{
+    float3 p = i.uv.xyz;
+    float m = HacsNoise(p * HacsSkinMottleScale) * 0.65 + HacsNoise(p * (HacsSkinMottleScale * 3.1) + 5.3) * 0.35;
+    // flushed where m is high or at a joint, sallow (a little yellower, a little darker) where it is low
+    float flush = saturate((m - 0.45) * 2.5) * HacsSkinMottle + saturate((i.uv.w - 0.25) * 4.0) * HacsSkinJoint;
+    float sallow = saturate((0.45 - m) * 2.5) * HacsSkinMottle;
+    s.albedo *= lerp(float3(1, 1, 1), HacsSkinFlush, saturate(flush)) * lerp(float3(1, 1, 1), float3(0.93, 0.92, 0.84), sallow);
+    // the grain and the ripple: a height (m), faded by the pixel's width on the skin
+    float3 dpdx = ddx(i.positionWS), dpdy = ddy(i.positionWS);
+    float pixel = max(length(dpdx), length(dpdy));
+    float grainFade = saturate(2.0 - pixel / 0.0009), rippleFade = saturate(2.0 - pixel / 0.004);
+    float grain = HacsNoise(p * HacsSkinGrainScale + 11.0);
+    float ripple = HacsNoise(p * HacsSkinRippleScale + 3.0);
+    float h = grain * HacsSkinGrainHeight * grainFade + ripple * HacsSkinRippleHeight * rippleFade;
+    float3 n = normalize(i.normalWS);
+    float3 r1 = cross(dpdy, n), r2 = cross(n, dpdx);
+    float det = dot(dpdx, r1);
+    float3 grad = (det < 0 ? -1.0 : 1.0) * (ddx(h) * r1 + ddy(h) * r2);
+    s.normalWS = half3(normalize(abs(det) * n - grad));
+    // the oil: smoother and sharper in patches, a little duller in the creases of the grain
+    float oil = HacsNoise(p * 9.0 + 17.0);
+    s.smoothness = s.smoothness + (oil - 0.5) * 0.16 - (0.5 - grain) * 0.06 * grainFade;
+    s.oily = max(s.oily, saturate(oil * 1.6 - 0.6) * 0.35);
+    s.wet = saturate(oil * 1.4 - 0.2);
+}
+#endif
+
+#ifdef HACS_FINISH
 // (lane 6, iPhone) Its locals are float, not half: on Metal half is real min precision, and FXC turned the step()s and comparisons of min16 values
 // into integer masks it then rejected ("Incompatible min precision type ... Expected int or uint": every Armour and Helm forward variant with the
 // additional lights' shadows failed to build for iOS). On the PC half was float already: nothing drawn changes.
@@ -110,7 +160,11 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     s.alpha = 1;
     s.normalTS = half3(0, 0, 1);
     s.facing = IS_FRONT_VFACE(face, 1, -1);
+    s.wet = 1;
     HacsSurface(i, s);
+#ifdef HACS_SKIN_DETAIL
+    HacsSkinDetail(i, s);
+#endif
     if (_SkinInUv1 > 0.5 && i.uv1.x > 0.5)
     {
         // (the lofted armour's bare skin lit as the photo face it meets at the neck is (HacsFaceSurf: the face's wrap, _Scatter 0.5, untinted, no
@@ -200,27 +254,34 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
     half nl = dot(d.normalWS, sun.direction);
     half lit = sun.shadowAttenuation * sun.distanceAttenuation;
     // the look profile's switches over the surface (each a global the director sets; zero is the plain surface)
-    half wrapAmount = s.wrap;
-    half3 wrapTint = s.wrapTint;
     if (s.skin > 0 && _HacsSss > 0)
     {
-        wrapAmount = max(wrapAmount, 0.5) + 0.35 * _HacsSss;
-        wrapTint = lerp(wrapTint, half3(1.0, 0.48, 0.34), _HacsSss);
+        // (skin) Light scattered under the skin, as the pre-integrated skin diffuse (Penner) has it, made without its table: red travels furthest
+        // under skin, green and blue less, so each channel's N.L is wrapped by its own reach w and raised to 1 + w (the lit front stays Lambert's,
+        // the light past the terminator a soft warm band, not a red rim); a soft shadow's edge is reddened the same way. What it adds over the
+        // Lambert URP lit the sun with above. One skin path: the bare body, the armour's bare skin and the faces (a painted head as the body).
+        float3 reach = (float)max(s.wrap, 0.5h) * float3(1.0, 0.42, 0.25);
+        float nlf = nl;
+        float3 diffuse = pow(saturate((nlf + reach) / (1.0 + reach)), 1.0 + reach);
+        float3 shade = pow(max((float)lit, 1e-5), 1.0 / (1.0 + 2.0 * reach));
+        color.rgb += half3(s.albedo * 0.96 * sun.color * (diffuse * shade - saturate(nlf) * lit) * s.occlusion);
     }
-    if (wrapAmount > 0)
+    else if (s.wrap > 0)
     {
-        // light turned past the terminator, tinted (skin scatters red): what a wrap of wrapAmount adds over the plain N.L
-        half wrapped = saturate((nl + wrapAmount) / (1 + wrapAmount));
-        color.rgb += s.albedo * wrapTint * sun.color * lit * max(0, wrapped - saturate(nl)) * s.occlusion;
+        // light turned past the terminator, tinted: what a wrap of s.wrap adds over the plain N.L
+        half wrapped = saturate((nl + s.wrap) / (1 + s.wrap));
+        color.rgb += s.albedo * s.wrapTint * sun.color * lit * max(0, wrapped - saturate(nl)) * s.occlusion;
     }
-    if (s.oily > 0)
+    // (skin: the sweat of the look profile is this lobe made stronger where the surface is wet; a horse's coat or a plate has none)
+    half oily = s.oily + (s.skin > 0 ? 0.3h * half(_HacsSweat) * s.wet : 0.0h);
+    if (oily > 0)
     {
         // (round 18: LightingHacsSkin's, the faces lane's Fable review 1 #5) a second, sharper lobe where the skin is oily (forehead, nose,
-        // cheekbones): smoothness about 0.6, its weight in s.oily
+        // cheekbones; a bare body's patches; sweat): smoothness about 0.6, its weight in oily, over URP's broad one (skin's two lobes)
         half3 h = normalize(sun.direction + d.viewDirectionWS);
         half nh = saturate(dot(d.normalWS, h));
         half fresnel = 0.028 + 0.972 * pow(1.0 - saturate(dot(h, d.viewDirectionWS)), 5.0);
-        color.rgb += sun.color * lit * (s.oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
+        color.rgb += sun.color * lit * (oily * (120.0 + 8.0) / 25.13 * pow(nh, 120.0) * saturate(nl) * fresnel);
     }
     if (s.thinTint.r > 0)
     {
@@ -232,12 +293,6 @@ half4 ForwardFragment(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : 
         half weak = 1.0 - saturate((key - 0.22) / 0.13);
         half3 fillDir = normalize(half3(-sun.direction.x, 0.25, -sun.direction.z) + half3(0, 1e-3, 0));
         color.rgb += s.albedo * half3(1.0, 0.72, 0.5) * 0.07 * weak * saturate(dot(d.normalWS, fillDir) * 0.7 + 0.3) * s.occlusion;
-    }
-    if (s.skin > 0 && _HacsSweat > 0)
-    {
-        // a sharp lobe of the sun on the oily skin, broken a little by the skin's own relief (the shading normal)
-        half3 h = normalize(sun.direction + d.viewDirectionWS);
-        color.rgb += sun.color * lit * pow(saturate(dot(d.normalWS, h)), 90.0) * 0.22 * _HacsSweat * saturate(nl * 3.0);
     }
     if (s.coat > 0 && _HacsClearCoat > 0)
     {

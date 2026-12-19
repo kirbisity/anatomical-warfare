@@ -499,8 +499,8 @@ generated['Rocks.shader'] = openAirTwin('Rocks', { include: true, tags: '"Render
 // ---------------------------------------------------------------- the round-1 shaders, by hand
 
 const files = {
-  // bodies: skin with a soft wrap that scatters red, a faint sheen of the skin's oil
-  'Skinned.shader': gen('Hacs/Showcase/Skinned', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR`, '',
+  // bodies: skin with a soft wrap that scatters red, a faint sheen of the skin's oil; its mottle, flushed joints, oil and grain made in the shader (HACS_SKIN_DETAIL)
+  'Skinned.shader': gen('Hacs/Showcase/Skinned', `${I}#define HACS_SKINNED\n${I}#define HACS_INST_COLOR\n${I}#define HACS_SKIN_DETAIL`, '',
 `${I}    s.albedo = UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
 ${I}    s.metallic = 0;
 ${I}    s.smoothness = 0.38;
