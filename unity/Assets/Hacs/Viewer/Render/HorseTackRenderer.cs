@@ -11,6 +11,8 @@ namespace Hacs.Viewer
     /// skinned by <c>Hacs/Armour</c> from the horse renderer's bone buffer. Seven bones follow a horse's fifteen (<see cref="ExtraBones"/>): the two irons, the two
     /// stirrup leathers, the neck's and the head's own world matrices (the tack's pieces are in those frames), and the world (the reins). The mane, the tail and the
     /// reins are meshes of a horse's own, their points moved each frame by <see cref="HorseHang"/>; the rest is one instanced draw a model and a material.
+    /// (mac/looks-w5) The reins are leather straps (<see cref="ReinWidth"/>, two at right angles so they read from the side as from above) in the tail's mesh,
+    /// not the page's one-pixel lines in a mesh and a call of their own: they read as straps near the camera, and a mounted horse costs one call fewer.
     /// Where L1 (the official look) hooks in: <see cref="Materials"/> makes the materials; the pieces are a look's own and need no change.
     /// A horse no pilot fight had (every custom battle's) wears its look's roster template (Resources/hacs-horsetack-roster.bytes, Bake~/horsetack-roster.mjs) made
     /// its own; a caparisoned one's trapper is in its template as cloth hanging at rest.
@@ -40,8 +42,10 @@ namespace Hacs.Viewer
         {
             public Look Look;
             public HorseHang Hang;
-            public Mesh Mane, Tail, Reins;
-            public Vector3[] ManeV, TailV, ReinV;
+            /// <summary>The tail's mesh carries the reins too: its first <see cref="TailVertices"/> points the tail's, the rest the reins' straps.</summary>
+            public Mesh Mane, Tail;
+            public Vector3[] ManeV, TailV;
+            public int TailVertices;
             public int LastFrame = int.MinValue;
             public Color Steel = Color.white, Cloth = Color.white, Trapper = Color.white;
             public bool HasSteel, HasCloth;
@@ -141,11 +145,10 @@ namespace Hacs.Viewer
                 if (_bones != null)
                 {
                     horse.ManeV = new Vector3[horse.Hang.ManePositions.Length / 3];
-                    horse.TailV = new Vector3[horse.Hang.TailPositions.Length / 3];
-                    horse.ReinV = new Vector3[horse.Hang.ReinPositions.Length / 3];
+                    horse.TailVertices = horse.Hang.TailPositions.Length / 3;
+                    horse.TailV = new Vector3[horse.TailVertices + ReinVertices];
                     horse.Mane = model.ManeHidden ? null : HairMesh("mane " + i, horse.ManeV, horse.Hang.ManeIndices, horse.Hang.ManeColours, NeckBone);
-                    horse.Tail = HairMesh("tail " + i, horse.TailV, horse.Hang.TailIndices, horse.Hang.TailColours, 0);
-                    horse.Reins = ReinMesh("reins " + i, horse.ReinV);
+                    horse.Tail = TailAndReinsMesh("tail and reins " + i, horse.TailV, horse.TailVertices, horse.Hang.TailIndices, horse.Hang.TailColours);
                 }
                 _horses[i] = horse;
             }
@@ -345,7 +348,16 @@ namespace Hacs.Viewer
             return mesh;
         }
 
-        private static Mesh ReinMesh(string name, Vector3[] points)
+        /// <summary>A rein strap's width (m): leather a little over a finger's width.</summary>
+        public const float ReinWidth = 0.022f;
+        /// <summary>The straps' points: at each of a rein's points two edges of the level strap and two of the upright one, two reins.</summary>
+        public const int ReinVertices = 2 * HorseHang.ReinPoints * 4;
+
+        /// <summary>
+        /// The tail's ribbons (horseview.js horseTail, bone 0, the frame) and after them the two reins as straps (world, <see cref="WorldBone"/>), one mesh:
+        /// the reins' points are laid each frame by <see cref="LayReins"/>.
+        /// </summary>
+        public static Mesh TailAndReinsMesh(string name, Vector3[] points, int tail, int[] tailIndices, float[] tailColours)
         {
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
             mesh.vertices = points;
@@ -353,23 +365,74 @@ namespace Hacs.Viewer
             var colour = new Color[points.Length];
             var bones = new List<Vector4>(points.Length);
             var weights = new List<Vector4>(points.Length);
-            var indices = new int[points.Length];
+            Color rein = LookColor.ToLinear(Rein);
             for (int v = 0; v < points.Length; v++)
             {
-                normals[v] = Vector3.up;
-                colour[v] = LookColor.ToLinear(Rein);
-                bones.Add(new Vector4(WorldBone, 0, 0, 0));
+                bool strap = v >= tail;
+                normals[v] = strap ? Vector3.up : new Vector3(0, 0, -1);
+                colour[v] = strap ? rein : LookColor.ToLinear(new Color(tailColours[v * 3], tailColours[v * 3 + 1], tailColours[v * 3 + 2], 1f));
+                bones.Add(new Vector4(strap ? WorldBone : 0, 0, 0, 0));
                 weights.Add(new Vector4(1, 0, 0, 0));
-                indices[v] = v;
             }
             mesh.normals = normals;
             mesh.colors = colour;
             mesh.SetUVs(2, bones);
             mesh.SetUVs(3, weights);
             NoSway(mesh, points.Length);
-            mesh.SetIndices(indices, MeshTopology.Lines, 0, false);
+            int segments = HorseHang.ReinPoints - 1;
+            var triangles = new int[tailIndices.Length + 2 * segments * 12];
+            int at = 0;
+            for (int t = 0; t < tailIndices.Length; t += 3) { triangles[at++] = tailIndices[t]; triangles[at++] = tailIndices[t + 2]; triangles[at++] = tailIndices[t + 1]; }
+            for (int side = 0; side < 2; side++)
+                for (int k = 0; k < segments; k++)
+                {
+                    // (four points a rein point: the level strap's two edges, then the upright one's; a quad of each between points k and k + 1; the
+                    // material is two-sided)
+                    int a = tail + (side * HorseHang.ReinPoints + k) * 4;
+                    for (int o = 0; o < 4; o += 2)
+                    {
+                        triangles[at++] = a + o; triangles[at++] = a + 4 + o; triangles[at++] = a + 1 + o;
+                        triangles[at++] = a + 1 + o; triangles[at++] = a + 4 + o; triangles[at++] = a + 5 + o;
+                    }
+                }
+            mesh.triangles = triangles;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             return mesh;
+        }
+
+        private static readonly Vector3[] ReinLine = new Vector3[HorseHang.ReinPoints];
+
+        /// <summary>
+        /// The reins' straps from <see cref="HorseHang.ReinPositions"/> (each rein's segments, JS axes) into <paramref name="to"/> from <paramref name="first"/>:
+        /// at each point the two edges of a level strap (half the width either side across the rein) and of an upright one (above and below), the two at right
+        /// angles along the rein from the bit to the hand, so it has a width seen from the side as from above.
+        /// </summary>
+        public static void LayReins(float[] from, Vector3[] to, int first)
+        {
+            int segments = HorseHang.ReinPoints - 1;
+            float half = ReinWidth * 0.5f;
+            for (int side = 0; side < 2; side++)
+            {
+                for (int j = 0; j < HorseHang.ReinPoints; j++)
+                {
+                    // (point j is segment j's start, the last the last segment's end)
+                    int at = ((side * segments + Math.Min(j, segments - 1)) * 2 + (j == segments ? 1 : 0)) * 3;
+                    ReinLine[j] = new Vector3(from[at], from[at + 1], -from[at + 2]);
+                }
+                for (int j = 0; j < HorseHang.ReinPoints; j++)
+                {
+                    Vector3 along = ReinLine[Math.Min(j + 1, segments)] - ReinLine[Math.Max(j - 1, 0)];
+                    Vector3 across = Vector3.Cross(along, Vector3.up);
+                    across = across.sqrMagnitude > 1e-10f ? across.normalized * half : new Vector3(half, 0, 0);
+                    Vector3 upright = Vector3.Cross(across, along);
+                    upright = upright.sqrMagnitude > 1e-12f ? upright.normalized * half : new Vector3(0, half, 0);
+                    int v = first + (side * HorseHang.ReinPoints + j) * 4;
+                    to[v] = ReinLine[j] - across;
+                    to[v + 1] = ReinLine[j] + across;
+                    to[v + 2] = ReinLine[j] - upright;
+                    to[v + 3] = ReinLine[j] + upright;
+                }
+            }
         }
 
         // ---- each frame
@@ -446,14 +509,13 @@ namespace Hacs.Viewer
             if (horse.Mane != null) { Mirror(hang.ManePositions, horse.ManeV); horse.Mane.SetVertices(horse.ManeV); }
             if (horse.Tail == null) return;
             Mirror(hang.TailPositions, horse.TailV);
+            LayReins(hang.ReinPositions, horse.TailV, horse.TailVertices);
             horse.Tail.SetVertices(horse.TailV);
-            Mirror(hang.ReinPositions, horse.ReinV);
-            horse.Reins.SetVertices(horse.ReinV);
         }
 
         private static void Mirror(float[] from, Vector3[] to)
         {
-            for (int v = 0; v < to.Length; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], -from[v * 3 + 2]);
+            for (int v = 0; v < from.Length / 3; v++) to[v] = new Vector3(from[v * 3], from[v * 3 + 1], -from[v * 3 + 2]);
         }
 
         /// <summary>Draw the tack of the horses <paramref name="active"/> (the bone rows written by <see cref="Pose"/> are in the buffer the caller has uploaded).</summary>
@@ -486,7 +548,6 @@ namespace Hacs.Viewer
                     Horse horse = _horses[i];
                     Hair(horse.Mane, i);
                     Hair(horse.Tail, i);
-                    Hair(horse.Reins, i);
                 }
         }
 
@@ -539,7 +600,6 @@ namespace Hacs.Viewer
                 if (horse == null) continue;
                 Destroy(horse.Mane);
                 Destroy(horse.Tail);
-                Destroy(horse.Reins);
             }
             Destroy(_soft);
             _looks = Array.Empty<Look>();
