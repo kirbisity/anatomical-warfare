@@ -155,17 +155,17 @@ namespace Hacs.Player
             _orders.style.flexDirection = FlexDirection.Row;
             _orders.style.justifyContent = Justify.Center;
             _orders.style.flexWrap = Wrap.Wrap;
-            _group = Pill(_orders, W("group") + ": " + W("all") + "  [ ]", () => SendKey("]"));
+            _group = Pill(_orders, W("group") + ": " + W("all") + Key("[ ]"), () => SendKey("]"));
             for (int i = 0; i < HostSpec.CommandOrderCount; i++)
             {
                 string kind = HostSpec.CommandOrderKind(i), key = HostSpec.CommandOrderKey(i);
                 // (Formation and Original are the placed squads' own: nothing to show without places)
                 if (kind == "form" || kind == "original") continue;
-                Button b = Pill(_orders, HudWords.Order(_lang, kind) + "  " + key.ToUpperInvariant(), () => SendKey(key));
+                Button b = Pill(_orders, HudWords.Order(_lang, kind) + Key(key.ToUpperInvariant()), () => SendKey(key));
                 _kinds.Add(new KeyValuePair<string, Button>(kind, b));
             }
-            _fire = Pill(_orders, W("holdFire") + "  " + HostSpec.FireOrderKey.ToUpperInvariant(), () => SendKey(HostSpec.FireOrderKey));
-            _charge = Pill(_orders, W("lastCharge") + "  " + HostSpec.FinalChargeKey, () => SendKey(HostSpec.FinalChargeKey));
+            _fire = Pill(_orders, W("holdFire") + Key(HostSpec.FireOrderKey.ToUpperInvariant()), () => SendKey(HostSpec.FireOrderKey));
+            _charge = Pill(_orders, W("lastCharge") + Key(HostSpec.FinalChargeKey), () => SendKey(HostSpec.FinalChargeKey));
 
             // (3) the end's summary, centre
             _summary = Box(_root, true);
@@ -189,10 +189,67 @@ namespace Hacs.Player
             Pill(buttons, W("again"), GoAgain).name = "battle-again";
             Pill(buttons, W("menu"), GoMenu).name = "battle-menu";
 
+            if (Touch) TouchOrders();
+
             // (mac/hud-legible: the hit badges are kept off the strength bar, the orders and the summary)
             Hacs.Viewer.Showcase.HudKeepOut.Set(this, new Hacs.Viewer.Showcase.HudKeepOut.Zone(_bar), new Hacs.Viewer.Showcase.HudKeepOut.Zone(_orders, true),
                 new Hacs.Viewer.Showcase.HudKeepOut.Zone(_summary));
         }
+
+        // ---- the touch screen's orders (mac/phone-controls) ----------------------------------------------------------------------------
+
+        /// <summary>
+        /// On a touch screen the web's orders (fightui/command.js, fightui.css .fu-orders): a small column of buttons at the top left, out of the
+        /// fight's way, each a finger's size (52 by 44), its word over no key; upright under the clock and the strength bar, on its side at the top
+        /// left beside the bar. The strength bar spans the screen upright (the 30% margins left it 118 px on a phone).
+        /// </summary>
+        private static bool Touch => Hacs.Viewer.Showcase.LiveTouch.Wanted;
+
+        private Vector2 _touchFor;
+
+        private void TouchOrders()
+        {
+            _orders.style.bottom = StyleKeyword.Auto;
+            _orders.style.right = StyleKeyword.Auto;
+            _orders.style.justifyContent = Justify.FlexStart;
+            foreach (Button b in _orders.Query<Button>().ToList())
+            {
+                b.style.width = 52; b.style.minHeight = 44;
+                b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = 2;
+                b.style.paddingLeft = b.style.paddingRight = 2;
+                b.style.fontSize = 8.5f;
+                b.style.whiteSpace = WhiteSpace.Normal;
+                b.style.unityTextAlign = TextAnchor.MiddleCenter;
+            }
+            _group.style.width = 108;
+            _fire.style.width = 108;
+        }
+
+        /// <summary>The bar and the orders placed for the panel's size now, under the safe area (an iPhone's island upright, its sides on its side).</summary>
+        private void TouchPlace()
+        {
+            Rect panel = _root.layout;
+            var size = new Vector2(panel.width, panel.height);
+            if (!(size.x > 0) || size == _touchFor) return;
+            _touchFor = size;
+            Hacs.Viewer.Showcase.TouchLayout.Insets safe = Hacs.Viewer.Showcase.LiveTouch.SafeOverride
+                ?? Hacs.Viewer.Showcase.TouchLayout.FromSafeArea(Screen.safeArea, new Vector2(Screen.width, Screen.height), size);
+            bool side = size.y <= 480f;
+            if (side)
+            {
+                _bar.style.top = safe.Top + 56; _bar.style.left = Length.Percent(32); _bar.style.right = Length.Percent(22);
+                _orders.style.top = safe.Top + 10; _orders.style.left = safe.Left + 10;
+                _orders.style.maxWidth = size.x * 0.32f - safe.Left - 16;
+            }
+            else
+            {
+                _bar.style.top = safe.Top + 56; _bar.style.left = 12; _bar.style.right = 12;
+                _orders.style.top = safe.Top + 100; _orders.style.left = safe.Left + 8;
+                _orders.style.maxWidth = size.x - safe.Left - safe.Right - 16;
+            }
+        }
+
+        private string Key(string key) => Touch ? "" : "  " + key;
 
         // ---- the buttons ----------------------------------------------------------------------------------------------------------
 
@@ -232,6 +289,7 @@ namespace Hacs.Player
             bool live = r != null && r.Battle && watch != null && (phase == GamePhase.Playing || phase == GamePhase.Ended);
             _root.style.display = live ? DisplayStyle.Flex : DisplayStyle.None;
             if (!live) return;
+            if (Touch) TouchPlace();
             bool over = r.Over && Ended(watch);
             if (ReferenceEquals(r, _drawn) && over == _summaryShown) return;
             _drawn = r;
@@ -252,10 +310,10 @@ namespace Hacs.Player
 
             // the orders: live only while he commands; the standing one lit
             _orders.style.display = watch.Played && !over ? DisplayStyle.Flex : DisplayStyle.None;
-            _group.text = W("group") + ": " + (r.Group == "all" ? W("all") : r.Group) + "  [ ]";
+            _group.text = W("group") + ": " + (r.Group == "all" ? W("all") : r.Group) + Key("[ ]");
             for (int i = 0; i < _kinds.Count; i++) Light(_kinds[i].Value, r.CanCommand, _kinds[i].Key == r.Standing);
             Light(_fire, r.CanCommand && r.CanFire, r.HoldingFire);
-            _fire.text = (r.HoldingFire ? W("fireAtWill") : W("holdFire")) + "  " + HostSpec.FireOrderKey.ToUpperInvariant();
+            _fire.text = (r.HoldingFire ? W("fireAtWill") : W("holdFire")) + Key(HostSpec.FireOrderKey.ToUpperInvariant());
             Light(_charge, r.CanCommand && r.CanFinalCharge, false);
             Light(_group, r.CanCommand, false);
 
