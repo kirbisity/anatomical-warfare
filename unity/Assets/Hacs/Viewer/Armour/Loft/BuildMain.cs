@@ -114,6 +114,7 @@ namespace Hacs.Viewer
             string mirrorRole = hasMirror ? mirror[2].Text : null;
             bool lames = Js2.Truthy(paint.Get("lames"));
             bool studded = Js2.Truthy(paint.Get("studded")), studsDrawn = Js2.Truthy(paint.Get("studsDrawn"));
+            bool lined = armor != null && armor.IsObject && Js2.Truthy(armor.Get("lining"));
             DressValue openingValue = paint.Get("opening"), apron = paint.Get("apron"), placketValue = paint.Get("placket");
             bool opening = Js2.Truthy(openingValue), hasApron = Js2.Truthy(apron), placket = Js2.Truthy(placketValue), bands = Js2.Truthy(paint.Get("bands"));
             string edgeOrBase = !paint.Get("edge").IsNull ? paint.Get("edge").Text : baseRole;
@@ -164,6 +165,8 @@ namespace Hacs.Viewer
                 // (a brigandine: its edges, front opening and splits bound in the second colour; in a crowd, its apron, placket and bands painted)
                 if (studded)
                 {
+                    // (Unity's look: where the dress names a lining, `armor.lining`, a coat's slits show it, its hem still bound)
+                    if (lined && index != 0 && InLamellaGap(paint, angle)) return "lining";
                     if ((edgeRole != null && index == 0) || (opening && PageMath.Cos(angle) > 1 - openingValue.Number) || InLamellaGap(paint, angle)) return edgeOrBase;
                     if (studsDrawn) return baseRole;
                     if (hasApron && ApronEdge(apron, ring.T, angle)) return edgeOrBase;
@@ -985,8 +988,30 @@ namespace Hacs.Viewer
                         }
                         return disc;
                     }
-                    AddPatch(mesh, rings, Disc(1.12, 0), "gold", Abdomen);
-                    AddPatch(mesh, rings, Disc(1, 0.01), mirror[4].Text, Abdomen);
+                    // (Unity's look, the owner's reference photos 12-19: the mirror raised as a low dome, not a flat disc, and where the entry names a
+                    // sixth item, a role, set in a padded ring of it studded round with the coat's rivet heads)
+                    string mirrorRing = mirror.Count > 5 && mirror[5].IsString ? mirror[5].Text : null;
+                    if (mirrorRing != null)
+                    {
+                        AddPatch(mesh, rings, Disc(1.38, 0.004), mirrorRing, Abdomen);
+                        for (int mStud = 0; mStud < 12; mStud++)
+                        {
+                            double mTurn = (mStud / 12.0) * Math.PI * 2, mSize = radius * 0.035, mTall = mSize * 9 * 0.6;
+                            double mPlace = t * 20 + PageMath.Sin(mTurn) * tall * 1.25, mRound = angle + PageMath.Cos(mTurn) * radius * 1.25;
+                            AddPatch(mesh, rings, new[] { new[] { mPlace - mTall, mRound - mSize, out_ + 0.012 }, new[] { mPlace - mTall, mRound + mSize, out_ + 0.012 }, new[] { mPlace + mTall, mRound + mSize, out_ + 0.012 }, new[] { mPlace + mTall, mRound - mSize, out_ + 0.012 } }, "steel", Abdomen);
+                        }
+                    }
+                    AddPatch(mesh, rings, Disc(1.12, 0.008), "gold", Abdomen);
+                    const int mirrorRows = 4;
+                    var mirrorDome = new double[mirrorRows + 1][][];
+                    for (int mRow = 0; mRow <= mirrorRows; mRow++)
+                    {
+                        double mShare = 1 - mRow / (double)mirrorRows;
+                        double[][] mCircle = Disc(mShare, 0.016 + 0.05 * (1 - mShare * mShare));
+                        mirrorDome[mRow] = new double[17][];
+                        for (int mCol = 0; mCol <= 16; mCol++) mirrorDome[mRow][mCol] = mCircle[mCol % 16];
+                    }
+                    AddGrid(mesh, rings, mirrorDome, mirror[4].Text, Abdomen);
                 }
             }
             // :5730-5749 rigid plates and domed discs on the trunk
@@ -1298,7 +1323,17 @@ namespace Hacs.Viewer
                         TablePiece(ForearmRings(from, to <= 0 ? wrist + to : to, Count(5)), inflate, piece[3], null, null, "forearm", PaintPieces.PieceMaterial(piece[3]));
                     }
                 }
-                if (Js2.Truthy(armKit)) TableArms(armKit);
+                // (the Ming arm guard, the dress's or the kit's `bibo`: Unity's own segmented lames in place of the kit's arm pieces, BuildBibo.cs)
+                DressValue bibo = BiboOf(armor, kit);
+                if (bibo != null)
+                {
+                    BiboShape biboShape = BiboShape.Of(bibo);
+                    biboShape.Coarse = detail != null;
+                    BiboOn(mesh, UpperArmRings(-0.06, 1.1, Count(12)), ForearmRings(-0.1, wrist + 0.02, Count(10)), UpperArmRings(-0.26, 0.3, Count(6)), left ? 1 : -1, wrist, biboShape, sides);
+                    mesh.Covers[side + "Upper"].Add(new[] { -0.06, 1.1 });
+                    mesh.Covers[side + "Fore"].Add(new[] { -0.1, wrist });
+                }
+                else if (Js2.Truthy(armKit)) TableArms(armKit);
                 else if (lamellar)
                 {
                     // :5996-5999 sode, the great laced shoulder boards hung beside the arm; kote, armoured cloth sleeves

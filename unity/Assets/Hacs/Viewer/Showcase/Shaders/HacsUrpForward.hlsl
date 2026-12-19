@@ -128,7 +128,8 @@ void HacsFinish(Varyings i, inout HacsSurf s, float lace)
     }
     float lacquer = (1.0 - metal) * (1.0 - lace) * saturate(1.6 - top * 2.0 + vivid) * step(0.5, _HacsLacquer.x + 0.5 * step(coat, 0.01) * 0 + 0.0);
     #ifdef HACS_ARMOUR
-    lacquer *= (_Mode > 1.5 && _Mode < 2.5) ? 1.0 : 0.0;
+    // (not cloth over plates, _Fabric: a brigandine's wool is matte, its deep red is a dye, not urushi)
+    lacquer *= (_Mode > 1.5 && _Mode < 2.5 && _Fabric < 0.5) ? 1.0 : 0.0;
     #else
     lacquer *= (float)s.coat > 0.9 ? 1.0 : 0.0;
     #endif
