@@ -51,6 +51,22 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void ADroppedWeaponLyingOnTheGroundIsSentMarkedDropped()
+        {
+            World world = Duel("longsword");
+            string kind = world.Fighters[0].Weapon.Kind;
+            world.Debris.Add(new Debris { Id = world.Debris.Count, Kind = "weapon", Weapon = kind, X = new double[] { 2, 0.05, 1 }, Q = new double[] { 0, 0, 0, 1 } });
+            LooseWeapons.Json(T, world, out int stuckOnly);
+            Assert.That(stuckOnly, Is.EqualTo(0));
+            string text = LooseWeapons.Json(T, world, true, out int all);
+            Assert.That(all, Is.EqualTo(1));
+            Assert.That(text, Does.Contain("\"d\":1"));
+            world.Debris[0].Taken = true;
+            LooseWeapons.Json(T, world, true, out int taken);
+            Assert.That(taken, Is.EqualTo(0));
+        }
+
+        [Test]
         public void ALodgedWeaponIsSentWhereItStandsInTheWound()
         {
             World world = Duel("longsword");

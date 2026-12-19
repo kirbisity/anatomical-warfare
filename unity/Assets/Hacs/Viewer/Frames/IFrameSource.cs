@@ -204,6 +204,8 @@ namespace Hacs.Viewer
     public sealed class LooseWeapon
     {
         public string Kind;
+        /// <summary>Lying on the ground (knocked out, let go, a dead man's) rather than standing in a wound.</summary>
+        public bool Dropped;
         public readonly float[] Arms = new float[9];
     }
 

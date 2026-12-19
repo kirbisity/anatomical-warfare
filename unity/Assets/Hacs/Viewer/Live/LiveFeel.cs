@@ -61,7 +61,7 @@ namespace Hacs.Viewer
     public sealed class LoosePacket { public LooseRow[] w = Array.Empty<LooseRow>(); }
 
     [Serializable]
-    public sealed class LooseRow { public string k; public float[] o, y, z; }
+    public sealed class LooseRow { public string k; public int d; public float[] o, y, z; }
 
     [Serializable]
     public sealed class FeelPacket { public FeelEvent[] events = Array.Empty<FeelEvent>(); }

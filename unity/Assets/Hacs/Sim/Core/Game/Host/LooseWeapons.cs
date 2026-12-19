@@ -14,7 +14,10 @@ namespace Hacs.Game.Host
     public static class LooseWeapons
     {
         /// <summary>{"w":[{"k":kind,"o":[grip],"y":[along],"z":[edge]}]} for each weapon stuck in a man and not taken up; <paramref name="count"/> of them.</summary>
-        public static string Json(Tables t, World world, out int count)
+        public static string Json(Tables t, World world, out int count) => Json(t, world, false, out count);
+
+        /// <summary>As above; with <paramref name="withDropped"/> the weapons lying or tumbling on the ground (knocked out, let go, a dead man's) too, each marked "d":1.</summary>
+        public static string Json(Tables t, World world, bool withDropped, out int count)
         {
             var json = new JsJson().Open();
             json.Key("w").OpenArray();
@@ -22,7 +25,7 @@ namespace Hacs.Game.Host
             for (int i = 0; i < world.Debris.Count; i++)
             {
                 Debris piece = world.Debris[i];
-                if (piece.Kind != "weapon" || piece.Stuck == null || piece.Taken == true || piece.Weapon == null) continue;
+                if (piece.Kind != "weapon" || (piece.Stuck == null && !withDropped) || piece.Taken == true || piece.Weapon == null) continue;
                 WeaponSpec spec = JsObj.At(t.Weapons.Weapons, piece.Weapon);
                 if (spec == null) continue;
                 double back = ((spec.Length ?? 0) - (spec.Handle ?? 0)) / 2;
@@ -30,6 +33,7 @@ namespace Hacs.Game.Host
                 double[] edge = WeaponPose.QuatRotate(piece.Q, new double[] { 0, 0, 1 });
                 double[] grip = V3.Sub(piece.X, V3.Scale(along, back));
                 json.Open().Value("k", piece.Weapon);
+                if (piece.Stuck == null) json.Value("d", 1.0);
                 json.Key("o").OpenArray().Number(R(grip[0])).Number(R(grip[1])).Number(R(grip[2])).CloseArray();
                 json.Key("y").OpenArray().Number(R(along[0])).Number(R(along[1])).Number(R(along[2])).CloseArray();
                 json.Key("z").OpenArray().Number(R(edge[0])).Number(R(edge[1])).Number(R(edge[2])).CloseArray();
