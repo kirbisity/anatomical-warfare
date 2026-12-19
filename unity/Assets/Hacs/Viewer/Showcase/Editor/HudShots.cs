@@ -27,11 +27,14 @@ namespace Hacs.Viewer.Showcase.Editor
 
         public static void Configure() => _dir = ShowcaseCapture.Argument("-hudShots");
 
+        private static float Dpi => float.TryParse(ShowcaseCapture.Argument("-hudDpi"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) ? d : 0f;
+
         /// <summary>Each editor tick in Play; <paramref name="frame"/> is the target the cameras draw into.</summary>
         public static void Tick(RenderTexture frame)
         {
             if (!On || Done || frame == null) return;
             Aim(frame);
+            ShowTouch();
             if (_start < 0)
             {
                 LiveWatch live = Object.FindAnyObjectByType<LiveWatch>();
@@ -53,24 +56,57 @@ namespace Hacs.Viewer.Showcase.Editor
             }
         }
 
+        // (mac/ui-fit, -hudTouch: the touch controls (LiveTouch, there with -hacsTouch) drawn with every button, as when a man is played: the proof's
+        // battles are watched, where the controls hide. Their watch is let go so they stay shown; the battle goes on without them)
+        private static bool _touchShown;
+
+        private static void ShowTouch()
+        {
+            if (_touchShown || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hudTouch") < 0) return;
+            LiveTouch touch = Object.FindAnyObjectByType<LiveTouch>();
+            if (touch == null || !touch.TryGetComponent(out UIDocument doc) || !Layers.ContainsKey(doc)) return;
+            // (built again here with the buttons scheme: every control)
+            touch.Watch = null;
+            touch.Build(TouchControls.Buttons);
+            if (touch.Root == null) return;
+            touch.Root.style.display = DisplayStyle.Flex;
+            _touchShown = true;
+            Debug.Log("[hudshots] touch controls shown");
+        }
+
         /// <summary>Each UI document drawn into a texture of its own, as it comes.</summary>
         private static void Aim(RenderTexture frame)
         {
             foreach (UIDocument doc in Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
             {
                 if (Layers.ContainsKey(doc) || doc.panelSettings == null) continue;
-                PanelSettings copy = Object.Instantiate(doc.panelSettings);
-                copy.name = doc.panelSettings.name + " (hud shots)";
                 var layer = new RenderTexture(frame.width, frame.height, 24, RenderTextureFormat.ARGB32) { name = "hud shots " + doc.name };
-                copy.targetTexture = layer;
-                copy.clearColor = true;
-                copy.colorClearValue = new Color(0, 0, 0, 0);
-                // (the panel's own scale rule kept: HudPanelScale's copies are ConstantPixelSize at the screen's dpi already)
-                doc.panelSettings = copy;
-                Copies.Add(copy);
+                bool touch = doc.TryGetComponent(out LiveTouch _);
+                // (the touch controls' document is pointed at the texture in place, as LiveTouch.RenderInto does: its settings are LiveTouch's own
+                // copy, not the asset, and LiveTouch destroys them when it ends)
+                PanelSettings settings = touch ? doc.panelSettings : Object.Instantiate(doc.panelSettings);
+                if (!touch) settings.name = doc.panelSettings.name + " (hud shots)";
+                settings.targetTexture = layer;
+                settings.clearColor = true;
+                settings.colorClearValue = new Color(0, 0, 0, 0);
+                if (!touch) { doc.panelSettings = settings; Copies.Add(settings); }
+                Scaled.Add((settings, touch));
+                Debug.Log("[hudshots] layer " + doc.name + (touch ? " (the touch controls)" : ""));
                 Layers[doc] = layer;
             }
+            // (the panel's own scale rule kept: HudPanelScale's copies are ConstantPixelSize at the screen's dpi already; mac/ui-fit -hudDpi N: the
+            // scale they take on a screen of N dpi and the still's size, as Windows reports its display scaling: 96 at 100%, 120 at 125%, 144 at 150%;
+            // set each tick, over HudPanelScale's own keeping of the touch controls' settings)
+            if (Dpi <= 0f) return;
+            PanelSettings asset = Resources.Load<PanelSettings>("LiveHud/LiveHudPanel");
+            foreach (var (settings, touch) in Scaled)
+            {
+                if (settings == null || settings.scaleMode != PanelScaleMode.ConstantPixelSize || !settings.name.StartsWith("LiveHudPanel")) continue;
+                settings.scale = HudPanelScale.ScaleFor(Dpi, asset.fallbackDpi, asset.referenceDpi, asset.scale, frame.width, frame.height, touch ? LiveTouch.LeastTarget : 0f);
+            }
         }
+
+        private static readonly List<(PanelSettings Settings, bool Touch)> Scaled = new List<(PanelSettings, bool)>();
 
         private static void Press(string text)
         {
@@ -92,8 +128,13 @@ namespace Hacs.Viewer.Showcase.Editor
             var docs = new List<UIDocument>();
             foreach (var kv in Layers) if (kv.Key != null && kv.Key.isActiveAndEnabled) docs.Add(kv.Key);
             docs.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+            var fit = new System.Text.StringBuilder();
             foreach (UIDocument doc in docs)
             {
+                // (mac/ui-fit: each shown text that does not fit its frame, named in fit.txt)
+                List<string> cut = UiFit.Check(doc.rootVisualElement);
+                fit.Append("== ").Append(name).Append(' ').Append(doc.name).Append(" (scale ").Append(doc.panelSettings.scale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append("): ").Append(cut.Count).Append(" not fitting\n");
+                foreach (string line in cut) fit.Append("  ").Append(line).Append('\n');
                 Texture2D layer = Read(Layers[doc]);
                 File.WriteAllBytes(Path.Combine(_dir, name + "-layer-" + doc.name.Replace(' ', '_') + ".png"), layer.EncodeToPNG());
                 Color32[] over = layer.GetPixels32();
@@ -107,6 +148,7 @@ namespace Hacs.Viewer.Showcase.Editor
                 }
                 Object.DestroyImmediate(layer);
             }
+            File.AppendAllText(Path.Combine(_dir, "fit.txt"), fit.ToString());
             image.SetPixels32(under);
             File.WriteAllBytes(Path.Combine(_dir, name + ".png"), image.EncodeToPNG());
             Object.DestroyImmediate(image);

@@ -74,6 +74,10 @@ namespace Hacs.Menu
             ["wounded"] = ("Wounded or taken", "负伤或被俘"),
             ["again"] = ("Again", "再来一局"),
             ["menu"] = ("Menu", "菜单"),
+            // the played duel's key legend (LiveHud.FillKeys), the rows the HUD adds to the page's key map
+            ["keys.armed"] = ("With a weapon: thrust, cut from above, cut from the right, cut from the left", "持兵器时：刺击、上劈、右斩、左斩"),
+            ["keys.clickCap"] = ("Click", "点击"),
+            ["keys.click"] = ("Strike where you click on him (a drag or the right button turns the view)", "点击对手身上的部位即向该处出击（拖动或按右键转动视角）"),
             // the tutorial card
             ["skip"] = ("Skip", "跳过"),
             ["next"] = ("Next", "下一步"),

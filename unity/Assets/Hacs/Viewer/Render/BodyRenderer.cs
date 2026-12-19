@@ -709,6 +709,14 @@ namespace Hacs.Viewer
             if (_count == 0) return;
             if (_bones != null)
             {
+                if (DrawTap.Sink != null)
+                {
+                    // (mac/figure-export: the men of this call, each with the submeshes drawn for him: the armour's parts, else the one body)
+                    bool parts = !skin.StandIn && skin.Materials != null && (!skin.Dress || mesh == skin.Near);
+                    for (int k = 0; k < _count; k++)
+                        for (int s = 0; s < (parts ? skin.Materials.Length : 1); s++)
+                            DrawTap.Sink.Skinned(mesh, s, _boneRows, (int)_bases[k], (parts ? "armour:" + skin.Materials[s].name : skin.Dress ? "dress" : "body") + (tiny ? ":tiny" : ""));
+                }
                 _block.SetFloatArray(BoneBaseId, _bases);
                 _block.SetVectorArray(ColourId, _colours);
                 ShadowCastingMode shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;

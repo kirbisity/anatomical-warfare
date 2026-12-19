@@ -242,6 +242,7 @@ namespace Hacs.Viewer
             if (_bones != null)
             {
                 _block.SetFloatArray(BoneBaseId, _bases);
+                if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Skinned(look.Mesh, 0, _rows, (int)_bases[k], "horse");
                 if (DrawParts.Horses) Graphics.DrawMeshInstanced(look.Mesh, 0, _material, _identity, count, _block, ShadowCastingMode.On, true);
             }
             Instances += count;

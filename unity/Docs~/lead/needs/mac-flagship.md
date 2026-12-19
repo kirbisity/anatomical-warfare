@@ -209,6 +209,50 @@ grass, times the family's phone GrassShare on the phone. Phone-tier numbers were
     to 47 degrees; lens inside a man's reach, 8 frames after (none over 0.5 m). Carrhae (about 6,700 frames): blurred steps over 3
     degrees 831 to 0; lens inside a man's reach 229 frames (149 over 0.5 m, deepest 1.67 m) to 1 (0.10 m).
   - Proofs 52 (custom500), 53 (custom250), 54 (Carrhae, Mobei, Agincourt, Catalaunian).
+- Round 20 (2026-12-18): pikes and banner poles in the battle camera's keep-out (the hub's Agincourt 0:31 and a custom500 still).
+  - `ShotGrid` now holds each man's long things as segments, from what the viewer draws: the main and off hand's weapon
+    (`FrameBuffer.Main`/`Off` tail to tip) where its kind is at least `ShotGrid.LongThing` (1.6 m) long or flies a flag (its kind's name:
+    banner, standard, flag, nobori, guidon, pennon). Seen in the runs: longSpear, lance, banner, pike, yari, nagaeYari, pitchfork.
+  - The lens keeps `ShaftClear` (0.6 m) plus the near plane from each segment near it, and `ClothClear` (0.6 m) more from a flag's pole.
+    The per-frame keep-out (`OutOfMen`) pushes it out from the nearest point, and the clearance found every `ShotEvery` frames must clear
+    them too. Only the grid's cells near the lens are read.
+  - The line of sight: a long thing of a man other than the pair within `ShaftSight` (0.25 m; more for a flag) of the line, on its near
+    part (the lens's side, up to 60% of the way and at least 1.5 m short of the pair), blocks it, so the shot turns.
+  - `-hacsShaftsFree` turns it off (the before runs). `[shotcost]` now says how near the lens came to a long thing.
+  - Editor proofs, 45 s each, before and after: Agincourt, custom500, Pavia. No frame had a shaft within 0.5 m of the lens in either
+    (the hub's moment did not recur in these runs). The nearest: Agincourt 3.17 to 1.75 m, custom500 0.74 to 0.70 m (the clearance),
+    Pavia 0.61 to 1.02 m. Camera cost: 0.037 to 0.035 ms, 0.136 to 0.134 ms, 0.047 to 0.049 ms mean.
+  - Proof 55.
+- Round 21 (2026-12-18): the mouse camera, as the page's (src/main.js 3266-3345, watchcam.js). `MouseCamera` reads the gestures and
+  `ShowcaseDirector` applies them.
+  - Before, the game had no mouse camera. The left button and the wheel did nothing in play or watching, outside the dev viewer's
+    own IMGUI orbit (`ShotKind.Orbit`).
+  - A one-pointer drag turns the orbit: yaw -dx * 0.008, pitch +dy * 0.006 (page pixels, y down; Retina counts 2 screen pixels a page
+    pixel), pitch held to -0.05..1.3. The wheel zooms by exp(deltaY * 0.002), and with ctrl held (a trackpad pinch) by
+    exp(deltaY * 0.015). One notch of the Input System's uniform scroll counts as the page's 100.
+  - In play, the drag and wheel go to the follow camera's own `Look` and `Zoom`, which keep the turn a while and ease back. The camera is
+    held at 1.6 to 12 m from what it looks at. Input is ignored while the man played is out; Unity has no hand-off yet, so this stands
+    in for `handOffHolds`.
+  - Watching (a watched duel or battle):
+    - A drag or the wheel takes the camera where it stands and pauses the battle's shots.
+    - A tap on a man (pickMan's stick figures) follows him. A tap on nobody lets him go. A double tap gives the camera back to the shots.
+    - After `IdleSeconds` (6 s) with no input the shots take it back, unless a followed man still stands.
+    - Zoom runs from 1.1 m to max(12, the field framed with slack).
+    - The shots resume eased from where the mouse left the lens.
+  - Click versus drag is P-INPUT's rule, kept in one place (`MouseCamera.IsDrag`, `DragPixels` 14 page px, `TapSeconds` 0.3).
+    - A left press let go within 0.3 s and moved 14 px or less is a tap. It never turns the camera, and in play the camera never acts on it.
+    - A left move past 14 px is a drag for good and turns the view.
+    - The right and middle buttons are the view's only: they turn it from the first move.
+    - `ShowcaseDirector.Mouse.Dragging` is there for the left-click attack. A press that starts on the HUD is left to the HUD.
+  - Off in batch runs (`MouseInput`), so the proofs and captures are unchanged. `MouseCameraTests` holds the gestures.
+  - With the hub's P-INPUT (w5a), `LiveMouse` decides click versus drag and `MouseCamera` reads its numbers (`DragFrom`, `HoldFrom`).
+    - In play a tap is LiveMouse's blow, and the camera only turns on a drag.
+    - Watching, LiveMouse does nothing and the tap is the camera's.
+  - `LiveMouse.OverUi` is the director's `OverUi`. A point counts as over the UI when, under the HUD's or the touch controls' root, it
+    is on a button or on an element that draws a background: Keys, Menu, the speeds, the cards. The camera's presses use the same test.
+  - The legend's two new rows (J K U Y with a weapon, Click) are in `HudWords` (`keys.armed`, `keys.clickCap`, `keys.click`) with Chinese.
+  - With the hub's u-input: the drag test is `LiveMouse.DragFromPx` (the web's 14 CSS px times `DisplayScale`, Screen.dpi / 96) on
+    both sides, and the camera's turn rates count page px by the same scale. A 150% display drags past 21 screen px.
 - The fought area is never touched: `PlaceStage.Carve` and `PlaceDress.Carve` change heights only past the floor plus
   `PlaceDress.Keep` (EnvLie.Margin + 1 m); `PlaceDressTests.TheStageCarveKeepsTheNearGridsFloor` holds it.
 - The dressing (`PlaceKit`, `PlaceDressing`) is look-only: no colliders, no solids, nothing the sim reads; it stands outside

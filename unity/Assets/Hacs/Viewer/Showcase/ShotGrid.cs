@@ -19,6 +19,18 @@ namespace Hacs.Viewer.Showcase
         private int[] _next = new int[0];
         /// <summary>Each man mounted (at the start: his horse), red (corner 0), out.</summary>
         public bool[] Mounted = new bool[0], Red = new bool[0], Out = new bool[0];
+        /// <summary>Round 20: each man's long things as the viewer draws them (a pike's, spear's, lance's or polearm's shaft, a banner's pole): up to two
+        /// segments a man, tail xyz and tip xyz (<see cref="Shaft"/>), how many (<see cref="Shafts"/>), and whether each carries a flag's cloth.</summary>
+        public float[] Shaft = new float[0];
+        public byte[] Shafts = new byte[0];
+        public bool[] Cloth = new bool[0];
+        /// <summary>Round 20: the longest of the frame's long things (m): how far past a man's cell one may reach.</summary>
+        public float LongestShaft { get; private set; }
+        /// <summary>Round 20: a weapon this long or longer (m) is a long thing the lens keeps clear of: a spear, pike, lance, polearm or banner, not a sword.</summary>
+        public const float LongThing = 1.6f;
+        private System.Collections.Generic.IReadOnlyList<WeaponInfo> _kinds;
+        private bool[] _long = new bool[0], _flag = new bool[0];
+
         /// <summary>The men the last <see cref="Around"/> or <see cref="Box"/> found (the first <see cref="FoundCount"/>).</summary>
         public int[] Found = new int[0];
         public int FoundCount { get; private set; }
@@ -32,7 +44,10 @@ namespace Hacs.Viewer.Showcase
             if (_next.Length < n)
             {
                 _next = new int[n]; Mounted = new bool[n]; Red = new bool[n]; Out = new bool[n]; Found = new int[n]; _x = new float[n]; _z = new float[n];
+                Shaft = new float[n * 12]; Shafts = new byte[n]; Cloth = new bool[n * 2];
             }
+            Kinds(source);
+            LongestShaft = 0f;
             _men = n;
             float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
             for (int i = 0; i < n; i++)
@@ -43,6 +58,10 @@ namespace Hacs.Viewer.Showcase
                 FighterInfo f = source.Fighter(i);
                 Mounted[i] = f.Horse != null; Red[i] = f.Corner == 0;
                 Out[i] = FrameFlags.State(frame.Flags[i]) == FrameFlags.Out;
+                Shafts[i] = 0;
+                byte flags = frame.Flags[i];
+                if (FrameFlags.HasMain(flags)) Long(frame.Main, frame.MainKind[i], i);
+                if (FrameFlags.HasOff(flags)) Long(frame.Off, frame.OffKind[i], i);
             }
             _cell = Mathf.Max(LeastCell, Mathf.Max(x1 - x0, z1 - z0) / (Side - 1));
             _x0 = x0; _z0 = z0;
@@ -54,6 +73,73 @@ namespace Hacs.Viewer.Showcase
                 int c = Cell(_x[i], _z[i]);
                 _next[i] = _head[c]; _head[c] = i;
             }
+        }
+
+        /// <summary>Round 20: which of the source's weapons are long things, and which of those fly a flag (by its kind's name: the viewer draws the cloth on it).</summary>
+        private void Kinds(IFrameSource source)
+        {
+            var kinds = source.Weapons;
+            if (ReferenceEquals(kinds, _kinds) && _long.Length == (kinds?.Count ?? 0)) return;
+            _kinds = kinds;
+            int n = kinds?.Count ?? 0;
+            _long = new bool[n]; _flag = new bool[n];
+            for (int k = 0; k < n; k++)
+            {
+                WeaponInfo w = kinds[k];
+                if (w == null) continue;
+                string name = w.Kind ?? "";
+                _flag[k] = name.IndexOf("banner", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("standard", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("flag", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("nobori", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("guidon", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("pennon", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                _long[k] = w.Length >= LongThing || _flag[k];
+            }
+            var said = new System.Text.StringBuilder();
+            for (int k = 0; k < n; k++) if (_long[k]) said.Append(' ').Append(kinds[k].Kind).Append(_flag[k] ? " (flag)" : "").Append(' ').Append(kinds[k].Length.ToString("0.0"));
+            if (said.Length > 0) Debug.Log("[shotgrid] long things:" + said);
+        }
+
+        private void Long(float[] segment, byte kind, int i)
+        {
+            if (kind >= _long.Length || !_long[kind]) return;
+            int s = i * 6, at = (i * 2 + Shafts[i]) * 6;
+            float dx = segment[s + 3] - segment[s], dy = segment[s + 4] - segment[s + 1], dz = segment[s + 5] - segment[s + 2];
+            float length = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (length < 0.5f) return;
+            for (int k = 0; k < 6; k++) Shaft[at + k] = segment[s + k];
+            Cloth[i * 2 + Shafts[i]] = _flag[kind];
+            Shafts[i]++;
+            if (length > LongestShaft) LongestShaft = length;
+        }
+
+        /// <summary>Round 20: the nearest point to <paramref name="p"/> of man i's long thing <paramref name="j"/>.</summary>
+        public Vector3 NearestOnShaft(int i, int j, Vector3 p)
+        {
+            int at = (i * 2 + j) * 6;
+            Vector3 a = new Vector3(Shaft[at], Shaft[at + 1], Shaft[at + 2]), ab = new Vector3(Shaft[at + 3], Shaft[at + 4], Shaft[at + 5]) - a;
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+            return a + ab * t;
+        }
+
+        /// <summary>Round 20: how near (m) man i's long thing <paramref name="j"/> passes to the segment p..q, and where along p..q (0..1).</summary>
+        public float ShaftToSegment(int i, int j, Vector3 p, Vector3 q, out float along)
+        {
+            int at = (i * 2 + j) * 6;
+            Vector3 a = new Vector3(Shaft[at], Shaft[at + 1], Shaft[at + 2]), d2 = new Vector3(Shaft[at + 3], Shaft[at + 4], Shaft[at + 5]) - a;
+            Vector3 d1 = q - p, r = p - a;
+            float aa = Vector3.Dot(d1, d1), e = Vector3.Dot(d2, d2), f = Vector3.Dot(d2, r), s, t;
+            if (aa < 1e-8f) { along = 0f; return Vector3.Distance(p, NearestOnShaft(i, j, p)); }
+            float c = Vector3.Dot(d1, r);
+            if (e < 1e-8f) { s = Mathf.Clamp01(-c / aa); t = 0f; }
+            else
+            {
+                float b = Vector3.Dot(d1, d2), denom = aa * e - b * b;
+                s = denom > 1e-8f ? Mathf.Clamp01((b * f - c * e) / denom) : 0f;
+                t = (b * s + f) / e;
+                if (t < 0f) { t = 0f; s = Mathf.Clamp01(-c / aa); }
+                else if (t > 1f) { t = 1f; s = Mathf.Clamp01((b - c) / aa); }
+            }
+            along = s;
+            return ((p + d1 * s) - (a + d2 * t)).magnitude;
         }
 
         private int Col(float x) => Mathf.Clamp((int)((x - _x0) / _cell), 0, _cols - 1);

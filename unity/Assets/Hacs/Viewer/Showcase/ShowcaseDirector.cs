@@ -1393,7 +1393,10 @@ namespace Hacs.Viewer.Showcase
                 float frameSeconds = Live.FixedDt > 0 ? Live.FixedDt : Mathf.Max(1e-3f, Time.unscaledDeltaTime);
                 _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
             }
-            if (Live != null && Live.Played) { PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
+            // (round 21: the mouse's camera, as the page's: read once a frame, before the camera is placed)
+            MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
+            if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
+            if (WatchMouse(v, gesture)) { LiveFx(v); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
             LiveShot(v);
             Meter(v.ViewCamera, _snapShot);
             ShotMeter.Start();
@@ -1608,7 +1611,7 @@ namespace Hacs.Viewer.Showcase
                     // (round 19: the clearance kept while it still clears: found again each time, it hopped between the sides and the steps back that cleared a moving press,
                     // and the eased lens chased it through the men)
                     Vector3 kept = eye + _clearMove;
-                    bool keep = !snapNow && shot == _clearShot && Intruder(frame, kept, camera.nearClipPlane, out _, out _) < 0 && (shot == ShotKind.Wide || !Blocked(frame, source, kept, aim, a, b));
+                    bool keep = !snapNow && shot == _clearShot && Clear(frame, kept, camera.nearClipPlane) && (shot == ShotKind.Wide || !Blocked(frame, source, kept, aim, a, b));
                     if (!keep) { _clearMove = ClearOfMen(frame, source, eye, aim, a, b, camera.nearClipPlane, shot != ShotKind.Wide) - eye; _clearShot = shot; }
                 }
                 // (round 19: the clearance's move eased toward as well: stepped every ShotEvery frames it kicked the lens's spring a few times a second)
@@ -1689,7 +1692,7 @@ namespace Hacs.Viewer.Showcase
                 }
                 ShotMeter.Step(step, cut, _motionBlur != null && _motionBlur.active);
                 // (and whether the lens as drawn stands inside a man's reach: the keep-out's own check)
-                if (battle) { Intruder(frame, t.position, camera.nearClipPlane, out float deep, out _); ShotMeter.Inside(deep); }
+                if (battle) { Intruder(frame, t.position, camera.nearClipPlane, out float deep, out _); ShotMeter.Inside(deep); ShotMeter.Shaft(ShaftGap(t.position)); }
             }
 
             if (battle)
@@ -1746,10 +1749,20 @@ namespace Hacs.Viewer.Showcase
                 {
                     _said = Time.unscaledTime;
                     Debug.Log("[shotcost] " + _frames + " frames: " + MeanMs.ToString("0.000") + " ms mean, " + WorstMs.ToString("0.00") + " ms worst; the heap grew in " + _grew + " frames (" + (_grewBytes / 1024) + " KB)"
-                        + "; lens steps: " + _cuts + " cuts, " + _over1 + " frames over 1 deg, " + _over3 + " over 3 deg, worst " + _worstStep.ToString("0.0") + " deg (blurred: " + _blurredOver3 + " over 3 deg, worst " + _worstBlurred.ToString("0.0") + "); blur off " + _blurOff + " frames; lens inside a man's reach " + _inside + " frames (" + _insideDeep + " over 0.5 m, deepest " + _deepest.ToString("0.00") + " m); jerks (the step changed by 1.5 deg) " + _jerks);
+                        + "; lens steps: " + _cuts + " cuts, " + _over1 + " frames over 1 deg, " + _over3 + " over 3 deg, worst " + _worstStep.ToString("0.0") + " deg (blurred: " + _blurredOver3 + " over 3 deg, worst " + _worstBlurred.ToString("0.0") + "); blur off " + _blurOff + " frames; lens inside a man's reach " + _inside + " frames (" + _insideDeep + " over 0.5 m, deepest " + _deepest.ToString("0.00") + " m); jerks (the step changed by 1.5 deg) " + _jerks
+                        + "; long things (shafts, poles) within 0.5 m of the lens " + _shaftNear + " frames, within 1 m " + _shaftClose + ", nearest " + (_shaftLeast < float.MaxValue ? _shaftLeast.ToString("0.00") : "-") + " m (keep-out " + (ShaftKeepOut ? "on" : "off") + ")");
                 }
             }
 
+            private static int _shaftNear, _shaftClose;
+            private static float _shaftLeast = float.MaxValue;
+            /// <summary>Round 20: how near (m) the drawn lens stood to any man's long thing (shaft, pole, flag) this frame.</summary>
+            public static void Shaft(float gap)
+            {
+                if (gap < 0.5f) _shaftNear++;
+                if (gap < 1f) _shaftClose++;
+                if (gap < _shaftLeast) _shaftLeast = gap;
+            }
             private static int _jerks;
             /// <summary>Round 19: how much the lens's step changed from the last frame's (deg): over 1.5, a jerk.</summary>
             public static void Jerk(float change) { if (change > 1.5f) _jerks++; }
@@ -1841,6 +1854,50 @@ namespace Hacs.Viewer.Showcase
             return worst;
         }
 
+        /// <summary>Round 20: how near the lens may come to a long thing (m, before the near plane), and the more a flag's cloth takes about its pole.</summary>
+        public const float ShaftClear = 0.6f, ClothClear = 0.6f;
+        /// <summary>Round 20: a long thing nearer than this (m) to the line of sight, on its near part, blocks it.</summary>
+        public const float ShaftSight = 0.25f;
+        /// <summary>Round 20: whether the lens keeps clear of the men's long things (<c>-hacsShaftsFree</c> on the command line turns it off: the before stills).</summary>
+        public static readonly bool ShaftKeepOut = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-hacsShaftsFree") < 0;
+
+        /// <summary>Round 20: whether the eye is out of every man's reach and every long thing's clearance.</summary>
+        private bool Clear(FrameBuffer frame, Vector3 eye, float near)
+            => Intruder(frame, eye, near, out _, out _) < 0 && (!ShaftKeepOut || ShaftInside(eye, near, out _, out _) <= 0f);
+
+        /// <summary>Round 20: how deep (m) the eye is inside the clearance of the long thing it is deepest in (0: none), and that thing's nearest point.</summary>
+        private float ShaftInside(Vector3 eye, float near, out float depth, out Vector3 from)
+        {
+            depth = 0f; from = eye;
+            if (_grid.LongestShaft <= 0f) return 0f;
+            _grid.Around(eye.x, eye.z, _grid.LongestShaft + ShaftClear + ClothClear + near);
+            for (int k = 0; k < _grid.FoundCount; k++)
+            {
+                int i = _grid.Found[k];
+                for (int j = 0; j < _grid.Shafts[i]; j++)
+                {
+                    Vector3 c = _grid.NearestOnShaft(i, j, eye);
+                    float r = ShaftClear + near + (_grid.Cloth[i * 2 + j] ? ClothClear : 0f), d = (eye - c).magnitude;
+                    if (r - d > depth) { depth = r - d; from = c; }
+                }
+            }
+            return depth;
+        }
+
+        /// <summary>Round 20: how near (m) the eye stands to any long thing (float.MaxValue: none within reach): the meter's.</summary>
+        private float ShaftGap(Vector3 eye)
+        {
+            float least = float.MaxValue;
+            if (_grid.LongestShaft <= 0f) return least;
+            _grid.Around(eye.x, eye.z, _grid.LongestShaft + 1f);
+            for (int k = 0; k < _grid.FoundCount; k++)
+            {
+                int i = _grid.Found[k];
+                for (int j = 0; j < _grid.Shafts[i]; j++) least = Mathf.Min(least, (eye - _grid.NearestOnShaft(i, j, eye)).magnitude);
+            }
+            return least;
+        }
+
         /// <summary>Round 19: how far (m) the eye must rise to stand over the heads (and poles) of every man whose reach it is inside: 0 where it is in none.</summary>
         private float LiftOver(FrameBuffer frame, Vector3 eye, float near)
         {
@@ -1864,7 +1921,16 @@ namespace Hacs.Viewer.Showcase
             for (int pass = 0; pass < 8; pass++)
             {
                 int who = Intruder(frame, eye, near, out float depth, out Vector3 p);
-                if (who < 0) return eye;
+                if (who < 0)
+                {
+                    // (round 20: and out of the clearance of every long thing near it, from the nearest point of the deepest: a pike's or a banner's pole
+                    // runs metres past its man's reach, and filled the frame at agincourt and custom500)
+                    if (!ShaftKeepOut || ShaftInside(eye, near, out float into, out Vector3 from) <= 0f) return eye;
+                    Vector3 off = eye - from;
+                    if (off.sqrMagnitude < 1e-6f) off = Vector3.up;
+                    eye += off.normalized * (into + 0.02f);
+                    continue;
+                }
                 Vector3 away = Flat(eye - p);
                 if (away.sqrMagnitude < 1e-4f) away = Vector3.back;
                 eye += away.normalized * (depth + 0.05f);
@@ -1877,14 +1943,14 @@ namespace Hacs.Viewer.Showcase
         private Vector3 OutOfMenBack(FrameBuffer frame, IFrameSource source, Vector3 eye, Vector3 aim, float near)
         {
             eye = OutOfMen(frame, source, eye, near);
-            if (Intruder(frame, eye, near, out _, out _) < 0) return eye;
+            if (Clear(frame, eye, near)) return eye;
             Vector3 back = Flat(eye - aim);
             if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
             back.Normalize();
             for (int step = 1; step <= 10; step++)
             {
                 Vector3 tried = OutOfMen(frame, source, eye + back * step, near);
-                if (Intruder(frame, tried, near, out _, out _) < 0) return tried;
+                if (Clear(frame, tried, near)) return tried;
             }
             if (Intruder(frame, eye, near, out _, out Vector3 last) >= 0) eye.y = Mathf.Max(eye.y, last.y + OverMan + 0.1f);
             return eye;
@@ -1899,11 +1965,18 @@ namespace Hacs.Viewer.Showcase
             if (length < 0.5f) return false;
             Vector3 way = flat / length;
             // (only the men of the cells about the line: its box, a horse's half-width wider)
-            _grid.Box(Mathf.Min(eye.x, aim.x) - 1.2f, Mathf.Min(eye.z, aim.z) - 1.2f, Mathf.Max(eye.x, aim.x) + 1.2f, Mathf.Max(eye.z, aim.z) + 1.2f);
+            // (round 20: wider by the longest long thing: a pike crosses the line from a man metres off it)
+            float wide = Mathf.Max(1.2f, ShaftKeepOut ? _grid.LongestShaft : 0f);
+            _grid.Box(Mathf.Min(eye.x, aim.x) - wide, Mathf.Min(eye.z, aim.z) - wide, Mathf.Max(eye.x, aim.x) + wide, Mathf.Max(eye.z, aim.z) + wide);
+            // (round 20: a long thing across the line on its near part, the lens's side of the pair: there it fills the frame; by the pair it is a stroke across them)
+            float span = line.magnitude, nearPart = Mathf.Min(span - 1.5f, Mathf.Max(3f, span * 0.6f)) / span;
             for (int k = 0; k < _grid.FoundCount; k++)
             {
                 int i = _grid.Found[k];
                 if (i == a || i == b) continue;
+                if (ShaftKeepOut)
+                    for (int j = 0; j < _grid.Shafts[i]; j++)
+                        if (_grid.ShaftToSegment(i, j, eye, aim, out float at) < ShaftSight + (_grid.Cloth[i * 2 + j] ? ClothClear : 0f) && at < nearPart) return true;
                 Vector3 p = frame.Particle(i, P.Pelvis);
                 float along = Vector3.Dot(Flat(p - eye), way);
                 if (along <= 0f || along > length - 0.8f) continue;
@@ -2130,12 +2203,16 @@ namespace Hacs.Viewer.Showcase
             Live.FixedDt = fixedDt;
             Live.Pad.Ground = GroundAt;
             Hud = gameObject.AddComponent<LiveHud>();
+            // (round 21: a click on the HUD is the HUD's: LiveMouse strikes with no click over it)
+            LiveMouse.OverUi = OverUi;
             Hud.Watch = Live;
-            // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's)
+            // (lane 6: the touch controls, on a touch screen; their own panel over the HUD's. mac/ui-fit: not a child of this object, whose UIDocument
+            // is the HUD's: a UIDocument under another's GameObject joins that one's panel, and the controls were drawn at the HUD's scale, not their own
+            // constant physical size (in the editor, UIDocument's assertion on their own panel asset). In this object's scene, ended with it above)
             if (LiveTouch.Wanted)
             {
                 var touch = new GameObject("LiveTouch");
-                touch.transform.SetParent(transform, false);
+                if (gameObject.scene.IsValid()) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(touch, gameObject.scene);
                 Touch = touch.AddComponent<LiveTouch>();
                 Touch.Watch = Live;
             }
@@ -2364,9 +2441,176 @@ namespace Hacs.Viewer.Showcase
                 LiveDrama(camera, Live.Pad.Target);
             }
             camera.fieldOfView = LivePad.Fov;
+            // (round 21: the follow camera no nearer than 1.6 m to what it looks at nor farther than 12 (main.js zoomView's play clamp), whatever the wheel made of it)
+            if (Live.Pad.Placed)
+            {
+                Vector3 back = camera.transform.position - Live.Pad.Target;
+                float far = back.magnitude, kept = Mathf.Clamp(far, MouseCamera.PlayNearest, MouseCamera.PlayFarthest);
+                if (far > 1e-3f && kept != far) camera.transform.position = Live.Pad.Target + back * (kept / far);
+            }
             if (_dofVolume != null) _dofVolume.weight = 0f;
             Meter(camera, _snapShot);
             _snapShot = false;
+        }
+
+        // ---- round 21: the mouse's camera
+
+        private readonly MouseCamera _mouse = new MouseCamera();
+        /// <summary>Round 21: the mouse's camera gestures (the click-versus-drag rule is <see cref="LiveMouse"/>'s: it strikes on a tap in play, this turns on a drag).</summary>
+        public MouseCamera Mouse => _mouse;
+        /// <summary>Round 21: the mouse turns and zooms the camera (off in a batch run: the proofs and captures place it themselves).</summary>
+        public bool MouseInput { get => _mouseInput ?? !Application.isBatchMode; set => _mouseInput = value; }
+        private bool? _mouseInput;
+        /// <summary>Round 21: whose the watching camera is: the battle's shots (Auto), the mouse's orbit about a point (Free), or about a man (Follow).</summary>
+        public enum MouseHold { Auto, Free, Follow }
+        public MouseHold Held { get; private set; } = MouseHold.Auto;
+        /// <summary>Round 21: the man a tap follows (-1: none).</summary>
+        public int Followed { get; private set; } = -1;
+        private float _mouseAt = -100f, _mouseYaw, _mousePitch, _mouseDistance;
+        private Vector3 _mouseTarget, _mouseTargetVelocity;
+
+        /// <summary>Round 21: the mouse this frame (the page's wheel deltaY: a notch of the Input System's uniform scroll is the page's 100).</summary>
+        private MouseCamera.Pointer ReadPointer()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) return default;
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            _mouse.PagePixel = LiveMouse.DisplayScale;
+            Vector2 at = mouse.position.ReadValue();
+            bool down = mouse.leftButton.isPressed;
+            // (a press that starts on the HUD is the HUD's: neither a turn of the camera nor a tap on a man)
+            if (down && !_pressSeen) _hudPress = OverHud(at);
+            _pressSeen = down;
+            return new MouseCamera.Pointer
+            {
+                Down = down && !_hudPress,
+                View = mouse.rightButton.isPressed || mouse.middleButton.isPressed,
+                Position = at,
+                Wheel = -mouse.scroll.ReadValue().y * 100f,
+                Ctrl = keys != null && keys.ctrlKey.isPressed,
+            };
+        }
+
+        private bool _pressSeen, _hudPress;
+
+        /// <summary>Round 21: whether a screen point (pixels, y up) is over one of the HUD's own elements.</summary>
+        private bool OverHud(Vector2 at) => OverUi(new Vector2(at.x, Screen.height - at.y));
+
+        /// <summary>
+        /// Round 21: whether a screen point (px, top-left origin: <see cref="LiveMouse.OverUi"/>'s) is over a HUD control or panel (the HUD's Keys, Menu,
+        /// the speeds, its cards; the touch controls): an element under it, below the HUD's full-screen root, that is a button or draws a background. Its
+        /// click is the control's: no blow (LiveMouse), no tap on a man and no turn (MouseCamera).
+        /// </summary>
+        public bool OverUi(Vector2 topLeft)
+        {
+            return Over(Hud != null ? Hud.Root : null, topLeft) || Over(Touch != null ? Touch.Root : null, topLeft);
+        }
+
+        private static bool Over(UnityEngine.UIElements.VisualElement root, Vector2 topLeft)
+        {
+            var panel = root?.panel;
+            if (panel == null || root.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None) return false;
+            Vector2 local = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, topLeft);
+            for (var e = panel.Pick(local); e != null && e != root; e = e.parent)
+            {
+                if (!root.Contains(e)) return false;
+                if (e is UnityEngine.UIElements.Button || e.resolvedStyle.backgroundColor.a > 0.05f || e.resolvedStyle.backgroundImage.texture != null) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Round 21: the played man's camera turned and zoomed by the mouse (main.js fightControls look and zoom: the follow camera's own Look and Zoom, kept
+        /// a while and eased back), and held while he dies (main.js handOffHolds: here, while the man played is out).
+        /// </summary>
+        private void PlayMouse(BattleViewer v, MouseCamera.Gesture g)
+        {
+            FrameBuffer frame = v.Drawn;
+            int me = Live.Pad.Player;
+            bool dying = frame != null && me >= 0 && me < frame.FighterCount && FrameFlags.State(frame.Flags[me]) == FrameFlags.Out;
+            if (dying) { _mouse.Cancel(); return; }
+            if (g.Yaw != 0f || g.Pitch != 0f) Live.Pad.Follow.Look(g.Yaw, g.Pitch, Live.Now);
+            if (g.Zoom != 1f) Live.Pad.Follow.Zoom(g.Zoom);
+        }
+
+        /// <summary>
+        /// Round 21: watching, the mouse's own camera (main.js 3266-3345 with watchcam.js): a drag turns it about what it looks at and the wheel zooms, the
+        /// battle's shots paused; a tap on a man follows him, a tap on nobody lets him go, a double tap gives the camera back to the shots, and so does
+        /// <see cref="MouseCamera.IdleSeconds"/> with no input. Whether it placed the camera this frame.
+        /// </summary>
+        private bool WatchMouse(BattleViewer v, MouseCamera.Gesture g)
+        {
+            FrameBuffer frame = v.Drawn;
+            Camera camera = v.ViewCamera;
+            // (the viewer's own orbit (ShotKind.Orbit) is turned by BattleViewer's controls already)
+            if (frame == null || camera == null || Cut != null || _shot == ShotKind.Orbit) { Held = MouseHold.Auto; return false; }
+            float now = Time.unscaledTime;
+            if (g.Tap == 2)
+            {
+                // (frameAll: the shots take the camera again from where it stands, eased back to their pair, not cut)
+                if (Held != MouseHold.Auto) GiveBack(camera);
+                return false;
+            }
+            if (g.Tap == 1)
+            {
+                int man = _mouse.ManAt(camera, frame, g.TapAt);
+                if (man >= 0) { Take(camera); Held = MouseHold.Follow; Followed = man; _mouseAt = now; }
+                else if (Held == MouseHold.Follow) { Held = MouseHold.Free; Followed = -1; _mouseAt = now; }
+            }
+            if (g.Yaw != 0f || g.Pitch != 0f || g.Zoom != 1f)
+            {
+                Take(camera);
+                _mouseYaw += g.Yaw;
+                _mousePitch = Mathf.Clamp(_mousePitch + g.Pitch, MouseCamera.PitchLeast, MouseCamera.PitchMost);
+                // (watchcam.js zoomLimits: 1.1 m to 12, or to the whole field framed with its slack where the men are strewn wider)
+                float spread = _trackSpread > 0f ? _trackSpread : 0f;
+                float most = Mathf.Max(MouseCamera.WatchFarthest, Mathf.Max(5.2f, 3.4f + spread * 2.2f) * 1.25f);
+                _mouseDistance = Mathf.Clamp(_mouseDistance * g.Zoom, MouseCamera.WatchNearest, most);
+                _mouseAt = now;
+            }
+            if (Held == MouseHold.Auto) return false;
+            if (Held == MouseHold.Follow && (Followed < 0 || Followed >= frame.FighterCount)) { Held = MouseHold.Free; Followed = -1; }
+            // (idle: the shots take it back; a man followed is kept while he stands, a man down given back as the idle runs out)
+            bool standing = Held == MouseHold.Follow && FrameFlags.State(frame.Flags[Followed]) != FrameFlags.Out;
+            if (!_mouse.Dragging && now - _mouseAt > MouseCamera.IdleSeconds && !standing) { GiveBack(camera); return false; }
+            if (Held == MouseHold.Follow)
+            {
+                Vector3 at = frame.Particle(Followed, P.Pelvis) + Vector3.up * 0.3f;
+                _mouseTarget = Vector3.SmoothDamp(_mouseTarget, at, ref _mouseTargetVelocity, 0.15f, float.MaxValue, Time.unscaledDeltaTime);
+            }
+            float flat = Mathf.Cos(_mousePitch) * _mouseDistance;
+            // (the page's orbit, JS axes x, y, z with z mirrored: yaw from +x toward the JS +z)
+            Vector3 eye = _mouseTarget + new Vector3(Mathf.Cos(_mouseYaw) * flat, Mathf.Sin(_mousePitch) * _mouseDistance, -Mathf.Sin(_mouseYaw) * flat);
+            eye.y = Mathf.Max(eye.y, GroundAt(eye) + (float)LivePad.Clearance);
+            camera.transform.position = eye;
+            camera.transform.rotation = Quaternion.LookRotation(_mouseTarget - eye, Vector3.up);
+            if (_dof != null) _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(eye, _mouseTarget)));
+            // (the battle's lens eased from here when the shots take it back)
+            _eye = eye; _aim = _mouseTarget; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
+            Meter(camera, false);
+            return true;
+        }
+
+        /// <summary>Round 21: the mouse takes the camera where it stands: its orbit read from the camera and what it looks at (takeCamera).</summary>
+        private void Take(Camera camera)
+        {
+            if (Held != MouseHold.Auto) return;
+            Vector3 eye = camera.transform.position;
+            Vector3 target = _shot != ShotKind.Orbit ? _aim : eye + camera.transform.forward * 6f;
+            Vector3 d = eye - target;
+            float dist = Mathf.Max(MouseCamera.WatchNearest, d.magnitude);
+            _mouseTarget = target; _mouseTargetVelocity = Vector3.zero;
+            _mouseYaw = Mathf.Atan2(-d.z, d.x);
+            _mousePitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(d.y / Mathf.Max(1e-3f, d.magnitude), -1f, 1f)), MouseCamera.PitchLeast, MouseCamera.PitchMost);
+            _mouseDistance = dist;
+            Held = MouseHold.Free;
+        }
+
+        /// <summary>Round 21: the camera given back to the battle's shots (frameAll), eased from where the mouse left it.</summary>
+        private void GiveBack(Camera camera)
+        {
+            Held = MouseHold.Auto; Followed = -1;
+            _eye = camera.transform.position; _eyeVelocity = Vector3.zero; _aimVelocity = Vector3.zero;
         }
 
         /// <summary>The live duel's HUD (slice LS4), up while the duel is live.</summary>

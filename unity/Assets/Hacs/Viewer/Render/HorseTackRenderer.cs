@@ -506,6 +506,7 @@ namespace Hacs.Viewer
             if (count == 0) return;
             _block.SetFloatArray(BoneBaseId, _bases);
             _block.SetVectorArray(ColourId, _colours);
+            if (DrawTap.Sink != null) for (int k = 0; k < count; k++) DrawTap.Sink.Skinned(look.Mesh, submesh, _rows, (int)_bases[k], "horsetack:" + (material != null ? material.name : "") + ":" + look.Mesh.name);
             if (DrawParts.Horses) Graphics.DrawMeshInstanced(look.Mesh, submesh, material, _identity, count, _block, ShadowCastingMode.On, true);
             Instances += count;
             Calls++;
@@ -520,6 +521,7 @@ namespace Hacs.Viewer
             _single.SetBuffer(BonesId, _bones);
             _single.SetFloat(BoneBaseId, i * BonesPerHorse);
             _single.SetVector(ColourId, Vector4.one);
+            DrawTap.Sink?.Skinned(mesh, 0, _rows, i * BonesPerHorse, "horsehair:" + mesh.name);
             if (DrawParts.Horses) Graphics.DrawMesh(mesh, Matrix4x4.identity, _soft, 0, null, 0, _single, ShadowCastingMode.On, true);
             Instances++;
             Calls++;

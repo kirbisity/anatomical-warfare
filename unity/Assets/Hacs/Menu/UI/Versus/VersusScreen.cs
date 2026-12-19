@@ -53,12 +53,15 @@ namespace Hacs.Menu.UI
             _back = Flat("back");
             _back.clicked += () => Back?.Invoke();
             _back.style.alignSelf = Align.FlexStart;
+            _back.style.flexShrink = 0;
             Root.Add(_back);
 
             var row = new VisualElement { name = "corners" };
             row.style.flexDirection = FlexDirection.Row;
             row.style.flexGrow = 1;
             row.style.flexShrink = 1;
+            row.style.flexBasis = 0;   // the corners take the height the buttons leave; their lists scroll
+            row.style.minHeight = 0;
             row.style.marginTop = 12;
             for (int i = 0; i < 2; i++)
             {
@@ -69,10 +72,12 @@ namespace Hacs.Menu.UI
             Root.Add(row);
 
             _panel = new VersusStagePanel(strings, Stage);
+            _panel.Root.style.flexShrink = 0;
             Root.Add(_panel.Root);
 
             _fight = Flat("fight");
             _fight.style.alignSelf = Align.Center;
+            _fight.style.flexShrink = 0;
             _fight.style.marginTop = 14;
             _fight.style.paddingLeft = 48;
             _fight.style.paddingRight = 48;
@@ -82,6 +87,7 @@ namespace Hacs.Menu.UI
             _fight.clicked += () => Fought?.Invoke(_corners[0].Choice, _corners[1].Choice);
             _randomFight = new VersusMatchPanel.RandomFightButton(strings, () => RandomFight());
             _randomFight.style.alignSelf = Align.Center;
+            _randomFight.style.flexShrink = 0;
             _randomFight.style.marginTop = 8;
             Root.Add(_fight);
             Root.Add(_randomFight);
