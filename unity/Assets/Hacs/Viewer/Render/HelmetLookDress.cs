@@ -33,6 +33,23 @@ namespace Hacs.Viewer
         public static bool Riot(string look) => look == "look=riot.0" || look == "look=swat.0";
         public static bool MingElite(string look) => look.StartsWith("look=mingElite.", StringComparison.Ordinal);
         public static bool YongHelmet(string look) => look == "look=mingBrigandine.0";
+
+        /// <summary>
+        /// Whether the look's head is the Ming regular's iron douli (its outfit design's head: kind mingHat, design "douli", outfits.json): the look key
+        /// "look=kind.design" names the outfit design the head is from (HelmetLooks.HeadSource).
+        /// </summary>
+        public static bool Douli(string look)
+        {
+            if (!look.StartsWith("look=ming", StringComparison.Ordinal)) return false;
+            int dot = look.LastIndexOf('.');
+            if (dot < 0 || !int.TryParse(look.Substring(dot + 1), out int design)) return false;
+            if (!DressTables.Get(out Hacs.Sim.Engine.Tables t, out _)) return false;
+            string kind = look.Substring(5, dot - 5);
+            var spec = t.Outfits.Outfits.ContainsKey(kind) ? t.Outfits.Outfits[kind] : null;
+            if (spec == null || design < 0 || design >= spec.Designs.Length) return false;
+            var head = spec.Designs[design].Head;
+            return head != null && head.Kind == "mingHat" && head.Design == "douli";
+        }
         public static bool Galea(string look) => look == "look=legionary.0" || look == "look=centurion.0";
         public static bool Jingasa(string look) => look.StartsWith("look=ashigaru.", StringComparison.Ordinal);
         public static bool Kabuto(string look) => look.StartsWith("look=samurai.", StringComparison.Ordinal) || look.StartsWith("look=samuraiTosei.", StringComparison.Ordinal);
@@ -65,7 +82,7 @@ namespace Hacs.Viewer
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return first && (Riot(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
+            return first && (Riot(look) || Douli(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish of one piece.</summary>
@@ -77,9 +94,11 @@ namespace Hacs.Viewer
             try
             {
                 if (Riot(look) && first) RiotShell(looks, p);
+                // (the 勇 helmet first: LooksFinishTests pins it to mingBrigandine.0's bake, whose design is now a douli; the other douli looks are douli)
+                else if (YongHelmet(look) && first) Yong(looks, p);
+                else if (Douli(look) && first) DouliShell(looks, p);
                 else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); }
                 else if (MingElite(look)) MingHood(looks, p);
-                else if (YongHelmet(look) && first) Yong(looks, p);
                 else if (Galea(look) && first) CheekGuards(looks, p);
                 else if (Jingasa(look) && first) Mon(looks, p);
                 else if (Kabuto(look) && first) KabutoFinish(looks, p);
@@ -372,6 +391,145 @@ namespace Hacs.Viewer
             }
             Append(looks, index, mesh);
             lock (Log) Log[p.Key + "#hood"] = "ming hood: " + count + " points, " + hoodTris + " faces, y " + low.ToString("F3") + ".." + high.ToString("F3") + ", " + studs + " studs, " + coins + " coins";
+        }
+
+        /// <summary>
+        /// The regular's douli (斗笠盔; the owner's rule, ming-* photos): the bake's round bowl, tuft and rolled brim replaced by a low iron cone
+        /// over a wide flat brim, a riveted band round its foot and a small knob at its point, no plume. Sized from the baked bowl: the cone's foot
+        /// on the bowl's at the brim, its brim reaching 0.08 m out. Iron, a little dark and dull from the forge, both faces of the brim.
+        /// </summary>
+        public static void DouliShell(HelmetLooks looks, int index)
+        {
+            HelmetPiece p = looks.File.Pieces[index];
+            if (p.Vertices == 0) return;
+            // the baked brim: the widest points; the bowl just above it
+            float outer = 0;
+            for (int v = 0; v < p.Vertices; v++) outer = Math.Max(outer, Horizontal(p, v));
+            float brimY = 0, n = 0;
+            for (int v = 0; v < p.Vertices; v++) if (Horizontal(p, v) > outer * 0.92f) { brimY += Y(p, v); n++; }
+            brimY /= Math.Max(1, n);
+            float foot = 0;
+            for (int v = 0; v < p.Vertices; v++) if (Y(p, v) > brimY + 0.012f && Y(p, v) < brimY + 0.035f) foot = Math.Max(foot, Horizontal(p, v));
+            // (a hooded look's bake sits its brim 2 cm lower on the head than a bare one's: the cone is made to clear the head's crown and hair
+            // either way, its point at least 0.118 up the head, over a topknot and its foot at least 0.126 out)
+            if (foot < 0.08f || foot > 0.14f) foot = 0.122f;
+            foot = Math.Max(foot, 0.126f);
+            // (and its brim no lower than 8 mm up the head: under the hood's bake it stood a little below, and the crown came through the cone)
+            brimY = Math.Max(brimY, 0.008f);
+            int dropped = Drop(p, (a, b, c) => true);
+            p.Exact = null;
+
+            var iron = new Color32(122, 126, 132, 0);
+            var band = new Color32(96, 99, 104, 0);
+            const byte rough = 42, metal = 215;
+            var mesh = new ShellDecal.Mesh();
+            const int sides = 32;
+            float height = Math.Max(0.08f, 0.118f - brimY), reach = 0.078f, droop = 0.008f;
+            Vector3 Way(int s) { float th = 2 * Mathf.PI * s / sides; return new Vector3(Mathf.Cos(th), 0, Mathf.Sin(th)); }
+            // the cone: a little full in its sides (a hammered cone, not a pyramid), from the foot to the knob's neck
+            const int rings = 7;
+            float[] r = new float[rings + 1], y = new float[rings + 1];
+            for (int k = 0; k <= rings; k++)
+            {
+                float u = k / (float)rings * 0.9f;
+                r[k] = foot * (1 - u);
+                y[k] = brimY + height * (u + 0.45f * u * (1 - u));
+            }
+            int coneFirst = mesh.Count;
+            for (int k = 0; k <= rings; k++)
+                for (int s = 0; s < sides; s++)
+                {
+                    float dr = k < rings ? r[k + 1] - r[k] : r[k] - r[k - 1], dy = k < rings ? y[k + 1] - y[k] : y[k] - y[k - 1];
+                    Vector3 normal = (Way(s) * dy - Vector3.up * dr).normalized;
+                    mesh.Add(Way(s) * r[k] + Vector3.up * y[k], normal, iron, rough, metal);
+                }
+            for (int k = 0; k < rings; k++)
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = coneFirst + k * sides + s, b = coneFirst + k * sides + (s + 1) % sides, c = a + sides, d = b + sides;
+                    Vector3 outward = mesh.Normals[a];
+                    mesh.Tri(a, b, d, outward);
+                    mesh.Tri(a, d, c, outward);
+                }
+            // the knob: a small iron ball on the point, closing the cone
+            Vector3 knob = Vector3.up * (y[rings] + 0.008f);
+            int top = mesh.Count;
+            for (int k = 0; k <= 4; k++)
+                for (int s = 0; s < sides; s++)
+                {
+                    float ph = Mathf.PI * (0.85f - k * 0.85f / 4);
+                    Vector3 nrm = Way(s) * Mathf.Sin(ph) + Vector3.up * Mathf.Cos(ph);
+                    mesh.Add(knob + nrm * 0.011f, nrm, iron, rough, metal);
+                }
+            for (int k = 0; k < 4; k++)
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = top + k * sides + s, b = top + k * sides + (s + 1) % sides, c = a + sides, d = b + sides;
+                    mesh.Tri(a, b, d, mesh.Normals[a]);
+                    mesh.Tri(a, d, c, mesh.Normals[a]);
+                }
+            // the brim: flat and wide, its edge a little down; both faces, the underside a hair below
+            foreach (float face in new[] { 1f, -1f })
+            {
+                int first = mesh.Count;
+                for (int s = 0; s < sides; s++)
+                {
+                    Vector3 up = Vector3.up * face;
+                    float under = face < 0 ? -0.0025f : 0;
+                    mesh.Add(Way(s) * (foot - 0.002f) + Vector3.up * (brimY + under), up, iron, rough, metal);
+                    mesh.Add(Way(s) * (foot + reach) + Vector3.up * (brimY - droop + under), up, iron, rough, metal);
+                }
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = first + s * 2, b = a + 1, c = first + ((s + 1) % sides) * 2, d = c + 1;
+                    mesh.Tri(a, b, d, Vector3.up * face);
+                    mesh.Tri(a, d, c, Vector3.up * face);
+                }
+            }
+            // the brim's rolled edge: a thin band round it, out-facing
+            {
+                int first = mesh.Count;
+                for (int s = 0; s < sides; s++)
+                {
+                    Vector3 rim = Way(s) * (foot + reach + 0.0012f);
+                    mesh.Add(rim + Vector3.up * (brimY - droop + 0.0015f), Way(s), iron, rough, metal);
+                    mesh.Add(rim + Vector3.up * (brimY - droop - 0.004f), Way(s), iron, rough, metal);
+                }
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = first + s * 2, b = a + 1, c = first + ((s + 1) % sides) * 2, d = c + 1;
+                    mesh.Tri(a, b, d, Way(s));
+                    mesh.Tri(a, d, c, Way(s));
+                }
+            }
+            // the band round the cone's foot, 14 mm, darker, with 16 rivets
+            {
+                int first = mesh.Count;
+                for (int s = 0; s < sides; s++)
+                {
+                    mesh.Add(Way(s) * (foot + 0.0018f) + Vector3.up * (brimY + 0.0005f), Way(s), band, 55, 200);
+                    float rr = foot * (1 - 0.014f / height * 0.9f) + 0.0018f;
+                    mesh.Add(Way(s) * rr + Vector3.up * (brimY + 0.014f), Way(s), band, 55, 200);
+                }
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = first + s * 2, b = a + 1, c = first + ((s + 1) % sides) * 2, d = c + 1;
+                    mesh.Tri(a, b, d, Way(s));
+                    mesh.Tri(a, d, c, Way(s));
+                }
+                var shell = new ShellDecal(ToArray(mesh.Points), mesh.Triangles.ToArray(), null);
+                ShellDecal.Projection round = shell.Radial(0.1f);
+                for (int k = 0; k < 16; k++) ShellDecal.Boss(mesh, round, k * Mathf.PI / 8 * 0.1f, brimY + 0.007f, 0.0026f, 0.0014f, 0.0003f, new Color32(150, 154, 160, 0), 35, 225, 6);
+            }
+            Append(looks, index, mesh);
+            lock (Log) Log[p.Key] = "douli: the bake's " + dropped + " triangles replaced by a cone of foot " + foot.ToString("F3") + " at y " + brimY.ToString("F3") + ", " + mesh.Count + " points";
+        }
+
+        private static float[] ToArray(List<Vector3> points)
+        {
+            var a = new float[points.Count * 3];
+            for (int i = 0; i < points.Count; i++) { a[i * 3] = points[i].x; a[i * 3 + 1] = points[i].y; a[i * 3 + 2] = points[i].z; }
+            return a;
         }
 
         /// <summary>A brim round a bowl at height <paramref name="y"/>: <paramref name="reach"/> out from the bowl, <paramref name="fall"/> down at its edge; both faces.</summary>
