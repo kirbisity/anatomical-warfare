@@ -41,6 +41,8 @@ namespace Hacs.Viewer.Env.Plants
             ["agincourt"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 3, Sides = new[] { Side.Wood, Side.Wood, Side.Scrub, Side.Hedge } },
             // the Catalaunian Plains, 451: open chalk downland: banks of hawthorn scrub and chalk stones, a hedge on the far side
             ["catalaunian"] = new Kinds { Tall = 0, Shrub = 2, Foot = 3, Fern = 7, Rocks = 0.9, Sides = new[] { Side.Scrub, Side.Hedge, Side.Scrub, Side.Scrub } },
+            // Cerignola, 1503: Apulia's olive groves on the slope behind, scrub before them
+            ["cerignola"] = new Kinds { Tall = 8, Shrub = 2, Foot = 3, Fern = 7 },
         };
 
         /// <summary>Whether the place has natural edges (its floor marked by them, not a rail).</summary>
