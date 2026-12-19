@@ -481,6 +481,22 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void TryAgainAfterAnEarlyVolley_PutsTheMistakeAway_AndHoldsTheFireAgain_WithoutRestartingTheBout()
+        {
+            var run = new Run("battle");
+            SkipToBattle(run, "fire");
+            run.Tick(0.05, FireAction(run, false));
+            Assert.That(Link.Current.Mistake, Is.EqualTo("earlyFire"));
+            Assert.That(CommandFns.HoldingFire(run.Host.World, "red"), Is.False, "the volley was opened");
+            Link.RequestRetry();
+            run.Tick(0.05);
+            Assert.That(Link.Current.Mistake, Is.Null);
+            Assert.That(CommandFns.HoldingFire(run.Host.World, "red"), Is.True, "the fire is held again");
+            Assert.That(Link.Current.Key, Is.EqualTo("fire"), "the same step");
+            Assert.That(Link.TakeRetries(), Is.EqualTo(0), "the press was taken");
+        }
+
+        [Test]
         public void AnEarlyCharge_PublishesTheFlankGuide_AndClearsItAfter()
         {
             var run = new Run("battle");

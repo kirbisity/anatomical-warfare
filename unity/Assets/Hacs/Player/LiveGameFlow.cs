@@ -104,6 +104,18 @@ namespace Hacs.Player
             SceneManager.LoadScene(LiveLaunch.MenuScene);
         }
 
+        /// <summary>
+        /// Leaves this run for another at once (the tutorial's Next): the live watch stopped, the session back at the menu, and the new request begun by the menu's own
+        /// path, which loads the live scene afresh. False where the request is refused.
+        /// </summary>
+        public bool Replace(GameRequest request)
+        {
+            if (_watch != null) _watch.Stop();
+            _endedAt = -1f;
+            GameSession.Current.BackToMenu();
+            return Hacs.Menu.UI.MenuRouter.StartGame(request);
+        }
+
         private void OnGUI()
         {
             GameSession session = GameSession.Current;

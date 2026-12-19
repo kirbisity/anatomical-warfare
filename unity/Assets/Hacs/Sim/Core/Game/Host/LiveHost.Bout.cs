@@ -321,6 +321,7 @@ namespace Hacs.Game.Host
         private static void TutorialTick(TutorialLink link, TutorialGuide guide, double seconds)
         {
             link.Take(out int skips, out int dismisses);
+            for (int i = link.TakeRetries(); i > 0; i--) guide.Retry();
             for (int i = 0; i < dismisses; i++) guide.Dismiss();
             for (int i = 0; i < skips; i++) guide.Skip();
             guide.Update(seconds < 0.25 ? seconds : 0.25);

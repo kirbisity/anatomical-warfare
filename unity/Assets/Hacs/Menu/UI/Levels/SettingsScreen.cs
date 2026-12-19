@@ -6,9 +6,10 @@ using UnityEngine.UIElements;
 namespace Hacs.Menu.UI
 {
     /// <summary>
-    /// The rows of the page's Settings that the Unity menu has (menu.js settings(); the rest of that screen is the next slices'): the language (English or Chinese,
-    /// the page's `settings.language`) and the reduced-motion choice (Auto follows the system, as `prefers-reduced-motion` does on the page; the player can also set it).
-    /// Both take effect at once; the router stores them.
+    /// The rows of the page's Settings that the Unity menu has (menu.js settings()): the language (English or Chinese, the page's `settings.language`), the
+    /// reduced-motion choice (Auto follows the system, as `prefers-reduced-motion` does on the page; the player can also set it), the picture, camera and controls
+    /// rows (<see cref="DisplaySettings"/>), the sound mixer (made by the player's assembly, which sees the sound: <see cref="AudioSection"/>), and the buttons to the
+    /// test bench and the face screen. Each takes effect at once; the router stores them (the mixer keeps its own).
     /// </summary>
     public sealed class SettingsScreen : IDisposable
     {
@@ -31,6 +32,12 @@ namespace Hacs.Menu.UI
         {
             new Localized("Auto", "自动"), new Localized("Reduced", "减弱"), new Localized("Full", "完整"),
         };
+
+        /// <summary>
+        /// The sound mixer's section (the page's Audio: master, effects, voices, ambience, music, speakers, mute), made by the player's assembly (this one cannot see the
+        /// sound) from the strings, null where there is none. Set once before the menu opens; read each time the rows are drawn.
+        /// </summary>
+        public static Func<Strings, VisualElement> AudioSection;
 
         public SettingsScreen(VisualTreeAsset layout, Strings strings, MotionSetting motion, bool systemReduced, Func<DisplaySetting, string> read = null)
         {
@@ -87,6 +94,8 @@ namespace Hacs.Menu.UI
                 Bind();
             }));
             foreach (DisplaySetting setting in DisplaySettings.All) _rows.Add(DisplayRow(setting));
+            VisualElement audio = AudioSection?.Invoke(_strings);
+            if (audio != null) _rows.Add(audio);
             var bench = new Button { text = BenchLabel.Pick(_strings.Lang), name = "bench-open" };
             bench.RemoveFromClassList(Button.ussClassName);
             bench.AddToClassList("option");
