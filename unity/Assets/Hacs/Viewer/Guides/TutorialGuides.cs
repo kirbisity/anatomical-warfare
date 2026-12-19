@@ -34,18 +34,64 @@ namespace Hacs.Viewer.Guides
             return _guides.TryGetValue(mistake, out string guide) ? guide : null;
         }
 
-        /// <summary>The guide to draw now: the mistake's while it is held, then the last one's till <paramref name="until"/>; none outside the battle part or after its end.</summary>
+        /// <summary>The guide a card calls for: its own <see cref="TutorialView.Guide"/>, else (a mistake held with none said) the mistake's by BattleSteps.Mistakes.</summary>
+        public static string GuideOf(TutorialView view)
+        {
+            if (view == null || view.Mistake == null) return null;
+            return view.Guide ?? GuideOf(view.Mistake);
+        }
+
+        /// <summary>
+        /// The guide to draw now: the mistake's while it is held, then the last one's till <paramref name="until"/>; none outside the battle part or after
+        /// its end. <paramref name="held"/> is the card the guide was called by (its snapshot of the field), kept while the guide lingers.
+        /// </summary>
+        public static string Now(TutorialView view, double now, ref string last, ref double until, ref TutorialView held)
+        {
+            if (view == null || view.Part != TutorialGuide.Battle || view.Finished) { last = null; until = double.NegativeInfinity; held = null; return null; }
+            string guide = GuideOf(view);
+            if (guide != null)
+            {
+                last = guide;
+                until = now + LingerSeconds;
+                held = view;
+                return guide;
+            }
+            if (last != null && now <= until) return last;
+            held = null;
+            return null;
+        }
+
         public static string Now(TutorialView view, double now, ref string last, ref double until)
         {
-            if (view == null || view.Part != TutorialGuide.Battle || view.Finished) { last = null; until = double.NegativeInfinity; return null; }
-            string held = GuideOf(view.Mistake);
-            if (held != null)
-            {
-                last = held;
-                until = now + LingerSeconds;
-                return held;
-            }
-            return last != null && now <= until ? last : null;
+            TutorialView held = null;
+            return Now(view, now, ref last, ref until, ref held);
+        }
+
+        /// <summary>The ring's radius: the card's <see cref="TutorialView.GuideRange"/> when it says one (above 0), else <paramref name="fallback"/>.</summary>
+        public static float RangeOf(TutorialView held, float fallback) =>
+            held != null && held.GuideRange > 0 && !double.IsNaN(held.GuideRange) && !double.IsInfinity(held.GuideRange) ? (float)held.GuideRange : fallback;
+
+        /// <summary>A sim [x, z] as a Unity ground point (z negated); false for none.</summary>
+        public static bool Point(double[] xz, out Vector2 at)
+        {
+            at = default;
+            if (xz == null || xz.Length < 2 || double.IsNaN(xz[0]) || double.IsNaN(xz[1])) return false;
+            at = new Vector2((float)xz[0], -(float)xz[1]);
+            return true;
+        }
+
+        /// <summary>
+        /// The field the guide is laid from: the card's snapshot (the sim's own centres and facing, from the tick the mistake came) wherever it gives one,
+        /// the men as drawn for the rest (a centre the card leaves null, and the general, who is always the live one).
+        /// </summary>
+        public static GuideField Merge(GuideField drawn, TutorialView held)
+        {
+            if (held == null) return drawn;
+            GuideField field = drawn;
+            if (Point(held.GuideShotCentre, out Vector2 shot)) { field.HasShot = true; field.ShotCentre = shot; }
+            if (Point(held.GuideEnemyCentre, out Vector2 enemy)) { field.HasEnemy = true; field.EnemyCentre = enemy; }
+            if (Point(held.GuideEnemyFacing, out Vector2 facing) && facing.sqrMagnitude > 1e-8f) field.EnemyFacing = facing.normalized;
+            return field;
         }
     }
 
@@ -76,6 +122,7 @@ namespace Hacs.Viewer.Guides
         public Vector2[] Road { get; private set; }
 
         private string _last;
+        private TutorialView _held;
         private double _until = double.NegativeInfinity, _laidAt = double.NegativeInfinity;
         private string _laidFor;
         private bool _laid, _dirty;
@@ -130,7 +177,7 @@ namespace Hacs.Viewer.Guides
         private void Update()
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            string guide = Force ?? GuidePlan.Now((Feed ?? Linked)(), now, ref _last, ref _until);
+            string guide = Force ?? GuidePlan.Now((Feed ?? Linked)(), now, ref _last, ref _until, ref _held);
             if (guide == null)
             {
                 if (_renderer.enabled) _renderer.enabled = false;
@@ -166,16 +213,24 @@ namespace Hacs.Viewer.Guides
             return (x, z) => ground(new Vector3(x, 0f, z));
         }
 
-        /// <summary>The guide's shape from the men as drawn now; false with no men to lay it from.</summary>
+        /// <summary>
+        /// The guide's shape: the card's snapshot of the field where it gives one (the ring sits where his guns stood when the mistake came), the men as
+        /// drawn now for the rest; false with nothing to lay it from.
+        /// </summary>
         private bool Lay(string guide)
         {
             BattleViewer viewer = Watch != null ? Watch.Viewer : null;
             IFrameSource source = viewer != null ? viewer.Source : null;
             FrameBuffer drawn = viewer != null ? viewer.Drawn : null;
-            if (source == null || drawn == null) return false;
-            GuideScene.Men(drawn, source.Fighter, source.FighterCount, _men);
-            GuideField field = GuideScene.Read(_men, Watch.Pad.Played ? Watch.Pad.Player : -1);
-            return LayFrom(guide, field, FallbackRange);
+            GuideField field = default;
+            field.Half = 2f;
+            field.EnemyFacing = new Vector2(-1, 0);
+            if (source != null && drawn != null)
+            {
+                GuideScene.Men(drawn, source.Fighter, source.FighterCount, _men);
+                field = GuideScene.Read(_men, Watch.Pad.Played ? Watch.Pad.Player : -1);
+            }
+            return LayFrom(guide, GuidePlan.Merge(field, _held), GuidePlan.RangeOf(_held, FallbackRange));
         }
 
         /// <summary>The guide's shape from a field (the tests' way in): the ring and line round his gunners, or the road from him round their flank.</summary>

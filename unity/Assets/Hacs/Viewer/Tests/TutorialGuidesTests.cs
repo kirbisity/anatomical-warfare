@@ -177,7 +177,7 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(GuidePlan.Range, GuidePlan.GuideOf("lateFire"));
             Assert.AreEqual(GuidePlan.Flank, GuidePlan.GuideOf("earlyCharge"));
             Assert.AreEqual(GuidePlan.Flank, GuidePlan.GuideOf("frontCharge"));
-            Assert.IsNull(GuidePlan.GuideOf(null));
+            Assert.IsNull(GuidePlan.GuideOf((string)null));
             string last = null;
             double until = double.NegativeInfinity;
             var held = new TutorialView { Part = TutorialGuide.Battle, Mistake = "frontCharge" };
@@ -187,6 +187,93 @@ namespace Hacs.Viewer.Tests
             Assert.AreEqual(GuidePlan.Flank, GuidePlan.Now(clear, 1 + GuidePlan.LingerSeconds - 0.1, ref last, ref until), "still drawn a while after");
             Assert.IsNull(GuidePlan.Now(clear, 1 + GuidePlan.LingerSeconds + 0.1, ref last, ref until));
             Assert.IsNull(GuidePlan.Now(new TutorialView { Part = TutorialGuide.Yard, Mistake = "frontCharge" }, 2, ref last, ref until), "the yard draws none");
+        }
+
+        [Test]
+        public void CardsOwnGuideIsUsedAndTheMistakeTableOnlyWhenItIsNull()
+        {
+            Assert.AreEqual(GuidePlan.Flank, GuidePlan.GuideOf(new TutorialView { Part = TutorialGuide.Battle, Mistake = "earlyFire", Guide = GuidePlan.Flank }), "the card's Guide wins");
+            Assert.AreEqual(GuidePlan.Range, GuidePlan.GuideOf(new TutorialView { Part = TutorialGuide.Battle, Mistake = "earlyFire", Guide = null }), "no Guide: the mistake's");
+            Assert.IsNull(GuidePlan.GuideOf(new TutorialView { Part = TutorialGuide.Battle, Mistake = null, Guide = null }));
+            Assert.IsNull(GuidePlan.GuideOf((TutorialView)null));
+        }
+
+        [Test]
+        public void RangeIsTheCardsWhenAboveZeroElseTheFallback()
+        {
+            Assert.AreEqual(17.5f, GuidePlan.RangeOf(new TutorialView { GuideRange = 17.5 }, 14f), Close);
+            Assert.AreEqual(14f, GuidePlan.RangeOf(new TutorialView { GuideRange = 0 }, 14f), "0: none said");
+            Assert.AreEqual(14f, GuidePlan.RangeOf(new TutorialView { GuideRange = -3 }, 14f));
+            Assert.AreEqual(14f, GuidePlan.RangeOf(new TutorialView { GuideRange = double.NaN }, 14f));
+            Assert.AreEqual(14f, GuidePlan.RangeOf(null, 14f));
+        }
+
+        [Test]
+        public void SnapshotCentresAndFacingWinWithZNegatedAndNullsFallBackToTheDrawn()
+        {
+            var drawn = new GuideField { HasShot = true, HasEnemy = true, HasGeneral = true, ShotCentre = new Vector2(1, 1), EnemyCentre = new Vector2(9, 9), General = new Vector2(-5, 0), EnemyFacing = new Vector2(0, 1), Half = 4 };
+            var held = new TutorialView { GuideShotCentre = new[] { -10.0, 3.0 }, GuideEnemyCentre = new[] { 20.0, -4.0 }, GuideEnemyFacing = new[] { -1.0, 0.0 } };
+            GuideField merged = GuidePlan.Merge(drawn, held);
+            Assert.AreEqual(new Vector2(-10, -3), merged.ShotCentre, "sim z negated");
+            Assert.AreEqual(new Vector2(20, 4), merged.EnemyCentre);
+            Assert.AreEqual(-1f, merged.EnemyFacing.x, Close);
+            Assert.AreEqual(0f, merged.EnemyFacing.y, Close);
+            Assert.AreEqual(new Vector2(-5, 0), merged.General, "the general is always the live one");
+
+            // every spearman out: the card's enemy centre null, the drawn one kept (and the facing, null too)
+            GuideField partial = GuidePlan.Merge(drawn, new TutorialView { GuideShotCentre = new[] { -10.0, 3.0 } });
+            Assert.AreEqual(new Vector2(-10, -3), partial.ShotCentre);
+            Assert.AreEqual(new Vector2(9, 9), partial.EnemyCentre);
+            Assert.AreEqual(new Vector2(0, 1), partial.EnemyFacing);
+
+            // nothing drawn, the snapshot alone
+            GuideField alone = GuidePlan.Merge(new GuideField(), held);
+            Assert.IsTrue(alone.HasShot && alone.HasEnemy);
+            Assert.IsFalse(alone.HasGeneral);
+
+            // no card, an empty card, a short or zero-length entry: the drawn field as it was
+            Assert.AreEqual(drawn.ShotCentre, GuidePlan.Merge(drawn, null).ShotCentre);
+            GuideField empty = GuidePlan.Merge(drawn, new TutorialView { GuideShotCentre = new double[1], GuideEnemyFacing = new[] { 0.0, 0.0 } });
+            Assert.AreEqual(drawn.ShotCentre, empty.ShotCentre);
+            Assert.AreEqual(drawn.EnemyFacing, empty.EnemyFacing);
+        }
+
+        [Test]
+        public void TheHeldCardIsKeptWhileTheGuideLingersAndDroppedAfter()
+        {
+            string last = null;
+            double until = double.NegativeInfinity;
+            TutorialView kept = null;
+            var mistake = new TutorialView { Part = TutorialGuide.Battle, Mistake = "earlyFire", Guide = GuidePlan.Range, GuideRange = 15, GuideShotCentre = new[] { 1.0, 2.0 } };
+            var clear = new TutorialView { Part = TutorialGuide.Battle };
+            Assert.AreEqual(GuidePlan.Range, GuidePlan.Now(mistake, 0, ref last, ref until, ref kept));
+            Assert.AreSame(mistake, kept);
+            Assert.AreEqual(GuidePlan.Range, GuidePlan.Now(clear, 5, ref last, ref until, ref kept));
+            Assert.AreSame(mistake, kept, "the snapshot kept while the ring lingers");
+            Assert.IsNull(GuidePlan.Now(clear, GuidePlan.LingerSeconds + 1, ref last, ref until, ref kept));
+            Assert.IsNull(kept);
+        }
+
+        [Test]
+        public void RangeRingIsLaidAtTheSnapshotWithTheCardsRange()
+        {
+            var go = new GameObject("guides test");
+            try
+            {
+                var guides = go.AddComponent<TutorialGuides>();
+                var drawn = new GuideField { HasShot = true, HasEnemy = true, ShotCentre = new Vector2(0, 0), EnemyCentre = new Vector2(30, 0), EnemyFacing = new Vector2(-1, 0), Half = 2 };
+                var held = new TutorialView { GuideRange = 16, GuideShotCentre = new[] { -10.0, 0.0 } };
+                Assert.IsTrue(guides.LayFrom(GuidePlan.Range, GuidePlan.Merge(drawn, held), GuidePlan.RangeOf(held, TutorialGuides.FallbackRange)));
+                Assert.AreEqual(new Vector2(-10, 0), guides.RingCentre);
+                Assert.AreEqual(16f, guides.RingRadius);
+                Assert.AreEqual(6f, guides.LineEnd.x, Close);
+                // a card with no range and no centres: the drawn field and 14 m
+                var bare = new TutorialView { GuideRange = 0 };
+                Assert.IsTrue(guides.LayFrom(GuidePlan.Range, GuidePlan.Merge(drawn, bare), GuidePlan.RangeOf(bare, TutorialGuides.FallbackRange)));
+                Assert.AreEqual(Vector2.zero, guides.RingCentre);
+                Assert.AreEqual(14f, guides.RingRadius);
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }
