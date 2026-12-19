@@ -503,6 +503,7 @@ namespace Hacs.Viewer
             Instances = 0;
             Calls = 0;
             BankCalls = PaintedCalls = PhotoCalls = 0;
+            NearPainted = 0;
             HairCalls = 0;
             HairTriangles = 0;
             foreach (List<Matrix4x4> list in _crowd.Values) list.Clear();
@@ -564,6 +565,7 @@ namespace Hacs.Viewer
             FrameCost.Part("heads: men");
             using (MarkCrowdHair.Auto()) DrawCrowdHair();
             FrameCost.Part("heads: crowd hair");
+            StartPhotoShapes();
             using (MarkCrowdFaces.Auto()) MakeCrowdFaces();
             FrameCost.Part("heads: photo faces");
             DrawBanks();
