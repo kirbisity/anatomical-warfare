@@ -10,8 +10,14 @@ namespace Hacs.Menu.Setup
     /// </summary>
     public sealed class VersusStage
     {
-        /// <summary>The places a duel may be fought in, in the sandbox's order: each a place the engine makes a floor for.</summary>
-        public static readonly IReadOnlyList<string> PlaceKeys = SandboxSetup.PlaceKeys;
+        /// <summary>
+        /// The places a duel may be fought in: each a place the engine makes a floor for. (The versus lane's own list for now; the sandbox's is the
+        /// content's, tables/sandbox.json, and this should read it too when that lane moves.)
+        /// </summary>
+        public static readonly IReadOnlyList<string> PlaceKeys = new[]
+        {
+            "ring", "colosseum", "subway", "meadow", "stadium", "town", "port", "sengoku", "plain", "coastFort", "coastVillage", "field",
+        };
 
         /// <summary>The stage the screen shows, kept for the session (the menu scene is rebuilt after a fight; this is not).</summary>
         public static VersusStage Kept { get; } = new VersusStage();

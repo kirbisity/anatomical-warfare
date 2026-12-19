@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Hacs.Content;
 using Hacs.Game.Host;
+using Hacs.Sim.Foundation;
 using Hacs.Sim.Engine;
 using NUnit.Framework;
 
@@ -21,6 +22,15 @@ namespace Hacs.Menu.Setup.Tests
             return null;
         }
 
+        // A setup with both sides emptied (the content's opening men taken off), for a test that names its own men.
+        private static SandboxSetup Emptied()
+        {
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            foreach (string corner in new[] { "red", "blue" })
+                foreach (KeyValuePair<string, int> row in new List<KeyValuePair<string, int>>(setup.Rows(corner))) setup.Set(corner, row.Key, 0);
+            return setup;
+        }
+
         private static int Riding(GameBout bout)
         {
             int riding = 0;
@@ -31,7 +41,7 @@ namespace Hacs.Menu.Setup.Tests
         // ---- the view-model -------------------------------------------------------------------------------------------------------------------
 
         [Test]
-        public void TheSandbox_OffersTheRostersWarriors_AndOpensOnAMurmilloAgainstARetiarius()
+        public void TheSandbox_OffersTheRostersWarriors_AndOpensOnTheContentsDefault()
         {
             SandboxSetup setup = SandboxSetup.Of(Content);
             Assert.That(setup.Units.Count, Is.EqualTo(Content.Roster.Warriors.Count));
@@ -40,11 +50,77 @@ namespace Hacs.Menu.Setup.Tests
                 Assert.That(setup.Units[i].Key, Is.EqualTo(Content.Roster.Warriors[i].Key));
                 Assert.That(setup.Units[i].CanRide, Is.EqualTo(Content.CanRide(setup.Units[i].Key)), setup.Units[i].Key);
             }
-            Assert.That(setup.Count("red", "murmillo"), Is.EqualTo(1));
-            Assert.That(setup.Count("blue", "retiarius"), Is.EqualTo(1));
-            Assert.That(setup.Place, Is.EqualTo("colosseum"));
-            Assert.That(setup.PlayAs, Is.EqualTo(-1), "watched");
             Assert.That(setup.Ready, Is.True);
+        }
+
+        // The default is the content's (tables/sandbox.json), read: its men, place, sizes, Mounted, Stand still and side played, none held in code.
+        [Test]
+        public void TheDefaultSandbox_IsTheContentsDefault_MenPlaceAndSizesReadFromData()
+        {
+            SandboxDefaults open = Content.Sandbox;
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            Assert.That(setup.Place, Is.EqualTo(open.Place));
+            Assert.That(setup.Mounted, Is.EqualTo(open.Mounted));
+            Assert.That(setup.Still, Is.EqualTo(open.Still));
+            Assert.That(setup.PlayAs, Is.EqualTo(open.PlayAs));
+            Assert.That(setup.MaxPerSide, Is.EqualTo(open.MaxPerSide));
+            Assert.That(setup.Places, Is.EqualTo(open.Places));
+            Assert.That(setup.Rows("red"), Is.EqualTo(open.Red));
+            Assert.That(setup.Rows("blue"), Is.EqualTo(open.Blue));
+            Assert.That(setup.IsDefault, Is.True);
+            // And that data is the file's own: gladiators in the Colosseum, a side the web's size (its 1 to 50 select) at most, hospitallerFort offered.
+            DataNode table = Data.Parse(DataFolder.Content().Read("tables/sandbox.json"), "sandbox.json")["tables"]["SANDBOX"];
+            Assert.That(open.Place, Is.EqualTo(table["default"]["place"].Text()));
+            Assert.That(open.Red[0].Key, Is.EqualTo(table["default"]["red"][0]["unit"].Text()));
+            Assert.That(open.Red[0].Value, Is.EqualTo(table["default"]["red"][0]["count"].Int()));
+            Assert.That(open.MaxPerSide, Is.EqualTo(table["caps"]["side"].Int()));
+            Assert.That(open.Places, Does.Contain("hospitallerFort"));
+            Assert.That(open.Places.Count, Is.EqualTo(table["places"].Count));
+        }
+
+        [Test]
+        public void TheDefaultSandbox_StartsAsItIs_NoFieldToFill_AndMakesTheContentsBout()
+        {
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            GameRequest request = setup.ToRequest(seed: 3);
+            Assert.That(request.Place, Is.EqualTo(Content.Sandbox.Place));
+            int red = 0, blue = 0;
+            foreach (KeyValuePair<string, int> row in Content.Sandbox.Red) red += row.Value;
+            foreach (KeyValuePair<string, int> row in Content.Sandbox.Blue) blue += row.Value;
+            Assert.That(request.Red.Count, Is.EqualTo(red));
+            Assert.That(request.Blue.Count, Is.EqualTo(blue));
+            GameBout bout = GameEntries.Create(GameEntry.Parse(request.EntryJson()), request.Seed, Content, null, request.PlayAs);
+            Assert.That(bout.Place, Is.EqualTo(Content.Sandbox.Place));
+            Assert.That(bout.World.Fighters.Count, Is.EqualTo(red + blue));
+            int redMen = 0;
+            foreach (Fighter f in bout.World.Fighters) if (f.Corner == "red") redMen++;
+            Assert.That(redMen, Is.EqualTo(red));
+        }
+
+        [Test]
+        public void Reset_ReturnsToTheDefault_AfterEdits()
+        {
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            setup.Set("red", setup.Units[0].Key, 3);
+            setup.Place = setup.Places[0] == setup.Place ? setup.Places[1] : setup.Places[0];
+            setup.Mounted = !setup.Mounted;
+            Assert.That(setup.IsDefault, Is.False);
+            setup.Reset();
+            Assert.That(setup.IsDefault, Is.True);
+        }
+
+        [Test]
+        public void ASide_MayHoldTheContentsCap_AndNoMore()
+        {
+            SandboxSetup setup = SandboxSetup.Of(Content);
+            string key = setup.Units[0].Key;
+            foreach (KeyValuePair<string, int> row in new List<KeyValuePair<string, int>>(setup.Rows("red"))) setup.Set("red", row.Key, 0);
+            Assert.That(setup.Set("red", key, setup.MaxPerSide + 40), Is.EqualTo(setup.MaxPerSide));
+            Assert.That(setup.MaxPerSide, Is.GreaterThan(20), "the old first-screen cap of 20 is lifted");
+            GameBout bout = GameEntries.Create(GameEntry.Parse(setup.ToRequest().EntryJson()), 1, Content);
+            int red = 0;
+            foreach (Fighter f in bout.World.Fighters) if (f.Corner == "red") red++;
+            Assert.That(red, Is.EqualTo(setup.MaxPerSide));
         }
 
         [Test]
@@ -65,11 +141,11 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(setup.Change("red", a, -6), Is.EqualTo(0));
             Assert.That(setup.Count("red", a), Is.EqualTo(0), "a unit at zero has no row");
             foreach (KeyValuePair<string, int> row in setup.Rows("red")) Assert.That(row.Key, Is.Not.EqualTo(a));
-            setup.Set("red", a, SandboxSetup.MaxPerSide + 5);
-            Assert.That(setup.Total("red"), Is.LessThanOrEqualTo(SandboxSetup.MaxPerSide));
-            int room = SandboxSetup.MaxPerSide - (setup.Total("red") - setup.Count("red", b));
+            setup.Set("red", a, setup.MaxPerSide + 5);
+            Assert.That(setup.Total("red"), Is.LessThanOrEqualTo(setup.MaxPerSide));
+            int room = setup.MaxPerSide - (setup.Total("red") - setup.Count("red", b));
             Assert.That(setup.Set("red", b, 99), Is.EqualTo(room), "the second unit gets what room is left");
-            Assert.That(setup.Total("red"), Is.EqualTo(SandboxSetup.MaxPerSide));
+            Assert.That(setup.Total("red"), Is.EqualTo(setup.MaxPerSide));
             Assert.That(() => setup.Set("red", "no-such-man", 1), Throws.ArgumentException);
             Assert.That(() => setup.Total("green"), Throws.ArgumentException);
         }
@@ -78,7 +154,7 @@ namespace Hacs.Menu.Setup.Tests
         public void ASideWithNoMen_IsNotReady_AndCannotMakeARequest()
         {
             SandboxSetup setup = SandboxSetup.Of(Content);
-            setup.Set("blue", "retiarius", 0);
+            foreach (KeyValuePair<string, int> row in new List<KeyValuePair<string, int>>(setup.Rows("blue"))) setup.Set("blue", row.Key, 0);
             Assert.That(setup.Ready, Is.False);
             Assert.That(() => setup.ToRequest(), Throws.InvalidOperationException);
         }
@@ -86,13 +162,13 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void EveryPlaceTheSandboxOffers_MakesABout()
         {
-            foreach (string place in SandboxSetup.PlaceKeys)
+            foreach (string place in SandboxSetup.Of(Content).Places)
             {
                 SandboxSetup setup = SandboxSetup.Of(Content);
                 setup.Place = place;
                 GameBout bout = GameEntries.Create(GameEntry.Parse(setup.ToRequest().EntryJson()), 1, Content);
                 Assert.That(bout.Place, Is.EqualTo(place));
-                Assert.That(bout.World.Fighters.Count, Is.EqualTo(2), place);
+                Assert.That(bout.World.Fighters.Count, Is.EqualTo(setup.Total("red") + setup.Total("blue")), place);
             }
         }
 
@@ -101,7 +177,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void TheRequest_CarriesTheMenTheirCounts_ThePlace_AndTheSidePlayed()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
             setup.Set("red", "murmillo", 3);
             setup.Set("blue", "retiarius", 2);
             setup.Place = "meadow";
@@ -126,7 +202,9 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void TheSandboxChoices_RoundTripThroughTheRequestsJson_AndRideInTheEntry()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
+            setup.Set("red", "murmillo", 1);
+            setup.Set("blue", "retiarius", 1);
             setup.Mounted = true;
             setup.Still = "crawl:blue";
             GameRequest request = setup.ToRequest();
@@ -142,7 +220,7 @@ namespace Hacs.Menu.Setup.Tests
         [Test]
         public void Mounted_PutsEveryoneWhoCanRideOnAHorse_AndLeavesTheRestOnFoot()
         {
-            SandboxSetup setup = SandboxSetup.Of(Content);
+            SandboxSetup setup = Emptied();
             string rider = Rider(setup);
             setup.Set("red", rider, 2);
             setup.Set("blue", "retiarius", 1);

@@ -29,7 +29,7 @@ namespace Hacs.Menu.Setup.Tests
             Assert.That(stage.Place, Is.EqualTo("colosseum"));
             Assert.That(stage.PlayAs, Is.EqualTo(0));
             Assert.That(stage.PlaceIndex, Is.GreaterThanOrEqualTo(0));
-            Assert.That(VersusStage.PlaceKeys, Is.EqualTo(SandboxSetup.PlaceKeys));
+            foreach (string place in VersusStage.PlaceKeys) Assert.That(SetupFixture.Content.Sandbox.Places, Does.Contain(place), "a duel's place is one the sandbox offers");
         }
 
         [TestCase(-1)]
