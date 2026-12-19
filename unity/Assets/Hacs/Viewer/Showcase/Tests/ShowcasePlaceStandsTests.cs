@@ -84,5 +84,42 @@ namespace Hacs.Viewer.Showcase.Tests
             }
             finally { Object.DestroyImmediate(root); }
         }
+
+        [Test]
+        public void A_rematch_at_the_colosseum_hides_the_viewers_rebuilt_floor_again()
+        {
+            if (!Colosseum.ShowcaseColosseum.Available) Assert.Ignore("the Colosseum's textures are not loaded here");
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Hacs/Viewer/Replays/duel-sengoku.bytes");
+            IFrameSource recorded = RecordedJsFrames.FromBytes(asset.bytes);
+            var root = new GameObject("dw-rematch");
+            try
+            {
+                var cam = new GameObject("cam").AddComponent<Camera>();
+                cam.transform.SetParent(root.transform);
+                var sun = new GameObject("sun").AddComponent<Light>();
+                sun.transform.SetParent(root.transform);
+                var viewer = new GameObject("viewer").AddComponent<BattleViewer>();
+                viewer.transform.SetParent(root.transform);
+                Set(viewer, "viewCamera", cam);
+                var director = new GameObject("director").AddComponent<ShowcaseDirector>();
+                director.transform.SetParent(root.transform);
+                director.Configure(viewer, sun, null, null, new UnityEngine.Rendering.VolumeProfile[0], new Material[0]);
+                director.Profile.Forest = true;
+                // (the viewer's Arena object stays; its children are destroyed and made again at every open, enabled)
+                var arena = new GameObject("Arena");
+                arena.transform.SetParent(viewer.transform, false);
+                for (int bout = 0; bout < 3; bout++)
+                {
+                    for (int i = arena.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(arena.transform.GetChild(i).gameObject);
+                    var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    floor.transform.SetParent(arena.transform, false);
+                    Set(viewer, "_source", new AsPlace(recorded, "colosseum"));
+                    director.StandPlaceNow();
+                    Assert.NotNull(director.Colosseum, "bout " + bout + ": the amphitheatre stands");
+                    Assert.IsFalse(floor.GetComponent<Renderer>().enabled, "bout " + bout + ": the viewer's own floor is not drawn under the amphitheatre");
+                }
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
     }
 }
