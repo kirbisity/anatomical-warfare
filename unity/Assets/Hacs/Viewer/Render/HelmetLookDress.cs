@@ -65,7 +65,7 @@ namespace Hacs.Viewer
             HelmetPiece piece = looks.File.Pieces[index];
             string look = LookOf(piece.Key, piece.Group);
             bool first = piece.Key.EndsWith(":headgear:0", StringComparison.Ordinal);
-            return first && (Riot(look) || MingElite(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || KabutoCrest(look);
+            return first && (Riot(look) || YongHelmet(look) || Galea(look) || Jingasa(look) || Kabuto(look)) || MingElite(look) || KabutoCrest(look);
         }
 
         /// <summary>The finish of one piece.</summary>
@@ -77,7 +77,8 @@ namespace Hacs.Viewer
             try
             {
                 if (Riot(look) && first) RiotShell(looks, p);
-                else if (MingElite(look) && first) MingCone(looks, p);
+                else if (MingElite(look) && first) { MingCone(looks, p); MingHood(looks, p); }
+                else if (MingElite(look)) MingHood(looks, p);
                 else if (YongHelmet(look) && first) Yong(looks, p);
                 else if (Galea(look) && first) CheekGuards(looks, p);
                 else if (Jingasa(look) && first) Mon(looks, p);
@@ -294,6 +295,83 @@ namespace Hacs.Viewer
             Brim(mesh, shell, foot + 0.004f, 0.02f, 0.006f, new Color32(150, 154, 160, 0));
             Append(looks, index, mesh);
             lock (Log) Log[p.Key] = "ming cone: lowered 30% over y " + pivot.ToString("F3") + ", " + mesh.Count + " decal points (seams, rivets, brim)";
+        }
+
+        /// <summary>
+        /// The elite's hood (the owner's photos: ming-red-mannequin, ming-split-panels-green): the brigandine hood under the cone, cloth in the coat's
+        /// colour, made the Unity way over the baked flap: matte (roughness 0.9, metal 0) where the bake had it smooth; rows of round steel stud
+        /// heads over it, each row set half a stud on from the last; a round coin badge on each cheek with its square hole; and a lining of a
+        /// contrasting blue on its inside (the flap's own faces turned in, a hair under it), seen where the hood turns back from the face.
+        /// </summary>
+        public static void MingHood(HelmetLooks looks, int index)
+        {
+            HelmetPiece p = looks.File.Pieces[index];
+            bool Hood(int v)
+            {
+                string role = RoleOf(looks, index, v);
+                return role != null && (role.EndsWith("coif", StringComparison.Ordinal) || role.EndsWith("aventail", StringComparison.Ordinal));
+            }
+            int count = 0;
+            float low = float.MaxValue, high = float.MinValue;
+            for (int v = 0; v < p.Vertices; v++)
+            {
+                if (!Hood(v)) continue;
+                count++;
+                low = Math.Min(low, Y(p, v));
+                high = Math.Max(high, Y(p, v));
+                p.Rough[v] = 90;
+                p.Metal[v] = 0;
+            }
+            if (count == 0) return;
+            int hoodTris = 0;
+            for (int t = 0; t + 2 < p.Indices.Length; t += 3) if (Hood(p.Indices[t]) && Hood(p.Indices[t + 1]) && Hood(p.Indices[t + 2])) hoodTris++;
+            var shell = new ShellDecal(p.Positions, p.Indices, Hood);
+            var mesh = new ShellDecal.Mesh();
+            ShellDecal.Projection round = shell.Radial(0.1f);
+            // (only the hood's outside: a ray that passes the face's opening and meets the far flap from within is not a place on it)
+            ShellDecal.Projection outside = (float a, float b, out Vector3 point, out Vector3 normal) =>
+            {
+                float th = a / 0.1f;
+                if (!round(a, b, out point, out normal)) return false;
+                return point.x * Mathf.Cos(th) + point.z * Mathf.Sin(th) > 0 && normal.x * Mathf.Cos(th) + normal.z * Mathf.Sin(th) > 0;
+            };
+            // the studs: rows 13.5 mm apart down the hood, a stud every 8.3 degrees round (about 17 mm on the hood), 5 mm across, polished steel
+            var stud = new Color32(200, 204, 210, 0);
+            int studs = 0, row = 0;
+            for (float y = low + 0.012f; y <= high - 0.01f; y += 0.0135f, row++)
+                for (float a = -Mathf.PI * 0.1f; a < Mathf.PI * 0.1f; a += 0.0145f)
+                    if (ShellDecal.Boss(mesh, outside, a + (row % 2) * 0.00725f, y, 0.0025f, 0.0016f, 0.0004f, stud, 22, 235, 6)) studs++;
+            // the coin badge on each cheek: a round steel boss 24 mm across, its square hole dark
+            var coin = new Color32(214, 216, 220, 0);
+            float cheek = low + (high - low) * 0.42f;
+            int coins = 0;
+            foreach (float side in new[] { 1f, -1f })
+            {
+                float a = side * 1.2f * 0.1f;
+                if (!ShellDecal.Boss(mesh, outside, a, cheek, 0.012f, 0.0018f, 0.0009f, coin, 18, 240, 16)) continue;
+                coins++;
+                const float hole = 0.0034f;
+                ShellDecal.Fill(mesh, outside, new[] { new Vector2(a - hole, cheek - hole), new Vector2(a + hole, cheek - hole), new Vector2(a + hole, cheek + hole), new Vector2(a - hole, cheek + hole) },
+                    0.0029f, new Color32(34, 34, 36, 0), 60, 120);
+            }
+            // the lining: every hood face again, a hair inside it and turned in, blue
+            var lining = new Color32(74, 116, 146, 0);
+            for (int t = 0; t + 2 < p.Indices.Length; t += 3)
+            {
+                int i0 = p.Indices[t], i1 = p.Indices[t + 1], i2 = p.Indices[t + 2];
+                if (!(Hood(i0) && Hood(i1) && Hood(i2))) continue;
+                Vector3 v0 = new Vector3(X(p, i0), Y(p, i0), Z(p, i0)), v1 = new Vector3(X(p, i1), Y(p, i1), Z(p, i1)), v2 = new Vector3(X(p, i2), Y(p, i2), Z(p, i2));
+                Vector3 n = Vector3.Cross(v1 - v0, v2 - v0);
+                if (n.sqrMagnitude < 1e-14f) continue;
+                n.Normalize();
+                // (the outward side: away from the head's axis)
+                Vector3 mid = (v0 + v1 + v2) / 3f;
+                if (n.x * mid.x + n.z * mid.z < 0) n = -n;
+                int a0 = mesh.Add(v0 - n * 0.0012f, -n, lining, 90, 0), a1 = mesh.Add(v1 - n * 0.0012f, -n, lining, 90, 0), a2 = mesh.Add(v2 - n * 0.0012f, -n, lining, 90, 0);
+                mesh.Tri(a0, a1, a2, -n);
+            }
+            Append(looks, index, mesh);
+            lock (Log) Log[p.Key + "#hood"] = "ming hood: " + count + " points, " + hoodTris + " faces, y " + low.ToString("F3") + ".." + high.ToString("F3") + ", " + studs + " studs, " + coins + " coins";
         }
 
         /// <summary>A brim round a bowl at height <paramref name="y"/>: <paramref name="reach"/> out from the bowl, <paramref name="fall"/> down at its edge; both faces.</summary>
