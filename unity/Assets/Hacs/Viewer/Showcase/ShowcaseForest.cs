@@ -155,6 +155,7 @@ namespace Hacs.Viewer.Showcase
 
         public ShowcaseForest(Transform parent, BattleViewer viewer, ForestLook look, Func<Vector3, float> ground, List<Vector3> cameras = null, Vector3 toSun = default)
         {
+            HoldBytes(true);
             _root = new GameObject("Showcase forest") { hideFlags = HideFlags.DontSave };
             _root.transform.SetParent(parent, false);
             var arena = viewer.Source.Arena;
@@ -195,17 +196,29 @@ namespace Hacs.Viewer.Showcase
             // (round 13: a plant's self by its distance from the cameras: whole, its far self, thinned, thinned harder; a level the asset lacks falls back to the one before.
             // Round 14: on the PC, past ImpostorFrom, its impostor)
             bool pc = Places.PlaceLookApplier.Tier != Places.PlaceTier.Phone;
+            // (a set's lighter selves can come up short of its whole one (a model file a player could not read again: 12-20, the Phone tier's thinned saplings in
+            // the Windows player threw out of range and the wood stood no forest, its fight no sparks or trails): a pick past the lightest set's end takes the
+            // one at its place modulo the set, none when the set is empty; the shortfall is said once in the log)
+            bool warned = false;
+            int Fit(Model[][] levels, int pick)
+            {
+                if (pick < levels[0].Length) return pick;
+                if (!warned) { warned = true; Debug.LogWarning("[forest] a plant's level sets are short: pick " + pick + " of " + levels[0].Length + " (" + string.Join(", ", System.Array.ConvertAll(levels, l => l.Length.ToString())) + ")"); }
+                return levels[0].Length == 0 ? -1 : pick % levels[0].Length;
+            }
             Model Level(Model[][] levels, int pick, Vector3 at)
             {
+                pick = Fit(levels, pick);
+                if (pick < 0) return null;
                 float d = Near(at);
                 if (levels.Length > 5 && levels[5].Length == levels[0].Length && d >= look.ImpostorFrom) return levels[5][pick];
                 int lv = d < (pc ? look.FullTrees : look.FullTreesPhone) ? 0 : d < look.ThinFrom ? 1 : d < look.ThinFar ? 2 : 3;
                 while (lv > 0 && levels[lv].Length != levels[0].Length) lv--;
                 return levels[lv][pick];
             }
-            Model Caster(Model[][] levels, int pick) => levels.Length > 4 && levels[4].Length == levels[0].Length ? levels[4][pick] : null;
+            Model Caster(Model[][] levels, int pick) => (pick = Fit(levels, pick)) >= 0 && levels.Length > 4 && levels[4].Length == levels[0].Length ? levels[4][pick] : null;
             // (an impostor casts its own cut shadow: no lighter self in its place)
-            Model CasterOf(Model[][] levels, int pick, Model stood) => levels.Length > 5 && levels[5].Length == levels[0].Length && levels[5][pick] == stood ? null : Caster(levels, pick);
+            Model CasterOf(Model[][] levels, int pick, Model stood) => (pick = Fit(levels, pick)) >= 0 && levels.Length > 5 && levels[5].Length == levels[0].Length && levels[5][pick] == stood ? null : Caster(levels, pick);
             Shader plant = Shader.Find("Hacs/Showcase/Forest");
             var needles = new Action<Material>(m =>
             {
@@ -260,7 +273,9 @@ namespace Hacs.Viewer.Showcase
                     bool high = height >= look.TallFrom || young.Length == 0;
                     Model[] set = high ? tall : young;
                     int pick = random.Next(set.Length);
-                    Model model = Level(high ? tallLevels : youngLevels, pick, at), caster = CasterOf(high ? tallLevels : youngLevels, pick, model);
+                    Model model = Level(high ? tallLevels : youngLevels, pick, at);
+                    if (model == null) continue;
+                    Model caster = CasterOf(high ? tallLevels : youngLevels, pick, model);
                     float scale = Mathf.Clamp(height / model.Height, 0.7f, 1.7f);
                     if (Sight(at) < (high ? 1.5f : model.Radius * scale + 1f) || Lane(at) || Crowned(at, model.Radius * scale + 1.5f)) continue;
                     Stand(model, at, Next() * 360f, scale, 0.04f, at.magnitude < look.ShadowTrees, high ? look.Girth : 1f, caster);
@@ -281,6 +296,7 @@ namespace Hacs.Viewer.Showcase
                 if (close) continue;
                 at.y = ground(at);
                 Model stood = Level(tallLevels, pick, at);
+                if (stood == null) continue;
                 Stand(stood, at, turn, scale, 0.04f, at.magnitude < look.ShadowTrees, look.Girth, CasterOf(tallLevels, pick, stood));
                 trunks.Add(new Vector3(at.x, scale, at.z));
                 Posts.Add(new double[] { at.x, -at.z, System.Math.Min(1.6, 0.6 * tall[pick].Radius * scale), at.y, at.y + tall[pick].Height * scale });
@@ -311,6 +327,7 @@ namespace Hacs.Viewer.Showcase
                     if (p.x > look.UnderReach * 1.5f) continue;
                     int pick = random.Next(set.Length);
                     Model model = levels != null ? Level(levels, pick, p) : set[pick];
+                    if (model == null) continue;
                     float scale = Mathf.Lerp(scaleFrom, scaleTo, Next());
                     if (model.Height * scale > 0.7f && Sight(p) < model.Radius * scale + 1.2f) continue;
                     Stand(model, p, Next() * 360f, scale, 0.02f, cast && p.magnitude < look.ShadowYoung, 1f, levels != null ? CasterOf(levels, pick, model) : null);
@@ -433,6 +450,7 @@ namespace Hacs.Viewer.Showcase
                 _sky.SetTexture("_MainTex", hdri);
                 Retune(look);
             }
+            HoldBytes(false);
         }
 
         /// <summary>The values that need no building again: the sky's.</summary>
@@ -811,6 +829,19 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A mesh of Tools~/polyhaven-prep.mjs ("HFM1": parts of position, normal and uv with uint32 indices), read once and kept.</summary>
         public static Mesh MeshOf(string path) => MeshOf(path, 1);
 
+        // (12-20: a model file let go (ResourceBytes.Release) is not read again in a player: its table's TextAsset answers null. A forest reads each file once
+        // whole and again for each thinning (the PC's ferns ~2..~6, the small firs ~2; every phone set), so in the Windows player every thinned self came up
+        // empty: the PC drew whole plants where thinned ones were asked, and the Phone tier's sets were empty and threw. While a forest is stood, the bytes
+        // read are held, so each thinning is made from them; let go when it is stood.)
+        private static readonly Dictionary<string, byte[]> Held = new Dictionary<string, byte[]>();
+        private static bool _holding;
+
+        private static void HoldBytes(bool on)
+        {
+            _holding = on;
+            Held.Clear();
+        }
+
         /// <summary>
         /// A model spec's thinning: "id@suffix~N" is the mesh with its needles (or blades) one in N (<see cref="ThinParts"/>); the "~N" is taken off the spec.
         /// </summary>
@@ -828,10 +859,14 @@ namespace Hacs.Viewer.Showcase
         {
             string keyOf = oneIn > 1 ? path + "~" + oneIn : path;
             if (Meshes.TryGetValue(keyOf, out Mesh kept) && kept != null) return kept;
-            var asset = Load?.Invoke(path, typeof(TextAsset)) as TextAsset;
-            if (asset == null) return null;
-            byte[] bytes = asset.bytes;
-            ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go, a player reads it from disk again if asked)
+            if (!Held.TryGetValue(path, out byte[] bytes))
+            {
+                var asset = Load?.Invoke(path, typeof(TextAsset)) as TextAsset;
+                if (asset == null) return null;
+                bytes = asset.bytes;
+                ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go)
+                if (_holding) Held[path] = bytes;
+            }
             using var reader = new BinaryReader(new MemoryStream(bytes));
             if (reader.ReadByte() != 'H' || reader.ReadByte() != 'F' || reader.ReadByte() != 'M' || reader.ReadByte() != '1') return null;
             int parts = reader.ReadInt32();
