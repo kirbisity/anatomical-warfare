@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Hacs.Content;
+using Hacs.Game.Frames;
+using Hacs.Game.Host;
+using Hacs.Game.Tutorial;
+using Hacs.Sim.Engine;
+using Hacs.Sim.Foundation;
+using Hacs.Sim.Physics;
+using NUnit.Framework;
+
+namespace Hacs.Sim.Tests
+{
+    /// <summary>
+    /// The 12-20 gaps a player could reach (scratchpad notported.md): a shield hacked apart (physics.js breakShield threw the census gap and ended
+    /// the fight), every custom ground in every weather started and written as a battle file, the robot dog downed and held on its own back (a
+    /// fight that never ended), and the yard's deflect done as its card asks.
+    /// </summary>
+    public class NotPortedGapsTests
+    {
+        private static string Repo => Path.GetFullPath(Path.Combine(SimFiles.Root, "..", "..", "..", ".."));
+        private static readonly Lazy<LiveHostData> HostData = new Lazy<LiveHostData>(() =>
+            new LiveHostData(name => SimFiles.Read("Data", name), path => File.ReadAllText(Path.Combine(Repo, "assets", path))));
+
+        private sealed class Run
+        {
+            public readonly LiveHost Host;
+            public readonly List<string> Errors = new List<string>();
+            private double _clock;
+
+            public Run(string entry, int playAs, double seed = 3)
+            {
+                Host = new LiveHost(HostData.Value, () => 0, (kind, payload, length) =>
+                {
+                    if (kind == LivePackets.Error) Errors.Add(Encoding.UTF8.GetString(payload, 0, length).Split('\n')[0]);
+                });
+                byte[] start = Encoding.UTF8.GetBytes("{\"entry\":" + entry + ",\"seed\":" + seed + ",\"playAs\":" + playAs + "}");
+                Host.Receive(LivePackets.Start, start, start.Length);
+            }
+
+            public World World => Host.World;
+
+            public string Now => _clock.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+
+            public void Tick(double dt, string extra = null)
+            {
+                var w = new HrplWriter(64);
+                w.F64(dt);
+                w.F64(1);
+                w.F64(_clock += dt);
+                w.U8(0);
+                w.Bytes(Encoding.UTF8.GetBytes("{" + (extra != null ? extra + "," : "") + "\"view\":{\"eye\":[-5,0],\"at\":[-1,0],\"half\":0.6}}"));
+                byte[] payload = w.Done();
+                Host.Receive(LivePackets.Tick, payload, payload.Length);
+            }
+        }
+
+        // ---- physics.js:1176 breakShield --------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// A shield one blow short of splitting (its wear's hack at its capacity, less a joule), in a watched versus: the next blow on it splits it
+        /// (wear.js hackShield), and the fight goes on: a 'shieldBroke' event, its two halves thrown off as board splinters, the shield gone from
+        /// his arm (dropShield 'split': a 'disarmed' event, no whole shield left lying). Until 12-20 the split threw NotPorted and ended the bout.
+        /// </summary>
+        [TestCase("odachi", "templar")]
+        [TestCase("kanabo", "legionary")]
+        public void AShieldHackedApart_SplitsInTwoAndTheFightGoesOn(string red, string blue)
+        {
+            var run = new Run("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"" + blue + "\"],\"place\":\"colosseum\"}", -1);
+            World world = run.World;
+            Fighter bearer = world.Fighters[1];
+            Assert.That(bearer.Shield, Is.Not.Null, blue + " bears a shield");
+            string kind = bearer.Shield.Kind;
+            Wear wear = WearFns.ShieldWearOf(world.Tables, bearer.Shield, bearer, world.Time);
+            Assert.That(double.IsPositiveInfinity(wear.Capacity.Value), Is.False, "a board that can be hacked apart");
+            wear.Hacked = wear.Capacity.Value - 1;
+            SimEvent broke = null;
+            for (int i = 0; i < 1200 && broke == null && run.Errors.Count == 0 && bearer.State == "up"; i++)
+            {
+                run.Tick(0.05);
+                foreach (SimEvent e in world.Events) if (e.Kind == "shieldBroke") broke = e; // js-for-of (a read)
+            }
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(broke, Is.Not.Null, "a blow on the shield split it");
+            Assert.That(broke.Fighter, Is.EqualTo(bearer.Id));
+            Assert.That(broke.Shield, Is.EqualTo(kind));
+            Assert.That(broke.Reason, Is.EqualTo("split"));
+            Assert.That(bearer.Shield, Is.Null, "the shield gone from his arm");
+            int boards = 0, whole = 0;
+            foreach (Debris d in world.Debris) // js-for-of (a read)
+            {
+                if (d.Board == true && d.Kind == "splinter" && d.Owner == bearer.Id) boards++;
+                if (d.Kind == "shield" && d.Owner == bearer.Id) whole++;
+            }
+            Assert.That(boards, Is.EqualTo(2), "its two halves");
+            Assert.That(whole, Is.EqualTo(0), "nothing whole left lying");
+            for (int i = 0; i < 40 && run.Errors.Count == 0; i++) run.Tick(0.05);
+            Assert.That(run.Errors, Is.Empty, "the fight goes on");
+        }
+
+        // ---- custom battles: every ground, every weather --------------------------------------------------------------------------------
+
+        private static IEnumerable<TestCaseData> GroundsAndWeathers()
+        {
+            CustomBattles custom = HostData.Value.Game.Custom;
+            List<string> maps = custom.MapKeys();
+            for (int m = 0; m < maps.Count; m++)
+            {
+                List<DataNode> weathers = custom.CustomWeathersOf(maps[m]);
+                if (weathers.Count == 0) yield return new TestCaseData(maps[m], null).SetName("CustomGround(" + maps[m] + ")");
+                for (int w = 0; w < weathers.Count; w++)
+                    yield return new TestCaseData(maps[m], weathers[w]["key"].Text()).SetName("CustomGround(" + maps[m] + ", " + weathers[w]["key"].Text() + ")");
+            }
+        }
+
+        /// <summary>
+        /// Each custom ground in each of its weathers (custombattle.js changeBattle on the first visit's battle) is written as the battle file the
+        /// menu keeps and starts (savedsetups' JSON; Plain.cs:197 refused works made in code), started through the host and stepped.
+        /// </summary>
+        [TestCaseSource(nameof(GroundsAndWeathers)), Timeout(300000)]
+        public void EveryCustomGround_InEachWeather_IsWrittenStartedAndStepped(string map, string weather)
+        {
+            CustomBattles custom = HostData.Value.Game.Custom;
+            LevelPlain battle = custom.ChangeBattle(custom.FirstBattle(), map: LevelPlain.Of(map), weather: weather == null ? null : LevelPlain.Of(weather));
+            string file = battle.Json();
+            var run = new Run("{\"mode\":\"custom\",\"battle\":" + file + "}", 0);
+            Assert.That(run.Errors, Is.Empty, "the start");
+            Assert.That(run.World, Is.Not.Null);
+            for (int i = 0; i < 15 && run.Errors.Count == 0; i++) run.Tick(0.1);
+            Assert.That(run.Errors, Is.Empty, "15 ticks");
+        }
+    }
+}
