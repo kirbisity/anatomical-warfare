@@ -220,6 +220,12 @@ namespace Hacs.Viewer
                 info.FaceColor = r.U32();
                 if (info.Horse != null) info.Horse.Stirrups = r.U8() != 0;
             }
+            if (version >= RecordedJsFrames.SculptVersion)
+            {
+                // SCULPT (v15): a made face's sculpt (the customiser's sliders and makeup), drawn by the head (MadeFaces)
+                string sculpt = r.LongStr();
+                if (sculpt.Length > 0 && info.Body?.Face?.Cast != null) info.Body.Face.Cast.Sculpt = sculpt;
+            }
             return info;
         }
 
@@ -387,6 +393,8 @@ namespace Hacs.Viewer
         public float F32() { float v = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(_b.AsSpan(At))); At += 4; return v; }
         public double F64() { double v = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(_b.AsSpan(At))); At += 8; return v; }
         public string Str() { int n = _b[At++]; string s = Encoding.UTF8.GetString(_b, At, n); At += n; return s; }
+        /// <summary>(v15) A u32 length and that many bytes of UTF-8.</summary>
+        public string LongStr() { int n = (int)U32(); string s = n > 0 ? Encoding.UTF8.GetString(_b, At, n) : ""; At += n; return s; }
         /// <summary>A point of the JS world, in Unity's axes.</summary>
         public Vector3 Point() { float x = F32(), y = F32(), z = F32(); return new Vector3(x, y, -z); }
         public Color32 Argb() { uint v = U32(); return new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, (byte)(v >> 24)); }

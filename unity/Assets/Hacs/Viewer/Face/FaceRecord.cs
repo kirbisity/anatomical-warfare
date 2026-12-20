@@ -20,6 +20,8 @@ namespace Hacs.Viewer
         public double HairStubble;
         /// <summary>(v13, K-ERA) His own face colour as an opaque ARGB (Guan Yu's red-brown 0xffb06c48), 0 for none: the head's skin is tinted to it (<see cref="FaceTint"/>).</summary>
         public uint FaceColor;
+        /// <summary>(HRPL v15) A made face's sculpt (the face customiser's JSON: sliders, makeup), or null: the head is shaped and painted by it (<see cref="MadeFaces"/>).</summary>
+        public string Sculpt;
         /// <summary>The tone the head's skin is drawn in: <see cref="Skin"/>, or his face colour where he has one.</summary>
         public Color32 Tone => FaceTint.Tone(Skin, FaceColor);
     }
