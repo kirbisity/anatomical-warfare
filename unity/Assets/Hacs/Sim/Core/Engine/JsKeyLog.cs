@@ -84,6 +84,18 @@ namespace Hacs.Sim.Engine
             return log;
         }
 
+        /// <summary>
+        /// An empty log for an object that is made again each step (the man's intent): the log of the one it replaces, emptied, where there is one
+        /// (nothing reads that one's log once it is replaced), else a new one with room for <paramref name="capacity"/> keys. Then the literal's keys are Set.
+        /// </summary>
+        public static JsKeyLog Cleared(JsKeyLog replaced, int capacity)
+        {
+            if (replaced == null) return new JsKeyLog(capacity);
+            Array.Clear(replaced._keys, 0, replaced._count);
+            replaced._count = 0;
+            return replaced;
+        }
+
         /// <summary>The codec's: a loaded row's keys, and per key whether it held undefined (null where none did).</summary>
         internal static JsKeyLog FromRow(IList<string> keys, IList<bool> undefinedFlags)
         {

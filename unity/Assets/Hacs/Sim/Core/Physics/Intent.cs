@@ -130,7 +130,12 @@ namespace Hacs.Sim.Physics
             intent.HeadOffset = V3.Scale(idle.HeadOffset, H);
             intent.GuardOffset = new Sided<double[]> { L = idle.GuardL, R = idle.GuardR };
             intent.GuardTight = fighter.GuardHigh > 0;
-            intent.JsKeysFrom("stance", "twist", "lean", "dip", "shift", "headOffset", "guardOffset", "guardTight");
+            // (The literal's keys, in its order: the log of the intent this one replaces, emptied and set again, not a new log each step.)
+            IJsKeyLogged replaced = fighter.Intent;
+            JsKeyLog keys = JsKeyLog.Cleared(replaced?.KeyLog, 40);
+            if (replaced != null) replaced.KeyLog = null;
+            keys.Set("stance"); keys.Set("twist"); keys.Set("lean"); keys.Set("dip"); keys.Set("shift"); keys.Set("headOffset"); keys.Set("guardOffset"); keys.Set("guardTight");
+            ((IJsKeyLogged)intent).KeyLog = keys;
             if (runPose > 0)
             {
                 // Running: the guard's sway gives way to the run's lean into the stride; walking, the same pose by the walk's share (gait.js gaitPose).

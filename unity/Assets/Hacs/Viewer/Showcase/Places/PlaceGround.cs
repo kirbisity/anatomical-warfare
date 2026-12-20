@@ -30,10 +30,15 @@ namespace Hacs.Viewer.Showcase.Places
         private static Role PolyHaven(string name, string id, float tile) => new Role { Name = name, Colour = "Assets/ThirdParty/PolyHaven/" + id + "/" + id + "_diff_2k.jpg", Normal = "Assets/ThirdParty/PolyHaven/" + id + "/" + id + "_nor_gl_2k.jpg", Tile = tile };
         private static Role AmbientCg(string name, string id, float tile) => new Role { Name = name, Colour = "Assets/ThirdParty/AmbientCG/" + id + "/" + id + "_2K-JPG_Color.jpg", Normal = "Assets/ThirdParty/AmbientCG/" + id + "/" + id + "_2K-JPG_NormalGL.jpg", Tile = tile };
 
-        /// <summary>A family's four roles in the splat's order: the grass and its straw (the same blades, tinted apart), the bare soil, the rock.</summary>
+        /// <summary>
+        /// A family's four roles in the splat's order: the grass, the straw's ground, the bare soil, the rock. The straw's ground is a dry litter-and-dirt scan
+        /// (forest_ground_04, a straw-brown already), not the green grass scan: tinted per channel to a straw colour, the green scan's leaves came out a saturated
+        /// yellow and its shadows violet (Carrhae's dry: gains 3.2, 1.9, 4.2) and read as flat bright patches; on a scan near the straw's own hue the gains are
+        /// even (2.7, 2.8, 2.3) and its grain holds. The straw itself is the blades stood there.
+        /// </summary>
         public static Role[] RolesOf(string family)
         {
-            Role grass = AmbientCg("grass", "Grass004", 6f), dry = AmbientCg("dry", "Grass004", 6f);
+            Role grass = AmbientCg("grass", "Grass004", 6f), dry = PolyHaven("dry", "forest_ground_04", 4f);
             switch (family)
             {
                 case PlaceFamilies.Dust: return new[] { grass, dry, PolyHaven("soil", "sand_01", 5f), PolyHaven("rock", "sandstone_cracks", 9f) };

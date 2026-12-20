@@ -24,7 +24,7 @@ namespace Hacs.Sim.Physics
         /// <summary>armGone(fighter, side) (physics.js:4001): the elbow broken, or the arm cut off at a joint of ARM_CUTS.</summary>
         public static bool ArmGone(Tables t, Fighter fighter, string side)
         {
-            if (fighter.Broken != null && fighter.Broken.Contains(side + "Elbow")) return true;
+            if (fighter.Broken != null && fighter.Broken.Contains(side == "l" ? "lElbow" : side == "r" ? "rElbow" : side + "Elbow")) return true;
             if (fighter.Severed == null) return false;
             for (int i = 0; i < fighter.Severed.Count; i++)
             {

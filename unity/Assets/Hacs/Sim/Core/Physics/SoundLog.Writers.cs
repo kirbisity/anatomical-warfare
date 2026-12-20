@@ -212,7 +212,10 @@ namespace Hacs.Sim.Physics
         /// </summary>
         public static void SoundStep(World world, Fighter fighter, string side, double[] at, double speed)
         {
-            if (world.Ear == null) return;
+            Ear ear = world.Ear;
+            if (ear == null) return;
+            // (A step the ear is too far off to hear, or nowhere, is dropped by soundEvent; so before its data is made, which is most of them.)
+            if (!Finite(at[0]) || !Finite(at[2]) || JsMath.Hypot(at[0] - ear.X, at[2] - ear.Z) > ear.Radius) return;
             SurfaceSpot ground = Surface.SurfaceUnder(world, at[0], at[1], at[2]);
             double? mass = fighter.Body.MassKg;
             double kit = fighter.Body.GearKg ?? 0;
