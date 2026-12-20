@@ -1,0 +1,509 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using Hacs.Game.Tutorial;
+using Hacs.Menu;
+using Hacs.Menu.UI;
+using Hacs.Player.Tutorial;
+using Hacs.Viewer;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Hacs.Player
+{
+    /// <summary>
+    /// The tutorial walked by the inputs each step asks for (-hacsWalk tutorial): the keys and the clicks go into the live watch's own keys, as the keyboard
+    /// and the mouse put them (LiveKeyboard, LiveMouse: a click on the man is a <c>click-zone-side</c> key, the touch's hold a <c>shove</c> key); the view is
+    /// turned as the mouse's drag turns it (the follow camera's Look). Each step is played until the card says it is done (it then moves on by itself), or
+    /// for its time; a step not done in its time is written as FAIL and skipped by the card's Skip. The finish card's Again, Next and Back to menu, and the
+    /// battle part's mistake and Try again, are pressed on the way.
+    /// </summary>
+    public sealed partial class PlayerProof
+    {
+        // ---- the bot's hands: the keys to hold, the taps to make, fed to the live watch each frame ----
+
+        private readonly HashSet<string> _hold = new HashSet<string>();
+        private readonly HashSet<string> _held = new HashSet<string>();
+        private readonly Queue<string> _taps = new Queue<string>();
+        private Action<LiveKeys, double> _keyboard;
+
+        private void BotPoll(LiveKeys keys, double now)
+        {
+            foreach (string k in new List<string>(_held)) if (!_hold.Contains(k)) { keys.Release(k, now); _held.Remove(k); }
+            foreach (string k in _hold) if (_held.Add(k)) keys.Press(k, now);
+            while (_taps.Count > 0)
+            {
+                string k = _taps.Dequeue();
+                keys.Press(k, now);
+                keys.Release(k, now);
+            }
+        }
+
+        private void Tap(string key) => _taps.Enqueue(key);
+
+        private void Let() { _hold.Clear(); }
+
+        private static LiveWatch Watch => LiveGameFlow.Running?.Watch;
+
+        private static TutorialView Card => CSharpSim.Data?.Tutorial?.Current;
+
+        private static LivePlayer Me => Watch?.Shown?.Player;
+
+        private static Vector3 MeAt => Me == null ? Vector3.zero : new Vector3((float)Me.MeX, 0f, (float)-Me.MeZ);
+
+        /// <summary>The other man nearest him (Unity's axes, on the floor), by the frame drawn; NaN with none.</summary>
+        private static Vector3 Other(out int index)
+        {
+            index = -1;
+            LiveWatch w = Watch;
+            FrameBuffer frame = w?.Viewer?.Drawn;
+            if (frame == null || Me == null) return new Vector3(float.NaN, 0, float.NaN);
+            Vector3 me = MeAt, best = new Vector3(float.NaN, 0, float.NaN);
+            float near = float.MaxValue;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (i == Me.Fighter) continue;
+                Vector3 p = frame.Particle(i, 8);
+                p.y = 0;
+                float d = (p - me).magnitude;
+                if (d < near) { near = d; best = p; index = i; }
+            }
+            return best;
+        }
+
+        private static Vector3 Other() => Other(out _);
+
+        private static float Distance(Vector3 to) => float.IsNaN(to.x) ? float.MaxValue : (to - MeAt).magnitude;
+
+        /// <summary>The walking keys that take him toward <paramref name="goal"/> the way the camera looks (W A S D are the camera's), Shift to run; none once within <paramref name="stop"/>.</summary>
+        private void Steer(Vector3 goal, float stop, bool run = false)
+        {
+            foreach (string k in new[] { "w", "a", "s", "d", "shift" }) _hold.Remove(k);
+            LiveWatch w = Watch;
+            if (w == null || Me == null || float.IsNaN(goal.x)) return;
+            Vector3 to = goal - MeAt;
+            to.y = 0;
+            if (to.magnitude < stop) return;
+            Vector3 f = w.Pad.Target - w.Pad.Eye;
+            f.y = 0;
+            if (f.sqrMagnitude < 1e-6f) f = Vector3.forward;
+            f.Normalize();
+            var r = new Vector3(f.z, 0, -f.x);
+            to.Normalize();
+            float ahead = Vector3.Dot(to, f), side = Vector3.Dot(to, r);
+            if (ahead > 0.38f) _hold.Add("w");
+            if (ahead < -0.38f) _hold.Add("s");
+            if (side > 0.38f) _hold.Add("d");
+            if (side < -0.38f) _hold.Add("a");
+            if (run) _hold.Add("shift");
+        }
+
+        private static Vector3 Js(double[] xz) => new Vector3((float)xz[0], 0f, (float)-xz[1]);
+
+        // ---- the walk ----
+
+        private IEnumerator WalkTutorial()
+        {
+            yield return Step("Battle Mode's tutorial card: the yard part, Start", TutorialStart("part-yard"), "01-yard-start");
+            _keyboard = LiveWatch.KeyboardPoll;
+            LiveWatch.KeyboardPoll = BotPoll;
+            try
+            {
+                for (int i = 0; i < TutorialSteps.All.Count; i++)
+                {
+                    TutorialStep step = TutorialSteps.All[i];
+                    yield return Step("yard " + (i + 1) + " " + step.Key, YardStep(i, step.Key), "02-yard-" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + step.Key);
+                    yield return AfterYardStep(i);
+                }
+                yield return Step("yard's finish card", Until(() => Card != null && Card.Finished && Named("finish-again") != null, 20, "the finish card"), "03-yard-finish");
+                yield return Step("finish card's Again: the yard from its first step", TutorialAgain(), "04-yard-again");
+                yield return Step("Skip through the yard to its finish", SkipAll(), "05-yard-skipped");
+                yield return Step("finish card's Next: the battle part", TutorialNext(), "06-battle-start");
+                for (int i = 0; i < BattleSteps.All.Count; i++)
+                {
+                    string key = BattleSteps.All[i].Key;
+                    yield return Step("battle " + (i + 1) + " " + key, BattleStepOf(i, key), "07-battle-" + (i + 1) + "-" + key);
+                    yield return AfterBattleStep(i);
+                }
+                yield return Step("battle's finish card", Until(() => Card != null && Card.Finished && Named("finish-back") != null, 20, "the finish card"), "08-battle-finish");
+                yield return Step("battle finish card's Again: the battle part afresh", TutorialAgain(), "09-battle-again");
+                yield return Step("Skip tutorial: back to the menu", SkipTutorial(), "10-menu");
+            }
+            finally
+            {
+                Let();
+                LiveWatch.KeyboardPoll = _keyboard;
+            }
+        }
+
+        private IEnumerator TutorialStart(string part)
+        {
+            yield return OpenLevels();
+            yield return PressNamed(part, MenuRoot);
+            yield return PressNamed("start", MenuRoot.Q("tutorial") ?? MenuRoot);
+            GameSession session = GameSession.Current;
+            yield return Until(() => session.Phase != GamePhase.Menu, 10, "the tutorial begun");
+            yield return Until(() => session.Phase != GamePhase.Loading, 240, "loading");
+            yield return Until(() => Card != null && Me != null, 30, "the tutorial's card and the man played");
+            Note(session.Request?.Title + "; card " + Card.Part + " " + (Card.Index + 1) + "/" + Card.Count + " " + Card.Key);
+            yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        /// <summary>The step's card is up (the run on the step at <paramref name="index"/>), else a note of where it is.</summary>
+        private IEnumerator OnStep(int index, string key, float wait = 15f)
+        {
+            yield return Until(() => Card != null && !Card.Finished && (Card.Index >= index), wait, "the card at step " + (index + 1));
+            if (Card.Index != index || Card.Key != key) Note("the card is at " + (Card.Index + 1) + " " + Card.Key);
+        }
+
+        private bool Passed(int index) => Card != null && (Card.Finished || Card.Index > index || Card.Index == index && Card.Done);
+
+        /// <summary>Plays the step's goal with <paramref name="act"/> each frame until it is done or <paramref name="seconds"/> pass; FAIL then.</summary>
+        private IEnumerator Play(int index, float seconds, Func<double, bool> act)
+        {
+            double began = Time.realtimeSinceStartupAsDouble;
+            while (!Passed(index))
+            {
+                double t = Time.realtimeSinceStartupAsDouble - began;
+                if (t > seconds) { Let(); Fail("not done in " + seconds + " s (card " + (Card != null ? Card.Index + 1 + " " + Card.Key + (Card.Done ? " done" : "") : "none") + ", action '" + Me?.Action + "')"); }
+                if (act(t)) { }
+                yield return null;
+            }
+            Let();
+            Note("done");
+        }
+
+        private double _nextTap;
+
+        /// <summary>A tap of <paramref name="key"/> every <paramref name="every"/> s of the step's time.</summary>
+        /// <summary>At a sword's length from the other man: in from beyond 3 m, back (S held) from inside 2 m, where his blows come rather than his grips.</summary>
+        private void Spaced()
+        {
+            Vector3 o = Other();
+            if (float.IsNaN(o.x)) return;
+            if (Distance(o) < 2.0f) { foreach (string k in new[] { "w", "a", "d", "shift" }) _hold.Remove(k); _hold.Add("s"); return; }
+            _hold.Remove("s");
+            Steer(o, 3.0f);
+        }
+
+        private void Every(double t, double every, string key)
+        {
+            if (t < _nextTap) return;
+            _nextTap = t + every;
+            Tap(key);
+        }
+
+        private IEnumerator YardStep(int index, string key)
+        {
+            yield return OnStep(index, key);
+            _nextTap = 0;
+            int phase = 0;
+            double phaseAt = 0;
+            bool Locked() => Me != null && Me.Is(LivePlayer.Locked);
+            switch (key)
+            {
+                case "look":
+                    yield return Play(index, 20, t => { Watch.Pad.Follow.Look(0.05, 0, Watch.Now); return true; });
+                    break;
+                case "move":
+                    yield return Play(index, 30, t => { Steer(Other(), 1.6f); return true; });
+                    break;
+                case "lock":
+                    yield return Play(index, 15, t => { Every(t, 2.0, "tab"); return true; });
+                    break;
+                case "strike":
+                {
+                    string[] cuts = { "click-head-l", "click-body-r", "click-legs-l", "click-body-l", "click-head-r" };
+                    int n = 0;
+                    yield return Play(index, 30, t => { Steer(Other(), 1.5f); if (t >= _nextTap) { _nextTap = t + 1.3; Tap(cuts[n++ % cuts.Length]); } return true; });
+                    break;
+                }
+                case "combo":
+                    yield return Play(index, 30, t => { Steer(Other(), 1.5f); if (t >= _nextTap) { _nextTap = t + 1.6; Tap("click-body-l"); phaseAt = t; phase = 1; } else if (phase == 1 && t - phaseAt > 0.2) { Tap("click-body-l"); phase = 0; } return true; });
+                    break;
+                case "shove":
+                    // (the mouse's press-and-hold, which the card asks for: the touch's hold sends this key; see the walk's note on the mouse)
+                    yield return Play(index, 20, t => { Steer(Other(), 1.3f); Every(t, 1.2, "shove"); return true; });
+                    break;
+                case "guard":
+                    yield return Play(index, 20, t => { _hold.Add("t"); return true; });
+                    break;
+                case "evade":
+                    yield return Play(index, 60, t =>
+                    {
+                        // first the step out as his blows come (a tap of E now and then near him), then a run at him from a few strides off and E
+                        if (t < 20) { Steer(Other(), 1.8f); Every(t, 0.45, "e"); return true; }
+                        double c = (t - 20) % 8;
+                        Vector3 o = Other();
+                        if (c < 3.5) { Vector3 away = MeAt + (MeAt - o).normalized * 5f; Steer(away, 0.5f); }
+                        else { Steer(o, 0.3f, run: true); if (Distance(o) < 2.6f) Every(t, 0.3, "e"); }
+                        return true;
+                    });
+                    break;
+                case "pickUp":
+                    yield return Play(index, 30, t =>
+                    {
+                        if (!string.IsNullOrEmpty(Me?.Action)) { Let(); Every(t, 0.6, "f"); return true; }
+                        Vector3 sword = Loose();
+                        Steer(float.IsNaN(sword.x) ? MeAt : sword, 0.4f);
+                        return true;
+                    });
+                    break;
+                case "unlock":
+                    yield return Play(index, 15, t => { if (Locked()) Every(t, 2.0, "tab"); return true; });
+                    break;
+                case "jumpRun":
+                    yield return Play(index, 30, t =>
+                    {
+                        Vector3 o = Other();
+                        Vector3 away = float.IsNaN(o.x) ? MeAt + Vector3.forward * 6f : MeAt + (MeAt - o).normalized * 6f + new Vector3(2f, 0, 0);
+                        Steer(away, 0.1f, run: true);
+                        if (t > 1.6) Every(t, 1.5, " ");
+                        return true;
+                    });
+                    break;
+                case "bow":
+                    yield return Play(index, 30, t =>
+                    {
+                        if (!string.IsNullOrEmpty(Me?.Action) && Distance(Js(YardSpec.BowAt)) < 2.5f) { Let(); Every(t, 0.6, "f"); return true; }
+                        Steer(Js(YardSpec.BowAt), 0.3f);
+                        return true;
+                    });
+                    break;
+                case "shoot":
+                    yield return Play(index, 45, t => { if (!Locked()) Every(t, 1.5, "tab"); else Every(t, 1.4, "f"); return true; });
+                    break;
+                case "sidearm":
+                    yield return Play(index, 15, t => { Every(t, 2.0, "."); return true; });
+                    break;
+                case "brawl":
+                    yield return Play(index, 45, t =>
+                    {
+                        Vector3 o = Other();
+                        Steer(o, 1.2f);
+                        if (Me != null && Me.Action != null && Me.Action.Length > 0 && t < 30) Every(t, 0.7, "f");
+                        else Every(t, 0.6, t % 2 < 1 ? "click-body-l" : "click-head-r");
+                        return true;
+                    });
+                    break;
+                case "armour":
+                    yield return Play(index, 40, t =>
+                    {
+                        if (!string.IsNullOrEmpty(Me?.Action) && Distance(Js(YardSpec.StandAt)) < 2.5f) { Let(); Every(t, 0.6, "f"); return true; }
+                        Steer(Js(YardSpec.StandAt), 0.4f);
+                        return true;
+                    });
+                    break;
+                case "deflect":
+                    yield return Play(index, 60, t => { if (!Locked()) Every(t, 1.5, "tab"); Spaced(); Every(t, 0.3, "t"); return true; });
+                    break;
+                case "bigDeflect":
+                {
+                    // (a late tap: taps at every spacing from 0.2 to 0.55 s, so one lands at the blow's last moment)
+                    double every = 0.2;
+                    yield return Play(index, 90, t => { if (!Locked()) { Every(t, 1.5, "tab"); return true; } Spaced(); if (t >= _nextTap) { _nextTap = t + every; every = every >= 0.55 ? 0.2 : every + 0.05; Tap("t"); } return true; });
+                    break;
+                }
+                case "execute":
+                    yield return Play(index, 90, t =>
+                    {
+                        if (!Locked()) { Every(t, 1.5, "tab"); return true; }
+                        Steer(Other(), 1.4f);
+                        if (Me != null && Me.Action != null && Me.Action.Length > 0) Every(t, 0.3, "f");
+                        else Every(t, 0.3, t % 1 < 0.5 ? "t" : "click-head-m");
+                        return true;
+                    });
+                    break;
+                default:
+                    Fail("no driver for the step " + key);
+                    break;
+            }
+        }
+
+        private static Vector3 Loose()
+        {
+            var loose = Watch?.Shown?.Loose;
+            if (loose == null) return new Vector3(float.NaN, 0, float.NaN);
+            foreach (LooseWeapon w in loose) if (w.Dropped) return new Vector3(w.Arms[0], 0, w.Arms[2]);
+            return new Vector3(float.NaN, 0, float.NaN);
+        }
+
+        private Button CardButton(string word)
+        {
+            TutorialOverlay overlay = TutorialOverlay.Running;
+            if (overlay == null) return null;
+            return Texted(HudWords.Of(LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString()), word), overlay.GetComponent<UIDocument>().rootVisualElement);
+        }
+
+        /// <summary>After a yard step: where it was not done, the card's Skip takes the run on (its failure is in the row already).</summary>
+        private IEnumerator AfterYardStep(int index)
+        {
+            Let();
+            if (Card == null || Card.Finished || Card.Index > index) yield break;
+            if (Card.Index < index) yield break;   // (died and begun again earlier: the next step's wait reports it)
+            Button skip = CardButton(Card.Done ? "next" : "skip");
+            if (skip != null) Submit(skip);
+            else CSharpSim.Data.Tutorial.RequestSkip();
+            double until = Time.realtimeSinceStartupAsDouble + 10;
+            while (!(Card == null || Card.Finished || Card.Index > index) && Time.realtimeSinceStartupAsDouble < until) yield return null;
+            if (Card != null && !Card.Finished && Card.Index <= index) Line("  the card did not move past step " + (index + 1) + " on Skip");
+        }
+
+        private IEnumerator TutorialAgain()
+        {
+            yield return PressNamed("finish-again");
+            yield return Until(() => Card != null && !Card.Finished && Card.Index == 0, 30, "the part from its first step");
+            Note("card " + Card.Part + " " + (Card.Index + 1) + "/" + Card.Count + " " + Card.Key);
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        private IEnumerator SkipAll()
+        {
+            int presses = 0;
+            while (Card != null && !Card.Finished && presses < 40)
+            {
+                int at = Card.Index;
+                Button skip = CardButton(Card.Done ? "next" : "skip");
+                Expect(skip != null, "no Skip on the card at step " + (at + 1));
+                Submit(skip);
+                presses++;
+                yield return Until(() => Card == null || Card.Finished || Card.Index != at, 10, "Skip past step " + (at + 1));
+            }
+            Expect(Card != null && Card.Finished, "not at the finish after " + presses + " Skips");
+            Note(presses + " Skips");
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        private IEnumerator TutorialNext()
+        {
+            yield return PressNamed("finish-next");
+            GameSession session = GameSession.Current;
+            yield return Until(() => Card != null && Card.Part == TutorialGuide.Battle && Me != null, 240, "the battle part's card");
+            Note(session.Request?.Title + "; card " + (Card.Index + 1) + "/" + Card.Count + " " + Card.Key);
+            yield return new WaitForSecondsRealtime(2f);
+        }
+
+        private IEnumerator SkipTutorial()
+        {
+            // (the corner's Skip tutorial, there while a part is on: the battle part has just begun again)
+            yield return PressNamed("tutorial-skip-all");
+            yield return Until(() => AtMenu(), 60, "the menu");
+        }
+
+        // ---- the battle part ----
+
+        private static readonly List<int> RedFoot = new List<int>(), Blue = new List<int>();
+
+        /// <summary>The nearest of the spearmen to any of his gunners (m), from the frame drawn.</summary>
+        private static float Nearest()
+        {
+            LiveWatch w = Watch;
+            FrameBuffer frame = w?.Viewer?.Drawn;
+            if (frame == null) return float.MaxValue;
+            float best = float.MaxValue;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if (w.Shown.Fighter(i).Corner != 0 || w.Shown.Fighter(i).Horse != null) continue;
+                Vector3 a = frame.Particle(i, 8);
+                for (int j = 0; j < frame.FighterCount; j++)
+                {
+                    if (w.Shown.Fighter(j).Corner == 0) continue;
+                    Vector3 b = frame.Particle(j, 8);
+                    a.y = b.y = 0;
+                    best = Mathf.Min(best, (a - b).magnitude);
+                }
+            }
+            return best;
+        }
+
+        private static Vector3 Centre(int corner, bool foot)
+        {
+            LiveWatch w = Watch;
+            FrameBuffer frame = w?.Viewer?.Drawn;
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            if (frame == null) return new Vector3(float.NaN, 0, float.NaN);
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if ((w.Shown.Fighter(i).Corner == 0) != (corner == 0)) continue;
+                if (foot && w.Shown.Fighter(i).Horse != null) continue;
+                Vector3 p = frame.Particle(i, 8);
+                p.y = 0;
+                sum += p;
+                n++;
+            }
+            return n == 0 ? new Vector3(float.NaN, 0, float.NaN) : sum / n;
+        }
+
+        private IEnumerator BattleStepOf(int index, string key)
+        {
+            yield return OnStep(index, key, 30f);
+            _nextTap = 0;
+            int phase = 0;
+            switch (key)
+            {
+                case "line":
+                    yield return Play(index, 40, t => { if (t >= _nextTap) { _nextTap = t + 8; Tap("g"); phase = 1; } else if (phase == 1 && t > _nextTap - 7.5) { Tap("z"); phase = 0; } return true; });
+                    break;
+                case "toggle":
+                    yield return Play(index, 50, t =>
+                    {
+                        if (t >= _nextTap) { _nextTap = t + 12; phase = 1; Tap("g"); }
+                        else if (phase == 1 && t > _nextTap - 11.6) { Tap("x"); phase = 2; }
+                        else if (phase == 2 && t > _nextTap - 7) { Tap("g"); phase = 3; }
+                        else if (phase == 3 && t > _nextTap - 6.6) { Tap("z"); phase = 0; }
+                        return true;
+                    });
+                    break;
+                case "march":
+                    yield return Play(index, 50, t =>
+                    {
+                        if (t >= _nextTap) { _nextTap = t + 15; phase = 1; Tap("6"); }
+                        else if (phase == 1 && t > _nextTap - 10) { Tap("5"); phase = 2; }
+                        else if (phase == 2 && t > _nextTap - 6) { Tap("9"); phase = 0; }
+                        return true;
+                    });
+                    break;
+                case "fire":
+                {
+                    // the mistake first (fired far too soon), its Try again, then the fire held till they are within the guns' range
+                    yield return new WaitForSecondsRealtime(1f);
+                    Tap("h");
+                    yield return Until(() => Card != null && Card.Mistake != null, 10, "the early volley's mistake");
+                    double range = Card.GuideRange;
+                    Note("mistake '" + Card.Mistake + "', range " + range.ToString("F1", CultureInfo.InvariantCulture) + " m");
+                    yield return Shot(_walkPath + "-07-battle-4-mistake");
+                    Button retry = CardButton("tryAgain");
+                    Expect(retry != null, "no Try again on the mistake");
+                    Submit(retry);
+                    yield return Until(() => Card != null && Card.Mistake == null, 10, "the mistake put away by Try again");
+                    float fireAt = (float)(range > 1 ? range - 1.5 : 13);
+                    bool fired = false;
+                    yield return Play(index, 120, t => { if (!fired && Nearest() <= fireAt) { Tap("h"); fired = true; Note("fired at " + Nearest().ToString("F1", CultureInfo.InvariantCulture) + " m"); } return true; });
+                    break;
+                }
+                case "charge":
+                    yield return Play(index, 120, t =>
+                    {
+                        Vector3 red = Centre(0, true), blue = Centre(1, false);
+                        if (float.IsNaN(blue.x) || float.IsNaN(red.x)) return true;
+                        Vector3 way = (blue - red).normalized;
+                        var across = new Vector3(way.z, 0, -way.x);
+                        Vector3 behind = blue + way * 8f;
+                        Vector3 flank = (red + blue) * 0.5f + across * 14f;
+                        if (phase == 0 && Distance(flank) < 4f) phase = 1;
+                        if (phase == 1 && Distance(behind) < 4f) phase = 2;
+                        Steer(phase == 0 ? flank : phase == 1 ? behind + across * 4f : blue, 0.5f, run: true);
+                        return true;
+                    });
+                    break;
+                default:
+                    Fail("no driver for the battle step " + key);
+                    break;
+            }
+        }
+
+        private IEnumerator AfterBattleStep(int index) => AfterYardStep(index);
+    }
+}

@@ -25,7 +25,7 @@ namespace Hacs.Player
     /// world hashes, to be compared with the replay's), the way back to the menu with no sidecar left, and <c>proof.txt</c>. It quits when it is done.
     /// A player started without the flag is untouched by this class.
     /// </summary>
-    public sealed class PlayerProof : MonoBehaviour
+    public sealed partial class PlayerProof : MonoBehaviour
     {
         private string _dir;
         private readonly StringBuilder _report = new StringBuilder();
@@ -69,6 +69,13 @@ namespace Hacs.Player
                 if (battle >= 0 && battle + 1 < args.Length) proof._battle = args[battle + 1];
                 int speed = Array.IndexOf(args, "-hacsSpeed");
                 if (speed >= 0 && speed + 1 < args.Length) float.TryParse(args[speed + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._speed);
+                Application.logMessageReceived += proof.Heard;
+            }
+            // (gap items C3, D1, R4, T4) -hacsWalk [paths]: the main paths walked by their screens' own buttons, walk.md (PlayerProof.Walk.cs)
+            int walk = Array.IndexOf(args, "-hacsWalk");
+            if (walk >= 0)
+            {
+                proof._walk = walk + 1 < args.Length && !args[walk + 1].StartsWith("-", StringComparison.Ordinal) ? args[walk + 1] : "all";
                 Application.logMessageReceived += proof.Heard;
             }
             // (slice U-BIGPROOF) -hacsBattle <key> [-hacsSeconds n] without -hacsModes: a large battle started directly, run live uncapped for n seconds, battle.txt written
@@ -608,7 +615,7 @@ namespace Hacs.Player
         private IEnumerator Run(string fight)
         {
             bool ok = false;
-            IEnumerator body = _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
+            IEnumerator body = _walk != null ? WalkBody() : _modes != null ? ModesBody() : _simBenchKey != null ? SimBenchBody() : _bigKey != null ? BattleBody() : Body(fight);
             while (true)
             {
                 try { if (!body.MoveNext()) { ok = true; break; } }
