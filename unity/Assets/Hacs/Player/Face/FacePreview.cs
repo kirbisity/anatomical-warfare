@@ -206,9 +206,16 @@ namespace Hacs.Player.FaceMaker
             _head?.Dispose();
             _head = null;
             _heads?.Dispose();
-            if (_rig != null) UnityEngine.Object.Destroy(_rig);
-            if (_target != null) { _target.Release(); UnityEngine.Object.Destroy(_target); }
-            if (_material != null) UnityEngine.Object.Destroy(_material);
+            if (_rig != null) Destroy(_rig);
+            if (_target != null) { _target.Release(); Destroy(_target); }
+            if (_material != null) Destroy(_material);
+        }
+
+        // (an editor tool's preview, FaceHeadShots, is freed out of play mode, where Destroy is not allowed)
+        private static void Destroy(UnityEngine.Object thing)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
         }
     }
 }
