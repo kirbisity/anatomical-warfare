@@ -1807,6 +1807,42 @@
     "en": "Just watch",
     "zh": "只看不打"
   },
+  "duel.kicker": {
+    "en": "DUEL · 2 MEN",
+    "zh": "单挑 · 2人"
+  },
+  "duel.duel-sengoku.title": {
+    "en": "Duel in Sekigahara's wood",
+    "zh": "关原林中决斗"
+  },
+  "duel.duel-sengoku.note": {
+    "en": "A plate knight against a Tosei samurai, in the mist among the trees.",
+    "zh": "板甲骑士对阵当世具足武士，在林间的雾中。"
+  },
+  "duel.duel-colosseum.title": {
+    "en": "Duel in the Colosseum",
+    "zh": "斗兽场决斗"
+  },
+  "duel.duel-colosseum.note": {
+    "en": "A murmillo against a retiarius, on the sand under the awning.",
+    "zh": "鱼盔斗士对阵网斗士，在遮阳篷下的沙场上。"
+  },
+  "duel.watch": {
+    "en": "Watch",
+    "zh": "观战"
+  },
+  "duel.play": {
+    "en": "Play {name}",
+    "zh": "扮演{name}"
+  },
+  "duel.watchNote": {
+    "en": "Both men fight on their own; you watch, and can speed it or slow it.",
+    "zh": "两人各自交手；你在一旁观看，可以加快或放慢。"
+  },
+  "duel.playNote": {
+    "en": "You play {name}: W A S D walk, J K U L strike, T guards, Tab locks on. F1 shows every key.",
+    "zh": "你扮演{name}：W A S D 移动，J K U L 出招，T 防守，Tab 锁定对手。按 F1 查看全部按键。"
+  },
   "fight.pickSide": {
     "en": "Which side do you take?",
     "zh": "你要扮演哪一方？"

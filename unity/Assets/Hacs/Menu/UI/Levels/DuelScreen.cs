@@ -13,24 +13,26 @@ namespace Hacs.Menu.UI
         private readonly ScreenHead _head;
         private readonly Button[] _modes = new Button[3];
         private readonly Label _note;
+        private readonly Strings _strings;
         private int _playAs = -1;
 
         public DuelScreen(VisualTreeAsset layout, Strings strings, Duel duel)
         {
             _duel = duel;
+            _strings = strings;
             Root = layout.CloneTree();
             Root.StretchToParentSize();
             _head = new ScreenHead(Root.Q("head"), strings);
             _head.Back += () => Back?.Invoke();
-            _head.Bind(duel.Title, duel.Note);
+            _head.Bind(duel.TitleIn(strings), duel.NoteIn(strings));
             foreach (Button button in Root.Query<Button>().ToList()) button.RemoveFromClassList(Button.ussClassName);
             Root.Q<CornerBrackets>().GrowOn(Root.Q("setup"), 24f);
-            Root.Q<Label>("duel-kicker").text = duel.Kicker;
-            Root.Q<Label>("duel-name").text = duel.Title;
-            Root.Q<Label>("duel-note").text = duel.Note;
+            Root.Q<Label>("duel-kicker").text = duel.KickerIn(strings);
+            Root.Q<Label>("duel-name").text = duel.TitleIn(strings);
+            Root.Q<Label>("duel-note").text = duel.NoteIn(strings);
             _note = Root.Q<Label>("mode-note");
             string[] names = { "mode-watch", "mode-red", "mode-blue" };
-            string[] words = { "Watch", "Play " + duel.Red, "Play " + duel.Blue };
+            string[] words = { strings.T("duel.watch"), Play(duel.ManIn(strings, 0)), Play(duel.ManIn(strings, 1)) };
             for (int i = 0; i < 3; i++)
             {
                 int player = i - 1;
@@ -63,8 +65,10 @@ namespace Hacs.Menu.UI
         {
             _playAs = player;
             for (int i = 0; i < 3; i++) _modes[i].EnableInClassList("on", player == i - 1);
-            _note.text = player < 0 ? "Both men fight on their own; you watch, and can speed it or slow it."
-                : "You play " + (player == 0 ? _duel.Red : _duel.Blue) + ": W A S D walk, J K U L strike, T guards, Tab locks on. F1 shows every key.";
+            _note.text = player < 0 ? _strings.T("duel.watchNote")
+                : _strings.T("duel.playNote", new System.Collections.Generic.Dictionary<string, string> { ["name"] = _duel.ManIn(_strings, player) });
         }
+
+        private string Play(string name) => _strings.T("duel.play", new System.Collections.Generic.Dictionary<string, string> { ["name"] = name });
     }
 }

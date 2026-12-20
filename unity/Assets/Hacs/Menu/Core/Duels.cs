@@ -9,9 +9,30 @@ namespace Hacs.Menu
     /// </summary>
     public sealed class Duel
     {
+        /// <summary>`Title`, `Kicker` and `Note` are the English of the card's words (the ui strings `duel.{Key}.title`, `duel.kicker`, `duel.{Key}.note`, which the
+        /// screens show in the language in force: <see cref="TitleIn"/>); `Red` and `Blue` the two men's names as the data keeps them (put in the language by Strings.Name).</summary>
         public string Key, Fight, Title, Kicker, Note, Red, Blue, Why;
         public int Seed;
         public bool Live = true;
+
+        /// <summary>The card's title in the language in force (the English here where the strings have none).</summary>
+        public string TitleIn(Strings strings) => Word(strings, "duel." + Key + ".title", Title);
+
+        /// <summary>The card's kicker ("DUEL · 2 MEN") in the language in force.</summary>
+        public string KickerIn(Strings strings) => Word(strings, "duel.kicker", Kicker);
+
+        /// <summary>The card's note in the language in force.</summary>
+        public string NoteIn(Strings strings) => Word(strings, "duel." + Key + ".note", Note);
+
+        /// <summary>The red man's (0) or the blue man's (1) name in the language in force.</summary>
+        public string ManIn(Strings strings, int side) => strings == null ? (side == 0 ? Red : Blue) : strings.Name(side == 0 ? Red : Blue);
+
+        private static string Word(Strings strings, string key, string english)
+        {
+            if (strings == null) return english;
+            string word = strings.T(key);
+            return word == key ? english : word;
+        }
     }
 
     public static class Duels
@@ -52,6 +73,12 @@ namespace Hacs.Menu
 
         public static Duel Duel { get; private set; }
         public static int PlayAs { get; private set; } = -1;
+
+        /// <summary>
+        /// The menu's words (its Strings, following the language as it is switched), handed over as the request is: the live scene has no menu router, and its
+        /// loading card reads its words from here (ui strings `load.loading`). Null where no menu has opened (a run started straight into the live scene).
+        /// </summary>
+        public static Strings Words { get; set; }
         public static bool Pending => Duel != null;
 
         /// <summary>The last request of any mode handed over (kept after the live scene takes it): what a rematch re-sends. Null before any.</summary>

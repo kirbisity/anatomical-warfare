@@ -128,6 +128,17 @@ namespace Hacs.Player
             return Hacs.Menu.UI.MenuRouter.StartGame(request);
         }
 
+        /// <summary>The language in force is Chinese: the menu's words where a menu opened, else the stored choice (as the HUD reads it).</summary>
+        private static bool Chinese()
+        {
+            Strings words = LiveLaunch.Words;
+            if (words != null) return words.Lang == Lang.Zh;
+            return LangChoice.Initial(PlayerPrefs.GetString(LangChoice.StorageKey, ""), Application.systemLanguage.ToString()) == Lang.Zh;
+        }
+
+        /// <summary>The card's "Loading" in the language in force (ui strings `load.loading`); English where no menu handed its words over.</summary>
+        private static string LoadingWord() => LiveLaunch.Words?.T("load.loading") ?? "Loading";
+
         private void OnGUI()
         {
             GameSession session = GameSession.Current;
@@ -145,6 +156,11 @@ namespace Hacs.Player
             _line ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(15 * scale), normal = { textColor = new Color(0.75f, 0.72f, 0.66f) } };
             // the battle's place and date over the title and its blurb under it (main.js levelLoadInfo: kicker, title, line)
             _blurb ??= new GUIStyle(_line) { wordWrap = true, alignment = TextAnchor.UpperCenter };
+            // (Chinese words need a font that has them: the menus' Noto Sans SC, where the language in force is Chinese; the default skin's font has none)
+            Font font = Chinese() ? Hacs.Menu.UI.CjkFonts.Imgui : null;
+            _title.font = font;
+            _line.font = font;
+            _blurb.font = font;
             GameRequest request = session.Request;
             float top = Screen.height * 0.36f;
             if (!string.IsNullOrEmpty(request?.Kicker)) GUI.Label(new Rect(0, top, Screen.width, 30 * scale), request.Kicker, _line);
@@ -156,7 +172,7 @@ namespace Hacs.Player
                 GUI.Label(new Rect((Screen.width - width) / 2f, below, width, 90 * scale), request.Line, _blurb);
                 below += 96 * scale;
             }
-            GUI.Label(new Rect(0, below, Screen.width, 30 * scale), "Loading" + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
+            GUI.Label(new Rect(0, below, Screen.width, 30 * scale), LoadingWord() + new string('.', 1 + (int)(Time.realtimeSinceStartup * 2) % 3), _line);
         }
     }
 }

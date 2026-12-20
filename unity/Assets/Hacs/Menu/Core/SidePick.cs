@@ -54,7 +54,7 @@ namespace Hacs.Menu
 
         /// <summary>
         /// The loading card of every mode but a battle card and a custom battle (main.js matchLoadInfo and the menuGame entries): Deadliest Warrior's two
-        /// fighters under its name, a roster bench under "Test bench", the sandbox and the tutorials by name. The request's English title (two names joined
+        /// fighters under its name, a roster bench under "Test bench", the sandbox and the tutorials by name, a flagship duel by its card's words. The request's English title (two names joined
         /// by " against ", as the menus make it) is put in the language in force. A request that has a kicker already (a battle's) is left as it is.
         /// </summary>
         public static void ForRun(GameRequest request, Strings strings)
@@ -81,6 +81,14 @@ namespace Hacs.Menu
                     break;
                 case GameModeKeys.Tutorial:
                     request.Title = strings.T(request.Key == "battle" ? "tutorial.battle" : "menu.levels.yard.title");
+                    break;
+                case GameModeKeys.Duel:
+                    // (a flagship duel: its card's words, kicker, title and note, in the language in force)
+                    Duel duel = Duels.Find(request.Key);
+                    if (duel == null) break;
+                    request.Kicker = duel.KickerIn(strings);
+                    request.Title = duel.TitleIn(strings);
+                    request.Line = duel.NoteIn(strings);
                     break;
             }
         }
