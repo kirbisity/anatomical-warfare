@@ -70,6 +70,27 @@ namespace Hacs.Viewer
             return e;
         }
 
+        /// <summary>
+        /// The wood a weapon is drawn in where the page's colour for it is a near-black brown (sRGB 42, 28, 20: linear albedo 0.01-0.02), which drew every bow's
+        /// stave, the kontos' shaft, the club and the nu's stock black under any light. Self bows are yew, elm or ash, a golden brown; the composite bows'
+        /// horn-and-sinew backs are covered in bark or lacquered leather, a darker red-brown; the kontos' shaft is the spears' ash (0x7a5530). Keyed by the kind
+        /// and the page's colour: the lacquered black of the yumi and the yari stays, and so does every grip and binding the page drew dark.
+        /// </summary>
+        private static readonly System.Collections.Generic.Dictionary<(string, int), Color32> Woods = new System.Collections.Generic.Dictionary<(string, int), Color32>
+        {
+            [("bow", 0x2a1c14)] = new Color32(150, 104, 62, 0),
+            [("longbow", 0x2a1c14)] = new Color32(150, 104, 62, 0),
+            [("compositeBow", 0x2a1c14)] = new Color32(118, 70, 44, 0),
+            [("chineseBow", 0x2a1c14)] = new Color32(118, 70, 44, 0),
+            [("manchuBow", 0x2a1c14)] = new Color32(118, 70, 44, 0),
+            [("kontos", 0x3a2416)] = new Color32(122, 85, 48, 0),
+            [("clava", 0x3a2416)] = new Color32(110, 78, 48, 0),
+            [("nu", 0x1c1612)] = new Color32(78, 52, 34, 0),
+        };
+
+        private static Color32 Wood(WeaponMeshFile.Entry e, Color32 c) =>
+            e.Kind == 0 && c.a == 0 && Woods.TryGetValue((e.Key, (c.r << 16) | (c.g << 8) | c.b), out Color32 wood) ? wood : c;
+
         /// <summary>The mesh of a file entry as Unity has it: mirrored in z.</summary>
         public static Mesh Make(WeaponMeshFile.Entry e)
         {
@@ -82,7 +103,7 @@ namespace Hacs.Viewer
             {
                 vertices[i] = new Vector3(e.Positions[i * 3], e.Positions[i * 3 + 1], -e.Positions[i * 3 + 2]);
                 normals[i] = new Vector3(e.Normals[i * 3], e.Normals[i * 3 + 1], -e.Normals[i * 3 + 2]);
-                colours[i] = new Color32(e.Rgba[i * 4], e.Rgba[i * 4 + 1], e.Rgba[i * 4 + 2], e.Rgba[i * 4 + 3]);
+                colours[i] = Wood(e, new Color32(e.Rgba[i * 4], e.Rgba[i * 4 + 1], e.Rgba[i * 4 + 2], e.Rgba[i * 4 + 3]));
                 uv[i] = new Vector2(e.Smooth[i] / 255f, e.Metal[i] / 255f);
             }
             var triangles = new int[e.Indices.Length];
