@@ -398,6 +398,47 @@ namespace Hacs.Menu.Setup
             return true;
         }
 
+        // ---- What the side pick and the loading card say of the sides ---------------------------------------------------------------------------
+
+        /// <summary>
+        /// The side as the side pick names it (main.js labelSides): who leads it (the chosen general, else its first man), his faction and how many men
+        /// it has. The words are the data's own English, for <see cref="Strings.Name(string)"/> to put in the language in force.
+        /// </summary>
+        public SideBrief Brief(string corner)
+        {
+            int side = Side(corner);
+            int lead = IsCustom ? General(corner) : -1;
+            if (lead < 0) lead = 0;
+            string leadName = "", faction = "";
+            if (lead < _men[side].Count)
+            {
+                string unit = _men[side][lead].Unit;
+                foreach (SetupUnit each in _units[side])
+                {
+                    if (each.Id != unit) continue;
+                    leadName = each.Label ?? "";
+                    var spec = _content.Factions.Polity(_content.Factions.PolityKey(each.Faction));
+                    faction = spec != null && spec.Has("label") ? spec["label"].Text() : "";
+                    break;
+                }
+            }
+            return new SideBrief(leadName, faction, _men[side].Count);
+        }
+
+        /// <summary>A custom battle's ground as the loading card names it (customLevel's `place`), or null for a battle card (the catalog has its place).</summary>
+        public string PlaceName => IsCustom && _level.Data["place"].Kind == LevelPlain.Kinds.String ? _level.Data["place"].Text() : null;
+
+        /// <summary>A custom battle's own line (customLevel's `blurb`: the armies against each other, on the ground), in both languages; empty for a battle card.</summary>
+        public Hacs.Menu.Localized Blurb
+        {
+            get
+            {
+                LevelPlain blurb = _level.Data["blurb"];
+                if (!IsCustom || blurb.Kind != LevelPlain.Kinds.Object) return default;
+                return new Hacs.Menu.Localized(blurb["en"].Kind == LevelPlain.Kinds.String ? blurb["en"].Text() : null, blurb["zh"].Kind == LevelPlain.Kinds.String ? blurb["zh"].Text() : null);
+            }
+        }
+
         // ---- The man played (a custom battle's; apart from the general: the web's view.lead and `leader` are two things) ----------------------------------------
 
         private MusterMan _played;   // the man the player chose to play, by the man himself; null: the general, else the side's first

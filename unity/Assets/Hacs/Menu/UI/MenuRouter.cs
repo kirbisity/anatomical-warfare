@@ -249,6 +249,9 @@ namespace Hacs.Menu.UI
         {
             // (lane U-FACE: the face the player chose to wear goes with every run, whichever screen began it)
             if (request.FaceJson == null) request.FaceJson = FaceStore().FaceForFight();
+            // the loading card's words for the modes that have no catalog card (main.js matchLoadInfo, the menuGame entries)
+            Strings words = FindAnyObjectByType<MenuRouter>()?._strings;
+            if (words != null) LoadInfo.ForRun(request, words);
             if (!GameSession.Current.Begin(request, out string refusal))
             {
                 Debug.Log("[menu] " + (request.Title ?? request.Mode) + ": " + refusal);
@@ -431,11 +434,29 @@ namespace Hacs.Menu.UI
                 request.Title = _strings.Name(battle.Title);
                 LoadInfo.ForBattle(request, battle, _strings);   // the loading card's place and date and blurb (levelLoadInfo)
             }
-            AskSide(request);
+            AskSide(request, null, TryBriefs(() => Desk.Battle(key)));
+        }
+
+        // The two sides' lead, faction and men of a setup, for the side pick (main.js labelSides); null when the setup cannot be made (the pick then shows the buttons alone).
+        private static SideBrief[] TryBriefs(Func<MusterSheet> sheet)
+        {
+            try { return BriefsOf(sheet()); }
+            catch (Exception e) { Debug.LogException(e); return null; }
+        }
+
+        private static SideBrief[] BriefsOf(MusterSheet sheet) => sheet == null ? null : new[] { sheet.Brief("red"), sheet.Brief("blue") };
+
+        // A side's line on its button, as the page writes it: the faction, then how many men where there are several (fight.fighters).
+        private string BriefLine(SideBrief brief)
+        {
+            var parts = new List<string>();
+            if (brief.Faction.Length > 0) parts.Add(_strings.Name(brief.Faction));
+            if (brief.Count > 1) parts.Add(_strings.T("fight.fighters", new Dictionary<string, string> { ["n"] = brief.Count.ToString() }));
+            return string.Join(" · ", parts);
         }
 
         // main.js askSide: before a battle card starts, Play red / Play blue / Just watch; the answer is the request's PlayAs (the side the player controls, or none).
-        private void AskSide(GameRequest request, Func<SideChoice, GameRequest> build = null)
+        private void AskSide(GameRequest request, Func<SideChoice, GameRequest> build = null, SideBrief[] briefs = null)
         {
             if (document == null) { StartGame(request); return; }
             _overlay?.RemoveFromHierarchy();
@@ -461,16 +482,29 @@ namespace Hacs.Menu.UI
                     _overlay?.RemoveFromHierarchy();
                     _overlay = null;
                     StartGame(build != null ? build(picked) : SidePick.Apply(request, picked));
-                }) { name = "side-" + choice.ToString().ToLowerInvariant(), text = _strings.T(SidePick.WordKey(choice)) };
+                }) { name = "side-" + choice.ToString().ToLowerInvariant(), text = SideText(choice, briefs) };
                 button.style.fontSize = 18;
                 button.style.minWidth = 220;
                 button.style.marginTop = 6;
+                button.style.whiteSpace = WhiteSpace.Normal;
                 _overlay.Add(button);
             }
             var cancel = new Button(() => { _overlay?.RemoveFromHierarchy(); _overlay = null; }) { name = "side-cancel", text = SetupWords.Of(_strings, "back") };
             cancel.style.marginTop = 14;
             _overlay.Add(cancel);
             document.rootVisualElement.Add(_overlay);
+        }
+
+        // A side button's words: "Play red" and, under it, who leads the side, his faction and its men (main.js labelSides: Play as, the lead's name, the rest); Watch has no side.
+        private string SideText(SideChoice choice, SideBrief[] briefs)
+        {
+            string word = _strings.T(SidePick.WordKey(choice));
+            if (briefs == null || choice == SideChoice.Watch) return word;
+            SideBrief brief = briefs[choice == SideChoice.Red ? 0 : 1];
+            if (brief.Count == 0) return word;
+            string lead = _strings.Name(brief.Lead);
+            string line = BriefLine(brief);
+            return word + (lead.Length > 0 ? "\n" + lead : "") + (line.Length > 0 ? "\n" + line : "");
         }
 
         // ---- The battle setup and the custom battle (slices S3, S4) -------------------------------------------------------------------------------
@@ -527,6 +561,7 @@ namespace Hacs.Menu.UI
                     int seed = Environment.TickCount & 0xFFFFF;
                     GameRequest request = sheet.Request(seed);
                     request.Title = SetupWords.Of(_strings, "custom");
+                    LoadInfo.ForCustom(request, sheet.PlaceName, sheet.Blurb, _strings);
                     // the same side pick as a battle card's; the sheet takes the answer first (the file's lead follows the side played), and the fight is kept for the next visit
                     AskSide(request, choice =>
                     {
@@ -534,8 +569,10 @@ namespace Hacs.Menu.UI
                         LastCustom.Keep(sheet.Save());
                         GameRequest asked = sheet.Request(seed);
                         asked.Title = request.Title;
+                        asked.Kicker = request.Kicker;
+                        asked.Line = request.Line;
                         return asked;
-                    });
+                    }, BriefsOf(sheet));
                 };
                 picker.Chosen += sheet =>
                 {
@@ -566,6 +603,8 @@ namespace Hacs.Menu.UI
                 GameRequest request = sheet.Request(Environment.TickCount & 0xFFFFF);
                 if (sheet.IsCustom) LastCustom.Keep(sheet.Save()); // the custom battle is remembered for the next visit (custombattle.js writeCustomBattle)
                 request.Title = title;
+                if (sheet.IsCustom) LoadInfo.ForCustom(request, sheet.PlaceName, sheet.Blurb, _strings);
+                else if (_catalog.Battles.TryGetValue(sheet.Title, out Battle card)) LoadInfo.ForBattle(request, card, _strings);
                 StartGame(request);
             };
             Push(screen.Root, LevelsScreen.PosterGroup, screen);

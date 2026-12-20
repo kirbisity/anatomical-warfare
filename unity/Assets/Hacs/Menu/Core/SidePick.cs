@@ -41,5 +41,48 @@ namespace Hacs.Menu
             request.Kicker = strings.Name(battle.Place);
             request.Line = strings.Name(battle.Blurb);
         }
+
+        /// <summary>A custom battle's loading card: its ground as the kicker, its own line (the armies against each other, on the ground) under the title.</summary>
+        public static void ForCustom(GameRequest request, string place, Localized blurb, Strings strings)
+        {
+            if (!string.IsNullOrEmpty(place)) request.Kicker = strings.Name(place);
+            string line = strings.Name(blurb);
+            if (!string.IsNullOrEmpty(line)) request.Line = line;
+        }
+
+        private const string VersusJoin = " against ", BenchLead = "Test bench: ";
+
+        /// <summary>
+        /// The loading card of every mode but a battle card and a custom battle (main.js matchLoadInfo and the menuGame entries): Deadliest Warrior's two
+        /// fighters under its name, a roster bench under "Test bench", the sandbox and the tutorials by name. The request's English title (two names joined
+        /// by " against ", as the menus make it) is put in the language in force. A request that has a kicker already (a battle's) is left as it is.
+        /// </summary>
+        public static void ForRun(GameRequest request, Strings strings)
+        {
+            if (request == null || request.Kicker != null) return;
+            switch (request.Mode)
+            {
+                case GameModeKeys.Versus:
+                    request.Kicker = strings.T("menu.home.versus.title");
+                    int at = request.Title == null ? -1 : request.Title.IndexOf(VersusJoin, System.StringComparison.Ordinal);
+                    if (at > 0)
+                        request.Title = strings.T("load.versus", new Dictionary<string, string>
+                        {
+                            ["red"] = strings.Name(request.Title.Substring(0, at)),
+                            ["blue"] = strings.Name(request.Title.Substring(at + VersusJoin.Length)),
+                        });
+                    break;
+                case GameModeKeys.Bench:
+                    request.Kicker = strings.T("bench.kicker");
+                    if (request.Title != null && request.Title.StartsWith(BenchLead, System.StringComparison.Ordinal)) request.Title = strings.Name(request.Title.Substring(BenchLead.Length));
+                    break;
+                case GameModeKeys.Sandbox:
+                    request.Title = strings.T("menu.home.sandbox.title");
+                    break;
+                case GameModeKeys.Tutorial:
+                    request.Title = strings.T(request.Key == "battle" ? "tutorial.battle" : "menu.levels.yard.title");
+                    break;
+            }
+        }
     }
 }
