@@ -800,7 +800,8 @@ namespace Hacs.Viewer.Showcase
             Shader.SetGlobalVector("_HacsAirTone", l.AirTone);
             _ambientHave = false;
             _probeAge = 1 << 20; _probeTaken = false; _probeWait = 0; _probeAgain = false; _probeRetries = 0;
-            viewer.ViewCamera.clearFlags = CameraClearFlags.Skybox;
+            // (under a closed sky the rig's dome is the sky, not the family's: see UnderLid)
+            viewer.ViewCamera.clearFlags = UnderLid ? CameraClearFlags.SolidColor : CameraClearFlags.Skybox;
             viewer.ViewCamera.backgroundColor = l.FogColour;
 
             if (lookVolume != null) lookVolume.sharedProfile = LookProfile(_look);
@@ -811,6 +812,7 @@ namespace Hacs.Viewer.Showcase
                 probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
                 probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
                 probe.enabled = true;   // (a blown take on the place before may have switched it off; this take must draw)
+                SkyOfProbe();
                 ProbeTarget(true);
                 probe.RenderProbe();
                 _probeDue = 2;
@@ -873,6 +875,7 @@ namespace Hacs.Viewer.Showcase
                 probe.transform.position = want;
                 _probeAt = want;
                 probe.intensity = Profile.Reflection;
+                SkyOfProbe();
                 probe.timeSlicingMode = sliced ? ReflectionProbeTimeSlicingMode.IndividualFaces : ReflectionProbeTimeSlicingMode.NoTimeSlicing;
                 // (a new place's first take starts from black, not from the last place's picture, which its ground would mirror into it: on the iPhone target the
                 // sweep's edoMansion, taken after cajamarca, went NaN whole where taken alone it was sound)
@@ -963,6 +966,46 @@ namespace Hacs.Viewer.Showcase
                 RenderTexture.active = was;
             }
             if (probe.realtimeTexture != _probeTarget) probe.realtimeTexture = _probeTarget;
+        }
+
+        private float _probeFar = -1f;
+        private ReflectionProbeClearFlags _probeClear;
+
+        /// <summary>The probe's far plane past the open air's sky dome (EnvRig: a sphere of this radius round the view camera, drawn first and under all else).</summary>
+        public const float DomeReach = 1000f;
+
+        /// <summary>The cloud cover from which the sky is closed (the open air's lid, EnvAir.State: (cover - 0.7) / 0.3, past half): overcast, rain, snow.</summary>
+        public const double LidCover = 0.85;
+
+        /// <summary>
+        /// The open air under a closed sky (the place's weather's cover at <see cref="LidCover"/> or more). The family's sky is its root's clear day (the field's golden
+        /// hour, the procedural sky's blue): under a lid of cloud it is not the sky. There the rig's dome is (EnvRig: the place's day under its weather, its clouds and
+        /// its grey lid): the view does not draw the family's skybox over it, and the probe takes its light from it (<see cref="SkyOfProbe"/>). A clear or broken sky
+        /// keeps the family's.
+        /// </summary>
+        public bool UnderLid => OpenAir && Shown != null && (Places.PlaceLookApplier.Resolve(Shown)?.Data?.Cover ?? 0) >= LidCover;
+
+        /// <summary>
+        /// The probe sees the sky the view sees. Under a closed sky that is the rig's dome (<see cref="UnderLid"/>): the probe's far plane (600 m) cut the dome (1000 m)
+        /// away and its clear drew the family's procedural sky in its place, the root's clear blue whatever the weather: Agincourt's overcast was lit by a blue fill
+        /// (0.26, 0.35, 0.66 up), its field slate blue. Under the lid the probe now reaches past the dome and clears to the view's colour, the skybox not drawn over
+        /// it (the fill up grey, 0.98, 1.01, 1.06); elsewhere it is as it was.
+        /// </summary>
+        private void SkyOfProbe()
+        {
+            if (_probeFar < 0f) { _probeFar = probe.farClipPlane; _probeClear = probe.clearFlags; }
+            Camera view = viewer != null ? viewer.ViewCamera : null;
+            if (UnderLid && view != null)
+            {
+                probe.farClipPlane = Mathf.Max(_probeFar, DomeReach * 1.25f);
+                probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
+                probe.backgroundColor = view.backgroundColor;
+            }
+            else
+            {
+                probe.farClipPlane = _probeFar;
+                probe.clearFlags = _probeClear;
+            }
         }
 
         private void ReadProbe()
@@ -1118,11 +1161,11 @@ namespace Hacs.Viewer.Showcase
             var stack = VolumeManager.instance.stack;
             var adjust = stack?.GetComponent<ColorAdjustments>();
             var tone = stack?.GetComponent<Tonemapping>();
-            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18}, ambient {19}, fog {20:F4}, deltas ev {21:F2} sun gain {22:F3}",
+            return string.Format(ci, "look: place {0}, family {1} (root {2}), look {3}, stage {4}, open air {5}; exposure base {6:F2} + meter {7:F2} + key {8:F2} (level light {9:F3} against the root's {10:F3}); in force {11:F2}, tone {12}, contrast {13:F1}, saturation {14:F1}; sun {15:F2} x luma {16:F3} at {17:F1} deg, fill up {18} down {23} sunward {24}, view clear {25}, ambient {19}, fog {20:F4}, deltas ev {21:F2} sun gain {22:F3}",
                 Shown ?? "-", r?.Family ?? "-", r?.IsRoot, _look, _stage != null ? _stage.Key : "-", OpenAir, _exposureBase, _meter, _key, LevelLight, r != null ? Places.PlaceLookApplier.Family(r.Family).RootLight : 0f,
                 adjust != null ? adjust.postExposure.value : float.NaN, tone != null ? tone.mode.value.ToString() : "-", adjust != null ? adjust.contrast.value : float.NaN, adjust != null ? adjust.saturation.value : float.NaN,
                 sun != null ? sun.intensity : 0f, sun != null ? Luma(sun.color) : 0f, sun != null ? Elevation(sun) : 0f, AmbientSeen.up, RenderSettings.ambientMode + " " + RenderSettings.ambientIntensity.ToString("F2", ci), RenderSettings.fogDensity,
-                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1);
+                r != null && r.DeltasFromData ? r.Deltas.Ev : 0, r != null && r.DeltasFromData ? r.Deltas.SunGain : 1, AmbientSeen.down, AmbientSeen.sunward, viewer != null && viewer.ViewCamera != null ? viewer.ViewCamera.clearFlags + " " + viewer.ViewCamera.backgroundColor : "-");
         }
 
         private static float Luma(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
