@@ -183,6 +183,11 @@ namespace Hacs.Game.Host
         /// </summary>
         public SimHooks Hooks;
         /// <summary>
+        /// Whether a tick judges the battle (battleend.js): false for a tutorial's bout, which decides its own end as main.js tick does (the yard has no
+        /// bout to win, and the battle part ends with its charge done or begins again on a defeat, never with a verdict and its banner).
+        /// </summary>
+        public bool Judged = true;
+        /// <summary>
         /// (slice u-tut2) What the player's controls ask, reported for the tutorial and read by nothing in the sim: the camera turned (rad of yaw), a blow asked for
         /// (move, zone, world time: by a swing action, a key, or a request laid on the orders), a press held (orders.holds). Null: nobody listens.
         /// </summary>
@@ -351,7 +356,7 @@ namespace Hacs.Game.Host
                 }
             }
             // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
-            if (World.Stage == null) BattleEnd.JudgeBattle(_k.Ai, World);
+            if (Judged && World.Stage == null) BattleEnd.JudgeBattle(_k.Ai, World);
             // (lane pace: the tick measured against the clock; the level it picks is the next tick's)
             if (Pacing != null && _pacePinned < 0)
                 Command.Pace = Pacing.Measure(started, (_clock() - started) * Throttle, asked, steps * SimStep.Step, TableDuelFns.TableOn(World));

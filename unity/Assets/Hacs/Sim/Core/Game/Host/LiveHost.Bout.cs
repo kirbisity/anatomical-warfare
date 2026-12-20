@@ -268,6 +268,8 @@ namespace Hacs.Game.Host
                 host.OnLook = guide.Looked;
                 host.OnAsk = guide.Asked;
                 host.OnHold = guide.Held;
+                // (no verdict: the tutorial ends its own way, main.js tick)
+                host.Judged = false;
                 // (a man made over where he stands: the stream says so from the next frame, in HRPL 14)
                 guide.Rebuilt = bout.Encoder.MarkRebuilt;
             }
