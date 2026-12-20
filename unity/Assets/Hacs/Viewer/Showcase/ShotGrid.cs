@@ -90,13 +90,18 @@ namespace Hacs.Viewer.Showcase
                 string name = w.Kind ?? "";
                 _flag[k] = name.IndexOf("banner", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("standard", System.StringComparison.OrdinalIgnoreCase) >= 0
                     || name.IndexOf("flag", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("nobori", System.StringComparison.OrdinalIgnoreCase) >= 0
-                    || name.IndexOf("guidon", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("pennon", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    || name.IndexOf("guidon", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("pennon", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || System.Array.IndexOf(Standards, name) >= 0;
                 _long[k] = w.Length >= LongThing || _flag[k];
             }
             var said = new System.Text.StringBuilder();
             for (int k = 0; k < n; k++) if (_long[k]) said.Append(' ').Append(kinds[k].Kind).Append(_flag[k] ? " (flag)" : "").Append(' ').Append(kinds[k].Length.ToString("0.0"));
             if (said.Length > 0) Debug.Log("[shotgrid] long things:" + said);
         }
+
+        /// <summary>The standards whose names say no "banner" or "flag" (weapons.js: the kinds with a `flag` look): the Ming command flag, the Ottoman sancak,
+        /// the steppe tug, the Mexica pamitl, the Roman vexillum. Their cloth stood in the lens at sarhu and nanjing (the command flag kept only a pole's clearance).</summary>
+        public static readonly string[] Standards = { "lingQi", "sancak", "tug", "pamitl", "vexillum" };
 
         private void Long(float[] segment, byte kind, int i)
         {

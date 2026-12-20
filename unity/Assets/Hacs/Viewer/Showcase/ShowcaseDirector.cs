@@ -1950,7 +1950,9 @@ namespace Hacs.Viewer.Showcase
         }
 
         /// <summary>Round 20: how near the lens may come to a long thing (m, before the near plane), and the more a flag's cloth takes about its pole.</summary>
-        public const float ShaftClear = 0.6f, ClothClear = 0.6f;
+        // (a flag's cloth hangs to 0.76 m off its pole (weaponview.js buildStandard): at 0.6 more the cloth's far edge came within a few centimetres of the lens, a
+        // flat square over a quarter of the frame at sarhu and nanjing; 1.4 more keeps its edge about a metre off)
+        public const float ShaftClear = 0.6f, ClothClear = 1.4f;
         /// <summary>Round 20: a long thing nearer than this (m) to the line of sight, on its near part, blocks it.</summary>
         public const float ShaftSight = 0.25f;
         /// <summary>Round 20: whether the lens keeps clear of the men's long things (<c>-hacsShaftsFree</c> on the command line turns it off: the before stills).</summary>
