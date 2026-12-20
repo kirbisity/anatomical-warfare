@@ -81,3 +81,21 @@
     font-size: 12px;
     white-space: normal;
 }
+
+/* The fields (a name, a fighter's code, a roster's filter, the creator's picks): the runtime theme's light grey box under the menu's light ink
+   read as blank (the walk's stills, 12-20). A dark plate, a thin line, the menu's ink. */
+.unity-base-text-field__input,
+.unity-base-popup-field__input {
+    background-color: var(--panel-solid);
+    border-color: var(--line-strong);
+    color: var(--fg);
+}
+
+.unity-base-text-field__input > .unity-text-element,
+.unity-base-popup-field__text {
+    color: var(--fg);
+}
+
+.unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--soft);
+}
