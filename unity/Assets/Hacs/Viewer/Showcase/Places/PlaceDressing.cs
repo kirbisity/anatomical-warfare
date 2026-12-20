@@ -169,17 +169,31 @@ namespace Hacs.Viewer.Showcase.Places
                 }
                 case "jiangnan":
                 {
-                    Kit.Box("greyplanks", foot + down, new Vector3(width, 1.9f, depth), yaw);
-                    Kit.Box("whitewash", foot + Vector3.up * 0.9f, new Vector3(width - 0.02f, wall - 0.9f, depth - 0.02f), yaw);
-                    Door(foot, front, along, width, depth, yaw, 0f, 1.6f, 2.2f, "greyplanks");
-                    Windows(foot + Vector3.up * storey, front, along, width, depth, yaw, storey, 0.9f, 0.8f, "greyplanks");
-                    Kit.Gable("tiles", "whitewash", foot + Vector3.up * wall, depth, width, 0, depth * 0.38f, 0.7f, yaw + 90f, 0.18f);
+                    // (12-20, against the Nanxun canal photographs: lime plaster weathered grey over a ground storey of dark timber shopfronts on most houses, a
+                    // grey stone plinth on the rest; dark lattice windows; grey tile roofs and the stepped horse-head gables in the same plaster, capped in tile)
+                    string plaster = Pick(3) == 0 ? "jn-plaster-old" : "jn-plaster";
+                    bool shop = Pick(3) != 0;
+                    Kit.Box("jn-stone", foot + down, new Vector3(width + 0.04f, 1.45f, depth + 0.04f), yaw);
+                    Kit.Box(plaster, foot + Vector3.up * 0.4f, new Vector3(width - 0.02f, wall - 0.4f, depth - 0.02f), yaw);
+                    if (shop)
+                    {
+                        // the ground storey's timber front, boards and posts, under a short tiled eave
+                        Kit.Box("darkwood", foot + front * (depth / 2 - 0.05f) + Vector3.up * 0.4f, new Vector3(width - 0.1f, storey - 0.4f, 0.2f), yaw);
+                        int posts = Mathf.Max(2, Mathf.RoundToInt(width / 1.8f));
+                        for (int k = 0; k <= posts; k++)
+                            Kit.Box("darkwood", foot + front * (depth / 2 + 0.08f) + along * (-width / 2 + 0.1f + (width - 0.2f) * k / posts), new Vector3(0.16f, storey, 0.14f), yaw);
+                        Kit.Slab("jn-tiles", foot + front * (depth / 2) + Vector3.up * storey - along * (width / 2), foot + front * (depth / 2) + Vector3.up * storey + along * (width / 2),
+                            foot + front * (depth / 2 + 0.9f) + Vector3.up * (storey - 0.45f) + along * (width / 2), foot + front * (depth / 2 + 0.9f) + Vector3.up * (storey - 0.45f) - along * (width / 2));
+                    }
+                    else Door(foot, front, along, width, depth, yaw, 0f, 1.6f, 2.2f, "darkwood");
+                    Windows(foot + Vector3.up * storey, front, along, width, depth, yaw, storey, 1.1f, 0.9f, "darkwood");
+                    Kit.Gable("jn-tiles", plaster, foot + Vector3.up * wall, depth, width, 0, depth * 0.38f, 0.7f, yaw + 90f, 0.18f);
                     // the stepped horse-head gables standing above the roof at each end
                     for (int e = -1; e <= 1; e += 2)
                     {
                         Vector3 end = foot + along * (e * (width / 2 + 0.12f));
-                        Kit.Box("whitewash", end + Vector3.up * wall, new Vector3(0.25f, depth * 0.38f + 0.9f, depth * 0.7f), yaw);
-                        Kit.Box("tiles", end + Vector3.up * (wall + depth * 0.38f + 0.9f), new Vector3(0.45f, 0.18f, depth * 0.72f), yaw);
+                        Kit.Box(plaster, end + Vector3.up * wall, new Vector3(0.25f, depth * 0.38f + 0.9f, depth * 0.7f), yaw);
+                        Kit.Box("jn-tiles", end + Vector3.up * (wall + depth * 0.38f + 0.9f), new Vector3(0.45f, 0.18f, depth * 0.72f), yaw);
                     }
                     break;
                 }
@@ -360,35 +374,42 @@ namespace Hacs.Viewer.Showcase.Places
 
         private void WaterTown()
         {
-            // the Zhejiang water town: whitewashed houses with dark tile roofs, the canal on one side with its stone embankment and a hump bridge, houses over the water
+            // the Zhejiang water town: plastered houses with dark timber fronts and grey tile roofs, the canal on one side with its stone embankment and a hump
+            // bridge, houses over the water. The canal lies on the place's SeaSide (+z, behind the fight, for both water towns now; -z would stand it before
+            // the cameras): every z below is turned by that side, so the water, the bridge and the far bank's houses stand in it.
+            PlaceDress d = PlaceDress.For(Key);
+            float side = d.SeaSide < 0 ? -1f : 1f;
             float hx = _hx + 10f, hz = _hz + 7f;
-            float canal = _hz + (float)PlaceDress.Keep + (float)PlaceDress.For(Key).SeaFrom, wide = (float)PlaceDress.For(Key).SeaWidth;
+            float canal = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom, wide = (float)d.SeaWidth, level = (float)d.SeaLevel;
+            float Z(float z) => side * z;
+            float Yaw(float yaw) => side > 0 ? yaw : (yaw + 180f) % 360f;
             // the embankment's stone face and the far bank's houses
             Kit.Begin("canal embankment", low: true);
-            Kit.Box("paving", new Vector3(0, -2.5f, canal - 0.4f), new Vector3(240f, 2.6f, 0.8f), 0f);
-            Kit.Box("paving", new Vector3(0, -2.5f, canal + wide + 0.4f), new Vector3(240f, 2.6f, 0.8f), 0f);
+            Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(canal - 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
+            Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(canal + wide + 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
             Kit.Begin("canal water", low: true, cast: false);
-            Kit.Flat("canal", new Vector3(0, -1.2f, canal + wide / 2), 260f, wide, 0f);
+            Kit.Flat("canal", new Vector3(0, level, Z(canal + wide / 2)), 260f, wide, 0f);
             for (float x = -110f; x < 110f; x += R(7f, 10f))
-                House("jiangnan", x, canal + wide + 0.8f + 4.5f, R(6f, 8.5f), 9f, 2, 180f);
+                House("jiangnan", x, Z(canal + wide + 0.8f + 4.5f), R(6f, 8.5f), 9f, 2, Yaw(180f));
             // the hump bridge across, at one end
             float bx = _hx * 0.6f + 4f;
             Kit.Begin("bridge");
             for (int k = 0; k < 8; k++)
             {
                 float t0 = k / 8f, t1 = (k + 1) / 8f;
-                float z0 = canal - 1.5f + (wide + 3f) * t0, z1 = canal - 1.5f + (wide + 3f) * t1;
+                float z0 = Z(canal - 1.5f + (wide + 3f) * t0), z1 = Z(canal - 1.5f + (wide + 3f) * t1);
                 float y0 = Mathf.Sin(t0 * Mathf.PI) * 2.4f + 0.05f, y1 = Mathf.Sin(t1 * Mathf.PI) * 2.4f + 0.05f;
-                Kit.Slab("paving", new Vector3(bx - 1.6f, y0, z0), new Vector3(bx + 1.6f, y0, z0), new Vector3(bx + 1.6f, y1, z1), new Vector3(bx - 1.6f, y1, z1));
-                Kit.Box("paving", new Vector3(bx - 1.7f, y0 - 0.1f, (z0 + z1) / 2), new Vector3(0.25f, 0.8f, z1 - z0 + 0.05f), 0f);
-                Kit.Box("paving", new Vector3(bx + 1.7f, y0 - 0.1f, (z0 + z1) / 2), new Vector3(0.25f, 0.8f, z1 - z0 + 0.05f), 0f);
+                Kit.Slab("jn-stone", new Vector3(bx - 1.6f, y0, z0), new Vector3(bx + 1.6f, y0, z0), new Vector3(bx + 1.6f, y1, z1), new Vector3(bx - 1.6f, y1, z1));
+                float zm = (z0 + z1) / 2, zl = Mathf.Abs(z1 - z0) + 0.05f;
+                Kit.Box("jn-stone", new Vector3(bx - 1.7f, y0 - 0.1f, zm), new Vector3(0.25f, 0.8f, zl), 0f);
+                Kit.Box("jn-stone", new Vector3(bx + 1.7f, y0 - 0.1f, zm), new Vector3(0.25f, 0.8f, zl), 0f);
             }
-            Kit.Cylinder("paving", new Vector3(bx, -2.5f, canal + wide / 2), 2.2f, 2.6f, 10);
-            // the near side's houses round the lane, and the far ends
-            for (float x = -hx; x < hx; x += R(7f, 10f)) if (Free(x, -hz - 5f, 4f)) House("jiangnan", x, -hz - 5f, R(6f, 8.5f), 9f, 2, 0f);
-            for (float z = -hz; z < canal - 3f; z += R(7f, 9f)) { House("jiangnan", -hx - 5f, z, R(6f, 8f), 9f, 2, 270f); House("jiangnan", hx + 5f, z, R(6f, 8f), 9f, 2, 90f); }
+            Kit.Cylinder("jn-stone", new Vector3(bx, -2.5f, Z(canal + wide / 2)), 2.2f, 2.6f, 10);
+            // the square's own side: the houses round the lane, and the far ends
+            for (float x = -hx; x < hx; x += R(7f, 10f)) if (Free(x, Z(-hz - 5f), 4f)) House("jiangnan", x, Z(-hz - 5f), R(6f, 8.5f), 9f, 2, Yaw(0f));
+            for (float z = -hz; z < canal - 3f; z += R(7f, 9f)) { House("jiangnan", -hx - 5f, Z(z), R(6f, 8f), 9f, 2, 270f); House("jiangnan", hx + 5f, Z(z), R(6f, 8f), 9f, 2, 90f); }
             // boats on the canal: sampans
-            for (int k = 0; k < 3; k++) Boat(R(-60, 60), -1.15f, canal + R(2.5f, wide - 2.5f), 90f + R(-8, 8), 6f);
+            for (int k = 0; k < 3; k++) Boat(R(-60, 60), level + 0.05f, Z(canal + R(2.5f, wide - 2.5f)), 90f + R(-8, 8), 6f);
             Barrels(6, hx - 3, hz - 2);
         }
 
@@ -1157,7 +1178,7 @@ namespace Hacs.Viewer.Showcase.Places
             for (int k = 0; k < n; k++)
             {
                 float x = R(-hx, hx), z = (Pick(2) == 0 ? -1 : 1) * hz;
-                if (!Free(x, z, 1f)) continue;
+                if (!Free(x, z, 1f) || PlaceDress.For(Key).SeaPull(x, z, _hx, _hz) > 0) continue;   // (not in the water: the canal town's quay)
                 Kit.Begin("barrels", low: true);
                 Vector3 p = On(x, z);
                 Kit.Cylinder("planks", p + Vector3.down * 0.05f, 0.3f, 0.9f, 10, 0.27f);

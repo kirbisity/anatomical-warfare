@@ -150,7 +150,7 @@ namespace Hacs.Viewer.Showcase.Places
             if (dress.SeaSide != 0) Carve(FarHeights, Far, dress, halfX, halfZ, Near.Half);
             int nearSplat = Near.Samples, farSplat = (Far.Samples - 1) / 2 + 1;
             _layers = PlaceGround.Layers(Family, land, PlaceGround.RolesFor(Key, Family));
-            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0);
+            PlaceGround.Wetten(_layers, PlaceLookApplier.Resolve(Key)?.Data?.Wet ?? 0, dress.WetDark);
             bool phone = PlaceLookApplier.Tier == PlaceTier.Phone;
             float[,,] nearRoles = PlaceGround.Splat(nearSplat, Near.Samples, Near.Size, Heights, land, Land?.Map);
             PlaceGround.Paint(nearRoles, Near.Size, dress.Bare);

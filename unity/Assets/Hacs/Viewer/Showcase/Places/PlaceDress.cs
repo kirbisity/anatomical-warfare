@@ -34,6 +34,11 @@ namespace Hacs.Viewer.Showcase.Places
         /// the Wide shot one white veil, the gate and the men lost in it; at 0.35 the mist still closes the distance and the gate stands in it.
         /// </summary>
         public float HazeGain = 1f;
+        /// <summary>
+        /// Paved ground that the weather's wet darkens (PlaceGround.Wetten: the soil and the rock by EnvConfig.Terrain.WetDarken at a soaking), as the open air's
+        /// tone has it: the canal town's flags after rain. Off elsewhere: the lands' wet soils (Agincourt's plough) are coloured wet already.
+        /// </summary>
+        public bool WetDark;
         /// <summary>Indoors: no cover, the hall stands round the floor.</summary>
         public bool Indoor;
         /// <summary>The bare ground (0..1) at Unity (x, z): a square, a street, a beach; null: none beyond the land's own wear.</summary>
@@ -128,8 +133,13 @@ namespace Hacs.Viewer.Showcase.Places
                 Bare = Any(Square(14, 11, 3, 0.85), StreetX(0, 5), StreetZ(-6, 4)) });
             Add(new PlaceDress { Key = "jiangnan", Grass = 0x4f6a36, Dry = 0x7f7a4c, Soil = 0x8a8a86, SoilMap = "sandstone_blocks_05", SoilTile = 3f, Cover = 0.35f, BladeLow = 0.06, BladeHigh = 0.25, DryShare = 0.15,
                 Bare = Any(Square(16, 11, 2, 0.95), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -1.2, SeaSurface = "canal" });
-            Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x7f7a4c, Soil = 0x8a8a86, SoilMap = "sandstone_blocks_05", SoilTile = 3f, Cover = 0.35f, BladeLow = 0.06, BladeHigh = 0.25, DryShare = 0.15,
-                Bare = Any(Square(20, 11, 2, 0.95), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -1.2, SeaSurface = "canal" });
+            // (12-20, the canal town against the Nanxun canal photographs and the web's town: the square and its lanes paved to the houses in grey granite
+            // flags (no grass verge before the cameras: weeds only in the joints far out), the flags dark when the weather is wet; the mist on the water
+            // thicker than the open air's. The canal stays behind the fight (+z), where every staged place stands its backdrop and the battle's cameras look
+            // (the web has it south of the square, but its cameras are not these): its water raised to 0.3 m under the quay (a canal brimming after the rains), where the source has it at a
+            // man's waist (1.25 m), which a lens 20-30 m off on the near side could not see past the quay's lip; the far wall and the houses on the water stand over it)
+            Add(new PlaceDress { Key = "canaltown", Grass = 0x4f6a36, Dry = 0x6f6a4c, Soil = 0x7c7868, SoilMap = "sandstone_blocks_05", SoilTile = 2.5f, Cover = 0.06f, BladeLow = 0.04, BladeHigh = 0.15, DryShare = 0.15,
+                Bare = Any(Square(130, 70, 3, 1.0), StreetX(0, 4)), SeaSide = 1, SeaFrom = 1, SeaWidth = 9, SeaLevel = -0.3, SeaSurface = "canal", WetDark = true, HazeGain = 3.5f });
             Add(new PlaceDress { Key = "cajamarca", Grass = 0x6b7442, Dry = 0x9a8a58, Soil = 0x8a7458, SoilMap = "Ground054", Cover = 0.5f, BladeLow = 0.1, BladeHigh = 0.35, DryShare = 0.55,
                 Bare = Square(22, 16, 4, 0.7) });
             // snow: the grass role laid in white, the soil a trodden slush

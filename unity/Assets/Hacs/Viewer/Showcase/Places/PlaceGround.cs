@@ -129,12 +129,24 @@ namespace Hacs.Viewer.Showcase.Places
         /// <summary>The bare ground's smoothness dry, and soaked (the weather's wet at 1): wet earth takes a dull sheen of the sky, the grass and straw do not.</summary>
         public const float DrySmooth = 0.05f, WetSmooth = 0.4f;
 
+        /// <summary>
+        /// Wet paving's colour as a share of its dry one at a soaking: under the open air's WetDarken (0.58) because the place's weathers lift the exposure
+        /// (the canal town's mist +0.6 ev): at 0.58 its damp flags drew lighter than its dry ones; the web's and the photographs' wet granite is near black.
+        /// </summary>
+        public const float PavedWetDark = 0.3f;
+
         /// <summary>The soil's and the rock's sheen under the place's weather (<paramref name="wet"/>, 0..1: PlaceData.Wet; Agincourt's soaked plough is 1).</summary>
-        public static void Wetten(TerrainLayer[] layers, double wet)
+        /// <para><paramref name="darken"/> (PlaceDress.WetDark): the paving's colour darkened too, to <see cref="PavedWetDark"/> of its dry self at a soaking.</para>
+        public static void Wetten(TerrainLayer[] layers, double wet, bool darken = false)
         {
             float w = Mathf.Clamp01((float)wet);
+            float dark = Mathf.Lerp(1f, PavedWetDark, w);
             foreach (TerrainLayer layer in layers)
-                if (layer != null && (layer.name == Names[Soil] || layer.name == Names[Rock])) layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
+                if (layer != null && (layer.name == Names[Soil] || layer.name == Names[Rock]))
+                {
+                    layer.smoothness = Mathf.Lerp(DrySmooth, WetSmooth, w);
+                    if (darken) { Vector4 m = layer.diffuseRemapMax; layer.diffuseRemapMax = new Vector4(m.x * dark, m.y * dark, m.z * dark, m.w); }
+                }
         }
 
         /// <summary>The scale that brings a map whose mean is <paramref name="mean"/> to <paramref name="want"/> (per channel; 1 where the mean is not known).</summary>

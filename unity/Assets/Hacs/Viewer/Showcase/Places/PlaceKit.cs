@@ -70,6 +70,14 @@ namespace Hacs.Viewer.Showcase.Places
             ["limestone-foot"] = new Surface("white_sandstone_blocks_02", new Color(0.6f, 0.52f, 0.4f), 4f, 1f, 1.2f),
             ["brick"] = new Surface("sandstone_blocks_05", new Color(0.85f, 0.42f, 0.3f), 1.6f, 1f, 1.2f),
             ["paving"] = new Surface("sandstone_blocks_05", new Color(0.62f, 0.6f, 0.58f), 3f, 1f, 0.8f),
+            // (12-20, the Jiangnan water towns against the Nanxun canal photographs (aw-reference-images battlefields/wokou): lime plaster gone grey with
+            // the damp, not a fresh pinkish white; the shopfronts' and lattices' timber near black-brown; grey tiles; the quays' grey granite. The plaster
+            // scan is a pinkish white (171/163/160) and the sky fills it blue, so the tints lean green-yellow to bring it to a plain grey)
+            ["jn-plaster"] = new Surface("painted_plaster_wall", new Color(0.8f, 0.82f, 0.78f), 3f, 1f, 0.9f),
+            ["jn-plaster-old"] = new Surface("painted_plaster_wall", new Color(0.66f, 0.68f, 0.64f), 2.2f, 1f, 1.1f),
+            ["darkwood"] = new Surface("weathered_planks", new Color(0.42f, 0.35f, 0.3f), 1.6f, 0.9f, 0.9f),
+            ["jn-tiles"] = new Surface("Rock030", new Color(0.44f, 0.45f, 0.47f), 1.6f, 0.85f, 1.3f),
+            ["jn-stone"] = new Surface("large_sandstone_blocks_01", new Color(0.5f, 0.53f, 0.57f), 2.5f, 0.9f, 1f),
             ["rubble"] = new Surface("Rock030", new Color(0.9f, 0.86f, 0.78f), 3f, 1f, 1.2f),
             ["linen"] = new Surface("rough_linen", new Color(0.92f, 0.88f, 0.8f), 1.5f, 1f, 0.6f, true),
             ["redcloth"] = new Surface("rough_linen", new Color(0.7f, 0.18f, 0.14f), 1.5f, 1f, 0.6f, true),
@@ -98,7 +106,9 @@ namespace Hacs.Viewer.Showcase.Places
             ["shoji"] = new Surface(null, ShojiColour, 1f, 1f, 0f) { Glow = ShojiGlow },
             ["snowroof"] = new Surface("painted_plaster_wall", new Color(1.1f, 1.12f, 1.18f), 4f, 1f, 0.3f),
             ["sea"] = new Surface(null, new Color(0.05f, 0.12f, 0.14f), 8f, 0.06f, 0f) { Water = true },
-            ["canal"] = new Surface(null, new Color(0.08f, 0.12f, 0.09f), 8f, 0.08f, 0f) { Water = true },
+            // (12-20: the canal's sheet a little rough (a breeze's ripples): mirror-smooth it threw the whole sky back at a battle camera's grazing angle and
+            // read as a pale pavement, where the Nanxun photographs' canal is a dark green-grey with the houses' blurred reflections)
+            ["canal"] = new Surface(null, new Color(0.06f, 0.09f, 0.07f), 8f, 0.22f, 0f) { Water = true },
             ["paddy"] = new Surface(null, new Color(0.16f, 0.17f, 0.12f), 8f, 0.1f, 0f) { Water = true },
             ["ice"] = new Surface(null, new Color(0.55f, 0.62f, 0.66f), 8f, 0.25f, 0f) { Water = true },
         };
