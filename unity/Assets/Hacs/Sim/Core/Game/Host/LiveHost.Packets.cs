@@ -82,14 +82,16 @@ namespace Hacs.Game.Host
                     if (world.Fighters[i].State != "out" && BattleGeneralFns.IsCommander(world, world.Fighters[i])) json.Number(world.Fighters[i].Id);
             json.CloseArray();
             json.Value("p", world.VerdictPending != null && world.Verdict == null ? 1 : 0);
-            json.Key("r").OpenArray();
             if (_bout.Entry != null && _bout.Entry.Mode == GameModes.Sandbox)
+            {
+                json.Key("r").OpenArray();
                 for (int i = 0; i < world.Fighters.Count; i++)
                 {
                     double? rating = _data.Game.Roster.RatingOf(world.Fighters[i].Body.Inputs);
                     if (rating.HasValue) json.Number(world.Fighters[i].Id).Number(rating.Value);
                 }
-            json.CloseArray();
+                json.CloseArray();
+            }
             string text = json.Close().Text;
             if (text == _bout.HudText) return;
             _bout.HudText = text;

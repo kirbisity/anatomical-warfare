@@ -49,7 +49,7 @@ namespace Hacs.Sim.Tests
 
             string tutorial = LastHud("{\"mode\":\"tutorial\",\"key\":\"yard\"}");
             Assert.That(tutorial, Is.Not.Null);
-            Assert.That(tutorial, Does.Contain("\"r\":[]"), tutorial);
+            Assert.That(tutorial, Does.Not.Contain("\"r\""), tutorial);
         }
     }
 }
