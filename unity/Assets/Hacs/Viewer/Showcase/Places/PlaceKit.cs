@@ -44,6 +44,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["whitewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.05f, 1.02f), 3f, 1f, 0.5f),
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
             ["timber"] = new Surface("weathered_planks", new Color(0.42f, 0.33f, 0.25f), 2f, 1f, 1f),
+            // (fresh-cut stakes: the archers cut them in the woods on the march, split and sharpened, pale wood not yet weathered)
+            ["stakewood"] = new Surface("weathered_planks", new Color(0.8f, 0.68f, 0.52f), 2f, 1f, 1f),
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
             ["greyplanks"] = new Surface("weathered_planks", new Color(0.75f, 0.74f, 0.72f), 2.5f, 1f, 1f),
             ["thatch"] = new Surface("Grass004", new Color(0.92f, 0.74f, 0.42f), 1.6f, 1f, 1.4f),
@@ -320,7 +322,8 @@ namespace Hacs.Viewer.Showcase.Places
                     Map("_BaseMap", root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
                     Map("_NormalMap", root + s.Map + "/" + s.Map + "_2K-JPG_NormalGL.jpg");
                 }
-                m.SetColor("_Tint", s.Tint); m.SetColor("_Tint2", s.Tint);
+                Color tint = Lifted(s.Tint, m.GetTexture("_BaseMap") as Texture2D, root == ShowcaseForest.Root ? root + s.Map + "/" + s.Map + "_diff_2k.jpg" : root + s.Map + "/" + s.Map + "_2K-JPG_Color.jpg");
+                m.SetColor("_Tint", tint); m.SetColor("_Tint2", tint);
                 m.SetFloat("_Rough", s.Rough); m.SetFloat("_NormalScale", s.Normal);
                 m.SetVector("_Wind", Vector4.zero);
                 m.SetFloat("_Cull", s.TwoSided ? 0f : 2f);
@@ -329,6 +332,28 @@ namespace Hacs.Viewer.Showcase.Places
             _materials[surface] = m;
             _owned.Add(m);
             return m;
+        }
+
+        /// <summary>The least mean lightness (linear, Rec. 709) a surface's scan is drawn with: the tints are factors written for scans of about this lightness.</summary>
+        public const float ScanFloor = 0.25f;
+
+        /// <summary>
+        /// A surface's tint with its scan's darkness taken out: a scan whose mean lightness is under <see cref="ScanFloor"/> has the tint raised by the shortfall (its hue
+        /// and grain kept). The tints are factors over the scan (the plaster's near white over a 0.37 scan); Poly Haven's weathered_planks is a dark grey scan, its mean
+        /// 0.06, and every surface on it (the timber of the stakes, the beams, the carts' shafts and wheels, the fences, the shutters, the steel, the containers) drew
+        /// at 0.4% to 3% albedo: black in every weather. Rock030's roof tiles (0.075) and the grass and planks scans (0.13) come up the same way; the bright scans are
+        /// as they were. Unknown mean (no graphics device): the tint as given.
+        /// </summary>
+        public static Color Lifted(Color tint, Texture2D map, string path)
+        {
+            Color? mean = map != null ? PlaceGround.MeanOf(path, map) : null;
+            if (!(mean is Color m)) return tint;
+            float light = 0.2126f * m.r + 0.7152f * m.g + 0.0722f * m.b;
+            if (light >= ScanFloor || light <= 1e-4f) return tint;
+            Color lin = tint.linear * (ScanFloor / light);
+            Color lifted = new Color(lin.r, lin.g, lin.b, 1f).gamma;
+            lifted.a = tint.a;
+            return lifted;
         }
 
         /// <summary>

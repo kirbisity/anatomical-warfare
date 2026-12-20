@@ -829,7 +829,7 @@ namespace Hacs.Viewer.Showcase.Places
                     float px = x + (row == 1 ? 0.65f : 0f) + R(-0.15f, 0.15f), pz = z0 + row * 1.6f + R(-0.2f, 0.2f);
                     Vector3 foot = On(px, pz);
                     Vector3 tip = foot + new Vector3(R(-0.15f, 0.15f), 1.25f, -1.25f);
-                    Kit.Pole("timber", foot + Vector3.down * 0.3f, tip, 0.07f, 0.015f, 5);
+                    Kit.Pole("stakewood", foot + Vector3.down * 0.3f, tip, 0.07f, 0.015f, 5);
                 }
         }
 
