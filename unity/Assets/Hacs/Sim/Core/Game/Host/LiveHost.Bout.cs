@@ -37,6 +37,8 @@ namespace Hacs.Game.Host
             /// <summary>The loose packet last sent and whether it held any weapon (LoosePacket).</summary>
             public string LooseText;
             public bool LooseSent;
+            /// <summary>(lane pace) Each still weapon's and arrow's text in the loose packet, kept from tick to tick (LooseCache).</summary>
+            public readonly LooseCache Loose = new LooseCache();
             /// <summary>The HUD packet last sent (HudPacket).</summary>
             public string HudText;
             public bool Key, Bannered;
@@ -235,6 +237,8 @@ namespace Hacs.Game.Host
             var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, command, NodeOr(request, "orders"), hashEvery);
             // (P-INPUT: a game's start has the armed man's weapon on his hand keys; a named fight keeps the page's keys, the recorded sessions' own)
             host.Pad.WeaponKeys = entry != null;
+            // (lane pace: a played or watched game keeps real time by the pace levels, a fresh controller each bout; off with Adapt unset)
+            if (Adapt) host.Pacing = new PaceController(_data.Play.Detail.Pace);
             _bouts += 1;
             var bout = new Bout
             {
@@ -244,6 +248,7 @@ namespace Hacs.Game.Host
                 Lost = new double[world.Fighters.Count],
             };
             for (int i = 0; i < bout.Lost.Length; i++) bout.Lost[i] = double.NaN;
+            bout.Encoder.HoldFar = HoldFarFrames;
             _bout = bout;
             bout.Request = request;
             if (entry != null && entry.Mode == GameModes.Tutorial)

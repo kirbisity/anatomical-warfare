@@ -165,6 +165,13 @@ namespace Hacs.Game.Host
         public int Steps;
         /// <summary>simworker.js host.throttle: the phone bench's slower processor, a factor on the budget's time (1: none).</summary>
         public double Throttle = 1;
+        /// <summary>
+        /// (lane pace) Picks the pace level a large battle is stepped at from the clock (PaceController.cs), so it keeps real time; null (the
+        /// default: a proof's run, clock-free, a test) never adapts, and the level stays 0 unless a tick's command pins one.
+        /// </summary>
+        public PaceController Pacing;
+        /// <summary>(lane pace) The level a tick's command pinned (`command.pace`), the controller then idle; -1: none pinned.</summary>
+        private int _pacePinned = -1;
         /// <summary>What the sim receives, as it receives it: called with an action's JSON just before applyAction, and just before each stepSim (Command and Orders then).</summary>
         public Action<string> OnAction;
         public Action OnStep;
@@ -266,6 +273,11 @@ namespace Hacs.Game.Host
                     case "autopilot": Command.Autopilot = v.Bool(); break;
                     case "view": Command.View = ViewOf(v); break;
                     case "detailShare": Command.DetailShare = v.IsNull ? (double?)null : v.Number(); break;
+                    // (lane pace: a level pinned, as a bench or a test pins it; null lets the controller pick again)
+                    case "pace":
+                        _pacePinned = v.IsNull ? -1 : v.Int();
+                        Command.Pace = _pacePinned < 0 ? 0 : _pacePinned;
+                        break;
                     case "held":
                         Command.Held = new List<double>();
                         for (int i = 0; i < v.Items.Count; i++) Command.Held.Add(v.Items[i].Number());
@@ -314,7 +326,8 @@ namespace Hacs.Game.Host
                 Command.Stick = made?.Stick;
                 Command.Walk = made?.Walk;
             }
-            Accumulator += Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
+            double asked = Js.Min(HostSpec.MostOwed, Js.Max(0, tick.Dt * tick.Speed));
+            Accumulator += asked;
             int due = (int)Js.Min(HostSpec.MostSteps, Math.Floor(Accumulator / SimStep.Step));
             int steps = 0;
             bool cut = false;
@@ -339,6 +352,9 @@ namespace Hacs.Game.Host
             }
             // (A battle decided as the page decides it after a tick: battleend.js, the verdict then the world's.)
             if (World.Stage == null) BattleEnd.JudgeBattle(_k.Ai, World);
+            // (lane pace: the tick measured against the clock; the level it picks is the next tick's)
+            if (Pacing != null && _pacePinned < 0)
+                Command.Pace = Pacing.Measure(started, (_clock() - started) * Throttle, asked, steps * SimStep.Step, TableDuelFns.TableOn(World));
             return new HostTickResult { Steps = steps, Cut = cut, Since = Accumulator / SimStep.Step };
         }
 

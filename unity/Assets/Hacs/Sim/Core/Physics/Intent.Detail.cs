@@ -493,7 +493,7 @@ namespace Hacs.Sim.Physics
 
         /// <summary>:6149 proxyEveryOf(fighter): how many steps apart a proxy is posed (a ghost on foot, or a far pose on foot: ghostEvery).</summary>
         public static double ProxyEveryOf(World world, Fighter fighter) =>
-            (fighter.Ghost == true || fighter.PoseFar == true) && fighter.Mount == null ? Cw(world).Tiers.GhostEvery : Cw(world).Tiers.ProxyEvery;
+            (fighter.Ghost == true || fighter.PoseFar == true) && fighter.Mount == null ? (world.Engine.Pace.Level > 0 ? world.Engine.Pace.PoseEvery : Cw(world).Tiers.GhostEvery) : Cw(world).Tiers.ProxyEvery;
 
         /// <summary>
         /// :6168 poseProxy(fighter, dt): each part eased to where its muscles would take it, no dynamics; the feet kept off relief; the weapons

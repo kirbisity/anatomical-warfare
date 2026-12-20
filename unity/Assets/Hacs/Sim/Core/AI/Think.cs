@@ -104,6 +104,8 @@ namespace Hacs.Sim.AI
             // With the table on, only the most telling of the men he perceives are thought for and stepped in full (tableduel.js keptInFull).
             // (B10a: the view is perceptionOf's own object, an IPerceptionView.)
             OrderedSet<double> inFull = TableDuelFns.TableOn(world) && view != null ? TableDuelFns.KeptInFull(world, view, fighter => AiFns.PerceivedBy(d, view, fighter)) : null;
+            PaceNow pace = world.Engine.Pace;
+            bool paced = pace.Level > 0;
             for (int i = 0; i < world.Fighters.Count; i++)
             {
                 Fighter fighter = world.Fighters[i];
@@ -151,6 +153,8 @@ namespace Hacs.Sim.AI
                 double unseen = TableDuelFns.TableOn(world) && staggered && fighter.Detail == "unseen" && !ghost && fighter.Mount == null ? table.UnseenEvery : 0;
                 double every = ghost && fighter.Mount == null ? table.GhostEvery : shooter ? table.ShooterEvery : !staggered || fighter.Mount != null || exchanging ? unseen
                     : seen ? d.Ai.Ai.IdleThinkEvery : far ? table.FarEvery : d.Ai.Ai.Perceive.IdleEvery;
+                // (lane pace: with the battle paced, a man the player does not perceive thinks on a slower beat; one he perceives as he did)
+                if (paced && !seen && every > 0) every *= pace.BeatScale;
                 if (every == 0)
                 {
                     // Cleared, so that once he is staggered he takes up his own beat, in his slot (owedBeforeSlot).

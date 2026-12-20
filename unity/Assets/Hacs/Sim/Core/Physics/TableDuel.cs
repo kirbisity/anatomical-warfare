@@ -182,8 +182,21 @@ namespace Hacs.Sim.Physics
         {
             TableDuelTable table = world.Tables.Config.TableDuel;
             double share = DetailShareOf(world) ?? 1;
+            PaceNow pace = world.Engine.Pace;
+            if (pace.Level > 0)
+            {
+                // (lane pace: the share held to the level's cap; the circle never shrunk inside the near one, nor fewer kept in full than the
+                // floor, and never more than level 0's either)
+                double paced = share < pace.ShareCap ? share : pace.ShareCap;
+                double watchFar = world.Tables.Config.World.Tiers.Unseen.Far;
+                return new FullCircle(PacedTo(table.Far * share, pace.NearFar, table.Far * paced), PacedTo(Js.Round(table.InFull * share * share), pace.InFullFloor, Js.Round(table.InFull * paced * paced)),
+                    PacedTo(watchFar * share, pace.NearFar, watchFar * paced));
+            }
             return new FullCircle(table.Far * share, Js.Round(table.InFull * share * share), world.Tables.Config.World.Tiers.Unseen.Far * share);
         }
+
+        /// <summary>(lane pace) A circle's measure at a level: <paramref name="paced"/>, never below <paramref name="floor"/>, never above level 0's <paramref name="asWas"/>.</summary>
+        private static double PacedTo(double asWas, double floor, double paced) => Js.Min(asWas, Js.Max(floor, paced));
 
         // ---- :93 strengthTables (TableStrengths), :125 fightingStrength ----------------------------------------------------------------------
 

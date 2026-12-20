@@ -70,6 +70,30 @@ namespace Hacs.Content
             return WorldDetailShare(load, world.StepLoad, world.SimQuality, seconds);
         }
 
+        /// <summary>(lane pace) The pace tables (levels and the controller's thresholds).</summary>
+        public PaceTables Pace => _tables.Pace;
+
+        /// <summary>
+        /// (lane pace) The step's pace level put in force on the world (world.Engine.Pace): the level's levers copied from its row. Level 0 (or below)
+        /// is the simulation as it is; a level past the deepest is the deepest.
+        /// </summary>
+        public void ApplyPace(World world, int level)
+        {
+            PaceNow now = world.Engine.Pace;
+            PaceTables tables = _tables.Pace;
+            int at = level <= 0 ? 0 : level > tables.Deepest ? tables.Deepest : level;
+            if (at == now.Level) return;
+            PaceLevel row = tables.At(at);
+            now.Level = at;
+            now.ShareCap = row.ShareCap;
+            now.BeatScale = row.BeatScale;
+            now.PoseEvery = row.PoseEvery;
+            now.RootEvery = row.RootEvery;
+            now.FrameEvery = row.FrameEvery;
+            now.NearFar = tables.NearFar;
+            now.InFullFloor = tables.InFullFloor;
+        }
+
         /// <summary>worldDetailShare's walk over a given state, step load and quality (DetailLoadTests replays the probe's scripts through it).</summary>
         public double WorldDetailShare(DetailLoadState load, StepLoad stepLoad, string simQuality, double seconds)
         {

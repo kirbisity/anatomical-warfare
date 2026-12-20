@@ -250,6 +250,7 @@ namespace Hacs.Sim.Tests
                     case "scene": c.Scene = v.Bool(); break;
                     case "stick": c.Stick = v.IsNull ? null : StickCommandOf(v); break;
                     case "walk": c.Walk = v.IsNull ? null : WalkOf(v); break;
+                    case "pace": c.Pace = v.IsNull ? 0 : v.Int(); break;
                     default: throw new FormatException("command." + member.Key + ": a key of the recorded command this replay does not know");
                 }
             }
