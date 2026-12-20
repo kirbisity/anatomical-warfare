@@ -26,6 +26,7 @@ namespace Hacs.Player
         private readonly HashSet<string> _hold = new HashSet<string>();
         private readonly HashSet<string> _held = new HashSet<string>();
         private readonly Queue<string> _taps = new Queue<string>();
+        private readonly Queue<(string key, double seconds)> _presses = new Queue<(string, double)>();
         // (the guard's T is held a beat: pressed and let go in one instant, the guard is set and cleared before a step reads it, so no deflect)
         private readonly Dictionary<string, double> _beat = new Dictionary<string, double>();
         private const double GuardBeat = 0.25;
@@ -36,6 +37,12 @@ namespace Hacs.Player
             foreach (string k in new List<string>(_held)) if (!_hold.Contains(k) && !_beat.ContainsKey(k)) { keys.Release(k, now); _held.Remove(k); }
             foreach (string k in _hold) if (_held.Add(k)) keys.Press(k, now);
             foreach (string k in new List<string>(_beat.Keys)) if (now >= _beat[k]) { _beat.Remove(k); if (!_hold.Contains(k)) { keys.Release(k, now); _held.Remove(k); } }
+            while (_presses.Count > 0)
+            {
+                (string k, double seconds) = _presses.Dequeue();
+                if (_held.Add(k)) keys.Press(k, now);
+                _beat[k] = now + seconds;
+            }
             while (_taps.Count > 0)
             {
                 string k = _taps.Dequeue();
@@ -46,6 +53,9 @@ namespace Hacs.Player
         }
 
         private void Tap(string key) => _taps.Enqueue(key);
+
+        /// <summary>A press of <paramref name="key"/> held <paramref name="seconds"/> (the guard's T held through the deflect's window).</summary>
+        private void Press(string key, double seconds) => _presses.Enqueue((key, seconds));
 
         private void Let() { _hold.Clear(); }
 
@@ -103,6 +113,31 @@ namespace Hacs.Player
             if (side < -0.38f) _hold.Add("a");
             if (run) _hold.Add("shift");
         }
+
+        private Vector3 _tipWas = new Vector3(float.NaN, 0, 0);
+        private double _tipAt;
+        private float _tipFastest;
+
+        /// <summary>
+        /// How fast the other man's blade tip moves (m/s), by the frames drawn: his blow coming. The bot has no sight of the sim's world (the worker owns it),
+        /// so it reads the blow as a hand watching him would, by the steel's speed.
+        /// </summary>
+        private float FoeTipSpeed()
+        {
+            Other(out int foe);
+            FrameBuffer frame = Watch?.Viewer?.Drawn;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (foe < 0 || frame == null) return 0;
+            var tip = new Vector3(frame.Main[foe * 6 + 3], frame.Main[foe * 6 + 4], frame.Main[foe * 6 + 5]);
+            float speed = 0;
+            if (!float.IsNaN(_tipWas.x) && now - _tipAt > 1e-3 && now - _tipAt < 0.2) speed = (tip - _tipWas).magnitude / (float)(now - _tipAt);
+            if (tip != _tipWas) { _tipWas = tip; _tipAt = now; }
+            _tipFastest = Mathf.Max(_tipFastest, speed);
+            return speed;
+        }
+
+        /// <summary>His tip past this (m/s): a blow on its way (a sword's tip at rest or in his footwork moves a few m/s, in a cut 10 or more).</summary>
+        private const float BlowTipSpeed = 7f;
 
         private static Vector3 Js(double[] xz) => new Vector3((float)xz[0], 0f, (float)-xz[1]);
 
@@ -182,14 +217,14 @@ namespace Hacs.Player
         private double _nextTap;
 
         /// <summary>A tap of <paramref name="key"/> every <paramref name="every"/> s of the step's time.</summary>
-        /// <summary>At a sword's length from the other man: in from beyond 3 m, back (S held) from inside 2 m, where his blows come rather than his grips.</summary>
+        /// <summary>At a sword's length from the other man: in from beyond 2.6 m, back (S held) from inside 1.6 m, where his grips come rather than his blows.</summary>
         private void Spaced()
         {
             Vector3 o = Other();
             if (float.IsNaN(o.x)) return;
-            if (Distance(o) < 2.0f) { foreach (string k in new[] { "w", "a", "d", "shift" }) _hold.Remove(k); _hold.Add("s"); return; }
+            if (Distance(o) < 1.6f) { foreach (string k in new[] { "w", "a", "d", "shift" }) _hold.Remove(k); _hold.Add("s"); return; }
             _hold.Remove("s");
-            Steer(o, 3.0f);
+            Steer(o, 2.6f);
         }
 
         private void Every(double t, double every, string key)
@@ -301,14 +336,38 @@ namespace Hacs.Player
                     });
                     break;
                 case "deflect":
-                    yield return Play(index, 60, t => { if (!Locked()) Every(t, 1.5, "tab"); Spaced(); Every(t, 0.75, "t"); return true; });
+                {
+                    // (T pressed as his blow comes, read by his blade's speed, and held through the deflect's window (0.45 s for the katana); never again
+                    // within the deflect's spam, 0.3 s, of the guard let down, or it comes up stale: config.js deflect)
+                    double pressed = -10;
+                    _tipFastest = 0;
+                    yield return Play(index, 60, t =>
+                    {
+                        if (!Locked()) { Every(t, 1.5, "tab"); return true; }
+                        Spaced();
+                        if (FoeTipSpeed() > BlowTipSpeed && t - pressed > 0.45 + 0.35) { pressed = t; Press("t", 0.45); }
+                        return true;
+                    });
+                    Note("his tip at most " + _tipFastest.ToString("F1", CultureInfo.InvariantCulture) + " m/s");
                     break;
+                }
                 case "bigDeflect":
                 {
-                    // (a late tap: taps at spacings from 0.5 to 1 s, so one lands at the blow's last moment; never closer than the deflect's spam,
-                    // 0.3 s from the guard let down, or no guard is fresh and none deflects: config.js deflect.spam)
-                    double every = 0.5;
-                    yield return Play(index, 90, t => { if (!Locked()) { Every(t, 1.5, "tab"); return true; } Spaced(); if (t >= _nextTap) { _nextTap = t + every; every = every >= 1.0 ? 0.5 : every + 0.07; Tap("t"); } return true; });
+                    // (a late press: the guard up within the big share of the window before the blow lands (0.05-0.12 s). His blow is seen coming by his
+                    // blade's speed; the press waits a delay after it, stepped from 0 to 0.25 s blow by blow, so one lands at the last moment)
+                    double seen = -10, pressed = -10;
+                    int n = 0;
+                    double[] delays = { 0.0, 0.06, 0.12, 0.18, 0.24 };
+                    _tipFastest = 0;
+                    yield return Play(index, 90, t =>
+                    {
+                        if (!Locked()) { Every(t, 1.5, "tab"); return true; }
+                        Spaced();
+                        if (FoeTipSpeed() > BlowTipSpeed && t - seen > 0.8 && t - pressed > 0.3 + 0.35) seen = t;
+                        if (seen > pressed && t - seen >= delays[n % delays.Length]) { pressed = t; n++; Press("t", 0.3); }
+                        return true;
+                    });
+                    Note("his tip at most " + _tipFastest.ToString("F1", CultureInfo.InvariantCulture) + " m/s, " + n + " presses");
                     break;
                 }
                 case "execute":

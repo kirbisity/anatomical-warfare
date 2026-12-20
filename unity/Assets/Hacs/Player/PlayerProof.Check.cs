@@ -49,6 +49,14 @@ namespace Hacs.Player
             }
         }
 
+        /// <summary>-hacsWalk ground-KEY: a custom battle on the ground KEY under its own weather, picked and watched (its stills, as the canal's).</summary>
+        private IEnumerator WalkGround(string map)
+        {
+            yield return Step(map + ": picked and placed", GroundPick(map, null), "01-setup");
+            yield return Step(map + ": the battle (watched) under way", CanalFight("battle"), "02-battle");
+            yield return Home();
+        }
+
         private IEnumerator CanalPick(string weather) => GroundPick("canaltown", weather);
 
         private IEnumerator GroundPick(string map, string weather)

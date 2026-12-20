@@ -22,7 +22,7 @@ namespace Hacs.Player
     /// <c>walk.md</c> (path, step, pass or FAIL, its still, a note) with the exceptions and errors logged while it ran. A step that fails is written and the
     /// walk goes on. The player's prefs are written by the walk as by a player: the caller keeps a copy of them and puts it back. Paths not in "all"
     /// (PlayerProof.Check.cs): canal (the canal town's three weathers), hitfeel (the Hit feel rows and a played duel's feel measured), zh (the duels and the
-    /// loading card in Chinese), layout (the setup's adds, the battle tutorial's card over the orders). The settings path leaves the quality at Phone Low: walk it last.
+    /// loading card in Chinese), layout (the setup's adds, the battle tutorial's card over the orders), ground-KEY (a custom battle on the ground KEY, picked and watched: its stills). The settings path leaves the quality at Phone Low: walk it last.
     /// </summary>
     public sealed partial class PlayerProof
     {
@@ -51,7 +51,7 @@ namespace Hacs.Player
                 Line("== path " + _walkPath);
                 IEnumerator body = _walkPath == "custom" ? WalkCustom() : _walkPath == "dw" ? WalkVersus() : _walkPath == "rosters" ? WalkRosters()
                     : _walkPath == "tutorial" ? WalkTutorial() : _walkPath == "sandbox" ? WalkSandbox() : _walkPath == "settings" ? WalkSettings()
-                    : _walkPath == "canal" ? WalkCanal() : _walkPath == "plants" ? WalkPlants() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : null;
+                    : _walkPath == "canal" ? WalkCanal() : _walkPath == "plants" ? WalkPlants() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : _walkPath.StartsWith("ground-", StringComparison.Ordinal) ? WalkGround(_walkPath.Substring(7)) : null;
                 if (body == null) { Row("-", "FAIL", null, "no path " + _walkPath); continue; }
                 yield return Guard(body, "the path");
                 // (whatever the path left: back to the menu's home for the next)
