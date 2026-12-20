@@ -117,6 +117,15 @@ namespace Hacs.Sim.Foundation
         /// <summary>A key whose value is an object written next (Open's members, then Close).</summary>
         public JsJson Object(string key) => Key(key).Open();
 
+        /// <summary>A value already written as JSON (a fragment this writer made before, kept whole): its comma, then the text as it is.</summary>
+        public JsJson Raw(string json)
+        {
+            Before();
+            _text.Append(json);
+            _first = false;
+            return this;
+        }
+
         /// <summary>The JSON text written.</summary>
         public string Text => _text.ToString();
 

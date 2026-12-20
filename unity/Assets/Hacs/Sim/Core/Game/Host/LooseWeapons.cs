@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hacs.Sim.Engine;
 using Hacs.Sim.Foundation;
 using Hacs.Game.Frames;
@@ -17,8 +18,15 @@ namespace Hacs.Game.Host
         public static string Json(Tables t, World world, out int count) => Json(t, world, false, out count);
 
         /// <summary>As above; with <paramref name="withDropped"/> the weapons lying or tumbling on the ground (knocked out, let go, a dead man's) too, each marked "d":1.</summary>
-        public static string Json(Tables t, World world, bool withDropped, out int count)
+        public static string Json(Tables t, World world, bool withDropped, out int count) => Json(t, world, withDropped, out count, null);
+
+        /// <summary>
+        /// As above, each weapon's and arrow's text kept in <paramref name="cache"/> (null: none) and written again while what it is made from is
+        /// unchanged (a weapon lying still, an arrow spent on the ground): the same text, its numbers not formatted again each tick.
+        /// </summary>
+        public static string Json(Tables t, World world, bool withDropped, out int count, LooseCache cache)
         {
+            cache?.Turn();
             var json = new JsJson().Open();
             json.Key("w").OpenArray();
             count = 0;
@@ -41,6 +49,38 @@ namespace Hacs.Game.Host
                 if (piece.Stuck == null && skipDropped > 0) { skipDropped--; continue; }
                 WeaponSpec spec = JsObj.At(t.Weapons.Weapons, piece.Weapon);
                 if (spec == null) continue;
+                if (cache != null)
+                {
+                    LooseFragment kept = cache.Find(piece);
+                    bool same = kept != null && kept.Name == piece.Weapon && kept.Flag == (piece.Stuck == null);
+                    for (int k = 0; same && k < 3; k++) same = kept.Key[k] == piece.X[k];
+                    for (int k = 0; same && k < 4; k++) same = kept.Key[3 + k] == piece.Q[k];
+                    if (!same)
+                    {
+                        var one = new JsJson();
+                        WeaponText(one, spec, piece);
+                        kept = new LooseFragment { Name = piece.Weapon, Flag = piece.Stuck == null, Text = one.Text, Key = new double[7] };
+                        for (int k = 0; k < 3; k++) kept.Key[k] = piece.X[k];
+                        for (int k = 0; k < 4; k++) kept.Key[3 + k] = piece.Q[k];
+                    }
+                    cache.Keep(piece, kept);
+                    json.Raw(kept.Text);
+                    count++;
+                    continue;
+                }
+                WeaponText(json, spec, piece);
+                count++;
+            }
+            json.CloseArray();
+            // The live game's shots (withDropped: the live path): the arrows in the air and spent on the ground ("a"), and each bow drawn ("b").
+            if (withDropped) count += Shots(world, json, cache);
+            return json.Close().Text;
+        }
+
+        /// <summary>One weapon's `{"k","d"?,"o","y","z"}`.</summary>
+        private static void WeaponText(JsJson json, WeaponSpec spec, Debris piece)
+        {
+            {
                 double back = ((spec.Length ?? 0) - (spec.Handle ?? 0)) / 2;
                 double[] along = WeaponPose.QuatRotate(piece.Q, new double[] { 0, 1, 0 });
                 double[] edge = WeaponPose.QuatRotate(piece.Q, new double[] { 0, 0, 1 });
@@ -51,12 +91,7 @@ namespace Hacs.Game.Host
                 json.Key("y").OpenArray().Number(R(along[0])).Number(R(along[1])).Number(R(along[2])).CloseArray();
                 json.Key("z").OpenArray().Number(R(edge[0])).Number(R(edge[1])).Number(R(edge[2])).CloseArray();
                 json.Close();
-                count++;
             }
-            json.CloseArray();
-            // The live game's shots (withDropped: the live path): the arrows in the air and spent on the ground ("a"), and each bow drawn ("b").
-            if (withDropped) count += Shots(world, json);
-            return json.Close().Text;
         }
 
         /// <summary>Most lying (dropped) weapons sent, the newest kept: a 500-man battle's drop pile stays bounded for the viewer's pool; lodged ones are never cut.</summary>
@@ -70,7 +105,7 @@ namespace Hacs.Game.Host
         /// packet's object: where each arrow is and which way it flew (weaponview.js updateArrows), and each bow being drawn (weaponview.js drawString).
         /// Nothing is written where there are none. Returns how many rows were written.
         /// </summary>
-        private static int Shots(World world, JsJson json)
+        private static int Shots(World world, JsJson json, LooseCache cache)
         {
             int written = 0;
             var arrows = world.Arrows;
@@ -80,12 +115,24 @@ namespace Hacs.Game.Host
                 Arrow arrow = arrows[i];
                 if (arrow.Done || arrow.X == null || arrow.V == null) continue;
                 if (!opened) { json.Key("a").OpenArray(); opened = true; }
-                json.Open();
-                json.Key("o").OpenArray().Number(R(arrow.X[0])).Number(R(arrow.X[1])).Number(R(arrow.X[2])).CloseArray();
-                json.Key("v").OpenArray().Number(R(arrow.V[0])).Number(R(arrow.V[1])).Number(R(arrow.V[2])).CloseArray();
-                json.Value("l", arrow.Landed ? 1.0 : 0.0);
-                json.Value("n", arrow.Length ?? 0.8);
-                json.Close();
+                if (cache != null)
+                {
+                    LooseFragment kept = cache.Find(arrow);
+                    double length = arrow.Length ?? 0.8;
+                    bool same = kept != null && kept.Flag == arrow.Landed && kept.Key[6] == length;
+                    for (int k = 0; same && k < 3; k++) same = kept.Key[k] == arrow.X[k] && kept.Key[3 + k] == arrow.V[k];
+                    if (!same)
+                    {
+                        var one = new JsJson();
+                        ArrowText(one, arrow);
+                        kept = new LooseFragment { Flag = arrow.Landed, Text = one.Text, Key = new double[7] };
+                        for (int k = 0; k < 3; k++) { kept.Key[k] = arrow.X[k]; kept.Key[3 + k] = arrow.V[k]; }
+                        kept.Key[6] = length;
+                    }
+                    cache.Keep(arrow, kept);
+                    json.Raw(kept.Text);
+                }
+                else ArrowText(json, arrow);
                 written++;
             }
             if (opened) json.CloseArray();
@@ -109,6 +156,52 @@ namespace Hacs.Game.Host
             return written;
         }
 
+        /// <summary>One arrow's `{"o","v","l","n"}`.</summary>
+        private static void ArrowText(JsJson json, Arrow arrow)
+        {
+            json.Open();
+            json.Key("o").OpenArray().Number(R(arrow.X[0])).Number(R(arrow.X[1])).Number(R(arrow.X[2])).CloseArray();
+            json.Key("v").OpenArray().Number(R(arrow.V[0])).Number(R(arrow.V[1])).Number(R(arrow.V[2])).CloseArray();
+            json.Value("l", arrow.Landed ? 1.0 : 0.0);
+            json.Value("n", arrow.Length ?? 0.8);
+            json.Close();
+        }
+
         private static double R(double value) => HrplLook.RoundFixed(value, 4);
+    }
+
+    /// <summary>A weapon's or an arrow's text in the loose packet, and what it was made from.</summary>
+    public sealed class LooseFragment
+    {
+        public string Name;
+        public bool Flag;
+        public double[] Key;
+        public string Text;
+    }
+
+    /// <summary>
+    /// (lane pace) One bout's loose packet texts by the thing they were made for, kept from one packet to the next (LooseWeapons.Json): what was
+    /// written last time is looked up there, what is written this time kept for the next; a thing gone is dropped with the packet after.
+    /// </summary>
+    public sealed class LooseCache
+    {
+        private Dictionary<object, LooseFragment> _last = new Dictionary<object, LooseFragment>();
+        private Dictionary<object, LooseFragment> _now = new Dictionary<object, LooseFragment>();
+
+        /// <summary>A new packet: what the last one wrote becomes what is looked up.</summary>
+        public void Turn()
+        {
+            Dictionary<object, LooseFragment> last = _last;
+            _last = _now;
+            _now = last;
+            _now.Clear();
+        }
+
+        /// <summary>The text the last packet wrote for <paramref name="thing"/> (by reference), or null.</summary>
+        public LooseFragment Find(object thing) => _last.TryGetValue(thing, out LooseFragment kept) ? kept : null;
+
+        /// <summary>The text this packet writes for <paramref name="thing"/>, kept for the next.</summary>
+
+        public void Keep(object thing, LooseFragment fragment) => _now[thing] = fragment;
     }
 }

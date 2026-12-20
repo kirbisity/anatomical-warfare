@@ -49,7 +49,7 @@ namespace Hacs.Game.Host
         /// <summary>The weapons left in wounds as <see cref="LooseWeapons"/> writes them; sent when they changed (and once empty after the last).</summary>
         private void LoosePacket(World world)
         {
-            string text = LooseWeapons.Json(_data.T, world, true, out int count);
+            string text = LooseWeapons.Json(_data.T, world, true, out int count, _bout.Loose);
             if (count == 0 && !_bout.LooseSent) return;
             if (text == _bout.LooseText) return;
             _bout.LooseSent = count > 0;

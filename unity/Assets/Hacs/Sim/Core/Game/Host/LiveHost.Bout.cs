@@ -37,6 +37,8 @@ namespace Hacs.Game.Host
             /// <summary>The loose packet last sent and whether it held any weapon (LoosePacket).</summary>
             public string LooseText;
             public bool LooseSent;
+            /// <summary>(lane pace) Each still weapon's and arrow's text in the loose packet, kept from tick to tick (LooseCache).</summary>
+            public readonly LooseCache Loose = new LooseCache();
             /// <summary>The HUD packet last sent (HudPacket).</summary>
             public string HudText;
             public bool Key, Bannered;
