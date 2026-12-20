@@ -30,6 +30,8 @@ float uHacsLook;
         float _Mode, _Metallic, _Roughness, _OfficialRoughness, _Fabric;
         fixed4 _CordA, _CordB;
         float4 _Plates, _AtlasInfo;
+        // (Unity: each cloth-atlas cell's least roughness, by its fabric (SplitMaterials.ClothFloors): wool, linen, cotton and felt matte, so the sun
+        // behind a robe does not glaze its weave near white at a grazing angle; silk and its damasks 0, keeping their gloss; leather between)
 
         
         // the official look's haze (HacsEnvLit.cginc; the classic look: unchanged)
@@ -242,6 +244,8 @@ float uHacsLook;
                 clothAtlas(IN.uv_MainTex, normal, shade, r);
                 albedo = paint * shade;
                 rough = _Roughness * r;
+                float atlasCell = -floor(IN.uv_MainTex.x / 1000.0) - 1.0 + _AtlasInfo.x * floor(IN.uv_MainTex.y / 1000.0);
+                rough = max(rough, _ClothFloor[(int)clamp(atlasCell, 0.0, 63.0)]);
             }
             o.Albedo = HacsSteelAlbedo(albedo, metal);
             o.Normal = float3(normal.xy, normal.z * (IN.facing > 0 ? 1.0 : -1.0));

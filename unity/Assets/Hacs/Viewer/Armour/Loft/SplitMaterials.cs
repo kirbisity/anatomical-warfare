@@ -21,7 +21,36 @@ namespace Hacs.Viewer
         private static readonly int Mode = Shader.PropertyToID("_Mode"), Metallic = Shader.PropertyToID("_Metallic"), Roughness = Shader.PropertyToID("_Roughness"),
             MainTex = Shader.PropertyToID("_MainTex"), BumpMap = Shader.PropertyToID("_BumpMap"), OrmTex = Shader.PropertyToID("_OrmTex"),
             CordA = Shader.PropertyToID("_CordA"), CordB = Shader.PropertyToID("_CordB"), Plates = Shader.PropertyToID("_Plates"),
-            Atlas = Shader.PropertyToID("_Atlas"), AtlasInfo = Shader.PropertyToID("_AtlasInfo"), Fabric = Shader.PropertyToID("_Fabric");
+            Atlas = Shader.PropertyToID("_Atlas"), AtlasInfo = Shader.PropertyToID("_AtlasInfo"), Fabric = Shader.PropertyToID("_Fabric"),
+            ClothFloor = Shader.PropertyToID("_ClothFloor");
+
+        /// <summary>
+        /// (Unity) The least roughness of each cloth family's weave (CLOTH_FAMILIES), by what it is woven of. Taken at the atlas's own roughness, a wool robe
+        /// lit from behind by a low sun glazed near white at a grazing angle (the Ming garrison's vent, the sepoy's armpit); wool, linen, cotton, hemp and felt
+        /// are matte. Silk's weaves (damask, cloud damask, brocade) and the flat cell (satin) keep their gloss; leather lies between. Families not named: none.
+        /// </summary>
+        public static readonly Dictionary<string, float> ClothFloorOf = new Dictionary<string, float>
+        {
+            { "plain", 0.9f }, { "twill", 0.9f }, { "denim", 0.9f }, { "quilt", 0.92f }, { "diamondQuilt", 0.92f }, { "felt", 0.92f }, { "jack", 0.92f },
+            { "tapestry", 0.88f }, { "knit", 0.9f }, { "straw", 0.9f }, { "camo", 0.88f }, { "cordura", 0.8f }, { "ripstop", 0.8f }, { "fur", 0.85f },
+            { "feathers", 0.7f }, { "leather", 0.6f },
+        };
+
+        private static float[] _clothFloors;
+
+        /// <summary>Each atlas cell's least roughness (<see cref="ClothFloorOf"/> by the family drawn in it; 0 where none is set).</summary>
+        public static float[] ClothFloors()
+        {
+            if (_clothFloors != null) return _clothFloors;
+            var floors = new float[64];
+            DressValue families = PaintTables.Table("CLOTH_FAMILIES");
+            for (int i = 0; i < families.Count; i++)
+            {
+                int cell = (int)families.Items[i].Get("cell").AsNumber();
+                if (cell >= 0 && cell < floors.Length && ClothFloorOf.TryGetValue(families.Keys[i], out float floor)) floors[cell] = floor;
+            }
+            return _clothFloors = floors;
+        }
 
         /// <summary>
         /// The tiles of cloth over riveted plates (the Ming dingjia's wool, the European brigandine's velvet): their metal is the rivet heads alone. The
@@ -119,6 +148,9 @@ namespace Hacs.Viewer
             {
                 material.SetTexture(Atlas, Load("cloth-atlas"));
                 material.SetVector(AtlasInfo, new Vector4(8, 256, 16, 2048));
+                // (one table for every cloth, set for all shaders: a material's own array did not reach the sheets' draw; set with each cloth material,
+                // so it is there after the editor reloads its scripts too)
+                Shader.SetGlobalFloatArray(ClothFloor, ClothFloors());
             }
             return material;
         }

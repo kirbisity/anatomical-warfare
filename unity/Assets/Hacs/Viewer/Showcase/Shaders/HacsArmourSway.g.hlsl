@@ -31,6 +31,7 @@
 #define WIND_GUST_LENGTH 9.0000
 #define BONE_CHEST 2
 
+float _ClothFloor[64];
 float4 _ClothSwing[17];
 float4 _ClothHem[17];
 float _ClothClock, _ClothSoft, _ClothWet;
