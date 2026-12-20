@@ -256,9 +256,9 @@ namespace Hacs.Player
                 case "jumpRun":
                     yield return Play(index, 30, t =>
                     {
-                        Vector3 o = Other();
-                        Vector3 away = float.IsNaN(o.x) ? MeAt + Vector3.forward * 6f : MeAt + (MeAt - o).normalized * 6f + new Vector3(2f, 0, 0);
-                        Steer(away, 0.1f, run: true);
+                        // (round the yard's middle, 5 m out, a quarter turn ahead of him: running away from Edric ran him into the arena's wall)
+                        float a = Mathf.Atan2(MeAt.z, MeAt.x) + 0.8f;
+                        Steer(new Vector3(Mathf.Cos(a) * 5f, 0f, Mathf.Sin(a) * 5f), 0.1f, run: true);
                         if (t > 1.6) Every(t, 1.5, " ");
                         return true;
                     });
@@ -296,13 +296,14 @@ namespace Hacs.Player
                     });
                     break;
                 case "deflect":
-                    yield return Play(index, 60, t => { if (!Locked()) Every(t, 1.5, "tab"); Spaced(); Every(t, 0.3, "t"); return true; });
+                    yield return Play(index, 60, t => { if (!Locked()) Every(t, 1.5, "tab"); Spaced(); Every(t, 0.75, "t"); return true; });
                     break;
                 case "bigDeflect":
                 {
-                    // (a late tap: taps at every spacing from 0.2 to 0.55 s, so one lands at the blow's last moment)
-                    double every = 0.2;
-                    yield return Play(index, 90, t => { if (!Locked()) { Every(t, 1.5, "tab"); return true; } Spaced(); if (t >= _nextTap) { _nextTap = t + every; every = every >= 0.55 ? 0.2 : every + 0.05; Tap("t"); } return true; });
+                    // (a late tap: taps at spacings from 0.5 to 1 s, so one lands at the blow's last moment; never closer than the deflect's spam,
+                    // 0.3 s from the guard let down, or no guard is fresh and none deflects: config.js deflect.spam)
+                    double every = 0.5;
+                    yield return Play(index, 90, t => { if (!Locked()) { Every(t, 1.5, "tab"); return true; } Spaced(); if (t >= _nextTap) { _nextTap = t + every; every = every >= 1.0 ? 0.5 : every + 0.07; Tap("t"); } return true; });
                     break;
                 }
                 case "execute":
@@ -311,7 +312,7 @@ namespace Hacs.Player
                         if (!Locked()) { Every(t, 1.5, "tab"); return true; }
                         Steer(Other(), 1.4f);
                         if (Me != null && Me.Action != null && Me.Action.Length > 0) Every(t, 0.3, "f");
-                        else Every(t, 0.3, t % 1 < 0.5 ? "t" : "click-head-m");
+                        else Every(t, 0.6, t % 2 < 1 ? "t" : "click-head-m");
                         return true;
                     });
                     break;
