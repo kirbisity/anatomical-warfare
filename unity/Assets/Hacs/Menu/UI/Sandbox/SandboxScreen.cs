@@ -88,6 +88,13 @@ namespace Hacs.Menu.UI
             set { if (_creator != null) _creator.KeptFace = value; }
         }
 
+        /// <summary>The router's way to the face customiser for a fighter's face (see <see cref="VersusCreatorPanel.EditFace"/>).</summary>
+        public Action<CustomFace, Action<CustomFace>> EditFace
+        {
+            get => _creator?.EditFace;
+            set { if (_creator != null) _creator.EditFace = value; }
+        }
+
         /// <summary>The fighter builder's panel (tests); null on a screen without one.</summary>
         public VersusCreatorPanel Creator => _creator;
 

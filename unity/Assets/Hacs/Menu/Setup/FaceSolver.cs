@@ -15,6 +15,8 @@ namespace Hacs.Menu.Setup
         public double Angle;
         /// <summary>The landmark or bone a turn or growth is about (null: the bone's own place).</summary>
         public string About;
+        /// <summary>For a paired bone: only this side (L the fighter's left, R the right); none, both.</summary>
+        public char Side;
     }
 
     /// <summary>One facial bone: the landmark it sits on, how far its patch of skin reaches (unit radii along x, y, z), and whether there is one each side.</summary>
@@ -30,9 +32,9 @@ namespace Hacs.Menu.Setup
     /// on the face with a patch of skin that follows it; a slider is a blend shape built on them; sliders talk to their neighbours through a coupling table, and three
     /// macro sliders (age, balance, emphasis) drive many at once. The change is added as a flow of small steps so no step folds the mesh whatever the slider's value.
     /// Plain arrays in the head's unit space (x forward, y up, z to the fighter's left, the head's radius 1), no engine types, so a test reads it as the head will.
-    /// The fight's expressions (solver.js FACE_EXPRESSIONS and compileExpressions) are not here: they are the head's own, not a made face's.
+    /// The fight's expressions on a made face are in FaceExpressions.cs (the same class, partial).
     /// </summary>
-    public static class FaceSolver
+    public static partial class FaceSolver
     {
         // ---- landmarks --------------------------------------------------------------------------------------------------
 
@@ -306,7 +308,11 @@ namespace Hacs.Menu.Setup
                 foreach (BoneChange change in d.Changes)
                 {
                     if (!Bones[change.Bone].Paired) list.Add(InstanceOf(change, d.Amount, marks, false, false));
-                    else { list.Add(InstanceOf(change, d.Amount, marks, false, false)); list.Add(InstanceOf(change, d.Amount, marks, true, false)); }
+                    else
+                    {
+                        if (change.Side != 'R') list.Add(InstanceOf(change, d.Amount, marks, false, change.Side != '\0'));
+                        if (change.Side != 'L') list.Add(InstanceOf(change, d.Amount, marks, true, change.Side != '\0'));
+                    }
                 }
             return list;
         }

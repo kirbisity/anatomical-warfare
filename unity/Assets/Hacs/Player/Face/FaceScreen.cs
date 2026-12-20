@@ -9,30 +9,23 @@ using UnityEngine.UIElements;
 namespace Hacs.Player.FaceMaker
 {
     /// <summary>
-    /// The face customiser: the player's own face as sliders, colours and a face of the game's set, with a live 3D head (<see cref="FacePreview"/>) beside
-    /// them. It is not the web's 2000-line screen: the head the game draws takes a made face as a face of the 232, three proportions, five skin details and a
-    /// few colours (<see cref="CustomFace"/>), and this shows exactly those. Every change is kept at once (<see cref="CustomFaceStore"/>), so leaving the
-    /// screen loses nothing; "Use my face in fights" makes the router hand it to every run (MenuRouter.StartGame), where the man played wears it.
-    /// Built in code in the menus' own colours (no layout asset), and drawn again in the other language when the menu's changes.
+    /// The face customiser: the web's editor (src/faceui) as one screen. The face is a <see cref="FaceSculpt"/> (ancestry, sex, 38 shape and 5 surface sliders, makeup),
+    /// every change of it goes through <see cref="FaceEditor"/> and is kept at once (<see cref="CustomFaceStore"/>, as <see cref="CustomFace.Sculpt"/>), so the fight is handed it
+    /// and leaving the screen loses nothing. Beside the sculpt the hair style and colours, eyes and facial hair stay the fields of <see cref="CustomFace"/> (the web keeps hair
+    /// beside the face). A live 3D head (<see cref="FacePreview"/>) is drawn from the face's photo or ancestry pick; the sculpt's own deformation of that head is the head side's
+    /// (docs: FACE-SCREEN.md). Opened from Settings it edits the player's own face; opened with a start face and a callback (<c>edit</c>) from a fighter's creator it edits that
+    /// fighter's face and hands it back with "Use this face". Built in code in the menus' own colours, drawn again in the other language when the menu's changes.
+    /// This part: the state, the layout (a row on a wide screen, a column on a phone) and the left side (the head, its views and expressions); the controls are in FaceScreen.Controls.cs.
     /// </summary>
-    public sealed class FaceScreen : IDisposable
+    public sealed partial class FaceScreen : IDisposable
     {
         private static readonly Localized Title = new Localized("My face", "我的面孔");
         private static readonly Localized BackLabel = new Localized("Back", "返回");
-        private static readonly Localized FaceHead = new Localized("Face", "面孔");
-        private static readonly Localized PeopleHead = new Localized("People", "族群");
-        private static readonly Localized ShapeHead = new Localized("Proportions", "比例");
-        private static readonly Localized SkinHead = new Localized("Skin", "皮肤");
-        private static readonly Localized LookHead = new Localized("Look", "外貌");
         private static readonly Localized SkinToneHead = new Localized("Skin tone", "肤色");
         private static readonly Localized HairColourHead = new Localized("Hair colour", "发色");
         private static readonly Localized EyesHead = new Localized("Eyes", "眼睛");
         private static readonly Localized BeardHead = new Localized("Facial hair", "胡须");
-        private static readonly Localized HairHead = new Localized("Hair style", "发型");
         private static readonly Localized ExpressionHead = new Localized("Expression", "表情");
-        private static readonly Localized Randomize = new Localized("Randomize", "随机");
-        private static readonly Localized Reset = new Localized("Reset", "重置");
-        private static readonly Localized Wear = new Localized("Use my face in fights", "战斗中使用我的面孔");
         private static readonly Localized WearNote = new Localized("The man you play wears it. The fight is fought the same.", "你操控的人物会戴上它，战斗结果不受影响。");
         private static readonly Localized NoHead = new Localized("The head preview is not in this build.", "此版本没有头像预览。");
         private static readonly Dictionary<string, Localized> PoseWords = new Dictionary<string, Localized>
@@ -41,10 +34,20 @@ namespace Hacs.Player.FaceMaker
             { "shout", new Localized("Shout", "呐喊") }, { "pain", new Localized("Pain", "痛苦") }, { "fear", new Localized("Fear", "恐惧") },
         };
 
+        /// <summary>The three views (face.view.*): the head's turn about the vertical, degrees.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, float>> Views = new[]
+        {
+            new KeyValuePair<string, float>("front", 0f), new KeyValuePair<string, float>("threeQuarter", 35f), new KeyValuePair<string, float>("side", 90f),
+        };
+
+        /// <summary>A screen narrower than this (in panel pixels) stacks the head over the controls (a phone held upright or a small window).</summary>
+        public const float NarrowWidth = 820f;
+
         private static readonly Color Gold = new Color(0.93f, 0.86f, 0.7f);
         private static readonly Color Muted = new Color(0.75f, 0.72f, 0.66f);
         private static readonly Color Plate = new Color(0.1f, 0.09f, 0.075f, 0.92f);
         private static readonly Color Line = new Color(0.45f, 0.37f, 0.22f, 0.8f);
+        private static readonly Color Dark = new Color(0.1f, 0.08f, 0.05f);
 
         private readonly Strings _strings;
         private readonly CustomFaceStore _store;
@@ -52,23 +55,33 @@ namespace Hacs.Player.FaceMaker
         private readonly IVisualElementScheduledItem _redraw;
         private readonly List<string> _faceIds = new List<string>();
         private readonly List<string> _sets = new List<string>();
+        private readonly Action<CustomFace> _handBack;   // set where the screen edits a fighter's face (it opened with a start face): "Use this face" calls it
+        private readonly HashSet<string> _open = new HashSet<string>();   // the groups shown open
         private CustomFace _face;
+        private FaceSculpt _sculpt;
         private bool _worn;
+        private bool _dirty;
         private string _pose = "neutral";
+        private float _yaw = 20f;
         private IVisualElementScheduledItem _rebuild;
         private Image _picture;
-        private VisualElement _panel;
+        private VisualElement _panel, _body, _previewColumn;
+        private ScrollView _scroll;
         private bool _dragging;
         private float _dragFrom;
         private string _setShown;
 
-        public FaceScreen(Strings strings, CustomFaceStore store, FacePreview preview)
+        /// <param name="start">The face to edit when the screen is opened for a fighter, or null for the player's own (kept in <paramref name="store"/>).</param>
+        /// <param name="handBack">Called with the face when "Use this face" is pressed (the fighter's creator keeps it); null for the player's own face.</param>
+        public FaceScreen(Strings strings, CustomFaceStore store, FacePreview preview, CustomFace start = null, Action<CustomFace> handBack = null)
         {
             _strings = strings;
             _store = store;
             _preview = preview;
-            _face = store.Load();
+            _handBack = handBack;
+            _face = start != null ? start.Copy() : store.Load();
             _worn = store.Worn;
+            _sculpt = _face.Sculpt != null ? _face.Sculpt.Copy() : FaceSculpt.Default();
             if (preview?.Data != null)
             {
                 foreach (string id in preview.Data.FaceIds) _faceIds.Add(id); // js-for-of
@@ -76,6 +89,7 @@ namespace Hacs.Player.FaceMaker
             }
             if (!_faceIds.Contains(_face.FaceId) && _faceIds.Count > 0) _face.FaceId = _faceIds[0];
             _setShown = SetOf(_face.FaceId);
+            _open.Add(FaceSculpt.Groups[0]);
             Root = new VisualElement { name = "face-screen" };
             Root.StretchToParentSize();
             Root.style.flexDirection = FlexDirection.Column;
@@ -84,19 +98,29 @@ namespace Hacs.Player.FaceMaker
             Root.style.paddingBottom = 16;
             _strings.LangChanged += Bind;
             Bind();
-            _redraw = Root.schedule.Execute(() => { if (_dragging) _preview?.Render(); }).Every(33);
+            Root.RegisterCallback<GeometryChangedEvent>(_ => Arrange());
+            _redraw = Root.schedule.Execute(() => { if (_dragging) { if (_preview != null) _preview.Yaw = _yaw; _preview?.Render(); } }).Every(33);
         }
 
         public VisualElement Root { get; }
 
         public event Action Back;
 
+        /// <summary>"Copy to a new fighter" was pressed: the face the player now has, for the router to open Deadliest Warrior's creator wearing it.</summary>
+        public event Action<CustomFace> NewFighterRequested;
+
+        /// <summary>True where the screen edits a fighter's face (opened from a creator), not the player's own.</summary>
+        public bool EditsFighter => _handBack != null;
+
+        /// <summary>The face as it stands (a copy), with its sculpt.</summary>
+        public CustomFace Face => _face.Copy();
+
         public void Dispose()
         {
             _strings.LangChanged -= Bind;
             _redraw?.Pause();
             _rebuild?.Pause();
-            Keep();
+            if (_dirty) Keep();
             _preview?.Dispose();
         }
 
@@ -106,15 +130,48 @@ namespace Hacs.Player.FaceMaker
             return at >= 0 ? _preview.Data.FaceSets[at] : "";
         }
 
-        private void Keep() => _store.Keep(_face, _worn);
+        // The player's own face is kept at once; a fighter's is kept only when the screen hands it back.
+        private void Keep()
+        {
+            if (!EditsFighter) _store.Keep(_face, _worn);
+        }
 
         // A change: kept at once, and the head drawn again a moment after the last (building a head is not a frame's work).
         private void Changed()
         {
+            _dirty = true;
             Keep();
             _rebuild?.Pause();
             _rebuild = Root.schedule.Execute(ShowHead);
             _rebuild.ExecuteLater(120);
+        }
+
+        /// <summary>
+        /// A new sculpt: the face of it (its face id, from the photo or ancestry; the hair, eyes, beard and colours stay as they were), kept and shown. `redraw` builds the controls
+        /// again (a preset or a reset changes every row); a slider's own drag does not.
+        /// </summary>
+        private void Use(FaceSculpt next, bool redraw)
+        {
+            CustomFace old = _face;
+            _sculpt = next;
+            _face = CustomFace.FromSculpt(next);
+            _face.Skin = old.Skin;
+            _face.Hair = old.Hair;
+            _face.EyeColor = old.EyeColor;
+            _face.FacialHair = old.FacialHair;
+            _face.HairStyle = old.HairStyle;
+            if (_faceIds.Count > 0 && !_faceIds.Contains(_face.FaceId)) _face.FaceId = _faceIds[0];
+            _setShown = SetOf(_face.FaceId);
+            Changed();
+            if (redraw) Redraw();
+        }
+
+        // Builds the controls again where the scroll stood (a rebuild would put it back to the top).
+        private void Redraw()
+        {
+            float at = _scroll != null ? _scroll.scrollOffset.y : 0f;
+            Bind();
+            if (_scroll != null) _scroll.schedule.Execute(() => _scroll.scrollOffset = new Vector2(0f, at)).ExecuteLater(1);
         }
 
         private void ShowHead() => _preview?.Show(_face, _pose);
@@ -124,19 +181,36 @@ namespace Hacs.Player.FaceMaker
             Lang lang = _strings.Lang;
             Root.Clear();
             Root.Add(Header(lang));
-            var body = new VisualElement();
-            body.style.flexDirection = FlexDirection.Row;
-            body.style.flexGrow = 1;
-            body.style.marginTop = 12;
-            Root.Add(body);
-            body.Add(PreviewColumn(lang));
-            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "face-controls" };
-            scroll.style.flexGrow = 1;
-            scroll.style.marginLeft = 20;
-            _panel = scroll.contentContainer;
-            body.Add(scroll);
+            _body = new VisualElement();
+            _body.style.flexGrow = 1;
+            _body.style.marginTop = 12;
+            Root.Add(_body);
+            _previewColumn = PreviewColumn(lang);
+            _body.Add(_previewColumn);
+            _scroll = new ScrollView(ScrollViewMode.Vertical) { name = "face-controls" };
+            _scroll.style.flexGrow = 1;
+            _scroll.style.flexShrink = 1;
+            _panel = _scroll.contentContainer;
+            _body.Add(_scroll);
             Controls(lang);
+            Arrange();
             ShowHead();
+        }
+
+        // Wide: the head left, the controls right. Narrow (a phone): the head over the controls, smaller.
+        private void Arrange()
+        {
+            if (_body == null) return;
+            float width = Root.resolvedStyle.width;
+            float height = Root.resolvedStyle.height;
+            bool narrow = !float.IsNaN(width) && width > 0f && width < NarrowWidth;
+            _body.style.flexDirection = narrow ? FlexDirection.Column : FlexDirection.Row;
+            float side = 440f;
+            if (narrow) side = Mathf.Clamp(Mathf.Min(width - 56f, float.IsNaN(height) || height <= 0f ? 300f : height * 0.38f), 160f, 440f);
+            if (narrow) _previewColumn.style.width = StyleKeyword.Auto; else _previewColumn.style.width = side;
+            _scroll.style.marginLeft = narrow ? 0 : 20;
+            _scroll.style.marginTop = narrow ? 8 : 0;
+            if (_picture != null) _picture.style.width = _picture.style.height = side;
         }
 
         private VisualElement Header(Lang lang)
@@ -158,16 +232,15 @@ namespace Hacs.Player.FaceMaker
         private VisualElement PreviewColumn(Lang lang)
         {
             var column = new VisualElement();
-            column.style.width = 440;
             column.style.flexShrink = 0;
             if (_preview == null)
             {
+                _picture = null;
                 column.Add(Note(NoHead.Pick(lang)));
                 return column;
             }
+            _preview.Yaw = _yaw;
             _picture = new Image { image = _preview.Texture, scaleMode = ScaleMode.ScaleToFit, name = "face-preview" };
-            _picture.style.width = 440;
-            _picture.style.height = 440;
             _picture.style.borderTopWidth = _picture.style.borderBottomWidth = _picture.style.borderLeftWidth = _picture.style.borderRightWidth = 1;
             _picture.style.borderTopColor = _picture.style.borderBottomColor = _picture.style.borderLeftColor = _picture.style.borderRightColor = Line;
             // dragging across the head turns it
@@ -175,15 +248,22 @@ namespace Hacs.Player.FaceMaker
             _picture.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (!_dragging) return;
-                _preview.Yaw = Mathf.Clamp(_preview.Yaw + (e.position.x - _dragFrom) * 0.4f, -100f, 100f);
+                _yaw = Mathf.Clamp(_yaw + (e.position.x - _dragFrom) * 0.4f, -100f, 100f);
                 _dragFrom = e.position.x;
             });
-            _picture.RegisterCallback<PointerUpEvent>(e => { _dragging = false; _picture.ReleasePointer(e.pointerId); _preview.Render(); });
+            _picture.RegisterCallback<PointerUpEvent>(e => { _dragging = false; _picture.ReleasePointer(e.pointerId); _preview.Yaw = _yaw; _preview.Render(); });
             column.Add(_picture);
+            // the three views (front, three-quarter, side)
+            column.Add(Heading(_strings.T("face.views")));
+            var views = Row();
+            foreach (KeyValuePair<string, float> view in Views) // js-for-of
+            {
+                float turn = view.Value;
+                views.Add(Chip(_strings.T("face.view." + view.Key), Mathf.Abs(_yaw - turn) < 1f, () => { _yaw = turn; _preview.Yaw = turn; _preview.Render(); Bind(); }));
+            }
+            column.Add(views);
             column.Add(Heading(ExpressionHead.Pick(lang)));
-            var poses = new VisualElement();
-            poses.style.flexDirection = FlexDirection.Row;
-            poses.style.flexWrap = Wrap.Wrap;
+            var poses = Row();
             foreach (string pose in FacePreview.PoseNames) // js-for-of
             {
                 string key = pose;
@@ -193,173 +273,9 @@ namespace Hacs.Player.FaceMaker
             return column;
         }
 
-        private void Controls(Lang lang)
-        {
-            // presets: a people, then one of its faces
-            _panel.Add(Heading(PeopleHead.Pick(lang)));
-            var peoples = Row();
-            foreach (string set in _sets) // js-for-of
-            {
-                string chosen = set;
-                peoples.Add(Chip(SetWord(set), set == _setShown, () =>
-                {
-                    _setShown = chosen;
-                    string first = FirstFaceOf(chosen);
-                    if (first != null) _face.FaceId = first;
-                    Changed();
-                    Bind();
-                }));
-            }
-            _panel.Add(peoples);
-            _panel.Add(Heading(FaceHead.Pick(lang)));
-            var faces = Row();
-            for (int i = 0; i < _faceIds.Count; i++)
-            {
-                if (_preview.Data.FaceSets[i] != _setShown) continue;
-                string id = _faceIds[i];
-                faces.Add(Thumb(i, id == _face.FaceId, () => { _face.FaceId = id; Changed(); Bind(); }));
-            }
-            _panel.Add(faces);
-
-            _panel.Add(Heading(ShapeHead.Pick(lang)));
-            foreach (FaceSlider slider in CustomFace.Sliders) if (slider.Group == "shape") _panel.Add(SliderRow(slider, lang)); // js-for-of
-            _panel.Add(Heading(SkinHead.Pick(lang)));
-            foreach (FaceSlider slider in CustomFace.Sliders) if (slider.Group == "skin") _panel.Add(SliderRow(slider, lang)); // js-for-of
-
-            _panel.Add(Heading(SkinToneHead.Pick(lang)));
-            _panel.Add(Swatches(CustomFace.SkinTones, _face.Skin, v => _face.Skin = v, lang, colours: true));
-            _panel.Add(Heading(HairColourHead.Pick(lang)));
-            _panel.Add(Swatches(CustomFace.HairColors, _face.Hair, v => _face.Hair = v, lang, colours: true));
-            _panel.Add(Heading(EyesHead.Pick(lang)));
-            _panel.Add(Swatches(CustomFace.EyeColors, _face.EyeColor, v => _face.EyeColor = v, lang, colours: true));
-            _panel.Add(Heading(BeardHead.Pick(lang)));
-            _panel.Add(Swatches(CustomFace.FacialHairs, _face.FacialHair, v => _face.FacialHair = v, lang, colours: false));
-            _panel.Add(Heading(HairHead.Pick(lang)));
-            _panel.Add(Swatches(CustomFace.HairStyles, _face.HairStyle, v => _face.HairStyle = v, lang, colours: false));
-
-            var actions = Row();
-            actions.style.marginTop = 16;
-            actions.Add(Chip(Randomize.Pick(lang), false, () =>
-            {
-                _face = CustomFace.Made(Environment.TickCount, _faceIds);
-                _setShown = SetOf(_face.FaceId);
-                Changed();
-                Bind();
-            }));
-            actions.Add(Chip(Reset.Pick(lang), false, () =>
-            {
-                _face = new CustomFace();
-                if (_faceIds.Count > 0 && !_faceIds.Contains(_face.FaceId)) _face.FaceId = _faceIds[0];
-                _setShown = SetOf(_face.FaceId);
-                Changed();
-                Bind();
-            }));
-            _panel.Add(actions);
-
-            var wear = new Toggle(Wear.Pick(lang)) { value = _worn, name = "face-wear" };
-            wear.style.marginTop = 14;
-            wear.labelElement.style.color = Gold;
-            wear.RegisterValueChangedCallback(e => { _worn = e.newValue; Keep(); });
-            _panel.Add(wear);
-            _panel.Add(Note(WearNote.Pick(lang)));
-        }
-
-        private VisualElement SliderRow(FaceSlider slider, Lang lang)
-        {
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.alignItems = Align.Center;
-            row.style.marginTop = 4;
-            var label = new Label(slider.Title.Pick(lang));
-            label.style.width = 130;
-            label.style.color = Muted;
-            row.Add(label);
-            var control = new Slider((float)slider.Min, (float)slider.Max) { value = (float)_face.Get(slider.Key), name = "face-slider-" + slider.Key };
-            control.style.flexGrow = 1;
-            control.RegisterValueChangedCallback(e => { _face.Set(slider.Key, e.newValue); Changed(); });
-            row.Add(control);
-            return row;
-        }
-
-        private VisualElement Swatches(IReadOnlyList<FaceChoice> choices, string held, Action<string> pick, Lang lang, bool colours)
-        {
-            var row = Row();
-            foreach (FaceChoice choice in choices) // js-for-of
-            {
-                FaceChoice c = choice;
-                VisualElement chip = Chip(choice.Title.Pick(lang), choice.Value == held, () => { pick(c.Value); Changed(); Bind(); });
-                if (colours && choice.Swatch.Length > 0)
-                {
-                    var dot = new VisualElement();
-                    dot.style.width = dot.style.height = 12;
-                    dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = 6;
-                    dot.style.backgroundColor = ColorOf(choice.Swatch);
-                    dot.style.marginRight = 6;
-                    chip.style.flexDirection = FlexDirection.Row;
-                    chip.style.alignItems = Align.Center;
-                    chip.Insert(0, dot);
-                }
-                row.Add(chip);
-            }
-            return row;
-        }
+        // ---- widgets ------------------------------------------------------------------------------------------------------
 
         private static Color ColorOf(string hex) => ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.grey;
-
-        // A face's thumbnail (the data's little RGB picture of it) as a button.
-        private VisualElement Thumb(int index, bool on, Action pick)
-        {
-            var button = new Button(pick) { name = "face-" + _faceIds[index] };
-            button.RemoveFromClassList(Button.ussClassName);
-            button.style.width = 64;
-            button.style.height = 64;
-            button.style.marginRight = 6;
-            button.style.marginTop = 6;
-            button.style.paddingLeft = button.style.paddingRight = button.style.paddingTop = button.style.paddingBottom = 0;
-            button.style.borderTopWidth = button.style.borderBottomWidth = button.style.borderLeftWidth = button.style.borderRightWidth = on ? 3 : 1;
-            Color edge = on ? Gold : Line;
-            button.style.borderTopColor = button.style.borderBottomColor = button.style.borderLeftColor = button.style.borderRightColor = edge;
-            Texture2D picture = ThumbOf(index);
-            if (picture != null) button.style.backgroundImage = new StyleBackground(picture);
-            button.tooltip = _faceIds[index];
-            return button;
-        }
-
-        private readonly Dictionary<int, Texture2D> _thumbs = new Dictionary<int, Texture2D>();
-
-        private Texture2D ThumbOf(int index)
-        {
-            if (_thumbs.TryGetValue(index, out Texture2D made)) return made;
-            FaceData data = _preview.Data;
-            int w = data.ThumbWidth, h = data.ThumbHeight;
-            byte[] raw = data.Thumbs[index];
-            if (raw == null || raw.Length < w * h * 3) return _thumbs[index] = null;
-            // (the file's rows run top down; a texture's run bottom up)
-            var flipped = new byte[raw.Length];
-            for (int y = 0; y < h; y++) Buffer.BlockCopy(raw, (h - 1 - y) * w * 3, flipped, y * w * 3, w * 3);
-            var texture = new Texture2D(w, h, TextureFormat.RGB24, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            texture.LoadRawTextureData(flipped);
-            texture.Apply();
-            return _thumbs[index] = texture;
-        }
-
-        private string FirstFaceOf(string set)
-        {
-            for (int i = 0; i < _faceIds.Count; i++) if (_preview.Data.FaceSets[i] == set) return _faceIds[i];
-            return null;
-        }
-
-        // A set's name as a person reads it: "westAfrican" -> "West African".
-        private static string SetWord(string set)
-        {
-            var text = new System.Text.StringBuilder();
-            for (int i = 0; i < set.Length; i++)
-            {
-                if (i > 0 && char.IsUpper(set[i])) text.Append(' ');
-                text.Append(i == 0 ? char.ToUpperInvariant(set[i]) : set[i]);
-            }
-            return text.ToString();
-        }
 
         private static VisualElement Row()
         {
@@ -397,7 +313,7 @@ namespace Hacs.Player.FaceMaker
             chip.style.marginTop = 6;
             chip.style.paddingLeft = chip.style.paddingRight = 10;
             chip.style.paddingTop = chip.style.paddingBottom = 4;
-            chip.style.color = on ? new Color(0.1f, 0.08f, 0.05f) : Gold;
+            chip.style.color = on ? Dark : Gold;
             chip.style.backgroundColor = on ? Gold : Plate;
             chip.style.borderTopWidth = chip.style.borderBottomWidth = chip.style.borderLeftWidth = chip.style.borderRightWidth = 1;
             chip.style.borderTopColor = chip.style.borderBottomColor = chip.style.borderLeftColor = chip.style.borderRightColor = Line;
