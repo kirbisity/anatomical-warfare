@@ -201,7 +201,7 @@ namespace Hacs.Viewer
                 }
             }
             StiffWeights(skinIndex, skinWeight, stiff, mesh.Kinds, spec);
-            PatchesFollow(mesh, usedOf, count, positions, colors, stiff, skinIndex, skinWeight, sway);
+            PatchesFollow(mesh, usedOf, count, positions, colors, stiff, skinIndex, skinWeight, sway, air, fallOff, fallWay);
             return new FitFinal
             {
                 Vertices = count, Positions = positions, Normals = normals, Indices = indices, Regions = colors, Rigid = rigid, Uvs = uvs,
@@ -219,9 +219,8 @@ namespace Hacs.Viewer
         /// as the coat, a stiff body, turned with the chest and they with the belly (the owner, 12-19: "overlapping of material"). Decals follow theirs
         /// already (DecalsFollow); a patch's own stiff body keeps its weights. Done once at the build.
         /// </summary>
-        internal static void PatchesFollow(FitMesh mesh, int[] usedOf, int count, float[] positions, string[] colors, int[] stiff, int[] skinIndex, float[] skinWeight, float[] sway)
+        internal static void PatchesFollow(FitMesh mesh, int[] usedOf, int count, float[] positions, string[] colors, int[] stiff, int[] skinIndex, float[] skinWeight, float[] sway, float[] air = null, float[] fallOff = null, float[] fallWay = null)
         {
-            if (mesh.GridRing.Count == 0) return;
             var patch = new bool[count];
             // (each point's part, its own index before the covered were left out: a patch follows cloth on its own part only, a crossbelt
             // the coat and not the sleeve beside it)
@@ -235,6 +234,15 @@ namespace Hacs.Viewer
             {
                 if (mesh.DecalHosts != null && mesh.DecalHosts.ContainsKey(vertex)) continue;
                 int at = usedOf != null ? (vertex < usedOf.Length ? usedOf[vertex] : -1) : vertex;
+                if (at >= 0 && at < count) patch[at] = true;
+            }
+            // (Unity: a belt, a band, a trim or a cord lofted round a piece moves with it as a patch does: skinned, swung and hung by its own ring,
+            // a sash at the waist stood still while the tunic over it swung and fell out over the belly, and hid it at the front in the stance (the
+            // Shaolin's, the wokou's). With no patch on the man this was not done at all.)
+            for (int from = 0; from < (usedOf?.Length ?? count) && from < mesh.Colors.Length; from++)
+            {
+                if (!LoftRoles.Band.Contains(mesh.Colors[from]) || (mesh.Base != null && from >= mesh.Base.Start)) continue;
+                int at = usedOf != null ? usedOf[from] : from;
                 if (at >= 0 && at < count) patch[at] = true;
             }
             const double cell = PatchFollowReach;
@@ -293,6 +301,11 @@ namespace Hacs.Viewer
                 }
                 if (total > 0) for (int slot = 0; slot < MaxInfluences; slot++) skinWeight[v * 4 + slot] = (float)(skinWeight[v * 4 + slot] / total);
                 if (sway != null) sway[v] = (float)(sway[v] * (1 - share) + sway[best] * share);
+                // (and its share of the wind, as the cloth's: with its own, a strap's or a sash's, the cloth blew out over it)
+                if (air != null) air[v] = air[v] >= 0 && air[best] >= 0 ? (float)(air[v] * (1 - share) + air[best] * share) : share >= 0.5 ? air[best] : air[v];
+                // (and the cloth's fall, how it hangs out from the body as it turns: the tunic fell out over the belly, the sash under it did not)
+                if (fallOff != null && fallWay != null && share >= 0.5)
+                    for (int k = 0; k < 4; k++) { fallOff[v * 4 + k] = fallOff[best * 4 + k]; fallWay[v * 4 + k] = fallWay[best * 4 + k]; }
             }
         }
 
