@@ -127,7 +127,7 @@ namespace Hacs.Sim.Engine
         [Js(Undefined = true)] public Punch SeenPunch;
         [Js(Undefined = true)] public double? ReactAt;
         [Js(Undefined = true)] public bool? Reacted;
-        public JsValue Stowed = JsValue.Null;
+        [JsAny(typeof(Keep))] public JsValue Stowed = JsValue.Null;
         [Js(Undefined = true)] public bool? SidearmDrawn;
         [Js(Undefined = true)] public bool? SaddleDrawn;
         [Js(Undefined = true)] public OrderedMap<string, double> BladeMet;

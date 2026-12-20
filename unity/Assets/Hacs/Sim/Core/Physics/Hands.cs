@@ -389,11 +389,24 @@ namespace Hacs.Sim.Physics
         {
             Tables t = world.Tables;
             if (!SidearmSwapReady(t, fighter)) return false;
-            if (JsTruth.Of(fighter.Stowed)) throw A2Pending.CensusGap("fighter.stowed (a kept bow: Keep)", "physics.js:867 swapSidearm");
+            // (ported 12-20: the census never saw a bow slung, so both arms threw; the yard's sidearm step does it, and the throw ended the run)
+            if (JsTruth.Of(fighter.Stowed))
+            {
+                var bow = fighter.Stowed.Object as Keep;
+                fighter.Stowed = JsValue.Null;
+                if (bow != null) RestoreAfterFinisher(t, fighter, bow);
+                world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = fighter.Weapon?.Kind, Effects = new List<string> { "takes up the " + LabelOf(fighter.Weapon) + " again" } });
+                return true;
+            }
             Keep kept = DrawForFinisher(world, fighter, SidearmKindOf(t, fighter));
             if (kept == null) return false;
-            throw A2Pending.CensusGap("fighter.stowed (a kept bow: Keep)", "physics.js:877 swapSidearm");
+            fighter.Stowed = JsValue.OfObject(kept);
+            world.Events.Add(new SimEvent { Time = world.Time, Kind = "drew", Fighter = fighter.Id, Weapon = fighter.Weapon.Kind, Effects = new List<string> { "slings the " + LabelOf(kept.Weapon) + " and draws the " + LabelOf(fighter.Weapon) } });
+            return true;
         }
+
+        // (`weapon?.spec.label.toLowerCase()`: undefined in the page's words where there is none)
+        private static string LabelOf(Weapon weapon) => weapon?.Spec?.Label != null ? weapon.Spec.Label.ToLowerInvariant() : "undefined";
 
         /// <summary>startPickup(world, fighter, debris, { swap }) (physics.js:882): stoop for a weapon on the floor: he crouches and reaches for it.</summary>
         public static bool StartPickup(World world, Fighter fighter, Debris debris, bool swap = false)

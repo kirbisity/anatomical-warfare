@@ -238,6 +238,27 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void Sidearm_TheBowSlungAndTakenUpAgain()
+        {
+            // (physics.js swapSidearm: both arms threw NotPorted until 12-20, and the yard's sidearm step ended the run)
+            var run = new Run("yard");
+            SkipTo(run, "sidearm");
+            Fighter me = run.Host.World.Fighters[0];
+            // (the steps skipped, he never took up the yard's bow: the bow put in his hands as the yard lays it, a yumi)
+            if (me.Weapon?.Spec?.Ranged != true) Assert.That(Hacs.Sim.Physics.Hands.DrawForFinisher(run.Host.World, me, "yumi"), Is.Not.Null);
+            Assert.That(me.Weapon?.Spec?.Ranged, Is.True, "the trainee holds the bow at the sidearm step");
+            string bow = me.Weapon.Kind;
+            Assert.That(Hacs.Sim.Physics.Hands.SwapSidearm(run.Host.World, me), Is.True);
+            Assert.That(me.Stowed.IsNullish, Is.False);
+            Assert.That(me.Weapon.Spec.Ranged, Is.Not.True);
+            Assert.That(Passes(run, "sidearm"), Is.True);
+            Assert.That(Hacs.Sim.Physics.Hands.SwapSidearm(run.Host.World, me), Is.True);
+            Assert.That(me.Stowed.IsNullish, Is.True);
+            Assert.That(me.Weapon.Kind, Is.EqualTo(bow));
+            Assert.That(run.Errors, Is.Empty);
+        }
+
+        [Test]
         public void Shove_CompletesOnAPressHeld()
         {
             var run = new Run("yard");
