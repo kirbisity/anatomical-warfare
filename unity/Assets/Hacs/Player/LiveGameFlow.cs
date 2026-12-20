@@ -83,17 +83,29 @@ namespace Hacs.Player
                     break;
                 case GamePhase.Playing:
                     LiveBanner banner = _watch.Shown?.Banner;
-                    if (banner != null && !string.IsNullOrEmpty(banner.text) && !_watch.MomentPlaying)
+                    // (a battle's banner has no text: main.js shows its summary instead; its verdict ends the run all the same)
+                    if (Decided(banner) && !_watch.MomentPlaying)
                     {
-                        session.End(banner.text);
+                        string outcome = banner.battle ? BattleOutcome(banner, _watch.Shown?.Status) : banner.text;
+                        session.End(outcome);
                         _endedAt = Time.realtimeSinceStartup;
-                        Debug.Log("[game] " + session.Request?.Title + ": ended, " + banner.text);
+                        Debug.Log("[game] " + session.Request?.Title + ": ended, " + outcome);
                     }
                     break;
                 case GamePhase.Ended:
                     if (ReturnAfterEnd >= 0f && _endedAt >= 0f && Time.realtimeSinceStartup - _endedAt >= ReturnAfterEnd) BackToMenu();
                     break;
             }
+        }
+
+        /// <summary>The fight is decided: a duel's banner with its words, or a battle's (whose words are its summary's, so none on the banner).</summary>
+        public static bool Decided(LiveBanner banner) => banner != null && (banner.battle || !string.IsNullOrEmpty(banner.text));
+
+        /// <summary>A battle's verdict as the session keeps it: "red wins (collapsed)", or "draw (time)".</summary>
+        private static string BattleOutcome(LiveBanner banner, LiveStatus status)
+        {
+            string how = status != null && !string.IsNullOrEmpty(status.How) ? " (" + status.How + ")" : "";
+            return (string.IsNullOrEmpty(banner.winner) ? "draw" : banner.winner + " wins") + how;
         }
 
         /// <summary>The way back: the live watch stopped (its producer closed), then the menu's scene loaded (where the session is at the menu again).</summary>

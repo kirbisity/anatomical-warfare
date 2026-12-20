@@ -279,7 +279,7 @@ namespace Hacs.Player
         // ---- drawing --------------------------------------------------------------------------------------------------------------
 
         private static bool Ended(LiveWatch watch) =>
-            watch.Shown != null && watch.Shown.Banner != null && !string.IsNullOrEmpty(watch.Shown.Banner.text) && !watch.MomentPlaying;
+            watch.Shown != null && LiveGameFlow.Decided(watch.Shown.Banner) && !watch.MomentPlaying;
 
         private static readonly Unity.Profiling.ProfilerMarker HacsUpdateMarker = new Unity.Profiling.ProfilerMarker("Hacs.BattleHud.Update");
 

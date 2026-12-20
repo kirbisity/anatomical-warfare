@@ -309,6 +309,7 @@ namespace Hacs.Player
             }
             File.WriteAllText(Path.Combine(_dir, "battle.txt"), r.ToString());
             if (stop.StartsWith("FAILED", StringComparison.Ordinal)) throw new InvalidOperationException(stop);
+            if (_toVerdict) yield return new WaitForSecondsRealtime(1f);   // (the summary drawn)
             yield return Shot("battle-end");
         }
 
