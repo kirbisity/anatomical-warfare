@@ -44,6 +44,12 @@ namespace Hacs.Viewer
         private readonly Dictionary<string, PlantScene> _planted = new Dictionary<string, PlantScene>();
         /// <summary>Leave the plants out (the bench's "before": the official look as the land alone has it).</summary>
         public static bool NoPlants;
+
+        /// <summary>
+        /// The weather a place's open air is drawn under, and its variant (the showcase's: PlaceLookApplier's resolved weather for the place, a battle card's or a
+        /// custom battle's pick); null, or a null weather: the place's own (EnvRig.Apply).
+        /// </summary>
+        public static System.Func<string, (EnvWeather Weather, string Variant)> WeatherOf;
         /// <summary>Leave the paddock rail out (the unit sheets' captures: the rail crossed the figure; Fable review 1, B #12). Capture only: a fight keeps it.</summary>
         public static bool NoRail;
         private readonly Dictionary<string, LandView> _lands = new Dictionary<string, LandView>();
@@ -292,7 +298,13 @@ namespace Hacs.Viewer
             // the official look: the place's air (the open air) or the hall's lamps over what the page's rig set (slice L1)
             if (rig != null)
             {
-                using (LoadLap.Time("place lit: the air (EnvRig)")) rig.Apply(_spec.Place, camera, _sun);
+                using (LoadLap.Time("place lit: the air (EnvRig)"))
+                {
+                    // (12-20: a battle card on a place drawn here (the wood, the field) was lit by the place's own day: Shiroyama's 15-degree misty morning came out
+                    // as the wood's 31-degree day, its haze the wood's clear air under the level's thick fog colour; the staged places (PlaceStage) took the level's)
+                    (EnvWeather weather, string variant) = WeatherOf != null ? WeatherOf(_spec.Place) : default;
+                    rig.Apply(_spec.Place, camera, _sun, weather, variant);
+                }
                 if (rig.OpenAir) StandLand(rig);
                 _rim.enabled = false;
                 if (rig.OpenAir) _key.enabled = false;

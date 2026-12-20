@@ -1336,7 +1336,7 @@ namespace Hacs.Viewer.Showcase
             {
                 // the place's own haze (the env's uEnvHaze: its green light's extinction at the ground, w one over its height), times the look's share of it
                 Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze);
-                air.Extinction *= haze.y;
+                air.Extinction *= haze.y * Places.PlaceLookApplier.MarchShare(_look, Shown);
                 if (haze.w > 1e-5f) air.Height = 1f / haze.w;
             }
             // (L0: off the open air, a look whose air is a share of the place's haze takes the place's own from its data, not the share as 1/m)

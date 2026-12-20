@@ -374,5 +374,29 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(pc.NoSsao, Is.False);
             Assert.That(pc.GrassShare, Is.EqualTo(1f));
         }
+
+        [Test]
+        public void AHazyPlaceIsStoppedDownForItsMistsOwnLightAsThePagesMeterIs()
+        {
+            // (12-20: the director's key meters the light on the ground; the page's meter also sees a frame full of bright mist (EnvToneMath.Meter's haze))
+            ResolvedLook nanjing = PlaceLookResolver.ResolveLevel("nanjing");
+            Assert.That(nanjing.Data.HazeStops, Is.LessThan(-0.4), "Nanjing's dawn mist takes the page's exposure down");
+            Assert.That(PlaceLookResolver.HazeKeyEv(nanjing.RootData, nanjing.Data), Is.LessThan(-0.4).And.GreaterThan(-0.8));
+            ResolvedLook canton = PlaceLookResolver.ResolveLevel("canton");
+            Assert.That(Math.Abs(PlaceLookResolver.HazeKeyEv(canton.RootData, canton.Data)), Is.LessThan(0.05), "a clear day is metered as before");
+            ResolvedLook field = PlaceLookResolver.Resolve("field");
+            Assert.That(PlaceLookResolver.HazeKeyEv(field.RootData, field.Data), Is.EqualTo(0), "a root against itself");
+        }
+
+        [Test]
+        public void AFamilysMarchTakesNoMoreHazeThanItsRoots()
+        {
+            ResolvedLook nanjing = PlaceLookResolver.ResolveLevel("nanjing");
+            double share = PlaceLookResolver.MarchShare(nanjing.RootData, nanjing.Data);
+            Assert.That(share, Is.LessThan(0.1).And.GreaterThan(0), "the field's march at its own clear air's haze, not the mist's");
+            Assert.That(nanjing.Data.HazeExtinction * share, Is.EqualTo(nanjing.RootData.HazeExtinction).Within(1e-9));
+            ResolvedLook shiroyama = PlaceLookResolver.ResolveLevel("shiroyama");
+            Assert.That(PlaceLookResolver.MarchShare(shiroyama.RootData, shiroyama.Data), Is.EqualTo(1), "a mist thinner than the wood's own: the wood's march as tuned");
+        }
     }
 }

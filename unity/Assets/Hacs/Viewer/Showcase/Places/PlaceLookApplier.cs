@@ -49,6 +49,24 @@ namespace Hacs.Viewer.Showcase.Places
             return PlaceLevels.Level(level) != null ? level : null;
         }
 
+        /// <summary>
+        /// The open air of a place the viewer draws itself (PlaceView: the wood, the field) is lit under the weather resolved here, its variant too, as a stood place's is
+        /// (PlaceStage): a battle card's (Shiroyama's mist and 15-degree sun, Nanjing's dawn), a custom battle's pick; the place's own where nothing is picked.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+#endif
+        private static void LightTheViewersAir() => Hacs.Viewer.PlaceView.WeatherOf = WeatherOfOpenAir;
+
+        /// <summary>The weather and variant <paramref name="place"/>'s open air is drawn under (<see cref="Resolve"/>'s), or none (its own: under the bypass, or a place not in the open air).</summary>
+        public static (Hacs.Viewer.Env.EnvWeather Weather, string Variant) WeatherOfOpenAir(string place)
+        {
+            if (_bypass || string.IsNullOrEmpty(place)) return default;
+            PlaceData d = Resolve(place)?.Data;
+            return d != null && d.Source == PlaceSource.OpenAir && d.Weather != null ? (d.Weather, d.Variant) : default;
+        }
+
         /// <summary>Takes the bout's weather key from its level's data (<see cref="WeatherPresets.KeyOf"/>: defensive; null data or no key is each place's own weather).</summary>
         public static void PickFrom(Hacs.Content.LevelPlain levelData) => WeatherKey = WeatherPresets.KeyOf(levelData);
 
@@ -315,7 +333,23 @@ namespace Hacs.Viewer.Showcase.Places
             if (_bypass) return 0f;
             ResolvedLook r = Resolve(place);
             if (look != r.RootLook || r.IsRoot) return 0f;
-            return (float)PlaceLookResolver.KeyEv(Family(r.Family).RootLight, levelLight);
+            // (12-20: and the haze's own light, as the page's meter takes it: Nanjing's dawn mist, a frame full of its cream airlight, at the root's exposure plus 0.3)
+            float rootLight = Family(r.Family).RootLight;
+            if (rootLight <= 0f || levelLight <= 0f) return 0f;
+            return (float)(PlaceLookResolver.KeyEv(rootLight, levelLight) + PlaceLookResolver.HazeKeyEv(r.RootData, r.Data));
+        }
+
+        /// <summary>
+        /// The share of the open air's haze the director's volumetric march takes at <paramref name="place"/> for <paramref name="look"/> (PlaceLookResolver.MarchShare): 1 at a root,
+        /// for a look that is not the place's family's and under the bypass. 12-20: the field's march, tuned where its 18 km air left it all but unseen, took Nanjing's and
+        /// Pavia's 372 m and 282 m mists whole, sunlit at 0.6, on top of the open air's own haze: the frame a cream-white wall.
+        /// </summary>
+        public static float MarchShare(int look, string place)
+        {
+            if (_bypass) return 1f;
+            ResolvedLook r = Resolve(place);
+            if (look != r.RootLook || r.IsRoot) return 1f;
+            return (float)PlaceLookResolver.MarchShare(r.RootData, r.Data);
         }
 
         /// <summary>The post's numbers a look has at a place (its family's, for the family's look: the director's one stack), or null (the look's own profile, as before).</summary>

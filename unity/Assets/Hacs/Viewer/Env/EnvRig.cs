@@ -47,11 +47,13 @@ namespace Hacs.Viewer.Env
 
         /// <summary>
         /// Put the official look on for <paramref name="place"/> ("ring", "field", "sarhu") on this camera, its sun light (may be null) and its post pass, under
-        /// <paramref name="weather"/> (the one weather's parameters the place is drawn under: a level's or a preset's, Showcase/Places/WeatherPresets; null: its own).
+        /// <paramref name="weather"/> (the one weather's parameters the place is drawn under: a level's or a preset's, Showcase/Places/WeatherPresets; null: its own),
+        /// the place as <paramref name="variant"/> has it where it has one (a level's: Nanjing's dawn on the field, env/index.js envPlaceIn; null: its own day).
         /// </summary>
-        public void Apply(string place, Camera camera, Light sun, EnvWeather weather = null)
+        public void Apply(string place, Camera camera, Light sun, EnvWeather weather = null, string variant = null)
         {
             _given = weather;
+            _variant = variant;
             EnvGlobals.Initialise();
             _camera = camera;
             _sun = sun;
@@ -81,11 +83,13 @@ namespace Hacs.Viewer.Env
         // ---- the open air (envApply)
 
         private EnvWeather _given;
+        private string _variant;
 
         private void ApplyOpen(EnvPlace own, Camera camera, Light sun)
         {
             _weather = _given ?? own.OwnWeather;
-            _day = EnvPlaces.Day(own, _weather);
+            // (12-20: the level's variant too, as envPlaceIn takes it: Nanjing's 6-degree dawn on the field was drawn as the field's own day)
+            _day = EnvPlaces.Day(own, _weather, _variant);
             _air = EnvAir.State(_day, _weather);
             _tone = EnvToneMath.Of(_air, _weather, _day);
             _base = EnvPlaces.WindOf(_place);
@@ -106,6 +110,7 @@ namespace Hacs.Viewer.Env
             _extinction = _air.Extinction;
             EnvGlobals.SetCloud(new Vector4((float)_air.Cover, (float)(EnvConfig.Clouds.Shadow * (1 - _air.Lid)), (float)(1 / EnvConfig.Clouds.Scale), (float)EnvConfig.Clouds.Height),
                 Vector2.zero, new Vector4((float)_air.Form[0], (float)_air.Form[1], (float)_air.Form[2], (float)_air.Strewn), V(_air.CloudLit), V(_air.CloudDark));
+            EnvGlobals.SetLid((float)_air.Lid);
             double[] glare = _weather.Glare ?? new[] { 0.0, 90.0 };
             double half = glare[1], side = glare.Length > 2 ? glare[2] : 0;
             EnvGlobals.SetWeather(new Vector2((float)_weather.Wet, (float)_weather.Snow),

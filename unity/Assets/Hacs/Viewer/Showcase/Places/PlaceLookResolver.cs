@@ -143,6 +143,14 @@ namespace Hacs.Viewer.Showcase.Places
         /// eight level ways a camera can look: what the page's meter does to the sun's light on the ground before it is shown. 0 outside the open air.
         /// </summary>
         public double MeterStops;
+        /// <summary>
+        /// The haze's part of <see cref="MeterStops"/> (stops, 0 or less): the page's meter with the haze in the view less the meter without it. A thick, bright mist
+        /// fills the frame with its own light and the page's camera stops down for it (Nanjing's dawn mist, -0.58); the director's incident key (the light on level
+        /// ground) does not see it. 0 outside the open air.
+        /// </summary>
+        public double HazeStops;
+        /// <summary>The open air's haze at the ground for green light (per m: EnvAir.State's extinction times its hue's green, the env's uEnvHaze.y); 0 outside the open air.</summary>
+        public double HazeExtinction;
         public double Ev, Contrast, Saturation, White, Warmth, Split, Bloom;
         public double Cover, Wet, Snow;
         /// <summary>How closed the sky is (EnvAir.LidOf: the cloud cover's lid, or a wet and gloomy weather's), 0 to 1; 0 outside the open air.</summary>
@@ -345,6 +353,8 @@ namespace Hacs.Viewer.Showcase.Places
                 EnvAirState state = EnvAir.State(day, weather);
                 d.SunColour = state.SunColour;
                 d.MeterStops = MeterStopsOf(state, weather, day);
+                d.HazeStops = d.MeterStops - MeterStopsOf(state, weather, day, false);
+                d.HazeExtinction = state.Extinction * state.HazeHue[1];
                 d.Night = day.Night != null;
                 Grade(d, weather);
                 d.Cover = weather.Cover ?? day.CloudCover;
@@ -392,9 +402,10 @@ namespace Hacs.Viewer.Showcase.Places
         }
 
         /// <summary>The page's meter (EnvToneMath.Meter) for the place, its grade's stops taken out, averaged (as stops) over the eight level ways a camera looks.</summary>
-        public static double MeterStopsOf(EnvAirState state, EnvWeather weather, EnvPlace day)
+        public static double MeterStopsOf(EnvAirState state, EnvWeather weather, EnvPlace day, bool haze = true)
         {
             EnvTone tone = EnvToneMath.Of(state, weather, day);
+            if (!haze) tone.Hazed = 0;
             double sum = 0;
             for (int i = 0; i < 8; i++)
             {
@@ -515,5 +526,19 @@ namespace Hacs.Viewer.Showcase.Places
         /// either is not known.
         /// </summary>
         public static double KeyEv(double rootLight, double placeLight) => rootLight > 0 && placeLight > 0 ? Math.Log(rootLight / placeLight, 2) : 0;
+
+        /// <summary>
+        /// The stops a place's haze takes off its exposure against its root's (<see cref="PlaceData.HazeStops"/>, the place's less the root's): what the page's meter does
+        /// for a frame full of bright mist, which metering the light on the ground (<see cref="KeyEv"/>) cannot see. 0 where either is not in the open air.
+        /// </summary>
+        public static double HazeKeyEv(PlaceData root, PlaceData place) => root != null && place != null && root.Open && place.Open ? place.HazeStops - root.HazeStops : 0;
+
+        /// <summary>
+        /// The share of a place's open-air haze the showcase's own volumetric march may take (ShowcaseDirector: the look's air is a share of the env's haze): a family's
+        /// march was tuned at its root's haze, so at a place whose haze is thicker it takes no more than the root's (the root's over the place's), and the open air's
+        /// own haze, as the page draws it, is the rest. 1 at a haze no thicker than the root's, and wherever either is not in the open air.
+        /// </summary>
+        public static double MarchShare(PlaceData root, PlaceData place) =>
+            root != null && place != null && root.Open && place.Open && place.HazeExtinction > root.HazeExtinction && place.HazeExtinction > 0 ? root.HazeExtinction / place.HazeExtinction : 1;
     }
 }

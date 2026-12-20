@@ -37,6 +37,8 @@ namespace Hacs.Viewer.Env
         public static readonly int CloudForm = Shader.PropertyToID("uEnvCloudForm");
         public static readonly int CloudLit = Shader.PropertyToID("uEnvCloudLit");
         public static readonly int CloudDark = Shader.PropertyToID("uEnvCloudDark");
+        /// <summary>The closed sky's share (EnvAir.LidOf, 0..1): the sun's beam is behind the cloud there, and the haze has no forward glow round it (HacsEnv.cginc envAirlightRising).</summary>
+        public static readonly int Lid = Shader.PropertyToID("uEnvLid");
         public static readonly int Wet = Shader.PropertyToID("uEnvWet");
         public static readonly int Glare = Shader.PropertyToID("uEnvGlare");
         public static readonly int Dry = Shader.PropertyToID("uEnvDry");
@@ -77,6 +79,7 @@ namespace Hacs.Viewer.Env
             SetNearMap(null, null);
             Shader.SetGlobalFloat(Time, 0f);
             Shader.SetGlobalVector(SunDir, new Vector4(0, 1, 0, 0));
+            Shader.SetGlobalFloat(Lid, 0f);
             Shader.SetGlobalVector(SunColour, Vector4.one);
             Shader.SetGlobalVector(SkyLight, new Vector4(0.5f, 0.6f, 0.7f, 0));
             Shader.SetGlobalVector(Bounce, new Vector4(0.1f, 0.1f, 0.1f, 0));
@@ -184,6 +187,9 @@ namespace Hacs.Viewer.Env
             Shader.SetGlobalVector(CloudLit, lit);
             Shader.SetGlobalVector(CloudDark, dark);
         }
+
+        /// <summary>The closed sky's share (<see cref="Lid"/>).</summary>
+        public static void SetLid(float lid) => Shader.SetGlobalFloat(Lid, lid);
 
         public static void SetWeather(Vector2 wet, Vector3 glare, float dry, float fall)
         {

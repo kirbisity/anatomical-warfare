@@ -352,8 +352,8 @@ float3 HacsUrpAirTone(float3 dir, float3 sun)
 }
 
 // ---- the sky ---`, 'the sky\'s heading');
-  t = mustReplace(t, 'return sky * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;',
-    'return sky * HacsUrpAirTone(dir, sun) * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;', 'the airlight\'s return');
+  t = mustReplace(t, 'return sky * (1.0 + aureole * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;',
+    'return sky * HacsUrpAirTone(dir, sun) * (1.0 + aureole * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;', 'the airlight\'s return');
   t = mustReplace(t, /\n#endif\s*$/, `
 // ---- the showcase's side (written by showcase-shaders.mjs) -------------------------------------------------------------------------------------
 // The light the parity text reads is the showcase's: its sun (URP's main light, the JS's axes) and its ambient's sky above and ground below.

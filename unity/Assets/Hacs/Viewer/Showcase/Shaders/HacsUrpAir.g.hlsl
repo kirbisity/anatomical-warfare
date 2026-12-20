@@ -35,6 +35,7 @@ float2 uEnvCloudTravel;
 float4 uEnvCloudForm;      // x small lumps' share; y how far in a base is dark; z the edge's width; w the share of the beam the haze has strewn
 float3 uEnvCloudLit;
 float3 uEnvCloudDark;
+float uEnvLid;             // the closed sky's share (EnvAir.LidOf): the sun's beam behind the cloud
 float2 uEnvWet;
 float3 uEnvGlare;
 float uEnvDry;
@@ -104,11 +105,15 @@ float3 envAirlightRising(float3 dir, float share, float3 rise)
     float3 sun = uEnvSunDir;
     float level = dot(normalize(dir.xz + float2(1e-5, 0.0)), sun.xz);
     float lobe = pow((HACS_HAZE_G_NUM - HACS_HAZE_G_TWO * level) / (HACS_HAZE_G_NUM - HACS_HAZE_G_TWO * dot(normalize(dir), sun)), 1.5);
-    float fore = HACS_AUREOLE * max(lobe - 1.0, 0.0);
+    // (12-20: the forward glow is the sun's beam scattered on through the haze: under a closed sky the beam is behind the cloud and there is none. Its whole
+    // 0.45 under Sanyuanli's rain round a sun 58 degrees up tripled the dome's light from above (0.40 to 1.20) and the probe's fill (up 1.98), and the meter stopped
+    // the frame down two stops: a slate-navy sky over a lurid green field)
+    float aureole = HACS_AUREOLE * (1.0 - saturate(uEnvLid));
+    float fore = aureole * max(lobe - 1.0, 0.0);
     float once = (uEnvShade.x + fore) / (1.0 + fore);
     float3 glare = uEnvSunColour * uEnvGlare.x * lerp(pow(max(dot(normalize(dir), sun), 0.0), uEnvGlare.y), 1.0, uEnvGlare.z);
     float3 sky = lerp(envSky(float3(dir.x, 0.0, dir.z)), envSky(dir), rise);
-    return sky * HacsUrpAirTone(dir, sun) * (1.0 + HACS_AUREOLE * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;
+    return sky * HacsUrpAirTone(dir, sun) * (1.0 + aureole * (lobe - 1.0)) * (1.0 - once * (1.0 - share)) + glare * share;
 }
 
 float3 envAirlightIn(float3 dir, float share) { return envAirlightRising(dir, share, float3(0, 0, 0)); }

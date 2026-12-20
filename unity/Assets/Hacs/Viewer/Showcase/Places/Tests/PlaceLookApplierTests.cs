@@ -245,7 +245,9 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             {
                 dust.RootLight = 1.5f;
                 Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "colosseum", 6f), Is.EqualTo(0f), "the root as it is, whatever its light");
-                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(-1f).Within(1e-6f), "twice the root's light: a stop down");
+                ResolvedLook carrhae = PlaceLookApplier.Resolve("carrhae");
+                float haze = (float)PlaceLookResolver.HazeKeyEv(carrhae.RootData, carrhae.Data);
+                Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(-1f + haze).Within(1e-6f), "twice the root's light: a stop down (and its haze's own, as the page's meter)");
                 Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.GoldenHour, "carrhae", 3f), Is.EqualTo(0f), "a look chosen by hand is as it was");
                 dust.RootLight = 0f;
                 Assert.That(PlaceLookApplier.KeyFor(ShowcaseLooks.Dust, "carrhae", 3f), Is.EqualTo(0f), "the root not measured: no move");
@@ -297,6 +299,23 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             Assert.That(PlaceLookApplier.TuningFileFor("field"), Is.EqualTo(wood), "every other place the wood's, as before");
             Assert.That(PlaceLookApplier.TuningFileFor("lastgate"), Is.EqualTo(wood));
             Assert.That(ShowcaseDirector.TuningFileFor("colosseum"), Is.EqualTo(colosseum));
+        }
+
+        [Test]
+        public void ABattleCardsOpenAirIsItsLevelsWeatherAndVariant()
+        {
+            // (12-20: the viewer's own places (the wood, the field) took the place's own day: Nanjing's 6-degree dawn was the field's 7-degree golden hour)
+            Assert.That(PlaceView.WeatherOf, Is.Not.Null, "the showcase hands the viewer its weather");
+            PlaceLookApplier.Level = "nanjing";
+            var (weather, variant) = PlaceView.WeatherOf("field");
+            Assert.That(weather?.Name, Is.EqualTo("mist"));
+            Assert.That(variant, Is.EqualTo("dawn"));
+            PlaceLookApplier.Level = null;
+            (weather, variant) = PlaceView.WeatherOf("field");
+            Assert.That(weather?.Name, Is.EqualTo("clear"), "a place's own day where nothing is picked");
+            Assert.That(variant, Is.Null);
+            PlaceLookApplier.Bypass = true;
+            Assert.That(PlaceView.WeatherOf("field").Weather, Is.Null, "the bypass is the place's own");
         }
     }
 }
