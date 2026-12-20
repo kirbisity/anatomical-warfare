@@ -80,6 +80,18 @@ namespace Hacs.Player
                 int secs = Array.IndexOf(args, "-hacsSeconds");
                 if (secs >= 0 && secs + 1 < args.Length) float.TryParse(args[secs + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._bigSeconds);
                 if (proof._bigSeconds <= 0f) proof._bigSeconds = 60f;
+                // (lane B3) -hacsToVerdict [cap s]: the battle played to its verdict (the cap, 330 s of wall time, only a guard); battle.txt gets the verdict,
+                // the world time it came at and the winner. -hacsSpeed n: the watched playback's speed (1 by default)
+                int toVerdict = Array.IndexOf(args, "-hacsToVerdict");
+                if (toVerdict >= 0)
+                {
+                    proof._toVerdict = true;
+                    proof._bigSeconds = 330f;
+                    if (toVerdict + 1 < args.Length && float.TryParse(args[toVerdict + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float cap) && cap > 0f) proof._bigSeconds = cap;
+                }
+                int bigSpeed = Array.IndexOf(args, "-hacsSpeed");
+                if (bigSpeed >= 0 && bigSpeed + 1 < args.Length) float.TryParse(args[bigSpeed + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out proof._speed);
+                Application.logMessageReceived += proof.Heard;
             }
             // (slice P-MONO) -hacsSimBench <key> [-hacsSteps n]: the sim's step alone on the main thread, no viewer, simbench.txt (SimBench)
             int simBench = Array.IndexOf(args, "-hacsSimBench");
@@ -107,6 +119,7 @@ namespace Hacs.Player
 
         private string _bigKey;
         private float _bigSeconds = 60f;
+        private bool _toVerdict;
         private readonly List<float> _liveMs = new List<float>();
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
@@ -137,6 +150,14 @@ namespace Hacs.Player
         }
 
         private static string Ms(List<float> sorted, double q) => sorted.Count == 0 ? "n/a" : sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))].ToString("F2", CultureInfo.InvariantCulture);
+
+        /// <summary>The verdict's winner ("red wins (rout)" gives red), or "none" for a draw or an end with no side named.</summary>
+        private static string WinnerOf(string outcome)
+        {
+            if (string.IsNullOrEmpty(outcome)) return "none";
+            int wins = outcome.IndexOf(" wins", StringComparison.Ordinal);
+            return wins > 0 ? outcome.Substring(0, wins) : "none (" + outcome + ")";
+        }
 
         private static int Over(List<float> values, float ms)
         {
@@ -175,6 +196,7 @@ namespace Hacs.Player
             LiveWatch live = LiveGameFlow.Running?.Watch;
             if (live == null) throw new InvalidOperationException("no live watch in the live scene");
             _live = live;
+            if (_speed != 1f) live.Viewer.Playback.SetSpeed(_speed);
             double loadSeconds = Time.realtimeSinceStartupAsDouble - asked;
             int startMen = live.Shown?.FighterCount ?? -1;
             string startStanding = Standing(live);
@@ -202,12 +224,19 @@ namespace Hacs.Player
             _began = began;
             double nextMemory = began + 10, nextWs = began;
             string stop = "the time was up";
+            double verdictWorld = -1, verdictWall = -1;
             while (true)
             {
                 double now = Time.realtimeSinceStartupAsDouble;
                 if (now - began >= _bigSeconds) break;
                 if (live.Failure != null) { stop = "FAILED: " + live.Failure.Split('\n')[0]; break; }
-                if (session.Phase != GamePhase.Playing) { stop = "the fight ended: " + session.Outcome; break; }
+                if (session.Phase != GamePhase.Playing)
+                {
+                    stop = "the fight ended: " + session.Outcome;
+                    verdictWorld = live.Shown?.Status?.Time ?? -1;
+                    verdictWall = now - asked;
+                    break;
+                }
                 if (_liveMs.Count < _frames.Count) _liveMs.Add((float)live.LiveMs);
                 peakUnity = Math.Max(peakUnity, Profiler.GetTotalAllocatedMemoryLong());
                 if (now >= nextWs) { nextWs = now + 0.5; WorkingSet(out double w, out double p); peakWsSeen = Math.Max(peakWsSeen, w); peakWs = Math.Max(peakWs, p); }
@@ -271,6 +300,13 @@ namespace Hacs.Player
             Out(string.Format(CultureInfo.InvariantCulture, "peak memory: unity allocated {0:F0} MB (Profiler.GetTotalAllocatedMemoryLong), reserved {1:F0} MB, mono heap {2:F0} MB; process working set {3} MB now, peak {4} MB (OS counters)",
                 peakUnity / 1048576.0, Profiler.GetTotalReservedMemoryLong() / 1048576.0, GC.GetTotalMemory(false) / 1048576.0,
                 peakWsSeen < 0 ? "n/a" : peakWsSeen.ToString("F0", CultureInfo.InvariantCulture), peakWs < 0 ? "n/a" : peakWs.ToString("F0", CultureInfo.InvariantCulture)));
+            if (_toVerdict)
+            {
+                Out(verdictWorld >= 0
+                    ? string.Format(CultureInfo.InvariantCulture, "verdict: {0}; at world time {1:F1} s, {2:F1} s of wall time after the start was asked; winner {3}", session.Outcome, verdictWorld, verdictWall, WinnerOf(session.Outcome))
+                    : string.Format(CultureInfo.InvariantCulture, "verdict: none within {0:F0} s of wall time (world time {1:F1} s, {2})", _bigSeconds, s1?.Time ?? -1, Standing(live)));
+                Out("speed asked " + _speed.ToString("0.##", CultureInfo.InvariantCulture) + "; exceptions logged " + _exceptions + ", errors " + _errors + (_thrown.Count > 0 ? ": " + string.Join(" | ", _thrown) : ""));
+            }
             File.WriteAllText(Path.Combine(_dir, "battle.txt"), r.ToString());
             if (stop.StartsWith("FAILED", StringComparison.Ordinal)) throw new InvalidOperationException(stop);
             yield return Shot("battle-end");
