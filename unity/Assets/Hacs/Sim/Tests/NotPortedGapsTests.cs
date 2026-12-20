@@ -161,5 +161,104 @@ namespace Hacs.Sim.Tests
             Assert.That(world.Verdict, Is.Not.Null, "the bout judged within 180 s");
             Assert.That(world.Verdict.Winner, Is.EqualTo("red"));
         }
+
+        // ---- the yard's deflect ---------------------------------------------------------------------------------------------------------
+
+        private static TutorialLink Link => HostData.Value.Tutorial;
+
+        [TearDown]
+        public void Clear() => Link.Publish(null);
+
+        private static Run Yard(string step)
+        {
+            var run = new Run("{\"mode\":\"tutorial\",\"key\":\"yard\"}", 0, 1);
+            for (int i = 0; i < TutorialSteps.All.Count && Link.Current.Key != step; i++)
+            {
+                Link.RequestSkip();
+                run.Tick(0.02);
+            }
+            Assert.That(Link.Current.Key, Is.EqualTo(step));
+            return run;
+        }
+
+        private static string Key(Run run, bool down) => "\"keys\":[{\"key\":\"t\",\"down\":" + (down ? "true" : "false") + ",\"t\":" + run.Now + "}]";
+
+        /// <summary>
+        /// The yard's Deflect and Big deflect (tutorial.js: "as his blow comes, tap T"), pressed as a hand presses it: T down as the knight's blow
+        /// comes and up a moment later (main.js keydown/keyup: the guard held while the key is). The guard comes up fresh (deflect.js noteGuard,
+        /// spam 0.3 s), the blow meets the blade inside the window (0.45 s for the katana), and it is a deflect; pressed late, within the big
+        /// share (0.05-0.12 s before), a big one. So a deflect is done in Unity as in the page, and both steps pass.
+        /// </summary>
+        [TestCase("deflect")]
+        [TestCase("bigDeflect")]
+        public void TheYardsDeflect_PressedAsTheBlowComes_DeflectsAndPassesTheStep(string step)
+        {
+            Run run = Yard(step);
+            Punch last = null;
+            double started = 0, pressedAt = -1, releasedAt = -10;
+            bool down = false;
+            int blows = 0;
+            for (int i = 0; i < 4000 && Link.Current.Key == step && run.Errors.Count == 0; i++)
+            {
+                World world = run.World;
+                Fighter knight = world.Fighters[1];
+                if (knight.Punch != null && !ReferenceEquals(knight.Punch, last))
+                {
+                    last = knight.Punch;
+                    started = world.Time;
+                    blows++;
+                }
+                string extra = null;
+                // (T down 0.2 s into his blow, held 0.25 s, never again within the deflect's spam of the last let down.)
+                if (!down && last != null && ReferenceEquals(knight.Punch, last) && world.Time - started >= 0.2 && world.Time - releasedAt > 0.35)
+                {
+                    down = true;
+                    pressedAt = world.Time;
+                    extra = Key(run, true);
+                }
+                else if (down && world.Time - pressedAt >= 0.25)
+                {
+                    down = false;
+                    releasedAt = world.Time;
+                    extra = Key(run, false);
+                }
+                run.Tick(0.02, extra);
+            }
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(Link.Current.Key, Is.Not.EqualTo(step), "the " + step + " step passed (" + blows + " blows)");
+        }
+
+        /// <summary>
+        /// The same blows met with T pressed and let go in the same instant (a key event pair with no time between, as the walk's bot sent them):
+        /// the guard is never up for a step (control.js defend reads the orders once per step), so nothing is deflected. A press needs to last
+        /// a step (1/60 s) to raise the guard: the walk's 12-20 finding was the bot's, not the port's.
+        /// </summary>
+        [Test]
+        public void ATapPressedAndLetGoInTheSameInstant_NeverRaisesTheGuard()
+        {
+            Run run = Yard("deflect");
+            Punch last = null;
+            int deflects = 0, cursor = run.World.Events.Count, blows = 0;
+            for (int i = 0; i < 1500 && run.Errors.Count == 0; i++)
+            {
+                World world = run.World;
+                Fighter knight = world.Fighters[1];
+                string extra = null;
+                if (knight.Punch != null && !ReferenceEquals(knight.Punch, last))
+                {
+                    last = knight.Punch;
+                    blows++;
+                }
+                // (a tap every 0.4 s, down and up at once)
+                if (i % 20 == 0) extra = "\"keys\":[{\"key\":\"t\",\"down\":true,\"t\":" + run.Now + "},{\"key\":\"t\",\"down\":false,\"t\":" + run.Now + "}]";
+                run.Tick(0.02, extra);
+                if (!ReferenceEquals(world, run.World)) { cursor = 0; continue; }
+                for (; cursor < world.Events.Count; cursor++) if (world.Events[cursor].Kind == "deflect") deflects++;
+                Assert.That(world.Fighters[0].GuardUp == true, Is.False, "the guard never up");
+            }
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(blows, Is.GreaterThan(3), "the knight swung");
+            Assert.That(deflects, Is.EqualTo(0));
+        }
     }
 }
