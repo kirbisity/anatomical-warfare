@@ -1,20 +1,23 @@
+#if !UNITY_5_3_OR_NEWER // dotnet-sim only: it links the viewer's LiveSmooth (Hacs.Sim.Tests.csproj), which Unity's Hacs.Sim.Tests assembly does not see
 using System;
+using System.Collections.Generic;
+using Hacs.Viewer;
 using NUnit.Framework;
 
-namespace Hacs.Viewer.Tests
+namespace Hacs.Sim.Tests
 {
     /// <summary>
-    /// Lane smooth-near: the live playhead run on between the sim's answers (<see cref="LiveSmooth"/>) and the man played read where he is drawn
-    /// (<see cref="PlayerTrail"/>). The answers are made up by a small model of the watch and the host: one tick in flight, each answer
-    /// coming the tick's stepping later, steps of 1/60 s, at most 6 a tick, past 45 ms the time left dropped (SimHost.Tick).
+    /// Lane smooth-near: the live playhead run on between the sim's answers (<see cref="LiveSmooth"/>; the man played read where he is drawn is
+    /// Viewer/Tests/PlayerTrailTests). The answers are made up by a small model of the watch and the host: one tick in flight, each answer coming
+    /// the tick's stepping later, steps of 1/60 s, at most 6 a tick, past 45 ms the time left dropped (SimHost.Tick).
     /// </summary>
     public sealed class LiveSmoothTests
     {
         private sealed class Model
         {
-            public readonly System.Collections.Generic.List<double> Plain = new System.Collections.Generic.List<double>(), Smooth = new System.Collections.Generic.List<double>();
-            public readonly System.Collections.Generic.List<int> Newest = new System.Collections.Generic.List<int>();
-            public LiveSmooth Smoothing = new LiveSmooth();
+            public readonly List<double> Plain = new List<double>(), Smooth = new List<double>();
+            public readonly List<int> Newest = new List<int>();
+            public readonly LiveSmooth Smoothing = new LiveSmooth();
 
             public Model(double displayDt, double stepMs, int seconds, int seed)
             {
@@ -53,7 +56,7 @@ namespace Hacs.Viewer.Tests
             }
 
             /// <summary>The share of display frames (after the first second) whose playhead moved.</summary>
-            public static double MovedShare(System.Collections.Generic.List<double> at)
+            public static double MovedShare(List<double> at)
             {
                 int moved = 0, n = 0;
                 for (int i = 61; i < at.Count; i++, n++) if (at[i] != at[i - 1]) moved++;
@@ -82,7 +85,7 @@ namespace Hacs.Viewer.Tests
                     Assert.That(big.Smooth[i], Is.LessThanOrEqualTo(big.Newest[i]), "never past the newest frame");
                     Assert.That(big.Smooth[i], Is.GreaterThanOrEqualTo(big.Smooth[i - 1]), "never backwards");
                 }
-                // (it keeps the sim's own pace: over the run it is no further behind than the plain playhead's worst)
+                // (it keeps the sim's own pace: it ends no further behind the plain playhead than a few frames)
                 int last = big.Smooth.Count - 1;
                 Assert.That(big.Plain[last] - big.Smooth[last], Is.LessThan(8), "how far behind the plain playhead it ends");
             }
@@ -96,21 +99,6 @@ namespace Hacs.Viewer.Tests
             double at = smooth.Frame(1 / 60.0, 60, 1, 0, 0.25);
             Assert.That(at, Is.EqualTo(0), "frame 0 of the new bout");
         }
-
-        [Test]
-        public void TheManPlayedIsReadBetweenTwoAnswers()
-        {
-            var trail = new PlayerTrail();
-            trail.Add(10, new LivePlayer { Fighter = 3, MeX = 0, MeY = 1, MeZ = 0, Facing = Math.PI - 0.1, FoeX = double.NaN, IntentX = double.NaN });
-            trail.Add(14, new LivePlayer { Fighter = 3, MeX = 4, MeY = 1, MeZ = -2, Facing = -Math.PI + 0.1, FoeX = double.NaN, IntentX = double.NaN });
-            LivePlayer mid = trail.At(12);
-            Assert.That(mid.MeX, Is.EqualTo(2).Within(1e-9));
-            Assert.That(mid.MeZ, Is.EqualTo(-1).Within(1e-9));
-            Assert.That(Math.Abs(Math.IEEERemainder(mid.Facing - Math.PI, 2 * Math.PI)), Is.LessThan(1e-9), "turned the short way round, through pi");
-            Assert.That(trail.At(20).MeX, Is.EqualTo(4), "past the newest: the newest");
-            Assert.That(trail.At(0).MeX, Is.EqualTo(0), "before the oldest: the oldest");
-            trail.Add(30, new LivePlayer { Fighter = 5, MeX = 9, FoeX = double.NaN, IntentX = double.NaN });
-            Assert.That(trail.At(20).Fighter, Is.EqualTo(5), "another man played: not blended with the one before");
-        }
     }
 }
+#endif

@@ -22,6 +22,8 @@
     <Compile Include="..\Assets\Hacs\Viewer\Audio\Core\SoundTypes.cs" Link="Viewer\SoundTypes.cs" />
     <!-- slice U-TOUCHDATA: the viewer's LiveKeys (no Unity API), for TouchDataTests: the tick JSON the viewer sends, taken by the sim -->
     <Compile Include="..\Assets\Hacs\Viewer\Live\LiveKeys.cs" Link="Viewer\LiveKeys.cs" />
+    <!-- lane smooth-near: the viewer's LiveSmooth (no Unity API), for LiveSmoothTests: the live playhead run on between the sim's answers -->
+    <Compile Include="..\Assets\Hacs\Viewer\Live\LiveSmooth.cs" Link="Viewer\LiveSmooth.cs" />
     <!-- tests that name the viewer live outside Assets, so the Unity check that Sim sources never mention Hacs.Viewer holds -->
     <Compile Include="linked\**\*.cs" Link="Linked\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
