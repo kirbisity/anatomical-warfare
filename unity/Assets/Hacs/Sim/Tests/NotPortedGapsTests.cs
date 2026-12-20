@@ -131,5 +131,35 @@ namespace Hacs.Sim.Tests
             for (int i = 0; i < 15 && run.Errors.Count == 0; i++) run.Tick(0.1);
             Assert.That(run.Errors, Is.Empty, "15 ticks");
         }
+
+        // ---- the robot dog downed on its own back -----------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Deadliest Warrior against Spot (12-20: "its card reads DOWN but no verdict after 13+ min"). A knockdown puts the robot's load down on
+        /// its back (it is bolted there: keepSeat never unhorses it); the man then held it down, and held there its neck never comes low, so the
+        /// pin's count never ran and every rise was beaten: down, rising, down, for ever, and boutWinner never answered. The source does the same
+        /// (run headless: peasant v dogSpot seed 3, orderAlpha seeds 1 and 2). A man on his mount is not on the floor to be held: not pinned,
+        /// his failed rises floor him (or he gets up), and the bout is judged. These two were stuck before (watched, seed 3).
+        /// </summary>
+        [TestCase("peasant")]
+        [TestCase("orderAlpha")]
+        public void SpotPutDown_IsNotHeldOnItsBack_AndTheBoutIsJudged(string red)
+        {
+            var run = new Run("{\"mode\":\"versus\",\"red\":[\"" + red + "\"],\"blue\":[\"dogSpot\"],\"place\":\"colosseum\"}", -1);
+            World world = run.World;
+            bool wasDown = false, pinned = false;
+            for (int i = 0; i < 1800 && world.Verdict == null && run.Errors.Count == 0; i++)
+            {
+                run.Tick(0.1);
+                Fighter dog = world.Fighters[1];
+                if (dog.State == "down") wasDown = true;
+                foreach (Fighter f in world.Fighters) if (f.Pin != null && f.Pin.Target == dog.Id) pinned = true; // js-for-of (a read)
+            }
+            Assert.That(run.Errors, Is.Empty);
+            Assert.That(wasDown, Is.True, "Spot's load was put down (the case)");
+            Assert.That(pinned, Is.False, "never held down on its own back");
+            Assert.That(world.Verdict, Is.Not.Null, "the bout judged within 180 s");
+            Assert.That(world.Verdict.Winner, Is.EqualTo("red"));
+        }
     }
 }
