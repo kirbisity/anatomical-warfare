@@ -43,7 +43,8 @@ namespace Hacs.Viewer.Showcase.Places
             ["ochre"] = new Surface("painted_plaster_wall", new Color(1.0f, 0.86f, 0.6f), 3f, 1f, 0.6f),
             ["whitewash"] = new Surface("painted_plaster_wall", new Color(1.05f, 1.05f, 1.02f), 3f, 1f, 0.5f),
             ["mud"] = new Surface("rough_plaster_broken", new Color(0.78f, 0.62f, 0.46f), 3f, 1f, 0.8f),
-            ["timber"] = new Surface("weathered_planks", new Color(0.42f, 0.33f, 0.25f), 2f, 1f, 1f),
+            // (weathered timber, grey-brown: over the lifted planks scan about sRGB 120, 101, 83; at 0.42, 0.33, 0.25 fences and cart shafts drew near black from 60 m)
+            ["timber"] = new Surface("weathered_planks", new Color(0.78f, 0.78f, 0.72f), 2f, 1f, 1f),
             // (fresh-cut stakes: the archers cut them in the woods on the march, split and sharpened, pale wood not yet weathered)
             ["stakewood"] = new Surface("weathered_planks", new Color(0.8f, 0.68f, 0.52f), 2f, 1f, 1f),
             ["planks"] = new Surface("brown_planks_03", new Color(0.85f, 0.8f, 0.72f), 2.5f, 1f, 1f),
