@@ -1588,6 +1588,7 @@ namespace Hacs.Viewer.Showcase
                     _pairA = ba; _pairB = bb; held = best;
                 }
                 _engaged = held >= 0f && held <= EngagedGap;
+                _hot = _grid.Thickest(frame, LocalReach, out _hotCentre, out _hotSpread, out _hotRed, out _hotBlue);
                 _trackSpread = _pairA >= 0 && held >= 0f ? _grid.ReachAbout(frame, (frame.Particle(_pairA, P.Pelvis) + frame.Particle(_pairB, P.Pelvis)) * 0.5f, LocalReach) : spread;
             }
             if (battle && _pairA >= 0 && PairGap(frame, _pairA, _pairB) >= 0f)
@@ -1622,6 +1623,14 @@ namespace Hacs.Viewer.Showcase
                 axis = _axisShown;
             }
             Vector3 side = new Vector3(axis.z, 0, -axis.x);   // to the right of a man looking down the axis
+            // (a staged place stands its walls, towns and camps behind the fight's far side (+z: PlaceDressing, "the cameras look across its axis"): the shots
+            // alongside look that way, from the near side, unless the axis runs nearly along z; malta's lens looked out over the empty near side, the walls behind it.
+            // Held either way until the side is clearly the wrong one, so the lens does not hop across the men)
+            if (battle && _stage?.Dressing != null)
+            {
+                if (side.z * _sideSign > BackdropTurn) _sideSign = -_sideSign;
+                side *= _sideSign;
+            }
             Vector3 mid = (pa2 + pb2) * 0.5f;
             Camera camera = v.ViewCamera;
 
@@ -1667,9 +1676,16 @@ namespace Hacs.Viewer.Showcase
                 default:
                 {
                     // wide: the two armies side on, from above and well back, the middle in focus and the near and far men soft
+                    // (a battle: the thickest of the fighting (ShotGrid.Thickest), not the mean of every man still in, and its own spread)
+                    if (battle && _hot) { centre = _hotCentre; spread = _hotSpread; red = _hotRed; blue = _hotBlue; }
                     Vector3 across = Flat(blue - red);
                     if (across.sqrMagnitude < 1f) across = axis; across.Normalize();
                     Vector3 view = new Vector3(across.z, 0, -across.x);
+                    if (battle && _stage?.Dressing != null)
+                    {
+                        if (view.z * _wideSign > BackdropTurn) _wideSign = -_wideSign;
+                        view *= _wideSign;
+                    }
                     float d = Mathf.Max(22f, spread * 1.9f + 8f);
                     aim = centre;
                     float rise = Mathf.Max(4f, d * 0.13f);
@@ -1893,6 +1909,14 @@ namespace Hacs.Viewer.Showcase
         /// <summary>A battle's shot alongside stands off by the men within this (m) of the pair it frames.</summary>
         public const float LocalReach = 8f;
         private int _pairA = -1, _pairB = -1;
+        /// <summary>The thickest of the fighting as last looked at (ShotGrid.Thickest): whether found, its middle, spread and the two sides' middles there.</summary>
+        private bool _hot;
+        private Vector3 _hotCentre, _hotRed, _hotBlue;
+        private float _hotSpread;
+        /// <summary>Which way the shots alongside and the wide stand off at a staged place (1 or -1 times the axis's side), and how far toward the backdrop (+z) a side
+        /// must point before it is turned about.</summary>
+        private float _sideSign = 1f, _wideSign = 1f;
+        public const float BackdropTurn = 0.3f;
 
         /// <summary>A battle's close shots' lens (mm) and stop at the least: the pair the shot frames both in focus.</summary>
         public const float BattleFocal = 50f, BattleAperture = 8f;

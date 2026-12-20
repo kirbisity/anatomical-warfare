@@ -19,6 +19,8 @@ namespace Hacs.Viewer.Showcase
         private int[] _next = new int[0];
         /// <summary>Each man mounted (at the start: his horse), red (corner 0), out.</summary>
         public bool[] Mounted = new bool[0], Red = new bool[0], Out = new bool[0];
+        /// <summary>Each man down (not out: on the ground, crawling, knocked over).</summary>
+        public bool[] Down = new bool[0];
         /// <summary>Round 20: each man's long things as the viewer draws them (a pike's, spear's, lance's or polearm's shaft, a banner's pole): up to two
         /// segments a man, tail xyz and tip xyz (<see cref="Shaft"/>), how many (<see cref="Shafts"/>), and whether each carries a flag's cloth.</summary>
         public float[] Shaft = new float[0];
@@ -43,7 +45,7 @@ namespace Hacs.Viewer.Showcase
             int n = frame.FighterCount;
             if (_next.Length < n)
             {
-                _next = new int[n]; Mounted = new bool[n]; Red = new bool[n]; Out = new bool[n]; Found = new int[n]; _x = new float[n]; _z = new float[n];
+                _next = new int[n]; Mounted = new bool[n]; Red = new bool[n]; Out = new bool[n]; Down = new bool[n]; Found = new int[n]; _x = new float[n]; _z = new float[n];
                 Shaft = new float[n * 12]; Shafts = new byte[n]; Cloth = new bool[n * 2];
             }
             Kinds(source);
@@ -58,6 +60,7 @@ namespace Hacs.Viewer.Showcase
                 FighterInfo f = source.Fighter(i);
                 Mounted[i] = f.Horse != null; Red[i] = f.Corner == 0;
                 Out[i] = FrameFlags.State(frame.Flags[i]) == FrameFlags.Out;
+                Down[i] = FrameFlags.State(frame.Flags[i]) == FrameFlags.Down;
                 Shafts[i] = 0;
                 byte flags = frame.Flags[i];
                 if (FrameFlags.HasMain(flags)) Long(frame.Main, frame.MainKind[i], i);
@@ -165,26 +168,87 @@ namespace Hacs.Viewer.Showcase
         /// <summary>The men in the cells within <paramref name="reach"/> of (x, z).</summary>
         public void Around(float x, float z, float reach) => Box(x - reach, z - reach, x + reach, z + reach);
 
-        /// <summary>The nearest red man and foe of his, neither out, within <paramref name="reach"/> of each other (level m; -1 and float.MaxValue where none).</summary>
+        /// <summary>The nearest red man and foe of his, neither out, within <paramref name="reach"/> of each other (level m; -1 and float.MaxValue where none):
+        /// two men on their feet where any are, a man down only where no two on their feet are near (cerignola's end framed two crawling men, the fight off the frame).</summary>
         public float NearestFoes(FrameBuffer frame, float reach, out int a, out int b)
+        {
+            float found = NearestFoes(reach, false, out a, out b);
+            return a >= 0 ? found : NearestFoes(reach, true, out a, out b);
+        }
+
+        private float NearestFoes(float reach, bool down, out int a, out int b)
         {
             a = -1; b = -1;
             float best = reach * reach;
             int span = Mathf.CeilToInt(reach / _cell);
             for (int i = 0; i < _men; i++)
             {
-                if (!Red[i] || Out[i]) continue;
+                if (!Red[i] || Out[i] || Down[i] && !down) continue;
                 int ci = Col(_x[i]), ri = Row(_z[i]);
                 for (int r = Mathf.Max(0, ri - span); r <= Mathf.Min(_rows - 1, ri + span); r++)
                     for (int c = Mathf.Max(0, ci - span); c <= Mathf.Min(_cols - 1, ci + span); c++)
                         for (int j = _head[r * _cols + c]; j >= 0; j = _next[j])
                         {
-                            if (Red[j] || Out[j]) continue;
+                            if (Red[j] || Out[j] || Down[j] && !down) continue;
                             float dx = _x[j] - _x[i], dz = _z[j] - _z[i], d = dx * dx + dz * dz;
                             if (d < best) { best = d; a = i; b = j; }
                         }
             }
             return a >= 0 ? Mathf.Sqrt(best) : float.MaxValue;
+        }
+
+        /// <summary>
+        /// Where the fighting is thickest: the man on his feet with the most foes on their feet within <paramref name="reach"/> (and, among equals, the most men),
+        /// the mean of the men on their feet within twice that of him, and the farthest of them from it (level m). The wide shot frames this, not the mean of every man
+        /// still in: the fled and the stragglers pulled that mean onto empty ground between the groups (catalaunian's end looked at an empty plain from 80 m).
+        /// False where no man is on his feet.
+        /// </summary>
+        public bool Thickest(FrameBuffer frame, float reach, out Vector3 centre, out float spread, out Vector3 red, out Vector3 blue)
+        {
+            centre = red = blue = Vector3.zero; spread = 0f;
+            int best = -1, bestScore = -1;
+            float r2 = reach * reach;
+            for (int i = 0; i < _men; i++)
+            {
+                if (Out[i] || Down[i]) continue;
+                Around(_x[i], _z[i], reach);
+                int score = 0;
+                for (int k = 0; k < FoundCount; k++)
+                {
+                    int j = Found[k];
+                    if (j == i || Out[j] || Down[j]) continue;
+                    float dx = _x[j] - _x[i], dz = _z[j] - _z[i];
+                    if (dx * dx + dz * dz > r2) continue;
+                    score += Red[j] != Red[i] ? 64 : 1;
+                }
+                if (score > bestScore) { bestScore = score; best = i; }
+            }
+            if (best < 0) return false;
+            float bx = _x[best], bz = _z[best], gather = 2f * reach;
+            Around(bx, bz, gather);
+            int n = 0, nr = 0, nb = 0;
+            float cx = 0, cz = 0, cy = 0;
+            for (int k = 0; k < FoundCount; k++)
+            {
+                int j = Found[k];
+                if (Out[j] || Down[j]) continue;
+                float dx = _x[j] - bx, dz = _z[j] - bz;
+                if (dx * dx + dz * dz > gather * gather) continue;
+                Vector3 p = frame.Particle(j, P.Pelvis);
+                cx += p.x; cy += p.y; cz += p.z; n++;
+                if (Red[j]) { red += p; nr++; } else { blue += p; nb++; }
+            }
+            centre = new Vector3(cx / n, cy / n, cz / n);
+            red = nr > 0 ? red / nr : centre;
+            blue = nb > 0 ? blue / nb : centre;
+            for (int k = 0; k < FoundCount; k++)
+            {
+                int j = Found[k];
+                if (Out[j] || Down[j]) continue;
+                float dx = _x[j] - centre.x, dz = _z[j] - centre.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d <= gather + reach && d > spread) spread = d;
+            }
+            return true;
         }
 
         /// <summary>The farthest any man not out stands from <paramref name="at"/> within <paramref name="reach"/> (level m; 0 where none).</summary>
