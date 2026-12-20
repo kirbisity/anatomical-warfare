@@ -50,7 +50,7 @@ namespace Hacs.Menu.UI
             panel.style.marginTop = narrow ? 10 : 0;
             _floor.style.minHeight = narrow ? 380 : 240;   // (upright the map is tall, as the web's: the floor is turned to stand along it)
             _floor.style.flexShrink = 1;
-            _units.parent.parent.style.maxHeight = narrow ? new StyleLength(220f) : new StyleLength(StyleKeyword.None);
+            _units.parent.parent.style.maxHeight = narrow ? new StyleLength(220f) : new StyleLength(300f);
             // a phone upright: the whole panel (the floor, the lists, the saves, Copy / Paste, Fight and the hint) is one scroll, so nothing is off the bottom
             VisualElement root = _page != null && _page.parent != null ? _page.parent : body.parent;
             if (narrow)
@@ -103,13 +103,15 @@ namespace Hacs.Menu.UI
             _pick.style.display = DisplayStyle.None;
             _floor.Add(_pick);
 
-            VisualElement panel = SetupKit.Column();
-            panel.style.width = 320;
-            panel.style.flexShrink = 0;
-            panel.style.marginLeft = 14;
-            body.Add(panel);
+            // (the panel scrolls: at 1280 by 720 its rows were squeezed under their words and drawn over each other, the walk's still of 12-20; the units' list keeps a height of its own)
+            var panelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "setup-panel" };
+            panelScroll.style.width = 320;
+            panelScroll.style.flexShrink = 0;
+            panelScroll.style.marginLeft = 14;
+            body.Add(panelScroll);
+            VisualElement panel = panelScroll.contentContainer;
             // (a phone upright, 393 px: the floor and a 320 px panel side by side left the floor 11 px; at the web's narrow width (760) the panel goes under the floor, full width)
-            body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, panel, e.newRect.width, e.newRect.height));
+            body.RegisterCallback<GeometryChangedEvent>(e => Stack(body, panelScroll, e.newRect.width, e.newRect.height));
 
             // the sides: each a tab (its colour, its men and cost); the one picked is the one the clicks place for
             VisualElement tabs = SetupKit.Row();
@@ -128,6 +130,7 @@ namespace Hacs.Menu.UI
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
             scroll.style.minHeight = 120;
+            scroll.style.maxHeight = 300;
             scroll.style.marginBottom = 8;
             _units = scroll.contentContainer;
             panel.Add(scroll);
