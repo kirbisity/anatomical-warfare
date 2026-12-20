@@ -106,6 +106,38 @@ namespace Hacs.Viewer.Showcase
         /// The camera's arm keeps off them (cameraarm.js through occluders.js).
         /// </summary>
         public readonly System.Collections.Generic.List<double[]> Posts = new System.Collections.Generic.List<double[]>();
+        /// <summary>
+        /// Every tree, sapling and bush stood taller than a man's chest, as the lens must keep out of it: its foot (Unity's axes), its height and how wide it is at each
+        /// of <see cref="CrownBands"/> bands of its height (m, about its foot, from the mesh's own vertices). The posts are the arm's keep-out about the trunks only;
+        /// a battle's lens, set among the armies on the wood's edges, stood inside a young pine's crown (sekigahara: a blob of needles over half the frame).
+        /// </summary>
+        public readonly List<Crown> Crowns = new List<Crown>();
+        public const int CrownBands = 8;
+        public struct Crown { public Vector3 Foot; public float Height; public float[] Wide; }
+        /// <summary>The least height (m) of a plant the lens keeps out of.</summary>
+        public const float CrownFrom = 1.2f;
+        private static readonly Dictionary<Mesh, float[]> Profiles = new Dictionary<Mesh, float[]>();
+
+        /// <summary>The widest a mesh stands from its foot's vertical in each band of its height (m, unscaled).</summary>
+        private static float[] ProfileOf(Mesh mesh, float height)
+        {
+            if (Profiles.TryGetValue(mesh, out float[] had)) return had;
+            var wide = new float[CrownBands];
+            if (mesh.isReadable && height > 1e-3f)
+            {
+                Vector3[] v = mesh.vertices;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    int band = Mathf.Clamp((int)(v[i].y / height * CrownBands), 0, CrownBands - 1);
+                    float r = Mathf.Sqrt(v[i].x * v[i].x + v[i].z * v[i].z);
+                    if (r > wide[band]) wide[band] = r;
+                }
+            }
+            else for (int k = 0; k < CrownBands; k++) wide[k] = k < CrownBands / 3 ? 0.4f : Mathf.Max(0.3f, Mathf.Max(mesh.bounds.extents.x, mesh.bounds.extents.z));   // (no CPU copy, the phone: a trunk under a crown as wide as the bounds)
+            Profiles[mesh] = wide;
+            return wide;
+        }
+
         public int Plants { get; private set; }
         public int Tufts { get; private set; }
         public long Triangles { get; private set; }
@@ -661,6 +693,12 @@ namespace Hacs.Viewer.Showcase
             o.transform.SetPositionAndRotation(at - Vector3.up * sink * scale, Quaternion.Euler(0, turn, 0));
             o.transform.localScale = new Vector3(scale * girth, scale, scale * girth);
             o.AddComponent<MeshFilter>().sharedMesh = model.Mesh;
+            if (model.Height * scale >= CrownFrom)
+            {
+                float[] wide = ProfileOf(model.Mesh, model.Height), scaled = new float[CrownBands];
+                for (int k = 0; k < CrownBands; k++) scaled[k] = wide[k] * scale * girth;
+                Crowns.Add(new Crown { Foot = at - Vector3.up * sink * scale, Height = model.Height * scale, Wide = scaled });
+            }
             var renderer = o.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = model.Materials;
             renderer.shadowCastingMode = cast && (caster == null || caster == model) ? ShadowCastingMode.On : ShadowCastingMode.Off;

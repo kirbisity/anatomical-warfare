@@ -1771,6 +1771,8 @@ namespace Hacs.Viewer.Showcase
                 eyeAt.y = Mathf.Max(eyeAt.y, GroundAt(eyeAt) + 1.15f);
                 aperture = Mathf.Max(aperture, 4f);
             }
+            // (and out of the wood's crowns: the lens never stands inside a tree or a bush)
+            eyeAt = OutOfWood(eyeAt, camera.nearClipPlane);
             Transform t = camera.transform;
             t.position = eyeAt;
             t.rotation = Quaternion.LookRotation(_aim - eyeAt, Vector3.up);
@@ -2017,6 +2019,39 @@ namespace Hacs.Viewer.Showcase
                 for (int j = 0; j < _grid.Shafts[i]; j++) least = Mathf.Min(least, (eye - _grid.NearestOnShaft(i, j, eye)).magnitude);
             }
             return least;
+        }
+
+        /// <summary>How far (m) the lens keeps from a plant's needles and leaves, past its near plane.</summary>
+        public const float CrownClear = 0.8f;
+
+        /// <summary>The eye pushed level out of every crown of the wood it stands in (ShowcaseForest.Crowns: the plant's width at the eye's height, and
+        /// <see cref="CrownClear"/>), deepest first, a few passes.</summary>
+        private Vector3 OutOfWood(Vector3 eye, float near)
+        {
+            if (_forest == null || _forest.Crowns.Count == 0) return eye;
+            var crowns = _forest.Crowns;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                float deepest = 0f; Vector3 push = Vector3.zero;
+                for (int k = 0; k < crowns.Count; k++)
+                {
+                    ShowcaseForest.Crown c = crowns[k];
+                    float dy = eye.y - c.Foot.y;
+                    if (dy < 0f || dy > c.Height + CrownClear) continue;
+                    float dx = eye.x - c.Foot.x, dz = eye.z - c.Foot.z;
+                    float band = Mathf.Min(dy, c.Height - 1e-3f) / c.Height * ShowcaseForest.CrownBands;
+                    float wide = c.Wide[Mathf.Clamp((int)band, 0, ShowcaseForest.CrownBands - 1)];
+                    float keep = wide + CrownClear + near;
+                    if (dx * dx + dz * dz >= keep * keep) continue;
+                    float d = Mathf.Sqrt(dx * dx + dz * dz), into = keep - d;
+                    if (into <= deepest) continue;
+                    deepest = into;
+                    push = d > 1e-3f ? new Vector3(dx / d, 0f, dz / d) * (into + 0.02f) : Vector3.right * (into + 0.02f);
+                }
+                if (deepest <= 0f) return eye;
+                eye += push;
+            }
+            return eye;
         }
 
         /// <summary>Round 19: how far (m) the eye must rise to stand over the heads (and poles) of every man whose reach it is inside: 0 where it is in none.</summary>
