@@ -71,7 +71,7 @@ namespace Hacs.Game.Tutorial
         private readonly int _generalId = -1;
         private string _restartKey;
         private Punch _lastPunch;
-        private string _lastAsk, _lastZone;
+        private string _lastZone;
         private double _lastAskAt = double.NegativeInfinity;
 
         /// <summary>s between two asks for the same blow that make the second a combination (fightui/logic.js FIGHT_UI.againWithin).</summary>
@@ -142,12 +142,16 @@ namespace Hacs.Game.Tutorial
             if (_part == Yard) _yard.Signal("look", rad);
         }
 
-        /// <summary>A blow asked for (move, zone, at the world's `time`): asked again for the same place within ComboWithin s, a combination.</summary>
+        /// <summary>
+        /// A blow asked for (move, zone, at the world's `time`): asked again for the same place within ComboWithin s, a combination (kit.js throwMove signals
+        /// 'combo' on `again`, the same place pressed twice quickly). The move need not match: the second press picks the next move after the first (FightUi.Target's
+        /// `again`, "the cut, then the next one after it"), so asking the same move twice never came from a click and the step could not be passed (the walk of 12-20).
+        /// </summary>
         public void Asked(string move, string zone, double time)
         {
             if (_part != Yard) return;
-            if (move == _lastAsk && zone == _lastZone && time - _lastAskAt < ComboWithin) _yard.Signal("combo");
-            _lastAsk = move; _lastZone = zone; _lastAskAt = time;
+            if (zone == _lastZone && time - _lastAskAt < ComboWithin) _yard.Signal("combo");
+            _lastZone = zone; _lastAskAt = time;
         }
 
         /// <summary>A press held (the shove).</summary>

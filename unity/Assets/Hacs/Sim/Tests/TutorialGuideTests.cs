@@ -214,6 +214,18 @@ namespace Hacs.Sim.Tests
         }
 
         [Test]
+        public void Combo_CompletesOnTheNextBlowAskedQuicklyAtTheSamePlace()
+        {
+            // (the pad's second press on the same place picks the next move: FightUi.Target's again)
+            var run = new Run("yard");
+            SkipTo(run, "combo");
+            List<string> moves = StrikeMoves(run);
+            run.Tick(0.1, SwingAction(moves[0]));
+            run.Tick(0.1, SwingAction(moves[1]));
+            Assert.That(Passes(run, "combo"), Is.True);
+        }
+
+        [Test]
         public void Combo_NotOnTheSameBlowAskedLate()
         {
             var run = new Run("yard");
