@@ -603,6 +603,10 @@ namespace Hacs.Sim.Physics
         public static bool DismountReady(Tables t, Fighter fighter)
         {
             Horse horse = fighter.Mount;
+            // (Port's own, 12-20: a robot dog's load is bolted to it, "always on it, never on foot" (horses.js boltedOn), so it never gets down.
+            // The source offers the horse button to it all the same, and the load got down onto its feet; the charge the player had begun then read
+            // `fighter.mount.yaw` of no mount (riding.js:1124 blowInPassing): a TypeError there, a NullReferenceException here, the bout over.)
+            if (fighter.Body.Gear.Bolted) return false;
             return horse != null && fighter.State == "up" && horse.State == "up" && AirPhase(horse) == null && Math.Abs(horse.Speed) <= t.Config.World.Mount.Dismount.Speed;
         }
 
