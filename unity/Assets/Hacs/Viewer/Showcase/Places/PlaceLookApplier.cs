@@ -315,7 +315,33 @@ namespace Hacs.Viewer.Showcase.Places
             if (_bypass) return null;
             ResolvedLook r = Resolve(place);
             if (look != r.RootLook) return null;
-            return Family(r.Family).Post;
+            ShowcasePost post = Family(r.Family).Post;
+            return r.Data != null && r.Data.Lid > 0 ? UnderLid(post, (float)r.Data.Lid) : post;
+        }
+
+        /// <summary>The look whose colour a closed sky's post takes: the overcast morning's (ShowcaseLooks.PostOf(1): cool, no warm filter, flat tones).</summary>
+        public const int LidLook = 1;
+
+        /// <summary>
+        /// (12-20) A family's post under a lid of <paramref name="lid"/> (0..1, PlaceData.Lid): its colour (the filter, white balance, the three tones, the bloom's tint) moved
+        /// toward the overcast look's, all the way at a full lid; its exposure, contrast, saturation, bloom, vignette and grain as they were. The Field's golden hour
+        /// (warm highlights, a warm filter and white balance) over a grey wet sky made the canal town's damp morning sepia: the grade was the sun's, and the sun is behind the cloud.
+        /// </summary>
+        public static ShowcasePost UnderLid(ShowcasePost post, float lid)
+        {
+            float t = Mathf.Clamp01(lid);
+            if (t <= 0f) return post;
+            ShowcasePost grey = ShowcaseLooks.PostOf(LidLook);
+            post.Filter = Color.Lerp(post.Filtered ? post.Filter : Color.white, grey.Filtered ? grey.Filter : Color.white, t);
+            post.Filtered = true;
+            post.BloomTint = Color.Lerp(post.BloomTinted ? post.BloomTint : Color.white, grey.BloomTinted ? grey.BloomTint : Color.white, t);
+            post.BloomTinted = true;
+            post.Temperature = Mathf.Lerp(post.Temperature, grey.Temperature, t);
+            post.Tint = Mathf.Lerp(post.Tint, grey.Tint, t);
+            post.Shadows = Vector4.Lerp(post.Shadows, grey.Shadows, t);
+            post.Midtones = Vector4.Lerp(post.Midtones, grey.Midtones, t);
+            post.Highlights = Vector4.Lerp(post.Highlights, grey.Highlights, t);
+            return post;
         }
 
         /// <summary>The sun's cookie at a place: its family's kind where that kind's stand stands (the canopy where the wood does, the awning where the Colosseum does), else
