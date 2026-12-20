@@ -6,9 +6,10 @@ namespace Hacs.Menu
     /// <summary>Where a man's picture lies in one of the portrait sheets, in cells (portraits.js portraitFor, the cell not yet in pixels).</summary>
     public readonly struct PortraitCell
     {
-        public PortraitCell(bool large, int column, int row, int columns, int rows, int width, int height)
+        public PortraitCell(bool large, int column, int row, int columns, int rows, int width, int height, bool sets = false)
         {
             Large = large;
+            Sets = sets;
             Column = column;
             Row = row;
             Columns = columns;
@@ -17,8 +18,10 @@ namespace Hacs.Menu
             Height = height;
         }
 
-        /// <summary>The `card` sheet (300x380 cells) rather than the `small` one (64x80).</summary>
+        /// <summary>A card-size cell (300x380: the `card` sheet's or the `sets` sheet's) rather than the `small` sheet's (64x80).</summary>
         public bool Large { get; }
+        /// <summary>The cell is in the `sets` sheet (the armour sets drawn at card size).</summary>
+        public bool Sets { get; }
         public int Column { get; }
         public int Row { get; }
         public int Columns { get; }
@@ -32,22 +35,28 @@ namespace Hacs.Menu
     /// The pre-drawn portraits' index (GameAssets/portraits/index.json, src/portraits-data.js PORTRAIT_INDEX): two sheets, each with its cell size, the cells across and
     /// the men in cell order. A man in the `card` sheet is shown from it, else from the `small` one (portraits.js sheetPortrait); a man in neither has no picture.
     /// The index's `prints` (the check that a man is still the one drawn) are not read: the sheets are the game's own.
+    /// A third sheet, `sets` (GameAssets/portraits/sets.png and sets.json: every armour set's model at card size, drawn by the page's own drawPortrait as
+    /// tools/portraits.mjs draws the card sheet), stands between the two: an armour set's pop-up showed the small sheet's 64x80 cell blown up, soft.
     /// </summary>
     public sealed class PortraitIndex
     {
-        private readonly Dictionary<string, int> _small, _card;
-        private readonly int _smallW, _smallH, _smallColumns, _smallRows, _cardW, _cardH, _cardColumns, _cardRows;
+        private readonly Dictionary<string, int> _small, _card, _sets;
+        private readonly int _smallW, _smallH, _smallColumns, _smallRows, _cardW, _cardH, _cardColumns, _cardRows, _setsW, _setsH, _setsColumns, _setsRows;
 
-        private PortraitIndex(Dictionary<string, object> small, Dictionary<string, object> card)
+        private PortraitIndex(Dictionary<string, object> small, Dictionary<string, object> card, Dictionary<string, object> sets)
         {
             Read(small, out _small, out _smallW, out _smallH, out _smallColumns, out _smallRows);
             Read(card, out _card, out _cardW, out _cardH, out _cardColumns, out _cardRows);
+            if (sets != null) Read(sets, out _sets, out _setsW, out _setsH, out _setsColumns, out _setsRows);
+            else _sets = new Dictionary<string, int>();
         }
 
-        public static PortraitIndex FromJson(string json)
+        /// <summary>The index (index.json) and, where given, the card-size armour sets' sheet's (sets.json: one sheet's fields, as index.json's `card`).</summary>
+        public static PortraitIndex FromJson(string json, string setsJson = null)
         {
             Dictionary<string, object> root = Json.Object(Json.Parse(json), "portraits index");
-            return new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"));
+            Dictionary<string, object> sets = string.IsNullOrEmpty(setsJson) ? null : Json.Object(Json.Parse(setsJson), "portraits sets");
+            return new PortraitIndex(Json.Object(root["small"], "portraits.small"), Json.Object(root["card"], "portraits.card"), sets);
         }
 
         private static void Read(Dictionary<string, object> sheet, out Dictionary<string, int> cells, out int w, out int h, out int columns, out int rows)
@@ -65,12 +74,19 @@ namespace Hacs.Menu
         /// <summary>The cells in the two sheets: (small, card).</summary>
         public (int Small, int Card) Counts => (_small.Count, _card.Count);
 
-        /// <summary>The man's cell (the card sheet's where he has one, else the small sheet's); false for a man in neither.</summary>
-        public bool TryCell(string key, out PortraitCell cell)
+        /// <summary>The cells in the card-size armour sets' sheet (0 without it).</summary>
+        public int SetsCount => _sets.Count;
+
+        /// <summary>
+        /// The man's cell (the card sheet's where he has one, then the sets sheet's, else the small sheet's); false for a man in none. <paramref name="sets"/> false
+        /// passes the sets sheet by: a set's picture drawn small (a roster's list) keeps the small sheet's cell, drawn at its own size.
+        /// </summary>
+        public bool TryCell(string key, out PortraitCell cell, bool sets = true)
         {
             cell = default;
             if (key == null) return false;
             if (_card.TryGetValue(key, out int at)) { cell = new PortraitCell(true, at % _cardColumns, at / _cardColumns, _cardColumns, _cardRows, _cardW, _cardH); return true; }
+            if (sets && _sets.TryGetValue(key, out at)) { cell = new PortraitCell(true, at % _setsColumns, at / _setsColumns, _setsColumns, _setsRows, _setsW, _setsH, true); return true; }
             if (_small.TryGetValue(key, out at)) { cell = new PortraitCell(false, at % _smallColumns, at / _smallColumns, _smallColumns, _smallRows, _smallW, _smallH); return true; }
             return false;
         }

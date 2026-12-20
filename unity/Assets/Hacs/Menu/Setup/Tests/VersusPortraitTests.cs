@@ -29,6 +29,24 @@ namespace Hacs.Menu.Setup.Tests
         }
 
         [Test]
+        public void EveryArmourSet_HasACardSizePortrait_ForItsPopUp()
+        {
+            // (the pop-up draws a set 150 px wide: from the small sheet's 64x80 cell it was blown up and soft; GameAssets/portraits/sets.png holds them at 300x380)
+            PortraitIndex index = PortraitIndex.FromJson(SetupFixture.ReadData("../../GameAssets/portraits/index.json"), SetupFixture.ReadData("../../GameAssets/portraits/sets.json"));
+            RosterView<ArmourCard> view = ArmourRosterView.Of(SetupFixture.Content);
+            var soft = new System.Collections.Generic.List<string>();
+            foreach (ArmourCard card in view.Entries)
+                if (!index.TryCell(card.PortraitKey, out PortraitCell cell) || !cell.Sets || cell.Width != 300 || cell.Height != 380) soft.Add(card.PortraitKey);
+            Assert.That(soft, Is.Empty, string.Join(", ", soft));
+            // (a set drawn at the small sheet's own size, a compact roster list, keeps the small sheet's cell)
+            foreach (ArmourCard card in view.Entries)
+            {
+                Assert.That(index.TryCell(card.PortraitKey, out PortraitCell small, sets: false), Is.True, card.PortraitKey);
+                Assert.That(small.Large, Is.False, card.PortraitKey);
+            }
+        }
+
+        [Test]
         public void EveryRosterUnit_IsInThePortraitIndex()
         {
             PortraitIndex index = PortraitIndex.FromJson(SetupFixture.ReadData("../../GameAssets/portraits/index.json"));

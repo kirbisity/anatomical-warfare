@@ -169,6 +169,8 @@ MonoBehaviour:
   portraitIndex: {fileID: 4900000, guid: 1f19cc1223625e942b0c4db40fc86489, type: 3}
   portraitSmall: {fileID: 2800000, guid: 156b57b422f899a42a24f56d97684a5d, type: 3}
   portraitCard: {fileID: 2800000, guid: e14b3d6b92e781244aff414360bbfa4e, type: 3}
+  portraitSetsIndex: {fileID: 4900000, guid: b52d7513c2cc42cd849aa50e40b6e2aa, type: 3}
+  portraitSets: {fileID: 2800000, guid: 52c97cd63a394be299d169804c0a12b0, type: 3}
   posterImages:
   - {fileID: 2800000, guid: bfc9f8bfe7a1d6a44984261dd7c37736, type: 3}
   - {fileID: 2800000, guid: 0e10df97c399e924a9bc3d618168dcf1, type: 3}

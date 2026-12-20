@@ -44,6 +44,9 @@ namespace Hacs.Menu.UI
         [SerializeField] private TextAsset portraitIndex;
         [SerializeField] private Texture2D portraitSmall;
         [SerializeField] private Texture2D portraitCard;
+        // (the armour sets at card size, for the set's pop-up: their sheet and its index)
+        [SerializeField] private TextAsset portraitSetsIndex;
+        [SerializeField] private Texture2D portraitSets;
 
         private readonly Stack<(VisualElement Root, string Group, IDisposable Owner)> _stack = new Stack<(VisualElement, string, IDisposable)>();
         private Strings _strings;
@@ -356,7 +359,8 @@ namespace Hacs.Menu.UI
         private PortraitSheets _portraitSheets;
 
         private PortraitSheets Sheets() =>
-            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text) : null, portraitSmall, portraitCard);
+            _portraitSheets ??= new PortraitSheets(portraitIndex != null ? PortraitIndex.FromJson(portraitIndex.text, portraitSets != null ? portraitSetsIndex?.text : null) : null,
+                portraitSmall, portraitCard, portraitSets);
 
         /// <summary>The sim's data folder: Assets/Hacs/Sim/Data in the editor, HACS_Data/Hacs/Sim/Data in a player (as the live host's data, CSharpSim.DataDir).</summary>
         private static string SimDataDir => System.IO.Path.Combine(Application.dataPath, "Hacs", "Sim", "Data");

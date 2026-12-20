@@ -11,13 +11,20 @@ namespace Hacs.Menu.UI
     public sealed class PortraitSheets
     {
         private readonly PortraitIndex _index;
-        private readonly Texture2D _small, _card;
+        private readonly Texture2D _small, _card, _sets;
 
-        public PortraitSheets(PortraitIndex index, Texture2D small, Texture2D card)
+        /// <summary>
+        /// Up to this width (px) an armour set is shown from the small sheet (64x80: a compact roster list, at its own size); wider (a roster's card at 84, the set's
+        /// pop-up at 150) from the sets sheet, which has mipmaps to shrink by.
+        /// </summary>
+        public const float SmallUpTo = 64f;
+
+        public PortraitSheets(PortraitIndex index, Texture2D small, Texture2D card, Texture2D sets = null)
         {
             _index = index;
             _small = small;
             _card = card;
+            _sets = sets;
         }
 
         /// <summary>
@@ -26,8 +33,8 @@ namespace Hacs.Menu.UI
         /// </summary>
         public bool Show(VisualElement frame, string key, float width)
         {
-            if (_index == null || !_index.TryCell(key, out PortraitCell cell)) return false;
-            Texture2D sheet = cell.Large ? _card : _small;
+            if (_index == null || !_index.TryCell(key, out PortraitCell cell, width > SmallUpTo)) return false;
+            Texture2D sheet = cell.Sets ? _sets : cell.Large ? _card : _small;
             if (sheet == null) return false;
             float scale = width / cell.Width, height = cell.Height * scale;
             frame.style.width = width;
