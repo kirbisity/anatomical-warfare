@@ -84,7 +84,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 double[] land = PlaceRelief.Heights(Lie, HalfX, HalfZ, Margin, own);
                 for (int j = 1; j + 1 < PlaceRelief.Samples; j++)
                     for (int i = 1; i + 1 < PlaceRelief.Samples; i++)
-                        Assert.AreEqual(Lie(PlaceRelief.X(i), PlaceRelief.X(j)), land[j * PlaceRelief.Samples + i], 0.0, family + " at " + i + ", " + j);
+                        Assert.That(land[j * PlaceRelief.Samples + i], Is.EqualTo(Lie(PlaceRelief.X(i), PlaceRelief.X(j))).Within(0.0), family + " at " + i + ", " + j);
             }
         }
 
@@ -116,23 +116,23 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceRelief.Recipe r = PlaceRelief.For(PlaceFamilies.Field);
             double[] near = PlaceRelief.Heights(Lie, HalfX, HalfZ, Margin, r), far = PlaceRelief.FarHeights(Lie, near, r);
             int n = PlaceRelief.Samples, every = 16, from = 496, to = 528;
-            Assert.AreEqual(-PlaceRelief.Half, PlaceRelief.FarX(from), 0.0);
-            Assert.AreEqual(PlaceRelief.Half, PlaceRelief.FarX(to), 0.0);
-            Assert.AreEqual(PlaceRelief.FarStep, every * PlaceRelief.Size / (n - 1), 0.0);
+            Assert.That(PlaceRelief.FarX(from), Is.EqualTo(-PlaceRelief.Half).Within(0.0));
+            Assert.That(PlaceRelief.FarX(to), Is.EqualTo(PlaceRelief.Half).Within(0.0));
+            Assert.That(every * PlaceRelief.Size / (n - 1), Is.EqualTo(PlaceRelief.FarStep).Within(0.0));
             for (int j = from; j <= to; j++)
                 for (int i = from; i <= to; i++)
                 {
                     bool edge = i == from || i == to || j == from || j == to;
                     double under = near[(j - from) * every * n + (i - from) * every];
-                    Assert.AreEqual(edge ? under : under - PlaceRelief.Under, far[j * PlaceRelief.FarSamples + i], 0.0, i + ", " + j);
+                    Assert.That(far[j * PlaceRelief.FarSamples + i], Is.EqualTo(edge ? under : under - PlaceRelief.Under).Within(0.0), i + ", " + j);
                 }
             // (the near edge is the straight line between those samples, as the far Terrain's edge is)
             for (int k = 0; k < n - 1; k++)
             {
                 int k0 = k / every * every, k1 = k0 + every;
                 double t = (k - k0) / (double)every;
-                Assert.AreEqual(near[k0] + (near[k1] - near[k0]) * t, near[k], 1e-9, "the south edge at " + k);
-                Assert.AreEqual(near[k0 * n] + (near[k1 * n] - near[k0 * n]) * t, near[k * n], 1e-9, "the west edge at " + k);
+                Assert.That(near[k], Is.EqualTo(near[k0] + (near[k1] - near[k0]) * t).Within(1e-9), "the south edge at " + k);
+                Assert.That(near[k * n], Is.EqualTo(near[k0 * n] + (near[k1 * n] - near[k0 * n]) * t).Within(1e-9), "the west edge at " + k);
             }
             // (beyond the near square the far Terrain is the land and the family's hills; far off the land's own: the level ground's here, plus the hills)
             Assert.That(far.Max() - far.Min(), Is.GreaterThan(r.Amplitude * 0.5), "the far land is not level");
@@ -143,16 +143,16 @@ namespace Hacs.Viewer.Showcase.Places.Tests
         {
             // (every floor of today, the longest 135 m by 9 m, stands on the least grids)
             PlaceRelief.Grid today = PlaceRelief.NearFor(135, 9, Margin);
-            Assert.AreEqual(PlaceRelief.Samples, today.Samples);
-            Assert.AreEqual(PlaceRelief.FarSamples, PlaceRelief.FarFor(today).Samples);
+            Assert.That(today.Samples, Is.EqualTo(PlaceRelief.Samples));
+            Assert.That(PlaceRelief.FarFor(today).Samples, Is.EqualTo(PlaceRelief.FarSamples));
             // (a larger floor a larger grid: a metre a sample still, 2^n + 1 a side, the floor, its margin and the ring inside, the far grid round it; no cap)
             foreach (double half in new[] { 300.0, 1500.0, 6000.0 })
             {
                 PlaceRelief.Grid near = PlaceRelief.NearFor(half, half / 2, Margin), far = PlaceRelief.FarFor(near);
-                Assert.AreEqual(1.0, near.Step, 0.0, half + ": a metre a sample");
-                Assert.AreEqual(0, (near.Samples - 1) & (near.Samples - 2), half + ": 2^n + 1 a side");
+                Assert.That(near.Step, Is.EqualTo(1.0).Within(0.0), half + ": a metre a sample");
+                Assert.That((near.Samples - 1) & (near.Samples - 2), Is.EqualTo(0), half + ": 2^n + 1 a side");
                 Assert.That(near.Half, Is.GreaterThanOrEqualTo(half + Margin + PlaceRelief.Ring), half + ": the floor, its margin and the ring inside");
-                Assert.AreEqual(PlaceRelief.FarStep, far.Step, 0.0);
+                Assert.That(far.Step, Is.EqualTo(PlaceRelief.FarStep).Within(0.0));
                 Assert.That(far.Size, Is.GreaterThanOrEqualTo(Math.Max(PlaceRelief.FarSize, 4 * near.Size)), half + ": the far grid round the near one");
             }
             // (and on a larger grid the floor is still the ground to the bit, and the far grid meets the near one on its edge)
@@ -160,18 +160,18 @@ namespace Hacs.Viewer.Showcase.Places.Tests
             PlaceRelief.Recipe r = PlaceRelief.For(PlaceFamilies.Field);
             double[] h = PlaceRelief.Heights(Lie, bigX, bigZ, Margin, r), f = PlaceRelief.FarHeights(Lie, h, r);
             PlaceRelief.Grid g = PlaceRelief.NearFor(bigX, bigZ, Margin), fg = PlaceRelief.FarFor(g);
-            Assert.AreEqual(1025, g.Samples);
-            Assert.AreEqual(g.Samples * g.Samples, h.Length);
-            Assert.AreEqual(fg.Samples * fg.Samples, f.Length);
+            Assert.That(g.Samples, Is.EqualTo(1025));
+            Assert.That(h.Length, Is.EqualTo(g.Samples * g.Samples));
+            Assert.That(f.Length, Is.EqualTo(fg.Samples * fg.Samples));
             for (int j = 0; j < g.Samples; j += 7)
                 for (int i = 0; i < g.Samples; i += 7)
                 {
                     double x = g.X(i), z = g.X(j);
-                    if (Math.Abs(x) <= bigX + Margin && Math.Abs(z) <= bigZ + Margin) Assert.AreEqual(Lie(x, z), h[j * g.Samples + i], 0.0, x + ", " + z);
+                    if (Math.Abs(x) <= bigX + Margin && Math.Abs(z) <= bigZ + Margin) Assert.That(h[j * g.Samples + i], Is.EqualTo(Lie(x, z)).Within(0.0), x + ", " + z);
                 }
             int every = (int)Math.Round(PlaceRelief.FarStep / g.Step), from = (int)Math.Round((fg.Half - g.Half) / fg.Step);
             for (int k = 0; k < g.Samples; k += every)
-                Assert.AreEqual(h[k], f[from * fg.Samples + from + k / every], 0.0, "the south seam at " + k);
+                Assert.That(f[from * fg.Samples + from + k / every], Is.EqualTo(h[k]).Within(0.0), "the south seam at " + k);
         }
 
         private static double Steepest(double[] h)

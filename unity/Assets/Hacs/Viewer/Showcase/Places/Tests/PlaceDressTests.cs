@@ -221,7 +221,7 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                     if (inside && !hall) Assert.Fail(key + ": a dressing point stands on the fought floor at " + p);
                     if (inside && hall && p.y > 1.6f && p.y < 3.5f) Assert.Fail(key + ": only the floor, the ring's ropes and the ceiling in a hall's fought area: " + p);
                 }
-                if (key != "plain" && key != "meadow") Assert.That(points, Is.GreaterThan(0), key + " is dressed");
+                if (key != "plain" && key != "meadow" && key != "sengoku") Assert.That(points, Is.GreaterThan(0), key + " is dressed");  // (sengoku's row only thins the wood's haze: its dressing is the forest)
                 dressing.Dispose();
             }
         }
