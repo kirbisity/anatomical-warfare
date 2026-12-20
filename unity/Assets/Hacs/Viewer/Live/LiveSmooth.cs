@@ -21,9 +21,12 @@ namespace Hacs.Viewer
         /// <summary>Frames off where it should be past which the playhead jumps there.</summary>
         public double SnapFrames = 45;
         /// <summary>Frames a second the lead falls back by once the answers come more often.</summary>
-        public double LeadFallPerSecond = 2;
-        /// <summary>The most frames the lead may grow to (a stall longer than this is a hold, not a delay).</summary>
-        public double MostLead = 30;
+        public double LeadFallPerSecond = 3;
+        /// <summary>
+        /// The most frames the lead may grow to: a stall longer than this (a collection, a hitch) is a hold, not a lasting delay. Every frame of
+        /// lead is a frame more from a key to the picture, so it stays small: a 510-man tick, cut by the budget at 45 ms, needs about 3.
+        /// </summary>
+        public double MostLead = 6;
         /// <summary>The share of a new reading of the sim's keep-up taken each answer.</summary>
         public double KeepShare = 0.3;
 
