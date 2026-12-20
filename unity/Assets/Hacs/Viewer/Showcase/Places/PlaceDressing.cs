@@ -658,27 +658,42 @@ namespace Hacs.Viewer.Showcase.Places
 
         private void Subway()
         {
-            // New York, 1:40 a.m.: the platform's tiled walls and steel columns, the ceiling, the track's pit beside it
-            float hx = _hx + 30f, hz = _hz + 5f;
+            // New York, 1:40 a.m.: the platform's grey concrete and cream tiled wall, green-painted steel columns, the slab overhead, the track's pit beside it, and
+            // at both ends the walls that close the platform and the tunnel running on dark (round 14: the hall stood open at its ends, the sky and the land seen
+            // down it, and its concrete drew as sand)
+            float hx = _hx + 30f, hz = _hz + 5f, tunnel = 16f;
             Kit.Begin("platform floor", low: true, cast: false);
-            Kit.Flat("concrete", new Vector3(0, 0.01f, 0), 2 * hx, 2 * hz, 0f);
+            Kit.Flat("platform", new Vector3(0, 0.01f, 0), 2 * hx, 2 * hz, 0f);
             Kit.Begin("track pit", low: true);
-            Kit.Box("dark", new Vector3(0, -1.3f, hz + 3f), new Vector3(2 * hx, 0.2f, 6f), 0f);
-            for (float x = -hx; x < hx; x += 0.6f) Kit.Box("timber", new Vector3(x, -1.12f, hz + 3f), new Vector3(0.22f, 0.12f, 2.6f), 0f);
-            Kit.Pole("steel", new Vector3(-hx, -1f, hz + 2.3f), new Vector3(hx, -1f, hz + 2.3f), 0.06f, 0.06f, 4);
-            Kit.Pole("steel", new Vector3(-hx, -1f, hz + 3.7f), new Vector3(hx, -1f, hz + 3.7f), 0.06f, 0.06f, 4);
-            Kit.Box("tilewall", new Vector3(0, -1.3f, hz - 0.2f), new Vector3(2 * hx, 1.3f, 0.4f), 0f);
+            float run = hx + tunnel;
+            Kit.Box("dark", new Vector3(0, -1.3f, hz + 3f), new Vector3(2 * run, 0.2f, 6f), 0f);
+            for (float x = -run; x < run; x += 0.6f) Kit.Box("timber", new Vector3(x, -1.12f, hz + 3f), new Vector3(0.22f, 0.12f, 2.6f), 0f);
+            Kit.Pole("steel", new Vector3(-run, -1f, hz + 2.3f), new Vector3(run, -1f, hz + 2.3f), 0.06f, 0.06f, 4);
+            Kit.Pole("steel", new Vector3(-run, -1f, hz + 3.7f), new Vector3(run, -1f, hz + 3.7f), 0.06f, 0.06f, 4);
+            Kit.Box("tunnel", new Vector3(0, -1.3f, hz - 0.2f), new Vector3(2 * hx, 1.3f, 0.4f), 0f);
             Kit.Begin("platform wall");
-            Kit.Box("tilewall", new Vector3(0, -0.5f, -hz - 0.3f), new Vector3(2 * hx, 5f, 0.6f), 0f);
+            Kit.Box("subwaytile", new Vector3(0, -0.5f, -hz - 0.3f), new Vector3(2 * hx, 5f, 0.6f), 0f);
             Kit.Begin("far wall");
-            Kit.Box("tilewall", new Vector3(0, -1.5f, hz + 6.4f), new Vector3(2 * hx, 6f, 0.6f), 0f);
+            Kit.Box("subwaytile", new Vector3(0, -1.5f, hz + 6.4f), new Vector3(2 * hx, 6f, 0.6f), 0f);
             Kit.Begin("ceiling");
-            Kit.Box("concrete", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f, bottom: true);  // (round 5: its underside drawn: seen from below, a box without one was open sky)
+            Kit.Box("slab", new Vector3(0, 4.2f, 3f), new Vector3(2 * hx, 0.5f, 2 * hz + 8f), 0f, bottom: true);  // (round 5: its underside drawn: seen from below, a box without one was open sky)
+            for (int s = -1; s <= 1; s += 2)
+            {
+                // the platform's end wall, from the back wall to the edge, and over the track the tunnel: its lining either side, its roof and, far down it, black
+                Kit.Begin("end wall");
+                Kit.Box("subwaytile", new Vector3(s * (hx + 0.3f), -0.5f, -0.3f), new Vector3(0.6f, 5.2f, 2 * hz + 0.6f), 0f);
+                Kit.Begin("tunnel");
+                float mid = s * (hx + tunnel / 2f);
+                Kit.Box("tunnel", new Vector3(mid, -1.3f, hz - 0.3f), new Vector3(tunnel, 5.5f, 0.6f), 0f);
+                Kit.Box("tunnel", new Vector3(mid, -1.5f, hz + 6.4f), new Vector3(tunnel, 6f, 0.6f), 0f);
+                Kit.Box("tunnel", new Vector3(mid, 4.2f, hz + 3f), new Vector3(tunnel, 0.5f, 7.2f), 0f, bottom: true);
+                Kit.Box("tunnel", new Vector3(s * (run + 0.3f), -1.5f, hz + 3f), new Vector3(0.6f, 6f, 7.2f), 0f);
+            }
             for (float x = -hx + 3; x < hx; x += 6f)
             {
                 Kit.Begin("column", low: false);
-                Kit.Box("steel", new Vector3(x, 0, hz - 0.8f), new Vector3(0.35f, 4.2f, 0.35f), 0f);
-                Kit.Box("steel", new Vector3(x, -1.2f, hz + 6f), new Vector3(0.35f, 5.4f, 0.35f), 0f);
+                Kit.Box("girder", new Vector3(x, 0, hz - 0.8f), new Vector3(0.35f, 4.2f, 0.35f), 0f);
+                Kit.Box("girder", new Vector3(x, -1.2f, hz + 6f), new Vector3(0.35f, 5.4f, 0.35f), 0f);
             }
             for (int k = 0; k < 4; k++) Lamp((k - 1.5f) * 9f, 0f, new Color(0.95f, 0.92f, 0.78f), 10f, 3.6f);
         }
