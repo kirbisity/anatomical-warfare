@@ -84,12 +84,12 @@ namespace Hacs.Viewer.Showcase.Places
             ["container-green"] = new Surface("weathered_planks", new Color(0.16f, 0.36f, 0.22f), 1.2f, 0.7f, 0.5f),
             ["container-grey"] = new Surface("weathered_planks", new Color(0.55f, 0.56f, 0.56f), 1.2f, 0.7f, 0.5f),
             ["tilewall"] = new Surface("painted_plaster_wall", new Color(0.92f, 0.88f, 0.74f), 1.2f, 0.5f, 0.4f),
-            // (the subway's own: Ground054 is a tan earth scan, so the platform's and the slab's tints are blued against it to a grimy grey (about sRGB 75 and 60 lit);
-            // its cream wall tile glossier than plaster; the steel painted the stations' green; the tunnel's lining near black. "concrete" over the earth scan drew
+            // (the subway's own: Ground054 is a tan earth scan, so the platform's and the slab's tints are blued against it to a grimy grey (about sRGB 55 and 45 lit; at 75 under the hall's exposure the platform read as pale sand), their grain's relief low;
+            // its cream wall tile glossier than plaster and soot-dulled; the steel painted the stations' green; the tunnel's lining near black. "concrete" over the earth scan drew
             // the platform, its ceiling and the quay as sand)
-            ["platform"] = new Surface("Ground054", new Color(0.5f, 0.55f, 0.7f), 3f, 0.75f, 0.6f),
-            ["slab"] = new Surface("Ground054", new Color(0.42f, 0.46f, 0.6f), 4f, 0.9f, 0.6f),
-            ["subwaytile"] = new Surface("painted_plaster_wall", new Color(0.95f, 0.95f, 0.88f), 1.2f, 0.3f, 0.4f),
+            ["platform"] = new Surface("Ground054", new Color(0.36f, 0.4f, 0.52f), 6f, 0.7f, 0.2f),
+            ["slab"] = new Surface("Ground054", new Color(0.3f, 0.33f, 0.43f), 6f, 0.9f, 0.3f),
+            ["subwaytile"] = new Surface("painted_plaster_wall", new Color(0.78f, 0.76f, 0.66f), 1.2f, 0.3f, 0.4f),
             ["girder"] = new Surface("painted_plaster_wall", new Color(0.38f, 0.53f, 0.45f), 2f, 0.5f, 0.6f),
             ["tunnel"] = new Surface("Ground054", new Color(0.16f, 0.16f, 0.18f), 4f, 1f, 0.5f),
             ["seats"] = new Surface("brown_planks_03", new Color(0.25f, 0.24f, 0.3f), 1.5f, 0.8f, 0.6f),
