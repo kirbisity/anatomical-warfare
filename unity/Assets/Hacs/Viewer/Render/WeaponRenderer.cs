@@ -154,12 +154,15 @@ namespace Hacs.Viewer
         private void AddArrows(IFrameSource source)
         {
             var arrows = source.Arrows;
+            // (lane smooth-near: a live arrow in flight is drawn where it was at the frame drawn, back along its flight from where the last answer had it)
+            float age = source is LiveJsFrames live ? live.ShotsAge(0.25f) : 0f;
             for (int n = 0; n < arrows.Count; n++)
             {
                 LiveArrow arrow = arrows[n];
                 Vector3 along = arrow.Flight.sqrMagnitude > 1e-9f ? arrow.Flight.normalized : Vector3.down;
                 float length = arrow.Length > 0.05f ? arrow.Length : ShotMeshes.ArrowLength;
-                PutArrow(arrow.At - along * (length * (arrow.Landed ? 0.75f : 1f)), along, length);
+                Vector3 at = arrow.Landed ? arrow.At : arrow.At + arrow.Flight * age;
+                PutArrow(at - along * (length * (arrow.Landed ? 0.75f : 1f)), along, length);
             }
         }
 

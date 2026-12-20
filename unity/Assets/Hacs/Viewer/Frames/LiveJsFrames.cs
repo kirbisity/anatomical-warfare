@@ -150,6 +150,22 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>(lane smooth-near) The frame the viewer drew last (fractional; −1 none), set by it: the shots are drawn back along their flight to it.</summary>
+        public double DrawnFrame { get; set; } = -1;
+        /// <summary>(lane smooth-near) The newest frame when the arrows (<see cref="Arrows"/>) were last told: where they are is where they were then.</summary>
+        public int ShotsFrame { get; private set; }
+
+        /// <summary>
+        /// (lane smooth-near) Seconds from the frame the arrows were told at to the frame drawn (at most 0: the drawing is behind the sim), within
+        /// <paramref name="most"/>: an arrow in flight is drawn that far along its flight, so it moves with the men drawn rather than by the answers.
+        /// </summary>
+        public float ShotsAge(float most)
+        {
+            if (DrawnFrame < 0) return 0f;
+            double age = (DrawnFrame - ShotsFrame) * FrameSeconds;
+            return age > 0 ? 0f : age < -most ? -most : (float)age;
+        }
+
         public bool HasExprFor(int fighter) => _h != null && _h.ExprSlot[fighter] >= 0;
 
         public bool ReadExpr(int frame, int fighter, FaceExprFrame into)
@@ -239,6 +255,7 @@ namespace Hacs.Viewer
                 case Ready:
                     _loose.Clear();
                     _arrows.Clear();
+                    ShotsFrame = FrameCount - 1;
                     _bows.Clear();
                     Bout = (int)c.U32();
                     MadeHash = c.U32();

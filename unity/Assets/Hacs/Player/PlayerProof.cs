@@ -192,6 +192,7 @@ namespace Hacs.Player
             _liveMs.Clear();
             FrameCost.Reset();
             AppliedCost.Reset();
+            live.Smoothing.ResetCounts();
             int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
             long peakUnity = Profiler.GetTotalAllocatedMemoryLong();
             WorkingSet(out double ws0, out double peakWs);
@@ -258,6 +259,11 @@ namespace Hacs.Player
             if (cs != null) lock (cs.Census) foreach (string c in cs.Census) Out("census " + c);
             if (cs == null)
                 Out("the sim's own steps: not measurable here (the producer is " + live.Sim?.Producer + ", not the C# worker); the status's last tick " + (s1 != null ? s1.Ms.ToString("F2", CultureInfo.InvariantCulture) + " ms, of which stepping " + s1.SimMs.ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
+            // (lane smooth-near: how often the drawn moment moved against how often the sim answered: without the smoothing the men move only on an answer)
+            LiveSmooth sm = live.Smoothing;
+            Out(sm.Frames == 0 ? "smoothing: off (" + (live.Smooth ? "lockstep or a fixed dt" : "-hacsNoSmooth") + "): the men are drawn as each answer comes"
+                : string.Format(CultureInfo.InvariantCulture, "smoothing: {0} display frames, the drawn moment moved in {1} ({2:F1}%); the sim answered in {3} ({4:F1}%, {5:F1} answers/s: the men's update rate without it); mean lead {6:F2} frames behind the newest answer, held at the newest frame {7} times; the sim kept {8:F2} of real time",
+                    sm.Frames, sm.Moved, 100.0 * sm.Moved / sm.Frames, sm.Answers, 100.0 * sm.Answers / sm.Frames, wall > 0 ? sm.Answers / wall : 0, sm.LeadSum / sm.Frames, sm.Held, sm.Keep));
             if (s1 != null) Out(string.Format(CultureInfo.InvariantCulture, "the world advanced {0:F1} s in {1:F1} s of wall time ({2:F2}x real time; below 1 the sim cannot keep up), {3} sim frames", s1.Time - world0, wall, wall > 0 ? (s1.Time - world0) / wall : 0, s1.Frames - frames0));
             Out("GC collections during the run: gen0 " + (GC.CollectionCount(0) - gc0) + ", gen1 " + (GC.CollectionCount(1) - gc1) + ", gen2 " + (GC.CollectionCount(2) - gc2));
             Out(string.Format(CultureInfo.InvariantCulture, "peak memory: unity allocated {0:F0} MB (Profiler.GetTotalAllocatedMemoryLong), reserved {1:F0} MB, mono heap {2:F0} MB; process working set {3} MB now, peak {4} MB (OS counters)",

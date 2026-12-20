@@ -65,6 +65,15 @@ namespace Hacs.Viewer
         /// <summary>The last frame's cost (ms): the packets applied and the tick sent (and waited for, in lockstep).</summary>
         public double LiveMs;
         public string Failure => Sim?.Failure ?? _startFailure;
+        /// <summary>
+        /// (lane smooth-near) The playhead runs on by real time between the sim's answers (<see cref="LiveSmooth"/>), so a big battle whose tick takes
+        /// longer than a frame still moves at the display's rate, and the follow camera follows the man where he is drawn (<see cref="PlayerTrail"/>).
+        /// Off in lockstep and with a fixed dt (the clip's recording: every frame has its answer), and with <c>-hacsNoSmooth</c> (to compare).
+        /// </summary>
+        public bool Smooth = true;
+        public LiveSmooth Smoothing { get; } = new LiveSmooth();
+        public PlayerTrail Trail { get; } = new PlayerTrail();
+        private int _trailStatuses = -1;
 
         private readonly Stopwatch _watch = Stopwatch.StartNew();
         private bool _midStep;
@@ -91,6 +100,9 @@ namespace Hacs.Viewer
                 // (U-WEATHER: raised with Shown set, before Open: Open raises the viewer's Opened, where the showcase stands the place and applies its look)
                 Opening?.Invoke(this);
                 Viewer.Open(bout);
+                Smoothing.Reset();
+                Trail.Clear();
+                _trailStatuses = -1;
                 _opened = Now;
                 Script?.Rewind();
                 Opened?.Invoke(this);
@@ -141,9 +153,19 @@ namespace Hacs.Viewer
                 if (sent && Lockstep && !Sim.WaitStatus(5000) && Sim.Failure == null) UnityEngine.Debug.LogError("[live] a tick's answer took over 5 s");
                 if (sent && Lockstep) Sim.Pump();
                 FrameCost.Lap("live pump");
-                // (the follow camera, from his newest state; held while paused, as the page's cameraDt is 0)
+                // (lane smooth-near: the playhead run on between answers, pinned for the viewer's frame; the man played kept at each answer's newest frame)
+                LivePlayer me = Shown.Player;
+                if (Smooth && !Lockstep && !(FixedDt > 0))
+                {
+                    int newest = Math.Min(Shown.Status?.Frames ?? 0, Shown.FrameCount) - 1;
+                    double at = Smoothing.Frame(dt, speed / Shown.FrameSeconds, Shown.Statuses, newest, Shown.Status?.Since ?? 0);
+                    if (at >= 0) Viewer.PinLive(Shown, at);
+                    if (me != null && Shown.Statuses != _trailStatuses) { Trail.Add(newest, me); _trailStatuses = Shown.Statuses; }
+                    if (at >= 0 && Trail.Count > 0) me = Trail.At(at);
+                }
+                // (the follow camera, from him as he is drawn (his newest state with no smoothing); held while paused, as the page's cameraDt is 0)
                 Pad.Aspect = Viewer.ViewCamera != null ? Viewer.ViewCamera.aspect : 16.0 / 9.0;
-                Pad.Step(Shown.Player, now, speed > 0 ? dt : 0);
+                Pad.Step(me, now, speed > 0 ? dt : 0);
             }
             LiveMs = _watch.Elapsed.TotalMilliseconds - begin;
             FrameCost.Lap("live");
@@ -159,6 +181,7 @@ namespace Hacs.Viewer
                     Producer = LiveProducers.Asked(out bool clockFree);
                     ClockFree |= clockFree;
                 }
+                if (Array.IndexOf(global::Hacs.Prefs.EditorArgs.Get(), "-hacsNoSmooth") >= 0) Smooth = false;
                 Sim = LiveProducers.Make(Producer, log, ClockFree);
                 StartBout(Seed);
                 _midStep = FixedDt > 0;

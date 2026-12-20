@@ -304,6 +304,21 @@ namespace Hacs.Viewer
             DrawFrame();
         }
 
+        private IFrameSource _pinSource;
+        private double _pinAt = -1;
+        private int _pinFrame = -1;
+
+        /// <summary>
+        /// (lane smooth-near) This frame's playhead for the live <paramref name="source"/> (a fractional frame), in place of its own
+        /// <see cref="IFrameSource.DrawAt"/>: the live watch's <see cref="LiveSmooth"/>. Holds for the frame it was given in only.
+        /// </summary>
+        public void PinLive(IFrameSource source, double at)
+        {
+            _pinSource = source;
+            _pinAt = at;
+            _pinFrame = Time.frameCount;
+        }
+
         /// <summary>Advance the playhead by <paramref name="dt"/> s of real time.</summary>
         public void Tick(float dt)
         {
@@ -319,7 +334,9 @@ namespace Hacs.Viewer
                 mark.End();
                 _playback.Extend(_source.FrameCount);
                 // (slice LS2: a live source pins the playhead where it says, newest − 1 + since; the speed and pause go to the sidecar's ticks)
-                double at = _source.DrawAt;
+                // (lane smooth-near: or where the live watch pinned it this frame, run on by real time between the sim's answers)
+                double at = _pinSource == _source && _pinFrame == Time.frameCount ? _pinAt : _source.DrawAt;
+                if (_source is LiveJsFrames shown) shown.DrawnFrame = at;
                 if (at >= 0) { _playback.Seek((float)(at * _source.FrameSeconds)); return; }
             }
             _playback.Advance(dt);
