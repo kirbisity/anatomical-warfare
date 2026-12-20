@@ -51,7 +51,7 @@ namespace Hacs.Player
                 Line("== path " + _walkPath);
                 IEnumerator body = _walkPath == "custom" ? WalkCustom() : _walkPath == "dw" ? WalkVersus() : _walkPath == "rosters" ? WalkRosters()
                     : _walkPath == "tutorial" ? WalkTutorial() : _walkPath == "sandbox" ? WalkSandbox() : _walkPath == "settings" ? WalkSettings()
-                    : _walkPath == "canal" ? WalkCanal() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : null;
+                    : _walkPath == "canal" ? WalkCanal() : _walkPath == "plants" ? WalkPlants() : _walkPath == "hitfeel" ? WalkHitFeel() : _walkPath == "zh" ? WalkChinese() : _walkPath == "layout" ? WalkLayout() : null;
                 if (body == null) { Row("-", "FAIL", null, "no path " + _walkPath); continue; }
                 yield return Guard(body, "the path");
                 // (whatever the path left: back to the menu's home for the next)

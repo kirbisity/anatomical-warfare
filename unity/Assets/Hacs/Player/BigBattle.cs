@@ -26,12 +26,16 @@ namespace Hacs.Player
         public static GameRequest Made(string key)
         {
             if (TryCount(key, "custom", out int men)) return GameRequest.Custom(CustomFile(Math.Min(men, CustomCap) / 2), seed: 1, playAs: -1);
+            // ("sandboxN@place": the same sandbox stood at another place: the Last Gate's planted trees, a mode on hold, reached for the proof)
+            string place = "colosseum";
+            int at = key?.IndexOf('@') ?? -1;
+            if (at > 0) { place = key.Substring(at + 1); key = key.Substring(0, at); }
             if (TryCount(key, "sandbox", out int fighters))
             {
                 var red = new List<string>();
                 var blue = new List<string>();
                 for (int i = 0; i < fighters / 2; i++) { red.Add(Gladiators[i % Gladiators.Length]); blue.Add(Gladiators[(i + 1) % Gladiators.Length]); }
-                return GameRequest.Sandbox(red, blue, place: "colosseum", seed: 1, playAs: -1);
+                return GameRequest.Sandbox(red, blue, place: place, seed: 1, playAs: -1);
             }
             return null;
         }

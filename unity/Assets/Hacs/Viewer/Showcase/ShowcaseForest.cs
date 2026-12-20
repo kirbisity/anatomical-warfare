@@ -155,7 +155,7 @@ namespace Hacs.Viewer.Showcase
 
         public ShowcaseForest(Transform parent, BattleViewer viewer, ForestLook look, Func<Vector3, float> ground, List<Vector3> cameras = null, Vector3 toSun = default)
         {
-            HoldBytes(true);
+            using IDisposable held = HoldModelBytes();
             _root = new GameObject("Showcase forest") { hideFlags = HideFlags.DontSave };
             _root.transform.SetParent(parent, false);
             var arena = viewer.Source.Arena;
@@ -450,7 +450,6 @@ namespace Hacs.Viewer.Showcase
                 _sky.SetTexture("_MainTex", hdri);
                 Retune(look);
             }
-            HoldBytes(false);
         }
 
         /// <summary>The values that need no building again: the sky's.</summary>
@@ -832,14 +831,28 @@ namespace Hacs.Viewer.Showcase
         // (12-20: a model file let go (ResourceBytes.Release) is not read again in a player: its table's TextAsset answers null. A forest reads each file once
         // whole and again for each thinning (the PC's ferns ~2..~6, the small firs ~2; every phone set), so in the Windows player every thinned self came up
         // empty: the PC drew whole plants where thinned ones were asked, and the Phone tier's sets were empty and threw. While a forest is stood, the bytes
-        // read are held, so each thinning is made from them; let go when it is stood.)
+        // read are held, so each thinning is made from them; let go when it is stood. A stood place's plants (PlacePlants) hold them the same way: its far
+        // trees are one file thinned twice (ThinOne, ThinOneFar), and a far self also stood unthinned.)
         private static readonly Dictionary<string, byte[]> Held = new Dictionary<string, byte[]>();
-        private static bool _holding;
+        private static readonly HashSet<string> LetGo = new HashSet<string>();
+        private static int _holding;
 
-        private static void HoldBytes(bool on)
+        /// <summary>Hold the model files' bytes read until the returned handle is disposed (nested holds share one store, let go by the outermost).</summary>
+        public static IDisposable HoldModelBytes()
         {
-            _holding = on;
-            Held.Clear();
+            _holding++;
+            return new HoldEnd();
+        }
+
+        private sealed class HoldEnd : IDisposable
+        {
+            private bool _done;
+            public void Dispose()
+            {
+                if (_done) return;
+                _done = true;
+                if (--_holding <= 0) { _holding = 0; Held.Clear(); }
+            }
         }
 
         /// <summary>
@@ -862,10 +875,16 @@ namespace Hacs.Viewer.Showcase
             if (!Held.TryGetValue(path, out byte[] bytes))
             {
                 var asset = Load?.Invoke(path, typeof(TextAsset)) as TextAsset;
-                if (asset == null) return null;
+                if (asset == null)
+                {
+                    // (a thinning asked after its file was let go, outside the hold that read it: said, so a missing plant is not silent)
+                    if (LetGo.Contains(path)) Debug.LogWarning("[forest] a model file let go was asked again (" + keyOf + "): not stood");
+                    return null;
+                }
                 bytes = asset.bytes;
                 ResourceBytes.Release(asset);   // (lane 6: the mesh is made from the copy; the TextAsset is let go)
-                if (_holding) Held[path] = bytes;
+                if (!Application.isEditor || ResourceBytes.ReleaseInEditor) LetGo.Add(path);
+                if (_holding > 0) Held[path] = bytes;
             }
             using var reader = new BinaryReader(new MemoryStream(bytes));
             if (reader.ReadByte() != 'H' || reader.ReadByte() != 'F' || reader.ReadByte() != 'M' || reader.ReadByte() != '1') return null;

@@ -15,8 +15,9 @@ using Object = UnityEngine.Object;
 namespace Hacs.Player
 {
     /// <summary>
-    /// The newer screens walked in the built player (-hacsWalk canal,hitfeel,zh): the canal town as a custom battle's ground in each of its weathers (a still
-    /// of each); the Settings' Hit feel section (its rows, its Chinese, a slider greyed when its switch is off) and a played duel's feel measured with the
+    /// The newer screens walked in the built player (-hacsWalk canal,plants,hitfeel,zh): the canal town as a custom battle's ground in each of its weathers (a still
+    /// of each); three planted grounds (Agincourt, the meadow, the plain) as a battle's ground, their stood plants logged by kind ([places] ...'s plants by kind:
+    /// the far trees' thinned selves among them); the Settings' Hit feel section (its rows, its Chinese, a slider greyed when its switch is off) and a played duel's feel measured with the
     /// defaults and then with hit-stop off, sparks and trails at 0 and kick and focus at 200%; and the Chinese of the duel cards, a duel's start screen and
     /// the loading card.
     /// </summary>
@@ -35,12 +36,27 @@ namespace Hacs.Player
             }
         }
 
-        private IEnumerator CanalPick(string weather)
+        // ---- the planted grounds: a stood place's plants in the wood's models (PlacePlants), its far trees thinned ---------------------------------
+
+        private IEnumerator WalkPlants()
+        {
+            foreach (string map in new[] { "agincourt", "meadow", "plain" })
+            {
+                string m = map;
+                yield return Step(m + ": picked and placed", GroundPick(m, null), "01-" + m + "-setup");
+                yield return Step(m + ": the battle (watched) under way", CanalFight(m), "02-" + m + "-battle");
+                yield return Home();
+            }
+        }
+
+        private IEnumerator CanalPick(string weather) => GroundPick("canaltown", weather);
+
+        private IEnumerator GroundPick(string map, string weather)
         {
             yield return OpenLevels();
             yield return Wrap(PressNamed("custom", MenuRoot), () => MenuRoot.Q("custom-picker") != null, "the picker");
-            yield return PressNamed("map-canaltown", MenuRoot.Q("custom-picker"));
-            yield return PressNamed("weather-" + weather, MenuRoot.Q("custom-picker"));
+            yield return PressNamed("map-" + map, MenuRoot.Q("custom-picker"));
+            if (weather != null) yield return PressNamed("weather-" + weather, MenuRoot.Q("custom-picker"));
             yield return Wrap(PressText(Words.T("battle.placing"), MenuRoot), () => MenuRoot.Q<FloorView>() != null, "the placing map");
             MusterSheet sheet = SheetOf(Floor);
             Note("red " + sheet.Count("red") + ", blue " + sheet.Count("blue"));

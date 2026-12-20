@@ -143,6 +143,8 @@ namespace Hacs.Viewer.Showcase.Places
             LandPlace land = landOver ?? LandPlaces.Find(key);
             PlantPlace place = PlantedOf(key);
             if (shader == null || ShowcaseForest.Load == null || surface == null || land == null || (place == null && landOver == null)) return;
+            // (a model file is read once in a player: its far trees' thinnings are made from the bytes held while the place is planted)
+            using IDisposable held = ShowcaseForest.HoldModelBytes();
             int seed = place != null ? (int)place.Seed * 131 + 7 : Seed(key);
             // (the family recipe: the flagship wood's numbers as its kept look tunes them)
             var look = new ForestLook();
@@ -286,7 +288,7 @@ namespace Hacs.Viewer.Showcase.Places
                 all.AddRange(at);
             }
             {
-                var line = new System.Text.StringBuilder("[places] " + key + "'s plants by kind: ");
+                var line = new System.Text.StringBuilder("[places] " + key + "'s plants by kind (" + Trees + " trees, " + Plants + " plants, " + Rocks + " rocks): ");
                 foreach (var kv in Cost) line.Append(kv.Key).Append(' ').Append((kv.Value / 1e6).ToString("0.00")).Append("M, ");
                 Debug.Log(line.ToString());
             }
