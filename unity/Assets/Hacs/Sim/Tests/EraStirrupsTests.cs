@@ -67,7 +67,8 @@ namespace Hacs.Sim.Tests
             Assert.That(v12[4] | (v12[5] << 8), Is.EqualTo(12), "the page's version word");
             Assert.That(v13[4] | (v13[5] << 8), Is.EqualTo(13), "K-ERA's");
             Assert.That(v13.Length - v12.Length, Is.EqualTo(riders * 5), "u32 face colour and u8 stirrups for each rider");
-            Assert.Throws<ArgumentOutOfRangeException>(() => Header(EraWorlds.Riders(), 15));
+            // (a version the wire does not speak: the next after the newest, v15 HrplSculpt, which was this probe's 15 before it)
+            Assert.Throws<ArgumentOutOfRangeException>(() => Header(EraWorlds.Riders(), HrplSculpt.Version + 1));
         }
     }
 }

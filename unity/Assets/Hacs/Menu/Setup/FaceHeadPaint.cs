@@ -6,7 +6,7 @@ namespace Hacs.Menu.Setup
     /// <summary>
     /// A made face's paint as the head's shader takes it (src/facecustom/skin.js updateSkin and faceAgeLines, src/photoface.js setPhotoMakeup's uniforms): the
     /// surface sliders' factors, the skin's tone, the age lines, and the makeup's colours and numbers fitted to the toned skin (<see cref="FaceMakeupColour.Values"/>).
-    /// Pure numbers: the viewer's head renderer puts them on the face shader (Hacs.Viewer.MadePaint, through the player's reader).
+    /// Pure numbers: the head renderer puts them on the face shader (through the player's reader, MadeFaceReader).
     /// </summary>
     public sealed class FaceHeadPaint
     {
