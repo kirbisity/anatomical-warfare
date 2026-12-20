@@ -30,6 +30,7 @@ namespace Hacs.Menu.UI
             Root.Q<Label>("duel-kicker").text = duel.KickerIn(strings);
             Root.Q<Label>("duel-name").text = duel.TitleIn(strings);
             Root.Q<Label>("duel-note").text = duel.NoteIn(strings);
+            Root.Q<Label>("who").text = strings.T("duel.who");
             _note = Root.Q<Label>("mode-note");
             string[] names = { "mode-watch", "mode-red", "mode-blue" };
             string[] words = { strings.T("duel.watch"), Play(duel.ManIn(strings, 0)), Play(duel.ManIn(strings, 1)) };

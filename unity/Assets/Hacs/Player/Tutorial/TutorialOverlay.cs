@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
 using Hacs.Menu.UI;
 using Hacs.Viewer;
+using Hacs.Viewer.Showcase;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -90,9 +92,30 @@ namespace Hacs.Player.Tutorial
             _card.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
             _skipAll.style.display = view == null || view.Finished ? DisplayStyle.None : DisplayStyle.Flex;
             _finish.style.display = view != null && view.Finished ? DisplayStyle.Flex : DisplayStyle.None;
+            if (view != null && !view.Finished) KeepAboveBars();
             if (view == null || ReferenceEquals(view, _shown)) return;
             _shown = view; // (a view is a new object with each change; the serial restarts with a new part's guide, so it is not compared)
             Show(view);
+        }
+
+        private const float CardBottom = 24f, CardWidth = 640f;
+        private readonly List<Rect> _zones = new List<Rect>();
+
+        /// <summary>
+        /// The card stands above the HUD's bars along the bottom (the battle's orders and the buttons under them, <see cref="HudKeepOut"/>'s zones at least a fifth
+        /// of the screen wide in its lower third, under the card's width): over them it hid the orders the battle part's steps ask for.
+        /// </summary>
+        private void KeepAboveBars()
+        {
+            VisualElement root = _document.rootVisualElement;
+            Rect whole = root.worldBound;
+            if (!(whole.width > 0) || !(whole.height > 0)) return;
+            HudKeepOut.Collect(_zones);
+            float half = CardWidth / 2f / whole.width, top = 1f;
+            foreach (Rect z in _zones)
+                if (z.width >= 0.2f && z.y > 0.67f && z.xMin < 0.5f + half && z.xMax > 0.5f - half) top = Mathf.Min(top, z.y);
+            float bottom = top < 1f ? Mathf.Max(CardBottom, (1f - top) * whole.height + 8f) : CardBottom;
+            if (Mathf.Abs(_card.resolvedStyle.bottom - bottom) > 0.5f) _card.style.bottom = bottom;
         }
 
         /// <summary>The sim's data's card link (the data is made by the run's start; read here only once the run is playing).</summary>
@@ -107,7 +130,7 @@ namespace Hacs.Player.Tutorial
 
             // The step's card: along the bottom, over the fight.
             _card = new VisualElement { pickingMode = PickingMode.Ignore };
-            Place(_card, bottom: 24, width: 640);
+            Place(_card, bottom: CardBottom, width: CardWidth);
             Plate(_card, gold);
             _count = Text(new Label(), 13, new Color(0.72f, 0.69f, 0.61f), false);
             _title = Text(new Label(), 22, gold, true);

@@ -1827,6 +1827,10 @@
     "en": "A murmillo against a retiarius, on the sand under the awning.",
     "zh": "鱼盔斗士对阵网斗士，在遮阳篷下的沙场上。"
   },
+  "duel.who": {
+    "en": "WHO FIGHTS",
+    "zh": "谁来打"
+  },
   "duel.watch": {
     "en": "Watch",
     "zh": "观战"
