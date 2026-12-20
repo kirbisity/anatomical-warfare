@@ -1,7 +1,7 @@
 // Slice B6d: test/custombattle.test.js (515af919) ported, each test under its own name with its cases, assertions and tolerances. A battle is
 // plain data (LevelPlain), weighed as deepEqual weighs it (Deep: keys sorted, undefined written, -0 apart from 0; a man's inputs held as an
-// object by RandomArmyTests.Man). What the port cannot make yet is named, never passed: the canal town's ground (places/canaltown.js,
-// not ported; Pyongyang's walls are B7's place, made); each test asserts what it can first. A faction whose men carry `doctrine` (Kirbisity's
+// object by RandomArmyTests.Man). What the port cannot make yet is named, never passed; the canal town's ground and Pyongyang's walls
+// are both made; each test asserts what it can first. A faction whose men carry `doctrine` (Kirbisity's
 // Order) and a man saved with `saved` are made since B-CEN (BodyInputs declares both keys).
 using System;
 using System.Collections.Generic;
@@ -358,16 +358,35 @@ namespace Hacs.Sim.Tests
         [Test]
         public void TheJiangnanCanalTown_TheWokouBattlesCourtOnThePlacesSquare_ItsWeathersOffered_TheFirstByDefault()
         {
-            // (CANAL_TOWN, CANAL_TOWN_WEATHER and wokouBattle are places/canaltown.js's and story/battles/02-wokou.js's: no lane's yet; B7 holds Pyongyang.)
-            try
+            // places/canaltown.js CANAL_TOWN.court and CANAL_TOWN_WEATHER's keys, story/battles/02-wokou.js view.scene: as the source holds them
+            // (written here: no Sim table carries the place's plan).
+            const double courtHalfX = 18, courtHalfZ = 9;
+            string[] townWeather = { "damp", "dry", "rain" };
+            LevelPlain battle = C.ChangeBattle(C.FirstBattle(), map: S("canaltown"));
+            CustomLevel level = C.CustomLevelOf(battle);
+            // The same place and floor as the battle.
+            Assert.That(level.Level.Data["scene"].Text(), Is.EqualTo("canaltown"));
+            Assert.That(Deep(level.Level.Data["arena"]), Is.EqualTo(Deep(O(("halfX", N(courtHalfX)), ("halfZ", N(courtHalfZ))))));
+            foreach (string corner in new[] { "red", "blue" }) // js-for-of (a literal)
             {
-                C.ChangeBattle(C.FirstBattle(), map: S("canaltown"));
+                LevelPlain men = battle["sides"][corner]["men"];
+                Assert.That(men.Count > 0, corner + " has men");
+                for (int i = 0; i < men.Count; i++)
+                {
+                    double[] at = At(men[i]["at"]);
+                    Assert.That(Math.Abs(at[0]) <= courtHalfX && Math.Abs(at[1]) <= courtHalfZ, corner + " stands on the court (" + men[i]["at"].Json() + ")");
+                }
             }
-            catch (NotPortedException e)
-            {
-                Assert.Inconclusive("waits on places/canaltown.js (not ported): " + e.Message);
-            }
-            Assert.Fail("CUSTOM_BATTLE.maps.canaltown is made: write the rest of this test (custombattle.test.js 'the Jiangnan canal town')");
+            List<DataNode> weathers = C.CustomWeathersOf("canaltown");
+            var offered = new List<string>();
+            for (int i = 0; i < weathers.Count; i++) offered.Add(weathers[i]["key"].Text());
+            offered.Sort(string.CompareOrdinal);
+            Assert.That(string.Join(",", offered), Is.EqualTo(string.Join(",", townWeather)));
+            Assert.That(weathers[0]["key"].Text(), Is.EqualTo("damp"), "CANAL_TOWN_WEATHER's first");
+            Assert.That(level.Level.Data["weather"]["town"]["name"].Text(), Is.EqualTo("damp"));
+            Assert.That(C.CustomLevelOf(C.ChangeBattle(battle, weather: S("rain"))).Level.Data["weather"]["town"]["name"].Text(), Is.EqualTo("rain"));
+            Assert.That(C.MapKeys(), Does.Contain("canaltown"));
+            Assert.That(C.GroundOf("canaltown"), Is.SameAs(C.GroundOf("canaltown")), "made once (the getter's ??=)");
         }
 
         [Test]
