@@ -187,14 +187,19 @@ namespace Hacs.Game.Host
         /// <summary>hrpl.mjs writeFrame(frame, out, { key }) with `live`: returns whether the frame is absolute (frame 0, a keyframe asked for, or a delta that does not fit).</summary>
         /// <summary>
         /// (lane pace) Whether a man's channels are held this frame: a pose on foot the player does not perceive (a ghost, a far pose), up, off his
-        /// own frame beat (spread by his id). Anyone near, fighting, falling or mounted is written fresh every frame.
+        /// own frame beat (spread by his id); at the deeper levels any coarse or posed man on foot he does not perceive. The man played, anyone in
+        /// full detail, falling or mounted is written fresh every frame.
         /// </summary>
         /// <summary>(lane pace) Far poses' channels held off their frame beat at a pace level (PaceLevel.FrameEvery); false: every man fresh every frame.</summary>
         public bool HoldFar = true;
 
-        private static bool HeldFar(Fighter fighter, int frame, double every) =>
-            fighter.Detail == FighterDetails.Proxy && fighter.Mount == null && fighter.State == FighterStates.Up && (fighter.Ghost == true || fighter.PoseFar == true)
-            && (frame + fighter.Id) % every != 0;
+        private static bool HeldFar(Fighter fighter, int frame, PaceNow pace)
+        {
+            if (fighter.Mount != null || fighter.State != FighterStates.Up || fighter.Player == true || (frame + fighter.Id) % pace.FrameEvery == 0) return false;
+            if (fighter.Detail == FighterDetails.Proxy && (fighter.Ghost == true || fighter.PoseFar == true)) return true;
+            // (the deeper levels: a coarse or posed man the player does not perceive, too; never one in full detail)
+            return pace.HoldUnperceived && fighter.Unperceived == true && (fighter.Detail == FighterDetails.Coarse || fighter.Detail == FighterDetails.Proxy);
+        }
 
         public bool WriteFrame(int frame, HrplWriter out_, bool key)
         {
@@ -210,7 +215,7 @@ namespace Hacs.Game.Host
                 // (in the source's order: the head's weapons enter the table as the held channels are made, then the arms' shield)
                 heads[index] = HrplFrames.Head(bout, State, index);
                 // (lane pace: a far pose off his frame beat keeps the channels he was last written with: the viewer holds him)
-                if (holding && channels[index] != null && HeldFar(_world.Fighters[index], frame, pace.FrameEvery)) continue;
+                if (holding && channels[index] != null && HeldFar(_world.Fighters[index], frame, pace)) continue;
                 double[] all = channels[index] ?? (channels[index] = new double[State.Previous[index].Length]);
                 int count = 0;
                 try

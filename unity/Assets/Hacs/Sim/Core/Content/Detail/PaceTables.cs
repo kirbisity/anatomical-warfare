@@ -19,9 +19,15 @@ namespace Hacs.Content
         /// viewer holds him; 1, every frame. Only the encoding: the world is untouched.
         /// </summary>
         public readonly double FrameEvery;
+        /// <summary>
+        /// Every man on foot the player does not perceive (a far exchange stepped coarse, too, not only the far poses) held between his frame beats;
+        /// false: the far poses only. Never a man in full detail, one he perceives, one down or mounted.
+        /// </summary>
+        public readonly bool HoldUnperceived;
 
-        public PaceLevel(double shareCap, double beatScale, double poseEvery, double rootEvery, double frameEvery)
+        public PaceLevel(double shareCap, double beatScale, double poseEvery, double rootEvery, double frameEvery, bool holdUnperceived = false)
         {
+            HoldUnperceived = holdUnperceived;
             FrameEvery = frameEvery;
             ShareCap = shareCap;
             BeatScale = beatScale;
@@ -40,7 +46,8 @@ namespace Hacs.Content
             new PaceLevel(0.45, 1.5, 8, 2, 2),
             new PaceLevel(0.35, 2.0, 10, 3, 2),
             new PaceLevel(0.25, 3.0, 12, 4, 3),
-            new PaceLevel(0.2, 4.0, 18, 6, 3),
+            new PaceLevel(0.2, 4.0, 18, 6, 3, true),
+            new PaceLevel(0.15, 6.0, 24, 8, 4, true),
         };
 
         // ---- what is never made cheaper at any level: the near circle ----
