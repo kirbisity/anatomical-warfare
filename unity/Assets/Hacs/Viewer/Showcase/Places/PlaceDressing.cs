@@ -395,34 +395,95 @@ namespace Hacs.Viewer.Showcase.Places
             float canal = _hz + (float)PlaceDress.Keep + (float)d.SeaFrom, wide = (float)d.SeaWidth, level = (float)d.SeaLevel;
             float Z(float z) => side * z;
             float Yaw(float yaw) => side > 0 ? yaw : (yaw + 180f) % 360f;
-            // the embankment's stone face and the far bank's houses
+            // (next4, 12-20: a canal leading off the band straight away from the square (PlaceDress.Branch*), between two rows of houses fronting it, a hump
+            // bridge across it: the Jiangnan view of the Nanxun and Zhujiajiao photographs. The band alone lay along the back of the square, under its quay's lip
+            // from a lens on the square and behind the far bank's row of houses, so the battle's opening view read a square before a street of houses, not a
+            // water town; the branch's water runs away from the lens between the houses, the middle of the backdrop)
+            float far = canal + wide, branch = (float)d.BranchWidth, bxm = (float)d.BranchX, half = branch / 2f, reach = (float)d.BranchReach;
+            bool Mouth(float x, float w) => branch > 0f && Mathf.Abs(x - bxm) < half + 10.6f + w / 2f;
+            // the embankment's stone face (the far one broken by the branch's mouth) and the far bank's houses
             Kit.Begin("canal embankment", low: true);
             Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(canal - 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
-            Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(canal + wide + 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
+            if (branch <= 0f) Kit.Box("jn-stone", new Vector3(0, -2.5f, Z(far + 0.4f)), new Vector3(240f, 2.6f, 0.8f), 0f);
+            else
+            {
+                float l0 = bxm - half - 0.8f + 120f, l1 = 120f - (bxm + half + 0.8f);
+                Kit.Box("jn-stone", new Vector3(-120f + l0 / 2f, -2.5f, Z(far + 0.4f)), new Vector3(l0, 2.6f, 0.8f), 0f);
+                Kit.Box("jn-stone", new Vector3(120f - l1 / 2f, -2.5f, Z(far + 0.4f)), new Vector3(l1, 2.6f, 0.8f), 0f);
+                // the branch's two stone faces, from the far bank out to its reach
+                foreach (float s in new[] { -1f, 1f })
+                    Kit.Box("jn-stone", new Vector3(bxm + s * (half + 0.4f), -2.5f, Z(far + reach / 2f)), new Vector3(0.8f, 2.6f, reach), 0f);
+            }
             Kit.Begin("canal water", low: true, cast: false);
             Kit.Flat("canal", new Vector3(0, level, Z(canal + wide / 2)), 260f, wide, 0f);
+            if (branch > 0f) Kit.Flat("canal", new Vector3(bxm, level, Z(far + reach / 2f - 0.5f)), branch + 0.2f, reach + 1f, 0f);
             for (float x = -110f; x < 110f; x += R(7f, 10f))
-                House("jiangnan", x, Z(canal + wide + 0.8f + 4.5f), R(6f, 8.5f), 9f, 2, Yaw(180f));
-            // the hump bridge across, at one end
-            float bx = _hx * 0.6f + 4f;
-            Kit.Begin("bridge");
-            for (int k = 0; k < 8; k++)
             {
-                float t0 = k / 8f, t1 = (k + 1) / 8f;
-                float z0 = Z(canal - 1.5f + (wide + 3f) * t0), z1 = Z(canal - 1.5f + (wide + 3f) * t1);
-                float y0 = Mathf.Sin(t0 * Mathf.PI) * 2.4f + 0.05f, y1 = Mathf.Sin(t1 * Mathf.PI) * 2.4f + 0.05f;
-                Kit.Slab("jn-stone", new Vector3(bx - 1.6f, y0, z0), new Vector3(bx + 1.6f, y0, z0), new Vector3(bx + 1.6f, y1, z1), new Vector3(bx - 1.6f, y1, z1));
-                float zm = (z0 + z1) / 2, zl = Mathf.Abs(z1 - z0) + 0.05f;
-                Kit.Box("jn-stone", new Vector3(bx - 1.7f, y0 - 0.1f, zm), new Vector3(0.25f, 0.8f, zl), 0f);
-                Kit.Box("jn-stone", new Vector3(bx + 1.7f, y0 - 0.1f, zm), new Vector3(0.25f, 0.8f, zl), 0f);
+                float w = R(6f, 8.5f);
+                if (!Mouth(x, w)) House("jiangnan", x, Z(far + 0.8f + 4.5f), w, 9f, 2, Yaw(180f));
             }
+            if (branch > 0f)
+            {
+                // the hump bridge across the branch, seen face on from the square; the rows of houses either side fronting the water, a lane left at the bridge's feet
+                float across = Z(far + 16f), span = branch + 3f;
+                HumpBridge(new Vector3(bxm - span / 2f, 0, across), new Vector3(bxm + span / 2f, 0, across), 1.6f, 2.6f);
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    float rowX = bxm + s * (half + 0.8f + 4.5f);
+                    // (from a quay walk along the far bank, where the band's own bridge comes down)
+                    for (float z = far + 4.5f; z < far + reach - 6f; )
+                    {
+                        float w = R(6f, 8.5f);
+                        float mid = z + w / 2f;
+                        if (Mathf.Abs(mid - (far + 16f)) < w / 2f + 2.2f) { z = far + 16f + 2.2f; continue; }
+                        House("jiangnan", rowX, Z(mid), w, 9f, 2, s > 0 ? 270f : 90f);
+                        z += w + R(0f, 0.6f);
+                    }
+                }
+                // sampans moored along the branch and one under way
+                for (int k = 0; k < 4; k++) Boat(bxm + (k % 2 == 0 ? -1f : 1f) * (half - 1.6f), level + 0.05f, Z(far + R(6f, 70f)), R(-6, 6), 6f);
+                Boat(bxm + R(-1f, 1f), level + 0.05f, Z(far + R(24f, 40f)), R(-10, 10), 6f);
+            }
+            // the hump bridge across the band, at one end
+            float bx = _hx * 0.6f + 4f;
+            HumpBridge(new Vector3(bx, 0, Z(canal - 1.5f)), new Vector3(bx, 0, Z(far + 1.5f)), 1.6f, 2.4f);
             Kit.Cylinder("jn-stone", new Vector3(bx, -2.5f, Z(canal + wide / 2)), 2.2f, 2.6f, 10);
             // the square's own side: the houses round the lane, and the far ends
             for (float x = -hx; x < hx; x += R(7f, 10f)) if (Free(x, Z(-hz - 5f), 4f)) House("jiangnan", x, Z(-hz - 5f), R(6f, 8.5f), 9f, 2, Yaw(0f));
-            for (float z = -hz; z < canal - 3f; z += R(7f, 9f)) { House("jiangnan", -hx - 5f, Z(z), R(6f, 8f), 9f, 2, 270f); House("jiangnan", hx + 5f, Z(z), R(6f, 8f), 9f, 2, 90f); }
+            // (next4: the side rows front the square, their shopfronts on it: at 270 and 90 the left row faced away and the right showed the square its back walls)
+            for (float z = -hz; z < canal - 3f; z += R(7f, 9f)) { House("jiangnan", -hx - 5f, Z(z), R(6f, 8f), 9f, 2, 90f); House("jiangnan", hx + 5f, Z(z), R(6f, 8f), 9f, 2, 270f); }
             // boats on the canal: sampans
             for (int k = 0; k < 3; k++) Boat(R(-60, 60), level + 0.05f, Z(canal + R(2.5f, wide - 2.5f)), 90f + R(-8, 8), 6f);
             Barrels(6, hx - 3, hz - 2);
+        }
+
+        /// <summary>
+        /// A humped stone bridge from <paramref name="from"/> to <paramref name="to"/> (level ends on the banks): its deck rising <paramref name="rise"/> m in a half sine, <paramref name="half"/> m
+        /// either side of its line, and a parapet along each edge. In 16 lengths, each parapet stone standing from under the deck's lower end to over its higher (at 8 a parapet
+        /// stood as a stair of loose blocks, black against the bright water).
+        /// </summary>
+        private void HumpBridge(Vector3 from, Vector3 to, float half, float rise)
+        {
+            Kit.Begin("bridge");
+            Vector3 way = to - from;
+            way.y = 0f;
+            float length = way.magnitude;
+            if (length < 0.5f) return;
+            way /= length;
+            Vector3 side = new Vector3(way.z, 0, -way.x);
+            float yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+            const int Lengths = 16;
+            for (int k = 0; k < Lengths; k++)
+            {
+                float t0 = k / (float)Lengths, t1 = (k + 1) / (float)Lengths;
+                float y0 = Mathf.Sin(t0 * Mathf.PI) * rise + 0.05f, y1 = Mathf.Sin(t1 * Mathf.PI) * rise + 0.05f;
+                Vector3 p0 = from + way * (length * t0), p1 = from + way * (length * t1);
+                Kit.Slab("jn-stone", p0 - side * half + Vector3.up * y0, p0 + side * half + Vector3.up * y0, p1 + side * half + Vector3.up * y1, p1 - side * half + Vector3.up * y1);
+                Vector3 mid = (p0 + p1) / 2f;
+                float low = Mathf.Min(y0, y1) - 0.15f, high = Mathf.Max(y0, y1) + 0.7f;
+                foreach (float s in new[] { -1f, 1f })
+                    Kit.Box("jn-stone", mid + side * (s * (half + 0.1f)) + Vector3.up * low, new Vector3(0.25f, high - low, length / Lengths + 0.04f), yaw);
+            }
         }
 
         private void Cajamarca()

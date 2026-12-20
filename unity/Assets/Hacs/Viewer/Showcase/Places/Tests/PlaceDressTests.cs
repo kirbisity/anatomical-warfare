@@ -180,7 +180,14 @@ namespace Hacs.Viewer.Showcase.Places.Tests
                 }
                 double far = d.SeaSide * (a.HalfZ + PlaceDress.Keep + d.SeaFrom + (d.SeaWidth > 0 ? d.SeaWidth / 2 : 60));
                 Assert.That(d.Carve(1.0, 0, far, a.HalfX, a.HalfZ), Is.LessThan(d.SeaLevel), key + ": the land past the shore is under the water");
-                if (d.SeaWidth > 0) Assert.That(d.Carve(1.0, 0, d.SeaSide * (a.HalfZ + PlaceDress.Keep + d.SeaFrom + d.SeaWidth + 6), a.HalfX, a.HalfZ), Is.EqualTo(1.0), key + ": the far bank stands");
+                // (the far bank stands, beside a branch canal where one leads off: its water runs on out between the banks)
+                double bank = d.BranchWidth > 0 ? d.BranchX + d.BranchWidth + 10 : 0, farBank = d.SeaSide * (a.HalfZ + PlaceDress.Keep + d.SeaFrom + d.SeaWidth + 6);
+                if (d.SeaWidth > 0) Assert.That(d.Carve(1.0, bank, farBank, a.HalfX, a.HalfZ), Is.EqualTo(1.0), key + ": the far bank stands");
+                if (d.BranchWidth > 0)
+                {
+                    Assert.That(d.Carve(1.0, d.BranchX, farBank + d.SeaSide * 40, a.HalfX, a.HalfZ), Is.LessThan(d.SeaLevel), key + ": the branch canal is water");
+                    Assert.That(d.Carve(1.0, d.BranchX, farBank + d.SeaSide * (d.BranchReach + 10), a.HalfX, a.HalfZ), Is.EqualTo(1.0), key + ": the branch ends at its reach");
+                }
             }
         }
 
