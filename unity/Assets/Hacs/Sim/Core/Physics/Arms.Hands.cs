@@ -439,13 +439,47 @@ namespace Hacs.Sim.Physics
         }
 
         /// <summary>
-        /// breakShield(world, fighter) (physics.js:1176): a shield's board splits apart on his arm (physics/wear.js). Its halves' debris carry
-        /// `board` and its event `shield`, keys the census never saw (no corpus shield splits): the write throws, naming them.
+        /// breakShield(world, fighter) (physics.js:1176): a shield's board splits apart on his arm (physics/wear.js): a `shieldBroke` event, its
+        /// halves thrown off (two board splinters, each as tall as the shield and half as wide), the shield gone (dropShield 'split').
+        /// (Until 12-20 a census gap that threw: any shield hacked apart ended the fight.)
         /// </summary>
         public static void BreakShield(World world, Fighter fighter)
         {
             if (fighter.Shield == null) return;
-            RootsFeetPlaceholders.CensusGap<bool>("world.debris[].board, world.events[].shield (kind shieldBroke)", "physics.js:1184 breakShield (a shield split apart)");
+            ShieldDisc shield = WeaponPose.ShieldDisc(world.Tables, fighter);
+            ShieldSpec spec = fighter.Shield.Spec;
+            Rng random = world.Rng;
+            // Each half: as tall as the shield, half as wide.
+            double half = Weapons.ShieldReach(spec) ?? double.NaN;
+            for (int s = 0; s < 2; s++)
+            {
+                double side = s == 0 ? -1 : 1;
+                double[] hand = Fighters.Point(fighter.V, P.LHand);
+                var debris = new Debris
+                {
+                    Id = world.Debris.Count, Kind = "splinter", Wood = true, Board = true, Owner = fighter.Id,
+                    X = V3.Add(shield.Centre, V3.Scale(shield.Across, side * half * 0.5)),
+                    V = V3.Add(hand, new[] { side * shield.Across[0] * 1.2, 0.8, side * shield.Across[2] * 1.2 }),
+                    Q = Hands.QuatFromBasis(shield.Across, shield.Up, shield.Normal),
+                };
+                debris.Spin = Spin(random, 2, 4);
+                debris.Radius = 0.02;
+                debris.Axis = new double[] { 0, 1, 0 };
+                debris.Half = half;
+                debris.Resting = false;
+                debris.Width = half;
+                world.Debris.Add(debris);
+            }
+            var broke = new SimEvent
+            {
+                Time = world.Time, Kind = "shieldBroke", Fighter = fighter.Id, Shield = fighter.Shield.Kind, Reason = "split", Blows = fighter.Shield.Wear?.Blows,
+                Point = shield.Centre, Effects = new List<string> { "the " + Lower(spec.Label) + " splits apart" },
+            };
+            // The literal's keys, `blows` among them (undefined for a shield with no wear yet).
+            broke.JsKeysFrom("time", "kind", "fighter", "shield", "reason", "blows", "point", "effects");
+            if (broke.Blows == null) broke.JsSetUndefined("blows");
+            world.Events.Add(broke);
+            DropShield(world, fighter, "split");
         }
 
         /// <summary>

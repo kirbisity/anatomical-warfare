@@ -654,7 +654,7 @@ namespace Hacs.Sim.Engine
     }
 
     /// <summary>world.debris[]: 34 keys.</summary>
-    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg,sleeping,offered")]
+    [JsKeys("id,kind,piece,construction,weapon,owner,x,loaded,charges,make,colour,wear,v,q,spin,radius,axis,half,width,resting,joint,side,cut,origin,wood,stuck,shield,plate,taken,horse,breed,leg,sleeping,offered,board")]
     [JsKeyOrders("",
         "", "id,kind,weapon,owner:n,x,loaded,charges:u,make:n,colour:u,wear:u,v,q,spin,radius,axis,half,resting",
         "", "id,kind,wood,owner:n,x,v,q,spin,radius,axis,half,resting",
@@ -733,6 +733,9 @@ namespace Hacs.Sim.Engine
         public DebrisSleeping Sleeping { get => StoredSleeping; set { StoredSleeping = value; if (value is not null && (_jsKeyMask0 & 0x00200000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00200000u, "sleeping"); } }
         [Js("offered", Optional = true)] public bool? StoredOffered;
         public bool? Offered { get => StoredOffered; set { StoredOffered = value; if (value is not null && (_jsKeyMask0 & 0x00400000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00400000u, "offered"); } }
+        // (physics.js:1176 breakShield: a split shield's half, a board. Added 12-20: the census never saw a shield split.)
+        [Js("board", Optional = true)] public bool? StoredBoard;
+        public bool? Board { get => StoredBoard; set { StoredBoard = value; if (value is not null && (_jsKeyMask0 & 0x00800000u) == 0) JsKeyAdded(ref _jsKeyMask0, 0x00800000u, "board"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0;
@@ -771,6 +774,7 @@ namespace Hacs.Sim.Engine
                 case "leg": if (present) _jsKeyMask0 |= 0x00100000u; else _jsKeyMask0 &= ~0x00100000u; return;
                 case "sleeping": if (present) _jsKeyMask0 |= 0x00200000u; else _jsKeyMask0 &= ~0x00200000u; return;
                 case "offered": if (present) _jsKeyMask0 |= 0x00400000u; else _jsKeyMask0 &= ~0x00400000u; return;
+                case "board": if (present) _jsKeyMask0 |= 0x00800000u; else _jsKeyMask0 &= ~0x00800000u; return;
             }
         }
 

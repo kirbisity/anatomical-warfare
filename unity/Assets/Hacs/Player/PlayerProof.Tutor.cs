@@ -26,15 +26,20 @@ namespace Hacs.Player
         private readonly HashSet<string> _hold = new HashSet<string>();
         private readonly HashSet<string> _held = new HashSet<string>();
         private readonly Queue<string> _taps = new Queue<string>();
+        // (the guard's T is held a beat: pressed and let go in one instant, the guard is set and cleared before a step reads it, so no deflect)
+        private readonly Dictionary<string, double> _beat = new Dictionary<string, double>();
+        private const double GuardBeat = 0.25;
         private Action<LiveKeys, double> _keyboard;
 
         private void BotPoll(LiveKeys keys, double now)
         {
-            foreach (string k in new List<string>(_held)) if (!_hold.Contains(k)) { keys.Release(k, now); _held.Remove(k); }
+            foreach (string k in new List<string>(_held)) if (!_hold.Contains(k) && !_beat.ContainsKey(k)) { keys.Release(k, now); _held.Remove(k); }
             foreach (string k in _hold) if (_held.Add(k)) keys.Press(k, now);
+            foreach (string k in new List<string>(_beat.Keys)) if (now >= _beat[k]) { _beat.Remove(k); if (!_hold.Contains(k)) { keys.Release(k, now); _held.Remove(k); } }
             while (_taps.Count > 0)
             {
                 string k = _taps.Dequeue();
+                if (k == "t") { if (_held.Add(k)) keys.Press(k, now); _beat[k] = now + GuardBeat; continue; }
                 keys.Press(k, now);
                 keys.Release(k, now);
             }

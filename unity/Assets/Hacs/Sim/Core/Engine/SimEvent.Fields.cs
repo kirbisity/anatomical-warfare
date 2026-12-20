@@ -8,7 +8,7 @@ using Hacs.Sim.Foundation;
 namespace Hacs.Sim.Engine
 {
     /// <summary>world.events[]: 134 keys.</summary>
-    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,trunk,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,strikerDeltaV,strikerShare,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand,how")]
+    [JsKeys("time,kind,fighter,target,effects,strategy,attacker,defender,weapon,mode,off,riposte,punch,neck,speed,impulse,force,headDeltaV,point,normal,edge,travel,harm,cut,pierce,pointJoules,pointGoes,energy,along,at,strikeMass,bluntMix,slice,edgeShare,haft,gapZone,struckAt,square,bleeds,transferred,joint,harmDeltaV,knockout,meets,through,covered,other,parts,slide,deflect,hilt,hiltOf,struck,sectionJ,section,side,trunk,debris,severed,helmetSlip,shoved,legStopped,gap,opened,answering,item,icon,byPlayer,style,part,reason,depth,spot,piece,construction,stage,blows,onOneFoot,kept,seconds,strikerDeltaV,strikerShare,lodged,hold,height,knock,slipped,flattened,harmed,fell,aimedAt,from,to,region,bounced,strength,armour,plate,horse,dv,block,rider,pushed,hoofSpeed,crawling,horseJolt,helmet,kicked,travelled,slam,corner,leap,ratio,throwable,felt,ladder,up,fighters,onto,gun,load,dir,deposited,armourTook,path,jumpKind,distance,assisted,leg,big,mechanism,state,stand,how,shield")]
     [JsKeyOrders("kind",
         "abandoned", "time,kind,fighter,defender,effects",
         "accessory", "time,kind,fighter,item,icon,effects",
@@ -487,6 +487,9 @@ namespace Hacs.Sim.Engine
         public double? Stand { get => StoredStand; set { StoredStand = value; if (value is not null && (_jsKeyMask4 & 0x00000004u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000004u, "stand"); } }
         [Js("how", Optional = true)] public string StoredHow;
         public string How { get => StoredHow; set { StoredHow = value; if (value is not null && (_jsKeyMask4 & 0x00000008u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000008u, "how"); } }
+        // (physics.js:1176 breakShield's `shieldBroke`: the shield's kind. Added 12-20: the census never saw a shield split.)
+        [Js("shield", Optional = true)] public string StoredShield;
+        public string Shield { get => StoredShield; set { StoredShield = value; if (value is not null && (_jsKeyMask4 & 0x00000010u) == 0) JsKeyAdded(ref _jsKeyMask4, 0x00000010u, "shield"); } }
 
         // The presence mask (DECISION-SETTER-LOG): bit i of word i / 32 is the i-th optional key above, set while the key log holds it.
         private uint _jsKeyMask0, _jsKeyMask1, _jsKeyMask2, _jsKeyMask3, _jsKeyMask4;
@@ -634,6 +637,7 @@ namespace Hacs.Sim.Engine
                 case "state": if (present) _jsKeyMask4 |= 0x00000002u; else _jsKeyMask4 &= ~0x00000002u; return;
                 case "stand": if (present) _jsKeyMask4 |= 0x00000004u; else _jsKeyMask4 &= ~0x00000004u; return;
                 case "how": if (present) _jsKeyMask4 |= 0x00000008u; else _jsKeyMask4 &= ~0x00000008u; return;
+                case "shield": if (present) _jsKeyMask4 |= 0x00000010u; else _jsKeyMask4 &= ~0x00000010u; return;
             }
         }
 

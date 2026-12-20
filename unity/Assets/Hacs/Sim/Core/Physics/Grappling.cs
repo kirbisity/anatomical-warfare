@@ -341,6 +341,12 @@ namespace Hacs.Sim.Physics
             }
             if (target == null || fighter.State != "up" || fighter.Punch != null || fighter.Pin != null) return false;
             if (target.State != "down" && target.State != "rising") return false;
+            // (Port's own, 12-20: a man still on his mount is not on the floor to be held down. Only a robot dog's load, bolted to it, is ever down
+            // and still mounted (mounted.js keepSeat unhorses any other); held there, his neck never comes low, so the pin's count never runs
+            // (grappling.js neckLow) and every rise is beaten (physics.js :6504): the bout never ends. The source does the same: run headless, a
+            // knocked-down Spot pinned on its back loops down/rising for ever and boutWinner never answers. Not pinned, his failed rises floor
+            // him (failedRise) or he gets up, and the bout is judged as any other.)
+            if (target.Mount != null) return false;
             // Up off his knee and standing, he is no longer a man on the floor.
             if (target.Rise?.Stage == "stand") return false;
             if (PinnedBy(world, target).Count >= world.Tables.Config.World.Pin.Pinners) return false;
