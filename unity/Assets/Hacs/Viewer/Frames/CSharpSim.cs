@@ -229,6 +229,8 @@ namespace Hacs.Viewer
                     making.Packets.Add(new Packet { Kind = kind, Payload = payload, Length = length, Sound = kind == Hacs.Game.Frames.HrplCues.Kind ? pending : null });
                     if (kind == Hacs.Game.Frames.HrplCues.Kind) pending = null;
                 }, _wireVersion);
+                // (lane pace: a large battle keeps real time by the pace levels, picked from this clock; never clock-free)
+                host.Adapt = !ClockFree;
                 host.SoundRent = () => TypedSound && Tap == null ? RentSound() : null;
                 host.SoundSend = frame => pending = frame;
                 // (the status' memory: the managed heap, the C# producer having no process of its own)
@@ -287,6 +289,7 @@ namespace Hacs.Viewer
                             making.Bytes = mine > 0 ? mine : grew >= 0 ? grew : -1;
                             making.Collections = GC.CollectionCount(0) - collections;
                             if (++_censusTicks % 100 == 0) TakeCensus(host);
+                            NotePace(host, clock.Elapsed.TotalMilliseconds);
                         }
                     }
                     catch (Exception e) when (!(e is ThreadAbortException))
@@ -351,6 +354,27 @@ namespace Hacs.Viewer
             }
         }
 
+        /// <summary>
+        /// (lane pace) The pace level over the run: one entry each time it changed (and the bout's first), "wall s: level L (kept K, load D) at
+        /// world s", read by the proof (battle.txt's "pace:" line) once the run is over.
+        /// </summary>
+        public readonly List<string> PaceLog = new List<string>();
+        private int _paceLogged = -1;
+        private SimHost _paceHost;
+
+        private void NotePace(LiveHost host, double wallMs)
+        {
+            SimHost sim = host.Host;
+            PaceController pace = sim?.Pacing;
+            if (pace == null) return;
+            if (sim != _paceHost) { _paceHost = sim; _paceLogged = -1; }
+            if (pace.Level == _paceLogged || PaceLog.Count >= 200) return;
+            _paceLogged = pace.Level;
+            string entry = string.Format(CultureInfo.InvariantCulture, "{0:F1} s: level {1} (kept {2:F2}, load {3:F2}) at world {4:F1} s",
+                wallMs / 1000, pace.Level, pace.Kept, pace.Load, sim.World.Time);
+            lock (PaceLog) PaceLog.Add(entry);
+        }
+
         private void TakeCensus(LiveHost host)
         {
             Hacs.Sim.Engine.World world = host.World;
@@ -372,7 +396,11 @@ namespace Hacs.Viewer
             }
             var o = new StringBuilder("step ").Append(host.Host.Steps).Append(": men ").Append(world.Fighters.Count).Append(", up ").Append(up).Append(", detail");
             foreach (KeyValuePair<string, int> kv in by) o.Append(' ').Append(kv.Key).Append('=').Append(kv.Value);
-            o.Append(", in view cone ").Append(inView).Append(", large ").Append(world.LargeBattle).Append(", view ");
+            o.Append(", in view cone ").Append(inView).Append(", large ").Append(world.LargeBattle);
+            // (lane pace: the level in force, the share kept and the load as the controller has them)
+            PaceController pace = host.Host?.Pacing;
+            if (pace != null) o.Append(", pace ").Append(pace.Level).Append(" (kept ").Append(pace.Kept.ToString("F2", CultureInfo.InvariantCulture)).Append(", load ").Append(pace.Load.ToString("F2", CultureInfo.InvariantCulture)).Append(')');
+            o.Append(", view ");
             if (v == null) o.Append("none");
             else o.Append("eye ").Append(v.Eye[0].ToString("F1", CultureInfo.InvariantCulture)).Append(',').Append(v.Eye[1].ToString("F1", CultureInfo.InvariantCulture))
                 .Append(" at ").Append(v.At != null ? v.At[0].ToString("F1", CultureInfo.InvariantCulture) + "," + v.At[1].ToString("F1", CultureInfo.InvariantCulture) : "?")

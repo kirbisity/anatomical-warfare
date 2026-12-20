@@ -74,6 +74,13 @@ namespace Hacs.Game.Host
         private readonly Action<byte, byte[], int> _send;
         private readonly int _wireVersion;
 
+        /// <summary>
+        /// (lane pace) Each bout made from now keeps real time in a large battle by the pace levels (SimHost.Pacing: PaceController), picked from
+        /// this host's clock. Off by default (a test, a bench, the warm-up: the simulation as it is); the player's C# producer turns it on unless it
+        /// runs clock-free (CSharpSim), and a clock that reads 0 never adapts anyway.
+        /// </summary>
+        public bool Adapt;
+
         /// <summary>The runtime the hello names (livesim's: Node's version, V8's).</summary>
         public const string Runtime = "hacs-csharp";
 

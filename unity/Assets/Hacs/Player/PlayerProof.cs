@@ -257,6 +257,8 @@ namespace Hacs.Player
                 Out(string.Format(CultureInfo.InvariantCulture, "the sim's own steps, on its worker thread (CSharpSim.TickMs): {0} ticks, mean {1:F2} ms, p50 {2}, p95 {3}, p99 {4}, max {5}; cut by the budget {6}",
                     ticks.Count, ticks.Count > 0 ? tickSum / ticks.Count : 0, Ms(ticks, 0.5), Ms(ticks, 0.95), Ms(ticks, 0.99), ticks.Count > 0 ? ticks[ticks.Count - 1].ToString("F2", CultureInfo.InvariantCulture) : "n/a", cs.Cuts - cuts0));
             if (cs != null) lock (cs.Census) foreach (string c in cs.Census) Out("census " + c);
+            // (lane pace: the pace level over the run, each change with the wall time, the share of real time kept and the sim's load then)
+            if (cs != null) lock (cs.PaceLog) Out(cs.PaceLog.Count == 0 ? "pace: never adapted (clock-free, or not a large battle)" : "pace: " + string.Join("; ", cs.PaceLog));
             if (cs == null)
                 Out("the sim's own steps: not measurable here (the producer is " + live.Sim?.Producer + ", not the C# worker); the status's last tick " + (s1 != null ? s1.Ms.ToString("F2", CultureInfo.InvariantCulture) + " ms, of which stepping " + s1.SimMs.ToString("F2", CultureInfo.InvariantCulture) : "n/a"));
             // (lane smooth-near: how often the drawn moment moved against how often the sim answered: without the smoothing the men move only on an answer)

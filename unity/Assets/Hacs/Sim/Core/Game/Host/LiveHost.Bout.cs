@@ -235,6 +235,8 @@ namespace Hacs.Game.Host
             var host = new SimHost(_data.Play.Fresh(), world, _clock, mode, command, NodeOr(request, "orders"), hashEvery);
             // (P-INPUT: a game's start has the armed man's weapon on his hand keys; a named fight keeps the page's keys, the recorded sessions' own)
             host.Pad.WeaponKeys = entry != null;
+            // (lane pace: a played or watched game keeps real time by the pace levels, a fresh controller each bout; off with Adapt unset)
+            if (Adapt) host.Pacing = new PaceController(_data.Play.Detail.Pace);
             _bouts += 1;
             var bout = new Bout
             {

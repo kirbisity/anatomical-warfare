@@ -44,6 +44,8 @@ namespace Hacs.Content
     {
         public readonly SimCost SimCost = new SimCost();
         public readonly DetailLoadConfig DetailLoad = new DetailLoadConfig();
+        /// <summary>(lane pace) The levels a large battle's far men are made cheaper by when the sim cannot keep real time (PaceTables.cs).</summary>
+        public readonly PaceTables Pace = new PaceTables();
 
         /// <summary>SIM_BUDGET, by the quality tier's name, in the module's order.</summary>
         public readonly OrderedMap<string, SimBudget> SimBudget = new OrderedMap<string, SimBudget>

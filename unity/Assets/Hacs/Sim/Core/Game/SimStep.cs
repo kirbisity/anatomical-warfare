@@ -45,6 +45,8 @@ namespace Hacs.Game
         public View View;
         /// <summary>`detailShare`: null is undefined (the simulation's own share).</summary>
         public double? DetailShare;
+        /// <summary>(lane pace) The pace level the step is taken at (Content/Detail/PaceTables.cs): 0, the simulation as it is; read only in a large battle.</summary>
+        public int Pace;
         public List<double> Held = new List<double>();
         public string StandStill = "";
         public bool Scene;
@@ -231,6 +233,9 @@ namespace Hacs.Game
             // budget; or the share the page pins.
             if (command.DetailShare != null) { world.DetailShare = command.DetailShare; world.JsSet("detailShare"); }
             else if (TableDuelFns.TableOn(world)) world.DetailShare = k.Detail.WorldDetailShare(world, dt);   // (a number: the setter logs the key)
+            // (lane pace) The pace the host keeps real time by (Host/PaceController.cs): a large battle's far men made cheaper; 0, and anything
+            // smaller than a large battle, the simulation as it is.
+            k.Detail.ApplyPace(world, TableDuelFns.TableOn(world) ? command.Pace : 0);
             // A level-mode stage (levelmode/stage.js updateStage, level.js levelThink).
             if (world.Stage != null) throw new NotPortedException("sim.js:200 levelmode/stage.js updateStage and level.js levelThink (level mode: b3)");
             // The intro's legends stand in their guard: nobody to fight.

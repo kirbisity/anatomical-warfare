@@ -241,9 +241,9 @@ namespace Hacs.Game.Host
     /// </summary>
     public sealed class HostRecorder
     {
-        /// <summary>newCommand()'s keys (sim.js:128), the order a live command's keys come in (no key is ever added to it here).</summary>
-        private const string CommandKeyList = "mode,player,autopilot,view,detailShare,held,standStill,scene,stick,walk";
-        private const int CommandKeyCount = 10;
+        /// <summary>newCommand()'s keys (sim.js:128), the order a live command's keys come in (no key is ever added to it here), and last the port's own `pace` (lane pace: no key at 0).</summary>
+        private const string CommandKeyList = "mode,player,autopilot,view,detailShare,held,standStill,scene,stick,walk,pace";
+        private const int CommandKeyCount = 11;
 
         private static string CommandKey(int i) => CommandKeyList.Split(',')[i];
 
@@ -345,6 +345,8 @@ namespace Hacs.Game.Host
             texts[7] = c.Scene ? "true" : "false";
             texts[8] = StickText(c.Stick);
             texts[9] = WalkText(c.Walk);
+            // (lane pace: the level a large battle was stepped at; 0, the simulation as it is, no key, as detailShare's undefined)
+            texts[10] = c.Pace == 0 ? null : JsJson.NumberText(c.Pace);
             return texts;
         }
 

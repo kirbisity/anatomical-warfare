@@ -35,7 +35,8 @@ namespace Hacs.Sim.Physics
                 if (fighter.Mount != null) Mounted.GoalFromFootwork(world, fighter, dt);
                 // Set for horse, or getting into it or out of it (physics/setpoint.js).
                 if (fighter.Brace != null) RootsFeetPlaceholders.StepBrace(world, fighter, dt);
-                MoveRoot(world, fighter, dt);
+                // (lane pace: a far pose's root moved on its own beat, for the time since; at level 0, and anyone else, every step)
+                if (!PacedRoot(world, fighter, i, dt)) MoveRoot(world, fighter, dt);
                 // With the table on, a pose on foot has his timers run on his own beat, for the time since (TABLE_DUEL poseBeat).
                 double owed = (fighter.PoseOwed ?? 0) + dt;
                 if (TableDuelFns.TableOn(world) && world.Tables.Config.TableDuel.PoseBeat && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null)
@@ -61,6 +62,28 @@ namespace Hacs.Sim.Physics
                     Feet.TrackAir(fighter, world.Time);
                 }
             }
+        }
+
+        /// <summary>
+        /// (lane pace) With the battle paced, a pose on foot the player does not perceive (a ghost, a far pose) has his root moved every
+        /// PaceNow.RootEvery steps (spread by his id), for the time owed since; the time is kept by his index. True: done here (moved or owed).
+        /// Anyone else, or level 0, false: his root moved this step as ever, with any time still owed added.
+        /// </summary>
+        private static bool PacedRoot(World world, Fighter fighter, int index, double dt)
+        {
+            PaceNow pace = world.Engine.Pace;
+            if (pace.Level == 0) return false;
+            if (pace.RootOwed.Length < world.Fighters.Count) System.Array.Resize(ref pace.RootOwed, world.Fighters.Count);
+            double owed = pace.RootOwed[index];
+            bool far = pace.RootEvery > 1 && fighter.Detail == FighterDetails.Proxy && fighter.Mount == null && fighter.Brace == null && (fighter.Ghost == true || fighter.PoseFar == true);
+            if (far && (N(world.Steps) + fighter.Id) % pace.RootEvery != 0)
+            {
+                pace.RootOwed[index] = owed + dt;
+                return true;
+            }
+            pace.RootOwed[index] = 0;
+            MoveRoot(world, fighter, owed + dt);
+            return true;
         }
 
         /// <summary>The legs' share of the footwork (:5491-5492, :5794-5795): leg strength for his weight, his joints.</summary>
