@@ -172,6 +172,9 @@ namespace Hacs.Viewer.Showcase.Places
             Add(new PlaceDress { Key = "agincourt", SoilMap = "mud_forest", SoilTile = 4f, Dry = 0x5e5238 });
             Add(new PlaceDress { Key = "cerignola" });
             Add(new PlaceDress { Key = "lastgate", HazeGain = 0.35f });
+            // (the wood's mist, 200 m (the env's own weather), drew a battle's wide and tracking frames, 30 to 80 m deep, a pale veil (nagashino, shiroyama: half the
+            // light of men 40 m off the mist's); at 0.4 (about 500 m) it is a morning mist, the far trees soft and the men clear)
+            Add(new PlaceDress { Key = "sengoku", HazeGain = 0.4f });
             return t;
         }
     }

@@ -708,6 +708,7 @@ namespace Hacs.Viewer.Showcase
         public void ApplyLook()
         {
             if (viewer == null) return;
+            PlaceHaze();
             ShowcaseLook l = LookHere(_lookHere0);
             foreach (Light other in FindObjectsByType<Light>()) if (other != sun) other.enabled = false;
             // (round 5: in the Night family the lamps are the key light and the moon a faint fill: the night look's moon is tuned for the open field's torches)
@@ -2019,6 +2020,22 @@ namespace Hacs.Viewer.Showcase
                 for (int j = 0; j < _grid.Shafts[i]; j++) least = Mathf.Min(least, (eye - _grid.NearestOnShaft(i, j, eye)).magnitude);
             }
             return least;
+        }
+
+        private Vector4 _hazeSet = new Vector4(-1, -1, -1, -1);
+
+        /// <summary>
+        /// A place's own haze gain (PlaceDress.HazeGain) over the open air the viewer stood for a place it draws without a stage (the wood): PlaceStage puts it on
+        /// for the places it stands, and the wood's went without it. Put on once over each air the viewer sets (the haze as this left it is not scaled again).
+        /// </summary>
+        private void PlaceHaze()
+        {
+            if (_stage != null || !OpenAir || Shown == null) return;
+            float gain = Places.PlaceDress.For(Shown).HazeGain;
+            Vector4 haze = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze), rayleigh = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Rayleigh);
+            if (gain == 1f || haze == _hazeSet) return;
+            Hacs.Viewer.Env.EnvGlobals.SetHazeExtinction(new Vector3(haze.x, haze.y, haze.z) * gain, rayleigh.w * gain);
+            _hazeSet = Shader.GetGlobalVector(Hacs.Viewer.Env.EnvGlobals.Haze);
         }
 
         /// <summary>How far (m) the lens keeps from a plant's needles and leaves, past its near plane.</summary>
