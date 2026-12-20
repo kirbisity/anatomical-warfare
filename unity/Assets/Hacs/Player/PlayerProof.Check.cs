@@ -89,9 +89,47 @@ namespace Hacs.Player
             yield return Until(() => session.Phase != GamePhase.Loading, 240, "loading");
             Expect(session.Phase == GamePhase.Playing, "after loading: " + session.Phase + " " + session.Outcome);
             Note(session.Request?.Title + ", " + (LiveGameFlow.Running?.Watch?.Shown?.FighterCount ?? -1) + " men");
+            yield return FixedView(_walkPath + "-02-" + weather + "-fixed");
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot(_walkPath + "-02-" + weather + "-early");
             yield return new WaitForSecondsRealtime(6f);
+        }
+
+        /// <summary>The eye and aim of <see cref="FixedView"/> (m, Unity's axes): high off the field's corner, looking over its middle to the far side and the sky.</summary>
+        private static readonly Vector3 FixedEye = new Vector3(-28f, 7f, -22f), FixedAim = new Vector3(6f, 1.5f, 4f);
+
+        /// <summary>
+        /// A still of the place from one fixed view as the battle opens (the camera held, <see cref="ShowcaseDirector.Holding"/>), the same shot in every build and run:
+        /// the auto camera's stills follow the fight, so two runs' stills differ by where it looked. Its mean brightness is logged.
+        /// </summary>
+        private IEnumerator FixedView(string name)
+        {
+            ShowcaseDirector director = Object.FindAnyObjectByType<ShowcaseDirector>();
+            if (director == null) { Note("no director: no fixed view"); yield break; }
+            director.HoldEye = FixedEye;
+            director.HoldAim = FixedAim;
+            director.HoldFov = 50f;
+            director.HoldFirst = true;
+            director.Holding = true;
+            try
+            {
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Shot(name);
+            }
+            finally { director.Holding = false; }
+            string path = System.IO.Path.Combine(_dir, name + ".png");
+            yield return null;
+            if (!System.IO.File.Exists(path)) yield break;
+            var still = new Texture2D(2, 2);
+            if (still.LoadImage(System.IO.File.ReadAllBytes(path)))
+            {
+                Color32[] px = still.GetPixels32();
+                double r = 0, g = 0, b = 0;
+                foreach (Color32 c in px) { r += c.r; g += c.g; b += c.b; }
+                int n = Math.Max(1, px.Length);
+                Note(string.Format(CultureInfo.InvariantCulture, "fixed view mean {0:F1} {1:F1} {2:F1}", r / n, g / n, b / n));
+            }
+            Object.Destroy(still);
         }
 
         // ---- the hit feel -----------------------------------------------------------------------------------------------------------------

@@ -1024,7 +1024,8 @@ namespace Hacs.Viewer.Showcase
                 int face = f;
                 AsyncGPUReadback.Request(cube, level, 0, side, 0, side, face, 1, TextureFormat.RGBAFloat, request =>
                 {
-                    if (request.hasError || take != _probeTake) return;
+                    // (the read comes back a frame or more later: the director or its probe may be gone with the scene by then, leaving to the menu)
+                    if (request.hasError || take != _probeTake || this == null || probe == null) return;
                     var data = request.GetData<Color>();
                     if (_probeFaces[face] == null || _probeFaces[face].Length != data.Length) _probeFaces[face] = new Color[data.Length];
                     data.CopyTo(_probeFaces[face]);
@@ -1490,6 +1491,8 @@ namespace Hacs.Viewer.Showcase
                 float frameSeconds = Live.FixedDt > 0 ? Live.FixedDt : Mathf.Max(1e-3f, Time.unscaledDeltaTime);
                 _motionBlur.intensity.Override(Mathf.Min(0.5f, (1f / 120f) / frameSeconds));
             }
+            // (a live game's camera held where the caller put it (a proof's fixed view, the same in every build): over the follow and the shots)
+            if (Live != null && Holding) { PlaceHeld(v.ViewCamera); Meter(v.ViewCamera, HoldFirst); HoldFirst = false; return; }
             // (round 21: the mouse's camera, as the page's: read once a frame, before the camera is placed)
             MouseCamera.Gesture gesture = MouseInput ? _mouse.Step(ReadPointer(), Time.unscaledTime) : new MouseCamera.Gesture { Zoom = 1f };
             if (Live != null && Live.Played) { PlayMouse(v, gesture); PlayCamera(v); LiveFx(v); ArtDrama(v.ViewCamera); Breathe(v.ViewCamera); global::Hacs.Viewer.Showcase.Fx.FxCost.Lap("camera+fx"); return; }
@@ -2293,6 +2296,15 @@ namespace Hacs.Viewer.Showcase
             // (FX-A: the sparks, the dust and mud and the hit feel of this cut, from the record)
             ImpactFx?.Destroy(); ImpactFx = cut != null && Viewer != null && Viewer.Source != null ? global::Hacs.Viewer.Showcase.Fx.ImpactFx.Attach(this, cut) : null;
             if (cut == null && _motionBlur != null) _motionBlur.active = Profile.MotionBlur;
+        }
+
+        /// <summary>The view camera at <see cref="HoldEye"/> looking at <see cref="HoldAim"/>, at <see cref="HoldFov"/>, focused on the aim.</summary>
+        private void PlaceHeld(Camera camera)
+        {
+            camera.transform.position = HoldEye;
+            camera.transform.rotation = Quaternion.LookRotation(HoldAim - HoldEye, Vector3.up);
+            camera.fieldOfView = HoldFov;
+            if (_dof != null) _dof.focusDistance.Override(Mathf.Max(0.5f, Vector3.Distance(HoldEye, HoldAim)));
         }
 
         private void PlaceCut(BattleViewer v)

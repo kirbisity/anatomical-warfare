@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Hacs.Game.Host;
 using Hacs.Game.Tutorial;
 using Hacs.Menu;
 using Hacs.Menu.UI;
@@ -297,9 +298,19 @@ namespace Hacs.Player
                     yield return Play(index, 30, t =>
                     {
                         // (round the yard's middle, 5 m out, a quarter turn ahead of him: running away from Edric ran him into the arena's wall)
-                        float a = Mathf.Atan2(MeAt.z, MeAt.x) + 0.8f;
-                        Steer(new Vector3(Mathf.Cos(a) * 5f, 0f, Mathf.Sin(a) * 5f), 0.1f, run: true);
-                        if (t > 1.6) Every(t, 1.5, " ");
+                        // (as a hand does it: a few strides at a run, then stood and Space; in turns of 10 s. Space every 1.5 s all through the run
+                        // landed no jump in three runs of six (why not read: the step's card does not say which half was missing))
+                        double turn = t % 10;
+                        if (turn < 4)
+                        {
+                            float a = Mathf.Atan2(MeAt.z, MeAt.x) + 0.8f;
+                            Steer(new Vector3(Mathf.Cos(a) * 5f, 0f, Mathf.Sin(a) * 5f), 0.1f, run: true);
+                        }
+                        else
+                        {
+                            Steer(MeAt, 1f);
+                            if (turn > 5) Every(t, 1.5, " ");
+                        }
                         return true;
                     });
                     break;
@@ -318,11 +329,13 @@ namespace Hacs.Player
                     yield return Play(index, 15, t => { Every(t, 2.0, "."); return true; });
                     break;
                 case "brawl":
-                    yield return Play(index, 45, t =>
+                    yield return Play(index, 60, t =>
                     {
                         Vector3 o = Other();
                         Steer(o, 1.2f);
-                        if (Me != null && Me.Action != null && Me.Action.Length > 0 && t < 30) Every(t, 0.7, "f");
+                        // (F only while the button says Wrestle, as a hand presses it once: with the blade let fall the button over it is Pick up, and F again put the blade
+                        // back in his hand, so a blow landed with it was not the brawl's; the run went drop, pick up, drop till the step's time ran out)
+                        if (Me != null && Me.Action == "wrestle") Every(t, 0.7, "f");
                         else Every(t, 0.6, t % 2 < 1 ? "click-body-l" : "click-head-r");
                         return true;
                     });
@@ -429,7 +442,8 @@ namespace Hacs.Player
             while (Card != null && !Card.Finished && presses < 40)
             {
                 int at = Card.Index;
-                Button skip = CardButton(Card.Done ? "next" : "skip");
+                // (either word: the card's Done and its button's word change a frame apart)
+                Button skip = CardButton(Card.Done ? "next" : "skip") ?? CardButton(Card.Done ? "skip" : "next");
                 Expect(skip != null, "no Skip on the card at step " + (at + 1));
                 Submit(skip);
                 presses++;
@@ -493,12 +507,41 @@ namespace Hacs.Player
             {
                 if ((w.Shown.Fighter(i).Corner == 0) != (corner == 0)) continue;
                 if (foot && w.Shown.Fighter(i).Horse != null) continue;
+                // (the men still on their feet: the fallen lie where the volley left them, behind the line's own middle)
+                if (FrameFlags.State(frame.Flags[i]) != FrameFlags.Up) continue;
                 Vector3 p = frame.Particle(i, 8);
                 p.y = 0;
                 sum += p;
                 n++;
             }
             return n == 0 ? new Vector3(float.NaN, 0, float.NaN) : sum / n;
+        }
+
+        /// <summary>The share of the enemy still fit to fight, as the battle bar shows it to him ("4 / 12 Enemy": the fled, the panicked and the down not counted); 1 before it reads.</summary>
+        private static float TheirFitShare()
+        {
+            BattleReading r = CSharpSim.Data?.Battle;
+            if (r == null || !r.Battle || r.Theirs == null || r.Theirs.Start <= 0) return 1f;
+            return (float)r.Theirs.Fit / r.Theirs.Start;
+        }
+
+        /// <summary>The nearest man of <paramref name="corner"/>'s side still on his feet to him, by the frame drawn; NaN with none.</summary>
+        private static Vector3 NearestUp(int corner)
+        {
+            LiveWatch w = Watch;
+            FrameBuffer frame = w?.Viewer?.Drawn;
+            Vector3 best = new Vector3(float.NaN, 0, float.NaN);
+            if (frame == null || Me == null) return best;
+            float near = float.MaxValue;
+            for (int i = 0; i < frame.FighterCount; i++)
+            {
+                if ((w.Shown.Fighter(i).Corner == 0) != (corner == 0) || FrameFlags.State(frame.Flags[i]) != FrameFlags.Up) continue;
+                Vector3 p = frame.Particle(i, 8);
+                p.y = 0;
+                float d = Distance(p);
+                if (d < near) { near = d; best = p; }
+            }
+            return best;
         }
 
         private IEnumerator BattleStepOf(int index, string key)
@@ -549,20 +592,34 @@ namespace Hacs.Player
                     break;
                 }
                 case "charge":
-                    yield return Play(index, 120, t =>
+                {
+                    // (as a hand plays it, by the card's words: wait out on the flank till the guns have broken their line, then round behind them and in; a
+                    // mistake's card read and Try again pressed. Riding in at once, with three in four of them still up, was 'earlyCharge', and with its card
+                    // left up the step stood still)
+                    double retried = -10;
+                    yield return Play(index, 180, t =>
                     {
+                        if (Card != null && Card.Mistake != null)
+                        {
+                            Let();
+                            if (t - retried > 2 && CardButton("tryAgain") is Button again) { Submit(again); retried = t; Note("mistake '" + Card.Mistake + "', Try again"); phase = 0; }
+                            return true;
+                        }
                         Vector3 red = Centre(0, true), blue = Centre(1, false);
                         if (float.IsNaN(blue.x) || float.IsNaN(red.x)) return true;
                         Vector3 way = (blue - red).normalized;
                         var across = new Vector3(way.z, 0, -way.x);
                         Vector3 behind = blue + way * 8f;
                         Vector3 flank = (red + blue) * 0.5f + across * 14f;
-                        if (phase == 0 && Distance(flank) < 4f) phase = 1;
+                        bool broken = TheirFitShare() <= BattleTutorialSpec.BreakShare - 0.05;
+                        if (phase == 0 && broken && Distance(flank) < 4f) phase = 1;
                         if (phase == 1 && Distance(behind) < 4f) phase = 2;
-                        Steer(phase == 0 ? flank : phase == 1 ? behind + across * 4f : blue, 0.5f, run: true);
+                        // (behind them: into the nearest spearman still up, as a rider picks his man; the horse at a run strikes him of itself, control.js autoCharge)
+                        Steer(phase == 0 ? flank : phase == 1 ? behind + across * 4f : NearestUp(1), phase == 0 ? 2f : 0.5f, run: true);
                         return true;
                     });
                     break;
+                }
                 default:
                     Fail("no driver for the battle step " + key);
                     break;
